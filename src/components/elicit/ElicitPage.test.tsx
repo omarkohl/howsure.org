@@ -126,7 +126,7 @@ describe('ElicitPage result actions', () => {
     expect(screen.getByRole('heading', { name: /don.t hang together/ })).not.toHaveFocus()
 
     const drop = screen.getAllByRole('button', {
-      name: /^That was a misclick, drop it: answer \d+/,
+      name: /^That was a misclick, drop it — answer \d+/,
     })[0]
     await userEvent.click(drop)
     expect(loadRun()!.dropped).toHaveLength(1)

@@ -86,7 +86,7 @@ test.describe('Elicitation result', () => {
     expect(results.violations).toEqual([])
 
     // dropping a misclicked answer recomputes the result: its pairs go, so do their buttons
-    const drops = page.getByRole('button', { name: /^That was a misclick, drop it: answer \d+/ })
+    const drops = page.getByRole('button', { name: /^That was a misclick, drop it — answer \d+/ })
     const before = await drops.count()
     expect(before).toBeGreaterThanOrEqual(2)
     await drops.first().click()
@@ -141,7 +141,7 @@ test.describe('Elicitation result', () => {
     await expect(page.getByText(/differently when it came back/).first()).toBeVisible()
     await expect(
       page
-        .getByRole('button', { name: /^That was a misclick, drop it: .* which disagrees with/ })
+        .getByRole('button', { name: /^That was a misclick, drop it — .* which disagrees with/ })
         .first()
     ).toBeVisible()
   })
