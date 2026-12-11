@@ -480,10 +480,12 @@ function ContradictionItem({
               key={step.index}
               type="button"
               onClick={() => onDrop(step.index)}
-              aria-label={`That was a misclick, drop it: ${refer(step)}, which disagrees with ${refer(steps[1 - k])}`}
               className={BUTTON}
             >
-              That was a misclick, drop it
+              That was a misclick, drop it{' '}
+              <span className="sr-only">
+                — {refer(step)}, which disagrees with {refer(steps[1 - k])}
+              </span>
               <span className="block text-xs font-normal text-gray-600">
                 {step.answer}
                 {step.choice === 'wedge' ? '' : ` at ${formatPercent(step.wedge)}`}

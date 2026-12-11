@@ -170,7 +170,7 @@ describe('App - Stakes LocalStorage', () => {
     render(<App />)
 
     // Open stakes selector (find the button by aria-label)
-    const stakesButton = screen.getByRole('button', { name: 'Stakes' })
+    const stakesButton = screen.getByRole('button', { name: /^Stakes:/ })
     expect(stakesButton).toHaveTextContent('USD ($)')
     await user.click(stakesButton)
 
@@ -198,7 +198,7 @@ describe('App - Stakes LocalStorage', () => {
     render(<App />)
 
     // Verify GBP is displayed
-    const stakesButton = screen.getByRole('button', { name: 'Stakes' })
+    const stakesButton = screen.getByRole('button', { name: /^Stakes:/ })
     expect(stakesButton).toHaveTextContent('GBP (£)')
 
     // Wait a bit to ensure localStorage would have been set if it was going to be
@@ -217,7 +217,7 @@ describe('App - Stakes LocalStorage', () => {
     render(<App />)
 
     // Should load with Euro from localStorage
-    let stakesButton = screen.getByRole('button', { name: 'Stakes' })
+    let stakesButton = screen.getByRole('button', { name: /^Stakes:/ })
     expect(stakesButton).toHaveTextContent('EUR (€)')
 
     // Change to a different stakes
@@ -243,7 +243,7 @@ describe('App - Stakes LocalStorage', () => {
 
     // After reset, should restore from localStorage (which now has 'gbp')
     await waitFor(() => {
-      stakesButton = screen.getByRole('button', { name: 'Stakes' })
+      stakesButton = screen.getByRole('button', { name: /^Stakes:/ })
       expect(stakesButton).toHaveTextContent('GBP (£)')
     })
   })
@@ -255,7 +255,7 @@ describe('App - Stakes LocalStorage', () => {
     render(<App />)
 
     // Should load with Japanese Yen from localStorage
-    const stakesButton = screen.getByRole('button', { name: 'Stakes' })
+    const stakesButton = screen.getByRole('button', { name: /^Stakes:/ })
     expect(stakesButton).toHaveTextContent('JPY (¥)')
   })
 
@@ -273,7 +273,7 @@ describe('App - Stakes LocalStorage', () => {
     render(<App />)
 
     // Should display GBP from URL (URL has priority)
-    const stakesButton = screen.getByRole('button', { name: 'Stakes' })
+    const stakesButton = screen.getByRole('button', { name: /^Stakes:/ })
     expect(stakesButton).toHaveTextContent('GBP (£)')
 
     // localStorage should still have EUR (not updated to GBP)
@@ -296,7 +296,7 @@ describe('App - Stakes LocalStorage', () => {
     render(<App />)
 
     // Verify GBP is displayed
-    const stakesButton = screen.getByRole('button', { name: 'Stakes' })
+    const stakesButton = screen.getByRole('button', { name: /^Stakes:/ })
     expect(stakesButton).toHaveTextContent('GBP (£)')
 
     // Now user actively changes to USD

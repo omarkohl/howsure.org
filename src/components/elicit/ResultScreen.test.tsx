@@ -166,7 +166,7 @@ describe('ResultScreen with answers that contradict each other', () => {
       screen.getByRole('heading', { name: 'Answers that contradict each other' })
     ).toBeInTheDocument()
     const drops = screen.getAllByRole('button', {
-      name: /^That was a misclick, drop it: answer \d+/,
+      name: /^That was a misclick, drop it — answer \d+/,
     })
     expect(drops.length).toBeGreaterThanOrEqual(2)
     await userEvent.click(drops[0])
@@ -242,7 +242,7 @@ describe('ResultScreen wording and repeats', () => {
     render(<ResultScreen run={play('thorough', upsideDown)} {...props} onDrop={vi.fn()} />)
     const names = screen
       .getAllByRole('button', { name: /^That was a misclick, drop it/ })
-      .map(b => b.getAttribute('aria-label'))
+      .map(b => b.textContent)
     expect(new Set(names).size).toBe(names.length)
     expect(names[0]).toMatch(/which disagrees with answer \d+/)
   })
@@ -250,8 +250,7 @@ describe('ResultScreen wording and repeats', () => {
   it('does not repeat the percentage for a spinner answer, and says "an" before 8 and 11', () => {
     render(<ResultScreen run={play('thorough', upsideDown)} {...props} onDrop={vi.fn()} />)
     for (const button of screen.getAllByRole('button', { name: /^That was a misclick/ })) {
-      const label = button.getAttribute('aria-label')!
-      expect(label).not.toMatch(/spinner at /)
+      expect(button.textContent).not.toMatch(/spinner at /)
     }
     for (const note of screen.getAllByRole('listitem')) {
       expect(note.textContent).not.toMatch(/\ba (8|11|18)\d*(\.\d)?% spinner/)
