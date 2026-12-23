@@ -8,6 +8,7 @@ import { isWagers } from './account/claims'
 import ClaimsPage from './account/ClaimsPage'
 import NewPage from './account/NewPage'
 import { watchAccount } from './account/session'
+import StatsPage from './account/StatsPage'
 import { AccountNav, MembersOnly, MoreLinks, SessionBanner, StartPage } from './account/shell'
 import Footer from './components/Footer'
 import ElicitPage from './components/elicit/ElicitPage'
@@ -71,6 +72,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'login') return `Log in – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'account') return `Account – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'new') return `New prediction – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'stats') return `Statistics – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'claims')
     return `${isWagers() ? 'Wagers' : 'Predictions'} – ${SITE_NAME}`
   switch (route) {
@@ -206,6 +208,13 @@ function Site() {
       page = __ACCOUNTS__ && (
         <MembersOnly title="New prediction">
           <NewPage />
+        </MembersOnly>
+      )
+      break
+    case 'stats':
+      page = __ACCOUNTS__ && (
+        <MembersOnly title="Statistics">
+          <StatsPage />
         </MembersOnly>
       )
       break

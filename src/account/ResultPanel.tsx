@@ -1,0 +1,84 @@
+import { useState } from 'react'
+import { asUser } from './session'
+import { call } from './api'
+import type { Claim } from './claims'
+import { today, whenKnown } from './days'
+import { focusOnMount } from './focusOnMount'
+import { Button, ErrorText, TextField } from './ui'
+import { useRequest } from './useRequest'
+
+/** Asks what happened. One click is enough if it happened today. */
+export default function ResultPanel({
+  claim,
+  onSaved,
+  onCancel,
+}: {
+  claim: Claim
+  onSaved: (claim: Claim, message: string) => void
+  onCancel: () => void
+}) {
+  /** Null: today, whenever the user clicks */
+  const [day, setDay] = useState(claim.result?.knownOn ?? null)
+  const { error, run } = useRequest()
+  const path = { id: claim.id }
+  const save = (outcome: number | null) =>
+    run(async () => {
+      const body = { outcome, ...whenKnown(day ?? today()) }
+      onSaved(
+        await asUser(call('put', '/claims/{id}/result', { path, body })),
+        'The result is saved.'
+      )
+    })
+  const clear = () =>
+    run(async () => {
+      onSaved(await asUser(call('delete', '/claims/{id}/result', { path })), 'The result is gone.')
+    })
+  return (
+    <section aria-labelledby="what-happened" className="max-h-[70vh] space-y-3 overflow-y-auto p-1">
+      <h2
+        id="what-happened"
+        ref={focusOnMount}
+        tabIndex={-1}
+        className="text-sm font-medium text-gray-900 focus:outline-none"
+      >
+        What happened?
+      </h2>
+      <div className="flex flex-wrap gap-2">
+        {claim.outcomes.map(o => (
+          <Button key={o.id} onClick={() => save(o.id)}>
+            {o.label}
+          </Button>
+        ))}
+        <Button onClick={() => save(null)}>No valid result</Button>
+      </div>
+      {day === null ? (
+        <p className="text-sm text-gray-700">
+          Known since today.{' '}
+          <Button look="quiet" onClick={() => setDay(today())}>
+            Another day
+          </Button>
+        </p>
+      ) : (
+        <TextField
+          label="Known since"
+          hint="Your numbers count until the end of this day."
+          type="date"
+          max={today()}
+          value={day}
+          onChange={setDay}
+        />
+      )}
+      {error && <ErrorText>{error}</ErrorText>}
+      <div className="flex flex-wrap gap-x-6">
+        <Button look="quiet" onClick={onCancel}>
+          Cancel
+        </Button>
+        {claim.result && (
+          <Button look="quiet" onClick={clear}>
+            Remove the result
+          </Button>
+        )}
+      </div>
+    </section>
+  )
+}

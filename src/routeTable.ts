@@ -15,6 +15,7 @@ export const ACCOUNT_SEGMENTS = {
   account: 'account',
   new: 'new',
   claims: 'claims',
+  stats: 'stats',
 } as const
 
 /** `/claims/<id>`, also only with accounts. The id must never leave the site. */

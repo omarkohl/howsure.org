@@ -7,6 +7,7 @@ export type Claim = components['schemas']['Claim']
 export type ClaimSummary = components['schemas']['ClaimSummary']
 export type Entry = components['schemas']['Entry']
 type Labelled = components['schemas']['Outcome']
+type Result = components['schemas']['Result']
 
 /** The query of the list of wagers. Without it, `/claims` lists predictions. */
 export const WAGERS = '?kind=wagers'
@@ -17,6 +18,14 @@ export const isWagers = () => window.location.search === WAGERS
 export const claimPath = (id: string) => `${pathFor('claims', import.meta.env.BASE_URL)}/${id}`
 
 export const percent = (hundredths: number) => `${hundredths / 100}%`
+
+/** What happened, in the words of the claim. */
+export const resultInWords = (outcomes: Labelled[], result: Result) =>
+  outcomes.find(o => o.id === result.outcome)?.label ?? 'no valid result'
+
+/** Numbers entered after the result was known do not count. */
+export const countsFor = (claim: Claim, entry: Entry) =>
+  !claim.result || entry.createdAt < claim.result.knownAt
 
 /** The numbers in one line. With two outcomes, the first one says it all. */
 export function inWords(outcomes: Labelled[], probabilities: number[]): string {

@@ -273,6 +273,7 @@ describe('with accounts', () => {
       const more = within(screen.getByRole('navigation', { name: 'More' }))
       expect(more.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
         '/account',
+        '/stats',
         '/elicit',
         '/wager',
       ])

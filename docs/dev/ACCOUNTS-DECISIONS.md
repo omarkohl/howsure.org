@@ -74,6 +74,15 @@ may well see differently.
 - **The chart ends today if the expected result is far away**, otherwise the first months of a
   prediction for 2030 would be one crowded spot on the left.
 - **The lists have no pages**: all own claims come at once, a few hundred at most for one person.
+- **With a result, there are no new numbers and no other outcomes**; removing the result opens the
+  prediction again. A later number would not count, and could look as if one had known. Entries can
+  still be deleted, as the requirements say, although that changes the score; the question before it
+  says so. In a group, the visible trace of a deleted entry is the answer to that.
+- **Every score is compared with a blind guess** (the same probability for each outcome, 0.50 with two),
+  as "0.18" alone says nothing to most people. The average score is compared with the average blind
+  guess for the same predictions.
+- **A group of the calibration needs three different predictions**, not three outcomes: one question
+  with eight outcomes at 12.5% would fill a group alone.
 
 ## Release 2
 

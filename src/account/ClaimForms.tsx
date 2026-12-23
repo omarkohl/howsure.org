@@ -75,7 +75,17 @@ export function EditForm(props: FormProps) {
         value={draft.text}
         onChange={text => change({ text })}
       />
-      <MoreFields draft={draft} onChange={change} fixedOutcomes={!claim.may.changeOutcomes} />
+      <MoreFields
+        draft={draft}
+        onChange={change}
+        outcomesFixedBy={
+          claim.may.changeOutcomes
+            ? undefined
+            : claim.result
+              ? 'there is a result'
+              : 'there are older numbers for them'
+        }
+      />
       {hasOtherOutcomes(claim, draft) && (
         <section aria-label="Your numbers for the new outcomes" className="space-y-6">
           <p className="text-sm text-gray-900">

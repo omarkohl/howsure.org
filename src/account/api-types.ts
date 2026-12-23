@@ -566,6 +566,119 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/claims/{id}/result': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+      }
+      cookie?: never
+    }
+    get?: never
+    /** Say what happened, also instead of an earlier result */
+    put: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @description The id of the outcome, or null for "no valid result" */
+            outcome: number | null
+            knownOn: components['schemas']['KnownOn']
+            /**
+             * @description For a day that is over: its end in the time zone of the user. Left out if the
+             *     result became known today; then it is the present moment.
+             */
+            knownAt?: components['schemas']['Time']
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    post?: never
+    /** Open the claim again */
+    delete: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/me/stats': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    /** How good the predictions of the user are */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description All finished claims of the user together */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['Stats']
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -612,6 +725,48 @@ export interface components {
     ExpectedOn: string | null
     /** @description Seconds since 1970 */
     Time: number
+    /**
+     * Format: date
+     * @description The day on which the result became known, as the user picked it
+     */
+    KnownOn: string
+    Result: {
+      /** @description The id of the outcome that happened, or null for "no valid result" */
+      outcome: number | null
+      knownOn: components['schemas']['KnownOn']
+      /** @description Numbers entered from then on do not count */
+      knownAt: components['schemas']['Time']
+    }
+    /** @description Brier score: 0 is perfect, 2 the worst. Each number counts for as long as the user kept it. */
+    Score: number
+    Stats: {
+      /** @description Finished claims with a score */
+      claims: number
+      /** @description So many are needed for the score and the calibration */
+      needed: number
+      /** @description The average over the claims, or null if there are too few */
+      score: components['schemas']['Score'] | null
+      /**
+       * @description The score for the same claims if every outcome always had the same probability, or null
+       *     like the score
+       */
+      guess: components['schemas']['Score'] | null
+      /**
+       * @description Whether things happen as often as the user says, by groups of ten percentage points.
+       *     Groups with fewer than 3 claims are left out. Percentages are in hundredths.
+       */
+      calibration: components['schemas']['CalibrationGroup'][]
+    }
+    CalibrationGroup: {
+      from: number
+      to: number
+      /** @description The average probability in this group */
+      said: number
+      /** @description The part of it that came true */
+      happened: number
+      /** @description Claims with a number in this group */
+      claims: number
+    }
     /** @description In hundredths of a percent, in the order of the outcomes. Their sum is 10000. */
     Probabilities: number[]
     Numbers: {
@@ -631,6 +786,7 @@ export interface components {
       probabilities: components['schemas']['Probabilities']
       /** @description When the user entered them */
       updatedAt: components['schemas']['Time']
+      result: components['schemas']['Result'] | null
     }
     Claim: {
       id: string
@@ -642,6 +798,12 @@ export interface components {
       participants: components['schemas']['Participant'][]
       /** @description The oldest first */
       entries: components['schemas']['Entry'][]
+      result: components['schemas']['Result'] | null
+      /**
+       * @description How good the numbers of the user were; null without a valid result, or if they have no
+       *     number from before it was known
+       */
+      score: components['schemas']['Score'] | null
       may: components['schemas']['Rights']
     }
     Participant: {
@@ -670,6 +832,8 @@ export interface components {
       edit: boolean
       /** @description Add or remove outcomes, not only rename them */
       changeOutcomes: boolean
+      /** @description Set, change or clear it */
+      setResult: boolean
       delete: boolean
     }
     Error: {
@@ -683,6 +847,7 @@ export interface components {
     ErrorCode:
       | 'confirmation_over'
       | 'cross_origin'
+      | 'has_result'
       | 'internal'
       | 'invalid_address'
       | 'invalid_input'

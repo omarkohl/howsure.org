@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Chart from './Chart'
 import type { Claim } from './claims'
 
+const DAY = 86_400
 const time = (day: string) => new Date(`${day}T12:00`).getTime() / 1000
 
 const claim = (change: Partial<Claim> = {}): Claim => ({
@@ -18,7 +19,9 @@ const claim = (change: Partial<Claim> = {}): Claim => ({
   ],
   participants: [{ id: 1, kind: 'you', name: 'omar' }],
   entries: [entry(1, 1, '2026-12-01', 4000), entry(2, 1, '2026-12-11', 7000)],
-  may: { addEntry: true, edit: true, changeOutcomes: false, delete: true },
+  result: null,
+  score: null,
+  may: { addEntry: true, edit: true, changeOutcomes: false, setResult: true, delete: true },
   ...change,
 })
 
@@ -70,6 +73,29 @@ describe('Chart', () => {
     render(<Chart claim={claim({ expectedOn: null, entries: [first] })} />)
     expect(lines()).toEqual(['M34 104H346'])
     expect(texts()).toHaveLength(4)
+  })
+
+  it('ends when the result was known, without the numbers after that', () => {
+    const result = { outcome: 1, knownOn: '2026-12-06', knownAt: time('2026-12-06') + DAY / 2 }
+    const { rerender } = render(<Chart claim={claim({ result })} />)
+    expect(lines()).toEqual(['M34 104H346'])
+    expect(texts().slice(3)).toEqual(['1 Dec', '6 Dec']) // not the 7th, where the day ends
+    expect(screen.getAllByRole('cell', { hidden: true })).toHaveLength(2)
+
+    const before = { ...result, knownOn: '2026-11-30', knownAt: time('2026-11-30') + DAY / 2 }
+    rerender(<Chart claim={claim({ result: before })} />)
+    expect(screen.getByText('The result was known before the first number.')).toBeVisible()
+  })
+
+  it('ends at 24:00 if the result was known on the day of the first number', () => {
+    const at = (hour: number) => new Date(2026, 11, 1, hour).getTime() / 1000
+    const entries = [{ ...entry(1, 1, '2026-12-01', 4000), createdAt: at(15) }]
+    const result = { outcome: 1, knownOn: '2026-12-01', knownAt: at(24) }
+    const { rerender } = render(<Chart claim={claim({ entries, result })} />)
+    expect(texts().slice(3)).toEqual(['15:00', '24:00'])
+    // The same day, before it was over
+    rerender(<Chart claim={claim({ entries, result: { ...result, knownAt: at(17) } })} />)
+    expect(texts().slice(3)).toEqual(['15:00', '17:00'])
   })
 
   it('has a table with the same numbers, for the outcome that is picked', async () => {

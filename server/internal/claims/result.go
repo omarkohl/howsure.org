@@ -1,0 +1,197 @@
+package claims
+
+import (
+	"context"
+	"math"
+	"slices"
+	"time"
+
+	"github.com/omarkohl/howsure.org/server/internal/scoring"
+	"github.com/omarkohl/howsure.org/server/internal/store"
+)
+
+// Result is what happened, and since when it was known.
+type Result struct {
+	Outcome *int64 `json:"outcome"` // null: no valid result
+	KnownOn string `json:"knownOn"`
+	KnownAt int64  `json:"knownAt"`
+}
+
+func viewOf(r *store.Result) *Result {
+	if r == nil {
+		return nil
+	}
+	view := Result{KnownOn: r.KnownOn, KnownAt: r.KnownAt.Unix()}
+	if r.OutcomeID != 0 {
+		view.Outcome = &r.OutcomeID
+	}
+	return &view
+}
+
+// NewResult is what the user says. KnownAt is the end of the day KnownOn where the user is, or missing
+// if that day is not over.
+type NewResult struct {
+	Outcome Nullable[int64] `json:"outcome"` // null: no valid result
+	KnownOn string          `json:"knownOn"`
+	KnownAt *int64          `json:"knownAt"`
+}
+
+// farthestZone is how far the clocks are from UTC, at most: 14 hours ahead, 12 behind.
+const farthestZone = 14 * time.Hour
+
+// knownAt returns the moment until which numbers count. Only the browser knows the time zone, so the
+// day and the moment are compared as well as one can without it.
+func (r NewResult) knownAt(now time.Time) (time.Time, error) {
+	day, err := time.Parse(time.DateOnly, r.KnownOn)
+	if err != nil {
+		return time.Time{}, invalid("The day of the result is not a date.")
+	}
+	if now.Before(day.Add(-farthestZone)) {
+		return time.Time{}, invalid("The day of the result is in the future.")
+	}
+	end := day.AddDate(0, 0, 1)
+	if r.KnownAt == nil {
+		if now.After(end.Add(farthestZone)) {
+			return time.Time{}, invalid("The day of the result is over, but its end is missing.")
+		}
+		return now, nil
+	}
+	known := time.Unix(*r.KnownAt, 0)
+	switch {
+	case known.After(now):
+		return time.Time{}, invalid("The day of the result is in the future.")
+	case known.Sub(end).Abs() > farthestZone:
+		return time.Time{}, invalid("The day of the result and its end do not fit together.")
+	}
+	return known, nil
+}
+
+func (c *Claims) SetResult(ctx context.Context, viewer int64, id string, r NewResult) (View, error) {
+	return c.change(ctx, viewer, id, func(tx *store.Tx) error {
+		found, may, err := load(tx, viewer, id)
+		if err != nil {
+			return err
+		}
+		if !may.SetResult {
+			return ErrNotAllowed
+		}
+		now := c.now()
+		known, err := r.knownAt(now)
+		if err != nil {
+			return err
+		}
+		outcome := r.Outcome.value
+		if !r.Outcome.given || outcome != 0 && found.position(outcome) < 0 {
+			return invalid("This outcome does not belong to the claim.")
+		}
+		return tx.SetResult(id, store.Result{OutcomeID: outcome, KnownOn: r.KnownOn, KnownAt: known}, now)
+	})
+}
+
+func (c *Claims) ClearResult(ctx context.Context, viewer int64, id string) (View, error) {
+	return c.change(ctx, viewer, id, func(tx *store.Tx) error {
+		_, may, err := load(tx, viewer, id)
+		if err != nil {
+			return err
+		}
+		if !may.SetResult {
+			return ErrNotAllowed
+		}
+		return tx.ClearResult(id)
+	})
+}
+
+func (c claim) position(outcome int64) int {
+	return slices.IndexFunc(c.outcomes, func(o store.Outcome) bool { return o.ID == outcome })
+}
+
+// score is the personal Brier score of a user for this claim, or nil if there is none.
+func (c claim) score(user int64) *float64 {
+	if c.Result == nil || c.Result.OutcomeID == 0 {
+		return nil
+	}
+	var own []scoring.Entry
+	for _, e := range c.entries {
+		if e.ParticipantID == c.participant(user) {
+			own = append(own, history(e))
+		}
+	}
+	score, ok := scoring.TimeWeightedBrier(own, c.position(c.Result.OutcomeID), c.Result.KnownAt.Unix())
+	if !ok {
+		return nil
+	}
+	return &score
+}
+
+func history(e store.Entry) scoring.Entry {
+	return scoring.Entry{From: e.CreatedAt.Unix(), Probabilities: e.Probabilities}
+}
+
+const (
+	neededClaims  = 10 // with a score, before it says anything
+	neededInGroup = 3  // claims in a group of the calibration
+)
+
+// Stats tell how good the predictions of a user are.
+type Stats struct {
+	Claims      int                `json:"claims"` // with a score
+	Needed      int                `json:"needed"` // claims, for the rest to appear
+	Score       *float64           `json:"score"`
+	Guess       *float64           `json:"guess"` // the score of a blind guess for the same claims
+	Calibration []CalibrationGroup `json:"calibration"`
+}
+
+// CalibrationGroup is about the probabilities from From to To, all in hundredths of a percent.
+type CalibrationGroup struct {
+	From     int64 `json:"from"`
+	To       int64 `json:"to"`
+	Said     int64 `json:"said"`     // on average
+	Happened int64 `json:"happened"` // so often
+	Claims   int   `json:"claims"`
+}
+
+func (c *Claims) Stats(ctx context.Context, user int64) (Stats, error) {
+	var entries []store.ResolvedEntry
+	err := c.store.Read(ctx, func(tx *store.Tx) (err error) {
+		entries, err = tx.ResolvedEntriesOf(user)
+		return err
+	})
+	if err != nil {
+		return Stats{}, err
+	}
+	stats := Stats{Needed: neededClaims, Calibration: []CalibrationGroup{}}
+	var sum, guesses float64
+	var calibration scoring.Calibration
+	for len(entries) > 0 {
+		first := entries[0]
+		var one []scoring.Entry
+		for len(entries) > 0 && entries[0].ClaimID == first.ClaimID {
+			one = append(one, history(entries[0].Entry))
+			entries = entries[1:]
+		}
+		if score, ok := scoring.TimeWeightedBrier(one, first.Outcome, first.KnownAt.Unix()); ok {
+			stats.Claims++
+			sum += score
+			guesses += scoring.BlindGuess(len(first.Probabilities))
+			calibration.Add(one, first.Outcome, first.KnownAt.Unix())
+		}
+	}
+	if stats.Claims < neededClaims {
+		return stats, nil
+	}
+	average, guess := sum/float64(stats.Claims), guesses/float64(stats.Claims)
+	stats.Score, stats.Guess = &average, &guess
+	for i, group := range calibration {
+		if group.Claims < neededInGroup {
+			continue
+		}
+		stats.Calibration = append(stats.Calibration, CalibrationGroup{
+			From:     int64(i) * 1000,
+			To:       int64(i+1) * 1000,
+			Said:     int64(math.Round(group.Said / group.Weight * certain)),
+			Happened: int64(math.Round(group.Happened / group.Weight * certain)),
+			Claims:   group.Claims,
+		})
+	}
+	return stats, nil
+}

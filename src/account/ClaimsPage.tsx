@@ -1,6 +1,6 @@
 import Link from '../Link'
 import { call } from './api'
-import { formatDay, inWords } from './claims'
+import { formatDay, inWords, resultInWords } from './claims'
 import { Button, ErrorText, Page } from './ui'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
@@ -78,10 +78,16 @@ function List({ kind, state }: { kind: keyof typeof EMPTY; state: (typeof STATES
             <span className="mt-1 block text-sm text-gray-700">
               {inWords(claim.outcomes, claim.probabilities)}
             </span>
-            {claim.expectedOn && (
-              <span className="mt-1 block text-sm text-gray-600">
-                Result expected on {formatDay(claim.expectedOn)}
+            {claim.result ? (
+              <span className="mt-1 block text-sm font-medium text-gray-900">
+                Result: {resultInWords(claim.outcomes, claim.result)}
               </span>
+            ) : (
+              claim.expectedOn && (
+                <span className="mt-1 block text-sm text-gray-600">
+                  Result expected on {formatDay(claim.expectedOn)}
+                </span>
+              )
             )}
           </Link>
         </li>

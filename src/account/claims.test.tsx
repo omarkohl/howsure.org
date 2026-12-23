@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { paths } from './api-types'
 import type { Claim } from './claims'
 import {
@@ -53,7 +53,9 @@ const RAIN: Claim = {
       mayDelete: true,
     },
   ],
-  may: { addEntry: true, edit: true, changeOutcomes: false, delete: true },
+  result: null,
+  score: null,
+  may: { addEntry: true, edit: true, changeOutcomes: false, setResult: true, delete: true },
 }
 
 /** The same claim with only the first entry, so that everything can change. */
@@ -92,11 +94,12 @@ function loseAnswerTo(request: string) {
 }
 
 /** The claim in a list */
-const summaryOf = ({ id, text, expectedOn, outcomes }: Claim) => ({
+const summaryOf = ({ id, text, expectedOn, outcomes, result }: Claim) => ({
   id,
   text,
   expectedOn,
   outcomes,
+  result,
   probabilities: [4250, 5750],
   updatedAt: 1_790_100_000,
 })
@@ -666,6 +669,130 @@ describe('the page of a claim', () => {
     })
   })
 
+  describe('result', () => {
+    const YES = { outcome: 1, knownOn: '2026-11-15', knownAt: 1_794_700_000 }
+    const TOO_LATE = 'Does not count: the result was known already.'
+    const FINISHED: Claim = {
+      ...RAIN,
+      result: YES,
+      score: 0.1834,
+      may: { ...RAIN.may, addEntry: false },
+    }
+
+    beforeEach(() => {
+      vi.stubEnv('TZ', 'Europe/Berlin')
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-11-15T08:00:00+01:00') })
+      return () => {
+        vi.useRealTimers()
+        vi.unstubAllEnvs()
+      }
+    })
+
+    it('takes one click if it happened today', async () => {
+      server['GET /api/claims/RAIN'] = ok(RAIN)
+      server['PUT /api/claims/RAIN/result'] = ok(FINISHED)
+      await visit('/claims/RAIN')
+      await userEvent.click(await screen.findByRole('button', { name: 'Set result' }))
+      expect(screen.getByRole('heading', { name: 'What happened?' })).toHaveFocus()
+      expect(screen.getByText(/Known since today/)).toBeVisible()
+      await userEvent.click(button('Yes'))
+
+      expect(await screen.findByText('The result is saved.')).toBeVisible()
+      expect(sent('PUT /api/claims/RAIN/result')).toEqual([{ outcome: 1, knownOn: '2026-11-15' }])
+      expect(await heading('It rains')).toHaveFocus()
+      expect(screen.getByText('Finished: Yes')).toBeVisible()
+      const card = within(screen.getByRole('region', { name: 'Result' }))
+      expect(card.getByText('Known since 15 Nov 2026')).toBeVisible()
+      expect(card.getByText(/^Your score/)).toHaveTextContent(
+        'Your score: 0.18. Better than a blind guess, which gets 0.50.'
+      )
+      expect(screen.queryByRole('button', { name: 'Update my numbers' })).toBeNull()
+    })
+
+    it('can be from an earlier day, and invalid', async () => {
+      server['GET /api/claims/RAIN'] = ok(RAIN)
+      server['PUT /api/claims/RAIN/result'] = refused(400, 'invalid_input', 'Not this day.')
+      await visit('/claims/RAIN')
+      await userEvent.click(await screen.findByRole('button', { name: 'Set result' }))
+      await userEvent.click(button('Another day'))
+      fireEvent.change(screen.getByLabelText('Known since'), { target: { value: '2026-10-25' } })
+      await userEvent.click(button('No valid result'))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Not this day.')
+
+      server['PUT /api/claims/RAIN/result'] = ok({
+        ...FINISHED,
+        result: { ...YES, outcome: null },
+        score: null,
+      })
+      await userEvent.click(button('No valid result'))
+      expect(await screen.findByText('Finished: no valid result')).toBeVisible()
+      expect(screen.getByText('Without a valid result there is no score.')).toBeVisible()
+      expect(sent('PUT /api/claims/RAIN/result')[1]).toEqual({
+        outcome: null,
+        knownOn: '2026-10-25',
+        knownAt: Date.parse('2026-10-26T00:00:00+01:00') / 1000,
+      })
+    })
+
+    it('can be changed and removed, and marks the numbers that came too late', async () => {
+      const early = { ...FINISHED, result: { ...YES, knownAt: 1_790_050_000 } }
+      server['GET /api/claims/RAIN'] = ok(early)
+      server['DELETE /api/claims/RAIN/result'] = ok(RAIN)
+      await visit('/claims/RAIN#log')
+      const late = await screen.findByText(TOO_LATE)
+      expect(late.closest('li')).toHaveTextContent('Yes 42.5%')
+      await userEvent.click(button('Change result'))
+      expect(screen.getByLabelText('Known since')).toHaveValue('2026-11-15')
+      await userEvent.click(button('Cancel'))
+      await userEvent.click(button('Change result'))
+      await userEvent.click(button('Remove the result'))
+      expect(await screen.findByText('Open prediction')).toBeVisible()
+      expect(button('Update my numbers')).toBeVisible()
+    })
+
+    it('says also in “Now” that the last number came too late', async () => {
+      server['GET /api/claims/RAIN'] = ok({
+        ...FINISHED,
+        result: { ...YES, knownAt: 1_790_050_000 },
+      })
+      await visit('/claims/RAIN')
+      const now = await screen.findByRole('tabpanel', { name: 'Now' })
+      expect(within(now).getByText(TOO_LATE)).toBeVisible()
+    })
+
+    it('leaves the numbers and the outcomes as they are', async () => {
+      server['GET /api/claims/RAIN'] = ok(FINISHED)
+      await visit('/claims/RAIN#update')
+      expect(await screen.findByText('Finished: Yes')).toBeVisible()
+      expect(screen.queryByRole('heading', { name: 'Update my numbers' })).toBeNull()
+      expect(window.location.hash).toBe('') // it would open on its own once the result is gone
+
+      await userEvent.click(screen.getByRole('tab', { name: 'Details' }))
+      await userEvent.click(button('Edit'))
+      expect(screen.getByText(/not add or remove any: there is a result\./)).toBeVisible()
+    })
+
+    it('warns that the score changes if a number is deleted', async () => {
+      const late = { ...FINISHED, result: { ...YES, knownAt: 1_790_050_000 } }
+      server['GET /api/claims/RAIN'] = ok(late)
+      await visit('/claims/RAIN#log')
+      const buttons = await screen.findAllByRole('button', { name: /^Delete the entry/ })
+      await userEvent.click(buttons[0]) // the one that does not count
+      expect(screen.getByRole('dialog')).not.toHaveTextContent('score')
+      await userEvent.click(button('Cancel'))
+      await userEvent.click(buttons[1])
+      expect(screen.getByRole('dialog')).toHaveTextContent('Your score changes with it.')
+    })
+
+    it('shows in the list', async () => {
+      server['GET /api/claims?kind=predictions&state=finished'] = ok({
+        claims: [summaryOf(FINISHED)],
+      })
+      await visit('/claims#finished')
+      expect(await screen.findByRole('link', { name: /It rains/ })).toHaveTextContent('Result: Yes')
+    })
+  })
+
   it('goes to the list after the claim is deleted', async () => {
     server['GET /api/claims/RAIN'] = ok(RAIN)
     // The first answer is lost, so the second one says that there is no such claim
@@ -699,5 +826,59 @@ describe('the page of a claim', () => {
     await visit('/claims/RAIN')
     expect(await screen.findByText(/You are not logged in\./)).toBeVisible()
     expect(fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('the statistics', () => {
+  it('say how many predictions are missing for a score', async () => {
+    server['GET /api/me/stats'] = ok({
+      claims: 3,
+      needed: 10,
+      score: null,
+      guess: null,
+      calibration: [],
+    })
+    await visit('/')
+    await userEvent.click(screen.getByRole('link', { name: 'Statistics' }))
+    expect(await screen.findByText('3 of 10')).toBeVisible()
+    expect(await heading('Statistics')).toHaveFocus()
+    expect(screen.queryByRole('img')).toBeNull()
+  })
+
+  it('show the score, and a chart with a table', async () => {
+    const calibration = [
+      { from: 6000, to: 7000, said: 6512, happened: 5000, claims: 4 },
+      { from: 9000, to: 10000, said: 9500, happened: 10000, claims: 3 },
+    ]
+    server['GET /api/me/stats'] = ok({
+      claims: 12,
+      needed: 10,
+      score: 0.2149,
+      guess: 0.5217,
+      calibration,
+    })
+    await visit('/stats')
+    expect(await screen.findByText('0.21')).toBeVisible()
+    expect(screen.getByText(/of 12 finished predictions/)).toBeVisible()
+    expect(screen.getByText(/Better than a blind guess, which gets 0\.52\./)).toBeVisible()
+    expect(screen.getByText(/“Yes 8%” counts as “No 92%”/)).toBeVisible()
+    expect(screen.getByRole('img', { name: /What you said against what happened/ })).toBeVisible()
+    const rows = within(screen.getByRole('table')).getAllByRole('row')
+    expect(
+      rows.slice(1).map(row => [...row.children].map(cell => cell.textContent).join(' '))
+    ).toEqual(['60–70% 65% 50% 4', '90–100% 95% 100% 3'])
+  })
+
+  it('say when the numbers are too different for a chart', async () => {
+    server['GET /api/me/stats'] = ok({
+      claims: 10,
+      needed: 10,
+      score: 0.5,
+      guess: 0.5,
+      calibration: [],
+    })
+    await visit('/stats')
+    expect(await screen.findByText(/spread out too much/)).toBeVisible()
+    expect(screen.queryByRole('table')).toBeNull()
   })
 })

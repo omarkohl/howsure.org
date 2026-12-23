@@ -10,9 +10,9 @@ import (
 
 // Change holds what is to be different; the rest stays as it is.
 type Change struct {
-	Text       *string `json:"text"`
-	Details    *string `json:"details"`
-	ExpectedOn Date    `json:"expectedOn"`
+	Text       *string          `json:"text"`
+	Details    *string          `json:"details"`
+	ExpectedOn Nullable[string] `json:"expectedOn"`
 	// Outcomes are all outcomes after the change: kept ones with their id, in the same order as
 	// before, then new ones without.
 	Outcomes []OutcomeChange `json:"outcomes"`
@@ -25,15 +25,15 @@ type OutcomeChange struct {
 	Label string `json:"label"`
 }
 
-// Date can be left out (no change), null (no date) or a day.
-type Date struct {
+// Nullable tells null, which leaves the value empty, from a field that was left out.
+type Nullable[T any] struct {
 	given bool
-	day   string
+	value T
 }
 
-func (d *Date) UnmarshalJSON(b []byte) error {
-	d.given = true
-	return json.Unmarshal(b, &d.day) // null leaves it empty
+func (n *Nullable[T]) UnmarshalJSON(b []byte) error {
+	n.given = true
+	return json.Unmarshal(b, &n.value)
 }
 
 func (c *Claims) Update(ctx context.Context, viewer int64, id string, change Change) (View, error) {
@@ -52,7 +52,7 @@ func (c *Claims) Update(ctx context.Context, viewer int64, id string, change Cha
 			found.Details = *change.Details
 		}
 		if change.ExpectedOn.given {
-			found.ExpectedOn = change.ExpectedOn.day
+			found.ExpectedOn = change.ExpectedOn.value
 		}
 		if err := checkClaim(found.Claim); err != nil {
 			return err
@@ -77,6 +77,8 @@ func (c *Claims) updateOutcomes(tx *store.Tx, viewer int64, found claim, may Rig
 	}
 	otherSet := kept < len(change.Outcomes) || kept < len(found.outcomes)
 	switch {
+	case otherSet && found.Result != nil:
+		return ErrHasResult
 	case otherSet && !may.ChangeOutcomes:
 		return ErrOutcomesFixed
 	case otherSet && change.Entry == nil:

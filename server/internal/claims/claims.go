@@ -18,6 +18,7 @@ var (
 	// ErrNotFound is the answer for somebody else's claim too: nobody may find out that it exists.
 	ErrNotFound      = errors.New("no such claim or entry")
 	ErrNotAllowed    = errors.New("not allowed for this person")
+	ErrHasResult     = errors.New("the claim has a result")
 	ErrLastEntry     = errors.New("the only entry")
 	ErrOutcomesFixed = errors.New("the outcomes cannot change any more")
 )
@@ -41,6 +42,8 @@ type View struct {
 	Outcomes     []store.Outcome `json:"outcomes"`
 	Participants []Participant   `json:"participants"`
 	Entries      []Entry         `json:"entries"`
+	Result       *Result         `json:"result"`
+	Score        *float64        `json:"score"`
 	May          Rights          `json:"may"`
 }
 
@@ -64,6 +67,7 @@ type Rights struct {
 	AddEntry       bool `json:"addEntry"`
 	Edit           bool `json:"edit"`
 	ChangeOutcomes bool `json:"changeOutcomes"`
+	SetResult      bool `json:"setResult"`
 	Delete         bool `json:"delete"`
 }
 
@@ -81,10 +85,11 @@ func rightsOf(viewer int64, c claim) (may Rights, visible bool) {
 		return Rights{}, false
 	}
 	return Rights{
-		AddEntry: true,
+		AddEntry: c.Result == nil, // it would not count
 		Edit:     true,
 		// Older entries would lose their numbers
-		ChangeOutcomes: len(c.entries) == 1,
+		ChangeOutcomes: len(c.entries) == 1 && c.Result == nil,
+		SetResult:      true,
 		Delete:         true,
 	}, true
 }
@@ -141,6 +146,8 @@ func (c claim) view(viewer int64, may Rights) View {
 		ExpectedOn: orNull(c.ExpectedOn),
 		CreatedAt:  c.CreatedAt.Unix(),
 		Outcomes:   c.outcomes,
+		Result:     viewOf(c.Result),
+		Score:      c.score(viewer),
 		May:        may,
 	}
 	for _, p := range c.participants {
@@ -294,6 +301,7 @@ type Summary struct {
 	Outcomes      []store.Outcome `json:"outcomes"`
 	Probabilities []int64         `json:"probabilities"`
 	UpdatedAt     int64           `json:"updatedAt"`
+	Result        *Result         `json:"result"`
 }
 
 // List returns the claims in which the viewer takes part, the newest first.
@@ -309,6 +317,7 @@ func (c *Claims) List(ctx context.Context, viewer int64, wagers, finished bool) 
 				Outcomes:      s.Outcomes,
 				Probabilities: s.Probabilities,
 				UpdatedAt:     s.UpdatedAt.Unix(),
+				Result:        viewOf(s.Result),
 			})
 		}
 		return err
@@ -321,6 +330,9 @@ func (c *Claims) AddEntry(ctx context.Context, viewer int64, id string, n Number
 		found, may, err := load(tx, viewer, id)
 		if err != nil {
 			return err
+		}
+		if found.Result != nil {
+			return ErrHasResult
 		}
 		if !may.AddEntry {
 			return ErrNotAllowed

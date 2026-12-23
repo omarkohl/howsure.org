@@ -135,6 +135,9 @@ export function MoreLinks({ current }: { current: RouteId }) {
       <Link to="account" current={current}>
         Account
       </Link>
+      <Link to="stats" current={current}>
+        Statistics
+      </Link>
       <Link to="elicit" current={current}>
         How sure are you?
       </Link>

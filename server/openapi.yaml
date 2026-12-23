@@ -293,6 +293,52 @@ paths:
         '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
 
+  /claims/{id}/result:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/Account' }
+    put:
+      summary: Say what happened, also instead of an earlier result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outcome, knownOn]
+              additionalProperties: false
+              properties:
+                outcome:
+                  description: The id of the outcome, or null for "no valid result"
+                  type: [integer, 'null']
+                knownOn: { $ref: '#/components/schemas/KnownOn' }
+                knownAt:
+                  description: |
+                    For a day that is over: its end in the time zone of the user. Left out if the
+                    result became known today; then it is the present moment.
+                  $ref: '#/components/schemas/Time'
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Open the claim again
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /me/stats:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: How good the predictions of the user are
+      responses:
+        '200':
+          description: All finished claims of the user together
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Stats' }
+        default: { $ref: '#/components/responses/Error' }
+
 components:
   parameters:
     Account:
@@ -389,6 +435,64 @@ components:
 
     Time: { type: integer, description: Seconds since 1970 }
 
+    KnownOn:
+      type: string
+      format: date
+      description: The day on which the result became known, as the user picked it
+
+    Result:
+      type: object
+      required: [outcome, knownOn, knownAt]
+      additionalProperties: false
+      properties:
+        outcome:
+          description: The id of the outcome that happened, or null for "no valid result"
+          type: [integer, 'null']
+        knownOn: { $ref: '#/components/schemas/KnownOn' }
+        knownAt:
+          description: Numbers entered from then on do not count
+          $ref: '#/components/schemas/Time'
+
+    Score:
+      description: |
+        Brier score: 0 is perfect, 2 the worst. Each number counts for as long as the user kept it.
+      type: number
+      minimum: 0
+      maximum: 2
+
+    Stats:
+      type: object
+      required: [claims, needed, score, guess, calibration]
+      additionalProperties: false
+      properties:
+        claims: { type: integer, description: Finished claims with a score }
+        needed: { type: integer, description: So many are needed for the score and the calibration }
+        score:
+          description: The average over the claims, or null if there are too few
+          oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
+        guess:
+          description: |
+            The score for the same claims if every outcome always had the same probability, or null
+            like the score
+          oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
+        calibration:
+          description: |
+            Whether things happen as often as the user says, by groups of ten percentage points.
+            Groups with fewer than 3 claims are left out. Percentages are in hundredths.
+          type: array
+          items: { $ref: '#/components/schemas/CalibrationGroup' }
+
+    CalibrationGroup:
+      type: object
+      required: [from, to, said, happened, claims]
+      additionalProperties: false
+      properties:
+        from: { type: integer }
+        to: { type: integer }
+        said: { type: integer, description: The average probability in this group }
+        happened: { type: integer, description: The part of it that came true }
+        claims: { type: integer, description: Claims with a number in this group }
+
     Probabilities:
       description: |
         In hundredths of a percent, in the order of the outcomes. Their sum is 10000.
@@ -413,7 +517,7 @@ components:
 
     ClaimSummary:
       type: object
-      required: [id, text, expectedOn, outcomes, probabilities, updatedAt]
+      required: [id, text, expectedOn, outcomes, probabilities, updatedAt, result]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -428,10 +532,23 @@ components:
         updatedAt:
           description: When the user entered them
           $ref: '#/components/schemas/Time'
+        result:
+          oneOf: [{ $ref: '#/components/schemas/Result' }, { type: 'null' }]
 
     Claim:
       type: object
-      required: [id, text, details, expectedOn, createdAt, outcomes, participants, entries, may]
+      required:
+        - id
+        - text
+        - details
+        - expectedOn
+        - createdAt
+        - outcomes
+        - participants
+        - entries
+        - result
+        - score
+        - may
       additionalProperties: false
       properties:
         id: { type: string }
@@ -449,6 +566,13 @@ components:
           description: The oldest first
           type: array
           items: { $ref: '#/components/schemas/Entry' }
+        result:
+          oneOf: [{ $ref: '#/components/schemas/Result' }, { type: 'null' }]
+        score:
+          description: |
+            How good the numbers of the user were; null without a valid result, or if they have no
+            number from before it was known
+          oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
         may: { $ref: '#/components/schemas/Rights' }
 
     Participant:
@@ -481,7 +605,7 @@ components:
     Rights:
       description: What the user may do with the claim
       type: object
-      required: [addEntry, edit, changeOutcomes, delete]
+      required: [addEntry, edit, changeOutcomes, setResult, delete]
       additionalProperties: false
       properties:
         addEntry: { type: boolean }
@@ -489,6 +613,7 @@ components:
         changeOutcomes:
           type: boolean
           description: Add or remove outcomes, not only rename them
+        setResult: { type: boolean, description: 'Set, change or clear it' }
         delete: { type: boolean }
 
     Error:
@@ -511,6 +636,7 @@ components:
       enum:
         - confirmation_over
         - cross_origin
+        - has_result
         - internal
         - invalid_address
         - invalid_input

@@ -39,6 +39,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/login/confirm', { token: link.split('#')[1] })
   await send('GET', '/me')
   await send('POST', '/claims', {}) // no username yet
+  await send('GET', '/me/stats')
   await send('PATCH', '/me', { username: `api${Date.now() % 1e9}` })
 
   await send('POST', '/claims', {}) // not valid
@@ -47,6 +48,9 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('DELETE', '/claims/UNKNOWN')
   await send('POST', '/claims/UNKNOWN/entries', { probabilities: [] })
   await send('DELETE', '/claims/UNKNOWN/entries/1')
+  const today = new Date().toISOString().slice(0, 10)
+  await send('PUT', '/claims/UNKNOWN/result', { outcome: null, knownOn: today })
+  await send('DELETE', '/claims/UNKNOWN/result')
 
   const draft = { text: 'It rains', outcomes: ['Yes', 'No'], probabilities: [7000, 3000] }
   const claim = await (await send('POST', '/claims', draft)).json()
@@ -58,6 +62,12 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', '/claims?kind=predictions&state=open')
   await send('PATCH', path, { text: 'It snows', expectedOn: '2027-01-31' })
   await send('DELETE', `${path}/entries/${claim.entries[0].id}`)
+  await send('PUT', `${path}/result`, { outcome: null, knownOn: today })
+  await send('PUT', `${path}/result`, { outcome: claim.outcomes[0].id, knownOn: today })
+  await send('GET', path)
+  await send('GET', '/claims?kind=predictions&state=finished')
+  await send('GET', '/me/stats')
+  await send('DELETE', `${path}/result`)
   await send('DELETE', path)
   await send('POST', '/logout', {})
   await request.dispose()

@@ -237,9 +237,10 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 - The server stores the claim as it is, also with spaces around it: the text decides who gets the rest
   of a payout. The browser removes the spaces before it sends.
 - The owner can always edit text, details, date and labels in this release: nobody else can see
-  the claim. The set of outcomes is fixed once the claim has a second entry or a round. Before that,
-  adding or removing an outcome needs new numbers: they replace the only entry and count from then
-  on, as an entry is never changed or backdated.
+  the claim. The set of outcomes is fixed once the claim has a second entry, a round or a result.
+  Before that, adding or removing an outcome needs new numbers: they replace the only entry and count
+  from then on, as an entry is never changed or backdated.
+- There are no new entries while the claim has a result, as they would not count.
 - A wager with guests has one round, revealed at once. One amount is asked for all: one person
   types everything and only the lowest max bet counts. It is stored as everyone's max bet.
 - The main action of such a wager is "Set result"; further rounds come with release 2. The owner
@@ -275,7 +276,8 @@ It is computed when read, as a deleted entry changes it.
   of its probability, once as "said" and, if the outcome happened, once as "happened".
 - With two outcomes only the more likely one counts (the first at 50%), as the other is its
   mirror image. With more outcomes, each one counts.
-- A group is shown from a total weight of 3; the chart from 10 claims with a score.
+- A group is shown from 3 different claims on, as one claim can have many outcomes in it; the chart
+  from 10 claims with a score.
 
 ### Payouts
 
@@ -317,7 +319,7 @@ claim answers 404, like one that does not exist.
 | `POST /me/email`, `POST /me/email/confirm` | New address: mail to the new, notice to the old    |
 | `GET /me/export`                           | Everything as one JSON file                        |
 | `POST /me/deletion`, `DELETE /me`          | Sends the code; deletes with the code              |
-| `GET /me/stats`                            | Score and calibration groups                       |
+| `GET /me/stats`                            | Score, that of a blind guess, calibration groups   |
 | `GET /claims`, `POST /claims`              | List (kind, open or finished); create with numbers |
 | `GET`, `PATCH`, `DELETE /claims/{id}`      | One claim with entries, rounds and result          |
 | `POST /claims/{id}/entries`                | New log entry                                      |
@@ -330,8 +332,8 @@ claim answers 404, like one that does not exist.
 - Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/stats`,
   `/account`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open or finished claims) is in the hash, so it survives a reload and coming back.
-- Navigation when logged in: Home, Predictions, Wagers and New. Account, "How sure are you?" and
-  "Calculator without saving" are in the footer.
+- Navigation when logged in: Home, Predictions, Wagers and New. Account, Statistics, "How sure are
+  you?" and "Calculator without saving" are in the footer.
 - Pages that need an account say so when nobody is logged in; after the login the user comes back to
   them.
 - What the user has typed into a form is kept in `sessionStorage` until it is saved or cancelled, as
@@ -367,8 +369,9 @@ the top as the navigation.
 - A number stays valid until it is changed, so the chart draws steps. Entries only the user can
   see have hollow dots.
 - With more than two outcomes, the user picks the one the chart shows.
-- The chart ends on the day of the expected result, or now if there is none or it has passed. It also
-  ends now if everything so far would otherwise fill less than a quarter of it.
+- The chart ends when the result was known; before that on the day of the expected result, or now if
+  there is none or it has passed. It also ends now if everything so far would otherwise fill less
+  than a quarter of it.
 - Each person has a color and a shape for the dots. The same numbers are in a table below the chart.
 
 **"New" form**: the prediction first; after saving, the app asks who disagrees. Rejected: one page

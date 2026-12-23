@@ -1,0 +1,26 @@
+/** Calendar days of the user, as YYYY-MM-DD. */
+
+const pad = (n: number, length = 2) => String(n).padStart(length, '0')
+
+/** The day of a moment, where the user is. */
+export function dayOf(seconds: number): string {
+  const date = new Date(seconds * 1000)
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+export const today = () => dayOf(Date.now() / 1000)
+
+/** Where the next day begins, also if the clock changes in between or midnight does not exist. */
+export function endOfDay(day: string): number {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(year, month - 1, date + 1).getTime() / 1000
+}
+
+/** For a moment in a chart: the middle of the day. */
+export const noonOf = (day: string) => new Date(`${day}T12:00`).getTime() / 1000
+
+/** A result known on this day: numbers count until its end, or until now if it is today. */
+export const whenKnown = (day: string) => ({
+  knownOn: day,
+  ...(day !== today() && { knownAt: endOfDay(day) }),
+})

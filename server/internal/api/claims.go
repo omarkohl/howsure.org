@@ -88,6 +88,29 @@ func (a *API) deleteEntry(w http.ResponseWriter, r *http.Request, user store.Use
 	answerClaim(w, r, claim, err)
 }
 
+func (a *API) setResult(w http.ResponseWriter, r *http.Request, user store.User) {
+	var result claims.NewResult
+	if !readJSON(w, r, &result) {
+		return
+	}
+	claim, err := a.Claims.SetResult(r.Context(), user.ID, r.PathValue("id"), result)
+	answerClaim(w, r, claim, err)
+}
+
+func (a *API) clearResult(w http.ResponseWriter, r *http.Request, user store.User) {
+	claim, err := a.Claims.ClearResult(r.Context(), user.ID, r.PathValue("id"))
+	answerClaim(w, r, claim, err)
+}
+
+func (a *API) getStats(w http.ResponseWriter, r *http.Request, user store.User) {
+	stats, err := a.Claims.Stats(r.Context(), user.ID)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, stats)
+}
+
 func answerClaim(w http.ResponseWriter, r *http.Request, claim claims.View, err error) {
 	if err != nil {
 		fail(w, r, err)

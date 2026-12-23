@@ -133,14 +133,14 @@ func TestCreateAndReadAClaim(t *testing.T) {
 		`"expectedOn":"2027-02-28","createdAt":1800000000,"outcomes":%s,`+
 		`"participants":[{"id":%d,"kind":"you","name":"omar"}],`+
 		`"entries":[{"id":%d,"participant":%d,"createdAt":1800000000,"probabilities":[3334,3333,3333],`+
-		`"note":"Clouds","mayDelete":false}],`+
-		`"may":{"addEntry":true,"edit":true,"changeOutcomes":true,"delete":true}}`,
+		`"note":"Clouds","mayDelete":false}],"result":null,"score":null,`+
+		`"may":{"addEntry":true,"edit":true,"changeOutcomes":true,"setResult":true,"delete":true}}`,
 		c.ID, outcomes, person, entry, person)
 	created.want(t, 200, want)
 	b.send("GET", "/api/claims/"+c.ID, "").want(t, 200, want)
 	b.send("GET", "/api/claims?kind=predictions&state=open", "").want(t, 200, fmt.Sprintf(
 		`{"claims":[{"id":%q,"text":" It rains\ttomorrow 🌧️ ","expectedOn":"2027-02-28","outcomes":%s,`+
-			`"probabilities":[3334,3333,3333],"updatedAt":1800000000}]}`, c.ID, outcomes))
+			`"probabilities":[3334,3333,3333],"updatedAt":1800000000,"result":null}]}`, c.ID, outcomes))
 	if len(c.ID) != 26 {
 		t.Errorf("id %q", c.ID)
 	}
@@ -158,6 +158,9 @@ func TestClaimsNeedAnAccountWithAName(t *testing.T) {
 		{"DELETE", "/api/claims/x", ""},
 		{"POST", "/api/claims/x/entries", `{"probabilities":[5000,5000]}`},
 		{"DELETE", "/api/claims/x/entries/1", ""},
+		{"PUT", "/api/claims/x/result", `{"outcome":null,"knownOn":"2027-01-15"}`},
+		{"DELETE", "/api/claims/x/result", ""},
+		{"GET", "/api/me/stats", ""},
 	} {
 		stranger.send(request[0], request[1], request[2]).wantError(t, 401, "not_logged_in")
 		nameless.send(request[0], request[1], request[2]).wantError(t, 409, "username_missing")
@@ -172,18 +175,21 @@ func TestAPageOfAnotherAccountIsRefused(t *testing.T) {
 	c := b.create(rain)
 	for _, request := range [][3]string{
 		{"PATCH", "/api/me", `{"username":"baani"}`},
+		{"GET", "/api/me/stats", ""},
 		{"GET", "/api/claims?kind=predictions&state=open", ""},
 		{"POST", "/api/claims", rain},
 		{"GET", "/api/claims/" + c.ID, ""},
 		{"PATCH", "/api/claims/" + c.ID, `{"text":"Mine"}`},
 		{"DELETE", "/api/claims/" + c.ID, ""},
 		{"POST", "/api/claims/" + c.ID + "/entries", `{"probabilities":[5000,5000]}`},
+		{"PUT", "/api/claims/" + c.ID + "/result", `{"outcome":null,"knownOn":"2027-01-15"}`},
+		{"DELETE", "/api/claims/" + c.ID + "/result", ""},
 		{"POST", "/api/logout", `{}`},
 		{"POST", "/api/logout", `{"all":true}`},
 	} {
 		b.send(request[0], request[1], request[2], "X-Account", other).wantError(t, 409, "other_account")
 	}
-	if list := b.list("predictions", "open"); len(list) != 1 || list[0].Text != c.Text {
+	if list := b.list("predictions", "open"); len(list) != 1 || list[0].Text != c.Text || list[0].Result != nil {
 		t.Errorf("claims %+v", list)
 	}
 	// This is how the page finds out
@@ -229,6 +235,9 @@ func TestOtherPeopleSeeNothing(t *testing.T) {
 		{"POST", "/api/claims/%s/entries", `{"probabilities":[5000,5000]}`},
 		{"POST", "/api/claims/%s/entries", `{"probabilities":[1]}`},
 		{"DELETE", "/api/claims/%s/entries/" + fmt.Sprint(c.Entries[0].ID), ""},
+		{"PUT", "/api/claims/%s/result", `{"outcome":null,"knownOn":"2027-01-15"}`},
+		{"PUT", "/api/claims/%s/result", `{"outcome":null,"knownOn":"never"}`},
+		{"DELETE", "/api/claims/%s/result", ""},
 	} {
 		existing := baani.send(request[0], fmt.Sprintf(request[1], c.ID), request[2])
 		existing.wantError(t, 404, "not_found")
@@ -239,6 +248,8 @@ func TestOtherPeopleSeeNothing(t *testing.T) {
 		wantError(t, 404, "not_found")
 	baani.send("PATCH", "/api/claims/"+mine.ID, fmt.Sprintf(`{"outcomes":[{"id":%d,"label":"Mine"},{"id":%d,"label":"No"}]}`,
 		c.Outcomes[0].ID, mine.Outcomes[1].ID)).wantInvalid(t, "Outcomes that stay")
+	baani.send("PUT", "/api/claims/"+mine.ID+"/result", fmt.Sprintf(`{"outcome":%d,"knownOn":"2027-01-15"}`,
+		c.Outcomes[0].ID)).wantInvalid(t, "does not belong to the claim")
 
 	omar.send("GET", "/api/claims/"+c.ID, "").want(t, 200, before.body)
 	if list := baani.list("predictions", "open"); len(list) != 1 || list[0].ID != mine.ID {

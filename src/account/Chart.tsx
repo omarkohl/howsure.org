@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Mark, Name } from './claimParts'
-import { formatTime, peopleOf, percent, type Claim } from './claims'
+import { countsFor, formatTime, peopleOf, percent, type Claim, type Entry } from './claims'
+import { dayOf, noonOf } from './days'
 
 const W = 358
 const H = 190
@@ -19,9 +20,13 @@ export default function Chart({ claim }: { claim: Claim }) {
   const people = peopleOf(claim)
   const { label } = claim.outcomes[outcome]
 
-  const times = [...new Set(claim.entries.map(e => e.createdAt))]
+  const entries = claim.entries.filter(e => countsFor(claim, e))
+  if (entries.length === 0) {
+    return <p className="text-sm text-gray-700">The result was known before the first number.</p>
+  }
+  const times = [...new Set(entries.map(e => e.createdAt))]
   const start = times[0]
-  const end = endOf(claim, now)
+  const end = endOf(claim, entries, now)
   const x = (time: number) => LEFT + ((time - start) / (end - start)) * (W - LEFT - RIGHT)
   const y = (hundredths: number) => TOP + (1 - hundredths / 10000) * (H - TOP - BOTTOM)
   const nearest = (clientX: number, svg: SVGSVGElement) => {
@@ -29,7 +34,7 @@ export default function Chart({ claim }: { claim: Claim }) {
     const at = ((clientX - box.left) / box.width) * W
     return times.reduce((a, b) => (Math.abs(x(b) - at) < Math.abs(x(a) - at) ? b : a))
   }
-  const [startLabel, endLabel] = axisLabels(start, end)
+  const [startLabel, endLabel] = axisLabels(start, end, claim.result?.knownOn)
 
   return (
     <>
@@ -86,7 +91,7 @@ export default function Chart({ claim }: { claim: Claim }) {
             <line x1={x(active)} x2={x(active)} y1={TOP} y2={H - BOTTOM} stroke="#6b7280" />
           )}
           {people.map(person => {
-            const points = claim.entries
+            const points = entries
               .filter(e => e.participant === person.id)
               .map(e => ({ ...e, x: x(e.createdAt), y: y(e.probabilities[outcome]) }))
             if (points.length === 0) return null
@@ -117,7 +122,7 @@ export default function Chart({ claim }: { claim: Claim }) {
           {active !== null && <span className="font-medium">{formatTime(active)}</span>}
           {(people.length > 1 || active !== null) &&
             people.map(person => {
-              const last = claim.entries
+              const last = entries
                 .filter(e => e.participant === person.id && e.createdAt <= (active ?? end))
                 .pop()
               return (
@@ -151,7 +156,7 @@ export default function Chart({ claim }: { claim: Claim }) {
             </tr>
           </thead>
           <tbody>
-            {claim.entries.map(entry => (
+            {entries.map(entry => (
               <tr key={entry.id} className="border-b border-gray-200">
                 <td className="py-1">{formatTime(entry.createdAt)}</td>
                 {people.length > 1 && (
@@ -170,28 +175,37 @@ export default function Chart({ claim }: { claim: Claim }) {
 }
 
 /**
- * The chart ends on the day of the expected result, or now. It also ends now if that day is so far
- * away that everything until now would be squeezed into the first quarter.
+ * The chart ends when the result was known. Before that, it ends on the day of the expected result, or
+ * now, also if that day is so far away that everything until now would be squeezed into the first
+ * quarter.
  */
-function endOf(claim: Claim, now: number): number {
-  const start = claim.entries[0].createdAt
+function endOf(claim: Claim, entries: Entry[], now: number): number {
+  if (claim.result) return claim.result.knownAt
+  const start = entries[0].createdAt
   // The clock of the server may be ahead; and there must be something to divide by
-  const present = Math.max(now, claim.entries[claim.entries.length - 1].createdAt, start + 1)
+  const present = Math.max(now, entries[entries.length - 1].createdAt, start + 1)
   if (!claim.expectedOn) return present
-  const expected = new Date(`${claim.expectedOn}T12:00`).getTime() / 1000
-  const squeezed = claim.entries.length > 1 && (present - start) * 4 < expected - start
+  const expected = noonOf(claim.expectedOn)
+  const squeezed = entries.length > 1 && (present - start) * 4 < expected - start
   return expected > present && !squeezed ? expected : present
 }
 
-/** Only as much of the date as is needed to tell both ends apart. */
-function axisLabels(start: number, end: number): [string, string] {
+/**
+ * Only as much of the date as is needed to tell both ends apart. The end of the day on which the result
+ * was known is the start of the next one, which is not what the user picked.
+ */
+function axisLabels(start: number, end: number, knownOn = dayOf(end)): [string, string] {
+  const wholeDay = dayOf(end) !== knownOn
   const from = new Date(start * 1000)
-  const to = new Date(end * 1000)
+  const to = new Date((wholeDay ? noonOf(knownOn) : end) * 1000)
+  if (dayOf(start) === dayOf(to.getTime() / 1000)) {
+    const time = (date: Date) =>
+      date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    return [time(from), wholeDay ? '24:00' : time(to)]
+  }
   const format: Intl.DateTimeFormatOptions =
-    from.toDateString() === to.toDateString()
-      ? { hour: '2-digit', minute: '2-digit' }
-      : from.getFullYear() === to.getFullYear()
-        ? { day: 'numeric', month: 'short' }
-        : { day: 'numeric', month: 'short', year: 'numeric' }
+    from.getFullYear() === to.getFullYear()
+      ? { day: 'numeric', month: 'short' }
+      : { day: 'numeric', month: 'short', year: 'numeric' }
   return [from.toLocaleString('en-GB', format), to.toLocaleString('en-GB', format)]
 }

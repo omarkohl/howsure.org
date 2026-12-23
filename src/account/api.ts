@@ -14,7 +14,7 @@ export class ApiError extends Error {
   }
 }
 
-type Method = 'get' | 'post' | 'patch' | 'delete'
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete'
 type Json<T> = T extends { content: { 'application/json': infer B } } ? B : void
 /** What the operation needs: the parts of its path, its query and its body */
 type Input<O> = (O extends { parameters: { path: infer T extends object } }

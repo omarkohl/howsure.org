@@ -100,6 +100,8 @@ var answers = map[error]answer{
 		"This does not exist, or it is not shared with you."},
 	claims.ErrNotAllowed: {http.StatusForbidden, "not_allowed",
 		"You are not allowed to do this."},
+	claims.ErrHasResult: {http.StatusConflict, "has_result",
+		"There is a result already. Remove it first."},
 	claims.ErrLastEntry: {http.StatusConflict, "last_entry",
 		"This is the only entry. Delete the whole prediction instead."},
 	claims.ErrOutcomesFixed: {http.StatusConflict, "outcomes_fixed",

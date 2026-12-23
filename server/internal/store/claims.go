@@ -13,6 +13,13 @@ type Claim struct {
 	Details    string
 	ExpectedOn string // YYYY-MM-DD or empty
 	CreatedAt  time.Time
+	Result     *Result
+}
+
+type Result struct {
+	OutcomeID int64     // 0: no valid result
+	KnownOn   string    // the day as the user picked it, YYYY-MM-DD
+	KnownAt   time.Time // numbers count until then
 }
 
 type Outcome struct {
@@ -54,10 +61,38 @@ func (t *Tx) AddClaim(c Claim) error {
 func (t *Tx) Claim(id string) (Claim, error) {
 	c := Claim{ID: id}
 	var created int64
-	err := t.one(`SELECT ifnull(owner_id, 0), text, details, ifnull(expected_on, ''), created_at
-		FROM claims WHERE id = ?`, []any{id}, &c.OwnerID, &c.Text, &c.Details, &c.ExpectedOn, &created)
-	c.CreatedAt = time.Unix(created, 0)
+	var result resultColumns
+	err := t.one(`SELECT ifnull(owner_id, 0), text, details, ifnull(expected_on, ''), created_at,
+			result_outcome_id, known_on, known_at
+		FROM claims WHERE id = ?`, []any{id}, &c.OwnerID, &c.Text, &c.Details, &c.ExpectedOn, &created,
+		&result.outcome, &result.knownOn, &result.knownAt)
+	c.CreatedAt, c.Result = time.Unix(created, 0), result.result()
 	return c, err
+}
+
+type resultColumns struct {
+	outcome sql.NullInt64
+	knownOn sql.NullString
+	knownAt sql.NullInt64
+}
+
+func (c resultColumns) result() *Result {
+	if !c.knownAt.Valid {
+		return nil
+	}
+	return &Result{c.outcome.Int64, c.knownOn.String, time.Unix(c.knownAt.Int64, 0)}
+}
+
+// SetResult also replaces an earlier result.
+func (t *Tx) SetResult(claim string, r Result, now time.Time) error {
+	return t.exec(`UPDATE claims SET result = iif(?1 = 0, 'invalid', 'outcome'), result_outcome_id = nullif(?1, 0),
+		known_on = ?2, known_at = ?3, resolved_at = ?4 WHERE id = ?5`,
+		r.OutcomeID, r.KnownOn, r.KnownAt.Unix(), now.Unix(), claim)
+}
+
+func (t *Tx) ClearResult(claim string) error {
+	return t.exec(`UPDATE claims SET result = NULL, result_outcome_id = NULL, known_on = NULL, known_at = NULL,
+		resolved_at = NULL WHERE id = ?`, claim)
 }
 
 // UpdateClaim writes what can be edited: text, details and expected date.
@@ -150,7 +185,7 @@ func (t *Tx) Entries(claim string) ([]Entry, error) {
 // predictions have none.
 func (t *Tx) ClaimsOf(user int64, wagers, finished bool) ([]Summary, error) {
 	return many(t, `SELECT claims.id, ifnull(owner_id, 0), text, details, ifnull(expected_on, ''),
-			claims.created_at, entries.created_at, (
+			claims.created_at, result_outcome_id, known_on, known_at, entries.created_at, (
 				SELECT json_group_array(json_object('id', id, 'label', label) ORDER BY position)
 				FROM outcomes WHERE claim_id = claims.id), (
 				SELECT json_group_array(probability ORDER BY position)
@@ -163,15 +198,45 @@ func (t *Tx) ClaimsOf(user int64, wagers, finished bool) ([]Summary, error) {
 		ORDER BY claims.created_at DESC, claims.id`, []any{user, finished, wagers},
 		func(rows *sql.Rows) (s Summary, err error) {
 			var created, updated int64
+			var result resultColumns
 			var outcomes, probabilities []byte
-			if err := rows.Scan(&s.ID, &s.OwnerID, &s.Text, &s.Details, &s.ExpectedOn,
-				&created, &updated, &outcomes, &probabilities); err != nil {
+			if err := rows.Scan(&s.ID, &s.OwnerID, &s.Text, &s.Details, &s.ExpectedOn, &created,
+				&result.outcome, &result.knownOn, &result.knownAt, &updated, &outcomes, &probabilities); err != nil {
 				return s, err
 			}
-			s.CreatedAt, s.UpdatedAt = time.Unix(created, 0), time.Unix(updated, 0)
+			s.CreatedAt, s.UpdatedAt, s.Result = time.Unix(created, 0), time.Unix(updated, 0), result.result()
 			if err := json.Unmarshal(outcomes, &s.Outcomes); err != nil {
 				return s, err
 			}
 			return s, json.Unmarshal(probabilities, &s.Probabilities)
+		})
+}
+
+// ResolvedEntry is an entry of a user for a claim that has a valid result.
+type ResolvedEntry struct {
+	ClaimID string
+	Outcome int // the position of the one that happened
+	KnownAt time.Time
+	Entry
+}
+
+// ResolvedEntriesOf returns the entries for one claim after the other, each in the order of time.
+func (t *Tx) ResolvedEntriesOf(user int64) ([]ResolvedEntry, error) {
+	return many(t, `SELECT claims.id, position, known_at, entries.id, entries.created_at, (
+			SELECT json_group_array(probability ORDER BY position)
+			FROM entry_values JOIN outcomes ON outcomes.id = outcome_id WHERE entry_id = entries.id)
+		FROM participants
+		JOIN claims ON claims.id = participants.claim_id
+		JOIN outcomes ON outcomes.id = result_outcome_id
+		JOIN entries ON participant_id = participants.id
+		WHERE user_id = ? ORDER BY claims.id, entries.created_at, entries.id`, []any{user},
+		func(rows *sql.Rows) (e ResolvedEntry, err error) {
+			var known, created int64
+			var probabilities []byte
+			if err := rows.Scan(&e.ClaimID, &e.Outcome, &known, &e.ID, &created, &probabilities); err != nil {
+				return e, err
+			}
+			e.KnownAt, e.CreatedAt = time.Unix(known, 0), time.Unix(created, 0)
+			return e, json.Unmarshal(probabilities, &e.Probabilities)
 		})
 }

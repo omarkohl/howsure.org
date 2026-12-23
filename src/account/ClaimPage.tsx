@@ -10,14 +10,18 @@ import { EditForm, UpdateForm } from './ClaimForms'
 import Chart from './Chart'
 import { Name, Numbers } from './claimParts'
 import {
+  countsFor,
   formatDay,
   formatTime,
   inWords,
   lastEntryOf,
   peopleOf,
+  resultInWords,
   type Claim,
   type Entry,
 } from './claims'
+import ResultPanel from './ResultPanel'
+import { blindGuess, comparedToGuess, formatScore } from './score'
 import { Button, ErrorText, Page } from './ui'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
@@ -78,8 +82,12 @@ export default function ClaimPage({
 }
 
 function ClaimView({ claim, onChange }: { claim: Claim; onChange: (claim: Claim) => void }) {
-  const { view, show, open, close } = useHashView(VIEWS)
+  const { view, show, open, close } = useHashView(
+    VIEWS,
+    asked => asked !== 'update' || claim.may.addEntry
+  )
   const [message, setMessage] = useState('')
+  const [asksResult, setAsksResult] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   // Back from a form, whose buttons are gone
@@ -98,6 +106,12 @@ function ClaimView({ claim, onChange }: { claim: Claim; onChange: (claim: Claim)
     onChange(saved)
     setMessage('Saved.')
     close()
+  }
+
+  const closeResult = (text: string) => {
+    setMessage(text)
+    setAsksResult(false)
+    headingRef.current?.focus() // the button is gone
   }
 
   return (
@@ -121,7 +135,9 @@ function ClaimView({ claim, onChange }: { claim: Claim; onChange: (claim: Claim)
             </h1>
             <p className="mt-1 text-xs text-gray-600">
               <span className="rounded bg-gray-200 px-1.5 py-0.5 font-medium text-gray-900">
-                Open prediction
+                {claim.result
+                  ? `Finished: ${resultInWords(claim.outcomes, claim.result)}`
+                  : 'Open prediction'}
               </span>{' '}
               · Only you see it · Saved in your account
             </p>
@@ -165,15 +181,39 @@ function ClaimView({ claim, onChange }: { claim: Claim; onChange: (claim: Claim)
               </TabPanels>
             </TabGroup>
           </div>
-          {claim.may.addEntry && (
-            <div className="sticky bottom-0 border-t border-gray-200 bg-white">
-              <div className="mx-auto max-w-2xl p-4">
-                <Button look="primary" wide onClick={() => openForm('update')}>
-                  Update my numbers
-                </Button>
-              </div>
+          <div className="sticky bottom-0 border-t border-gray-200 bg-white">
+            <div className="mx-auto max-w-2xl p-4">
+              {asksResult ? (
+                <ResultPanel
+                  claim={claim}
+                  onSaved={(saved, text) => {
+                    onChange(saved)
+                    closeResult(text)
+                  }}
+                  onCancel={() => closeResult('')}
+                />
+              ) : (
+                <div className="flex gap-2">
+                  {claim.may.addEntry && (
+                    <Button look="primary" wide onClick={() => openForm('update')}>
+                      Update my numbers
+                    </Button>
+                  )}
+                  {claim.may.setResult && (
+                    <Button
+                      wide
+                      onClick={() => {
+                        setMessage('')
+                        setAsksResult(true)
+                      }}
+                    >
+                      {claim.result ? 'Change result' : 'Set result'}
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </>
       )}
     </div>
@@ -191,8 +231,53 @@ function Panel({ children }: { children: ReactNode }) {
 const CARD = 'rounded-lg border border-gray-200 bg-white p-3'
 const NOTE = 'mt-1 text-sm wrap-anywhere whitespace-pre-wrap text-gray-700'
 
+/** What happened, and how good the user's numbers were. */
+function ResultCard({ claim, result }: { claim: Claim; result: NonNullable<Claim['result']> }) {
+  return (
+    <section aria-label="Result" className={`${CARD} space-y-1 text-sm text-gray-700`}>
+      <p>Result</p>
+      <p className="text-2xl font-semibold wrap-anywhere text-gray-900 first-letter:uppercase">
+        {resultInWords(claim.outcomes, result)}
+      </p>
+      <p>Known since {formatDay(result.knownOn)}</p>
+      {claim.score !== null ? (
+        <>
+          <p className="pt-2 text-gray-900">
+            Your score: <strong>{formatScore(claim.score)}</strong>.{' '}
+            {comparedToGuess(claim.score, blindGuess(claim.outcomes.length))}
+          </p>
+          <p>
+            0 is perfect, 2 is the worst. Each of your numbers counts for as long as you kept it.{' '}
+            <Link to="stats">Statistics</Link>
+          </p>
+        </>
+      ) : (
+        <p className="pt-2">
+          {result.outcome === null
+            ? 'Without a valid result there is no score.'
+            : 'There is no score: the result was known before your first number.'}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function TooLate({ claim, entry }: { claim: Claim; entry: Entry }) {
+  if (countsFor(claim, entry)) return null
+  return <p className="mt-1 text-sm text-gray-700">Does not count: the result was known already.</p>
+}
+
 /** The last numbers of everybody. */
 function Now({ claim }: { claim: Claim }) {
+  return (
+    <>
+      {claim.result && <ResultCard claim={claim} result={claim.result} />}
+      <Latest claim={claim} />
+    </>
+  )
+}
+
+function Latest({ claim }: { claim: Claim }) {
   return (
     <ul className="space-y-3">
       {peopleOf(claim).map(person => {
@@ -205,6 +290,7 @@ function Now({ claim }: { claim: Claim }) {
               </p>
               <Numbers claim={claim} probabilities={entry.probabilities} color={person.color} />
               {entry.note && <p className={NOTE}>{entry.note}</p>}
+              <TooLate claim={claim} entry={entry} />
             </li>
           )
         )
@@ -244,6 +330,7 @@ function Log({ claim, onDeleted }: { claim: Claim; onDeleted: (claim: Claim) => 
               {inWords(claim.outcomes, entry.probabilities)}
             </p>
             {entry.note && <p className={NOTE}>{entry.note}</p>}
+            <TooLate claim={claim} entry={entry} />
           </li>
         ))}
       </ol>
@@ -254,7 +341,7 @@ function Log({ claim, onDeleted }: { claim: Claim; onDeleted: (claim: Claim) => 
         title="Delete this entry?"
         message={
           asked
-            ? `“${inWords(claim.outcomes, asked.probabilities)}” of ${formatTime(asked.createdAt)} will be gone. You cannot undo this.`
+            ? `“${inWords(claim.outcomes, asked.probabilities)}” of ${formatTime(asked.createdAt)} will be gone. You cannot undo this.${claim.score !== null && countsFor(claim, asked) ? ' Your score changes with it.' : ''}`
             : ''
         }
         confirmLabel="Delete"

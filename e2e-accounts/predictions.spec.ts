@@ -290,6 +290,112 @@ test.describe('Predictions', () => {
   })
 })
 
+test.describe('Results', () => {
+  /** Numbers count for the seconds until the result, so there must be some. */
+  const aMoment = (page: Page) => page.waitForTimeout(1100)
+
+  test('set, change and remove the result', async ({ page, address }) => {
+    await signUp(page, address)
+    await predict(page, 'It will rain', '70')
+    await aMoment(page)
+    await page.getByRole('button', { name: 'Set result' }).click()
+    await page.getByRole('button', { name: 'Yes', exact: true }).click()
+    await expect(page.getByText('Finished: Yes')).toBeVisible()
+    const card = page.getByRole('region', { name: 'Result' })
+    await expect(card).toContainText('Your score: 0.18. Better than a blind guess')
+
+    await page.getByRole('button', { name: 'Change result' }).click()
+    await page.getByRole('button', { name: 'No', exact: true }).click()
+    await expect(card).toContainText('Your score: 0.98. Worse than a blind guess')
+    await nav(page).getByRole('link', { name: 'Predictions' }).click()
+    await expect(page.getByText('You have no open predictions.')).toBeVisible()
+    await page.getByRole('button', { name: 'Finished' }).click()
+    await page.getByRole('link', { name: /It will rain.*Result: No/ }).click()
+
+    // The claim was made after yesterday
+    await page.getByRole('button', { name: 'Change result' }).click()
+    const yesterday = await page.evaluate(() => {
+      const date = new Date()
+      date.setDate(date.getDate() - 1)
+      return date.toLocaleDateString('sv-SE')
+    })
+    await page.getByLabel('Known since').fill(yesterday)
+    await page.getByRole('button', { name: 'Yes', exact: true }).click()
+    await expect(card).toContainText('the result was known before your first number')
+    await tab(page, 'Chart').click()
+    await expect(page.getByText('The result was known before the first number.')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Change result' }).click()
+    await page.getByRole('button', { name: 'Remove the result' }).click()
+    await expect(page.getByText('Open prediction')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Update my numbers' })).toBeVisible()
+  })
+
+  for (const timezoneId of ['Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
+    test.describe(timezoneId, () => {
+      test.use({ timezoneId })
+
+      test('today and yesterday are those of the user', async ({ page, address }) => {
+        await signUp(page, address)
+        await predict(page, 'It will rain', '70')
+        await page.getByRole('button', { name: 'Set result' }).click()
+        await page.getByRole('button', { name: 'Yes', exact: true }).click()
+        const day = (ago: number) =>
+          page.evaluate(ago => {
+            const date = new Date()
+            date.setDate(date.getDate() - ago)
+            return date.toLocaleDateString('en-GB', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })
+          }, ago)
+        await expect(page.getByText(`Known since ${await day(0)}`)).toBeVisible()
+        await page.getByRole('button', { name: 'Change result' }).click()
+        const field = page.getByLabel('Known since')
+        const today = await field.inputValue()
+        const yesterday = new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10)
+        await field.fill(yesterday)
+        await page.getByRole('button', { name: 'Yes', exact: true }).click()
+        await expect(page.getByText(`Known since ${await day(1)}`)).toBeVisible()
+      })
+    })
+  }
+
+  test('the statistics appear with ten results', async ({ page, address }) => {
+    await signUp(page, address)
+    // Nine at once, as a person would do over months
+    const ids: [string, number][] = []
+    for (let i = 0; i < 9; i++) {
+      const response = await page.request.post('/api/claims', {
+        data: { text: `Rain ${i}`, outcomes: ['Yes', 'No'], probabilities: [7000, 3000] },
+      })
+      const claim = await response.json()
+      ids.push([claim.id, claim.outcomes[i < 6 ? 0 : 1].id])
+    }
+    await aMoment(page)
+    const knownOn = await page.evaluate(() => new Date().toLocaleDateString('sv-SE'))
+    for (const [id, outcome] of ids) {
+      await page.request.put(`/api/claims/${id}/result`, { data: { outcome, knownOn } })
+    }
+    await page.getByRole('link', { name: 'Statistics' }).click()
+    await expect(page.getByText('9 of 10 finished predictions.')).toBeVisible()
+
+    await predict(page, 'It will rain', '70')
+    await aMoment(page)
+    await page.getByRole('button', { name: 'Set result' }).click()
+    await page.getByRole('button', { name: 'Yes', exact: true }).click()
+    await page
+      .getByRole('region', { name: 'Result' })
+      .getByRole('link', { name: 'Statistics' })
+      .click()
+    // Seven times 0.18 and three times 0.98
+    await expect(page.getByText('0.42')).toBeVisible()
+    await expect(page.getByRole('img', { name: /^What you said against/ })).toBeVisible()
+    await expect(page.getByRole('table').getByRole('row').last()).toHaveText('70–80%70%70%10')
+  })
+})
+
 test.describe('Accessibility', () => {
   // axe adds styles of its own, which the policy blocks
   test.use({ bypassCSP: true, viewport: PHONE })
@@ -339,6 +445,10 @@ test.describe('Accessibility', () => {
       await tab(page, name).click()
       await check(page)
     }
+    await page.getByRole('button', { name: 'Set result' }).click()
+    await page.getByRole('button', { name: 'Another day' }).click()
+    await check(page)
+    await page.getByRole('button', { name: 'Cancel' }).click()
     await page
       .getByRole('button', { name: /^Delete the entry/ })
       .first()

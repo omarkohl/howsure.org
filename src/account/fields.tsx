@@ -74,12 +74,12 @@ export function NumbersField({
 export function MoreFields({
   draft,
   onChange,
-  fixedOutcomes = false,
+  outcomesFixedBy,
 }: {
   draft: ClaimDraft
   onChange: (change: Partial<ClaimDraft>) => void
-  /** Outcomes can be renamed, but not added or removed */
-  fixedOutcomes?: boolean
+  /** Why outcomes can be renamed, but not added or removed */
+  outcomesFixedBy?: string
 }) {
   return (
     <>
@@ -92,11 +92,11 @@ export function MoreFields({
             onChange({ outcomes, numbers: numbersFor(outcomes, draft.numbers) })
           }
           defaultLabels={[]}
-          fixed={fixedOutcomes}
+          fixed={outcomesFixedBy !== undefined}
         />
-        {fixedOutcomes && (
+        {outcomesFixedBy && (
           <p className="mt-2 text-sm text-gray-600">
-            You can rename them, but not add or remove any: there are older numbers for them.
+            You can rename them, but not add or remove any: {outcomesFixedBy}.
           </p>
         )}
       </fieldset>
