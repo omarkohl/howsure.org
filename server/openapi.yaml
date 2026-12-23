@@ -238,7 +238,7 @@ paths:
                   description: |
                     All outcomes after the change: first those that stay, with their id and in the
                     same order as before, then new ones without an id. Outcomes can be added or
-                    removed only while there is one entry (`may.changeOutcomes`).
+                    removed only while there is one entry and no round (`may.changeOutcomes`).
                   type: array
                   minItems: 2
                   maxItems: 8
@@ -288,7 +288,36 @@ paths:
         required: true
         schema: { type: integer }
     delete:
-      summary: Delete an own entry, except the only one
+      summary: Delete an own entry, except the only one and those of a round
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /claims/{id}/rounds:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Make a wager of a prediction
+      description: |
+        With guests, who have no account: the user enters everything, so nothing is hidden and the
+        round counts at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stakes, own, guests]
+              additionalProperties: false
+              properties:
+                stakes: { $ref: '#/components/schemas/Stakes' }
+                own: { $ref: '#/components/schemas/Bet' }
+                guests:
+                  type: array
+                  minItems: 1
+                  maxItems: 7
+                  items: { $ref: '#/components/schemas/Guest' }
       responses:
         '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
@@ -507,6 +536,44 @@ components:
         probabilities: { $ref: '#/components/schemas/Probabilities' }
         note: { $ref: '#/components/schemas/Note' }
 
+    Stakes:
+      type: string
+      description: What people bet, an id of the list in src/domain/stakes.ts
+      pattern: ^[a-z-]{1,20}$
+
+    MaxBet:
+      type: integer
+      minimum: 1
+      maximum: 9999999999
+      description: |
+        What a person can lose at most, in hundredths of the unit. The lowest one in a round counts for
+        everybody.
+
+    Bet:
+      type: object
+      required: [probabilities, maxBet]
+      additionalProperties: false
+      properties:
+        probabilities: { $ref: '#/components/schemas/Probabilities' }
+        note: { $ref: '#/components/schemas/Note' }
+        maxBet: { $ref: '#/components/schemas/MaxBet' }
+
+    Guest:
+      type: object
+      required: [name, probabilities, maxBet]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: |
+            Different for each guest, and neither "you" nor the username. The server joins spaces and
+            removes invisible characters.
+        probabilities: { $ref: '#/components/schemas/Probabilities' }
+        note: { $ref: '#/components/schemas/Note' }
+        maxBet: { $ref: '#/components/schemas/MaxBet' }
+
     Outcome:
       type: object
       required: [id, label]
@@ -517,7 +584,17 @@ components:
 
     ClaimSummary:
       type: object
-      required: [id, text, expectedOn, outcomes, probabilities, updatedAt, result]
+      required:
+        - id
+        - text
+        - expectedOn
+        - outcomes
+        - others
+        - probabilities
+        - updatedAt
+        - result
+        - stakes
+        - payout
       additionalProperties: false
       properties:
         id: { type: string }
@@ -526,14 +603,25 @@ components:
         outcomes:
           type: array
           items: { $ref: '#/components/schemas/Outcome' }
+        others:
+          description: The names of the other people, null for a deleted account
+          type: array
+          items: { type: [string, 'null'] }
         probabilities:
-          description: The last numbers of the user
+          description: The last numbers of the user; in a wager, those of the bet
           $ref: '#/components/schemas/Probabilities'
         updatedAt:
           description: When the user entered them
           $ref: '#/components/schemas/Time'
         result:
           oneOf: [{ $ref: '#/components/schemas/Result' }, { type: 'null' }]
+        stakes:
+          description: Null for a prediction
+          oneOf: [{ $ref: '#/components/schemas/Stakes' }, { type: 'null' }]
+        payout:
+          description: |
+            What the user wins or loses, in hundredths of the unit; null without a bet or a valid result
+          type: [integer, 'null']
 
     Claim:
       type: object
@@ -543,11 +631,14 @@ components:
         - details
         - expectedOn
         - createdAt
+        - stakes
         - outcomes
         - participants
         - entries
+        - rounds
         - result
         - score
+        - settlements
         - may
       additionalProperties: false
       properties:
@@ -556,6 +647,9 @@ components:
         details: { $ref: '#/components/schemas/Details' }
         expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
         createdAt: { $ref: '#/components/schemas/Time' }
+        stakes:
+          description: The same for all rounds; null for a prediction
+          oneOf: [{ $ref: '#/components/schemas/Stakes' }, { type: 'null' }]
         outcomes:
           type: array
           items: { $ref: '#/components/schemas/Outcome' }
@@ -566,6 +660,10 @@ components:
           description: The oldest first
           type: array
           items: { $ref: '#/components/schemas/Entry' }
+        rounds:
+          description: The first one first; none for a prediction
+          type: array
+          items: { $ref: '#/components/schemas/Round' }
         result:
           oneOf: [{ $ref: '#/components/schemas/Result' }, { type: 'null' }]
         score:
@@ -573,6 +671,10 @@ components:
             How good the numbers of the user were; null without a valid result, or if they have no
             number from before it was known
           oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
+        settlements:
+          description: Who pays whom, over all rounds; none without a valid result
+          type: array
+          items: { $ref: '#/components/schemas/Settlement' }
         may: { $ref: '#/components/schemas/Rights' }
 
     Participant:
@@ -592,23 +694,65 @@ components:
 
     Entry:
       type: object
-      required: [id, participant, createdAt, probabilities, note, mayDelete]
+      required: [id, participant, round, createdAt, probabilities, note, mayDelete]
       additionalProperties: false
       properties:
         id: { type: integer }
         participant: { type: integer, description: The id of the participant }
+        round:
+          type: [integer, 'null']
+          description: The number of the round it belongs to; null for an entry that only the user sees
         createdAt: { $ref: '#/components/schemas/Time' }
         probabilities: { $ref: '#/components/schemas/Probabilities' }
         note: { $ref: '#/components/schemas/Note' }
         mayDelete: { type: boolean }
 
+    Round:
+      type: object
+      required: [number, createdAt, participants]
+      additionalProperties: false
+      properties:
+        number: { type: integer }
+        createdAt: { $ref: '#/components/schemas/Time' }
+        participants:
+          description: The numbers of each are the entry with the number of the round
+          type: array
+          items:
+            type: object
+            required: [participant, maxBet, brier, payout]
+            additionalProperties: false
+            properties:
+              participant: { type: integer, description: The id of the participant }
+              maxBet: { $ref: '#/components/schemas/MaxBet' }
+              brier:
+                type: [number, 'null']
+                minimum: 0
+                maximum: 2
+                description: |
+                  Brier score of the numbers in this round, 0 is perfect; null without a valid result
+              payout:
+                type: [integer, 'null']
+                description: |
+                  Won, or lost if negative, in hundredths of the unit; null without a valid result.
+                  All payouts of a round add up to 0.
+
+    Settlement:
+      type: object
+      required: [from, to, amount]
+      additionalProperties: false
+      properties:
+        from: { type: integer, description: The id of the participant who pays }
+        to: { type: integer, description: The id of the participant who gets it }
+        amount: { type: integer, minimum: 1, description: In hundredths of the unit }
+
     Rights:
       description: What the user may do with the claim
       type: object
-      required: [addEntry, edit, changeOutcomes, setResult, delete]
+      required: [addEntry, addRound, edit, changeOutcomes, setResult, delete]
       additionalProperties: false
       properties:
         addEntry: { type: boolean }
+        addRound: { type: boolean, description: Make a wager of it }
         edit: { type: boolean }
         changeOutcomes:
           type: boolean
@@ -637,6 +781,7 @@ components:
         - confirmation_over
         - cross_origin
         - has_result
+        - has_round
         - internal
         - invalid_address
         - invalid_input
@@ -650,6 +795,7 @@ components:
         - not_logged_in
         - other_account
         - outcomes_fixed
+        - round_entry
         - too_large
         - too_many_mails
         - unavailable

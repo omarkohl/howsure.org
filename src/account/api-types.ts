@@ -461,7 +461,7 @@ export interface paths {
             /**
              * @description All outcomes after the change: first those that stay, with their id and in the
              *     same order as before, then new ones without an id. Outcomes can be added or
-             *     removed only while there is one entry (`may.changeOutcomes`).
+             *     removed only while there is one entry and no round (`may.changeOutcomes`).
              */
             outcomes?: {
               id?: number
@@ -541,7 +541,7 @@ export interface paths {
     get?: never
     put?: never
     post?: never
-    /** Delete an own entry, except the only one */
+    /** Delete an own entry, except the only one and those of a round */
     delete: {
       parameters: {
         query?: never
@@ -561,6 +561,57 @@ export interface paths {
         default: components['responses']['Error']
       }
     }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/claims/{id}/rounds': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Make a wager of a prediction
+     * @description With guests, who have no account: the user enters everything, so nothing is hidden and the
+     *     round counts at once.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            stakes: components['schemas']['Stakes']
+            own: components['schemas']['Bet']
+            guests: components['schemas']['Guest'][]
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -773,6 +824,28 @@ export interface components {
       probabilities: components['schemas']['Probabilities']
       note?: components['schemas']['Note']
     }
+    /** @description What people bet, an id of the list in src/domain/stakes.ts */
+    Stakes: string
+    /**
+     * @description What a person can lose at most, in hundredths of the unit. The lowest one in a round counts for
+     *     everybody.
+     */
+    MaxBet: number
+    Bet: {
+      probabilities: components['schemas']['Probabilities']
+      note?: components['schemas']['Note']
+      maxBet: components['schemas']['MaxBet']
+    }
+    Guest: {
+      /**
+       * @description Different for each guest, and neither "you" nor the username. The server joins spaces and
+       *     removes invisible characters.
+       */
+      name: string
+      probabilities: components['schemas']['Probabilities']
+      note?: components['schemas']['Note']
+      maxBet: components['schemas']['MaxBet']
+    }
     Outcome: {
       id: number
       label: components['schemas']['Label']
@@ -782,11 +855,17 @@ export interface components {
       text: components['schemas']['ClaimText']
       expectedOn: components['schemas']['ExpectedOn']
       outcomes: components['schemas']['Outcome'][]
-      /** @description The last numbers of the user */
+      /** @description The names of the other people, null for a deleted account */
+      others: (string | null)[]
+      /** @description The last numbers of the user; in a wager, those of the bet */
       probabilities: components['schemas']['Probabilities']
       /** @description When the user entered them */
       updatedAt: components['schemas']['Time']
       result: components['schemas']['Result'] | null
+      /** @description Null for a prediction */
+      stakes: components['schemas']['Stakes'] | null
+      /** @description What the user wins or loses, in hundredths of the unit; null without a bet or a valid result */
+      payout: number | null
     }
     Claim: {
       id: string
@@ -794,16 +873,22 @@ export interface components {
       details: components['schemas']['Details']
       expectedOn: components['schemas']['ExpectedOn']
       createdAt: components['schemas']['Time']
+      /** @description The same for all rounds; null for a prediction */
+      stakes: components['schemas']['Stakes'] | null
       outcomes: components['schemas']['Outcome'][]
       participants: components['schemas']['Participant'][]
       /** @description The oldest first */
       entries: components['schemas']['Entry'][]
+      /** @description The first one first; none for a prediction */
+      rounds: components['schemas']['Round'][]
       result: components['schemas']['Result'] | null
       /**
        * @description How good the numbers of the user were; null without a valid result, or if they have no
        *     number from before it was known
        */
       score: components['schemas']['Score'] | null
+      /** @description Who pays whom, over all rounds; none without a valid result */
+      settlements: components['schemas']['Settlement'][]
       may: components['schemas']['Rights']
     }
     Participant: {
@@ -821,14 +906,43 @@ export interface components {
       id: number
       /** @description The id of the participant */
       participant: number
+      /** @description The number of the round it belongs to; null for an entry that only the user sees */
+      round: number | null
       createdAt: components['schemas']['Time']
       probabilities: components['schemas']['Probabilities']
       note: components['schemas']['Note']
       mayDelete: boolean
     }
+    Round: {
+      number: number
+      createdAt: components['schemas']['Time']
+      /** @description The numbers of each are the entry with the number of the round */
+      participants: {
+        /** @description The id of the participant */
+        participant: number
+        maxBet: components['schemas']['MaxBet']
+        /** @description Brier score of the numbers in this round, 0 is perfect; null without a valid result */
+        brier: number | null
+        /**
+         * @description Won, or lost if negative, in hundredths of the unit; null without a valid result.
+         *     All payouts of a round add up to 0.
+         */
+        payout: number | null
+      }[]
+    }
+    Settlement: {
+      /** @description The id of the participant who pays */
+      from: number
+      /** @description The id of the participant who gets it */
+      to: number
+      /** @description In hundredths of the unit */
+      amount: number
+    }
     /** @description What the user may do with the claim */
     Rights: {
       addEntry: boolean
+      /** @description Make a wager of it */
+      addRound: boolean
       edit: boolean
       /** @description Add or remove outcomes, not only rename them */
       changeOutcomes: boolean
@@ -848,6 +962,7 @@ export interface components {
       | 'confirmation_over'
       | 'cross_origin'
       | 'has_result'
+      | 'has_round'
       | 'internal'
       | 'invalid_address'
       | 'invalid_input'
@@ -861,6 +976,7 @@ export interface components {
       | 'not_logged_in'
       | 'other_account'
       | 'outcomes_fixed'
+      | 'round_entry'
       | 'too_large'
       | 'too_many_mails'
       | 'unavailable'

@@ -19,6 +19,8 @@ var (
 	ErrNotFound      = errors.New("no such claim or entry")
 	ErrNotAllowed    = errors.New("not allowed for this person")
 	ErrHasResult     = errors.New("the claim has a result")
+	ErrHasRound      = errors.New("the claim is a wager already")
+	ErrRoundEntry    = errors.New("the entry belongs to a round")
 	ErrLastEntry     = errors.New("the only entry")
 	ErrOutcomesFixed = errors.New("the outcomes cannot change any more")
 )
@@ -39,11 +41,14 @@ type View struct {
 	Details      string          `json:"details"`
 	ExpectedOn   *string         `json:"expectedOn"`
 	CreatedAt    int64           `json:"createdAt"`
+	Stakes       *string         `json:"stakes"`
 	Outcomes     []store.Outcome `json:"outcomes"`
 	Participants []Participant   `json:"participants"`
 	Entries      []Entry         `json:"entries"`
+	Rounds       []Round         `json:"rounds"`
 	Result       *Result         `json:"result"`
 	Score        *float64        `json:"score"`
+	Settlements  []Settlement    `json:"settlements"`
 	May          Rights          `json:"may"`
 }
 
@@ -56,6 +61,7 @@ type Participant struct {
 type Entry struct {
 	ID            int64   `json:"id"`
 	Participant   int64   `json:"participant"`
+	Round         *int64  `json:"round"` // null: outside of a round, only for its author
 	CreatedAt     int64   `json:"createdAt"`
 	Probabilities []int64 `json:"probabilities"`
 	Note          string  `json:"note"`
@@ -65,6 +71,7 @@ type Entry struct {
 // Rights are what a person may do with a claim that they see.
 type Rights struct {
 	AddEntry       bool `json:"addEntry"`
+	AddRound       bool `json:"addRound"`
 	Edit           bool `json:"edit"`
 	ChangeOutcomes bool `json:"changeOutcomes"`
 	SetResult      bool `json:"setResult"`
@@ -77,6 +84,8 @@ type claim struct {
 	outcomes     []store.Outcome
 	participants []store.Participant
 	entries      []store.Entry
+	rounds       []store.Round
+	settlements  []store.Settlement
 }
 
 // rightsOf is the one place that decides who sees a claim and what they may do.
@@ -86,9 +95,10 @@ func rightsOf(viewer int64, c claim) (may Rights, visible bool) {
 	}
 	return Rights{
 		AddEntry: c.Result == nil, // it would not count
+		AddRound: c.Result == nil && len(c.rounds) == 0,
 		Edit:     true,
 		// Older entries would lose their numbers
-		ChangeOutcomes: len(c.entries) == 1 && c.Result == nil,
+		ChangeOutcomes: len(c.entries) == 1 && len(c.rounds) == 0 && c.Result == nil,
 		SetResult:      true,
 		Delete:         true,
 	}, true
@@ -110,6 +120,12 @@ func load(tx *store.Tx, viewer int64, id string) (c claim, may Rights, err error
 	if c.entries, err = tx.Entries(id); err != nil {
 		return c, may, err
 	}
+	if c.rounds, err = tx.Rounds(id); err != nil {
+		return c, may, err
+	}
+	if c.settlements, err = tx.Settlements(id); err != nil {
+		return c, may, err
+	}
 	may, visible := rightsOf(viewer, c)
 	if !visible {
 		return claim{}, Rights{}, ErrNotFound
@@ -117,17 +133,19 @@ func load(tx *store.Tx, viewer int64, id string) (c claim, may Rights, err error
 	return c, may, nil
 }
 
-// participant returns the id of a user in the claim.
-func (c claim) participant(user int64) int64 {
+func (c claim) participantOf(user int64) store.Participant {
 	for _, p := range c.participants {
 		if p.UserID == user {
-			return p.ID
+			return p
 		}
 	}
-	return 0
+	return store.Participant{}
 }
 
-// mayDeleteEntry: only an own one, and not the only one, as a prediction has at least one.
+// participant returns the id of a user in the claim.
+func (c claim) participant(user int64) int64 { return c.participantOf(user).ID }
+
+// mayDeleteEntry: only an own one outside of a round, and not the only one, as a prediction has at least one.
 func (c claim) mayDeleteEntry(viewer int64, e store.Entry) bool {
 	own := 0
 	for _, other := range c.entries {
@@ -135,20 +153,31 @@ func (c claim) mayDeleteEntry(viewer int64, e store.Entry) bool {
 			own++
 		}
 	}
-	return e.ParticipantID == c.participant(viewer) && own > 1
+	return e.ParticipantID == c.participant(viewer) && e.RoundID == 0 && own > 1
 }
 
 func (c claim) view(viewer int64, may Rights) View {
 	v := View{
-		ID:         c.ID,
-		Text:       c.Text,
-		Details:    c.Details,
-		ExpectedOn: orNull(c.ExpectedOn),
-		CreatedAt:  c.CreatedAt.Unix(),
-		Outcomes:   c.outcomes,
-		Result:     viewOf(c.Result),
-		Score:      c.score(viewer),
-		May:        may,
+		ID:          c.ID,
+		Text:        c.Text,
+		Details:     c.Details,
+		ExpectedOn:  orNull(c.ExpectedOn),
+		CreatedAt:   c.CreatedAt.Unix(),
+		Stakes:      orNull(c.Stakes),
+		Outcomes:    c.outcomes,
+		Rounds:      []Round{},
+		Result:      viewOf(c.Result),
+		Score:       c.score(viewer),
+		Settlements: []Settlement{},
+		May:         may,
+	}
+	numbers := map[int64]*int64{0: nil} // of the rounds by id
+	for _, r := range c.rounds {
+		numbers[r.ID] = &r.Number
+		v.Rounds = append(v.Rounds, viewOfRound(r))
+	}
+	for _, s := range c.settlements {
+		v.Settlements = append(v.Settlements, Settlement{s.FromID, s.ToID, s.Amount})
 	}
 	for _, p := range c.participants {
 		kind, name := "deleted", ""
@@ -166,6 +195,7 @@ func (c claim) view(viewer int64, may Rights) View {
 		v.Entries = append(v.Entries, Entry{
 			ID:            e.ID,
 			Participant:   e.ParticipantID,
+			Round:         numbers[e.RoundID],
 			CreatedAt:     e.CreatedAt.Unix(),
 			Probabilities: e.Probabilities,
 			Note:          e.Note,
@@ -293,15 +323,19 @@ func (c *Claims) Get(ctx context.Context, viewer int64, id string) (view View, e
 	return view, err
 }
 
-// Summary is a claim in a list, with the last numbers of the viewer.
+// Summary is a claim in a list, with the last numbers of the viewer. In a wager, those are the ones of
+// the bet.
 type Summary struct {
 	ID            string          `json:"id"`
 	Text          string          `json:"text"`
 	ExpectedOn    *string         `json:"expectedOn"`
 	Outcomes      []store.Outcome `json:"outcomes"`
+	Others        []*string       `json:"others"` // their names; null: a deleted account
 	Probabilities []int64         `json:"probabilities"`
 	UpdatedAt     int64           `json:"updatedAt"`
 	Result        *Result         `json:"result"`
+	Stakes        *string         `json:"stakes"`
+	Payout        *int64          `json:"payout"` // of the viewer
 }
 
 // List returns the claims in which the viewer takes part, the newest first.
@@ -315,9 +349,12 @@ func (c *Claims) List(ctx context.Context, viewer int64, wagers, finished bool) 
 				Text:          s.Text,
 				ExpectedOn:    orNull(s.ExpectedOn),
 				Outcomes:      s.Outcomes,
+				Others:        s.Others,
 				Probabilities: s.Probabilities,
 				UpdatedAt:     s.UpdatedAt.Unix(),
 				Result:        viewOf(s.Result),
+				Stakes:        orNull(s.Stakes),
+				Payout:        s.Payout,
 			})
 		}
 		return err
@@ -353,6 +390,9 @@ func (c *Claims) DeleteEntry(ctx context.Context, viewer int64, id string, entry
 		i := slices.IndexFunc(found.entries, func(e store.Entry) bool { return e.ID == entry })
 		if i < 0 {
 			return ErrNotFound
+		}
+		if found.entries[i].RoundID != 0 {
+			return ErrRoundEntry
 		}
 		if !found.mayDeleteEntry(viewer, found.entries[i]) {
 			return ErrLastEntry

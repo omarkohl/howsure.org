@@ -229,10 +229,9 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 
 - A new claim comes with a random key, made once for the form. A second request with the same key gets
   the claim of the first one, as the answer may have been lost. If the form says something else by then,
-  the page says so. The id of the claim is a hash of the
-  user and the key.
-- Limits: claim 500 characters, details 5000, note 2000, label 100, 2-8 outcomes, max bet
-  99,999,999.99. Lengths count Unicode code points (`[...text].length`,
+  the page says so. The id of the claim is a hash of the user and the key.
+- Limits: claim 500 characters, details 5000, note 2000, label 100, guest name 50, 2-8 outcomes, max bet
+  from 0.01 to 99,999,999.99. Lengths count Unicode code points (`[...text].length`,
   `utf8.RuneCountInString`), like `maxLength` in `openapi.yaml`. Labels are different from each other.
 - The server stores the claim as it is, also with spaces around it: the text decides who gets the rest
   of a payout. The browser removes the spaces before it sends.
@@ -242,7 +241,13 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   from then on, as an entry is never changed or backdated.
 - There are no new entries while the claim has a result, as they would not count.
 - A wager with guests has one round, revealed at once. One amount is asked for all: one person
-  types everything and only the lowest max bet counts. It is stored as everyone's max bet.
+  types everything and only the lowest max bet counts. It is stored as everyone's max bet. Two guests
+  cannot have the same name, or nobody could tell who has to pay; nor can one be called "You" or like
+  the user. The server joins spaces in names and removes invisible characters.
+- With guests only, a round counts also if the result was known before it: the payouts are for the people
+  in it to agree on. For the own score, numbers from after that moment do not count, as always.
+- The payouts are calculated with the text as it is when the result is set. Editing the text later does not
+  change them.
 - The main action of such a wager is "Set result"; further rounds come with release 2. The owner
   can still add private log entries. The result is set with one click and can
   be cleared again; both rewrite scores, payouts and settlements in one transaction.

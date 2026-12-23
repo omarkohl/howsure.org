@@ -48,6 +48,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('DELETE', '/claims/UNKNOWN')
   await send('POST', '/claims/UNKNOWN/entries', { probabilities: [] })
   await send('DELETE', '/claims/UNKNOWN/entries/1')
+  await send('POST', '/claims/UNKNOWN/rounds', {})
   const today = new Date().toISOString().slice(0, 10)
   await send('PUT', '/claims/UNKNOWN/result', { outcome: null, knownOn: today })
   await send('DELETE', '/claims/UNKNOWN/result')
@@ -68,6 +69,18 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', '/claims?kind=predictions&state=finished')
   await send('GET', '/me/stats')
   await send('DELETE', `${path}/result`)
+
+  const bet = { probabilities: [6000, 4000], maxBet: 500 }
+  const guest = { ...bet, name: 'Baani', probabilities: [1000, 9000] }
+  await send('POST', `${path}/rounds`, {
+    stakes: 'eur',
+    own: bet,
+    guests: [{ ...guest, name: '' }],
+  })
+  await send('POST', `${path}/rounds`, { stakes: 'eur', own: bet, guests: [guest] })
+  await send('GET', path)
+  await send('PUT', `${path}/result`, { outcome: claim.outcomes[1].id, knownOn: today })
+  await send('GET', '/claims?kind=wagers&state=finished')
   await send('DELETE', path)
   await send('POST', '/logout', {})
   await request.dispose()

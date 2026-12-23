@@ -3,6 +3,7 @@ package store
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 )
 
@@ -11,6 +12,7 @@ type Claim struct {
 	OwnerID    int64 // 0 if the owner is gone
 	Text       string
 	Details    string
+	Stakes     string // empty without a round
 	ExpectedOn string // YYYY-MM-DD or empty
 	CreatedAt  time.Time
 	Result     *Result
@@ -39,17 +41,21 @@ type Participant struct {
 type Entry struct {
 	ID            int64
 	ParticipantID int64
+	RoundID       int64 // 0: not part of a round
 	Probabilities []int64
 	Note          string
 	CreatedAt     time.Time
 }
 
-// Summary is a claim in a list, with the last numbers of the user whose list it is.
+// Summary is a claim in a list, with the last numbers of the user whose list it is: those of the last
+// bet if there is one.
 type Summary struct {
 	Claim
 	Outcomes      []Outcome
+	Others        []*string // the names of the other participants, nil for a deleted user
 	Probabilities []int64
 	UpdatedAt     time.Time
+	Payout        *int64 // of all rounds; nil without a bet or a valid result
 }
 
 func (t *Tx) AddClaim(c Claim) error {
@@ -62,9 +68,9 @@ func (t *Tx) Claim(id string) (Claim, error) {
 	c := Claim{ID: id}
 	var created int64
 	var result resultColumns
-	err := t.one(`SELECT ifnull(owner_id, 0), text, details, ifnull(expected_on, ''), created_at,
-			result_outcome_id, known_on, known_at
-		FROM claims WHERE id = ?`, []any{id}, &c.OwnerID, &c.Text, &c.Details, &c.ExpectedOn, &created,
+	err := t.one(`SELECT ifnull(owner_id, 0), text, details, ifnull(stakes, ''), ifnull(expected_on, ''),
+			created_at, result_outcome_id, known_on, known_at
+		FROM claims WHERE id = ?`, []any{id}, &c.OwnerID, &c.Text, &c.Details, &c.Stakes, &c.ExpectedOn, &created,
 		&result.outcome, &result.knownOn, &result.knownAt)
 	c.CreatedAt, c.Result = time.Unix(created, 0), result.result()
 	return c, err
@@ -146,8 +152,9 @@ func (t *Tx) Participants(claim string) ([]Participant, error) {
 // AddEntry stores the probabilities for the outcomes at the same positions.
 func (t *Tx) AddEntry(e Entry, outcomes []Outcome) error {
 	var id int64
-	if err := t.one(`INSERT INTO entries (participant_id, note, created_at) VALUES (?, ?, ?) RETURNING id`,
-		[]any{e.ParticipantID, e.Note, e.CreatedAt.Unix()}, &id); err != nil {
+	if err := t.one(`INSERT INTO entries (participant_id, round_id, note, created_at)
+		VALUES (?, nullif(?, 0), ?, ?) RETURNING id`,
+		[]any{e.ParticipantID, e.RoundID, e.Note, e.CreatedAt.Unix()}, &id); err != nil {
 		return err
 	}
 	for i, o := range outcomes {
@@ -165,7 +172,7 @@ func (t *Tx) DeleteEntry(id int64) error {
 
 // Entries returns all entries of a claim, the oldest first.
 func (t *Tx) Entries(claim string) ([]Entry, error) {
-	return many(t, `SELECT entries.id, participant_id, note, created_at, (
+	return many(t, `SELECT entries.id, participant_id, ifnull(round_id, 0), note, created_at, (
 			SELECT json_group_array(probability ORDER BY position)
 			FROM entry_values JOIN outcomes ON outcomes.id = outcome_id WHERE entry_id = entries.id)
 		FROM entries JOIN participants ON participants.id = participant_id
@@ -173,7 +180,7 @@ func (t *Tx) Entries(claim string) ([]Entry, error) {
 		func(rows *sql.Rows) (e Entry, err error) {
 			var created int64
 			var probabilities []byte
-			if err := rows.Scan(&e.ID, &e.ParticipantID, &e.Note, &created, &probabilities); err != nil {
+			if err := rows.Scan(&e.ID, &e.ParticipantID, &e.RoundID, &e.Note, &created, &probabilities); err != nil {
 				return e, err
 			}
 			e.CreatedAt = time.Unix(created, 0)
@@ -185,7 +192,11 @@ func (t *Tx) Entries(claim string) ([]Entry, error) {
 // predictions have none.
 func (t *Tx) ClaimsOf(user int64, wagers, finished bool) ([]Summary, error) {
 	return many(t, `SELECT claims.id, ifnull(owner_id, 0), text, details, ifnull(expected_on, ''),
-			claims.created_at, result_outcome_id, known_on, known_at, entries.created_at, (
+			ifnull(stakes, ''), claims.created_at, result_outcome_id, known_on, known_at, entries.created_at, (
+				SELECT sum(payout) FROM round_participants WHERE participant_id = participants.id), (
+				SELECT json_group_array(ifnull(username, guest_name) ORDER BY others.id)
+				FROM participants AS others LEFT JOIN users ON users.id = others.user_id
+				WHERE others.claim_id = claims.id AND others.id <> participants.id), (
 				SELECT json_group_array(json_object('id', id, 'label', label) ORDER BY position)
 				FROM outcomes WHERE claim_id = claims.id), (
 				SELECT json_group_array(probability ORDER BY position)
@@ -193,22 +204,22 @@ func (t *Tx) ClaimsOf(user int64, wagers, finished bool) ([]Summary, error) {
 		FROM claims
 		JOIN participants ON participants.claim_id = claims.id AND user_id = ?
 		JOIN entries ON entries.id = (
-			SELECT id FROM entries WHERE participant_id = participants.id ORDER BY created_at DESC, id DESC LIMIT 1)
+			SELECT id FROM entries WHERE participant_id = participants.id
+			ORDER BY round_id IS NULL, created_at DESC, id DESC LIMIT 1)
 		WHERE (result IS NOT NULL) = ? AND EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id) = ?
 		ORDER BY claims.created_at DESC, claims.id`, []any{user, finished, wagers},
 		func(rows *sql.Rows) (s Summary, err error) {
 			var created, updated int64
 			var result resultColumns
-			var outcomes, probabilities []byte
-			if err := rows.Scan(&s.ID, &s.OwnerID, &s.Text, &s.Details, &s.ExpectedOn, &created,
-				&result.outcome, &result.knownOn, &result.knownAt, &updated, &outcomes, &probabilities); err != nil {
+			var others, outcomes, probabilities []byte
+			if err := rows.Scan(&s.ID, &s.OwnerID, &s.Text, &s.Details, &s.ExpectedOn, &s.Stakes, &created,
+				&result.outcome, &result.knownOn, &result.knownAt, &updated, &s.Payout, &others, &outcomes,
+				&probabilities); err != nil {
 				return s, err
 			}
 			s.CreatedAt, s.UpdatedAt, s.Result = time.Unix(created, 0), time.Unix(updated, 0), result.result()
-			if err := json.Unmarshal(outcomes, &s.Outcomes); err != nil {
-				return s, err
-			}
-			return s, json.Unmarshal(probabilities, &s.Probabilities)
+			return s, errors.Join(json.Unmarshal(others, &s.Others), json.Unmarshal(outcomes, &s.Outcomes),
+				json.Unmarshal(probabilities, &s.Probabilities))
 		})
 }
 

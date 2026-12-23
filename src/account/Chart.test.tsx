@@ -13,21 +13,32 @@ const claim = (change: Partial<Claim> = {}): Claim => ({
   details: '',
   expectedOn: '2026-12-31',
   createdAt: time('2026-12-01'),
+  stakes: null,
   outcomes: [
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
   ],
   participants: [{ id: 1, kind: 'you', name: 'omar' }],
   entries: [entry(1, 1, '2026-12-01', 4000), entry(2, 1, '2026-12-11', 7000)],
+  rounds: [],
   result: null,
   score: null,
-  may: { addEntry: true, edit: true, changeOutcomes: false, setResult: true, delete: true },
+  settlements: [],
+  may: {
+    addEntry: true,
+    addRound: true,
+    edit: true,
+    changeOutcomes: false,
+    setResult: true,
+    delete: true,
+  },
   ...change,
 })
 
 const entry = (id: number, participant: number, day: string, yes: number) => ({
   id,
   participant,
+  round: null,
   createdAt: time(day),
   probabilities: [yes, 10_000 - yes],
   note: '',

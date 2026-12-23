@@ -102,10 +102,14 @@ var answers = map[error]answer{
 		"You are not allowed to do this."},
 	claims.ErrHasResult: {http.StatusConflict, "has_result",
 		"There is a result already. Remove it first."},
+	claims.ErrHasRound: {http.StatusConflict, "has_round",
+		"This is a wager already."},
+	claims.ErrRoundEntry: {http.StatusConflict, "round_entry",
+		"This is part of the bet. It cannot be deleted."},
 	claims.ErrLastEntry: {http.StatusConflict, "last_entry",
 		"This is the only entry. Delete the whole prediction instead."},
 	claims.ErrOutcomesFixed: {http.StatusConflict, "outcomes_fixed",
-		"Outcomes can only be added or removed while there is one entry."},
+		"Outcomes can only be added or removed before there is a second entry or a bet."},
 }
 
 // fail answers with an error. Errors that nobody expects are logged.

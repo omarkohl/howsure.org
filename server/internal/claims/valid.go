@@ -1,9 +1,12 @@
 package claims
 
 import (
+	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/omarkohl/howsure.org/server/internal/store"
@@ -15,8 +18,13 @@ const (
 	maxDetails  = 5000
 	maxNote     = 2000
 	maxLabel    = 100
+	maxName     = 50
 	minOutcomes = 2
 	maxOutcomes = 8
+
+	minPeople = 2
+	maxPeople = 8
+	maxMaxBet = 99_999_999_99 // up to here the calculator of the browser agrees to the cent
 
 	certain = 10000 // 100% in hundredths
 )
@@ -86,4 +94,75 @@ func checkNumbers(n Numbers, outcomes int) error {
 		return invalid("The note is longer than %d characters.", maxNote)
 	}
 	return nil
+}
+
+// Units have the ids of src/domain/stakes.ts. The server does not know the list: it calculates the same
+// for all of them.
+var stakesID = regexp.MustCompile(`^[a-z-]{1,20}$`)
+
+// Two names could look the same but for these.
+var invisible = []*unicode.RangeTable{
+	unicode.Cc, unicode.Cf, unicode.Variation_Selector, unicode.Other_Default_Ignorable_Code_Point,
+}
+
+// cleanName removes what nobody sees, and joins spaces.
+func cleanName(name string) string {
+	visible := strings.Map(func(r rune) rune {
+		switch {
+		case unicode.IsSpace(r):
+			return ' '
+		case unicode.In(r, invisible...):
+			return -1
+		}
+		return r
+	}, name)
+	return strings.Join(strings.Fields(visible), " ")
+}
+
+// checkRound also cleans the names of the guests. username is the user's own.
+func checkRound(r NewRound, outcomes int, username string) error {
+	if !stakesID.MatchString(r.Stakes) {
+		return invalid("The unit of the wager is not known.")
+	}
+	if people := 1 + len(r.Guests); people < minPeople || people > maxPeople {
+		return invalid("A wager is a bet with %d to %d people.", minPeople, maxPeople)
+	}
+	seen := map[string]bool{}
+	for i, g := range r.Guests {
+		g.Name = cleanName(g.Name)
+		r.Guests[i].Name = g.Name
+		name := strings.ToLower(g.Name)
+		switch {
+		case name == "":
+			return invalid("Each guest needs a name.")
+		case utf8.RuneCountInString(g.Name) > maxName:
+			return invalid("The name of a guest is longer than %d characters.", maxName)
+		case name == "you" || name == strings.ToLower(username):
+			return invalid("A guest cannot have the name %s, as that is you.", g.Name)
+		case seen[name]:
+			return invalid("Two guests have the name %s. Nobody could tell who has to pay.", g.Name)
+		}
+		seen[name] = true
+	}
+	if err := checkBet("You", r.Own, outcomes); err != nil {
+		return err
+	}
+	for _, g := range r.Guests {
+		if err := checkBet(g.Name, g.Bet, outcomes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkBet says whose numbers are wrong.
+func checkBet(name string, b Bet, outcomes int) error {
+	err := checkNumbers(b.Numbers, outcomes)
+	if err == nil && (b.MaxBet < 1 || b.MaxBet > maxMaxBet) {
+		err = invalid("The amount must be between 0.01 and 99,999,999.99.")
+	}
+	if wrong := (InvalidError{}); errors.As(err, &wrong) {
+		return invalid("%s: %s", name, wrong.Message)
+	}
+	return err
 }

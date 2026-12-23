@@ -130,17 +130,18 @@ func TestCreateAndReadAClaim(t *testing.T) {
 		c.Outcomes[0].ID, c.Outcomes[1].ID, c.Outcomes[2].ID)
 	person, entry := c.Participants[0].ID, c.Entries[0].ID
 	want := fmt.Sprintf(`{"id":%q,"text":" It rains\ttomorrow 🌧️ ","details":"In Berlin",`+
-		`"expectedOn":"2027-02-28","createdAt":1800000000,"outcomes":%s,`+
+		`"expectedOn":"2027-02-28","createdAt":1800000000,"stakes":null,"outcomes":%s,`+
 		`"participants":[{"id":%d,"kind":"you","name":"omar"}],`+
-		`"entries":[{"id":%d,"participant":%d,"createdAt":1800000000,"probabilities":[3334,3333,3333],`+
-		`"note":"Clouds","mayDelete":false}],"result":null,"score":null,`+
-		`"may":{"addEntry":true,"edit":true,"changeOutcomes":true,"setResult":true,"delete":true}}`,
+		`"entries":[{"id":%d,"participant":%d,"round":null,"createdAt":1800000000,"probabilities":[3334,3333,3333],`+
+		`"note":"Clouds","mayDelete":false}],"rounds":[],"result":null,"score":null,"settlements":[],`+
+		`"may":{"addEntry":true,"addRound":true,"edit":true,"changeOutcomes":true,"setResult":true,"delete":true}}`,
 		c.ID, outcomes, person, entry, person)
 	created.want(t, 200, want)
 	b.send("GET", "/api/claims/"+c.ID, "").want(t, 200, want)
 	b.send("GET", "/api/claims?kind=predictions&state=open", "").want(t, 200, fmt.Sprintf(
 		`{"claims":[{"id":%q,"text":" It rains\ttomorrow 🌧️ ","expectedOn":"2027-02-28","outcomes":%s,`+
-			`"probabilities":[3334,3333,3333],"updatedAt":1800000000,"result":null}]}`, c.ID, outcomes))
+			`"others":[],"probabilities":[3334,3333,3333],"updatedAt":1800000000,"result":null,"stakes":null,`+
+			`"payout":null}]}`, c.ID, outcomes))
 	if len(c.ID) != 26 {
 		t.Errorf("id %q", c.ID)
 	}
@@ -158,6 +159,7 @@ func TestClaimsNeedAnAccountWithAName(t *testing.T) {
 		{"DELETE", "/api/claims/x", ""},
 		{"POST", "/api/claims/x/entries", `{"probabilities":[5000,5000]}`},
 		{"DELETE", "/api/claims/x/entries/1", ""},
+		{"POST", "/api/claims/x/rounds", bet},
 		{"PUT", "/api/claims/x/result", `{"outcome":null,"knownOn":"2027-01-15"}`},
 		{"DELETE", "/api/claims/x/result", ""},
 		{"GET", "/api/me/stats", ""},
@@ -182,6 +184,7 @@ func TestAPageOfAnotherAccountIsRefused(t *testing.T) {
 		{"PATCH", "/api/claims/" + c.ID, `{"text":"Mine"}`},
 		{"DELETE", "/api/claims/" + c.ID, ""},
 		{"POST", "/api/claims/" + c.ID + "/entries", `{"probabilities":[5000,5000]}`},
+		{"POST", "/api/claims/" + c.ID + "/rounds", bet},
 		{"PUT", "/api/claims/" + c.ID + "/result", `{"outcome":null,"knownOn":"2027-01-15"}`},
 		{"DELETE", "/api/claims/" + c.ID + "/result", ""},
 		{"POST", "/api/logout", `{}`},
@@ -235,6 +238,8 @@ func TestOtherPeopleSeeNothing(t *testing.T) {
 		{"POST", "/api/claims/%s/entries", `{"probabilities":[5000,5000]}`},
 		{"POST", "/api/claims/%s/entries", `{"probabilities":[1]}`},
 		{"DELETE", "/api/claims/%s/entries/" + fmt.Sprint(c.Entries[0].ID), ""},
+		{"POST", "/api/claims/%s/rounds", bet},
+		{"POST", "/api/claims/%s/rounds", `{}`},
 		{"PUT", "/api/claims/%s/result", `{"outcome":null,"knownOn":"2027-01-15"}`},
 		{"PUT", "/api/claims/%s/result", `{"outcome":null,"knownOn":"never"}`},
 		{"DELETE", "/api/claims/%s/result", ""},

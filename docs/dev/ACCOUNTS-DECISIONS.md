@@ -83,6 +83,11 @@ may well see differently.
   guess for the same predictions.
 - **A group of the calibration needs three different predictions**, not three outcomes: one question
   with eight outcomes at 12.5% would fill a group alone.
+- **Guests of a wager have different names, and the amount is at least 0.01.** The calculator allows equal
+  names and 0; such a wager has to be corrected when it is saved to the account. "You" and the own
+  username are not possible either, as "You pay you" would mean nothing.
+- **Editing the text of a finished wager does not change its payouts**, although the text decides who gets
+  a rest of a cent. Setting the result again uses the new text.
 - **The links of `make dev-seed` work for a week**: they come from a login mail that is dated ahead in
   the development database. The server has no shortcut for the demo accounts.
 - **`make dev-server` and `make dev-seed` ignore `HOWSURE_DB`** and use `DEV_DIR` (default `tmp/dev`):

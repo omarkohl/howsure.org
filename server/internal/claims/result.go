@@ -81,26 +81,34 @@ func (c *Claims) SetResult(ctx context.Context, viewer int64, id string, r NewRe
 			return err
 		}
 		outcome := r.Outcome.Value
-		if !r.Outcome.Given || outcome != 0 && found.position(outcome) < 0 {
+		position := found.position(outcome)
+		if !r.Outcome.Given || outcome != 0 && position < 0 {
 			return invalid("This outcome does not belong to the claim.")
 		}
-		return tx.SetResult(id, store.Result{OutcomeID: outcome, KnownOn: r.KnownOn, KnownAt: known}, now)
+		if err := tx.SetResult(id, store.Result{OutcomeID: outcome, KnownOn: r.KnownOn, KnownAt: known}, now); err != nil {
+			return err
+		}
+		return settle(tx, found, position)
 	})
 }
 
 func (c *Claims) ClearResult(ctx context.Context, viewer int64, id string) (View, error) {
 	return c.change(ctx, viewer, id, func(tx *store.Tx) error {
-		_, may, err := load(tx, viewer, id)
+		found, may, err := load(tx, viewer, id)
 		if err != nil {
 			return err
 		}
 		if !may.SetResult {
 			return ErrNotAllowed
 		}
-		return tx.ClearResult(id)
+		if err := tx.ClearResult(id); err != nil {
+			return err
+		}
+		return settle(tx, found, -1)
 	})
 }
 
+// position is -1 for "no valid result".
 func (c claim) position(outcome int64) int {
 	return slices.IndexFunc(c.outcomes, func(o store.Outcome) bool { return o.ID == outcome })
 }

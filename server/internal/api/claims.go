@@ -88,6 +88,15 @@ func (a *API) deleteEntry(w http.ResponseWriter, r *http.Request, user store.Use
 	answerClaim(w, r, claim, err)
 }
 
+func (a *API) addRound(w http.ResponseWriter, r *http.Request, user store.User) {
+	var round claims.NewRound
+	if !readJSON(w, r, &round) {
+		return
+	}
+	claim, err := a.Claims.AddRound(r.Context(), user.ID, r.PathValue("id"), round)
+	answerClaim(w, r, claim, err)
+}
+
 func (a *API) setResult(w http.ResponseWriter, r *http.Request, user store.User) {
 	var result claims.NewResult
 	if !readJSON(w, r, &result) {

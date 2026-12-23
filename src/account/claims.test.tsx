@@ -30,6 +30,7 @@ const RAIN: Claim = {
   details: 'In Berlin',
   expectedOn: '2026-12-31',
   createdAt: 1_790_000_000,
+  stakes: null,
   outcomes: [
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
@@ -39,6 +40,7 @@ const RAIN: Claim = {
     {
       id: 11,
       participant: 5,
+      round: null,
       createdAt: 1_790_000_000,
       probabilities: [7000, 3000],
       note: 'Clouds',
@@ -47,15 +49,25 @@ const RAIN: Claim = {
     {
       id: 12,
       participant: 5,
+      round: null,
       createdAt: 1_790_100_000,
       probabilities: [4250, 5750],
       note: '',
       mayDelete: true,
     },
   ],
+  rounds: [],
   result: null,
   score: null,
-  may: { addEntry: true, edit: true, changeOutcomes: false, setResult: true, delete: true },
+  settlements: [],
+  may: {
+    addEntry: true,
+    addRound: true,
+    edit: true,
+    changeOutcomes: false,
+    setResult: true,
+    delete: true,
+  },
 }
 
 /** The same claim with only the first entry, so that everything can change. */
@@ -94,12 +106,15 @@ function loseAnswerTo(request: string) {
 }
 
 /** The claim in a list */
-const summaryOf = ({ id, text, expectedOn, outcomes, result }: Claim) => ({
+const summaryOf = ({ id, text, expectedOn, outcomes, result, stakes }: Claim) => ({
   id,
   text,
   expectedOn,
   outcomes,
   result,
+  stakes,
+  others: [],
+  payout: null,
   probabilities: [4250, 5750],
   updatedAt: 1_790_100_000,
 })
