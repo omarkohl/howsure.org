@@ -29,30 +29,33 @@ func TestAClaimIsNotSavedTwice(t *testing.T) {
 	keyed := func(body, key string) string {
 		return strings.TrimSuffix(body, "}") + fmt.Sprintf(`,"key":%q}`, key)
 	}
-	first := b.send("POST", "/api/claims", keyed(rain, "a"))
-	c := first.claim(t)
-	b.send("POST", "/api/claims", keyed(rain, "a")).want(t, 200, first.body)
-	// The user has changed something in the meantime, but the first one counts
-	changed := strings.Replace(rain, `"text":"`, `"text":"Not `, 1)
-	b.send("POST", "/api/claims", keyed(changed, "a")).want(t, 200, first.body)
+	for path, body := range map[string]string{"/api/claims": rain, "/api/wagers": calculated} {
+		a, z := "a"+path, "z"+path
+		first := b.send("POST", path, keyed(body, a))
+		c := first.claim(t)
+		b.send("POST", path, keyed(body, a)).want(t, 200, first.body)
+		// The user has changed something in the meantime, but the first one counts
+		changed := strings.Replace(body, `"text":"`, `"text":"Not `, 1)
+		b.send("POST", path, keyed(changed, a)).want(t, 200, first.body)
 
-	for _, another := range []claims.View{
-		b.create(keyed(rain, "z")),
-		b.create(rain),
-		b.create(rain),
-		other.create(keyed(rain, "a")),
-	} {
-		if another.ID == c.ID {
-			t.Error("the same claim")
+		for _, another := range []claims.View{
+			b.send("POST", path, keyed(body, z)).claim(t),
+			b.send("POST", path, body).claim(t),
+			b.send("POST", path, body).claim(t),
+			other.send("POST", path, keyed(body, a)).claim(t),
+		} {
+			if another.ID == c.ID {
+				t.Errorf("%s: the same claim", path)
+			}
+			if len(another.ID) != 26 {
+				t.Errorf("%s: id %s", path, another.ID)
+			}
 		}
-		if len(another.ID) != 26 {
-			t.Errorf("id %s", another.ID)
-		}
+		b.send("DELETE", "/api/claims/"+c.ID, "")
+		b.send("POST", path, keyed(body, a)).claim(t)
 	}
-	b.send("DELETE", "/api/claims/"+c.ID, "")
-	b.create(keyed(rain, "a"))
-	if list := b.list("predictions", "open"); len(list) != 4 {
-		t.Errorf("%d predictions", len(list))
+	if predictions, wagers := b.list("predictions", "open"), b.list("wagers", "open"); len(predictions) != 4 || len(wagers) != 4 {
+		t.Errorf("%d predictions, %d wagers", len(predictions), len(wagers))
 	}
 }
 
@@ -162,6 +165,7 @@ func TestClaimsNeedAnAccountWithAName(t *testing.T) {
 		{"POST", "/api/claims/x/rounds", bet},
 		{"PUT", "/api/claims/x/result", `{"outcome":null,"knownOn":"2027-01-15"}`},
 		{"DELETE", "/api/claims/x/result", ""},
+		{"POST", "/api/wagers", calculated},
 		{"GET", "/api/me/stats", ""},
 	} {
 		stranger.send(request[0], request[1], request[2]).wantError(t, 401, "not_logged_in")
@@ -180,6 +184,7 @@ func TestAPageOfAnotherAccountIsRefused(t *testing.T) {
 		{"GET", "/api/me/stats", ""},
 		{"GET", "/api/claims?kind=predictions&state=open", ""},
 		{"POST", "/api/claims", rain},
+		{"POST", "/api/wagers", calculated},
 		{"GET", "/api/claims/" + c.ID, ""},
 		{"PATCH", "/api/claims/" + c.ID, `{"text":"Mine"}`},
 		{"DELETE", "/api/claims/" + c.ID, ""},
@@ -194,6 +199,9 @@ func TestAPageOfAnotherAccountIsRefused(t *testing.T) {
 	}
 	if list := b.list("predictions", "open"); len(list) != 1 || list[0].Text != c.Text || list[0].Result != nil {
 		t.Errorf("claims %+v", list)
+	}
+	if list := b.list("wagers", "open"); len(list) != 0 {
+		t.Errorf("wagers %+v", list)
 	}
 	// This is how the page finds out
 	if key := b.key(); key == other {

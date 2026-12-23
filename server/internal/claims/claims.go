@@ -257,16 +257,9 @@ func (c *Claims) Create(ctx context.Context, user int64, d Draft) (View, error) 
 		return View{}, err
 	}
 	return c.createOnce(ctx, user, created.ID, func(tx *store.Tx) error {
-		if err := tx.AddClaim(created); err != nil {
+		outcomes, err := addClaim(tx, created, d.Outcomes)
+		if err != nil {
 			return err
-		}
-		var outcomes []store.Outcome
-		for i, label := range d.Outcomes {
-			id, err := tx.AddOutcome(created.ID, i, label)
-			if err != nil {
-				return err
-			}
-			outcomes = append(outcomes, store.Outcome{ID: id, Label: label})
 		}
 		participant, err := tx.AddParticipant(created.ID, user)
 		if err != nil {
@@ -284,6 +277,20 @@ func (c *Claims) createOnce(ctx context.Context, user int64, id string, fn func(
 		}
 		return fn(tx)
 	})
+}
+
+func addClaim(tx *store.Tx, created store.Claim, labels []string) (outcomes []store.Outcome, err error) {
+	if err := tx.AddClaim(created); err != nil {
+		return nil, err
+	}
+	for i, label := range labels {
+		id, err := tx.AddOutcome(created.ID, i, label)
+		if err != nil {
+			return nil, err
+		}
+		outcomes = append(outcomes, store.Outcome{ID: id, Label: label})
+	}
+	return outcomes, nil
 }
 
 // change runs fn in a transaction and returns the claim as it is afterwards.

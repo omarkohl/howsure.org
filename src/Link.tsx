@@ -18,7 +18,7 @@ export default function Link({
   suffix?: string
   children: ReactNode
   current?: RouteId
-  /** For the page that opens, see `navigate` */
+  /** For the page that opens, see `navigate`. A function is called with the click. */
   state?: unknown
   className?: string
 }) {
@@ -30,7 +30,7 @@ export default function Link({
     // Already here: a push would drop the hash that holds the wager
     const { pathname, search } = window.location
     if (to === 'claims' ? pathname + search === href : routeFromPath(pathname, BASE) === to) return
-    navigate(href, state)
+    navigate(href, typeof state === 'function' ? state() : state)
   }
   return (
     <a

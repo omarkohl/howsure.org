@@ -18,18 +18,10 @@ import {
   getFaqIdFromURL,
   removeFaqFromURL,
 } from './storage/urlHash'
-import { createDefaultWager } from './domain/defaults'
 import { fillMissingPredictions } from './domain/predictions'
-import { getSavedStakes, saveStakes } from './storage/stakesPreference'
-
-/**
- * A blank wager that remembers the stakes the user picked last time
- */
-function freshWager(): Wager {
-  const wager = createDefaultWager()
-  const savedStakes = getSavedStakes()
-  return savedStakes ? { ...wager, stakes: savedStakes } : wager
-}
+import { freshWager } from './storage/freshWager'
+import { saveStakes } from './storage/stakesPreference'
+import SaveBar from './account/SaveBar'
 
 function loadInitialWager(): { wager: Wager; isFromURL: boolean } {
   const fromURL = decodeWagerFromHash(window.location.hash)
@@ -201,6 +193,7 @@ function App() {
           </div>
         </div>
 
+        {__ACCOUNTS__ && <SaveBar wager={wager} />}
         <section className="rounded-lg bg-white p-6 shadow-sm">
           <ActionBar
             position="top"
@@ -294,6 +287,7 @@ function App() {
             onShare={handleShare}
           />
         </section>
+        {__ACCOUNTS__ && <SaveBar wager={wager} />}
       </div>
 
       <HelpModal

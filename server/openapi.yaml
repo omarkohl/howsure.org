@@ -322,6 +322,51 @@ paths:
         '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
 
+  /wagers:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Save a wager of the calculator, all of it or nothing
+      description: |
+        The same as a claim with a round, but without a private entry before it, and with the people in
+        the order of the calculator: it decides who gets the rest of a payout.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text, outcomes, stakes, participants]
+              additionalProperties: false
+              properties:
+                key: { $ref: '#/components/schemas/Key' }
+                text: { $ref: '#/components/schemas/ClaimText' }
+                details: { $ref: '#/components/schemas/Details' }
+                outcomes:
+                  type: array
+                  minItems: 2
+                  maxItems: 8
+                  items: { $ref: '#/components/schemas/Label' }
+                stakes: { $ref: '#/components/schemas/Stakes' }
+                participants:
+                  type: array
+                  minItems: 2
+                  maxItems: 8
+                  items: { $ref: '#/components/schemas/Better' }
+                result:
+                  description: |
+                    If it was known already. It counts for the bet, but gives the user no score, as
+                    nobody saw the numbers before it.
+                  type: object
+                  required: [outcome, knownOn]
+                  additionalProperties: false
+                  properties:
+                    outcome: { type: integer, minimum: 0, description: Its position in the list }
+                    knownOn: { $ref: '#/components/schemas/KnownOn' }
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
   /claims/{id}/result:
     parameters:
       - { $ref: '#/components/parameters/ClaimId' }
@@ -444,8 +489,8 @@ components:
       minLength: 1
       maxLength: 500
       description: |
-        Not only spaces. The server stores it as it is: the browser removes spaces around it before
-        sending, because the text decides who gets the rest of a payout.
+        Not only spaces. The server stores it as it is, because the text decides who gets the rest of
+        a payout. The forms of the browser remove spaces around it before sending.
 
     Details: { type: string, maxLength: 5000 }
 
@@ -570,6 +615,20 @@ components:
           description: |
             Different for each guest, and neither "you" nor the username. The server joins spaces and
             removes invisible characters.
+        probabilities: { $ref: '#/components/schemas/Probabilities' }
+        note: { $ref: '#/components/schemas/Note' }
+        maxBet: { $ref: '#/components/schemas/MaxBet' }
+
+    Better:
+      type: object
+      required: [name, probabilities, maxBet]
+      additionalProperties: false
+      properties:
+        name:
+          description: As for a guest; null for the user, exactly once
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 50
         probabilities: { $ref: '#/components/schemas/Probabilities' }
         note: { $ref: '#/components/schemas/Note' }
         maxBet: { $ref: '#/components/schemas/MaxBet' }

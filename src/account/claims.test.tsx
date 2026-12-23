@@ -697,6 +697,24 @@ describe('the page of a claim', () => {
     ])
   })
 
+  it('leaves the spaces around the text, which decides who gets a rest, unless the text changes', async () => {
+    server['GET /api/claims/RAIN'] = ok({ ...RAIN, text: 'It rains ' })
+    server['PATCH /api/claims/RAIN'] = ok(RAIN)
+    const edit = async (name: string, text: string) => {
+      await visit('/claims/RAIN#edit')
+      await enter(await screen.findByRole('textbox', { name }), text)
+      await userEvent.click(button('Save'))
+      await heading('It rains')
+      cleanup()
+    }
+    await edit('Details (optional)', 'In Hamburg')
+    await edit('Claim', ' It pours ')
+    expect(sent('PATCH /api/claims/RAIN')).toMatchObject([
+      { text: 'It rains ', details: 'In Hamburg' },
+      { text: 'It pours' },
+    ])
+  })
+
   it('asks for new numbers when outcomes are added or removed', async () => {
     server['GET /api/claims/RAIN'] = ok(FRESH)
     server['PATCH /api/claims/RAIN'] = ok(FRESH)

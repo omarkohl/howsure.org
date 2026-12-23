@@ -97,6 +97,17 @@ may well see differently.
   others hold the user to. The private one is a line below it, with "Only you see that".
 - **The question "Does somebody disagree?" comes after every new prediction**, although release 1 has
   only one answer besides "Not now". It is one click more for people who only predict.
+- **A result that is set in the calculator is saved with the wager, as known since today.** It counts for
+  the bet; the own score gets nothing, as nobody can check when the numbers were made. Whoever removes
+  the result and sets it again gets a score all the same, but only deceives themselves.
+- **Only a wager in which you take part can be saved.** One between two others stays a link: the data
+  model always has the owner among the participants, and all counts and lists depend on it.
+- **"Which one are you?" has nothing chosen beforehand**, although the first participant would often be
+  right: a wrong choice gives you somebody else's numbers, and nobody would notice.
+- **`/wager` leads to "New" also when the session has ended**: this browser still belongs to somebody
+  with an account, and nothing typed there would be lost.
+- **The wager waits for the login for 15 minutes in this browser, for the address that asked for the
+  mail.** Somebody else who logs in here in the meantime does not get it.
 
 ## Release 2
 

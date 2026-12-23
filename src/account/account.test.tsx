@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   delayed,
   heading,
+  logIn,
   inAnotherTab,
   NOT_LOGGED_IN,
   ok,
@@ -71,6 +72,13 @@ describe('with accounts', () => {
       expect(window.location.pathname).toBe('/')
       expect(sent('POST /api/login')).toEqual([{ email: 'omar@example.org' }])
       expect(sent('POST /api/login/confirm')).toEqual([{ confirmation: 'ID', code: '123456' }])
+    })
+
+    it('leads whoever is logged in already to the start page', async () => {
+      logIn()
+      await visit('/login')
+      expect(await heading('Hello, omar')).toBeVisible()
+      expect(window.location.pathname).toBe('/')
     })
 
     it('asks for a username after the first login', async () => {
@@ -275,7 +283,7 @@ describe('with accounts', () => {
         '/account',
         '/stats',
         '/elicit',
-        '/wager',
+        expect.stringMatching(/^\/wager#v=2&/), // without the hash, it would lead to "New"
       ])
       expect(await heading('Hello, omar')).toBeVisible()
       expect(screen.queryByRole('alert')).toBeNull()

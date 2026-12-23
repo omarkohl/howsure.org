@@ -1,9 +1,12 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import Link from '../Link'
-import type { RouteId } from '../routes'
-import { dismissChange, hasAccount, useAccount } from './account'
+import { redirect } from '../navigation'
+import { pathFor, type RouteId } from '../routes'
+import { freshWager } from '../storage/freshWager'
+import { encodeWagerToHash } from '../storage/urlHash'
+import { dismissChange, getAccount, hasAccount, useAccount } from './account'
 import { isWagers, WAGERS } from './claims'
-import { fromHere } from './returnAddress'
+import { fromCalculator, fromHere } from './returnAddress'
 import { Button, Page } from './ui'
 
 /** The links of the navigation. `children` are those without an account. */
@@ -12,7 +15,7 @@ export function AccountNav({ current, children }: { current: RouteId; children: 
     return (
       <>
         {children}
-        <Link to="login" current={current}>
+        <Link to="login" current={current} state={fromCalculator}>
           Log in
         </Link>
       </>
@@ -65,10 +68,23 @@ export function MembersOnly({ title, children }: { title: string; children: Reac
 /** After the login, the user comes back to the present page. */
 function LoginLink({ children }: { children: ReactNode }) {
   return (
-    <Link to="login" state={fromHere()}>
+    <Link to="login" state={fromHere}>
       {children}
     </Link>
   )
+}
+
+/**
+ * The calculator, for a wager that came with a link. Without one, whoever has an account wants to write
+ * something down that stays.
+ */
+export function CalculatorOrNew({ children }: { children: ReactNode }) {
+  // Only when the page opens: the calculator empties its address when it is reset
+  const [toNew] = useState(() => window.location.hash.length <= 1 && hasAccount(getAccount()))
+  useEffect(() => {
+    if (toNew) redirect(pathFor('new', import.meta.env.BASE_URL))
+  }, [toNew])
+  return toNew ? null : children
 }
 
 /** The start page. `children` is the one without an account. */
@@ -141,7 +157,7 @@ export function MoreLinks({ current }: { current: RouteId }) {
       <Link to="elicit" current={current}>
         How sure are you?
       </Link>
-      <Link to="wager" current={current}>
+      <Link to="wager" suffix={encodeWagerToHash(freshWager())} current={current}>
         Calculator without saving
       </Link>
     </nav>

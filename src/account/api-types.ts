@@ -617,6 +617,65 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/wagers': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Save a wager of the calculator, all of it or nothing
+     * @description The same as a claim with a round, but without a private entry before it, and with the people in
+     *     the order of the calculator: it decides who gets the rest of a payout.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            key?: components['schemas']['Key']
+            text: components['schemas']['ClaimText']
+            details?: components['schemas']['Details']
+            outcomes: components['schemas']['Label'][]
+            stakes: components['schemas']['Stakes']
+            participants: components['schemas']['Better'][]
+            /**
+             * @description If it was known already. It counts for the bet, but gives the user no score, as
+             *     nobody saw the numbers before it.
+             */
+            result?: {
+              /** @description Its position in the list */
+              outcome: number
+              knownOn: components['schemas']['KnownOn']
+            }
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/claims/{id}/result': {
     parameters: {
       query?: never
@@ -761,8 +820,8 @@ export interface components {
      */
     Key: string
     /**
-     * @description Not only spaces. The server stores it as it is: the browser removes spaces around it before
-     *     sending, because the text decides who gets the rest of a payout.
+     * @description Not only spaces. The server stores it as it is, because the text decides who gets the rest of
+     *     a payout. The forms of the browser remove spaces around it before sending.
      */
     ClaimText: string
     Details: string
@@ -842,6 +901,13 @@ export interface components {
        *     removes invisible characters.
        */
       name: string
+      probabilities: components['schemas']['Probabilities']
+      note?: components['schemas']['Note']
+      maxBet: components['schemas']['MaxBet']
+    }
+    Better: {
+      /** @description As for a guest; null for the user, exactly once */
+      name: string | null
       probabilities: components['schemas']['Probabilities']
       note?: components['schemas']['Note']
       maxBet: components['schemas']['MaxBet']

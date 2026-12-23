@@ -16,6 +16,8 @@ export const ACCOUNT_SEGMENTS = {
   new: 'new',
   claims: 'claims',
   stats: 'stats',
+  /** A wager of the calculator, which is in the hash */
+  save: 'save',
 } as const
 
 /** `/claims/<id>`, also only with accounts. The id must never leave the site. */

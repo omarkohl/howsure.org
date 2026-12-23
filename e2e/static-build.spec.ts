@@ -25,7 +25,7 @@ test('has no login and asks no server', async ({ page, baseURL }) => {
     code += await (await page.request.get(path)).text()
   }
   expect(code).toContain('Wager Calculator')
-  for (const text of ['/api', 'Log in', 'howsure.account']) {
+  for (const text of ['/api', 'Log in', 'howsure.account', 'my account', 'Not saved']) {
     expect(code.includes(text), `"${text}" in the scripts`).toBe(false)
   }
 })

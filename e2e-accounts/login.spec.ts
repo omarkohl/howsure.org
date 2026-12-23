@@ -26,7 +26,7 @@ test.describe('Login', () => {
     await expect(page.getByRole('heading', { name: 'Wager Calculator', level: 1 })).toBeVisible()
 
     await page.reload()
-    await page.getByRole('link', { name: 'Account' }).click()
+    await page.getByRole('link', { name: 'Account', exact: true }).click()
     await expect(page.getByText(username)).toBeVisible()
     await expect(page.getByText(address)).toBeVisible()
   })

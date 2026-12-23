@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState, type FormEvent, type ReactNode } from 'react'
 import { redirect } from '../navigation'
 import { pathFor } from '../routes'
-import { setMe, useAccount } from './account'
+import { getAccount, setMe, useAccount } from './account'
 import { ApiError, call } from './api'
 import {
   dropLoginToken,
@@ -10,16 +10,49 @@ import {
   takeLoginToken,
   type PendingLogin,
 } from './pendingLogin'
-import { returnAddress } from './returnAddress'
+import {
+  holdsWager,
+  isReturnFor,
+  isSameEmail,
+  plannedReturn,
+  planReturn,
+  returnFor,
+  type Owned,
+  type Return,
+} from './returnAddress'
 import { asUser, refreshAccount } from './session'
 import { Button, ErrorText, Page, TextField } from './ui'
 import { useRequest } from './useRequest'
+
+/**
+ * The mail that is on its way. It may have been asked for before there was something to go on with, or before
+ * that has changed: the link from the mail must lead to the present state.
+ */
+function openPendingLogin(): PendingLogin | null {
+  const pending = readPendingLogin()
+  const planned = plannedReturn()
+  if (!pending || !planned) return pending
+  const updated = { ...pending, next: returnFor(planned, pending.email) }
+  savePendingLogin(updated)
+  return updated
+}
+
+/** Whether the page that asked for the login is one for the person who is logged in now. */
+async function mayReturn(next: Return): Promise<boolean> {
+  const isTheirs = () => {
+    const now = getAccount()
+    return now.kind === 'in' && isReturnFor(next, now.key, now.email)
+  }
+  // After a login in another tab, only the server knows the address of the account
+  if (!isTheirs()) await refreshAccount().catch(() => {})
+  return isTheirs()
+}
 
 /** Log in with a mail: ask for the address, then take the code or the link from the mail. */
 export default function LoginPage() {
   const account = useAccount()
   const [token, setToken] = useState(takeLoginToken)
-  const [pending, setPending] = useState(readPendingLogin)
+  const [pending, setPending] = useState(openPendingLogin)
   const [email, setEmail] = useState(pending?.email ?? '')
   /** Another mail is wanted, but the code of the last one still works */
   const [sendAgain, setSendAgain] = useState(false)
@@ -35,8 +68,14 @@ export default function LoginPage() {
   }, [])
 
   const done = account.kind === 'in' && !token
+  const goOn = useEffectEvent(async () => {
+    const next = plannedReturn()
+    const isTheirs = next !== null && (await mayReturn(next))
+    if (isTheirs) redirect(next.returnTo, { key: next.key } satisfies Owned)
+    else redirect(pathFor('landing', import.meta.env.BASE_URL))
+  })
   useEffect(() => {
-    if (done) redirect(returnAddress() ?? pathFor('landing', import.meta.env.BASE_URL))
+    if (done) void goOn()
   }, [done])
 
   const changePending = (next: PendingLogin | null) => {
@@ -57,6 +96,7 @@ export default function LoginPage() {
   ) => {
     try {
       const me = await call('post', '/login/confirm', { body: proof })
+      if (!plannedReturn() && pending?.next) planReturn(pending.next)
       forgetToken()
       changePending(null)
       setMe(me)
@@ -95,6 +135,7 @@ export default function LoginPage() {
     return (
       <CodeStep
         email={pending.email}
+        keepsWager={pending.next !== undefined && holdsWager(pending.next.returnTo)}
         failure={failure}
         onConfirm={code => confirm({ confirmation, code }, () => changePending(null))}
         onSendAgain={() => setSendAgain(true)}
@@ -106,7 +147,14 @@ export default function LoginPage() {
       email={email}
       onEmail={setEmail}
       failure={failure}
-      onSent={changePending}
+      onSent={sent => {
+        // In a new tab, somebody else could go on with a login that was started before
+        const earlier = isSameEmail(pending?.email, sent.email) ? pending?.next : undefined
+        const planned = plannedReturn() ?? earlier
+        const next = planned && returnFor(planned, sent.email)
+        if (next) planReturn(next)
+        changePending({ ...sent, next })
+      }}
       onBack={pending ? () => setSendAgain(false) : undefined}
     />
   )
@@ -190,11 +238,14 @@ function AddressStep({
 
 function CodeStep({
   email,
+  keepsWager,
   failure,
   onConfirm,
   onSendAgain,
 }: {
   email: string
+  /** The user wants to save a wager afterwards */
+  keepsWager: boolean
   failure: string | null
   onConfirm: (code: string) => Promise<void>
   onSendAgain: () => void
@@ -210,6 +261,12 @@ function CodeStep({
           <>
             We sent a mail to <strong>{email}</strong>. Enter the 6 digits, or open the link in it.
             It can take a minute; look in the spam folder too.
+            {keepsWager && (
+              <>
+                {' '}
+                Your wager is only in this browser: to save it, log in here, not on another device.
+              </>
+            )}
           </>
         }
         inputMode="numeric"

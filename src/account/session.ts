@@ -9,6 +9,7 @@ import {
   trustSession,
 } from './account'
 import { ApiError, call } from './api'
+import { readPendingLogin } from './pendingLogin'
 
 /**
  * For requests that need the session: notices when it has ended or belongs to somebody else. If the
@@ -50,6 +51,7 @@ export async function refreshAccount(): Promise<void> {
 
 /** Keeps the account up to date while the page is open. Returns how to stop that. */
 export function watchAccount(): () => void {
+  readPendingLogin() // deletes one that is too old, also if nobody opens the login page again
   window.addEventListener('storage', followOtherTabs)
   // A page that was put aside gets no `storage` events
   document.addEventListener('visibilitychange', followOtherTabs)

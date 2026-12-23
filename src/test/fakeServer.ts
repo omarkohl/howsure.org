@@ -85,8 +85,8 @@ export function inAnotherTab(me: typeof OMAR | null, noticed = true) {
 }
 
 /** Opens the page anew, as after a reload: only what the browser stores remains. */
-export async function visit(url: string) {
-  window.history.replaceState(null, '', url)
+export async function visit(url: string, state: unknown = null) {
+  window.history.replaceState(state, '', url)
   vi.resetModules()
   const { default: Site } = await import('../Site')
   return render(createElement(Site))

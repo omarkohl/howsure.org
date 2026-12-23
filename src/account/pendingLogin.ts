@@ -1,10 +1,13 @@
 import { routeFromPath } from '../routes'
+import type { Return } from './returnAddress'
 
 /** A mail is on its way. The code in it works only together with the id. */
 export interface PendingLogin {
   confirmation: string
   email: string
   sentAt: number
+  /** Where to go on after the login, also if the link from the mail opens in another tab */
+  next?: Return
 }
 
 const STORAGE_KEY = 'howsure.login'

@@ -82,6 +82,16 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('PUT', `${path}/result`, { outcome: claim.outcomes[1].id, knownOn: today })
   await send('GET', '/claims?kind=wagers&state=finished')
   await send('DELETE', path)
+
+  const calculated = {
+    ...draft,
+    probabilities: undefined,
+    stakes: 'eur',
+    participants: [guest, { ...bet, name: null }],
+    result: { outcome: 0, knownOn: today },
+  }
+  await send('POST', '/wagers', { ...calculated, participants: [guest] })
+  await send('POST', '/wagers', calculated)
   await send('POST', '/logout', {})
   await request.dispose()
 

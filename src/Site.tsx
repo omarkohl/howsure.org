@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import App from './App'
 import Link from './Link'
 import AccountPage from './account/AccountPage'
@@ -9,7 +9,15 @@ import ClaimsPage from './account/ClaimsPage'
 import NewPage from './account/NewPage'
 import { watchAccount } from './account/session'
 import StatsPage from './account/StatsPage'
-import { AccountNav, MembersOnly, MoreLinks, SessionBanner, StartPage } from './account/shell'
+import SavePage from './account/SavePage'
+import {
+  AccountNav,
+  CalculatorOrNew,
+  MembersOnly,
+  MoreLinks,
+  SessionBanner,
+  StartPage,
+} from './account/shell'
 import Footer from './components/Footer'
 import ElicitPage from './components/elicit/ElicitPage'
 import { ROUTE_CHANGE_EVENT } from './routeTable'
@@ -21,12 +29,22 @@ function currentRoute(): RouteId {
   return routeFromPath(window.location.pathname, BASE)
 }
 
-/** Tells apart the pages of one route: two claims, or the lists of predictions and wagers. */
+/** Tells apart the pages of one route: two claims, two wagers, or the lists of predictions and wagers. */
 function currentAddress(): string {
   const route = currentRoute()
+  if (route === 'save') return window.location.hash
   return route === 'claim' || route === 'claims'
     ? window.location.pathname + window.location.search
     : ''
+}
+
+function onRouteChange(sync: () => void): () => void {
+  window.addEventListener('popstate', sync)
+  window.addEventListener(ROUTE_CHANGE_EVENT, sync)
+  return () => {
+    window.removeEventListener('popstate', sync)
+    window.removeEventListener(ROUTE_CHANGE_EVENT, sync)
+  }
 }
 
 function Landing() {
@@ -73,6 +91,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'account') return `Account – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'new') return `New prediction – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'stats') return `Statistics – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'save') return `Save to my account – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'claims')
     return `${isWagers() ? 'Wagers' : 'Predictions'} – ${SITE_NAME}`
   switch (route) {
@@ -124,26 +143,14 @@ function announce(main: HTMLElement | null, status: HTMLElement | null, moveFocu
 }
 
 function Site() {
-  const [route, setRoute] = useState<RouteId>(() => {
+  useState(() => {
     // Old links keep the wager at the landing path: move them without a reload
     const target = legacyRedirect(window.location.pathname, window.location.hash, BASE)
     if (target) window.history.replaceState(null, '', target)
-    return currentRoute()
   })
-  const [address, setAddress] = useState(currentAddress)
-
-  useEffect(() => {
-    const sync = () => {
-      setRoute(currentRoute())
-      setAddress(currentAddress())
-    }
-    window.addEventListener('popstate', sync)
-    window.addEventListener(ROUTE_CHANGE_EVENT, sync)
-    return () => {
-      window.removeEventListener('popstate', sync)
-      window.removeEventListener(ROUTE_CHANGE_EVENT, sync)
-    }
-  }, [])
+  // Not effects that listen: a page can redirect while it opens, before they would run
+  const route = useSyncExternalStore(onRouteChange, currentRoute)
+  const address = useSyncExternalStore(onRouteChange, currentAddress)
 
   useEffect(() => {
     if (__ACCOUNTS__) return watchAccount()
@@ -180,7 +187,13 @@ function Site() {
   let page: ReactNode
   switch (route) {
     case 'wager':
-      page = <App />
+      page = __ACCOUNTS__ ? (
+        <CalculatorOrNew>
+          <App />
+        </CalculatorOrNew>
+      ) : (
+        <App />
+      )
       break
     case 'elicit':
       page = <ElicitPage />
@@ -215,6 +228,13 @@ function Site() {
       page = __ACCOUNTS__ && (
         <MembersOnly title="Statistics">
           <StatsPage />
+        </MembersOnly>
+      )
+      break
+    case 'save':
+      page = __ACCOUNTS__ && (
+        <MembersOnly title="Save to my account">
+          <SavePage key={address} />
         </MembersOnly>
       )
       break

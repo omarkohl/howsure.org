@@ -10,7 +10,7 @@ export function navigate(url: string, state?: unknown): void {
 }
 
 /** The same in place of the present page, so that "back" does not lead to it. */
-export function redirect(url: string): void {
-  window.history.replaceState(null, '', url)
+export function redirect(url: string, state?: unknown): void {
+  window.history.replaceState(state ?? null, '', url)
   window.dispatchEvent(new Event(ROUTE_CHANGE_EVENT))
 }

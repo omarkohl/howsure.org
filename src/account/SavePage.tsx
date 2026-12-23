@@ -1,0 +1,197 @@
+import { useId, useState, type FormEvent } from 'react'
+import { formatPayout } from '../domain/stakes'
+import type { Participant, Wager } from '../domain/wager'
+import Link from '../Link'
+import { redirect } from '../navigation'
+import { hasAccount, useAccount } from './account'
+import { call } from './api'
+import { amountInWords } from './bets'
+import {
+  changesBy,
+  decodeWagerToSave,
+  isWagerSavedAs,
+  numbersOf,
+  problemsOf,
+  problemsOfGuests,
+  rounded,
+  toNewWager,
+} from './calculator'
+import { claimPath, inWords, newKey } from './claims'
+import SavedBefore from './SavedBefore'
+import { asUser } from './session'
+import { Button, ErrorText, Page } from './ui'
+import { useDraft } from './useDraft'
+import { saveOnce, usePrivateAddress } from './usePrivateAddress'
+import { useRequest } from './useRequest'
+
+const TITLE = 'Save to my account'
+
+/** Saves the wager of the calculator that is in the address. */
+export default function SavePage() {
+  const [hash] = useState(window.location.hash)
+  const [found] = useState(() => decodeWagerToSave(hash))
+  const { isForeign, key } = usePrivateAddress('wager')
+  if (isForeign) return null
+  if (!found) {
+    return (
+      <Page title={TITLE}>
+        <p className="mt-2 text-gray-700">
+          There is no wager in this link. <Link to="new">Start a new one</Link>
+        </p>
+      </Page>
+    )
+  }
+  const wager = rounded(found)
+  const problems = problemsOf(wager)
+  return (
+    <Page title={TITLE}>
+      {wager.claim.trim() && <p className="mt-1 wrap-anywhere text-gray-700">{wager.claim}</p>}
+      {problems.length > 0 ? (
+        <div className="mt-6">
+          <Problems problems={problems} hash={hash} />
+        </div>
+      ) : (
+        <SaveForm before={found} wager={wager} hash={hash} start={key} />
+      )}
+    </Page>
+  )
+}
+
+function Problems({ problems, hash }: { problems: string[]; hash: string }) {
+  return (
+    <div className="space-y-3 text-sm text-gray-900">
+      <div role="alert">
+        <p>This wager cannot be saved yet:</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5 wrap-anywhere">
+          {problems.map(problem => (
+            <li key={problem}>{problem}</li>
+          ))}
+        </ul>
+      </div>
+      <p>
+        <Link to="wager" suffix={hash}>
+          Change it in the calculator
+        </Link>
+      </p>
+    </div>
+  )
+}
+
+function SaveForm({
+  before,
+  wager,
+  hash,
+  start,
+}: {
+  before: Wager
+  wager: Wager
+  hash: string
+  /** The key of the first try */
+  start: string
+}) {
+  // Not the ids: they are new each time that the wager is read from the address
+  const { draft, change, clear } = useDraft<{ you: number | null; key: string }>(
+    'save',
+    () => ({ you: null, key: start }),
+    () => hash
+  )
+  /** The claim of an earlier try, whose answer was lost */
+  const [earlier, setEarlier] = useState<string | null>(null)
+  const [asked, setAsked] = useState(false)
+  const { busy, error, run } = useRequest()
+  const questionId = useId()
+  const you = draft.you === null ? undefined : wager.participants[draft.you]
+  const account = useAccount()
+  const username = hasAccount(account) ? account.username : ''
+  const problems = you ? problemsOfGuests(wager, you, username) : []
+  const changes = changesBy(before, wager)
+  const happened = wager.outcomes.find(o => o.id === wager.resolvedOutcomeId)
+
+  const save = (event: FormEvent) => {
+    event.preventDefault()
+    setAsked(true)
+    if (!you || problems.length > 0) return
+    void run(async () => {
+      setEarlier(null)
+      const body = { key: draft.key, ...toNewWager(wager, you) }
+      const claim = await saveOnce('wager', draft.key, () =>
+        asUser(call('post', '/wagers', { body }))
+      )
+      if (!isWagerSavedAs(claim, body)) {
+        change({ key: newKey() })
+        setEarlier(claim.id)
+        return
+      }
+      clear()
+      redirect(claimPath(claim.id)) // "back" leads to the calculator, not to saving it again
+    })
+  }
+  return (
+    <form noValidate onSubmit={save} className="mt-6 space-y-6">
+      <fieldset aria-describedby={`${questionId}-hint`}>
+        <legend className="text-sm font-medium text-gray-900">Which one are you?</legend>
+        <p id={`${questionId}-hint`} className="text-sm text-gray-600">
+          The others become guests: they need no account, and you say what happened. You can only
+          save a wager in which you take part.
+        </p>
+        <div className="mt-2 space-y-2">
+          {wager.participants.map((person, i) => (
+            <label
+              key={person.id}
+              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 has-checked:border-blue-600"
+            >
+              <input
+                type="radio"
+                name={questionId}
+                checked={draft.you === i}
+                onChange={() => change({ you: i })}
+                className="mt-1 h-4 w-4 shrink-0"
+              />
+              <span className="min-w-0 wrap-anywhere">
+                <span className="text-gray-900">{person.name.trim() || `Person ${i + 1}`}</span>
+                <span className="block text-sm text-gray-700">{betInWords(wager, person)}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {changes && (
+        <section aria-label="Rounding" className="space-y-1 text-sm text-gray-700">
+          <p>
+            Your account keeps two decimals. This is rounded for{' '}
+            {changes.people.map(p => p.name.trim()).join(', ')}, as you see above.{' '}
+            {changes.mostMoney.isZero()
+              ? 'It changes no payout.'
+              : `It changes payouts by up to ${formatPayout(changes.mostMoney.toNumber(), wager.stakes).verbose.slice(1)}.`}
+          </p>
+        </section>
+      )}
+      {happened && (
+        <p className="text-sm wrap-anywhere text-gray-700">
+          The result <strong>{happened.label}</strong> is saved too, as known since today. It counts
+          for the bet, but not for your own score, as your numbers are saved only now.
+        </p>
+      )}
+      {asked && !you && <ErrorText>Choose which one you are.</ErrorText>}
+      {problems.length > 0 && <Problems problems={problems} hash={hash} />}
+      {error && <ErrorText>{error}</ErrorText>}
+      {earlier && (
+        <SavedBefore id={earlier}>Your first try was saved, without your last changes.</SavedBefore>
+      )}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <Button submit look="primary">
+          {busy ? 'Saving…' : 'Save'}
+        </Button>
+        <Link to="wager" suffix={hash} className="text-sm font-medium text-blue-700 underline">
+          Back to the calculator
+        </Link>
+      </div>
+    </form>
+  )
+}
+
+function betInWords(wager: Wager, person: Participant): string {
+  const outcomes = wager.outcomes.map((o, id) => ({ id, label: o.label.trim() }))
+  const amount = amountInWords(person.maxBet.times(100).toNumber(), wager.stakes)
+  return `${inWords(outcomes, numbersOf(wager, person))} · up to ${amount}`
+}

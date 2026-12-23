@@ -222,14 +222,15 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   log in again; the navigation stays as it is.
 - The page takes the token out of the address bar at once. The confirmation id stays in
   `localStorage` for 15 minutes, as a phone may drop the app from memory while the user reads the
-  mail.
+  mail. Each start of the app deletes one that is older.
 - Asking for another mail does not end the code of the last one.
 
 ## Predictions and wagers
 
 - A new claim comes with a random key, made once for the form. A second request with the same key gets
   the claim of the first one, as the answer may have been lost. If the form says something else by then,
-  the page says so. The id of the claim is a hash of the user and the key.
+  the page says so. The id of the claim is a hash of the user and the key. For a wager of the
+  calculator, the tab keeps the key until an answer is there, also if the user goes back and changes it.
 - Limits: claim 500 characters, details 5000, note 2000, label 100, guest name 50, 2-8 outcomes, max bet
   from 0.01 to 99,999,999.99. Lengths count Unicode code points (`[...text].length`,
   `utf8.RuneCountInString`), like `maxLength` in `openapi.yaml`. Labels are different from each other.
@@ -308,8 +309,8 @@ For probabilities in whole hundredths of a percent and max bets in whole cents, 
 
 The calculator can hold finer probabilities: it fills in 33.333...% for each of three outcomes. Saving
 such a wager rounds each participant's numbers down to hundredths and gives the missing hundredths to
-the largest remainders, of equal ones to the earlier outcome, so that the sum is 10000. The user sees
-the rounded numbers before saving.
+the largest remainders, of equal ones to the earlier outcome, so that the sum is 10000. Max bets are
+rounded down. The user sees the rounded numbers before saving, and by how much a payout changes at most.
 
 `make scoring-cases` writes `shared/scoring-cases.json` from the TypeScript code; the wagers in it are
 in `src/test/scoringCases.ts`. The tests of both versions fail if they do not match the file.
@@ -337,16 +338,38 @@ claim answers 404, like one that does not exist.
 | `DELETE /claims/{id}/entries/{entry}`      | Not for entries of a round, nor for the only entry |
 | `POST /claims/{id}/rounds`                 | Guests, numbers and max bets                       |
 | `PUT`, `DELETE /claims/{id}/result`        | Set or clear                                       |
+| `POST /wagers`                             | A wager of the calculator, all of it or nothing    |
+
+## Calculator and account
+
+- The calculator says "Not saved, only in this link", with "Save to my account" or, without an account,
+  "Log in to save it". A claim says "Saved in your account".
+- `/wager` without a hash leads to `/new` if the browser remembers an account; "Calculator without
+  saving" has a hash with a blank wager for that reason. Links with a hash open for everybody.
+- `/save#<wager>` has the format of the links, plus `cleared`: the names that the user has emptied, for
+  which a link has the default. The user picks which participant they are; nothing is chosen beforehand.
+  The others become guests, in the same order, as it can decide who gets a rest. For the same reason the
+  claim keeps spaces around it.
+- The calculator allows what an account cannot store: missing names, numbers that do not add up, no
+  amount, long texts. The page lists each problem with the name of its field instead of the form.
+- A result that is set already comes along, as known since today. It counts for the bet, but the own
+  numbers get no score, as they are not older than the result.
+- The login from the calculator goes on with `/save#<wager>`. The address of that page is in the history
+  entry of the login page, and in `localStorage` with the confirmation id (15 minutes), for a link that
+  opens in another tab. Going to the login page again replaces it, also while the mail is on its way.
+  It comes with the key of the claim, so that both tabs save the same one. It is bound to the address
+  that the mail went to: whoever else logs in comes to the start page. On another device there is no
+  wager; the page with the code says so.
 
 ## Browser
 
 - Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/stats`,
-  `/account`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
+  `/account`, `/save`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open or finished claims) is in the hash, so it survives a reload and coming back.
 - Navigation when logged in: Home, Predictions, Wagers and New. Account, Statistics, "How sure are
   you?" and "Calculator without saving" are in the footer.
 - Pages that need an account say so when nobody is logged in; after the login the user comes back to
-  them.
+  them, but nobody else does.
 - What the user has typed into a form is kept in `sessionStorage` until it is saved or cancelled, as
   the session can end in the meantime. It belongs to the user who typed it, and to the claim as it was
   then: for another user, or after a change of the claim, it is dropped. New numbers are no such change
@@ -364,7 +387,8 @@ claim answers 404, like one that does not exist.
   invitations). Logging in or out deletes them.
 - Probabilities and money stay `Decimal` in the browser; only `src/account/claims.ts` converts them
   for the API. The forms show whole hundredths of a percent, so what is stored is what was shown.
-- The browser checks no lengths: it shows the message of the server beside the form.
+- The browser checks no lengths, except for a wager of the calculator: it shows the message of the
+  server beside the form.
 
 ## Layouts
 

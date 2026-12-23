@@ -193,8 +193,11 @@ export function hasOtherOutcomes(claim: Claim, draft: ClaimDraft): boolean {
 
 export function toChange(claim: Claim, draft: ClaimDraft) {
   const known = new Map(claim.outcomes.map(o => [String(o.id), o.id]))
+  const text = draft.text.trim()
   return {
     ...toText(draft),
+    // Spaces around it stay unless something else changes: the text decides who gets the rest of a payout
+    text: text === claim.text.trim() ? claim.text : text,
     outcomes: draft.outcomes.map(o => ({ id: known.get(o.id), label: o.label.trim() })),
     ...(hasOtherOutcomes(claim, draft) && { entry: toEntry(draft) }),
   }

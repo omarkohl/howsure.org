@@ -97,6 +97,15 @@ func (a *API) addRound(w http.ResponseWriter, r *http.Request, user store.User) 
 	answerClaim(w, r, claim, err)
 }
 
+func (a *API) createWager(w http.ResponseWriter, r *http.Request, user store.User) {
+	var wager claims.Wager
+	if !readJSON(w, r, &wager) {
+		return
+	}
+	claim, err := a.Claims.CreateWager(r.Context(), user, wager)
+	answerClaim(w, r, claim, err)
+}
+
 func (a *API) setResult(w http.ResponseWriter, r *http.Request, user store.User) {
 	var result claims.NewResult
 	if !readJSON(w, r, &result) {
