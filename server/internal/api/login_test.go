@@ -70,17 +70,21 @@ func TestLogin(t *testing.T) {
 
 	id := b.ask("Omar@Example.org ")
 	code, _ := s.lastMail("omar@example.org")
-	b.enterCode(id, code).want(t, 200, `{"username":null,"email":"omar@example.org"}`)
-	b.send("GET", "/api/me", "").want(t, 200, `{"username":null,"email":"omar@example.org"}`)
+	entered := b.enterCode(id, code)
+	me := func(username string) string {
+		return fmt.Sprintf(`{"key":%q,"username":%s,"email":"omar@example.org"}`, b.key(), username)
+	}
+	entered.want(t, 200, me("null"))
+	b.send("GET", "/api/me", "").want(t, 200, me("null"))
 
-	b.send("PATCH", "/api/me", `{"username":"omar"}`).want(t, 200, `{"username":"omar","email":"omar@example.org"}`)
+	b.send("PATCH", "/api/me", `{"username":"omar"}`).want(t, 200, me(`"omar"`))
 
 	// Another device, with the link
 	phone := s.browser()
 	phone.ask("omar@example.org")
 	_, token := s.lastMail("omar@example.org")
-	phone.openLink(token).want(t, 200, `{"username":"omar","email":"omar@example.org"}`)
-	b.send("GET", "/api/me", "").want(t, 200, `{"username":"omar","email":"omar@example.org"}`)
+	phone.openLink(token).want(t, 200, me(`"omar"`))
+	b.send("GET", "/api/me", "").want(t, 200, me(`"omar"`))
 }
 
 func TestTheLinkInTheMailIsPublic(t *testing.T) {
@@ -536,5 +540,5 @@ func TestUsername(t *testing.T) {
 	bo := s.browser()
 	bo.logIn("bo@example.org")
 	bo.send("PATCH", "/api/me", `{"username":"o_m-4r"}`).wantError(t, 409, "username_taken")
-	bo.send("PATCH", "/api/me", `{"username":"bo_"}`).want(t, 200, `{"username":"bo_","email":"bo@example.org"}`)
+	bo.send("PATCH", "/api/me", `{"username":"bo_"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo_","email":"bo@example.org"}`, bo.key()))
 }

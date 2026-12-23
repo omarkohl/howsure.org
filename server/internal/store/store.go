@@ -101,3 +101,21 @@ func (t *Tx) one(query string, args []any, into ...any) error {
 	}
 	return err
 }
+
+// many reads all rows. The result is never nil, so that it is an empty list in JSON.
+func many[T any](t *Tx, query string, args []any, read func(*sql.Rows) (T, error)) ([]T, error) {
+	rows, err := t.tx.QueryContext(t.ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	list := []T{}
+	for rows.Next() {
+		item, err := read(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, item)
+	}
+	return list, rows.Err()
+}

@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
+	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
@@ -50,6 +51,7 @@ func newSite(t *testing.T, change ...func(*Config)) *site {
 		f(&cfg)
 	}
 	cfg.Auth = auth.New(s.store, s, cfg.BaseURL, s.time)
+	cfg.Claims = claims.New(s.store, s.time)
 	server.Config.Handler = New(cfg)
 	server.Start()
 	t.Cleanup(server.Close)

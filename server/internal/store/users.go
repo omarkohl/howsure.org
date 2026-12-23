@@ -8,14 +8,15 @@ import (
 
 type User struct {
 	ID       int64
+	Key      string // random; tells accounts apart outside of the server, where an id would show how many there are
 	Email    string
 	Username string // empty until chosen
 }
 
-const userColumns = `users.id, users.email, ifnull(users.username, '')`
+const userColumns = `users.id, users.key, users.email, ifnull(users.username, '')`
 
 func (u *User) fields() []any {
-	return []any{&u.ID, &u.Email, &u.Username}
+	return []any{&u.ID, &u.Key, &u.Email, &u.Username}
 }
 
 // EnsureUser returns the account of an address, and creates it first if there is none.

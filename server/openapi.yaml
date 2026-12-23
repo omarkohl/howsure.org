@@ -3,10 +3,14 @@ info:
   title: HowSure
   version: '1'
   description: |
-    The API of the server with accounts. All bodies are JSON.
+    The API of the server with accounts. All bodies are JSON. The length of a text is its number of
+    Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
 
     After a login, the session is in a cookie. Browsers must send `Sec-Fetch-Site` or `Origin`
     (they do so on their own); requests from other sites are refused.
+
+    All tabs of a browser share the session. So a page says in `X-Account` whom it belongs to, and
+    gets the error `other_account` if the session is somebody else's.
 servers:
   - url: /api
 paths:
@@ -98,6 +102,8 @@ paths:
         default: { $ref: '#/components/responses/Error' }
 
   /logout:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
     post:
       summary: Log out on this device, or on all
       requestBody:
@@ -125,6 +131,8 @@ paths:
               schema: { $ref: '#/components/schemas/Me' }
         default: { $ref: '#/components/responses/Error' }
     patch:
+      parameters:
+        - { $ref: '#/components/parameters/Account' }
       summary: Choose the username, once
       requestBody:
         required: true
@@ -144,8 +152,166 @@ paths:
               schema: { $ref: '#/components/schemas/Me' }
         default: { $ref: '#/components/responses/Error' }
 
+  /claims:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: The claims in which the user takes part, the newest first
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          description: A wager has at least one round, a prediction has none
+          schema: { enum: [predictions, wagers] }
+        - name: state
+          in: query
+          required: true
+          description: Finished with a result
+          schema: { enum: [open, finished] }
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [claims]
+                additionalProperties: false
+                properties:
+                  claims:
+                    type: array
+                    items: { $ref: '#/components/schemas/ClaimSummary' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      summary: Save a claim with the own numbers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text, outcomes, probabilities]
+              additionalProperties: false
+              properties:
+                key: { $ref: '#/components/schemas/Key' }
+                text: { $ref: '#/components/schemas/ClaimText' }
+                details: { $ref: '#/components/schemas/Details' }
+                expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
+                outcomes:
+                  type: array
+                  minItems: 2
+                  maxItems: 8
+                  items: { $ref: '#/components/schemas/Label' }
+                probabilities: { $ref: '#/components/schemas/Probabilities' }
+                note: { $ref: '#/components/schemas/Note' }
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /claims/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: One claim
+      description: |
+        Somebody else's claim gets the same answer as one that does not exist, here and in all other
+        requests: 404.
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Edit the claim
+      description: What is left out stays as it is.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                text: { $ref: '#/components/schemas/ClaimText' }
+                details: { $ref: '#/components/schemas/Details' }
+                expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
+                outcomes:
+                  description: |
+                    All outcomes after the change: first those that stay, with their id and in the
+                    same order as before, then new ones without an id. Outcomes can be added or
+                    removed only while there is one entry (`may.changeOutcomes`).
+                  type: array
+                  minItems: 2
+                  maxItems: 8
+                  items:
+                    type: object
+                    required: [label]
+                    additionalProperties: false
+                    properties:
+                      id: { type: integer }
+                      label: { $ref: '#/components/schemas/Label' }
+                entry:
+                  description: |
+                    Required if outcomes were added or removed, else not allowed: replaces the only
+                    entry, and counts from now on.
+                  $ref: '#/components/schemas/Numbers'
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete the claim and everything in it
+      responses:
+        '204':
+          description: Deleted
+        default: { $ref: '#/components/responses/Error' }
+
+  /claims/{id}/entries:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Add new numbers of the user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Numbers' }
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /claims/{id}/entries/{entry}:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/Account' }
+      - name: entry
+        in: path
+        required: true
+        schema: { type: integer }
+    delete:
+      summary: Delete an own entry, except the only one
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
 components:
+  parameters:
+    Account:
+      name: X-Account
+      in: header
+      description: The key of the account that the page shows
+      schema: { type: string }
+    ClaimId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+
   responses:
+    Claim:
+      description: The claim as the user sees it, after the change
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Claim' }
     Error:
       description: The request did not work
       content:
@@ -179,14 +345,151 @@ components:
 
     Me:
       type: object
-      required: [username, email]
+      required: [key, username, email]
       additionalProperties: false
       properties:
+        key:
+          type: string
+          description: Tells accounts apart, also without a username. It is no secret and gives no rights.
         username:
           type: [string, 'null']
           description: Null until it is chosen, after the first login
           pattern: ^[a-z0-9_-]{3,20}$
         email: { type: string }
+
+    Key:
+      type: string
+      description: |
+        A random text, made once for each thing to save. A second request with it gets the claim that
+        the first one has made, as it is now: the answer may have been lost. Without it, each request
+        makes a claim.
+
+    ClaimText:
+      type: string
+      minLength: 1
+      maxLength: 500
+      description: |
+        Not only spaces. The server stores it as it is: the browser removes spaces around it before
+        sending, because the text decides who gets the rest of a payout.
+
+    Details: { type: string, maxLength: 5000 }
+
+    Note: { type: string, maxLength: 2000 }
+
+    Label:
+      type: string
+      minLength: 1
+      maxLength: 100
+      description: Different for each outcome of a claim
+
+    ExpectedOn:
+      type: [string, 'null']
+      format: date
+      description: The day on which the result is expected
+
+    Time: { type: integer, description: Seconds since 1970 }
+
+    Probabilities:
+      description: |
+        In hundredths of a percent, in the order of the outcomes. Their sum is 10000.
+      type: array
+      items: { type: integer, minimum: 0, maximum: 10000 }
+
+    Numbers:
+      type: object
+      required: [probabilities]
+      additionalProperties: false
+      properties:
+        probabilities: { $ref: '#/components/schemas/Probabilities' }
+        note: { $ref: '#/components/schemas/Note' }
+
+    Outcome:
+      type: object
+      required: [id, label]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        label: { $ref: '#/components/schemas/Label' }
+
+    ClaimSummary:
+      type: object
+      required: [id, text, expectedOn, outcomes, probabilities, updatedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        text: { $ref: '#/components/schemas/ClaimText' }
+        expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
+        outcomes:
+          type: array
+          items: { $ref: '#/components/schemas/Outcome' }
+        probabilities:
+          description: The last numbers of the user
+          $ref: '#/components/schemas/Probabilities'
+        updatedAt:
+          description: When the user entered them
+          $ref: '#/components/schemas/Time'
+
+    Claim:
+      type: object
+      required: [id, text, details, expectedOn, createdAt, outcomes, participants, entries, may]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        text: { $ref: '#/components/schemas/ClaimText' }
+        details: { $ref: '#/components/schemas/Details' }
+        expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
+        createdAt: { $ref: '#/components/schemas/Time' }
+        outcomes:
+          type: array
+          items: { $ref: '#/components/schemas/Outcome' }
+        participants:
+          type: array
+          items: { $ref: '#/components/schemas/Participant' }
+        entries:
+          description: The oldest first
+          type: array
+          items: { $ref: '#/components/schemas/Entry' }
+        may: { $ref: '#/components/schemas/Rights' }
+
+    Participant:
+      type: object
+      required: [id, kind, name]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        kind:
+          description: |
+            The user who asks, somebody else with an account, a guest without one, or somebody who
+            deleted theirs
+          enum: [you, account, guest, deleted]
+        name:
+          description: The username, or what the guest is called; null for a deleted account
+          type: [string, 'null']
+
+    Entry:
+      type: object
+      required: [id, participant, createdAt, probabilities, note, mayDelete]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        participant: { type: integer, description: The id of the participant }
+        createdAt: { $ref: '#/components/schemas/Time' }
+        probabilities: { $ref: '#/components/schemas/Probabilities' }
+        note: { $ref: '#/components/schemas/Note' }
+        mayDelete: { type: boolean }
+
+    Rights:
+      description: What the user may do with the claim
+      type: object
+      required: [addEntry, edit, changeOutcomes, delete]
+      additionalProperties: false
+      properties:
+        addEntry: { type: boolean }
+        edit: { type: boolean }
+        changeOutcomes:
+          type: boolean
+          description: Add or remove outcomes, not only rename them
+        delete: { type: boolean }
 
     Error:
       type: object
@@ -210,15 +513,21 @@ components:
         - cross_origin
         - internal
         - invalid_address
+        - invalid_input
         - invalid_request
         - invalid_username
+        - last_entry
         - mail_failed
         - method_not_allowed
+        - not_allowed
         - not_found
         - not_logged_in
+        - other_account
+        - outcomes_fixed
         - too_large
         - too_many_mails
         - unavailable
         - username_chosen
+        - username_missing
         - username_taken
         - wrong_code

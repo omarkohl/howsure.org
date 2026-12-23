@@ -7,12 +7,14 @@ import (
 	"strings"
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
+	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
 type Config struct {
-	Store *store.Store
-	Auth  *auth.Auth
+	Store  *store.Store
+	Auth   *auth.Auth
+	Claims *claims.Claims
 	// BaseURL is the public origin.
 	BaseURL string
 	// ProxyHeader is the header with the client address that the reverse proxy sets; empty without one.
@@ -50,8 +52,16 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"POST /api/login/confirm": a.confirmLogin,
 		"POST /api/login/lookup":  a.lookUpLogin,
 		"POST /api/logout":        a.logout,
-		"GET /api/me":             a.loggedIn(a.getMe),
+		"GET /api/me":             a.withSession(a.getMe),
 		"PATCH /api/me":           a.loggedIn(a.patchMe),
+
+		"GET /api/claims":                         a.member(a.listClaims),
+		"POST /api/claims":                        a.member(a.createClaim),
+		"GET /api/claims/{id}":                    a.member(a.getClaim),
+		"PATCH /api/claims/{id}":                  a.member(a.patchClaim),
+		"DELETE /api/claims/{id}":                 a.member(a.deleteClaim),
+		"POST /api/claims/{id}/entries":           a.member(a.addEntry),
+		"DELETE /api/claims/{id}/entries/{entry}": a.member(a.deleteEntry),
 	}
 }
 

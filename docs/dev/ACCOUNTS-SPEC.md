@@ -8,7 +8,8 @@ and [release 3](#release-3-groups-and-rankings) add to it. Not built yet.
 ## Layout
 
 - `server/`: Go module. `main.go`, `config.go` (config, start), `internal/store` (SQLite,
-  migrations), `internal/web` (the built app), `internal/auth`, `internal/api`, `internal/scoring`,
+  migrations), `internal/web` (the built app), `internal/auth`, `internal/claims` (rules for claims;
+  `rightsOf` alone decides who sees one and may do what), `internal/api`, `internal/scoring`,
   `internal/mail`.
 - `server/openapi.yaml` describes the API; the TypeScript types are generated from it.
 - `shared/scoring-cases.json`: test cases that both Vitest and `go test` run.
@@ -144,7 +145,7 @@ CREATE TABLE round_participants (
 
 -- The log. Entries with a round are the numbers of that round.
 CREATE TABLE entries (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,         -- never used again: an old page must not delete a new entry
   participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
   round_id INTEGER REFERENCES rounds ON DELETE CASCADE,
   note TEXT NOT NULL DEFAULT '',
@@ -226,10 +227,18 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 
 ## Predictions and wagers
 
+- A new claim comes with a random key, made once for the form. A second request with the same key gets
+  the claim of the first one, as the answer may have been lost. The id of the claim is a hash of the
+  user and the key.
 - Limits: claim 500 characters, details 5000, note 2000, label 100, 2-8 outcomes, max bet
-  99,999,999.99.
+  99,999,999.99. Lengths count Unicode code points (`[...text].length`,
+  `utf8.RuneCountInString`), like `maxLength` in `openapi.yaml`. Labels are different from each other.
+- The server stores the claim as it is, also with spaces around it: the text decides who gets the rest
+  of a payout. The browser removes the spaces before it sends.
 - The owner can always edit text, details, date and labels in this release: nobody else can see
-  the claim. The set of outcomes is fixed once the claim has a second entry or a round.
+  the claim. The set of outcomes is fixed once the claim has a second entry or a round. Before that,
+  adding or removing an outcome needs new numbers: they replace the only entry and count from then
+  on, as an entry is never changed or backdated.
 - A wager with guests has one round, revealed at once. One amount is asked for all: one person
   types everything and only the lowest max bet counts. It is stored as everyone's max bet.
 - The main action of such a wager is "Set result"; further rounds come with release 2. The owner

@@ -1,0 +1,97 @@
+package api
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/omarkohl/howsure.org/server/internal/claims"
+	"github.com/omarkohl/howsure.org/server/internal/store"
+)
+
+// member runs a handler only for a user with a session and a username, as others know people by it.
+func (a *API) member(handler func(http.ResponseWriter, *http.Request, store.User)) http.HandlerFunc {
+	return a.loggedIn(func(w http.ResponseWriter, r *http.Request, user store.User) {
+		if user.Username == "" {
+			writeError(w, http.StatusConflict, "username_missing", "Choose a username first.")
+			return
+		}
+		handler(w, r, user)
+	})
+}
+
+type claimList struct {
+	Claims []claims.Summary `json:"claims"`
+}
+
+func (a *API) listClaims(w http.ResponseWriter, r *http.Request, user store.User) {
+	query := r.URL.Query()
+	kind, state := query.Get("kind"), query.Get("state")
+	if kind != "predictions" && kind != "wagers" || state != "open" && state != "finished" {
+		writeError(w, http.StatusBadRequest, "invalid_request", "The kind or the state of the list is not known.")
+		return
+	}
+	list, err := a.Claims.List(r.Context(), user.ID, kind == "wagers", state == "finished")
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, claimList{list})
+}
+
+func (a *API) createClaim(w http.ResponseWriter, r *http.Request, user store.User) {
+	var draft claims.Draft
+	if !readJSON(w, r, &draft) {
+		return
+	}
+	claim, err := a.Claims.Create(r.Context(), user.ID, draft)
+	answerClaim(w, r, claim, err)
+}
+
+func (a *API) getClaim(w http.ResponseWriter, r *http.Request, user store.User) {
+	claim, err := a.Claims.Get(r.Context(), user.ID, r.PathValue("id"))
+	answerClaim(w, r, claim, err)
+}
+
+func (a *API) patchClaim(w http.ResponseWriter, r *http.Request, user store.User) {
+	var change claims.Change
+	if !readJSON(w, r, &change) {
+		return
+	}
+	claim, err := a.Claims.Update(r.Context(), user.ID, r.PathValue("id"), change)
+	answerClaim(w, r, claim, err)
+}
+
+func (a *API) deleteClaim(w http.ResponseWriter, r *http.Request, user store.User) {
+	if err := a.Claims.Delete(r.Context(), user.ID, r.PathValue("id")); err != nil {
+		fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *API) addEntry(w http.ResponseWriter, r *http.Request, user store.User) {
+	var numbers claims.Numbers
+	if !readJSON(w, r, &numbers) {
+		return
+	}
+	claim, err := a.Claims.AddEntry(r.Context(), user.ID, r.PathValue("id"), numbers)
+	answerClaim(w, r, claim, err)
+}
+
+func (a *API) deleteEntry(w http.ResponseWriter, r *http.Request, user store.User) {
+	entry, err := strconv.ParseInt(r.PathValue("entry"), 10, 64)
+	if err != nil {
+		fail(w, r, claims.ErrNotFound)
+		return
+	}
+	claim, err := a.Claims.DeleteEntry(r.Context(), user.ID, r.PathValue("id"), entry)
+	answerClaim(w, r, claim, err)
+}
+
+func answerClaim(w http.ResponseWriter, r *http.Request, claim claims.View, err error) {
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, claim)
+}

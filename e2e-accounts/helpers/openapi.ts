@@ -6,6 +6,8 @@ interface Operation {
   responses: Record<string, { $ref?: string; content?: Record<string, unknown> }>
 }
 
+const METHODS = ['get', 'post', 'put', 'patch', 'delete']
+
 const document = parse(
   readFileSync(new URL('../../server/openapi.yaml', import.meta.url), 'utf8')
 ) as {
@@ -13,7 +15,11 @@ const document = parse(
   components: { responses: Record<string, unknown> }
 }
 
-const ajv = new Ajv2020({ strict: false, allErrors: true })
+const ajv = new Ajv2020({
+  strict: false,
+  allErrors: true,
+  formats: { date: /^\d{4}-\d\d-\d\d$/ },
+})
 ajv.addSchema(document, 'openapi')
 
 const pointer = (...keys: string[]) =>
@@ -23,8 +29,22 @@ const validators = new Map<string, ValidateFunction>()
 
 /** All operations of server/openapi.yaml, such as "POST /login". */
 export const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
-  Object.keys(methods).map(method => `${method.toUpperCase()} ${path}`)
+  Object.keys(methods)
+    .filter(key => METHODS.includes(key))
+    .map(method => `${method.toUpperCase()} ${path}`)
 )
+
+/** The path in openapi.yaml for an address, such as "/claims/{id}". */
+export function pathOf(url: string): string | undefined {
+  const parts = new URL(url).pathname.replace(/^\/api/, '').split('/')
+  return Object.keys(document.paths).find(path => {
+    const template = path.split('/')
+    return (
+      template.length === parts.length &&
+      template.every((part, i) => part === parts[i] || (part.startsWith('{') && parts[i] !== ''))
+    )
+  })
+}
 
 /** Returns what is wrong with an answer of the server, compared with server/openapi.yaml. */
 export function problemsWith(
@@ -33,9 +53,10 @@ export function problemsWith(
   status: number,
   body: string
 ): string | null {
-  const path = new URL(url).pathname.replace(/^\/api/, '')
+  const path = pathOf(url)
+  if (!path) return `${url}: not in openapi.yaml`
   const where = `${method} ${path} ${status}`
-  const operation = document.paths[path]?.[method.toLowerCase()]
+  const operation = document.paths[path][method.toLowerCase()]
   if (!operation) return `${where}: not in openapi.yaml`
   const key = String(status) in operation.responses ? String(status) : 'default'
   if (key === 'default' && status < 400) return `${where}: this status is not in openapi.yaml`

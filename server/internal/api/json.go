@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
+	"github.com/omarkohl/howsure.org/server/internal/claims"
 )
 
 // maxBody is more than the longest claim with all its texts needs.
@@ -55,7 +56,7 @@ func readJSON(w http.ResponseWriter, r *http.Request, into any) bool {
 		}
 	}
 	if tooLarge := new(http.MaxBytesError); errors.As(err, &tooLarge) {
-		writeError(w, http.StatusRequestEntityTooLarge, "too_large", "The request is too large.")
+		writeError(w, http.StatusRequestEntityTooLarge, "too_large", "This is too much text. Make it shorter.")
 		return false
 	}
 	writeInvalidBody(w)
@@ -87,18 +88,32 @@ var answers = map[error]answer{
 		"This mail is too old, was used already, or the code was wrong too often. Ask for a new one."},
 	auth.ErrNoSession: {http.StatusUnauthorized, "not_logged_in",
 		"You are not logged in."},
+	errOtherAccount: {http.StatusConflict, "other_account",
+		"This browser is logged in to another account now. Nothing was changed."},
 	auth.ErrInvalidUsername: {http.StatusBadRequest, "invalid_username",
 		"Use 3 to 20 characters: a-z, 0-9, - and _."},
 	auth.ErrUsernameTaken: {http.StatusConflict, "username_taken",
 		"Somebody else has this name."},
 	auth.ErrHasUsername: {http.StatusConflict, "username_chosen",
 		"You have a username already. It cannot be changed."},
+	claims.ErrNotFound: {http.StatusNotFound, "not_found",
+		"This does not exist, or it is not shared with you."},
+	claims.ErrNotAllowed: {http.StatusForbidden, "not_allowed",
+		"You are not allowed to do this."},
+	claims.ErrLastEntry: {http.StatusConflict, "last_entry",
+		"This is the only entry. Delete the whole prediction instead."},
+	claims.ErrOutcomesFixed: {http.StatusConflict, "outcomes_fixed",
+		"Outcomes can only be added or removed while there is one entry."},
 }
 
 // fail answers with an error. Errors that nobody expects are logged.
 func fail(w http.ResponseWriter, r *http.Request, err error) {
 	if wrong := (auth.WrongCodeError{}); errors.As(err, &wrong) {
 		writeError(w, http.StatusBadRequest, "wrong_code", wrongCodeMessage(wrong.Left))
+		return
+	}
+	if invalid := (claims.InvalidError{}); errors.As(err, &invalid) {
+		writeError(w, http.StatusBadRequest, "invalid_input", invalid.Message)
 		return
 	}
 	for known, a := range answers {

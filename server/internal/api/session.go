@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"net/netip"
 	"strings"
@@ -84,14 +85,16 @@ func (a *API) logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	session := a.session(r)
-	var err error
-	if body.All {
-		var user store.User
-		if user, _, err = a.Auth.Session(r.Context(), session); err == nil {
-			err = a.Auth.LogoutEverywhere(r.Context(), user.ID)
-		}
-	} else {
+	user, _, err := a.Auth.Session(r.Context(), session)
+	switch {
+	case err == nil && !fromPageOf(user, r):
+		err = errOtherAccount
+	case err == nil && body.All:
+		err = a.Auth.LogoutEverywhere(r.Context(), user.ID)
+	case err == nil:
 		err = a.Auth.Logout(r.Context(), session)
+	case errors.Is(err, auth.ErrNoSession) && !body.All:
+		err = nil // out already
 	}
 	if err != nil {
 		fail(w, r, err)
@@ -101,8 +104,28 @@ func (a *API) logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// loggedIn runs a handler only for a user with a session.
+// loggedIn runs a handler only for a user with a session, and only if the page belongs to that user.
 func (a *API) loggedIn(handler func(http.ResponseWriter, *http.Request, store.User)) http.HandlerFunc {
+	return a.withSession(func(w http.ResponseWriter, r *http.Request, user store.User) {
+		if !fromPageOf(user, r) {
+			fail(w, r, errOtherAccount)
+			return
+		}
+		handler(w, r, user)
+	})
+}
+
+var errOtherAccount = errors.New("sent by the page of another account")
+
+// fromPageOf compares the session with the account that the page shows. All tabs of a browser share the
+// session: if one of them logs in as somebody else, the others must not act for that person.
+func fromPageOf(user store.User, r *http.Request) bool {
+	page := r.Header.Get("X-Account")
+	return page == "" || page == user.Key
+}
+
+// withSession runs a handler only for a user with a session.
+func (a *API) withSession(handler func(http.ResponseWriter, *http.Request, store.User)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		session := a.session(r)
 		user, extended, err := a.Auth.Session(r.Context(), session)

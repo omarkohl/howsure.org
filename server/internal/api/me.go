@@ -7,12 +7,13 @@ import (
 )
 
 type me struct {
+	Key      string  `json:"key"`
 	Username *string `json:"username"`
 	Email    string  `json:"email"`
 }
 
 func meOf(user store.User) me {
-	m := me{Email: user.Email}
+	m := me{Key: user.Key, Email: user.Email}
 	if user.Username != "" {
 		m.Username = &user.Username
 	}

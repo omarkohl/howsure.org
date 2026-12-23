@@ -183,7 +183,10 @@ export interface paths {
   '/logout': {
     parameters: {
       query?: never
-      header?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
       path?: never
       cookie?: never
     }
@@ -193,7 +196,10 @@ export interface paths {
     post: {
       parameters: {
         query?: never
-        header?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
         path?: never
         cookie?: never
       }
@@ -259,7 +265,10 @@ export interface paths {
     patch: {
       parameters: {
         query?: never
-        header?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
         path?: never
         cookie?: never
       }
@@ -285,6 +294,278 @@ export interface paths {
     }
     trace?: never
   }
+  '/claims': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    /** The claims in which the user takes part, the newest first */
+    get: {
+      parameters: {
+        query: {
+          /** @description A wager has at least one round, a prediction has none */
+          kind: 'predictions' | 'wagers'
+          /** @description Finished with a result */
+          state: 'open' | 'finished'
+        }
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description The list */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              claims: components['schemas']['ClaimSummary'][]
+            }
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    /** Save a claim with the own numbers */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            key?: components['schemas']['Key']
+            text: components['schemas']['ClaimText']
+            details?: components['schemas']['Details']
+            expectedOn?: components['schemas']['ExpectedOn']
+            outcomes: components['schemas']['Label'][]
+            probabilities: components['schemas']['Probabilities']
+            note?: components['schemas']['Note']
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/claims/{id}': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+      }
+      cookie?: never
+    }
+    /**
+     * One claim
+     * @description Somebody else's claim gets the same answer as one that does not exist, here and in all other
+     *     requests: 404.
+     */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    /** Delete the claim and everything in it */
+    delete: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description Deleted */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    /**
+     * Edit the claim
+     * @description What is left out stays as it is.
+     */
+    patch: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            text?: components['schemas']['ClaimText']
+            details?: components['schemas']['Details']
+            expectedOn?: components['schemas']['ExpectedOn']
+            /**
+             * @description All outcomes after the change: first those that stay, with their id and in the
+             *     same order as before, then new ones without an id. Outcomes can be added or
+             *     removed only while there is one entry (`may.changeOutcomes`).
+             */
+            outcomes?: {
+              id?: number
+              label: components['schemas']['Label']
+            }[]
+            /**
+             * @description Required if outcomes were added or removed, else not allowed: replaces the only
+             *     entry, and counts from now on.
+             */
+            entry?: components['schemas']['Numbers']
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    trace?: never
+  }
+  '/claims/{id}/entries': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Add new numbers of the user */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['Numbers']
+        }
+      }
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/claims/{id}/entries/{entry}': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+        entry: number
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete an own entry, except the only one */
+    delete: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+          entry: number
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -303,9 +584,93 @@ export interface components {
           token: string
         }
     Me: {
+      /** @description Tells accounts apart, also without a username. It is no secret and gives no rights. */
+      key: string
       /** @description Null until it is chosen, after the first login */
       username: string | null
       email: string
+    }
+    /**
+     * @description A random text, made once for each thing to save. A second request with it gets the claim that
+     *     the first one has made, as it is now: the answer may have been lost. Without it, each request
+     *     makes a claim.
+     */
+    Key: string
+    /**
+     * @description Not only spaces. The server stores it as it is: the browser removes spaces around it before
+     *     sending, because the text decides who gets the rest of a payout.
+     */
+    ClaimText: string
+    Details: string
+    Note: string
+    /** @description Different for each outcome of a claim */
+    Label: string
+    /**
+     * Format: date
+     * @description The day on which the result is expected
+     */
+    ExpectedOn: string | null
+    /** @description Seconds since 1970 */
+    Time: number
+    /** @description In hundredths of a percent, in the order of the outcomes. Their sum is 10000. */
+    Probabilities: number[]
+    Numbers: {
+      probabilities: components['schemas']['Probabilities']
+      note?: components['schemas']['Note']
+    }
+    Outcome: {
+      id: number
+      label: components['schemas']['Label']
+    }
+    ClaimSummary: {
+      id: string
+      text: components['schemas']['ClaimText']
+      expectedOn: components['schemas']['ExpectedOn']
+      outcomes: components['schemas']['Outcome'][]
+      /** @description The last numbers of the user */
+      probabilities: components['schemas']['Probabilities']
+      /** @description When the user entered them */
+      updatedAt: components['schemas']['Time']
+    }
+    Claim: {
+      id: string
+      text: components['schemas']['ClaimText']
+      details: components['schemas']['Details']
+      expectedOn: components['schemas']['ExpectedOn']
+      createdAt: components['schemas']['Time']
+      outcomes: components['schemas']['Outcome'][]
+      participants: components['schemas']['Participant'][]
+      /** @description The oldest first */
+      entries: components['schemas']['Entry'][]
+      may: components['schemas']['Rights']
+    }
+    Participant: {
+      id: number
+      /**
+       * @description The user who asks, somebody else with an account, a guest without one, or somebody who
+       *     deleted theirs
+       * @enum {unknown}
+       */
+      kind: 'you' | 'account' | 'guest' | 'deleted'
+      /** @description The username, or what the guest is called; null for a deleted account */
+      name: string | null
+    }
+    Entry: {
+      id: number
+      /** @description The id of the participant */
+      participant: number
+      createdAt: components['schemas']['Time']
+      probabilities: components['schemas']['Probabilities']
+      note: components['schemas']['Note']
+      mayDelete: boolean
+    }
+    /** @description What the user may do with the claim */
+    Rights: {
+      addEntry: boolean
+      edit: boolean
+      /** @description Add or remove outcomes, not only rename them */
+      changeOutcomes: boolean
+      delete: boolean
     }
     Error: {
       error: {
@@ -320,20 +685,35 @@ export interface components {
       | 'cross_origin'
       | 'internal'
       | 'invalid_address'
+      | 'invalid_input'
       | 'invalid_request'
       | 'invalid_username'
+      | 'last_entry'
       | 'mail_failed'
       | 'method_not_allowed'
+      | 'not_allowed'
       | 'not_found'
       | 'not_logged_in'
+      | 'other_account'
+      | 'outcomes_fixed'
       | 'too_large'
       | 'too_many_mails'
       | 'unavailable'
       | 'username_chosen'
+      | 'username_missing'
       | 'username_taken'
       | 'wrong_code'
   }
   responses: {
+    /** @description The claim as the user sees it, after the change */
+    Claim: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/json': components['schemas']['Claim']
+      }
+    }
     /** @description The request did not work */
     Error: {
       headers: {
@@ -344,7 +724,11 @@ export interface components {
       }
     }
   }
-  parameters: never
+  parameters: {
+    /** @description The key of the account that the page shows */
+    Account: string
+    ClaimId: string
+  }
   requestBodies: never
   headers: never
   pathItems: never

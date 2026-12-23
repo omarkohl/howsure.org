@@ -1,6 +1,6 @@
 import type { APIResponse } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { operations, problemsWith } from './helpers/openapi'
+import { operations, pathOf, problemsWith } from './helpers/openapi'
 import { expect, test } from './helpers/test'
 
 test('the server answers every request as in openapi.yaml', async ({
@@ -14,35 +14,52 @@ test('the server answers every request as in openapi.yaml', async ({
   })
   const succeeded = new Set<string>()
   const failed = new Set<string>()
-  const check = async (method: string, response: APIResponse) => {
+  const send = async (method: string, path: string, data?: object): Promise<APIResponse> => {
+    const response = await request.fetch(`/api${path}`, { method, data })
     const status = response.status()
     expect(problemsWith(method, response.url(), status, await response.text())).toBeNull()
-    const operation = `${method} ${new URL(response.url()).pathname.replace(/^\/api/, '')}`
-    ;(status < 400 ? succeeded : failed).add(operation)
-  }
-  const post = async (path: string, data: object) => {
-    const response = await request.post(`/api${path}`, { data })
-    await check('POST', response)
+    ;(status < 400 ? succeeded : failed).add(`${method} ${pathOf(response.url())}`)
     return response
   }
 
-  // Without a session or with a wrong body
-  await check('GET', await request.get('/api/me'))
-  await check('PATCH', await request.patch('/api/me', { data: { username: 'x' } }))
-  await post('/login', { email: 'nothing' })
-  await post('/login/confirm', { token: 'unknown' })
-  await post('/login/lookup', { token: 'unknown' })
-  await post('/logout', { all: true })
+  // Without a session, or with a wrong body
+  await send('GET', '/me')
+  await send('PATCH', '/me', { username: 'x' })
+  await send('POST', '/login', { email: 'nothing' })
+  await send('POST', '/login/confirm', { token: 'unknown' })
+  await send('POST', '/login/lookup', { token: 'unknown' })
+  await send('POST', '/logout', { all: true })
+  await send('GET', '/claims?kind=predictions&state=open')
+  await send('POST', '/claims', {})
 
-  await check('GET', await request.get('/api/health'))
-  await post('/login', { email: address })
+  await send('GET', '/health')
+  await send('POST', '/login', { email: address })
   const { link } = await readMail(address)
-  await post('/login/lookup', { token: link.split('#')[1] })
-  await post('/login/confirm', { token: link.split('#')[1] })
-  await check('GET', await request.get('/api/me'))
-  const username = `api${Date.now() % 1e9}`
-  await check('PATCH', await request.patch('/api/me', { data: { username } }))
-  await post('/logout', {})
+  await send('POST', '/login/lookup', { token: link.split('#')[1] })
+  await send('POST', '/login/confirm', { token: link.split('#')[1] })
+  await send('GET', '/me')
+  await send('POST', '/claims', {}) // no username yet
+  await send('PATCH', '/me', { username: `api${Date.now() % 1e9}` })
+
+  await send('POST', '/claims', {}) // not valid
+  await send('GET', '/claims/UNKNOWN')
+  await send('PATCH', '/claims/UNKNOWN', {})
+  await send('DELETE', '/claims/UNKNOWN')
+  await send('POST', '/claims/UNKNOWN/entries', { probabilities: [] })
+  await send('DELETE', '/claims/UNKNOWN/entries/1')
+
+  const draft = { text: 'It rains', outcomes: ['Yes', 'No'], probabilities: [7000, 3000] }
+  const claim = await (await send('POST', '/claims', draft)).json()
+  const path = `/claims/${claim.id}`
+  await send('DELETE', `${path}/entries/${claim.entries[0].id}`) // the only one
+  await send('POST', `${path}/entries`, { probabilities: [6000, 4000], note: 'Sun' })
+  await send('PATCH', path, { outcomes: [{ label: 'A' }, { label: 'B' }] }) // fixed
+  await send('GET', path)
+  await send('GET', '/claims?kind=predictions&state=open')
+  await send('PATCH', path, { text: 'It snows', expectedOn: '2027-01-31' })
+  await send('DELETE', `${path}/entries/${claim.entries[0].id}`)
+  await send('DELETE', path)
+  await send('POST', '/logout', {})
   await request.dispose()
 
   expect([...succeeded].sort()).toEqual([...operations].sort())

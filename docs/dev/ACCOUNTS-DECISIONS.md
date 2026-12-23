@@ -56,6 +56,10 @@ may well see differently.
   in `package.json` is only for `npm install`, the fallback of cloud sessions.
 - **After an expired session, the navigation stays that of a logged-in user**, with a banner. The
   calculator does not come back without a word, as nothing in it would be saved.
+- **Adding or removing an outcome replaces the only entry** with new numbers from now on. Keeping its
+  date would let people change old numbers.
+- **Two outcomes of a claim cannot have the same name**; the calculator allows it.
+- **The lists have no pages**: all own claims come at once, a few hundred at most for one person.
 
 ## Release 2
 

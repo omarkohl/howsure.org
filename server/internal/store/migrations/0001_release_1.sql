@@ -84,7 +84,7 @@ CREATE TABLE round_participants (
 
 -- The log. Entries with a round are the numbers of that round.
 CREATE TABLE entries (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,         -- never used again: an old page must not delete a new entry
   participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
   round_id INTEGER REFERENCES rounds ON DELETE CASCADE,
   note TEXT NOT NULL DEFAULT '',

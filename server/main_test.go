@@ -86,7 +86,7 @@ func TestServesAppAndAPI(t *testing.T) {
 		{"/", 200, "text/html; charset=utf-8", "the app"},
 		{"/claims/abc", 200, "text/html; charset=utf-8", "the app"},
 		{"/api/health", 200, "application/json", `{"status":"ok"}` + "\n"},
-		{"/api/claims/abc", 404, "application/json", `{"error":{"code":"not_found",`},
+		{"/api/nothing/abc", 404, "application/json", `{"error":{"code":"not_found",`},
 	} {
 		res, body := get(t, url+tt.path)
 		if res.StatusCode != tt.status || res.Header.Get("Content-Type") != tt.contentType ||

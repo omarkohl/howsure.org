@@ -16,6 +16,7 @@ import (
 
 	"github.com/omarkohl/howsure.org/server/internal/api"
 	"github.com/omarkohl/howsure.org/server/internal/auth"
+	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 	"github.com/omarkohl/howsure.org/server/internal/web"
@@ -88,6 +89,7 @@ func newHandler(cfg config, data *store.Store) (http.Handler, error) {
 	mux.Handle("/api/", api.New(api.Config{
 		Store:       data,
 		Auth:        auth.New(data, sender, cfg.baseURL, time.Now),
+		Claims:      claims.New(data, time.Now),
 		BaseURL:     cfg.baseURL,
 		ProxyHeader: cfg.proxyHeader,
 	}))
