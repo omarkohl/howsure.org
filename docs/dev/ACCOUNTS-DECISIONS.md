@@ -1,0 +1,64 @@
+# Decisions for review: accounts
+
+Temporary file for the owner's review; to be removed from all commits. It lists what the
+requirements and the first version of the spec did not settle. The rules themselves are in
+ACCOUNTS-SPEC.md. **(!)** marks decisions that are hard to change once real data exists, or that you
+may well see differently.
+
+## Procedure
+
+- The spec for releases 2 and 3 was written before the code of release 1, so that the tables fit
+  from the start.
+- No prototypes for the screens of releases 2 and 3: they reuse the chosen layouts (tabs, actions at
+  the bottom, one question per screen).
+
+## Changes to the spec of release 1
+
+- `settlements` has its own id: after a correction, two people can have a paid and an open
+  settlement on the same wager.
+- `claims.known_on` stores the day as picked. A timestamp alone shows another day to people in other
+  time zones, and near New Year it would count for the wrong year.
+- All `GET` answers can be read offline, not only three of them; else a claim opened from the
+  offline list would be empty.
+
+## Release 2
+
+- **(!) One link per person**, usable once, instead of one link for all. The server has to know who is
+  missing to reveal a round by itself. Cost: for three friends you send three links.
+- **New people join with a new round** (you asked for joining later), not by entering a revealed one:
+  that would change the payouts of a binding round. The others can prefill their last numbers or
+  decline.
+- **(!) Nobody votes about a new person**, and any participant can invite one. They see the earlier
+  notes after their first round is revealed, and from then on have a vote on the result.
+- **Username, address and "only a link" are separate choices.** In a single field, a typed first name
+  could be the username of a stranger, who would then see the claim.
+- **An email invitation is listed as "Invited by email"**, never with the address, also not for
+  people with an account: the difference would tell who has one.
+- **One round at a time** can wait for answers.
+- **A round that never starts** gives its numbers back to each person's private log.
+- **Guests in later rounds** only if the owner enters new numbers for them.
+- **(!) Silence does not count for somebody who disputed before**, also for later proposals. The
+  requirements say "until all agree", but do not say what silence means after a dispute.
+- **A correction, and counting a round that was revealed too late,** need an explicit yes from
+  everybody: the requirements say "if all agree".
+- **With guests only, late rounds count**: the owner is the only one who has to agree.
+- **(!) A correction takes payments into account that were already received.**
+- **Leaving does not end the vote** of a person in an open round. Otherwise the others could cancel a
+  round against somebody who left.
+- **The owner's role passes on** to the person who joined first when the owner deletes the account.
+- **50 mails per day** that one user causes to others, besides the 20 invitations: proposing and
+  withdrawing rounds would otherwise send any number of mails.
+- **Blocking does not end common wagers**, it only stops invitations and mails.
+
+## Release 3
+
+- **(!) A wager can be withdrawn from a group only if all agree**, a personal prediction at any time.
+  Otherwise the loser takes the wager out of the ranking.
+- **A withdrawn prediction leaves a line without its text.** The requirements only say "the group sees
+  that it happened".
+- **In a wager, the own log can only be shared with groups that see the wager**: the claim text also
+  belongs to the others.
+- **Admins can remove members.** Not in the requirements, but a forwarded link would otherwise let
+  somebody in for good.
+- **The ranking of personal predictions uses the whole log**, also the time before it was shared.
+- **"Shared before the result"** compares with the date the result became known, not with the click.

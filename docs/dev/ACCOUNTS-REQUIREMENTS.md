@@ -2,8 +2,8 @@
 
 Optional accounts that store personal predictions and wagers, with groups and rankings.
 Result of a requirements interview (2026-12-23). Nothing here is built yet; until it is,
-[SPECIFICATION.md](SPECIFICATION.md) ("No Backend") describes the app. Technical details of
-release 1: [ACCOUNTS-SPEC.md](ACCOUNTS-SPEC.md).
+[SPECIFICATION.md](SPECIFICATION.md) ("No Backend") describes the app. Technical details:
+[ACCOUNTS-SPEC.md](ACCOUNTS-SPEC.md).
 
 ## Principles
 
@@ -110,6 +110,9 @@ default.
 - Any participant can propose a new round; those who accept (at least two) enter new hidden
   numbers, prefilled with their own last log entry.
 - Rounds add up. The total amount at risk is shown before accepting.
+- **New people can join later**, with a new round: friends hear of a bet and want to take part.
+  Earlier rounds do not change. Knowing the numbers of earlier rounds is acceptable, but the new
+  person should not see them before they submitted their own.
 - There is no "replace": it would ask the person who turned out right to give up their
   advantage. All participants can agree to **cancel** a round; it stays visible as cancelled.
 - A chart shows how the participants' predictions changed over the rounds.

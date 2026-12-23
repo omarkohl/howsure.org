@@ -1,8 +1,9 @@
-# HowSure Accounts: Release 1 Specification
+# HowSure Accounts: Specification
 
-How release 1 of [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works: accounts, personal
-predictions and wagers with guests. The requirements win on intent; this document fixes the
-values they left open. Not built yet.
+How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements win on intent;
+this document fixes the values they left open. The first part is release 1 (accounts, personal
+predictions, wagers with guests) and what all releases share; [release 2](#release-2-shared-wagers)
+and [release 3](#release-3-groups-and-rankings) add to it. Not built yet.
 
 ## Layout
 
@@ -80,10 +81,12 @@ CREATE TABLE claims (
   created_at INTEGER NOT NULL,
   result TEXT CHECK (result IN ('outcome', 'invalid')),
   result_outcome_id INTEGER REFERENCES outcomes,
+  known_on TEXT,                                -- the day the user picked, YYYY-MM-DD
   known_at INTEGER,
   resolved_at INTEGER,
   CHECK ((result IS 'outcome') = (result_outcome_id IS NOT NULL)),
-  CHECK ((result IS NULL) = (known_at IS NULL) AND (result IS NULL) = (resolved_at IS NULL))
+  CHECK ((result IS NULL) = (known_at IS NULL) AND (result IS NULL) = (known_on IS NULL)
+    AND (result IS NULL) = (resolved_at IS NULL))
 ) STRICT;
 
 CREATE TABLE outcomes (
@@ -141,18 +144,19 @@ CREATE TABLE entry_values (
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE settlements (
+  id INTEGER PRIMARY KEY,
   claim_id TEXT NOT NULL REFERENCES claims ON DELETE CASCADE,
   from_participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
   to_participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
   amount INTEGER NOT NULL CHECK (amount > 0),
-  received_at INTEGER,                          -- release 2
-  PRIMARY KEY (claim_id, from_participant_id, to_participant_id)
-) STRICT, WITHOUT ROWID;
+  received_at INTEGER                           -- release 2
+) STRICT;
 
 CREATE INDEX claims_owner ON claims (owner_id);
 CREATE INDEX participants_user ON participants (user_id);
 CREATE INDEX entries_participant ON entries (participant_id, created_at);
 CREATE INDEX confirmations_email ON confirmations (email, created_at);
+CREATE INDEX settlements_claim ON settlements (claim_id);
 ```
 
 - The tables already fit release 2: several rounds, participants with accounts, payments.
@@ -196,7 +200,10 @@ CREATE INDEX confirmations_email ON confirmations (email, created_at);
 ### Date of the result
 
 `known_at` is the present moment if the user picks today, else the end of the chosen day in
-the user's time zone. So a prediction made and resolved on the same day still counts.
+the user's time zone. So a prediction made and resolved on the same day still counts. The browser
+sends the day (`known_on`) and, for a past day, its end as `known_at`; the server accepts a
+`known_at` that is not in the future and at most 14 hours away from the end of that day in UTC.
+Dates are shown, and years counted, by `known_on`, so everybody sees the same day.
 
 ### Personal Brier score
 
@@ -261,8 +268,8 @@ claim answers 404, like one that does not exist.
   `/account`. `routes.ts` must learn paths with an id.
 - Analytics count `/claims/<id>` as `/claims`: the id must never leave the site.
 - The service worker leaves `/api/` alone (`navigateFallbackDenylist`), except that it keeps the
-  last answers of `/me`, `/me/stats` and `/claims` for offline reading (`NetworkFirst`). Logging
-  out deletes them.
+  last answers of `GET` requests for offline reading (`NetworkFirst`; not `/health`, the export and
+  invitations). Logging in or out deletes them.
 - Probabilities and money stay `Decimal` in the browser; only the API client converts.
 
 ## Layouts
@@ -327,3 +334,346 @@ Out of scope: running a server, choosing a proxy or mail provider, scheduled bac
 
 - The set of outcomes is fixed earlier than "free while alone" (see above): old entries would lose
   their numbers.
+
+## Release 2: shared wagers
+
+### Who is who
+
+- The **owner** created the claim. If they delete their account, the participant with an account who
+  joined first becomes the owner.
+- The **participants** are all who took part in a revealed round or are in a waiting one, at most 8
+  per claim. **New people join with a new round**: any participant can invite them when proposing it,
+  and the owner can add guests. The others do not vote about it, but see who is invited before they
+  answer. Until their first round is revealed, new people see that there are earlier rounds, but
+  not the numbers and notes. After that they are participants like all others, with a vote.
+- Guests have no vote. The owner enters their numbers and marks their payments.
+
+### Tables
+
+```sql
+ALTER TABLE users ADD COLUMN mail_invitation INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE users ADD COLUMN mail_result INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE claims ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE participants ADD COLUMN joined_at INTEGER;
+ALTER TABLE participants ADD COLUMN left_at INTEGER;
+ALTER TABLE participants ADD COLUMN log_moved_to TEXT REFERENCES claims ON DELETE SET NULL;
+ALTER TABLE rounds ADD COLUMN proposer_id INTEGER REFERENCES participants ON DELETE SET NULL;
+ALTER TABLE rounds ADD COLUMN counts INTEGER NOT NULL DEFAULT 1;  -- 0: revealed after the result
+
+-- A place in a round for one new person
+CREATE TABLE invitations (
+  id INTEGER PRIMARY KEY,
+  round_id INTEGER NOT NULL REFERENCES rounds ON DELETE CASCADE,
+  label TEXT NOT NULL,                          -- what the inviter sees; never an email address
+  token TEXT NOT NULL UNIQUE,
+  user_id INTEGER REFERENCES users ON DELETE SET NULL,  -- if the name or address has an account
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  declined_at INTEGER,
+  participant_id INTEGER REFERENCES participants ON DELETE CASCADE  -- set on joining
+) STRICT;
+
+-- Participants who do not take part in a round
+CREATE TABLE round_declines (
+  round_id INTEGER NOT NULL REFERENCES rounds ON DELETE CASCADE,
+  participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
+  PRIMARY KEY (round_id, participant_id)
+) STRICT, WITHOUT ROWID;
+
+-- Everything that needs the others: a result, cancelling a round, a changed text, a group
+CREATE TABLE proposals (
+  id INTEGER PRIMARY KEY,
+  claim_id TEXT NOT NULL REFERENCES claims ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('result', 'cancel', 'change', 'share')),
+  proposer_id INTEGER REFERENCES participants ON DELETE SET NULL,
+  payload TEXT NOT NULL,                        -- JSON, depends on the kind
+  explicit INTEGER NOT NULL,                    -- 1: silence is no consent
+  created_at INTEGER NOT NULL,
+  reminded_at INTEGER,
+  closed_at INTEGER,
+  accepted INTEGER
+) STRICT;
+CREATE UNIQUE INDEX proposals_open ON proposals (claim_id, kind) WHERE closed_at IS NULL;
+
+CREATE TABLE votes (
+  proposal_id INTEGER NOT NULL REFERENCES proposals ON DELETE CASCADE,
+  participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
+  agree INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (proposal_id, participant_id)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE claim_versions (                   -- the texts before a change
+  claim_id TEXT NOT NULL REFERENCES claims ON DELETE CASCADE,
+  version INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  details TEXT NOT NULL,
+  labels TEXT NOT NULL,                         -- JSON
+  replaced_at INTEGER NOT NULL,
+  PRIMARY KEY (claim_id, version)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE blocks (
+  user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  blocked_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, blocked_id)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE sent_mails (                       -- for the daily limits; deleted after a day
+  sender_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  created_at INTEGER NOT NULL
+) STRICT;
+```
+
+### Invitations
+
+- One invitation is one place in the round, for one person. It has its own link
+  `/join#<token>`, works once and for 7 days. The proposer of the round (first round: the owner)
+  can copy the link again, renew it, or withdraw it. With one link for everybody the server could not know who is missing, so it could
+  not reveal the round by itself.
+- The inviter chooses for each person: username, email address, or only a link with a name. The kinds
+  are not mixed in one field, or a typed first name could reach a stranger with that username.
+- The answer is the same in all cases: "If they have an account they will see it. Otherwise send
+  them this link." The label is the username or name as typed; for an address it is "Invited by
+  email", as the address is not stored.
+- Mails are sent after the answer, so its duration says nothing about the address.
+- The link shows who invites. The claim is visible after logging in, together with the
+  participants, the unit, the groups and the number of earlier rounds, but without numbers and max
+  bets. The browser keeps the
+  token during the login.
+- Whoever opens the link first takes the place, also with another account than the invited one.
+- Joining and submitting are one step: numbers, max bet, optional note. The request names the
+  version of the claim, and fails if the text changed in the meantime.
+
+### Rounds
+
+- One round at a time can wait for answers. It waits for its open invitations and for all
+  participants with an account who did not answer.
+- Until it is revealed, the API shows of the others only "ready", "no answer yet" or "not taking
+  part". The owner also sees the guests' numbers, which they typed themselves.
+- Before that, everybody can replace their numbers or withdraw. After that, nothing changes.
+- It is revealed as soon as nobody is missing and at least two take part. The proposer (first round:
+  the owner) can start it earlier with those who are ready, at least two. If nobody is missing but
+  fewer than two take part, or if the proposer withdraws it, the round ends: it is deleted, and the
+  numbers become private entries in the log of each person. New people for whom it was the first
+  round leave the claim again, together with what they submitted.
+- Guests, also new ones, take part in a later round only if the owner enters numbers for them in the
+  owner's answer. If nobody else has an account, the round is revealed at once.
+- "At risk" is the sum over the revealed rounds of the lowest max bet, plus the user's own max bet
+  in a waiting round.
+- The first round with guests only stays as in release 1: revealed at once, one amount for all.
+
+### Proposals
+
+One mechanism for everything that needs the others. All participants with an account vote, the
+proposer's vote is a yes. One no closes the proposal, except for a result. The proposer can withdraw
+it. Alone (guests only), a proposal is accepted at once, so the API is the same.
+
+| Kind     | Who can propose     | Voters             | Silence for 7 days |
+| -------- | ------------------- | ------------------ | ------------------ |
+| `result` | any participant     | all                | consent            |
+| `cancel` | those in the round  | those in the round | no consent         |
+| `change` | any participant     | all                | no consent         |
+| `share`  | a member of a group | all                | no consent         |
+
+**Result**
+
+- While a result is proposed or disputed there are no new rounds and no answers to a waiting one.
+  A confirmed result ends a waiting round.
+- A no makes the wager "disputed". It ends when the person changes their vote, or when a new
+  proposal replaces the old one (anybody can make it). A new proposal starts new votes and 7 new
+  days.
+- Silence never counts for a person who disputed a result of this claim before. Otherwise somebody
+  could repeat a proposal until the other one is on holiday.
+- Silence also does not count (`explicit`) for a correction of a confirmed result, and if a round
+  revealed after the result became known is to count. Without that choice such rounds get
+  `counts = 0`: no score, no payout. With guests only, all rounds count.
+- The reminder goes out after 5 days to those who did not vote.
+- Private log entries stay possible all the time.
+
+**Change** of text, details or labels: the owner changes them freely until another person with an
+account has submitted numbers. New people also accept the present text by joining. The set of outcomes stays fixed as in release 1. The expected date is
+no part of the bet: the owner can always change it.
+
+### Correction and payments
+
+- Settlements are calculated from everyone's payouts over all counted rounds. A correction first
+  adds the payments already marked as received to the payouts, then calculates the rest. So nothing
+  is paid twice, and a payment that was too high comes back.
+- The receiver marks a settlement as received and can undo it. The owner does it if the receiver is a
+  guest.
+- "Open payments" (`/payments`) groups by person and unit, separately for "you owe" and "you get".
+  Guests are grouped by name.
+
+### Copy, leave, delete
+
+- **Copy**: a new private claim. The user's private entries move there; the numbers of revealed
+  rounds are copied with their time. The log in the original is then closed (`log_moved_to`) and does
+  not count for the user's scores, and the page links to the copy. A second copy is made from where
+  the log is.
+- **Leave**: the claim disappears from the lists (filter "Left"). The person is not asked to join
+  new rounds, a waiting round goes on without them. Open rounds stay valid, so they are still asked
+  about the result, and their vote is still needed to cancel a round or change the text. "Come
+  back" undoes it.
+- **Delete**: only while no other person with an account takes part. Open invitations end.
+- **Account deletion**: claims without another account are deleted. In the others the participant
+  becomes "Deleted user": their submission to a waiting round, their notes and private entries are
+  deleted, their votes are removed, and everything that waited for them is checked again.
+
+### Mails and limits
+
+- Invitation to a wager or a round; result proposed, and its reminder; expected date. Each of the
+  three kinds can be turned off. Mails contain the sender's username and a link, never the claim.
+- 20 invitations per day and user, links included. All mails that one user causes to others: 50 per
+  day; beyond that the item is only on the start page.
+- Blocking: invitations from a blocked user arrive nowhere, and the sender sees no difference. A
+  common wager goes on, but without mails caused by the blocked person.
+- The start page lists what waits for the user: invitations, rounds, all proposals, disputes, results
+  that are due, and payments to mark as received.
+
+### API
+
+| Request                                               | Does                                              |
+| ----------------------------------------------------- | ------------------------------------------------- |
+| `GET /tasks`                                          | What waits for the user                           |
+| `POST /claims/{id}/rounds`                            | Also with invitations; or a later round           |
+| `PUT /claims/{id}/rounds/{n}/answer`                  | Submit or replace own numbers (owner: and guests) |
+| `DELETE /claims/{id}/rounds/{n}/answer`               | Decline or withdraw                               |
+| `POST /claims/{id}/rounds/{n}/start`                  | Reveal without the missing people                 |
+| `DELETE /claims/{id}/rounds/{n}`                      | Withdraw a waiting round                          |
+| `POST /claims/{id}/invitations`                       | One more place while a round waits                |
+| `POST`, `DELETE /claims/{id}/invitations/{i}`         | Renew; withdraw                                   |
+| `POST /invitations/lookup`                            | Token: who invites; logged in: also the claim     |
+| `POST /invitations/join`, `/decline`                  | Token or id, with numbers                         |
+| `POST /claims/{id}/proposals`                         | New proposal; replaces a disputed result          |
+| `PUT /claims/{id}/proposals/{p}/vote`                 | Agree or not                                      |
+| `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                          |
+| `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                              |
+| `POST /claims/{id}/copy`                              | Returns the new id                                |
+| `POST`, `DELETE /claims/{id}/leave`                   | Leave; come back                                  |
+| `GET /payments`                                       | Open payments                                     |
+| `GET`, `PUT`, `DELETE /blocks/{username}`             | Blocked users                                     |
+
+Tokens travel in the body, never in a path, so they do not reach server logs.
+
+### Screens
+
+- **Who disagrees?** gets "Invite someone": one row per person with the kind (username, email, link)
+  and the text, "+ Another person", "+ Somebody here without an account", own max bet, own note.
+  Then a page with the message and each person's link.
+- **Page of a claim**, "Now": of a waiting round, each person with "Ready, numbers hidden" or "No
+  numbers yet". The bottom shows what waits for the user first: the answer to a round, a vote, a
+  payment; then "New round" and "Set result". The rest is in "Details": change the text, old
+  versions, make a copy, leave, delete.
+- **Answering** shows the claim, who takes part, the numbers (first the user's last entry), max bet,
+  note, and the total at risk with this round.
+
+## Release 3: groups and rankings
+
+### Tables
+
+```sql
+CREATE TABLE groups (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,                           -- at most 50 characters
+  created_at INTEGER NOT NULL,
+  invite_token TEXT UNIQUE,
+  invite_expires_at INTEGER
+) STRICT;
+
+CREATE TABLE group_members (
+  group_id TEXT NOT NULL REFERENCES groups ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  is_admin INTEGER NOT NULL DEFAULT 0,
+  joined_at INTEGER NOT NULL,
+  PRIMARY KEY (group_id, user_id)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE shares (
+  id INTEGER PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES groups ON DELETE CASCADE,
+  claim_id TEXT NOT NULL REFERENCES claims ON DELETE CASCADE,
+  participant_id INTEGER REFERENCES participants ON DELETE CASCADE, -- whose log; null: the wager
+  created_at INTEGER NOT NULL
+) STRICT;
+CREATE UNIQUE INDEX shares_once ON shares (group_id, claim_id, ifnull(participant_id, 0));
+
+CREATE TABLE withdrawals (                      -- what the group sees of a withdrawn prediction
+  group_id TEXT NOT NULL REFERENCES groups ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  shared_at INTEGER NOT NULL,
+  withdrawn_at INTEGER NOT NULL
+) STRICT;
+
+ALTER TABLE entries ADD COLUMN deleted_at INTEGER; -- shared log: the values and the note are gone
+```
+
+### Groups
+
+- The join link `/groups/join#<token>` works for several people, 7 days long. Any admin can make a
+  new one, which ends the old one. It shows the name of the group and who is in it only after
+  logging in.
+- Admins rename the group, appoint admins and remove members (the link may have been forwarded).
+  Removing has the same effect as leaving.
+- When the last admin leaves, is removed or deletes the account, the member who joined first
+  becomes admin. The last member takes the group along.
+- `howsure group-admin <group id> <username>` makes a member an admin, for the operator.
+
+### Sharing
+
+There are two kinds, and a claim can have both:
+
+- **A log** (personal prediction), by its owner, at any time. The group sees the claim, the log, the
+  notes and the result, also after the claim became a wager, but then nothing about the wager itself.
+  In a wager with others, a log can only be shared with groups that see the wager; for other groups
+  make a copy, as the others did not agree.
+- **A wager**, with everybody's consent. The groups are chosen with the first round and shown before
+  joining; joining is consent. Later it needs a `share` proposal, by a member of that group. The group
+  sees rounds, notes, amounts, result, settlements and who disputed.
+
+Rules for both:
+
+- Numbers of a waiting round are hidden in every view, also in a shared log. The group sees only that
+  a round waits.
+- A shared log shows a deleted entry as "Entry of 3 Dec deleted". A log that is not shared deletes it
+  completely.
+- Withdrawing a log, or deleting its claim, leaves the line "baani withdrew a prediction" with the
+  dates, without the text. A wager can be withdrawn only if everybody agrees (`share` proposal with
+  `withdraw`), or the loser could take every lost wager out of the ranking.
+- Leaving a group removes the member's logs there, without a line. A wager stays if another
+  participant is still a member.
+- Group members can make a copy of a claim they see: only the text, no log.
+
+### Rankings
+
+Calculated when read, from the stored Brier scores. Listed are the present members. "This year" is
+the year of `known_on`; the server's clock in UTC decides which year is now.
+
+- **Wagers**: counted are wagers shared with the group before `known_at`, with a valid result. Per
+  round (revealed, not cancelled, `counts = 1`): average Brier score of the other participants without
+  guests, minus the own one. Deleted users count as others. A wager is the average of its rounds, the
+  rank the average of the wagers, from 5 wagers on. More is better.
+- **Personal predictions**: the personal Brier score over the member's logs shared with the group
+  before `known_at`, from 10 on. Less is better. The whole log counts, also from before the sharing:
+  if not, sharing late would be an advantage.
+- Members below the minimum are listed without a number: "3 of 5 wagers".
+- Equal values share a rank.
+
+### API and screens
+
+| Request                                          | Does                          |
+| ------------------------------------------------ | ----------------------------- |
+| `GET`, `POST /groups`                            | Own groups; create            |
+| `GET`, `PATCH /groups/{id}`                      | Members, shared items; rename |
+| `POST /groups/{id}/link`                         | New join link                 |
+| `POST /groups/lookup`, `/groups/join`            | Token                         |
+| `PATCH`, `DELETE /groups/{id}/members/{user}`    | Appoint; remove, or leave     |
+| `GET /groups/{id}/rankings?period=year` or `all` | Both rankings                 |
+| `PUT`, `DELETE /claims/{id}/shares/{group}`      | Share or withdraw the own log |
+
+- `/groups` lists the groups; `/groups/<id>` has the tabs Shared, Rankings and Members.
+- `/claims/<id>` shows group members the same tabs, without actions.
+- "Shared with" on the page of a claim, below the status line: "Only you see it", "Participants see
+  it", or the names of the groups.
+- Analytics count `/groups/<id>` as `/groups`.
