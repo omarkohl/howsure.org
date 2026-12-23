@@ -1,0 +1,224 @@
+openapi: 3.1.0
+info:
+  title: HowSure
+  version: '1'
+  description: |
+    The API of the server with accounts. All bodies are JSON.
+
+    After a login, the session is in a cookie. Browsers must send `Sec-Fetch-Site` or `Origin`
+    (they do so on their own); requests from other sites are refused.
+servers:
+  - url: /api
+paths:
+  /health:
+    get:
+      summary: For the container check
+      responses:
+        '200':
+          description: The server and its database work
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status: { const: ok }
+        default: { $ref: '#/components/responses/Error' }
+
+  /login:
+    post:
+      summary: Send a mail with a code and a link
+      description: |
+        The answer is the same whether or not the address has an account. At most 3 mails per hour
+        for one address and 20 for one client; at most 50 per day for one client, 500 in total.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              additionalProperties: false
+              properties:
+                email: { type: string }
+      responses:
+        '200':
+          description: The mail is on its way
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginStarted' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /login/lookup:
+    post:
+      summary: Whose login a link is
+      description: |
+        For the page of the link, before the user logs in. It does not use up the link.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              additionalProperties: false
+              properties:
+                token: { type: string }
+      responses:
+        '200':
+          description: The link works
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [email]
+                additionalProperties: false
+                properties:
+                  email: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+
+  /login/confirm:
+    post:
+      summary: Log in with the code or the link
+      description: |
+        Both work once, within 15 minutes. A code can be tried 5 times. The first login creates the
+        account. The answer sets the cookie of the session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginConfirmation' }
+      responses:
+        '200':
+          description: Logged in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /logout:
+    post:
+      summary: Log out on this device, or on all
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                all: { type: boolean }
+      responses:
+        '204':
+          description: Logged out
+        default: { $ref: '#/components/responses/Error' }
+
+  /me:
+    get:
+      summary: The own account
+      responses:
+        '200':
+          description: The account
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        default: { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Choose the username, once
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              additionalProperties: false
+              properties:
+                username: { type: string }
+      responses:
+        '200':
+          description: The changed account
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        default: { $ref: '#/components/responses/Error' }
+
+components:
+  responses:
+    Error:
+      description: The request did not work
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    LoginStarted:
+      type: object
+      required: [confirmation]
+      additionalProperties: false
+      properties:
+        confirmation:
+          type: string
+          description: The code from the mail works only together with this id
+
+    LoginConfirmation:
+      description: The code with its id, or the token from the link
+      oneOf:
+        - type: object
+          required: [confirmation, code]
+          additionalProperties: false
+          properties:
+            confirmation: { type: string }
+            code: { type: string }
+        - type: object
+          required: [token]
+          additionalProperties: false
+          properties:
+            token: { type: string }
+
+    Me:
+      type: object
+      required: [username, email]
+      additionalProperties: false
+      properties:
+        username:
+          type: [string, 'null']
+          description: Null until it is chosen, after the first login
+          pattern: ^[a-z0-9_-]{3,20}$
+        email: { type: string }
+
+    Error:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code: { $ref: '#/components/schemas/ErrorCode' }
+            message:
+              type: string
+              description: Plain English, can be shown to the user
+
+    ErrorCode:
+      type: string
+      enum:
+        - confirmation_over
+        - cross_origin
+        - internal
+        - invalid_address
+        - invalid_request
+        - invalid_username
+        - mail_failed
+        - method_not_allowed
+        - not_found
+        - not_logged_in
+        - too_large
+        - too_many_mails
+        - unavailable
+        - username_chosen
+        - username_taken
+        - wrong_code

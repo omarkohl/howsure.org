@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/mail"
 	"os"
 	"path/filepath"
 	"strings"
@@ -51,6 +52,18 @@ func get(t *testing.T, url string) (*http.Response, string) {
 	return res, string(body)
 }
 
+// testConfig has everything in temporary folders.
+func testConfig(t *testing.T) config {
+	t.Helper()
+	return config{
+		appDir:   appDir(t),
+		baseURL:  "http://localhost",
+		db:       filepath.Join(t.TempDir(), "db"),
+		mailDir:  t.TempDir(),
+		mailFrom: &mail.Address{Address: "hello@howsure.example"},
+	}
+}
+
 func appDir(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -61,8 +74,8 @@ func appDir(t *testing.T) string {
 }
 
 func TestServesAppAndAPI(t *testing.T) {
-	data := t.TempDir()
-	url, stop := serve(t, config{appDir: appDir(t), db: filepath.Join(data, "db")})
+	cfg := testConfig(t)
+	url, stop := serve(t, cfg)
 
 	for _, tt := range []struct {
 		path        string
@@ -97,7 +110,7 @@ func TestServesAppAndAPI(t *testing.T) {
 	if err := stop(); err != nil {
 		t.Errorf("stop: %v", err)
 	}
-	files, err := os.ReadDir(data)
+	files, err := os.ReadDir(filepath.Dir(cfg.db))
 	if err != nil || len(files) != 1 {
 		t.Errorf("files after the stop: %v %v, want only the database", files, err)
 	}
@@ -105,11 +118,11 @@ func TestServesAppAndAPI(t *testing.T) {
 
 func TestFinishesARunningRequestBeforeItStops(t *testing.T) {
 	const size = 32 << 20 // more than the buffers of a connection hold
-	dir := appDir(t)
-	if err := os.WriteFile(filepath.Join(dir, "large.bin"), make([]byte, size), 0o600); err != nil {
+	cfg := testConfig(t)
+	if err := os.WriteFile(filepath.Join(cfg.appDir, "large.bin"), make([]byte, size), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	url, stop := serve(t, config{appDir: dir, db: filepath.Join(t.TempDir(), "db")})
+	url, stop := serve(t, cfg)
 	res, err := http.Get(url + "/large.bin")
 	if err != nil {
 		t.Fatal(err)
@@ -132,7 +145,9 @@ func TestFinishesARunningRequestBeforeItStops(t *testing.T) {
 }
 
 func TestServesTheAPIWithoutAnApp(t *testing.T) {
-	url, stop := serve(t, config{appDir: t.TempDir(), db: filepath.Join(t.TempDir(), "db")})
+	cfg := testConfig(t)
+	cfg.appDir = t.TempDir()
+	url, stop := serve(t, cfg)
 	defer func() { _ = stop() }()
 	if res, _ := get(t, url+"/api/health"); res.StatusCode != 200 {
 		t.Errorf("API: %d", res.StatusCode)
@@ -143,9 +158,25 @@ func TestServesTheAPIWithoutAnApp(t *testing.T) {
 }
 
 func TestDoesNotStartWithoutADatabase(t *testing.T) {
-	db := filepath.Join(t.TempDir(), "missing", "db")
-	err := run(t.Context(), config{appDir: appDir(t), db: db}, nil)
-	if err == nil || !strings.Contains(err.Error(), db) {
-		t.Errorf("got %v, want an error about %s", err, db)
+	cfg := testConfig(t)
+	cfg.db = filepath.Join(t.TempDir(), "missing", "db")
+	err := run(t.Context(), cfg, nil)
+	if err == nil || !strings.Contains(err.Error(), cfg.db) {
+		t.Errorf("got %v, want an error about %s", err, cfg.db)
+	}
+}
+
+func TestLoginMailGoesToTheFolder(t *testing.T) {
+	cfg := testConfig(t)
+	url, stop := serve(t, cfg)
+	defer func() { _ = stop() }()
+	res, err := http.Post(url+"/api/login", "application/json", strings.NewReader(`{"email":"omar@example.org"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	files, err := filepath.Glob(filepath.Join(cfg.mailDir, "*-omar@example.org.eml"))
+	if res.StatusCode != 200 || err != nil || len(files) != 1 {
+		t.Errorf("%d, mails %v, %v", res.StatusCode, files, err)
 	}
 }

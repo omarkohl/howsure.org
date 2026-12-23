@@ -51,7 +51,7 @@ func readConfig(getenv func(string) string) (config, error) {
 	}
 	if smtp != "" {
 		if cfg.smtpURL, ok = parseSMTP(smtp); !ok {
-			refuse("HOWSURE_SMTP_URL must look like smtps://user:password@host:465; write special characters in the password as %XX")
+			refuse("HOWSURE_SMTP_URL must look like smtps://user:password@host:465 or smtp://user:password@host:587 (with STARTTLS); write special characters in the password as %XX")
 		}
 	}
 	var err error
@@ -78,7 +78,7 @@ func parseOrigin(raw string) (string, bool) {
 // parseSMTP refuses anything after the port: it is the rest of a password with a / ? or # in it.
 func parseSMTP(raw string) (*url.URL, bool) {
 	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "smtps" || u.Hostname() == "" || u.Port() == "" ||
+	if err != nil || (u.Scheme != "smtps" && u.Scheme != "smtp") || u.Hostname() == "" || u.Port() == "" ||
 		u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
 		return nil, false
 	}

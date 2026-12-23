@@ -4,6 +4,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/url"
 	"path/filepath"
@@ -54,4 +55,49 @@ func (s *Store) Close() error {
 // Ping reports whether the database answers.
 func (s *Store) Ping(ctx context.Context) error {
 	return s.db.PingContext(ctx)
+}
+
+// ErrNotFound says that a row does not exist, or no longer counts.
+var ErrNotFound = errors.New("not found")
+
+// Tx is a transaction. Its methods are single steps; the rules are up to the caller.
+type Tx struct {
+	ctx context.Context
+	tx  *sql.Tx
+}
+
+// Write runs fn in a transaction that no other one can write beside. An error of fn undoes everything.
+func (s *Store) Write(ctx context.Context, fn func(*Tx) error) error {
+	return s.transact(ctx, nil, fn)
+}
+
+// Read runs fn in a transaction that sees one state of the data and does not hold up others.
+func (s *Store) Read(ctx context.Context, fn func(*Tx) error) error {
+	return s.transact(ctx, &sql.TxOptions{ReadOnly: true}, fn)
+}
+
+func (s *Store) transact(ctx context.Context, options *sql.TxOptions, fn func(*Tx) error) error {
+	tx, err := s.db.BeginTx(ctx, options)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := fn(&Tx{ctx, tx}); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (t *Tx) exec(statement string, args ...any) error {
+	_, err := t.tx.ExecContext(t.ctx, statement, args...)
+	return err
+}
+
+// one reads a single row, or returns ErrNotFound.
+func (t *Tx) one(query string, args []any, into ...any) error {
+	err := t.tx.QueryRowContext(t.ctx, query, args...).Scan(into...)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	return err
 }

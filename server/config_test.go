@@ -54,6 +54,14 @@ func TestConfigAcceptsAllVariables(t *testing.T) {
 	}
 }
 
+func TestConfigAcceptsSTARTTLS(t *testing.T) {
+	env := maps.Clone(validEnv)
+	env["HOWSURE_SMTP_URL"] = "smtp://user:secret@mail.example:587"
+	if cfg, err := readConfig(lookupIn(env)); err != nil || cfg.smtpURL.Scheme != "smtp" {
+		t.Errorf("got %v, %v", cfg.smtpURL, err)
+	}
+}
+
 func TestConfigRefuses(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -70,7 +78,7 @@ func TestConfigRefuses(t *testing.T) {
 		{"base URL with a user", map[string]string{"HOWSURE_BASE_URL": "https://a:b@howsure.example"}, "HOWSURE_BASE_URL"},
 		{"no mail target", map[string]string{"HOWSURE_SMTP_URL": ""}, "exactly one of HOWSURE_SMTP_URL and HOWSURE_MAIL_DIR"},
 		{"two mail targets", map[string]string{"HOWSURE_MAIL_DIR": "mails"}, "exactly one of HOWSURE_SMTP_URL and HOWSURE_MAIL_DIR"},
-		{"mail server without encryption", map[string]string{"HOWSURE_SMTP_URL": "smtp://user:secret@mail.example:25"}, "HOWSURE_SMTP_URL"},
+		{"mail server with another scheme", map[string]string{"HOWSURE_SMTP_URL": "https://user:secret@mail.example:465"}, "HOWSURE_SMTP_URL"},
 		{"mail server without a port", map[string]string{"HOWSURE_SMTP_URL": "smtps://user:secret@mail.example"}, "HOWSURE_SMTP_URL"},
 		{"mail server that is no URL", map[string]string{"HOWSURE_SMTP_URL": "smtps://user:secret%@mail.example:465"}, "HOWSURE_SMTP_URL"},
 		{"slash in the password", map[string]string{"HOWSURE_SMTP_URL": "smtps://user:12/34secret@mail.example:465"}, "HOWSURE_SMTP_URL"},

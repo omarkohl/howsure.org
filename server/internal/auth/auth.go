@@ -1,0 +1,293 @@
+// Package auth logs people in with a mail instead of a password: it holds a link and a code.
+package auth
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"errors"
+	"fmt"
+	"math/big"
+	netmail "net/mail"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/omarkohl/howsure.org/server/internal/mail"
+	"github.com/omarkohl/howsure.org/server/internal/store"
+)
+
+const (
+	mailLife        = 15 * time.Minute
+	codeAttempts    = 5
+	mailsPerAddress = 3   // an hour
+	mailsPerClient  = 20  // an hour
+	clientMailsADay = 50  // so that one client cannot use up what is left for all others
+	mailsPerDay     = 500 // in total, to protect the mail account
+
+	// SessionLife is how long a session lasts after the last visit.
+	SessionLife = 90 * 24 * time.Hour
+	// seenPrecision saves a write for each request.
+	seenPrecision = time.Hour
+
+	purposeLogin = "login"
+)
+
+var (
+	ErrInvalidAddress  = errors.New("not an email address")
+	ErrTooManyMails    = errors.New("too many mails to this address")
+	ErrTooManyRequests = errors.New("too many mails for this client")
+	ErrTooManyToday    = errors.New("too many mails today")
+	ErrMail            = errors.New("mail not sent")
+	ErrOver            = errors.New("mail used, too old or unknown")
+	ErrNoSession       = errors.New("not logged in")
+	ErrInvalidUsername = errors.New("invalid username")
+	ErrUsernameTaken   = errors.New("username taken")
+	ErrHasUsername     = errors.New("username already chosen")
+)
+
+// WrongCodeError says how many tries are left.
+type WrongCodeError struct{ Left int }
+
+func (e WrongCodeError) Error() string { return "wrong code" }
+
+type Auth struct {
+	store   *store.Store
+	mail    mail.Sender
+	baseURL string
+	now     func() time.Time
+	// The two limits for each client
+	hourly, daily *limiter
+}
+
+func New(s *store.Store, sender mail.Sender, baseURL string, now func() time.Time) *Auth {
+	return &Auth{
+		store:   s,
+		mail:    sender,
+		baseURL: baseURL,
+		now:     now,
+		hourly:  newLimiter(mailsPerClient, time.Hour),
+		daily:   newLimiter(clientMailsADay, 24*time.Hour),
+	}
+}
+
+// StartLogin sends the mail and returns the id that the code belongs to. client identifies the
+// computer that asks, for the limit.
+//
+// It does not look for an account, so neither the answer nor its duration can tell whether there is
+// one: the account is created with the first login.
+func (a *Auth) StartLogin(ctx context.Context, address, client string) (id string, err error) {
+	address, ok := normalizeAddress(address)
+	if !ok {
+		return "", ErrInvalidAddress
+	}
+	now := a.now()
+	if !a.hourly.allow(client, now) || !a.daily.allow(client, now) {
+		return "", ErrTooManyRequests
+	}
+	id = rand.Text()
+	token := rand.Text()
+	code := newCode()
+	err = a.store.Write(ctx, func(tx *store.Tx) error {
+		toAddress, err := tx.MailsTo(address, now.Add(-time.Hour))
+		if err != nil {
+			return err
+		}
+		if toAddress >= mailsPerAddress {
+			return ErrTooManyMails
+		}
+		today, err := tx.Mails(now.Add(-24 * time.Hour))
+		if err != nil {
+			return err
+		}
+		if today >= mailsPerDay {
+			return ErrTooManyToday
+		}
+		return tx.AddConfirmation(store.Confirmation{
+			ID:        id,
+			Purpose:   purposeLogin,
+			Email:     address,
+			TokenHash: hash(token),
+			CodeHash:  hash(id + code),
+			CreatedAt: now,
+		})
+	})
+	if err != nil {
+		return "", err
+	}
+
+	// The mail goes out even if the browser gives up waiting. Otherwise it would count for the limit
+	// without having been sent.
+	ctx = context.WithoutCancel(ctx)
+	if err := a.mail.Send(ctx, loginMail(address, code, a.baseURL+"/login#"+token)); err != nil {
+		undo := a.store.Write(ctx, func(tx *store.Tx) error { return tx.DeleteConfirmation(id) })
+		return "", errors.Join(ErrMail, err, undo)
+	}
+	return id, nil
+}
+
+func loginMail(address, code, link string) mail.Message {
+	return mail.Message{
+		To:      address,
+		Subject: code + " is your code for HowSure",
+		Body: "Your code to log in to HowSure: " + code + "\n\n" +
+			"Or open this link, on any device:\n" + link + "\n\n" +
+			"Use one of them within 15 minutes. It works once.\n\n" +
+			"If you did not ask for this mail, ignore it. Nobody can log in without it.\n",
+	}
+}
+
+// LoginWithCode ends the confirmation with the code from the mail and starts a session.
+func (a *Auth) LoginWithCode(ctx context.Context, id, code string) (session string, user store.User, err error) {
+	now := a.now()
+	var wrong error
+	err = a.store.Write(ctx, func(tx *store.Tx) error {
+		c, err := tx.TryCode(id, purposeLogin, now.Add(-mailLife), codeAttempts)
+		if err != nil {
+			return err
+		}
+		if subtle.ConstantTimeCompare(c.CodeHash, hash(id+code)) != 1 {
+			wrong = WrongCodeError{Left: codeAttempts - c.Attempts}
+			return nil // not an error here: that would undo the count
+		}
+		session, user, err = logIn(tx, c, now)
+		return err
+	})
+	if errors.Is(err, store.ErrNotFound) {
+		err = ErrOver
+	}
+	return session, user, errors.Join(err, wrong)
+}
+
+// LinkAddress returns whose login a link is, without using it up. The user sees it before the login:
+// somebody could have sent them a link into another account.
+func (a *Auth) LinkAddress(ctx context.Context, token string) (address string, err error) {
+	err = a.store.Read(ctx, func(tx *store.Tx) error {
+		c, err := tx.ConfirmationByToken(hash(token), purposeLogin, a.now().Add(-mailLife))
+		address = c.Email
+		return err
+	})
+	if errors.Is(err, store.ErrNotFound) {
+		err = ErrOver
+	}
+	return address, err
+}
+
+// LoginWithToken does the same as LoginWithCode with the token from the link.
+func (a *Auth) LoginWithToken(ctx context.Context, token string) (session string, user store.User, err error) {
+	now := a.now()
+	err = a.store.Write(ctx, func(tx *store.Tx) error {
+		// Found by its hash: how long that takes tells nothing about the token
+		c, err := tx.ConfirmationByToken(hash(token), purposeLogin, now.Add(-mailLife))
+		if err != nil {
+			return err
+		}
+		session, user, err = logIn(tx, c, now)
+		return err
+	})
+	if errors.Is(err, store.ErrNotFound) {
+		err = ErrOver
+	}
+	return session, user, err
+}
+
+func logIn(tx *store.Tx, c store.Confirmation, now time.Time) (session string, user store.User, err error) {
+	if err := tx.UseConfirmation(c.ID, now); err != nil {
+		return "", user, err
+	}
+	if user, err = tx.EnsureUser(c.Email, now); err != nil {
+		return "", user, err
+	}
+	session = rand.Text()
+	return session, user, tx.AddSession(hash(session), user.ID, now)
+}
+
+// Session returns the user of a session. extended says that its 90 days started again.
+func (a *Auth) Session(ctx context.Context, session string) (user store.User, extended bool, err error) {
+	now := a.now()
+	var seen time.Time
+	err = a.store.Read(ctx, func(tx *store.Tx) (err error) {
+		user, seen, err = tx.SessionUser(hash(session), now.Add(-SessionLife))
+		return err
+	})
+	if errors.Is(err, store.ErrNotFound) {
+		return user, false, ErrNoSession
+	}
+	if err != nil || now.Sub(seen) < seenPrecision {
+		return user, false, err
+	}
+	err = a.store.Write(ctx, func(tx *store.Tx) error { return tx.TouchSession(hash(session), now) })
+	return user, true, err
+}
+
+// Logout ends one session.
+func (a *Auth) Logout(ctx context.Context, session string) error {
+	return a.store.Write(ctx, func(tx *store.Tx) error { return tx.DeleteSession(hash(session)) })
+}
+
+// LogoutEverywhere ends all sessions of a user.
+func (a *Auth) LogoutEverywhere(ctx context.Context, user int64) error {
+	return a.store.Write(ctx, func(tx *store.Tx) error { return tx.DeleteSessionsOf(user) })
+}
+
+var usernamePattern = regexp.MustCompile(`^[a-z0-9_-]{3,20}$`)
+
+// ChooseUsername works once for each user. Asking again for the same name is no error, as the first
+// answer may have got lost.
+func (a *Auth) ChooseUsername(ctx context.Context, user store.User, name string) (updated store.User, err error) {
+	switch {
+	case user.Username == name && name != "":
+		return user, nil
+	case user.Username != "":
+		return updated, ErrHasUsername
+	case !usernamePattern.MatchString(name):
+		return updated, ErrInvalidUsername
+	}
+	err = a.store.Write(ctx, func(tx *store.Tx) error {
+		taken, err := tx.UsernameTaken(name)
+		if err != nil {
+			return err
+		}
+		if taken {
+			return ErrUsernameTaken
+		}
+		updated, err = tx.SetUsername(user.ID, name)
+		return err
+	})
+	if errors.Is(err, store.ErrNotFound) {
+		err = ErrHasUsername
+	}
+	return updated, err
+}
+
+// normalizeAddress accepts a plain address and nothing around it: no name, no second address, no line
+// breaks. Capital letters make no difference in practice, so nobody gets two accounts by mistake.
+func normalizeAddress(address string) (string, bool) {
+	address = strings.ToLower(strings.TrimSpace(address))
+	parsed, err := netmail.ParseAddress(address)
+	if err != nil || parsed.Address != address || len(address) > 254 {
+		return "", false
+	}
+	for _, r := range address {
+		if r <= ' ' || r > '~' {
+			return "", false
+		}
+	}
+	return address, true
+}
+
+func newCode() string {
+	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
+	if err != nil {
+		panic(err) // crypto/rand never fails
+	}
+	return fmt.Sprintf("%06d", n)
+}
+
+// hash needs no salt and no slow function for tokens, as they are random and long. A code is short,
+// but works for 15 minutes only, so whoever steals the database cannot use it for long.
+func hash(secret string) []byte {
+	sum := sha256.Sum256([]byte(secret))
+	return sum[:]
+}

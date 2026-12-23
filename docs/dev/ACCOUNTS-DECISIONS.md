@@ -35,6 +35,18 @@ may well see differently.
 - **A wager from the calculator is rounded to hundredths when it is saved**: the calculator itself
   fills in numbers such as 33.333...%, the server cannot store them. Largest remainder, so that they
   still add up to 100%; the user sees the rounded numbers first. A payout can differ slightly.
+- **The login code is in the subject of the mail**, so people can read it from the notification. On a
+  phone it can show on the lock screen too; the code works only in the browser that asked for it.
+- **Only plain ASCII addresses**, stored in lower case: `Omar@...` and `omar@...` are one account.
+- **Wrong codes end only the code**, not the link in the same mail. Otherwise somebody who asks for a
+  mail to your address could make it useless.
+- **The page of a login link shows the address** and who is logged in now, before the click. Otherwise
+  a link that somebody sent you could log you into their account without you noticing. The link stays
+  valid in every browser, as it often opens outside the installed app.
+- **One client gets at most 50 login mails per day**, besides the 20 per hour. Without it, a single one
+  could use up the 500 of the whole site.
+- **A mail that cannot be sent is an error for the user**, and does not count for the limit of the
+  address.
 
 ## Release 2
 

@@ -1,0 +1,133 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"mime"
+	"net/http"
+	"strings"
+
+	"github.com/omarkohl/howsure.org/server/internal/auth"
+)
+
+// maxBody is more than the longest claim with all its texts needs.
+const maxBody = 64 << 10
+
+type errorBody struct {
+	Error errorDetail `json:"error"`
+}
+
+type errorDetail struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+// writeError tells the client a code to act on and a message in plain English for people. Internal
+// errors belong into the log, not into the message.
+func writeError(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, errorBody{errorDetail{code, message}})
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(value); err != nil {
+		slog.Warn("answer not sent", "error", err)
+	}
+}
+
+// readJSON fills into from the body. If that fails, it answers the request and returns false.
+func readJSON(w http.ResponseWriter, r *http.Request, into any) bool {
+	if kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); kind != "application/json" {
+		writeError(w, http.StatusUnsupportedMediaType, "invalid_request", "The body must be application/json.")
+		return false
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
+	decoder.DisallowUnknownFields()
+	err := decoder.Decode(into)
+	if err == nil {
+		if _, err = decoder.Token(); err == io.EOF {
+			return true
+		}
+	}
+	if tooLarge := new(http.MaxBytesError); errors.As(err, &tooLarge) {
+		writeError(w, http.StatusRequestEntityTooLarge, "too_large", "The request is too large.")
+		return false
+	}
+	writeInvalidBody(w)
+	return false
+}
+
+func writeInvalidBody(w http.ResponseWriter) {
+	writeError(w, http.StatusBadRequest, "invalid_request", "The body is not what this address expects.")
+}
+
+type answer struct {
+	status        int
+	code, message string
+}
+
+// answers to the errors that the user or the client can do something about
+var answers = map[error]answer{
+	auth.ErrInvalidAddress: {http.StatusBadRequest, "invalid_address",
+		"This is not an email address."},
+	auth.ErrTooManyMails: {http.StatusTooManyRequests, "too_many_mails",
+		"There were 3 mails to this address within an hour. Use the last one, or try again later."},
+	auth.ErrTooManyRequests: {http.StatusTooManyRequests, "too_many_mails",
+		"Too many mails were asked for from your connection. Try again in an hour."},
+	auth.ErrTooManyToday: {http.StatusTooManyRequests, "too_many_mails",
+		"This site cannot send more mails today. Try again tomorrow."},
+	auth.ErrMail: {http.StatusServiceUnavailable, "mail_failed",
+		"The mail could not be sent. Check the address, or try again later."},
+	auth.ErrOver: {http.StatusGone, "confirmation_over",
+		"This mail is too old, was used already, or the code was wrong too often. Ask for a new one."},
+	auth.ErrNoSession: {http.StatusUnauthorized, "not_logged_in",
+		"You are not logged in."},
+	auth.ErrInvalidUsername: {http.StatusBadRequest, "invalid_username",
+		"Use 3 to 20 characters: a-z, 0-9, - and _."},
+	auth.ErrUsernameTaken: {http.StatusConflict, "username_taken",
+		"Somebody else has this name."},
+	auth.ErrHasUsername: {http.StatusConflict, "username_chosen",
+		"You have a username already. It cannot be changed."},
+}
+
+// fail answers with an error. Errors that nobody expects are logged.
+func fail(w http.ResponseWriter, r *http.Request, err error) {
+	if wrong := (auth.WrongCodeError{}); errors.As(err, &wrong) {
+		writeError(w, http.StatusBadRequest, "wrong_code", wrongCodeMessage(wrong.Left))
+		return
+	}
+	for known, a := range answers {
+		if errors.Is(err, known) {
+			if a.status >= 500 || known == auth.ErrTooManyToday {
+				slog.Error("request failed", "path", r.Pattern, "error", oneLine(err))
+			}
+			writeError(w, a.status, a.code, a.message)
+			return
+		}
+	}
+	level := slog.LevelError
+	if errors.Is(err, context.Canceled) && r.Context().Err() != nil {
+		level = slog.LevelDebug // the browser has given up, for example because the page was closed
+	}
+	slog.Log(r.Context(), level, "request failed", "path", r.Pattern, "error", oneLine(err))
+	writeError(w, http.StatusInternalServerError, "internal", "Something went wrong on the server.")
+}
+
+func wrongCodeMessage(left int) string {
+	switch left {
+	case 0:
+		return "The code is not right. That was the last try: ask for a new mail."
+	case 1:
+		return "The code is not right. You have one more try."
+	}
+	return fmt.Sprintf("The code is not right. You have %d more tries.", left)
+}
+
+func oneLine(err error) string {
+	return strings.ReplaceAll(err.Error(), "\n", "; ")
+}

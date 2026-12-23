@@ -1,28 +1,66 @@
-// Package api answers everything under /api/, in JSON.
+// Package api answers everything under /api/, in JSON. openapi.yaml describes it.
 package api
 
 import (
-	"encoding/json"
-	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 
+	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
-type API struct {
-	mux   *http.ServeMux
-	store *store.Store
+type Config struct {
+	Store *store.Store
+	Auth  *auth.Auth
+	// BaseURL is the public origin.
+	BaseURL string
+	// ProxyHeader is the header with the client address that the reverse proxy sets; empty without one.
+	ProxyHeader string
 }
 
-func New(s *store.Store) *API {
-	a := &API{mux: http.NewServeMux(), store: s}
-	a.mux.HandleFunc("GET /api/health", a.health)
+type API struct {
+	Config
+	mux     *http.ServeMux
+	handler http.Handler
+}
+
+func New(cfg Config) *API {
+	a := &API{Config: cfg, mux: http.NewServeMux()}
+	for pattern, handler := range a.routes() {
+		a.mux.HandleFunc(pattern, handler)
+	}
+	// Browsers say where a request comes from. Together with SameSite cookies, this keeps other sites
+	// from acting for the user.
+	protection := http.NewCrossOriginProtection()
+	if err := protection.AddTrustedOrigin(cfg.BaseURL); err != nil {
+		panic(err) // the configuration was checked
+	}
+	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		writeError(w, http.StatusForbidden, "cross_origin", "This request comes from another site.")
+	}))
+	a.handler = protection.Handler(http.HandlerFunc(a.route))
 	return a
+}
+
+func (a *API) routes() map[string]http.HandlerFunc {
+	return map[string]http.HandlerFunc{
+		"GET /api/health":         a.health,
+		"POST /api/login":         a.startLogin,
+		"POST /api/login/confirm": a.confirmLogin,
+		"POST /api/login/lookup":  a.lookUpLogin,
+		"POST /api/logout":        a.logout,
+		"GET /api/me":             a.loggedIn(a.getMe),
+		"PATCH /api/me":           a.loggedIn(a.patchMe),
+	}
 }
 
 func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
+	a.handler.ServeHTTP(w, r)
+}
+
+func (a *API) route(w http.ResponseWriter, r *http.Request) {
 	if _, pattern := a.mux.Handler(r); pattern == "" {
 		a.noRoute(w, r)
 		return
@@ -35,8 +73,7 @@ func (a *API) noRoute(w http.ResponseWriter, r *http.Request) {
 	decision := &discardBody{header: w.Header()}
 	a.mux.ServeHTTP(decision, r)
 	if decision.status == http.StatusMethodNotAllowed {
-		writeError(w, decision.status, "method_not_allowed",
-			fmt.Sprintf("This address does not support %s.", r.Method))
+		writeError(w, decision.status, "method_not_allowed", "This address does not support "+r.Method+".")
 		return
 	}
 	writeError(w, http.StatusNotFound, "not_found", "There is nothing at this address.")
@@ -52,7 +89,7 @@ func (d *discardBody) WriteHeader(status int)      { d.status = status }
 func (d *discardBody) Write(b []byte) (int, error) { return len(b), nil }
 
 func (a *API) health(w http.ResponseWriter, r *http.Request) {
-	if err := a.store.Ping(r.Context()); err != nil {
+	if err := a.Store.Ping(r.Context()); err != nil {
 		slog.Error("health check", "error", err)
 		writeError(w, http.StatusServiceUnavailable, "unavailable", "The database does not answer.")
 		return
@@ -60,25 +97,7 @@ func (a *API) health(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-type errorBody struct {
-	Error errorDetail `json:"error"`
-}
-
-type errorDetail struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-}
-
-// writeError tells the client a code to act on and a message in plain English. Internal errors
-// belong into the log, not into the message.
-func writeError(w http.ResponseWriter, status int, code, message string) {
-	writeJSON(w, status, errorBody{errorDetail{code, message}})
-}
-
-func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(value); err != nil {
-		slog.Warn("answer not sent", "error", err)
-	}
+// secure says whether the site is public under https. Only then may cookies be limited to it.
+func (a *API) secure() bool {
+	return strings.HasPrefix(a.BaseURL, "https:")
 }

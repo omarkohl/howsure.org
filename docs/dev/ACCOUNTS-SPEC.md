@@ -32,12 +32,14 @@ from the standard library.
 | `HOWSURE_APP_DIR`      | Folder of the built app; without one, only `/api/`   | `/app`       |
 | `HOWSURE_BASE_URL`     | Public origin, used in mails                         | required     |
 | `HOWSURE_DB`           | Database file                                        | `/data/db`   |
-| `HOWSURE_SMTP_URL`     | `smtps://user:password@host:465`                     | -            |
+| `HOWSURE_SMTP_URL`     | `smtps://user:password@host:465`, or `smtp://` below | -            |
 | `HOWSURE_MAIL_DIR`     | Writes mails to files instead; development and tests | -            |
 | `HOWSURE_MAIL_FROM`    | Sender                                               | required     |
 | `HOWSURE_PROXY_HEADER` | Header with the client address, set by the proxy     | none: ignore |
 
-The server refuses to start without exactly one of the two mail targets.
+The server refuses to start without exactly one of the two mail targets. `smtp://...:587` is for mail
+servers that switch to encryption with STARTTLS. If a server does not offer it, no mail is sent, except
+to a mail server on the same machine.
 
 ### Serving the app
 
@@ -196,14 +198,24 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 2. The mail holds a 6-digit code and the link `/login#<token>`. The token is in the fragment, so
    it reaches neither server logs nor analytics.
 3. The code works only together with the confirmation id, thus only in the browser that asked
-   for it, and at most 5 times. The link works in any browser, after a click on "Log in".
+   for it, and at most 5 times. The link works in any browser, after a click on "Log in as
+   anna@example.org".
 4. The first successful login creates the account, then asks for the username: 3-20 characters
    of `a-z`, `0-9`, `-` and `_`. It cannot be changed in release 1.
 
 - Codes, tokens and sessions are stored only as hashes. Confirmations are deleted after a day.
-- The session cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` unless the base URL is `http:`.
-- Limits: 3 mails per hour and address, 20 per hour and client address (in memory only, client
-  addresses are not stored), 500 per day in total to protect the mail account.
+- The mail is sent before the answer, so the user hears of it if that fails. The server does not look
+  for an account at this point: neither the answer nor its duration can tell whether there is one.
+- 5 wrong codes end the code, not the link: nobody can guess the link, and others could spoil it.
+- The link cannot be bound to a browser, so somebody could send you a link into their own account and
+  wait for what you write there. That is why the page shows whose login it is before the click
+  (`POST /login/lookup`, which does not use up the link), and who is logged in at present.
+- Addresses are stored in lower case and must be plain ASCII. They do not appear in logs.
+- The session cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` with the name prefix `__Host-`
+  unless the base URL is `http:`. A visit extends it by 90 days, noted at most once per hour.
+- Limits: 3 mails per hour and address, 20 per hour and 50 per day and client address (in memory only,
+  client addresses are not stored; for IPv6 the /64 network), 500 per day in total to protect the
+  mail account. From a list in `HOWSURE_PROXY_HEADER`, the last address counts, as the proxy adds it.
 - The browser remembers the username in `localStorage`. It decides which navigation to show
   before the server answers, and offline.
 
@@ -283,6 +295,7 @@ claim answers 404, like one that does not exist.
 | ------------------------------------------ | -------------------------------------------------- |
 | `GET /health`                              | For the container check                            |
 | `POST /login`                              | Sends the mail, returns a confirmation id          |
+| `POST /login/lookup`                       | Token: whose login it is                           |
 | `POST /login/confirm`                      | Id and code, or token; sets the cookie             |
 | `POST /logout`                             | This device, or all with `{"all": true}`           |
 | `GET /me`, `PATCH /me`                     | Account; username (once), reminder on or off       |

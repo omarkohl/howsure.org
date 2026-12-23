@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/omarkohl/howsure.org/server/internal/api"
+	"github.com/omarkohl/howsure.org/server/internal/auth"
+	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 	"github.com/omarkohl/howsure.org/server/internal/web"
 )
@@ -78,8 +80,17 @@ func run(ctx context.Context, cfg config, listener net.Listener) error {
 }
 
 func newHandler(cfg config, data *store.Store) (http.Handler, error) {
+	sender, err := newMailSender(cfg)
+	if err != nil {
+		return nil, err
+	}
 	mux := http.NewServeMux()
-	mux.Handle("/api/", api.New(data))
+	mux.Handle("/api/", api.New(api.Config{
+		Store:       data,
+		Auth:        auth.New(data, sender, cfg.baseURL, time.Now),
+		BaseURL:     cfg.baseURL,
+		ProxyHeader: cfg.proxyHeader,
+	}))
 	app, err := web.Load(os.DirFS(cfg.appDir))
 	switch {
 	case err == nil:
@@ -91,6 +102,14 @@ func newHandler(cfg config, data *store.Store) (http.Handler, error) {
 		return nil, fmt.Errorf("built app: %w", err)
 	}
 	return withSecurityHeaders(mux), nil
+}
+
+func newMailSender(cfg config) (mail.Sender, error) {
+	if cfg.mailDir != "" {
+		slog.Warn("mails are not sent, but written to a folder", "folder", cfg.mailDir)
+		return mail.NewFolder(cfg.mailDir, cfg.mailFrom)
+	}
+	return mail.NewSMTP(cfg.smtpURL, cfg.mailFrom), nil
 }
 
 // withSecurityHeaders sets what holds for every answer; the app adds its Content-Security-Policy.
