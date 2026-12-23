@@ -50,7 +50,8 @@ test.describe('Links from before the site had routes', () => {
   }) => {
     await page.goto('/')
     await page.getByRole('main').getByRole('link', { name: 'Wager Calculator' }).click()
-    await expect(page).toHaveURL(/\/wager$/)
+    // The calculator adds its state as a hash shortly after it opens
+    await expect(page).toHaveURL(/\/wager(#|$)/)
 
     await page.goto('/no-such-page')
     await expect(page.getByRole('heading', { name: /not found/i })).toBeVisible()

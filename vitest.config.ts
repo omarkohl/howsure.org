@@ -8,6 +8,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     exclude: ['node_modules/', 'e2e/**', '.jj/**'],
+    // The search tests of the elicitation take several seconds, longer with coverage or on a
+    // busy machine: the default of 5 s made `make precommit` fail at random
+    testTimeout: 60_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],

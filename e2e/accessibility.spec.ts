@@ -111,7 +111,7 @@ test.describe('Accessibility', () => {
     await nav.getByRole('link', { name: 'Wager Calculator' }).focus()
     await page.keyboard.press('Enter')
 
-    await expect(page).toHaveURL(/\/wager$/)
+    await expect(page).toHaveURL(/\/wager(#|$)/)
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
     await expect(page.getByRole('status').filter({ hasText: 'Wager Calculator' })).toBeAttached()
   })
