@@ -1,0 +1,157 @@
+import AxeBuilder from '@axe-core/playwright'
+import { readMail } from './helpers/mail'
+import { askForMail, expect, signUp, test } from './helpers/test'
+
+test.describe('Login', () => {
+  test('a new user logs in with the code and chooses a username', async ({ page, address }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Log in' }).click()
+    await askForMail(page, address)
+
+    const mail = await readMail(address)
+    expect(mail.subject).toBe(`${mail.code} is your code for HowSure`)
+    await page.getByRole('textbox', { name: 'Code' }).fill(mail.code)
+    await page.getByRole('main').getByRole('button', { name: 'Log in' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Choose a username' })).toBeVisible()
+    const username = `new-${Date.now() % 1e9}`
+    await page.getByRole('textbox', { name: 'Username' }).fill(username)
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name: `Hello, ${username}` })).toBeVisible()
+
+    const nav = page.getByRole('navigation', { name: 'Main' })
+    await expect(nav.getByRole('link')).toHaveText(['Home', 'How sure are you?', 'Account'])
+    await page.getByRole('link', { name: 'Calculator without saving' }).click()
+    await expect(page.getByRole('heading', { name: 'Wager Calculator', level: 1 })).toBeVisible()
+
+    await page.reload()
+    await nav.getByRole('link', { name: 'Account' }).click()
+    await expect(page.getByText(username)).toBeVisible()
+    await expect(page.getByText(address)).toBeVisible()
+  })
+
+  test('the link works on another device, once', async ({ page, address, openDevice }) => {
+    const username = await signUp(page, address)
+    const laptop = await openDevice()
+    await laptop.goto('/login')
+    await askForMail(laptop, address)
+    const { link } = await readMail(address, 2)
+
+    const phone = await openDevice()
+    await phone.goto(link)
+    await expect(phone).toHaveURL('/login') // without the token
+    await phone.getByRole('button', { name: `Log in as ${address}` }).click()
+    await expect(phone.getByRole('heading', { name: `Hello, ${username}` })).toBeVisible()
+
+    const late = await openDevice()
+    await late.goto(link)
+    await expect(late.getByRole('alert')).toContainText('was used already')
+    await expect(late.getByRole('textbox', { name: 'Email address' })).toBeVisible()
+  })
+
+  test('a link into another account says so before it logs in', async ({
+    page,
+    address,
+    openDevice,
+  }) => {
+    const username = await signUp(page, address)
+    const other = `somebody-else-with-a-long-name-${address}`
+    const stranger = await openDevice()
+    await stranger.goto('/login')
+    await askForMail(stranger, other)
+
+    await page.goto((await readMail(other)).link)
+    await expect(page.getByRole('button', { name: `Log in as ${other}` })).toBeVisible()
+    await expect(page.getByText(`You are logged in as ${username} now.`)).toBeVisible()
+    await page.setViewportSize({ width: 390, height: 844 })
+    const width = await page.evaluate(() => document.documentElement.scrollWidth)
+    expect(width).toBeLessThanOrEqual(390)
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await expect(page.getByRole('heading', { name: `Hello, ${username}` })).toBeVisible()
+  })
+
+  test('a wrong code can be corrected, also after a reload', async ({ page, address }) => {
+    await page.goto('/login')
+    await askForMail(page, address)
+    const { code } = await readMail(address)
+    await page.getByRole('textbox', { name: 'Code' }).fill(code === '000000' ? '000001' : '000000')
+    await page.getByRole('main').getByRole('button', { name: 'Log in' }).click()
+    await expect(page.getByRole('alert')).toContainText('4 more tries')
+    await page.reload()
+    await page.getByRole('textbox', { name: 'Code' }).fill(`${code.slice(0, 3)} ${code.slice(3)}`)
+    await page.getByRole('main').getByRole('button', { name: 'Log in' }).click()
+    await expect(page.getByRole('heading', { name: 'Choose a username' })).toBeVisible()
+  })
+
+  test('log out here, then on all devices', async ({ page, address, openDevice }) => {
+    const username = await signUp(page, address)
+    const phone = await openDevice()
+    await phone.goto('/login')
+    await askForMail(phone, address)
+    await phone.goto((await readMail(address, 2)).link)
+    await phone.getByRole('button', { name: `Log in as ${address}` }).click()
+    await expect(phone.getByRole('heading', { name: `Hello, ${username}` })).toBeVisible()
+
+    await page.getByRole('link', { name: 'Account' }).click()
+    await page.getByRole('button', { name: 'Log out', exact: true }).click()
+    await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
+    await phone.reload()
+    await expect(phone.getByRole('heading', { name: `Hello, ${username}` })).toBeVisible()
+
+    await page.getByRole('link', { name: 'Log in' }).click()
+    await askForMail(page, address)
+    await page.getByRole('textbox', { name: 'Code' }).fill((await readMail(address, 3)).code)
+    await page.getByRole('main').getByRole('button', { name: 'Log in' }).click()
+    await page.getByRole('link', { name: 'Account' }).click()
+    await page.getByRole('button', { name: 'Log out on all devices' }).click()
+    await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
+
+    await phone.reload()
+    await expect(phone.getByRole('alert')).toContainText('Your session has ended')
+    await phone.getByRole('link', { name: 'Log in again' }).click()
+    await expect(phone.getByRole('textbox', { name: 'Email address' })).toBeVisible()
+  })
+
+  test('with the keyboard only, on a phone', async ({ page, address }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/login')
+    await expect(page.getByRole('textbox', { name: 'Email address' })).toBeFocused()
+    await page.keyboard.type(address)
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('textbox', { name: 'Code' })).toBeFocused()
+    await page.keyboard.type((await readMail(address)).code)
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('textbox', { name: 'Username' })).toBeFocused()
+    const width = await page.evaluate(() => document.documentElement.scrollWidth)
+    expect(width).toBeLessThanOrEqual(390)
+  })
+})
+
+test.describe('Accessibility', () => {
+  // axe adds styles of its own, which the policy blocks
+  test.use({ bypassCSP: true })
+
+  test('the pages of the login have no detectable problems', async ({ page, address }) => {
+    const check = async () =>
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await page.goto('/login')
+    await check()
+    await askForMail(page, address)
+    await check()
+    await page.getByRole('textbox', { name: 'Code' }).fill('1')
+    await page.getByRole('main').getByRole('button', { name: 'Log in' }).click()
+    await expect(page.getByRole('alert')).toBeVisible()
+    await check()
+    await page.getByRole('textbox', { name: 'Code' }).fill((await readMail(address)).code)
+    await page.getByRole('main').getByRole('button', { name: 'Log in' }).click()
+    await expect(page.getByRole('textbox', { name: 'Username' })).toBeVisible()
+    await check()
+    await page.getByRole('textbox', { name: 'Username' }).fill(`axe${Date.now() % 1e9}`)
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name: /^Hello/ })).toBeVisible()
+    await check()
+    await page.getByRole('link', { name: 'Account' }).click()
+    await expect(page.getByText(address)).toBeVisible()
+    await check()
+  })
+})

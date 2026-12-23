@@ -29,6 +29,8 @@ make dev-accounts   # App with the account features, and the server
 make server-test    # Go tests (included in make precommit)
 make server-lint    # Go linter (included too)
 make scoring-cases  # After a change of the scoring in TypeScript: new test cases for Go
+make api-types      # After a change of server/openapi.yaml: new types for TypeScript
+make test-e2e-accounts  # Browser tests with app and server (included too)
 ```
 
 You need [Go](https://go.dev/dl/) 1.27, [golangci-lint](https://golangci-lint.run/) 2 for the linter
@@ -42,8 +44,8 @@ zero. `make dev-server` starts only the server, for example to restart it after 
 The server can also serve the built app, as in production, on `http://127.0.0.1:8087`:
 
 ```bash
-VITE_ACCOUNTS=true make build
-HOWSURE_APP_DIR=$PWD/dist HOWSURE_BASE_URL=http://127.0.0.1:8087 make dev-server
+make build-accounts
+HOWSURE_APP_DIR=$PWD/dist-accounts HOWSURE_BASE_URL=http://127.0.0.1:8087 make dev-server
 ```
 
 ## Deployment
@@ -95,7 +97,7 @@ VITE_GITHUB_REPO_URL=https://github.com/yourusername/howsure.org bun run build
 
 GoatCounter site name for analytics tracking. If set, tracking code will be injected during build.
 
-**Privacy:** Only page views are tracked (route paths `/`, `/wager`, `/elicit`; FAQ pages as `/faq/<id>`). Wager data in the URL hash is never sent to analytics.
+**Privacy:** Only page views are tracked (route paths such as `/`, `/wager`, `/elicit`; FAQ pages as `/faq/<id>`). Wager data in the URL hash and the title of the tab, which holds the claim, are never sent to analytics. With accounts, all claims count as `/claims`, without their id.
 
 **GitHub Actions:**
 

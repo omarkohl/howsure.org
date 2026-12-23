@@ -1,0 +1,94 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ROUTE_CHANGE_EVENT } from '../src/routeTable'
+import { trackingScript } from './tracking'
+
+const TOKEN = 'QXWERTZTOKEN'
+const CLAIM_ID = 'k3jxsecretid'
+const CLAIM = 'Jane and Bo split up'
+
+describe('trackingScript', () => {
+  let count: ReturnType<typeof vi.fn>
+  let listeners: [string, EventListener][]
+
+  /** Runs the script like the page would. */
+  function start(basePath: string, accounts: boolean) {
+    const add = vi.spyOn(window, 'addEventListener')
+    new Function(trackingScript(basePath, accounts))()
+    listeners = add.mock.calls as [string, EventListener][]
+    add.mockRestore()
+    vi.stubGlobal('goatcounter', { count })
+    window.dispatchEvent(new Event('load'))
+  }
+
+  function open(url: string) {
+    window.history.pushState(null, '', url)
+    window.dispatchEvent(new Event(ROUTE_CHANGE_EVENT))
+  }
+
+  const counted = () => count.mock.calls.map(([data]) => data.path)
+
+  beforeEach(() => {
+    count = vi.fn()
+    listeners = []
+    window.history.replaceState(null, '', '/')
+  })
+
+  afterEach(() => {
+    listeners.forEach(([type, listener]) => window.removeEventListener(type, listener))
+    vi.unstubAllGlobals()
+  })
+
+  it('counts each page once, also after a navigation', () => {
+    start('/', false)
+    open('/wager')
+    open('/wager#v=2&c=x')
+    open('/elicit/')
+    open('/wager#faq=brier')
+    expect(counted()).toEqual(['/', '/wager', '/elicit', '/faq/brier'])
+  })
+
+  it('counts below a base path', () => {
+    start('/app/', false)
+    open('/app/wager')
+    expect(counted()).toEqual(['/not-found', '/wager'])
+  })
+
+  it('counts everything unknown as one page', () => {
+    start('/', false)
+    open('/login')
+    open(`/claims/${CLAIM_ID}`)
+    open(`/${CLAIM}`)
+    expect(counted()).toEqual(['/', '/not-found'])
+  })
+
+  it('counts the pages of the accounts, all claims as one', () => {
+    start('/', true)
+    open('/login')
+    open('/account')
+    open(`/claims/${CLAIM_ID}`)
+    open('/claims/another')
+    expect(counted()).toEqual(['/', '/login', '/account', '/claims'])
+  })
+
+  it('never sends a claim, its id or a login link', () => {
+    document.title = `${CLAIM} – Wager Calculator`
+    start('/', true)
+    for (const url of [
+      `/wager#v=2&c=${encodeURIComponent(CLAIM)}`,
+      `/login#${TOKEN}`,
+      `/claims/${CLAIM_ID}`,
+      `/claims/${CLAIM_ID}/`,
+      `/claims/${CLAIM_ID}/rounds`,
+      `/claims//${CLAIM_ID}`,
+      `/${CLAIM_ID}`,
+    ]) {
+      open(url)
+    }
+    expect(count).toHaveBeenCalled()
+    for (const [data] of count.mock.calls) {
+      // The path and title are all that is given: without the title, GoatCounter takes the tab's
+      expect(data).toEqual({ path: data.path, title: data.path })
+      expect(['/', '/wager', '/login', '/claims', '/not-found']).toContain(data.path)
+    }
+  })
+})

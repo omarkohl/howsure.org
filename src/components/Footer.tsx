@@ -1,10 +1,13 @@
+import type { ReactNode } from 'react'
+
 interface FooterProps {
+  children?: ReactNode
   commitDate?: string
   commitHash?: string
   repoUrl?: string
 }
 
-export default function Footer({ commitDate, commitHash, repoUrl }: FooterProps) {
+export default function Footer({ children, commitDate, commitHash, repoUrl }: FooterProps) {
   const hasVersion =
     commitDate && commitDate !== 'unknown' && commitHash && commitHash !== 'unknown'
   const hasRepoUrl = repoUrl && repoUrl.trim() !== ''
@@ -12,6 +15,7 @@ export default function Footer({ commitDate, commitHash, repoUrl }: FooterProps)
   return (
     <footer className="border-t border-gray-200 bg-white py-4">
       <div className="mx-auto max-w-4xl space-y-2 px-4 text-sm text-gray-600 sm:px-6 lg:px-8">
+        {children}
         <div className="flex items-center justify-between">
           <div>
             {hasVersion && (

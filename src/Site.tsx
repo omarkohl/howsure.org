@@ -1,45 +1,19 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import App from './App'
+import Link from './Link'
+import { watchAccount } from './account/account'
+import AccountPage from './account/AccountPage'
+import LoginPage from './account/LoginPage'
+import { AccountNav, CalculatorLink, SessionBanner, StartPage } from './account/shell'
 import Footer from './components/Footer'
 import ElicitPage from './components/elicit/ElicitPage'
-import { navigate } from './navigation'
 import { ROUTE_CHANGE_EVENT } from './routeTable'
-import { legacyRedirect, pathFor, routeFromPath, type RouteId } from './routes'
+import { legacyRedirect, routeFromPath, type RouteId } from './routes'
 
 const BASE = import.meta.env.BASE_URL
 
 function currentRoute(): RouteId {
   return routeFromPath(window.location.pathname, BASE)
-}
-
-function Link({
-  to,
-  children,
-  current,
-}: {
-  to: Exclude<RouteId, 'notFound'>
-  children: ReactNode
-  current?: RouteId
-}) {
-  const href = pathFor(to, BASE)
-  const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.defaultPrevented || event.button !== 0) return
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    // Already here: a push would drop the hash that holds the wager
-    if (currentRoute() === to) return
-    navigate(href)
-  }
-  return (
-    <a
-      href={href}
-      onClick={onClick}
-      aria-current={current === to ? 'page' : undefined}
-      className="font-medium text-blue-700 underline"
-    >
-      {children}
-    </a>
-  )
 }
 
 function Landing() {
@@ -82,9 +56,12 @@ const SITE_NAME = 'HowSure Tools'
 
 /** Tab title of the routes that do not set their own (the calculator shows its claim). */
 function titleFor(route: RouteId): string {
+  if (__ACCOUNTS__ && route === 'login') return `Log in – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'account') return `Account – ${SITE_NAME}`
   switch (route) {
     case 'elicit':
       return `How sure are you? – ${SITE_NAME}`
+    case 'claim':
     case 'notFound':
       return `Page not found – ${SITE_NAME}`
     case 'landing':
@@ -95,21 +72,26 @@ function titleFor(route: RouteId): string {
 }
 
 function Header({ current }: { current: RouteId }) {
+  const links = (
+    <>
+      <Link to="landing" current={current}>
+        Home
+      </Link>
+      <Link to="wager" current={current}>
+        Wager Calculator
+      </Link>
+      <Link to="elicit" current={current}>
+        How sure are you?
+      </Link>
+    </>
+  )
   return (
     <header className="border-b border-gray-200 bg-white">
       <nav
         aria-label="Main"
         className="mx-auto flex max-w-4xl flex-wrap gap-x-6 gap-y-1 px-4 py-2 text-sm sm:px-6 lg:px-8"
       >
-        <Link to="landing" current={current}>
-          Home
-        </Link>
-        <Link to="wager" current={current}>
-          Wager Calculator
-        </Link>
-        <Link to="elicit" current={current}>
-          How sure are you?
-        </Link>
+        {__ACCOUNTS__ ? <AccountNav current={current}>{links}</AccountNav> : links}
       </nav>
     </header>
   )
@@ -131,6 +113,10 @@ function Site() {
       window.removeEventListener('popstate', sync)
       window.removeEventListener(ROUTE_CHANGE_EVENT, sync)
     }
+  }, [])
+
+  useEffect(() => {
+    if (__ACCOUNTS__) return watchAccount()
   }, [])
 
   const mainRef = useRef<HTMLElement>(null)
@@ -165,7 +151,19 @@ function Site() {
       page = <ElicitPage />
       break
     case 'landing':
-      page = <Landing />
+      page = __ACCOUNTS__ ? (
+        <StartPage>
+          <Landing />
+        </StartPage>
+      ) : (
+        <Landing />
+      )
+      break
+    case 'login':
+      page = __ACCOUNTS__ && <LoginPage />
+      break
+    case 'account':
+      page = __ACCOUNTS__ && <AccountPage />
       break
     default:
       page = <NotFound />
@@ -174,10 +172,13 @@ function Site() {
   return (
     <div className="flex min-h-screen flex-col bg-gray-50">
       <Header current={route} />
+      {__ACCOUNTS__ && <SessionBanner current={route} />}
       <main ref={mainRef} className="flex-1">
         {page}
       </main>
-      <Footer commitDate={__COMMIT_DATE__} commitHash={__COMMIT_HASH__} repoUrl={__REPO_URL__} />
+      <Footer commitDate={__COMMIT_DATE__} commitHash={__COMMIT_HASH__} repoUrl={__REPO_URL__}>
+        {__ACCOUNTS__ && <CalculatorLink />}
+      </Footer>
       <div role="status" ref={statusRef} className="sr-only" />
     </div>
   )

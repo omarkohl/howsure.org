@@ -7,7 +7,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
-    exclude: ['node_modules/', 'e2e/**', '.jj/**'],
+    exclude: ['node_modules/', 'e2e/**', 'e2e-accounts/**', '.jj/**'],
     // The search tests of the elicitation take several seconds, longer with coverage or on a
     // busy machine: the default of 5 s made `make precommit` fail at random
     testTimeout: 60_000,
@@ -20,7 +20,10 @@ export default defineConfig({
         '**/*.test.{ts,tsx}',
         '**/*.config.{ts,js}',
         'dist/',
+        'dist-accounts/',
         'e2e/',
+        'e2e-accounts/',
+        'src/account/api-types.ts',
       ],
     },
   },

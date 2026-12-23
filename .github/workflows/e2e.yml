@@ -62,3 +62,46 @@ jobs:
             test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  # The build with accounts, served by the Go server
+  test-e2e-accounts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.27'
+          cache-dependency-path: server/go.sum
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: bun x playwright install --with-deps
+
+      - name: Run E2E tests of the accounts
+        run: bun run test:e2e:accounts
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: playwright-report-accounts
+          path: |
+            playwright-report-accounts/
+            test-results-accounts/
+            tmp/e2e-accounts/mails/
+          retention-days: 14
+          if-no-files-found: ignore

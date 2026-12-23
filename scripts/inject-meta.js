@@ -2,20 +2,20 @@
 
 /**
  * Post-build script: injects VITE_SITE_URL (plus BASE_PATH) into the meta tags
- * and the analytics code into dist/index.html, then copies it to dist/404.html so
- * GitHub Pages serves the SPA for deep links.
+ * and the analytics code into index.html, then copies it to 404.html so GitHub Pages
+ * serves the SPA for deep links. The folder of the build is an argument, default dist.
  */
 
 import { copyFileSync, readFileSync, writeFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 import { normalizeBasePath } from './basePath.ts'
-import { ROUTE_CHANGE_EVENT, ROUTE_SEGMENTS } from '../src/routeTable.ts'
+import { trackingScript } from './tracking.ts'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
-const indexPath = join(__dirname, '..', 'dist', 'index.html')
+const indexPath = join(__dirname, '..', process.argv[2] ?? 'dist', 'index.html')
 const basePath = normalizeBasePath(process.env.BASE_PATH)
 // The site URL is the origin; the meta tags need origin + base path (no trailing slash).
 const siteUrl = process.env.VITE_SITE_URL
@@ -42,34 +42,7 @@ try {
   if (goatcounterSite) {
     const goatcounterUrl = `https://${goatcounterSite}.goatcounter.com/count`
     trackingCode = `
-    <script>
-      window.goatcounter = {no_onload: true}
-
-      // Count the route path only: never the claim, answers or any other hash content.
-      var lastCounted = null
-      function trackPage() {
-        var root = ${JSON.stringify(basePath.replace(/\/$/, ''))}
-        var known = ${JSON.stringify(Object.values(ROUTE_SEGMENTS))}
-        var path = window.location.pathname
-        var segment = null
-        if (path === root || path.indexOf(root + '/') === 0) {
-          segment = path.slice(root.length).replace(/^\\/+|\\/+$/g, '').replace(/^index\\.html$/, '')
-        }
-        path = segment !== null && known.indexOf(segment) !== -1 ? '/' + segment : '/not-found'
-        var faqMatch = window.location.hash.match(/[#?&]faq=([^&]+)/)
-        if (faqMatch) path = '/faq/' + faqMatch[1]
-        if (path === lastCounted) return
-        lastCounted = path
-        if (window.goatcounter && window.goatcounter.count) {
-          window.goatcounter.count({path: path})
-        }
-      }
-
-      window.addEventListener('hashchange', trackPage)
-      window.addEventListener('popstate', trackPage)
-      window.addEventListener(${JSON.stringify(ROUTE_CHANGE_EVENT)}, trackPage)
-      window.addEventListener('load', trackPage)
-    </script>
+    <script>${trackingScript(basePath, process.env.VITE_ACCOUNTS === 'true')}</script>
     <script data-goatcounter="${goatcounterUrl}" async src="//gc.zgo.at/count.js"></script>`
   }
   html = html.replace(/\s*<!-- TRACKING_CODE -->/g, trackingCode)

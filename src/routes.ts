@@ -1,10 +1,15 @@
-import { ROUTE_SEGMENTS, type KnownRouteId } from './routeTable'
+import { ACCOUNT_SEGMENTS, CLAIMS_SEGMENT, ROUTE_SEGMENTS, type KnownRouteId } from './routeTable'
 import { decodeWagerFromHash, getFaqIdFromURL } from './storage/urlHash'
 
 /**
  * The site's routes. The path names are placeholders: keep them in this one module.
  */
-export type RouteId = KnownRouteId | 'notFound'
+export type RouteId = KnownRouteId | 'claim' | 'notFound'
+
+/** The routes with one fixed path. */
+export type PageId = KnownRouteId
+
+const segments = () => (__ACCOUNTS__ ? { ...ROUTE_SEGMENTS, ...ACCOUNT_SEGMENTS } : ROUTE_SEGMENTS)
 
 function relativeSegment(pathname: string, base: string): string | null {
   const root = base.replace(/\/$/, '')
@@ -18,14 +23,18 @@ function relativeSegment(pathname: string, base: string): string | null {
 export function routeFromPath(pathname: string, base: string): RouteId {
   const segment = relativeSegment(pathname, base)
   if (segment === null) return 'notFound'
-  for (const [id, name] of Object.entries(ROUTE_SEGMENTS)) {
-    if (name === segment) return id as RouteId
+  for (const [id, name] of Object.entries(segments())) {
+    if (name === segment) return id as PageId
+  }
+  if (__ACCOUNTS__) {
+    const [first, id, ...rest] = segment.split('/')
+    if (first === CLAIMS_SEGMENT && id && rest.length === 0) return 'claim'
   }
   return 'notFound'
 }
 
-export function pathFor(route: Exclude<RouteId, 'notFound'>, base: string): string {
-  return `${base}${ROUTE_SEGMENTS[route]}`
+export function pathFor(route: PageId, base: string): string {
+  return `${base}${{ ...ROUTE_SEGMENTS, ...ACCOUNT_SEGMENTS }[route]}`
 }
 
 /**

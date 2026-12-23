@@ -21,6 +21,9 @@ Element.prototype.scrollIntoView = function scrollIntoView() {}
 ;(globalThis as any).__COMMIT_HASH__ = 'unknown'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ;(globalThis as any).__REPO_URL__ = ''
+// The static build. Tests of the accounts stub it with `true`.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+;(globalThis as any).__ACCOUNTS__ = false
 
 afterEach(() => {
   cleanup()

@@ -5,3 +5,5 @@
 declare const __COMMIT_HASH__: string
 declare const __COMMIT_DATE__: string
 declare const __REPO_URL__: string
+/** The build with accounts: only the Go server can serve it. */
+declare const __ACCOUNTS__: boolean

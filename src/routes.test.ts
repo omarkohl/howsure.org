@@ -1,5 +1,5 @@
 import lzString from 'lz-string'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { legacyRedirect, pathFor, routeFromPath } from './routes'
 import { encodeWagerToHash } from './storage/urlHash'
 import { createDefaultWager } from './domain/defaults'
@@ -26,6 +26,34 @@ describe('routeFromPath', () => {
     expect(routeFromPath('/app', '/app/')).toBe('landing')
     expect(routeFromPath('/app/wager', '/app/')).toBe('wager')
     expect(routeFromPath('/wager', '/app/')).toBe('notFound')
+  })
+})
+
+describe('the routes of the accounts', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('do not exist in the static build', () => {
+    for (const path of ['/login', '/account', '/claims/abc']) {
+      expect(routeFromPath(path, '/')).toBe('notFound')
+    }
+  })
+
+  it('exist in the build with accounts', () => {
+    vi.stubGlobal('__ACCOUNTS__', true)
+    expect(routeFromPath('/login', '/')).toBe('login')
+    expect(routeFromPath('/account/', '/')).toBe('account')
+    expect(pathFor('login', '/')).toBe('/login')
+  })
+
+  it('have an id for claims', () => {
+    vi.stubGlobal('__ACCOUNTS__', true)
+    expect(routeFromPath('/claims/k3jx', '/')).toBe('claim')
+    expect(routeFromPath('/claims/k3jx/', '/')).toBe('claim')
+    expect(routeFromPath('/claims/k3jx/more', '/')).toBe('notFound')
+    expect(routeFromPath('/claims//more', '/')).toBe('notFound')
+    expect(routeFromPath('/claims/', '/')).toBe('notFound')
   })
 })
 

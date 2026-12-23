@@ -1,0 +1,68 @@
+import { mkdirSync, rmSync } from 'fs'
+import { defineConfig, devices } from '@playwright/test'
+import { DATA_DIR, MAIL_DIR } from './e2e-accounts/helpers/paths'
+
+/**
+ * The build with accounts, served by the Go server. Runs beside playwright.config.ts: its own port
+ * and folders.
+ */
+const PORT = 4174
+const BASE_URL = `http://localhost:${PORT}`
+
+// Only once, not again in the workers
+if (process.env.TEST_WORKER_INDEX === undefined) {
+  rmSync(DATA_DIR, { recursive: true, force: true })
+  mkdirSync(DATA_DIR, { recursive: true })
+}
+
+export default defineConfig({
+  testDir: './e2e-accounts',
+  outputDir: './test-results-accounts',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 1 : undefined,
+  reporter: [['html', { outputFolder: './playwright-report-accounts' }]],
+  use: {
+    baseURL: BASE_URL,
+    trace: 'on-first-retry',
+  },
+
+  projects: [
+    { name: 'chromium', use: devices['Desktop Chrome'] },
+    { name: 'firefox', use: devices['Desktop Firefox'] },
+    { name: 'webkit', use: devices['Desktop Safari'] },
+    {
+      // Without an account, everything works as in the static build
+      name: 'calculator',
+      testDir: './e2e',
+      testIgnore: 'static-build.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        permissions: ['clipboard-write'],
+        launchOptions: {
+          args: ['--host-resolver-rules=MAP *.zgo.at ~NOTFOUND, MAP *.goatcounter.com ~NOTFOUND'],
+        },
+      },
+    },
+  ],
+
+  webServer: {
+    command: 'bun run build:accounts && go -C server run .',
+    url: `${BASE_URL}/api/health`,
+    reuseExistingServer: false,
+    timeout: 180_000,
+    env: {
+      // With analytics, so that the tests see what it sends. They never reach the real address.
+      VITE_GOATCOUNTER_SITE: 'e2e',
+      HOWSURE_ADDR: `127.0.0.1:${PORT}`,
+      HOWSURE_APP_DIR: '../dist-accounts',
+      HOWSURE_BASE_URL: BASE_URL,
+      HOWSURE_DB: `${DATA_DIR}/db`,
+      HOWSURE_MAIL_DIR: MAIL_DIR,
+      HOWSURE_MAIL_FROM: 'howsure@localhost',
+      // Each test is another client, because of the limits for each
+      HOWSURE_PROXY_HEADER: 'X-Forwarded-For',
+    },
+  },
+})

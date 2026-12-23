@@ -1,4 +1,4 @@
-.PHONY: help dev dev-accounts dev-server build preview lint typecheck lint-watch test test-watch test-ui test-coverage test-e2e test-e2e-headed test-e2e-ui format format-check server-test server-lint server-format scoring-cases precommit install install-playwright clean clean-all
+.PHONY: help dev dev-accounts dev-server build build-accounts preview lint typecheck lint-watch test test-watch test-ui test-coverage test-e2e test-e2e-headed test-e2e-ui test-e2e-accounts format format-check server-test server-lint server-format scoring-cases api-types precommit install install-playwright clean clean-all
 
 SHELL := /usr/bin/env bash
 
@@ -10,6 +10,7 @@ help:
 	@printf "  %-28s %s\n" "make precommit"          "Format, lint, typecheck, and run all tests (incl. e2e)"
 	@printf "\nBuilding:\n"
 	@printf "  %-28s %s\n" "make build"              "Build for production"
+	@printf "  %-28s %s\n" "make build-accounts"     "Build with the account features, for the Go server"
 	@printf "  %-28s %s\n" "make preview"            "Serve the production build locally"
 	@printf "\nTesting:\n"
 	@printf "  %-28s %s\n" "make test"               "Run all unit and integration tests"
@@ -19,12 +20,14 @@ help:
 	@printf "  %-28s %s\n" "make test-e2e"           "Run E2E tests (headless)"
 	@printf "  %-28s %s\n" "make test-e2e-headed"    "Run E2E tests (headed, for local dev)"
 	@printf "  %-28s %s\n" "make test-e2e-ui"        "Open the Playwright UI"
+	@printf "  %-28s %s\n" "make test-e2e-accounts"  "Run E2E tests of the accounts, with the Go server"
 	@printf "\nGo server (server/):\n"
 	@printf "  %-28s %s\n" "make dev-server"         "Run only the Go server, data in tmp/dev"
 	@printf "  %-28s %s\n" "make server-test"        "Run the Go tests"
 	@printf "  %-28s %s\n" "make server-lint"        "Vet, lint and check the format of the Go code"
 	@printf "  %-28s %s\n" "make server-format"      "Format the Go code"
 	@printf "  %-28s %s\n" "make scoring-cases"      "Write the shared test cases from the TypeScript scoring"
+	@printf "  %-28s %s\n" "make api-types"          "Write the TypeScript types from server/openapi.yaml"
 	@printf "\nLinting & Formatting:\n"
 	@printf "  %-28s %s\n" "make lint"               "Run linter"
 	@printf "  %-28s %s\n" "make lint-watch"         "Run linter in watch mode"
@@ -69,6 +72,9 @@ dev-server:
 build: install
 	bun run build
 
+build-accounts: install
+	bun run build:accounts
+
 preview: build
 	bun x vite preview
 
@@ -105,6 +111,10 @@ test-e2e-headed: install-playwright
 test-e2e-ui: install-playwright
 	bun x playwright test --ui
 
+# The same, with the build with accounts and the Go server
+test-e2e-accounts: install-playwright
+	bun run test:e2e:accounts
+
 format: install
 	bun x prettier --write .
 
@@ -126,12 +136,16 @@ scoring-cases: install
 	bun scripts/write-scoring-cases.ts
 	bun x prettier --write shared/scoring-cases.json
 
-precommit: format server-format lint typecheck server-lint test-coverage server-test test-e2e
+api-types: install
+	bun scripts/write-api-types.ts
+
+precommit: format server-format lint typecheck server-lint test-coverage server-test test-e2e test-e2e-accounts
 
 clean:
-	rm -rf dist dev-dist
+	rm -rf dist dist-accounts dev-dist
 	rm -rf coverage
 	rm -rf playwright-report test-results
+	rm -rf playwright-report-accounts test-results-accounts tmp/e2e-accounts
 	rm -f tsconfig.tsbuildinfo
 
 clean-all: clean

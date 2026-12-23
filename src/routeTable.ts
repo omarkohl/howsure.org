@@ -9,7 +9,16 @@ export const ROUTE_SEGMENTS = {
   elicit: 'elicit',
 } as const
 
-export type KnownRouteId = keyof typeof ROUTE_SEGMENTS
+/** Exist only in the build with accounts. */
+export const ACCOUNT_SEGMENTS = {
+  login: 'login',
+  account: 'account',
+} as const
+
+/** `/claims/<id>`, also only with accounts. The id must never leave the site. */
+export const CLAIMS_SEGMENT = 'claims'
+
+export type KnownRouteId = keyof typeof ROUTE_SEGMENTS | keyof typeof ACCOUNT_SEGMENTS
 
 /** Fired after every in-app navigation so analytics can count the new path. */
 export const ROUTE_CHANGE_EVENT = 'routechange'

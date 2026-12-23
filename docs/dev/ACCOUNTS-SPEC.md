@@ -217,7 +217,12 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   client addresses are not stored; for IPv6 the /64 network), 500 per day in total to protect the
   mail account. From a list in `HOWSURE_PROXY_HEADER`, the last address counts, as the proxy adds it.
 - The browser remembers the username in `localStorage`. It decides which navigation to show
-  before the server answers, and offline.
+  before the server answers, and offline. If the session has ended, a banner on every page asks to
+  log in again; the navigation stays as it is.
+- The page takes the token out of the address bar at once. The confirmation id stays in
+  `localStorage` for 15 minutes, as a phone may drop the app from memory while the user reads the
+  mail.
+- Asking for another mail does not end the code of the last one.
 
 ## Predictions and wagers
 
@@ -314,7 +319,8 @@ claim answers 404, like one that does not exist.
 
 - Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/stats`,
   `/account`. `routes.ts` must learn paths with an id.
-- Analytics count `/claims/<id>` as `/claims`: the id must never leave the site.
+- Analytics count `/claims/<id>` as `/claims`: the id must never leave the site. The title of the
+  tab is not sent either, as it can hold the claim.
 - The service worker leaves `/api/` alone (`navigateFallbackDenylist`), except that it keeps the
   last answers of `GET` requests for offline reading (`NetworkFirst`; not `/health`, the export and
   invitations). Logging in or out deletes them.
@@ -350,7 +356,10 @@ that grows with each person, and choosing "only me" or "people here" first.
 - A second Playwright configuration starts the Go server with the account build, a temporary
   database and `HOWSURE_MAIL_DIR`. It runs the account tests in all browsers and the existing
   tests in Chromium. The tests read their login mail in that folder, like a person would. Each
-  test uses its own address.
+  test uses its own email address and client address.
+- Every answer that the browser tests see is compared with `openapi.yaml`, and every violation of
+  the Content-Security-Policy fails a test. A unit test fails if the generated types are old.
+- A test of the static build looks for the login, `/api` and the texts of the accounts in it.
 
 ## Image and release
 

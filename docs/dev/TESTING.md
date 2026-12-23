@@ -21,6 +21,19 @@ bun x playwright test --headed           # Show browser UI
 bun x playwright show-report             # View HTML report
 ```
 
+The account features have a second configuration. It builds the app with them, starts the Go server
+with an empty database, and reads the mails from `tmp/e2e-accounts/mails`. Both configurations can
+run at the same time.
+
+```bash
+make test-e2e-accounts                                    # e2e-accounts/ in all browsers, e2e/ in Chromium
+bun run test:e2e:accounts --project=chromium              # Only e2e-accounts/ in Chromium
+bun x playwright show-report playwright-report-accounts   # View HTML report
+```
+
+Tests in `e2e-accounts/` import `test` from `helpers/test.ts`: it fails a test if an answer of the
+server does not match `server/openapi.yaml`, or if the Content-Security-Policy blocks something.
+
 ## Performance Testing
 
 ### Bundle Size Analysis

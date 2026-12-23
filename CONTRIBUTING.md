@@ -42,12 +42,14 @@ Run `make help` for the full list of commands.
 
 ```
 src/
+├── account/        # Login and account pages, API client (only in the build with accounts)
 ├── components/     # React UI components (incl. FAQ content)
 ├── domain/         # Pure wager logic: types, Brier scoring, prediction rules, stakes
 ├── storage/        # URL hash format and localStorage preference
 ├── App.tsx         # Single Wager state, wires components together
 └── main.tsx        # Entry point
 e2e/                # Playwright tests
+e2e-accounts/       # Playwright tests with the Go server
 server/             # Go server for the accounts
 ```
 

@@ -8,6 +8,7 @@ pnpm-debug.log*
 # Build outputs
 dist/
 dev-dist/
+dist-accounts/
 build/
 *.tsbuildinfo
 
@@ -40,7 +41,9 @@ coverage/
 
 # Playwright
 test-results/
+test-results-accounts/
 playwright-report/
+playwright-report-accounts/
 playwright/.cache/
 
 # Logs

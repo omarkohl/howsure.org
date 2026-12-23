@@ -111,6 +111,7 @@ export default defineConfig({
   // The address of `make dev-server`
   ...(accounts && { server: { proxy: { '/api/': 'http://127.0.0.1:8087' } } }),
   define: {
+    __ACCOUNTS__: JSON.stringify(accounts),
     __COMMIT_HASH__: JSON.stringify(buildInfo.commitHash),
     __COMMIT_DATE__: JSON.stringify(buildInfo.commitDate),
     __REPO_URL__: JSON.stringify(process.env.VITE_GITHUB_REPO_URL || ''),

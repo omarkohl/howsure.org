@@ -47,6 +47,15 @@ may well see differently.
   could use up the 500 of the whole site.
 - **A mail that cannot be sent is an error for the user**, and does not count for the limit of the
   address.
+- **Analytics no longer get the title of the tab**, in the static build too. The calculator puts the
+  claim into it, and GoatCounter sends the title by default. howsure.org has no analytics today; this
+  concerned only deployments with `VITE_GOATCOUNTER_SITE`.
+- **Three development dependencies**, none reaches the user: `openapi-typescript` generates the types
+  from `openapi.yaml`; `ajv` and `yaml` compare the real answers of the server with it in the browser
+  tests. `openapi-typescript` does not list TypeScript 6 yet but works with it; the `overrides` entry
+  in `package.json` is only for `npm install`, the fallback of cloud sessions.
+- **After an expired session, the navigation stays that of a logged-in user**, with a banner. The
+  calculator does not come back without a word, as nothing in it would be saved.
 
 ## Release 2
 
