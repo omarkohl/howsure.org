@@ -1,0 +1,236 @@
+# HowSure Accounts: Requirements
+
+Optional accounts that store personal predictions and wagers, with groups and rankings.
+Result of a requirements interview (2026-12-23). Nothing here is built yet; until it is,
+[SPECIFICATION.md](SPECIFICATION.md) ("No Backend") describes the app.
+
+## Principles
+
+- **The app stays fully usable without an account**, offline too, with nothing stored on a
+  server.
+- **Friends, not strangers.** Social pressure replaces judges and most anti-cheating rules.
+- **Not a spam platform.** Mail goes to people with an account, or to an address typed into
+  the login form.
+
+## Terms
+
+- **Claim**: text, details, outcomes (max. 8), an optional expected result date, one result.
+- **Log**: one person's dated predictions on a claim, each with an optional note.
+- **Personal prediction**: a claim with only its creator's log.
+- **Round**: a bet on a claim between 2-8 participants. Each has a prediction and a max bet.
+- **Wager**: a claim with at least one round. All its rounds share claim, unit and result.
+- **Guest**: a participant without an account; a name typed in by the creator.
+
+## Releases
+
+Each is useful on its own:
+
+1. Accounts and personal predictions
+2. Shared wagers: invitations, rounds, results, payments
+3. Groups and rankings
+
+## Core user flow
+
+### Calculator and account
+
+Two separate areas that share components but no page. The calculator stays as it is: one
+person edits everything, and the state is in the URL. A saved claim has permissions and
+phases, and its URL holds only an id. Someone who is logged in never meets the calculator by
+default.
+
+- **Navigation**: logged out shows the calculator and "Log in". Logged in shows predictions,
+  wagers and groups instead; the root is the start page with open tasks. The calculator is then
+  only a footer link, "Calculator without saving".
+- **One "New" button** when logged in: claim, own numbers, then optionally people. Without
+  people it is a personal prediction, with people a wager.
+- **As quick as the calculator with guests only**: everything on one screen, nothing hidden,
+  the result set with one click. Otherwise users would go back to the calculator.
+- **`/wager` when logged in**: without a hash it redirects to "New". With a hash (a shared
+  link) it opens the calculator, as the link is all there is, with "Save to my account": the
+  user picks which participant they are, the others become guests.
+- **A status line in words** on both: "Not saved, only in this link" and "Saved in your
+  account".
+- **Addresses**: saved claims live at `/claims/<id>`, which stays the same when a prediction
+  becomes a wager. Not `/wagers/<id>`, one letter away from the calculator's `/wager`.
+- **Tool 2** hands over to "New" when logged in, to the calculator otherwise.
+- **Logging in from the calculator** keeps the wager in the browser and offers to save it
+  afterwards.
+- **Expired session**: ask to log in again and keep the input; never fall back to the
+  calculator silently.
+- **Offline while logged in**: "New" says that saving needs a connection and offers the
+  calculator; its link can be saved later.
+
+### Login
+
+- One form for registration and login. The mail holds a link and a 6-digit code (the link may
+  open outside the installed PWA). Both last 15 minutes and work once.
+- The link opens a page with a "Log in" button, so mail scanners cannot use it up.
+- The answer is the same whether or not the address has an account.
+- A unique username is chosen at the first login. Others never see the email address.
+- Sessions last 90 days from the last visit; all devices can be logged out.
+- No passwords. Losing the mailbox means losing the account, unless the address was changed
+  before. Passkeys: **[DEFERRED]**.
+
+### Personal predictions
+
+- Create a claim, enter probabilities, add log entries over time. Notes are encouraged,
+  never required.
+- Private by default; can be shared with groups. A shared prediction shows its log and notes
+  immediately.
+- An entry can be deleted, not changed or backdated. If the prediction is shared, the group sees
+  that an entry was deleted. Round predictions cannot be deleted.
+- The creator sets the result, with the date it became known.
+- A result of tool 2 can be saved as a personal prediction.
+- "Offer as a wager" turns the prediction into a wager on the same claim. If it was shared
+  before, the opponent may have seen the numbers; that is accepted.
+
+### Wagers
+
+- Invite by username, by email address, or with a link the creator sends themselves. An
+  address without an account gets no mail and is not stored. The creator always sees the same
+  message: "if they have an account they will see it, otherwise send them this link". The link
+  is valid for 7 days.
+- Everyone with an account enters their own numbers. The creator enters those of guests.
+- **Round numbers, max bets and notes stay hidden, on the server, until all participants
+  submitted.** This prevents anchoring; it is not a security feature. The creator can start
+  without people who do not answer.
+- A round is binding once revealed.
+- A round prediction is also an entry in the participant's log. The rest of the log stays
+  private unless its owner shares it. Private notes are never copied into a round.
+
+### More rounds
+
+- Any participant can propose a new round; those who accept (at least two) enter new hidden
+  numbers, prefilled with their own last log entry.
+- Rounds add up. The total amount at risk is shown before accepting.
+- There is no "replace": it would ask the person who turned out right to give up their
+  advantage. All participants can agree to **cancel** a round; it stays visible as cancelled.
+- A chart shows how the participants' predictions changed over the rounds.
+
+### Result
+
+1. Any participant with an account proposes the outcome and the date it became known. This
+   stops new rounds and submissions.
+2. The others confirm or dispute. Guests have no vote. After 7 days, silence is a
+   confirmation; one reminder is sent before.
+3. One dispute sets the wager to "disputed": no payout, no effect on rankings, until all
+   agree. Groups see who disputed.
+4. "No valid result" is a possible result: nobody pays, nothing counts.
+5. A confirmed result can be corrected if all agree.
+6. A round revealed after the date the result became known does not count, unless all agree.
+
+### Payments
+
+- One settlement per wager, over all its rounds. The receiver marks a payment as received
+  (for a guest, the user does it).
+- "Open payments" lists what is owed, per person and unit, cookies and hugs included.
+
+### Groups
+
+- Any user can create one. Private; no directory, no search.
+- Joining: a link from a group admin, valid 7 days. The creator is the first admin and can
+  appoint others.
+- Groups are the only way to share inside the app; for one person, make a group of two.
+- Members see everything in a shared item: predictions, notes, amounts, result.
+- All participants must agree to a wager's groups: they are shown before accepting, and
+  adding one later needs everyone's consent.
+
+### Rankings
+
+Two per group, members only, for "this year" and "all time":
+
+- **Wagers**: average of (others' average Brier score − own Brier score), so easy claims give
+  no advantage. A wager counts once, as the average of its rounds. Guests never count, not
+  even in the others' average. Only wagers shared with the group before the result count.
+  Minimum 5.
+- **Personal predictions**: Brier score, on the honour system. Only predictions the group can
+  see, shared before the result. Minimum 10.
+
+A personal Brier score is weighted by time: each log entry counts for as long as it was valid,
+until the date the result became known. A plain average would reward many late updates.
+
+Private statistics also show a calibration chart with the same weighting.
+
+### Notifications
+
+Mail only when the user has to act: invitation to a wager or round, result proposed (plus the
+reminder), expected result date reached. Each type can be turned off. The start page shows the
+same items.
+
+## Edge cases
+
+- **Text or outcomes change**: free while alone. Once another person has entered a prediction,
+  all round participants must agree explicitly; silence is not consent. Old versions stay
+  visible.
+- **Make my own copy**: gives a private claim and moves the user's log to it, so nothing counts
+  twice. Rounds stay in the original and stay binding.
+- **Separate bets with different people on one claim**: use a copy each, so one cannot block
+  the other's result.
+- **Deleting a claim** others use is not possible, only leaving it. Open rounds stay valid.
+- **Withdrawing a shared prediction** is possible; the group sees that it happened.
+- **Leaving a group** removes the member's personal predictions from it. A wager stays if
+  another participant is still a member.
+- **Last admin leaves or deletes the account**: the member who joined first becomes admin. An
+  empty group is deleted. An unresponsive admin is replaced by the operator with a server
+  command.
+- **Account deletion**: confirmed by an emailed code, immediate, final; a JSON export is
+  offered first.
+  - Deleted: address, username, sessions, memberships, personal predictions, logs, all notes.
+  - Kept: wagers with others, under "Deleted user", so their scores do not change.
+  - A deleted user has no vote and their dispute ends. A round still waiting for them goes on
+    without them, or ends if fewer than two participants remain.
+  - Backups may hold the data for 30 more days.
+- **Abuse limits**: 3 login mails per hour and address, a limit per IP address, 20 invitations
+  per day and user, blocking of users. Invitation mails name the sender but never contain the
+  claim, which a stranger could use to send any text.
+- **Offline with an account**: the last loaded data is readable; saving needs a connection.
+
+## Technical decisions
+
+- **One Go server** for the app and a documented REST API under `/api/`, one origin, in
+  `server/` of this repository. The domain stays, so installed PWAs, settings and share links
+  keep working. The service worker must not answer `/api/` from its navigation fallback.
+- **Docker on a VPS**: one image with the Go program and the built app, built by CI; a reverse
+  proxy for HTTPS. This replaces GitHub Pages.
+- **SQLite** on a local volume, one container at a time. The server is the only true copy.
+- **Backup**: every night a job stops the container, copies the database, starts it again and
+  copies the file off the server. At most one day of data can be lost. Test a restore
+  before launch.
+- **Scores, payouts and settlements are computed in Go and stored** when a result is confirmed,
+  so the API can return and total them and later code changes do not alter finished wagers.
+  TypeScript keeps its own calculation for use without an account and for previews.
+- **One shared file of test cases** for both implementations. It must cover the seeded PRNG
+  (UTF-16 code units; products beyond 2^53 lose digits in JavaScript) and half-cent rounding.
+- Probabilities are stored as whole hundredths of a percent (33.33% = 3333).
+- Session in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. Mail through plain SMTP, from a
+  specialised provider.
+- No end-to-end encryption: the server must hide, compare and rank predictions. The privacy
+  text must say that the operator can read the data.
+- README, FAQ ("Is my data stored on the server? No.") and SPECIFICATION.md change with
+  release 1.
+
+## Explicit non-goals
+
+- Passwords
+- Public wagers, profiles or groups
+- A friends list (groups replace it)
+- Several people predicting on one claim without a bet
+- Offline changes with later synchronization
+- Moving money, payment reminders, offsetting wagers against each other
+- Judges or administrators who decide results
+
+## Open questions
+
+- Layout of a saved wager on a phone: rounds, notes and chart. Needed for release 2.
+  **[NEEDS PROTOTYPE]**
+
+### Tag index
+
+**[NEEDS PROTOTYPE]**
+
+- Layout of a saved wager
+
+**[DEFERRED]**
+
+- Passkeys
+- Personal access tokens for the API
