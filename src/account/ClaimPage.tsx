@@ -7,13 +7,14 @@ import { pathFor } from '../routes'
 import { asUser } from './session'
 import { ApiError, call } from './api'
 import { EditForm, UpdateForm } from './ClaimForms'
-import { Dot, Numbers } from './claimParts'
+import Chart from './Chart'
+import { Name, Numbers } from './claimParts'
 import {
-  colorOf,
   formatDay,
   formatTime,
   inWords,
   lastEntryOf,
+  peopleOf,
   type Claim,
   type Entry,
 } from './claims'
@@ -22,8 +23,8 @@ import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
 import { useRequest } from './useRequest'
 
-const TABS = ['now', 'log', 'details'] as const
-const TAB_NAMES = { now: 'Now', log: 'Log', details: 'Details' }
+const TABS = ['now', 'log', 'chart', 'details'] as const
+const TAB_NAMES = { now: 'Now', log: 'Log', chart: 'Chart', details: 'Details' }
 const VIEWS = [...TABS, 'update', 'edit'] as const
 
 export default function ClaimPage({
@@ -156,6 +157,9 @@ function ClaimView({ claim, onChange }: { claim: Claim; onChange: (claim: Claim)
                   />
                 </Panel>
                 <Panel>
+                  <Chart claim={claim} />
+                </Panel>
+                <Panel>
                   <Details claim={claim} onEdit={() => openForm('edit')} />
                 </Panel>
               </TabPanels>
@@ -191,16 +195,15 @@ const NOTE = 'mt-1 text-sm wrap-anywhere whitespace-pre-wrap text-gray-700'
 function Now({ claim }: { claim: Claim }) {
   return (
     <ul className="space-y-3">
-      {claim.participants.map(person => {
+      {peopleOf(claim).map(person => {
         const entry = lastEntryOf(claim, person.id)
-        const color = colorOf(claim, person.id)
         return (
           entry && (
             <li key={person.id} className={CARD}>
-              <p className="flex items-center gap-1.5 text-sm text-gray-700">
-                <Dot color={color} /> You
+              <p className="text-sm text-gray-700">
+                <Name person={person} />
               </p>
-              <Numbers claim={claim} probabilities={entry.probabilities} color={color} />
+              <Numbers claim={claim} probabilities={entry.probabilities} color={person.color} />
               {entry.note && <p className={NOTE}>{entry.note}</p>}
             </li>
           )

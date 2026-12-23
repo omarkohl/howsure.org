@@ -55,6 +55,12 @@ test.describe('Predictions', () => {
     await expect(entries).toHaveText([/Yes 31%/])
     await expect(page.getByRole('button', { name: /^Delete the entry/ })).toHaveCount(0)
 
+    // The chart has the same number
+    await tab(page, 'Chart').click()
+    await expect(page.getByRole('img', { name: /^Probability of “Yes” over time/ })).toBeVisible()
+    await page.getByText('The numbers as a table').click()
+    await expect(page.getByRole('table').getByRole('cell')).toHaveText([/\d{4}/, '31%'])
+
     // Another text and a date
     await tab(page, 'Details').click()
     await page.getByRole('button', { name: 'Edit' }).click()
@@ -105,6 +111,13 @@ test.describe('Predictions', () => {
       'Rain30%',
       'Snow20%',
     ])
+
+    // The chart shows one of them
+    await tab(page, 'Chart').click()
+    await page.getByRole('button', { name: 'Snow' }).click()
+    await page.getByText('The numbers as a table').click()
+    const table = page.getByRole('table', { name: 'Probability of “Snow”' })
+    await expect(table.getByRole('cell').last()).toHaveText('20%')
 
     // Without rain, the numbers are asked for again
     await tab(page, 'Details').click()
@@ -301,6 +314,9 @@ test.describe('Accessibility', () => {
     await page.getByPlaceholder('Outcome label').nth(2).fill('Perhaps')
     await check(page)
     await page.getByRole('button', { name: 'Save' }).click()
+    await tab(page, 'Chart').click()
+    await page.getByText('The numbers as a table').click()
+    await check(page)
     await tab(page, 'Details').click()
     await page.getByRole('button', { name: 'Edit' }).click()
     await check(page)

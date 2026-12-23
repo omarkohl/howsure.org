@@ -1,0 +1,128 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import Chart from './Chart'
+import type { Claim } from './claims'
+
+const time = (day: string) => new Date(`${day}T12:00`).getTime() / 1000
+
+const claim = (change: Partial<Claim> = {}): Claim => ({
+  id: 'SNOW',
+  text: 'It snows',
+  details: '',
+  expectedOn: '2026-12-31',
+  createdAt: time('2026-12-01'),
+  outcomes: [
+    { id: 1, label: 'Yes' },
+    { id: 2, label: 'No' },
+  ],
+  participants: [{ id: 1, kind: 'you', name: 'omar' }],
+  entries: [entry(1, 1, '2026-12-01', 4000), entry(2, 1, '2026-12-11', 7000)],
+  may: { addEntry: true, edit: true, changeOutcomes: false, delete: true },
+  ...change,
+})
+
+const entry = (id: number, participant: number, day: string, yes: number) => ({
+  id,
+  participant,
+  createdAt: time(day),
+  probabilities: [yes, 10_000 - yes],
+  note: '',
+  mayDelete: true,
+})
+
+const chart = () => screen.getByRole('img', { name: /over time/ })
+/** The lines, without the marks and in whole pixels. */
+const lines = () =>
+  [...chart().querySelectorAll('path[fill="none"]')].map(p =>
+    p.getAttribute('d')!.replace(/[\d.]+/g, n => String(Math.round(Number(n))))
+  )
+const texts = () => [...chart().querySelectorAll('text')].map(t => t.textContent)
+
+describe('Chart', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: time('2026-12-16') * 1000 })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('draws steps up to the day of the expected result', () => {
+    render(<Chart claim={claim()} />)
+    // 1 Dec at 34, 31 Dec at 346, a third of the way for 11 Dec; 0% at 166, 100% at 10
+    expect(lines()).toEqual(['M34 104H138V57H346'])
+    expect(texts()).toEqual(['0%', '50%', '100%', '1 Dec', '31 Dec'])
+  })
+
+  it.each([
+    ['without an expected day', null, '16 Dec'],
+    ['after the expected day', '2026-12-12', '16 Dec'],
+    ['long before the expected day', '2027-12-31', '16 Dec'],
+    ['in another year', '2027-01-20', '20 Jan 2027'],
+  ])('ends well %s', (_, expectedOn, label) => {
+    render(<Chart claim={claim({ expectedOn })} />)
+    expect(texts()[4]).toBe(label)
+  })
+
+  it('shows a first number that is brand new', () => {
+    const now = time('2026-12-16')
+    const first = { ...entry(1, 1, '2026-12-16', 4000), createdAt: now + 5 } // the server is ahead
+    render(<Chart claim={claim({ expectedOn: null, entries: [first] })} />)
+    expect(lines()).toEqual(['M34 104H346'])
+    expect(texts()).toHaveLength(4)
+  })
+
+  it('has a table with the same numbers, for the outcome that is picked', async () => {
+    const outcomes = ['Sun', 'Rain', 'Snow'].map((label, id) => ({ id, label }))
+    const entries = [{ ...entry(1, 1, '2026-12-01', 0), probabilities: [5000, 3333, 1667] }]
+    render(<Chart claim={claim({ outcomes, entries })} />)
+    await userEvent.click(screen.getByText('The numbers as a table'))
+    const cells = () => screen.getAllByRole('cell').map(c => c.textContent)
+    expect(cells()).toEqual(['1 Dec 2026, 12:00', '50%'])
+    await userEvent.click(screen.getByRole('button', { name: 'Snow' }))
+    expect(cells()).toEqual(['1 Dec 2026, 12:00', '16.67%'])
+    expect(screen.getByRole('table', { name: 'Probability of “Snow”' })).toBeVisible()
+    expect(lines()).toEqual(['M34 140H346'])
+  })
+
+  it('gives every person a line and a shape of their own, and all numbers at one time', () => {
+    render(
+      <Chart
+        claim={claim({
+          participants: [
+            { id: 1, kind: 'you', name: 'omar' },
+            { id: 2, kind: 'guest', name: 'Baani' },
+            { id: 3, kind: 'deleted', name: null },
+          ],
+          entries: [
+            entry(1, 1, '2026-12-01', 4000),
+            entry(2, 2, '2026-12-01', 2000),
+            entry(3, 1, '2026-12-11', 7000),
+            entry(4, 3, '2026-12-16', 9000),
+          ],
+        })}
+      />
+    )
+    expect(lines()).toHaveLength(3)
+    const shapes = [...chart().querySelectorAll('path:not([fill="none"])')].map(p =>
+      p.getAttribute('d')
+    )
+    expect(new Set(shapes).size).toBe(3)
+    const names = within(screen.getByRole('figure'))
+    expect(names.getByText('You').parentElement).toHaveTextContent('You70%')
+    expect(names.getByText('Deleted account').parentElement).toHaveTextContent('90%')
+
+    // The pointer is nearest to 1 Dec
+    vi.spyOn(chart(), 'getBoundingClientRect').mockReturnValue({ left: 0, width: 358 } as DOMRect)
+    fireEvent.pointerMove(chart(), { clientX: 60 })
+    expect(names.getByText('1 Dec 2026, 12:00')).toBeVisible()
+    expect(names.getByText('You').parentElement).toHaveTextContent('You40%')
+    expect(names.getByText('Baani').parentElement).toHaveTextContent('Baani20%')
+    expect(names.getByText('Deleted account').parentElement).not.toHaveTextContent('%')
+    // A finger that lifts leaves too, but the user still wants to read
+    fireEvent.pointerLeave(chart(), { pointerType: 'touch' })
+    expect(names.getByText('1 Dec 2026, 12:00')).toBeVisible()
+    fireEvent.pointerLeave(chart(), { pointerType: 'mouse' })
+    expect(names.queryByText('1 Dec 2026, 12:00')).toBeNull()
+  })
+})

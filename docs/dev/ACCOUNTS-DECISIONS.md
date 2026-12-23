@@ -69,6 +69,10 @@ may well see differently.
 - **Enter in the claim goes to the number** instead of saving 50%, which the user could not delete.
 - **Saving again after a lost answer does not save twice**: each form for a new claim has a random key.
   Only new numbers for a prediction can be there twice, which changes no score and can be deleted.
+- **In the chart each person has a shape besides the color** (circle, square, triangle, diamond), so
+  nobody needs to tell colors apart. The prototype had circles only.
+- **The chart ends today if the expected result is far away**, otherwise the first months of a
+  prediction for 2030 would be one crowded spot on the left.
 - **The lists have no pages**: all own claims come at once, a few hundred at most for one person.
 
 ## Release 2

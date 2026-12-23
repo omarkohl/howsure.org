@@ -367,6 +367,9 @@ the top as the navigation.
 - A number stays valid until it is changed, so the chart draws steps. Entries only the user can
   see have hollow dots.
 - With more than two outcomes, the user picks the one the chart shows.
+- The chart ends on the day of the expected result, or now if there is none or it has passed. It also
+  ends now if everything so far would otherwise fill less than a quarter of it.
+- Each person has a color and a shape for the dots. The same numbers are in a table below the chart.
 
 **"New" form**: the prediction first; after saving, the app asks who disagrees. Rejected: one page
 that grows with each person, and choosing "only me" or "people here" first.

@@ -77,9 +77,22 @@ export const lastEntryOf = (claim: Claim, participant: number): Entry | undefine
 
 const COLORS = ['#257de0', '#f47230', '#00b894']
 
-/** The color of a participant, in the order in which they came. */
-export const colorOf = (claim: Claim, participant: number) =>
-  COLORS[claim.participants.findIndex(p => p.id === participant) % COLORS.length]
+/** A person on the page: always the same color and shape, by the order in which they came. */
+export interface Person {
+  id: number
+  name: string
+  color: string
+  /** See `Mark`: nobody should need to tell the colors apart */
+  shape: number
+}
+
+export const peopleOf = (claim: Claim): Person[] =>
+  claim.participants.map((p, i) => ({
+    id: p.id,
+    name: p.kind === 'you' ? 'You' : (p.name ?? 'Deleted account'),
+    color: COLORS[i % COLORS.length],
+    shape: i,
+  }))
 
 /** The last own numbers, to start from. */
 export function lastNumbers(claim: Claim): Prediction[] {
