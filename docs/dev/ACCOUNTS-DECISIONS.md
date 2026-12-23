@@ -27,6 +27,14 @@ may well see differently.
   server would also bind the domain for months, even after going back to the static site.
 - **Without the built app the server starts anyway**, with a warning and only `/api/`, so that
   development needs no build. A broken image would start too: the image test must also load `/`.
+- **Rounding can exceed the max bet by up to 3 cents**, as in the calculator: if one of eight people is
+  wrong with a max bet of 100, they pay 100.03. The server does the same, as both must agree;
+  changing it would also change the payouts of old links.
+- **Max bet of at most 99,999,999.99** on the server; the calculator has no limit. Up to there, and
+  with probabilities in whole hundredths of a percent, both calculate the same to the cent.
+- **A wager from the calculator is rounded to hundredths when it is saved**: the calculator itself
+  fills in numbers such as 33.333...%, the server cannot store them. Largest remainder, so that they
+  still add up to 100%; the user sees the rounded numbers first. A payout can differ slightly.
 
 ## Release 2
 

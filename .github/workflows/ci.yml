@@ -30,6 +30,10 @@ jobs:
       - name: Run linter
         run: bun run lint
 
+      # The build checks only src/
+      - name: Check types of the scripts
+        run: bun x tsc --noEmit -p tsconfig.node.json
+
       - name: Run formatter check
         run: bun x prettier --check .
 
@@ -58,7 +62,7 @@ jobs:
           working-directory: server
 
       - name: Run tests
-        run: go test -race ./...
+        run: go test -race -count=1 ./...
 
   build:
     runs-on: ubuntu-latest

@@ -1,4 +1,4 @@
-.PHONY: help dev dev-accounts dev-server build preview lint typecheck lint-watch test test-watch test-ui test-coverage test-e2e test-e2e-headed test-e2e-ui format format-check server-test server-lint server-format precommit install install-playwright clean clean-all
+.PHONY: help dev dev-accounts dev-server build preview lint typecheck lint-watch test test-watch test-ui test-coverage test-e2e test-e2e-headed test-e2e-ui format format-check server-test server-lint server-format scoring-cases precommit install install-playwright clean clean-all
 
 SHELL := /usr/bin/env bash
 
@@ -24,6 +24,7 @@ help:
 	@printf "  %-28s %s\n" "make server-test"        "Run the Go tests"
 	@printf "  %-28s %s\n" "make server-lint"        "Vet, lint and check the format of the Go code"
 	@printf "  %-28s %s\n" "make server-format"      "Format the Go code"
+	@printf "  %-28s %s\n" "make scoring-cases"      "Write the shared test cases from the TypeScript scoring"
 	@printf "\nLinting & Formatting:\n"
 	@printf "  %-28s %s\n" "make lint"               "Run linter"
 	@printf "  %-28s %s\n" "make lint-watch"         "Run linter in watch mode"
@@ -76,6 +77,7 @@ lint: install
 
 typecheck: install
 	bun x tsc --noEmit
+	bun x tsc --noEmit -p tsconfig.node.json
 
 lint-watch: install
 	watchexec -c -w src -w e2e "bun x eslint --fix ."
@@ -109,8 +111,9 @@ format: install
 format-check: install
 	bun x prettier --check .
 
+# -count=1: Go does not notice changes in shared/ and would repeat an old result
 server-test:
-	go -C server test -race ./...
+	go -C server test -race -count=1 ./...
 
 # Includes go vet and gofmt
 server-lint:
@@ -118,6 +121,10 @@ server-lint:
 
 server-format:
 	gofmt -w server
+
+scoring-cases: install
+	bun scripts/write-scoring-cases.ts
+	bun x prettier --write shared/scoring-cases.json
 
 precommit: format server-format lint typecheck server-lint test-coverage server-test test-e2e
 

@@ -28,6 +28,7 @@ The account features exist only in a build with `VITE_ACCOUNTS=true`, which need
 make dev-accounts   # App with the account features, and the server
 make server-test    # Go tests (included in make precommit)
 make server-lint    # Go linter (included too)
+make scoring-cases  # After a change of the scoring in TypeScript: new test cases for Go
 ```
 
 You need [Go](https://go.dev/dl/) 1.27, [golangci-lint](https://golangci-lint.run/) 2 for the linter

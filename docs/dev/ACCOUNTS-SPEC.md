@@ -209,7 +209,8 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 
 ## Predictions and wagers
 
-- Limits: claim 500 characters, details 5000, note 2000, label 100, 2-8 outcomes.
+- Limits: claim 500 characters, details 5000, note 2000, label 100, 2-8 outcomes, max bet
+  99,999,999.99.
 - The owner can always edit text, details, date and labels in this release: nobody else can see
   the claim. The set of outcomes is fixed once the claim has a second entry or a round.
 - A wager with guests has one round, revealed at once. One amount is asked for all: one person
@@ -251,17 +252,27 @@ It is computed when read, as a deleted entry changes it.
 
 ### Payouts
 
-As in `src/domain/brier.ts`. The Go version uses whole numbers and divides once:
+As in `src/domain/brier.ts`. The Go version (`internal/scoring`) uses whole numbers and divides once:
 `cents = (sum of the others' Brier - (n-1) x own) x stake / (2 x (n-1) x 10^8)`, half a cent away
-from zero, `big.Int` in between. The rest cent goes to the largest payout; equal ones are chosen
-with the seeded PRNG.
+from zero, `big.Int` in between. The rest of the rounding goes to the largest payout, won or lost;
+equal ones are chosen with the seeded PRNG. Settlements: always the largest open debt to the largest
+open claim; equal ones keep the order of the participants.
 
-A trial version agreed with TypeScript in 60,000 random wagers of 2-8 people and 2-8 outcomes.
-Two details it depends on:
+For probabilities in whole hundredths of a percent and max bets in whole cents, both versions agreed in
+600,000 random wagers of 2-8 people and 2-8 outcomes. It depends on:
 
 - the seed uses UTF-16 code units (`utf16.Encode`), not bytes or code points;
 - the PRNG calculates in `float64`, with explicit conversions so that Go does not fuse the
-  multiplication and addition on ARM.
+  multiplication and addition on ARM;
+- a max bet of at most 99,999,999.99: beyond that, the 20 digits of decimal.js can be too few.
+
+The calculator can hold finer probabilities: it fills in 33.333...% for each of three outcomes. Saving
+such a wager rounds each participant's numbers down to hundredths and gives the missing hundredths to
+the largest remainders, of equal ones to the earlier outcome, so that the sum is 10000. The user sees
+the rounded numbers before saving.
+
+`make scoring-cases` writes `shared/scoring-cases.json` from the TypeScript code; the wagers in it are
+in `src/test/scoringCases.ts`. The tests of both versions fail if they do not match the file.
 
 ## API
 
