@@ -27,13 +27,13 @@ type OutcomeChange struct {
 
 // Nullable tells null, which leaves the value empty, from a field that was left out.
 type Nullable[T any] struct {
-	given bool
-	value T
+	Given bool
+	Value T
 }
 
 func (n *Nullable[T]) UnmarshalJSON(b []byte) error {
-	n.given = true
-	return json.Unmarshal(b, &n.value)
+	n.Given = true
+	return json.Unmarshal(b, &n.Value)
 }
 
 func (c *Claims) Update(ctx context.Context, viewer int64, id string, change Change) (View, error) {
@@ -51,8 +51,8 @@ func (c *Claims) Update(ctx context.Context, viewer int64, id string, change Cha
 		if change.Details != nil {
 			found.Details = *change.Details
 		}
-		if change.ExpectedOn.given {
-			found.ExpectedOn = change.ExpectedOn.value
+		if change.ExpectedOn.Given {
+			found.ExpectedOn = change.ExpectedOn.Value
 		}
 		if err := checkClaim(found.Claim); err != nil {
 			return err

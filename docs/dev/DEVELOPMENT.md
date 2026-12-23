@@ -26,6 +26,7 @@ The account features exist only in a build with `VITE_ACCOUNTS=true`, which need
 
 ```bash
 make dev-accounts   # App with the account features, and the server
+make dev-seed       # Demo accounts with data, and links to log in
 make server-test    # Go tests (included in make precommit)
 make server-lint    # Go linter (included too)
 make scoring-cases  # After a change of the scoring in TypeScript: new test cases for Go
@@ -40,6 +41,14 @@ and a C compiler for the race detector in the tests.
 `127.0.0.1:8087`; Vite hands `/api/` over to it. Everything is stored in `tmp/dev/`: the database in
 `db`, and each mail as a file in `mails/` instead of being sent. Delete the folder to start from
 zero. `make dev-server` starts only the server, for example to restart it after a change in Go.
+
+`make dev-seed` fills the database with demo accounts, with or without the server running: one with
+predictions of 18 months, one with a few, and a new one. It prints a login link for each. Running it
+again replaces their claims with the same ones as of today and leaves other accounts alone. The data
+is in `server/cmd/dev-seed/data.go`. It follows the rules of the server, so a change of the rules can
+make it fail.
+
+To use another folder than `tmp/dev/`, set `DEV_DIR` to its absolute path, for all of these commands.
 
 The server can also serve the built app, as in production, on `http://127.0.0.1:8087`:
 

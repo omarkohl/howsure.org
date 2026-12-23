@@ -1,0 +1,313 @@
+package main
+
+import (
+	"bytes"
+	"database/sql"
+	"fmt"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/omarkohl/howsure.org/server/internal/auth"
+	"github.com/omarkohl/howsure.org/server/internal/claims"
+	"github.com/omarkohl/howsure.org/server/internal/store"
+)
+
+type devSite struct {
+	t   *testing.T
+	cfg config
+	now time.Time
+}
+
+func newDevSite(t *testing.T) *devSite {
+	t.Parallel()
+	return &devSite{t, config{
+		dir:     t.TempDir(),
+		baseURL: "http://localhost:5173",
+		make:    "DEV_DIR='/else/where' make",
+	}, time.Now()}
+}
+
+func (d *devSite) seed() (output string) {
+	d.t.Helper()
+	output, err := seed(d.t.Context(), d.cfg, d.now)
+	if err != nil {
+		d.t.Fatal(err)
+	}
+	return output
+}
+
+// open gives the packages of the server, as if it ran beside dev-seed.
+func (d *devSite) open() (*store.Store, *auth.Auth, *claims.Claims) {
+	d.t.Helper()
+	s, err := store.Open(d.t.Context(), d.cfg.db())
+	if err != nil {
+		d.t.Fatal(err)
+	}
+	d.t.Cleanup(func() { _ = s.Close() })
+	now := func() time.Time { return d.now }
+	return s, auth.New(s, &mailbox{}, d.cfg.baseURL, now), claims.New(s, now)
+}
+
+func (d *devSite) texts(c *claims.Claims, user int64) []string {
+	d.t.Helper()
+	texts := []string{}
+	for _, finished := range []bool{false, true} {
+		list, err := c.List(d.t.Context(), user, false, finished)
+		if err != nil {
+			d.t.Fatal(err)
+		}
+		for _, claim := range list {
+			texts = append(texts, claim.Text)
+		}
+	}
+	slices.Sort(texts)
+	return texts
+}
+
+func tokens(output string) (found []string) {
+	for _, match := range regexp.MustCompile(`http://localhost:5173/login#(\w+)`).FindAllStringSubmatch(output, -1) {
+		found = append(found, match[1])
+	}
+	return found
+}
+
+func TestSeedTwice(t *testing.T) {
+	d := newDevSite(t)
+	s, logins, service := d.open()
+
+	// The user has been here before
+	var stranger store.User
+	if err := s.Write(t.Context(), func(tx *store.Tx) (err error) {
+		stranger, err = tx.EnsureUser("omar@howsure.example", d.now)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	draft := claims.Draft{Text: "My own", Outcomes: []string{"Yes", "No"},
+		Numbers: claims.Numbers{Probabilities: []int64{7000, 3000}}}
+	if _, err := service.Create(t.Context(), stranger.ID, draft); err != nil {
+		t.Fatal(err)
+	}
+
+	first := d.seed()
+	links := tokens(first)
+	if len(links) != 3 {
+		t.Fatalf("links %v in:\n%s", links, first)
+	}
+	var users []store.User
+	var sessions []string
+	for _, link := range links {
+		session, user, err := logins.LoginWithToken(t.Context(), link)
+		if err != nil {
+			t.Fatal(err)
+		}
+		users, sessions = append(users, user), append(sessions, session)
+	}
+	if users[0].Username != "mia-demo" || users[1].Username != "ben-demo" || users[2].Username != "" {
+		t.Errorf("users %+v", users)
+	}
+	var before [][]string
+	for _, user := range users {
+		before = append(before, d.texts(service, user.ID))
+	}
+	if len(before[0]) < 25 || len(before[1]) < 2 || len(before[2]) != 0 {
+		t.Errorf("%d, %d and %d claims", len(before[0]), len(before[1]), len(before[2]))
+	}
+	stats, err := service.Stats(t.Context(), users[0].ID)
+	if err != nil || stats.Score == nil || len(stats.Calibration) < 4 {
+		t.Errorf("not enough for the statistics: %+v, %v", stats, err)
+	}
+
+	// The tester plays with the accounts
+	if _, err := service.Create(t.Context(), users[0].ID, draft); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := logins.ChooseUsername(t.Context(), users[2], "newbie"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Create(t.Context(), users[2].ID, draft); err != nil {
+		t.Fatal(err)
+	}
+
+	second := d.seed()
+	for i, user := range users {
+		if after := d.texts(service, user.ID); !slices.Equal(before[i], after) {
+			t.Errorf("%s: before %q, after %q", user.Email, before[i], after)
+		}
+		again, _, err := logins.Session(t.Context(), sessions[i])
+		if err != nil || again != user {
+			t.Errorf("session of %+v: %+v, %v", user, again, err)
+		}
+	}
+	if own := d.texts(service, stranger.ID); !slices.Equal(own, []string{"My own"}) {
+		t.Errorf("claims of the stranger: %q", own)
+	}
+	if want := fmt.Sprintf("%d claims", len(before[0])+len(before[1])+2); !strings.Contains(second, want) {
+		t.Errorf("does not say that it replaced %s:\n%s", want, second)
+	}
+}
+
+func TestTheNextRunRepairsOneThatStopped(t *testing.T) {
+	d := newDevSite(t)
+	s, logins, service := d.open()
+	d.seed()
+	d.sql(`CREATE TRIGGER stop BEFORE INSERT ON claims WHEN NEW.text = 'It will be a girl'
+		BEGIN SELECT RAISE(ABORT, 'power cut'); END`)
+	if _, err := (&seeder{Store: s, cfg: d.cfg, today: d.now}).run(t.Context()); err == nil {
+		t.Fatal("it did not stop")
+	}
+	d.sql("DROP TRIGGER stop")
+
+	links := tokens(d.seed())
+	if len(links) != 3 {
+		t.Fatalf("links %v", links)
+	}
+	for i, link := range links {
+		_, user, err := logins.LoginWithToken(t.Context(), link)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []string{}
+		for _, c := range accounts[i].claims {
+			want = append(want, c.text)
+		}
+		slices.Sort(want)
+		if got := d.texts(service, user.ID); !slices.Equal(got, want) {
+			t.Errorf("%s has %q, want %q", user.Email, got, want)
+		}
+	}
+}
+
+func TestLinksLastForDaysWithoutLockingTheAddressOut(t *testing.T) {
+	d := newDevSite(t)
+	var output string
+	for range 4 { // more often than an address gets mails in an hour
+		output = d.seed()
+	}
+	_, logins, _ := d.open()
+	for range 2 {
+		if _, err := logins.StartLogin(t.Context(), "mia@demo.example", "browser"); err != nil {
+			t.Errorf("no mail: %v", err)
+		}
+	}
+	d.now = d.now.Add(6 * 24 * time.Hour)
+	if _, _, err := logins.LoginWithToken(t.Context(), tokens(output)[0]); err != nil {
+		t.Errorf("after six days: %v", err)
+	}
+	if _, err := logins.StartLogin(t.Context(), "mia@demo.example", "browser"); err != nil {
+		t.Errorf("no mail with the used link: %v", err)
+	}
+}
+
+func TestSeedAtAnyTimeOfTheDay(t *testing.T) {
+	for _, clock := range []string{"00:00:01", "23:59:59"} {
+		t.Run(clock, func(t *testing.T) {
+			d := newDevSite(t)
+			var err error
+			// The clock changed the night before
+			d.now, err = time.ParseInLocation(time.DateTime, "2027-03-29 "+clock, time.Local)
+			if err != nil {
+				t.Fatal(err)
+			}
+			d.seed()
+		})
+	}
+}
+
+func TestAccountsThatAreThere(t *testing.T) {
+	d := newDevSite(t)
+	s, logins, _ := d.open()
+	for email, name := range map[string]string{"stranger@howsure.example": "ben-demo", "mia@demo.example": "mia"} {
+		var user store.User
+		if err := s.Write(t.Context(), func(tx *store.Tx) (err error) {
+			user, err = tx.EnsureUser(email, d.now)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := logins.ChooseUsername(t.Context(), user, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 2 {
+		output := d.seed()
+		for i, line := range []string{"mia ", "ben-demo-2 ", "(new) "} {
+			if !strings.Contains(output, "\n"+line) {
+				t.Errorf("no %q in:\n%s", line, output)
+			}
+			_, user, err := logins.LoginWithToken(t.Context(), tokens(output)[i])
+			if err != nil || i < 2 && user.Username != strings.TrimSpace(line) {
+				t.Errorf("%q: user %+v, %v", line, user, err)
+			}
+		}
+		if !strings.Contains(output, "DEV_DIR='/else/where' make dev-accounts") {
+			t.Errorf("does not say how to start the app with this folder:\n%s", output)
+		}
+	}
+}
+
+// sql changes the database as the server would never do it.
+func (d *devSite) sql(statement string) {
+	d.t.Helper()
+	db, err := sql.Open("sqlite", d.cfg.db())
+	if err != nil {
+		d.t.Fatal(err)
+	}
+	if _, err := db.Exec(statement); err != nil {
+		d.t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		d.t.Fatal(err)
+	}
+}
+
+func TestStatisticsOfSQLiteAreNoDifference(t *testing.T) {
+	d := newDevSite(t)
+	d.seed()
+	d.sql("ANALYZE")
+	d.seed()
+}
+
+func TestAnotherDatabaseStaysAsItIs(t *testing.T) {
+	d := newDevSite(t)
+	d.sql("CREATE TABLE photos (id INTEGER); PRAGMA user_version = 0")
+	before, err := os.ReadFile(d.cfg.db())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := seed(t.Context(), d.cfg, d.now); err == nil {
+		t.Error("no error")
+	}
+	after, err := os.ReadFile(d.cfg.db())
+	if err != nil || !bytes.Equal(before, after) {
+		t.Errorf("the database has changed, %v", err)
+	}
+}
+
+func TestNoAdviceToDeleteWithoutNeed(t *testing.T) {
+	d := newDevSite(t)
+	if err := os.WriteFile(d.cfg.db(), []byte(strings.Repeat("Dear diary, ", 100)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := seed(t.Context(), d.cfg, d.now)
+	if err == nil || strings.Contains(err.Error(), "delete") {
+		t.Errorf("error %v", err)
+	}
+}
+
+func TestOldTables(t *testing.T) {
+	d := newDevSite(t)
+	s, _, _ := d.open()
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	d.sql("ALTER TABLE entries DROP COLUMN note")
+	_, err := seed(t.Context(), d.cfg, d.now)
+	if err == nil || !strings.Contains(err.Error(), "rm -f") || !strings.Contains(err.Error(), "everything in it") {
+		t.Errorf("error %v", err)
+	}
+}

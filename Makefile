@@ -1,4 +1,4 @@
-.PHONY: help dev dev-accounts dev-server build build-accounts preview lint typecheck lint-watch test test-watch test-ui test-coverage test-e2e test-e2e-headed test-e2e-ui test-e2e-accounts format format-check server-test server-lint server-format scoring-cases api-types precommit install install-playwright clean clean-all
+.PHONY: help dev dev-accounts dev-dir dev-server dev-seed build build-accounts preview lint typecheck lint-watch test test-watch test-ui test-coverage test-e2e test-e2e-headed test-e2e-ui test-e2e-accounts format format-check server-test server-lint server-format scoring-cases api-types precommit install install-playwright clean clean-all
 
 SHELL := /usr/bin/env bash
 
@@ -7,6 +7,7 @@ help:
 	@printf "\nDevelopment:\n"
 	@printf "  %-28s %s\n" "make dev"                "Start development server"
 	@printf "  %-28s %s\n" "make dev-accounts"       "Start it with the account features and the Go server"
+	@printf "  %-28s %s\n" "make dev-seed"           "Add demo accounts with data, and print links to log in"
 	@printf "  %-28s %s\n" "make precommit"          "Format, lint, typecheck, and run all tests (incl. e2e)"
 	@printf "\nBuilding:\n"
 	@printf "  %-28s %s\n" "make build"              "Build for production"
@@ -59,15 +60,21 @@ dev: install
 dev-accounts: install
 	VITE_ACCOUNTS=true $(MAKE) -j2 dev-server dev
 
-# The links in the mails open the app of Vite, unless HOWSURE_BASE_URL says otherwise
-dev-server:
-	mkdir -p tmp/dev/mails
-	HOWSURE_ADDR=127.0.0.1:8087 \
-	HOWSURE_BASE_URL="$${HOWSURE_BASE_URL:-http://localhost:5173}" \
-	HOWSURE_DB=$(CURDIR)/tmp/dev/db \
-	HOWSURE_MAIL_DIR=$(CURDIR)/tmp/dev/mails \
-	HOWSURE_MAIL_FROM=howsure@localhost \
-	go -C server run .
+# Holds db and mails/. HOWSURE_DB from the environment has no effect on purpose: it may be a real one.
+export DEV_DIR ?= $(CURDIR)/tmp/dev
+# The links in the mails open the app of Vite
+dev-server dev-seed: export HOWSURE_BASE_URL ?= http://localhost:5173
+
+dev-dir:
+	@[[ "$$DEV_DIR" == /* ]] || { echo "DEV_DIR must be an absolute path, not $$DEV_DIR" >&2; exit 1; }
+	@mkdir -p "$$DEV_DIR/mails"
+
+dev-server: dev-dir
+	HOWSURE_DB="$$DEV_DIR/db" HOWSURE_MAIL_DIR="$$DEV_DIR/mails" \
+	HOWSURE_ADDR=127.0.0.1:8087 HOWSURE_MAIL_FROM=howsure@localhost go -C server run .
+
+dev-seed: dev-dir
+	@go -C server run ./cmd/dev-seed
 
 build: install
 	bun run build

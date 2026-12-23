@@ -83,6 +83,10 @@ may well see differently.
   guess for the same predictions.
 - **A group of the calibration needs three different predictions**, not three outcomes: one question
   with eight outcomes at 12.5% would fill a group alone.
+- **The links of `make dev-seed` work for a week**: they come from a login mail that is dated ahead in
+  the development database. The server has no shortcut for the demo accounts.
+- **`make dev-server` and `make dev-seed` ignore `HOWSURE_DB`** and use `DEV_DIR` (default `tmp/dev`):
+  an exported variable could point to a real database.
 
 ## Release 2
 

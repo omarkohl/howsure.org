@@ -80,8 +80,8 @@ func (c *Claims) SetResult(ctx context.Context, viewer int64, id string, r NewRe
 		if err != nil {
 			return err
 		}
-		outcome := r.Outcome.value
-		if !r.Outcome.given || outcome != 0 && found.position(outcome) < 0 {
+		outcome := r.Outcome.Value
+		if !r.Outcome.Given || outcome != 0 && found.position(outcome) < 0 {
 			return invalid("This outcome does not belong to the claim.")
 		}
 		return tx.SetResult(id, store.Result{OutcomeID: outcome, KnownOn: r.KnownOn, KnownAt: known}, now)
