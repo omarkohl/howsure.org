@@ -2,7 +2,8 @@
 
 Optional accounts that store personal predictions and wagers, with groups and rankings.
 Result of a requirements interview (2026-12-23). Nothing here is built yet; until it is,
-[SPECIFICATION.md](SPECIFICATION.md) ("No Backend") describes the app.
+[SPECIFICATION.md](SPECIFICATION.md) ("No Backend") describes the app. Technical details of
+release 1: [ACCOUNTS-SPEC.md](ACCOUNTS-SPEC.md).
 
 ## Principles
 
@@ -25,8 +26,9 @@ Result of a requirements interview (2026-12-23). Nothing here is built yet; unti
 
 Each is useful on its own:
 
-1. Accounts and personal predictions
-2. Shared wagers: invitations, rounds, results, payments
+1. Accounts, personal predictions, and wagers with guests only (without them, logged-in users
+   would still need the calculator for every bet)
+2. Shared wagers: invitations, rounds, agreed results, payments
 3. Groups and rankings
 
 ## Core user flow
@@ -41,10 +43,14 @@ default.
 - **Navigation**: logged out shows the calculator and "Log in". Logged in shows predictions,
   wagers and groups instead; the root is the start page with open tasks. The calculator is then
   only a footer link, "Calculator without saving".
-- **One "New" button** when logged in: claim, own numbers, then optionally people. Without
-  people it is a personal prediction, with people a wager.
-- **As quick as the calculator with guests only**: everything on one screen, nothing hidden,
-  the result set with one click. Otherwise users would go back to the calculator.
+- **One "New" button** when logged in: claim and own numbers, save, then the app asks "Does
+  somebody disagree?". Without people it stays a personal prediction, with people it becomes a
+  wager. "Offer as a wager" on an existing prediction opens the same second step.
+- **Nearly as quick as the calculator with guests only**: all guests on one screen, one amount
+  for everyone, nothing hidden, the result set with one click. Otherwise users would go back to
+  the calculator.
+- **Page of a claim**: tabs for the present, the rounds (or the log), the chart and the details;
+  the actions stay at the bottom.
 - **`/wager` when logged in**: without a hash it redirects to "New". With a hash (a shared
   link) it opens the calculator, as the link is all there is, with "Save to my account": the
   user picks which participant they are, the others become guests.
@@ -93,7 +99,8 @@ default.
 - Everyone with an account enters their own numbers. The creator enters those of guests.
 - **Round numbers, max bets and notes stay hidden, on the server, until all participants
   submitted.** This prevents anchoring; it is not a security feature. The creator can start
-  without people who do not answer.
+  without people who do not answer. Until then, the amount at risk is shown as the user's own
+  max bet: the real one is the lowest max bet and would give away a hidden one.
 - A round is binding once revealed.
 - A round prediction is also an entry in the participant's log. The rest of the log stays
   private unless its owner shares it. Private notes are never copied into a round.
@@ -122,7 +129,7 @@ default.
 ### Payments
 
 - One settlement per wager, over all its rounds. The receiver marks a payment as received
-  (for a guest, the user does it).
+  (for a guest, the user does it), separately for each payer.
 - "Open payments" lists what is owed, per person and unit, cookies and hugs included.
 
 ### Groups
@@ -179,7 +186,8 @@ same items.
   - Kept: wagers with others, under "Deleted user", so their scores do not change.
   - A deleted user has no vote and their dispute ends. A round still waiting for them goes on
     without them, or ends if fewer than two participants remain.
-  - Backups may hold the data for 30 more days.
+  - Backups may hold the data longer. The operator decides how long; the setup guide suggests 30
+    days.
 - **Abuse limits**: 3 login mails per hour and address, a limit per IP address, 20 invitations
   per day and user, blocking of users. Invitation mails name the sender but never contain the
   claim, which a stranger could use to send any text.
@@ -190,12 +198,16 @@ same items.
 - **One Go server** for the app and a documented REST API under `/api/`, one origin, in
   `server/` of this repository. The domain stays, so installed PWAs, settings and share links
   keep working. The service worker must not answer `/api/` from its navigation fallback.
-- **Docker on a VPS**: one image with the Go program and the built app, built by CI; a reverse
-  proxy for HTTPS. This replaces GitHub Pages.
+- **Docker images** with the Go program and the built app are published with each release.
+  Running them is up to the operator, with a setup guide that covers configuration, HTTPS, mail,
+  updates, backup and restore.
+- **The static site on GitHub Pages stays online** and keeps getting updates from `main`. It is
+  built without the account features. If it ever has to stop following `main`, only its CI job is
+  turned off, so the last version stays up. Taking it offline is the owner's step, once the server
+  runs.
 - **SQLite** on a local volume, one container at a time. The server is the only true copy.
-- **Backup**: every night a job stops the container, copies the database, starts it again and
-  copies the file off the server. At most one day of data can be lost. Test a restore
-  before launch.
+- **Backup**: stop the container, copy the database file, start it again. Described in the setup
+  guide, not automated here.
 - **Scores, payouts and settlements are computed in Go and stored** when a result is confirmed,
   so the API can return and total them and later code changes do not alter finished wagers.
   TypeScript keeps its own calculation for use without an account and for previews.
@@ -206,8 +218,8 @@ same items.
   specialised provider.
 - No end-to-end encryption: the server must hide, compare and rank predictions. The privacy
   text must say that the operator can read the data.
-- README, FAQ ("Is my data stored on the server? No.") and SPECIFICATION.md change with
-  release 1.
+- README and SPECIFICATION.md change with release 1. The FAQ ("Is my data stored on the server?
+  No.") changes only in builds with accounts: on the static site it stays true.
 
 ## Explicit non-goals
 
@@ -221,14 +233,10 @@ same items.
 
 ## Open questions
 
-- Layout of a saved wager on a phone: rounds, notes and chart. Needed for release 2.
-  **[NEEDS PROTOTYPE]**
+None. The layouts of the claim page and the "New" form were chosen with a prototype, see
+[Layouts](ACCOUNTS-SPEC.md#layouts).
 
 ### Tag index
-
-**[NEEDS PROTOTYPE]**
-
-- Layout of a saved wager
 
 **[DEFERRED]**
 
