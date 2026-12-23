@@ -1,19 +1,31 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import App from './App'
 import Link from './Link'
-import { watchAccount } from './account/account'
 import AccountPage from './account/AccountPage'
 import LoginPage from './account/LoginPage'
-import { AccountNav, CalculatorLink, SessionBanner, StartPage } from './account/shell'
+import ClaimPage from './account/ClaimPage'
+import { isWagers } from './account/claims'
+import ClaimsPage from './account/ClaimsPage'
+import NewPage from './account/NewPage'
+import { watchAccount } from './account/session'
+import { AccountNav, MembersOnly, MoreLinks, SessionBanner, StartPage } from './account/shell'
 import Footer from './components/Footer'
 import ElicitPage from './components/elicit/ElicitPage'
 import { ROUTE_CHANGE_EVENT } from './routeTable'
-import { legacyRedirect, routeFromPath, type RouteId } from './routes'
+import { claimIdFromPath, legacyRedirect, routeFromPath, type RouteId } from './routes'
 
 const BASE = import.meta.env.BASE_URL
 
 function currentRoute(): RouteId {
   return routeFromPath(window.location.pathname, BASE)
+}
+
+/** Tells apart the pages of one route: two claims, or the lists of predictions and wagers. */
+function currentAddress(): string {
+  const route = currentRoute()
+  return route === 'claim' || route === 'claims'
+    ? window.location.pathname + window.location.search
+    : ''
 }
 
 function Landing() {
@@ -58,10 +70,12 @@ const SITE_NAME = 'HowSure Tools'
 function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'login') return `Log in – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'account') return `Account – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'new') return `New prediction – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'claims')
+    return `${isWagers() ? 'Wagers' : 'Predictions'} – ${SITE_NAME}`
   switch (route) {
     case 'elicit':
       return `How sure are you? – ${SITE_NAME}`
-    case 'claim':
     case 'notFound':
       return `Page not found – ${SITE_NAME}`
     case 'landing':
@@ -89,12 +103,22 @@ function Header({ current }: { current: RouteId }) {
     <header className="border-b border-gray-200 bg-white">
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-4xl flex-wrap gap-x-6 gap-y-1 px-4 py-2 text-sm sm:px-6 lg:px-8"
+        className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 text-sm sm:px-6 lg:px-8"
       >
         {__ACCOUNTS__ ? <AccountNav current={current}>{links}</AccountNav> : links}
       </nav>
     </header>
   )
+}
+
+/** Sends keyboard and screen reader users to the new page. */
+function announce(main: HTMLElement | null, status: HTMLElement | null, moveFocus: boolean) {
+  const heading = main?.querySelector('h1')
+  if (!heading) return
+  heading.tabIndex = -1
+  if (moveFocus) heading.focus()
+  // Written to the DOM directly: a state update here would only re-render the same text
+  if (status) status.textContent = heading.textContent
 }
 
 function Site() {
@@ -104,9 +128,13 @@ function Site() {
     if (target) window.history.replaceState(null, '', target)
     return currentRoute()
   })
+  const [address, setAddress] = useState(currentAddress)
 
   useEffect(() => {
-    const sync = () => setRoute(currentRoute())
+    const sync = () => {
+      setRoute(currentRoute())
+      setAddress(currentAddress())
+    }
     window.addEventListener('popstate', sync)
     window.addEventListener(ROUTE_CHANGE_EVENT, sync)
     return () => {
@@ -121,26 +149,31 @@ function Site() {
 
   const mainRef = useRef<HTMLElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
-  const isFirstRender = useRef(true)
+  /** Null before the first render: the browser itself takes care of the page it opens */
+  const navigated = useRef<boolean | null>(null)
 
   // The calculator titles the tab with its claim; the other routes get a fixed title
   useEffect(() => {
     if (route !== 'wager') document.title = titleFor(route)
-  }, [route])
+  }, [route, address])
 
-  // After a navigation, send keyboard and screen reader users to the new page
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false
+    if (navigated.current === null) {
+      navigated.current = false
       return
     }
-    const heading = mainRef.current?.querySelector('h1')
-    if (!heading) return
-    heading.tabIndex = -1
-    heading.focus()
-    // Written to the DOM directly: a state update here would only re-render the same text
-    if (statusRef.current) statusRef.current.textContent = heading.textContent
-  }, [route])
+    navigated.current = true
+    // Forms of the account area start in their first field
+    const inField =
+      __ACCOUNTS__ && route !== 'wager' && mainRef.current?.contains(document.activeElement)
+    announce(mainRef.current, statusRef.current, !inField)
+  }, [route, address])
+
+  /** For a page that gets its heading late. The one before had the focus, if the user left it there. */
+  const announceLate = () => {
+    if (navigated.current)
+      announce(mainRef.current, statusRef.current, document.activeElement === document.body)
+  }
 
   let page: ReactNode
   switch (route) {
@@ -163,7 +196,36 @@ function Site() {
       page = __ACCOUNTS__ && <LoginPage />
       break
     case 'account':
-      page = __ACCOUNTS__ && <AccountPage />
+      page = __ACCOUNTS__ && (
+        <MembersOnly title="Account">
+          <AccountPage />
+        </MembersOnly>
+      )
+      break
+    case 'new':
+      page = __ACCOUNTS__ && (
+        <MembersOnly title="New prediction">
+          <NewPage />
+        </MembersOnly>
+      )
+      break
+    case 'claims':
+      page = __ACCOUNTS__ && (
+        <MembersOnly title={isWagers() ? 'Wagers' : 'Predictions'}>
+          <ClaimsPage key={address} wagers={isWagers()} />
+        </MembersOnly>
+      )
+      break
+    case 'claim':
+      page = __ACCOUNTS__ && (
+        <MembersOnly title="Prediction">
+          <ClaimPage
+            key={address}
+            id={claimIdFromPath(window.location.pathname, BASE)!}
+            onLoaded={announceLate}
+          />
+        </MembersOnly>
+      )
       break
     default:
       page = <NotFound />
@@ -173,11 +235,11 @@ function Site() {
     <div className="flex min-h-screen flex-col bg-gray-50">
       <Header current={route} />
       {__ACCOUNTS__ && <SessionBanner current={route} />}
-      <main ref={mainRef} className="flex-1">
+      <main ref={mainRef} className={route === 'claim' ? 'flex flex-1 flex-col' : 'flex-1'}>
         {page}
       </main>
       <Footer commitDate={__COMMIT_DATE__} commitHash={__COMMIT_HASH__} repoUrl={__REPO_URL__}>
-        {__ACCOUNTS__ && <CalculatorLink />}
+        {__ACCOUNTS__ && <MoreLinks current={route} />}
       </Footer>
       <div role="status" ref={statusRef} className="sr-only" />
     </div>

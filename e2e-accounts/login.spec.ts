@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
 import { askForMail, expect, signUp, test } from './helpers/test'
 
@@ -20,14 +21,54 @@ test.describe('Login', () => {
     await expect(page.getByRole('heading', { name: `Hello, ${username}` })).toBeVisible()
 
     const nav = page.getByRole('navigation', { name: 'Main' })
-    await expect(nav.getByRole('link')).toHaveText(['Home', 'How sure are you?', 'Account'])
+    await expect(nav.getByRole('link')).toHaveText(['Home', 'Predictions', 'Wagers', 'New'])
     await page.getByRole('link', { name: 'Calculator without saving' }).click()
     await expect(page.getByRole('heading', { name: 'Wager Calculator', level: 1 })).toBeVisible()
 
     await page.reload()
-    await nav.getByRole('link', { name: 'Account' }).click()
+    await page.getByRole('link', { name: 'Account' }).click()
     await expect(page.getByText(username)).toBeVisible()
     await expect(page.getByText(address)).toBeVisible()
+  })
+
+  test('two new accounts in one browser are not mixed up', async ({
+    page,
+    context,
+    address,
+    openDevice,
+  }) => {
+    const chooseUsername = (tab: Page) => tab.getByRole('heading', { name: 'Choose a username' })
+    await page.goto('/login')
+    await askForMail(page, address)
+    await page.getByRole('textbox', { name: 'Code' }).fill((await readMail(address)).code)
+    await page.getByRole('main').getByRole('button', { name: 'Log in' }).click()
+    await expect(chooseUsername(page)).toBeVisible()
+
+    // Somebody else opens the link from their mail in a second tab, also for the first time
+    const other = `other-${address}`
+    const elsewhere = await openDevice()
+    await elsewhere.goto('/login')
+    await askForMail(elsewhere, other)
+    const second = await context.newPage()
+    await second.goto((await readMail(other)).link)
+    await second.getByRole('button', { name: `Log in as ${other}` }).click()
+    await expect(chooseUsername(second)).toBeVisible()
+
+    // The first tab still shows the first account
+    const mine = `mine-${Date.now() % 1e9}`
+    await expect(page.getByText(`You are logged in as ${address}.`)).toBeVisible()
+    await page.getByRole('textbox', { name: 'Username' }).fill(mine)
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('alert')).toContainText('logged in to another account now')
+    await expect(page.getByText(`You are logged in as ${other}.`)).toBeVisible()
+
+    // So the name is still free, and the second account has none
+    await second.reload()
+    await expect(chooseUsername(second)).toBeVisible()
+    await second.getByRole('textbox', { name: 'Username' }).fill(mine)
+    await second.getByRole('button', { name: 'Save' }).click()
+    await second.getByRole('link', { name: 'Account' }).click()
+    await expect(second.getByText(other)).toBeVisible()
   })
 
   test('the link works on another device, once', async ({ page, address, openDevice }) => {

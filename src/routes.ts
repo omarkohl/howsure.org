@@ -33,6 +33,13 @@ export function routeFromPath(pathname: string, base: string): RouteId {
   return 'notFound'
 }
 
+/** The id in the path of a claim. */
+export function claimIdFromPath(pathname: string, base: string): string | null {
+  return routeFromPath(pathname, base) === 'claim'
+    ? relativeSegment(pathname, base)!.split('/')[1]
+    : null
+}
+
 export function pathFor(route: PageId, base: string): string {
   return `${base}${{ ...ROUTE_SEGMENTS, ...ACCOUNT_SEGMENTS }[route]}`
 }

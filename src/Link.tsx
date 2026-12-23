@@ -7,28 +7,37 @@ const BASE = import.meta.env.BASE_URL
 /** A link to another page of the app, followed without a reload. */
 export default function Link({
   to,
+  suffix = '',
   children,
   current,
+  state,
+  className = 'font-medium text-blue-700 underline',
 }: {
   to: PageId
+  /** What follows the path of the page: a query, or the id of a claim */
+  suffix?: string
   children: ReactNode
   current?: RouteId
+  /** For the page that opens, see `navigate` */
+  state?: unknown
+  className?: string
 }) {
-  const href = pathFor(to, BASE)
+  const href = pathFor(to, BASE) + suffix
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.defaultPrevented || event.button !== 0) return
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     // Already here: a push would drop the hash that holds the wager
-    if (routeFromPath(window.location.pathname, BASE) === to) return
-    navigate(href)
+    const { pathname, search } = window.location
+    if (to === 'claims' ? pathname + search === href : routeFromPath(pathname, BASE) === to) return
+    navigate(href, state)
   }
   return (
     <a
       href={href}
       onClick={onClick}
       aria-current={current === to ? 'page' : undefined}
-      className="font-medium text-blue-700 underline"
+      className={className}
     >
       {children}
     </a>

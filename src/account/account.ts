@@ -1,17 +1,37 @@
 import { useSyncExternalStore } from 'react'
-import { ApiError, call, type Me } from './api'
+import type { Me } from './api'
+import { clearDrafts, hasDrafts } from './drafts'
 
+/** Who the page belongs to. session.ts asks the server. */
 export type Account =
   | { kind: 'out' }
   /** Logged in for the first time, still without a username */
-  | { kind: 'new'; email: string }
-  /** The address is missing until the server has answered */
-  | { kind: 'in'; username: string; email?: string }
+  | { kind: 'new'; key: string; email: string }
+  | ({ kind: 'in' } & Named)
   /** The session has ended, but the user did not log out */
-  | { kind: 'expired'; username: string }
+  | ({ kind: 'expired' } & Named)
+
+/** What the browser remembers. */
+interface Remembered {
+  /** Tells accounts apart, for the server too */
+  key: string
+  username: string
+}
+
+interface Named extends Remembered {
+  /** Missing until the server has answered */
+  email?: string
+  /** Who was logged in on this page before somebody else logged in in another tab, until the user has read it */
+  insteadOf?: string
+  /**
+   * The page was opened with drafts from before. They must not show if the session has ended in the
+   * meantime, for example with "Log out on all devices", and the server has not said that yet.
+   */
+  unconfirmed?: boolean
+}
 
 /**
- * The username is remembered, so that the right navigation shows before the server has answered,
+ * The account is remembered, so that the right navigation shows before the server has answered,
  * and offline. The session itself is in a cookie that scripts cannot read.
  */
 const STORAGE_KEY = 'howsure.account'
@@ -19,31 +39,51 @@ const STORAGE_KEY = 'howsure.account'
 let current: Account | undefined
 const listeners = /* @__PURE__ */ new Set<() => void>()
 
-function remembered(): Account {
-  let username: string | null = null
+/** Undefined if the browser does not let us know, as in some private modes. */
+function remembered(): Remembered | null | undefined {
   try {
-    username = localStorage.getItem(STORAGE_KEY)
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Remembered | null
   } catch {
-    // Private mode: as if logged out, until the server says otherwise
+    return undefined
   }
-  return username ? { kind: 'in', username } : { kind: 'out' }
 }
 
-function remember(username: string | null): void {
+function remember({ key, username }: Me): void {
   try {
-    if (username) localStorage.setItem(STORAGE_KEY, username)
+    if (username) localStorage.setItem(STORAGE_KEY, JSON.stringify({ key, username }))
     else localStorage.removeItem(STORAGE_KEY)
   } catch {
     // Private mode: only this page knows
   }
 }
 
+const accountOf = (found: Remembered | null | undefined): Account =>
+  found ? { kind: 'in', ...found } : { kind: 'out' }
+
 export function getAccount(): Account {
-  return (current ??= remembered())
+  if (!current) {
+    current = accountOf(remembered())
+    if (current.kind === 'in') current = { ...current, unconfirmed: hasDrafts() }
+  }
+  return current
+}
+
+/** Logged in, as far as the navigation is concerned. */
+export function hasAccount(account: Account): account is Extract<Account, Named> {
+  return account.kind === 'in' || account.kind === 'expired'
+}
+
+/** The key of the account that the page belongs to. */
+export function getOwner(): string | null {
+  const account = getAccount()
+  return account.kind === 'out' ? null : account.key
 }
 
 function change(account: Account): void {
+  const before = getOwner()
   current = account
+  // What one user has written is not for the next one
+  if (getOwner() !== before) clearDrafts()
   listeners.forEach(listener => listener())
 }
 
@@ -56,60 +96,66 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-/** Logged in, as far as the navigation is concerned. */
-export function hasAccount(account: Account): account is Extract<Account, { username: string }> {
-  return account.kind === 'in' || account.kind === 'expired'
+const accountOfMe = ({ key, username, email }: Me): Account =>
+  username ? { kind: 'in', key, username, email } : { kind: 'new', key, email }
+
+/** After a login on this page */
+export function setMe(me: Me): void {
+  remember(me)
+  change(accountOfMe(me))
 }
 
-/** After an answer with the own account. */
-export function setMe({ username, email }: Me): void {
-  remember(username)
-  change(username ? { kind: 'in', username, email } : { kind: 'new', email })
+/** After the server has said whose session it is */
+export function checkMe(me: Me): void {
+  remember(me)
+  change(notedHere(accountOfMe(me)))
+}
+
+/** Another tab may have logged in or out. */
+export function followOtherTabs(): void {
+  const found = remembered()
+  const account = getAccount()
+  const shown = hasAccount(account) ? account.key : null // a new account is not remembered
+  if (found !== undefined && (found?.key ?? null) !== shown) change(notedHere(accountOf(found)))
+}
+
+/** If somebody else has logged in, but not on this page, the user must read that. */
+function notedHere(account: Account): Account {
+  const before = getAccount()
+  if (account.kind !== 'in' || !hasAccount(before)) return account
+  const isSame = account.key === before.key
+  return { ...account, insteadOf: isSame ? before.insteadOf : before.username }
+}
+
+/** The user has read it. */
+export function dismissChange(): void {
+  const account = getAccount()
+  if (account.kind === 'in') change({ ...account, insteadOf: undefined })
+}
+
+export function endSession(): void {
+  const account = getAccount()
+  change(hasAccount(account) ? { ...account, kind: 'expired' } : { kind: 'out' })
+}
+
+/** The server has accepted a request of this account. */
+export function confirmSession(): void {
+  const account = getAccount()
+  if (account.kind === 'expired') change({ ...account, kind: 'in', unconfirmed: false })
+  else trustSession()
+}
+
+/** Without a connection, what is remembered has to do. */
+export function trustSession(): void {
+  const account = getAccount()
+  if (account.kind === 'in' && account.unconfirmed) change({ ...account, unconfirmed: false })
 }
 
 export function forgetAccount(): void {
-  remember(null)
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // Private mode: nothing was stored
+  }
   change({ kind: 'out' })
-}
-
-/** For requests that need the session: notices when it has ended. */
-export async function asUser<T>(request: Promise<T>): Promise<T> {
-  try {
-    return await request
-  } catch (error) {
-    if (error instanceof ApiError && error.code === 'not_logged_in') {
-      const account = getAccount()
-      change(
-        hasAccount(account) ? { kind: 'expired', username: account.username } : { kind: 'out' }
-      )
-    }
-    throw error
-  }
-}
-
-/** Asks the server who is logged in. */
-export async function refreshAccount(): Promise<void> {
-  const before = getAccount()
-  try {
-    const me = await asUser(call('get', '/me'))
-    // The user may have logged in or out in the meantime
-    if (getAccount() === before) setMe(me)
-  } catch (error) {
-    if (!(error instanceof ApiError && error.code === 'not_logged_in')) throw error
-  }
-}
-
-/** Keeps the account up to date while the page is open. Returns how to stop that. */
-export function watchAccount(): () => void {
-  // Another tab has logged in or out
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY || event.key === null) change(remembered())
-  }
-  window.addEventListener('storage', onStorage)
-  if (hasAccount(getAccount())) {
-    refreshAccount().catch(() => {
-      // Offline: what is remembered has to do
-    })
-  }
-  return () => window.removeEventListener('storage', onStorage)
 }

@@ -1,5 +1,5 @@
 import { readMail } from './helpers/mail'
-import { askForMail, expect, test } from './helpers/test'
+import { askForMail, expect, signUp, test } from './helpers/test'
 
 // Behind a service worker, WebKit hides the requests from the test
 test.use({ serviceWorkers: 'block' })
@@ -8,7 +8,7 @@ test('analytics never get the login link or an id', async ({ page, address, anal
   await page.goto('/login')
   await askForMail(page, address)
   await page.goto('/claims/k3jxsecretid')
-  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+  await expect(page.getByText('You are not logged in.')).toBeVisible()
   await page.goto((await readMail(address)).link)
   await expect(page.getByText('You opened the link from your mail.')).toBeVisible()
   await expect
@@ -18,4 +18,18 @@ test('analytics never get the login link or an id', async ({ page, address, anal
       { path: '/claims', title: '/claims' },
       { path: '/login', title: '/login' },
     ])
+})
+
+test('analytics never get a claim', async ({ page, address, analytics }) => {
+  await signUp(page, address)
+  await page.getByRole('link', { name: 'New', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Claim' }).fill('Our secret')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page).toHaveTitle(/^Our secret/)
+  await page.getByRole('tab', { name: 'Log' }).click()
+  await page.getByRole('link', { name: 'Wagers' }).click()
+  await expect(page.getByText('You have no open wagers.')).toBeVisible()
+  await expect
+    .poll(() => analytics.map(({ path, title }) => [path, title]))
+    .toEqual(['/login', '/', '/new', '/claims'].map(path => [path, path]))
 })

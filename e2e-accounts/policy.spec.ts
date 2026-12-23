@@ -10,7 +10,7 @@ test('the Content-Security-Policy allows the app and nothing else', async ({
     await route.fulfill({ contentType: 'text/css', body: '' })
   })
   // The second visit runs under the service worker, which loads things on its own
-  for (const path of ['/', '/', '/wager', '/elicit', '/login', '/account']) {
+  for (const path of ['/', '/', '/wager', '/elicit', '/login', '/account', '/new', '/claims']) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await page.evaluate(() => navigator.serviceWorker?.ready.then(() => null))

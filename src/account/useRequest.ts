@@ -1,21 +1,25 @@
-import { useState } from 'react'
-import { messageOf } from './api'
+import { useRef, useState } from 'react'
+import { ApiError } from './api'
 
-/** Runs one request at a time and holds the message if it fails. */
+/** Runs one request at a time and holds why it failed. */
 export function useRequest() {
+  const running = useRef(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [failure, setFailure] = useState<ApiError | null>(null)
   const run = async (request: () => Promise<void>) => {
-    if (busy) return
+    if (running.current) return
+    running.current = true
     setBusy(true)
-    setError(null)
+    setFailure(null)
     try {
       await request()
     } catch (e) {
-      setError(messageOf(e))
+      if (!(e instanceof ApiError)) throw e
+      setFailure(e)
     } finally {
+      running.current = false
       setBusy(false)
     }
   }
-  return { busy, error, run }
+  return { busy, error: failure?.message ?? null, code: failure?.code ?? null, run }
 }

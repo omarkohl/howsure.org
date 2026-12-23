@@ -1,0 +1,95 @@
+import { act, render, screen } from '@testing-library/react'
+import { createElement } from 'react'
+import { vi } from 'vitest'
+
+/** For the unit tests: the whole site with a server that gives prepared answers. */
+
+export type Answer = { status: number; body?: unknown; after?: Promise<void> } | 'offline'
+
+export const ok = (body: unknown): Answer => ({ status: 200, body })
+export const refused = (status: number, code: string, message = `Message of ${code}`): Answer => ({
+  status,
+  body: { error: { code, message } },
+})
+
+/** An answer that arrives only when the test says so. */
+export function delayed(body: unknown): { answer: Answer; arrive: () => Promise<void> } {
+  let arrive = () => {}
+  const after = new Promise<void>(resolve => (arrive = resolve))
+  return { answer: { status: 200, body, after }, arrive: () => act(async () => arrive()) }
+}
+
+export const OMAR = { key: 'key-of-omar', username: 'omar', email: 'omar@example.org' }
+export const BAANI = { key: 'key-of-baani', username: 'baani', email: 'baani@example.org' }
+export const NOT_LOGGED_IN = refused(401, 'not_logged_in')
+export const STORED = 'howsure.account'
+
+/** Answers for "METHOD /path", also by what was sent; a test changes them as it goes. */
+export let server: Record<string, Answer | ((body: unknown) => Answer)>
+let requests: { request: string; body: unknown; account: string | undefined }[]
+
+/** The bodies that were sent to "METHOD /path". */
+export const sent = (request: string) =>
+  requests.filter(r => r.request === request).map(r => r.body)
+
+/** Whose page sent "METHOD /path" */
+export const senders = (request: string) =>
+  requests.filter(r => r.request === request).map(r => r.account)
+
+/** For `beforeEach`. Returns the clean-up. */
+export function startFakeServer() {
+  vi.stubGlobal('__ACCOUNTS__', true)
+  server = { 'GET /api/me': NOT_LOGGED_IN }
+  requests = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit) => {
+      const request = `${init.method} ${url}`
+      const body = init.body ? JSON.parse(init.body as string) : undefined
+      requests.push({
+        request,
+        body,
+        account: (init.headers as Record<string, string>)['X-Account'],
+      })
+      const prepared = server[request]
+      if (!prepared) throw new Error(`the test has no answer to ${request}`)
+      const answer = typeof prepared === 'function' ? prepared(body) : prepared
+      if (answer === 'offline') throw new TypeError('Failed to fetch')
+      await answer.after
+      return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
+        status: answer.status,
+      })
+    })
+  )
+  localStorage.clear()
+  sessionStorage.clear()
+  return () => {
+    vi.unstubAllGlobals()
+  }
+}
+
+/** As the browser does after a login */
+export const remember = ({ key, username }: typeof OMAR) =>
+  localStorage.setItem(STORED, JSON.stringify({ key, username }))
+
+export function logIn() {
+  remember(OMAR)
+  server['GET /api/me'] = ok(OMAR)
+}
+
+/** Somebody logs in or out in another tab. Pages that are not shown may miss that. */
+export function inAnotherTab(me: typeof OMAR | null, noticed = true) {
+  if (me) remember(me)
+  else localStorage.removeItem(STORED)
+  if (noticed) act(() => void window.dispatchEvent(new StorageEvent('storage', { key: STORED })))
+}
+
+/** Opens the page anew, as after a reload: only what the browser stores remains. */
+export async function visit(url: string) {
+  window.history.replaceState(null, '', url)
+  vi.resetModules()
+  const { default: Site } = await import('../Site')
+  return render(createElement(Site))
+}
+
+export const heading = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name })

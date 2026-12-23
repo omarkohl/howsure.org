@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import Link from '../Link'
-import { navigate, redirect } from '../navigation'
+import { navigate } from '../navigation'
 import { pathFor } from '../routes'
-import { asUser, forgetAccount, hasAccount, refreshAccount, useAccount } from './account'
+import { forgetAccount, hasAccount, useAccount } from './account'
 import { call, messageOf } from './api'
+import { asUser, refreshAccount } from './session'
 import { Button, ErrorText, Page } from './ui'
 import { useRequest } from './useRequest'
 
@@ -18,24 +18,11 @@ export default function AccountPage() {
     refreshAccount().catch(e => setLoadError(messageOf(e)))
   }, [])
 
-  const isNew = account.kind === 'new'
-  useEffect(() => {
-    if (isNew) redirect(pathFor('login', BASE))
-  }, [isNew])
-
-  if (!hasAccount(account)) {
-    return (
-      <Page title="Account">
-        <p className="mt-2 text-gray-700">
-          You are not logged in. <Link to="login">Log in</Link>
-        </p>
-      </Page>
-    )
-  }
+  if (!hasAccount(account)) return null // never, inside of MembersOnly
 
   const logOut = (all: boolean) =>
     run(async () => {
-      await asUser(call('post', '/logout', { all }))
+      await asUser(call('post', '/logout', { body: { all } }))
       forgetAccount()
       navigate(pathFor('landing', BASE))
     })

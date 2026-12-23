@@ -1,33 +1,23 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
-type Answer = { status: number; body?: unknown } | 'offline'
-
-const ok = (body: unknown): Answer => ({ status: 200, body })
-const refused = (status: number, code: string, message = `Message of ${code}`): Answer => ({
-  status,
-  body: { error: { code, message } },
-})
-
-const OMAR = { username: 'omar', email: 'omar@example.org' }
-const NOT_LOGGED_IN = refused(401, 'not_logged_in')
-
-/** Answers for "METHOD /path"; a test changes them as it goes. */
-let server: Record<string, Answer>
-let requests: { request: string; body: unknown }[]
-
-const sent = (request: string) => requests.filter(r => r.request === request).map(r => r.body)
-
-const STORED = 'howsure.account'
-
-/** Opens the page anew, as after a reload: only localStorage remains. */
-async function visit(url: string) {
-  window.history.replaceState(null, '', url)
-  vi.resetModules()
-  const { default: Site } = await import('../Site')
-  return render(<Site />)
-}
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  delayed,
+  heading,
+  inAnotherTab,
+  NOT_LOGGED_IN,
+  ok,
+  OMAR,
+  refused,
+  senders,
+  sent,
+  server,
+  startFakeServer,
+  STORED,
+  visit,
+  BAANI,
+  remember,
+} from '../test/fakeServer'
 
 const nav = () => screen.getByRole('navigation', { name: 'Main' })
 const navLinks = () =>
@@ -35,29 +25,8 @@ const navLinks = () =>
     .getAllByRole('link')
     .map(link => link.textContent)
 
-const heading = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name })
-
 describe('with accounts', () => {
-  beforeEach(() => {
-    vi.stubGlobal('__ACCOUNTS__', true)
-    server = { 'GET /api/me': NOT_LOGGED_IN }
-    requests = []
-    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-      const request = `${init.method} ${url}`
-      requests.push({ request, body: init.body ? JSON.parse(init.body as string) : undefined })
-      const answer = server[request]
-      if (!answer) throw new Error(`the test has no answer to ${request}`)
-      if (answer === 'offline') throw new TypeError('Failed to fetch')
-      return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
-        status: answer.status,
-      })
-    })
-    localStorage.clear()
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
+  beforeEach(startFakeServer)
 
   describe('logged out', () => {
     it('adds "Log in" to the navigation and asks the server nothing', async () => {
@@ -66,7 +35,7 @@ describe('with accounts', () => {
       expect(within(nav()).getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
       expect(await heading('Betting is a tax on bullshit')).toBeVisible()
       expect(screen.queryByRole('link', { name: 'Calculator without saving' })).toBeNull()
-      expect(requests).toEqual([])
+      expect(fetch).not.toHaveBeenCalled()
     })
 
     it('sends to the login from the account page', async () => {
@@ -125,6 +94,20 @@ describe('with accounts', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Save' }))
       expect(await heading('Hello, omar2')).toBeVisible()
       expect(sent('PATCH /api/me')).toEqual([{ username: 'omar' }, { username: 'omar2' }])
+    })
+
+    it('does not give the username to another new account', async () => {
+      server['GET /api/me'] = ok({ ...OMAR, username: null })
+      await visit('/login')
+      expect(await screen.findByText(/^You are logged in as/)).toHaveTextContent(OMAR.email)
+      // In another tab, somebody else logs in for the first time
+      server['PATCH /api/me'] = refused(409, 'other_account')
+      server['GET /api/me'] = ok({ ...BAANI, username: null })
+      await userEvent.type(screen.getByRole('textbox', { name: 'Username' }), 'omar')
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Message of other_account')
+      expect(screen.getByText(/^You are logged in as/)).toHaveTextContent('baani@example.org')
+      expect(senders('PATCH /api/me')).toEqual([OMAR.key])
     })
 
     it('goes on with the username after a reload', async () => {
@@ -226,8 +209,8 @@ describe('with accounts', () => {
     })
 
     it('warns before a link replaces the login of somebody else', async () => {
-      localStorage.setItem(STORED, 'baani')
-      server['GET /api/me'] = ok({ username: 'baani', email: 'baani@example.org' })
+      remember(BAANI)
+      server['GET /api/me'] = ok(BAANI)
       server['POST /api/login/lookup'] = ok({ email: OMAR.email })
       await visit('/login#TOKEN')
       expect(await screen.findByText(/you are logged in as/i)).toHaveTextContent(
@@ -240,7 +223,7 @@ describe('with accounts', () => {
     })
 
     it('does not warn about the own login', async () => {
-      localStorage.setItem(STORED, 'omar')
+      remember(OMAR)
       server['GET /api/me'] = ok(OMAR)
       server['POST /api/login/lookup'] = ok({ email: OMAR.email })
       await visit('/login#TOKEN')
@@ -279,19 +262,20 @@ describe('with accounts', () => {
 
   describe('logged in', () => {
     beforeEach(() => {
-      localStorage.setItem(STORED, 'omar')
+      remember(OMAR)
       server['GET /api/me'] = ok(OMAR)
     })
 
     it('shows the navigation for the account before the server answers', async () => {
       server['GET /api/me'] = 'offline'
       await visit('/')
-      expect(navLinks()).toEqual(['Home', 'How sure are you?', 'Account'])
-      expect(
-        within(screen.getByRole('contentinfo')).getByRole('link', {
-          name: 'Calculator without saving',
-        })
-      ).toHaveAttribute('href', '/wager')
+      expect(navLinks()).toEqual(['Home', 'Predictions', 'Wagers', 'New'])
+      const more = within(screen.getByRole('navigation', { name: 'More' }))
+      expect(more.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
+        '/account',
+        '/elicit',
+        '/wager',
+      ])
       expect(await heading('Hello, omar')).toBeVisible()
       expect(screen.queryByRole('alert')).toBeNull()
     })
@@ -311,7 +295,7 @@ describe('with accounts', () => {
       await visit('/account')
       await userEvent.click(await screen.findByRole('button', { name }))
       expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be reached/)
-      expect(navLinks()).toContain('Account')
+      expect(navLinks()).toContain('New')
 
       server['POST /api/logout'] = { status: 204 }
       await userEvent.click(screen.getByRole('button', { name }))
@@ -325,20 +309,52 @@ describe('with accounts', () => {
       server['GET /api/me'] = NOT_LOGGED_IN
       await visit('/')
       expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended')
-      expect(navLinks()).toContain('Account')
+      expect(navLinks()).toContain('New')
       await userEvent.click(screen.getByRole('link', { name: 'Log in again' }))
       expect(await screen.findByRole('textbox', { name: 'Email address' })).toBeVisible()
       expect(screen.queryByRole('alert')).toBeNull()
     })
 
+    it('goes on without a word when the session is back', async () => {
+      server['GET /api/me'] = NOT_LOGGED_IN
+      await visit('/')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended')
+      // The same user logs in in another tab, which changes nothing in the storage
+      server['GET /api/claims?kind=predictions&state=open'] = ok({ claims: [] })
+      await userEvent.click(within(nav()).getByRole('link', { name: 'Predictions' }))
+      expect(await screen.findByText(/^You have no open predictions/)).toBeVisible()
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('says who is logged in until the user has read it, also on the account page', async () => {
+      await visit('/account')
+      expect(await screen.findByText(OMAR.email)).toBeVisible()
+      server['GET /api/me'] = ok(BAANI)
+      inAnotherTab(BAANI)
+      expect(await screen.findByText('baani@example.org')).toBeVisible()
+      expect(screen.queryByText(OMAR.email)).toBeNull()
+      expect(screen.getByRole('alert')).toHaveTextContent('logged in as baani now')
+      await userEvent.click(screen.getByRole('button', { name: 'OK' }))
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('ignores an old answer about who is logged in', async () => {
+      const { answer, arrive } = delayed(OMAR)
+      server['GET /api/me'] = answer
+      await visit('/')
+      inAnotherTab(BAANI)
+      expect(await heading('Hello, baani')).toBeVisible()
+      await arrive()
+      expect(await heading('Hello, baani')).toBeVisible()
+      expect(localStorage.getItem(STORED)).toContain('baani')
+    })
+
     it('follows a logout in another tab', async () => {
       await visit('/')
       expect(await heading('Hello, omar')).toBeVisible()
-      localStorage.removeItem(STORED)
-      act(() => {
-        window.dispatchEvent(new StorageEvent('storage', { key: STORED }))
-      })
+      inAnotherTab(null)
       await waitFor(() => expect(navLinks()).toContain('Log in'))
+      expect(screen.queryByRole('alert')).toBeNull()
     })
   })
 })
@@ -347,8 +363,8 @@ describe('the static build', () => {
   it('has no login, no account and asks no server', async () => {
     const fetch = vi.fn()
     vi.stubGlobal('fetch', fetch)
-    localStorage.setItem(STORED, 'omar')
-    for (const url of ['/', '/login', '/account', '/claims/abc']) {
+    remember(OMAR)
+    for (const url of ['/', '/login', '/account', '/new', '/claims', '/claims/abc']) {
       const { unmount } = await visit(url)
       expect(navLinks()).toEqual(['Home', 'Wager Calculator', 'How sure are you?'])
       expect(screen.queryByText(/log in|hello/i)).toBeNull()

@@ -9,6 +9,10 @@ interface OutcomesListProps {
   predictions: Prediction[]
   onChange: (outcomes: Outcome[]) => void
   onPredictionsChange?: (predictions: Prediction[]) => void
+  /** Proposed labels, which the first character that is typed replaces */
+  defaultLabels?: string[]
+  /** The outcomes can only be renamed */
+  fixed?: boolean
 }
 
 export default function OutcomesList({
@@ -16,6 +20,8 @@ export default function OutcomesList({
   predictions,
   onChange,
   onPredictionsChange,
+  defaultLabels = DEFAULT_OUTCOME_LABELS,
+  fixed = false,
 }: OutcomesListProps) {
   const [deleteConfirm, setDeleteConfirm] = useState<{ index: number; label: string } | null>(null)
   const handleLabelChange = (index: number, label: string, previousValue: string) => {
@@ -25,7 +31,7 @@ export default function OutcomesList({
     // Clear placeholder label on first input - only for untouched default placeholder labels
     if (
       !outcome.touched &&
-      DEFAULT_OUTCOME_LABELS.includes(previousValue) &&
+      defaultLabels.includes(previousValue) &&
       label.length > 0 &&
       label !== previousValue
     ) {
@@ -40,8 +46,7 @@ export default function OutcomesList({
 
   const handleAddOutcome = () => {
     const nextIndex = outcomes.length
-    const defaultLabel =
-      nextIndex < DEFAULT_OUTCOME_LABELS.length ? DEFAULT_OUTCOME_LABELS[nextIndex] : ''
+    const defaultLabel = nextIndex < defaultLabels.length ? defaultLabels[nextIndex] : ''
 
     const newOutcome: Outcome = {
       id: crypto.randomUUID(),
@@ -87,23 +92,25 @@ export default function OutcomesList({
                 onChange={e => handleLabelChange(index, e.target.value, outcome.label)}
                 onFocus={e => e.target.select()}
                 placeholder="Outcome label"
-                className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none ${!outcome.touched ? 'text-gray-500' : ''}`}
+                className={`w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none ${!outcome.touched ? 'text-gray-500' : ''}`}
               />
             </div>
-            <button
-              type="button"
-              onClick={() => handleRemoveOutcome(index)}
-              disabled={outcomes.length <= 2}
-              className="rounded-md border p-2 focus:ring-2 focus:ring-offset-2 focus:outline-none enabled:border-red-300 enabled:bg-white enabled:text-red-600 enabled:hover:bg-red-50 enabled:focus:ring-red-500 disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-white disabled:text-gray-500 disabled:hover:bg-white"
-              aria-label={`Remove ${outcome.label || 'outcome'}`}
-            >
-              <TrashIcon className="h-5 w-5" aria-hidden="true" />
-            </button>
+            {!fixed && (
+              <button
+                type="button"
+                onClick={() => handleRemoveOutcome(index)}
+                disabled={outcomes.length <= 2}
+                className="rounded-md border p-2 focus:ring-2 focus:ring-offset-2 focus:outline-none enabled:border-red-300 enabled:bg-white enabled:text-red-600 enabled:hover:bg-red-50 enabled:focus:ring-red-500 disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-white disabled:text-gray-500 disabled:hover:bg-white"
+                aria-label={`Remove ${outcome.label || 'outcome'}`}
+              >
+                <TrashIcon className="h-5 w-5" aria-hidden="true" />
+              </button>
+            )}
           </div>
         ))}
       </div>
 
-      {outcomes.length < 8 && (
+      {!fixed && outcomes.length < 8 && (
         <button
           type="button"
           onClick={handleAddOutcome}

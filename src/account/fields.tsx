@@ -1,0 +1,116 @@
+import Decimal from 'decimal.js'
+import NumberInput from '../components/NumberInput'
+import OutcomesList from '../components/OutcomesList'
+import ProbabilityRows from '../components/ProbabilityRows'
+import { roundToHundredths } from '../domain/predictions'
+import type { Outcome, Prediction } from '../domain/wager'
+import type { ClaimDraft } from './claims'
+import { ME, numbersFor, setFirstOfTwo } from './ownNumbers'
+import { TextArea, TextField } from './ui'
+
+/** The user's own numbers. With two outcomes one slider is enough. */
+export function NumbersField({
+  outcomes,
+  numbers,
+  onChange,
+}: {
+  outcomes: Outcome[]
+  numbers: Prediction[]
+  onChange: (numbers: Prediction[]) => void
+}) {
+  if (outcomes.length > 2) {
+    return (
+      <div className="rounded-lg border border-gray-200 bg-white p-4">
+        <ProbabilityRows
+          participantId={ME}
+          whose="Your"
+          outcomes={outcomes}
+          predictions={numbers}
+          onChange={next => onChange(roundToHundredths(next, ME))}
+        />
+      </div>
+    )
+  }
+  const [first, second] = outcomes
+  const name = `Your probability for ${first.label}`
+  const set = (value: Decimal) => onChange(setFirstOfTwo(numbers, value))
+  return (
+    <div>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        value={numbers[0].probability.toNumber()}
+        onChange={event => set(new Decimal(event.target.value))}
+        aria-label={name}
+        className="h-11 w-full cursor-pointer"
+      />
+      <div className="flex items-center justify-between gap-6 text-sm text-gray-900">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="wrap-anywhere">{first.label}</span>
+          <span className="flex shrink-0 items-center gap-1">
+            <NumberInput
+              value={numbers[0].probability}
+              onChange={set}
+              min={0}
+              max={100}
+              step={1}
+              aria-label={name}
+              className="min-h-11 w-20 rounded-md border border-gray-400 bg-white px-2 text-base font-semibold focus:outline-none data-[focus]:border-blue-500 data-[focus]:ring-2 data-[focus]:ring-blue-500"
+            />
+            %
+          </span>
+        </span>
+        <span className="min-w-0 text-right wrap-anywhere">
+          {second.label} <strong>{numbers[1].probability.toString()}%</strong>
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/** The fields of a claim that most predictions do not need. */
+export function MoreFields({
+  draft,
+  onChange,
+  fixedOutcomes = false,
+}: {
+  draft: ClaimDraft
+  onChange: (change: Partial<ClaimDraft>) => void
+  /** Outcomes can be renamed, but not added or removed */
+  fixedOutcomes?: boolean
+}) {
+  return (
+    <>
+      <fieldset>
+        <legend className="mb-1 text-sm font-medium text-gray-900">Outcomes</legend>
+        <OutcomesList
+          outcomes={draft.outcomes}
+          predictions={draft.numbers}
+          onChange={outcomes =>
+            onChange({ outcomes, numbers: numbersFor(outcomes, draft.numbers) })
+          }
+          defaultLabels={[]}
+          fixed={fixedOutcomes}
+        />
+        {fixedOutcomes && (
+          <p className="mt-2 text-sm text-gray-600">
+            You can rename them, but not add or remove any: there are older numbers for them.
+          </p>
+        )}
+      </fieldset>
+      <TextArea
+        label="Details (optional)"
+        value={draft.details}
+        onChange={details => onChange({ details })}
+      />
+      <TextField
+        label="When do you expect the result? (optional)"
+        type="date"
+        value={draft.expectedOn}
+        onChange={expectedOn => onChange({ expectedOn })}
+      />
+    </>
+  )
+}

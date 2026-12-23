@@ -153,6 +153,39 @@ export function normalizePredictions(
 }
 
 /**
+ * The same probabilities in whole hundredths of a percent, as they are shown and stored. If they are
+ * complete, the total stays exactly 100%: those that lose the most by rounding down get the missing
+ * hundredths, the first ones in a tie.
+ */
+export function roundToHundredths(predictions: Prediction[], participantId: string): Prediction[] {
+  const complete = isCompleteTotal(participantTotal(predictions, participantId))
+  const rounded = predictions.map(p =>
+    p.participantId === participantId
+      ? {
+          ...p,
+          probability: p.probability.toDecimalPlaces(
+            2,
+            complete ? Decimal.ROUND_FLOOR : Decimal.ROUND_HALF_UP
+          ),
+        }
+      : p
+  )
+  if (!complete) return rounded
+
+  const lost = (i: number) => predictions[i].probability.minus(rounded[i].probability)
+  const missing = new Decimal(100).minus(participantTotal(rounded, participantId)).times(100)
+  predictions
+    .map((_, i) => i)
+    .filter(i => predictions[i].participantId === participantId)
+    .sort((a, b) => lost(b).comparedTo(lost(a)) || a - b)
+    .slice(0, missing.toNumber())
+    .forEach(i => {
+      rounded[i].probability = rounded[i].probability.plus(0.01)
+    })
+  return rounded
+}
+
+/**
  * Move one of a participant's probabilities and scale their other outcomes so
  * the total stays at 100%, keeping their proportions. When the others were
  * all zero the remainder is split evenly. Used to explore "what if I had

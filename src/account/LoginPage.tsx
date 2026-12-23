@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState, type FormEvent, type ReactNode } from 'react'
 import { redirect } from '../navigation'
 import { pathFor } from '../routes'
-import { asUser, refreshAccount, setMe, useAccount } from './account'
+import { setMe, useAccount } from './account'
 import { ApiError, call } from './api'
 import {
   dropLoginToken,
@@ -10,6 +10,8 @@ import {
   takeLoginToken,
   type PendingLogin,
 } from './pendingLogin'
+import { returnAddress } from './returnAddress'
+import { asUser, refreshAccount } from './session'
 import { Button, ErrorText, Page, TextField } from './ui'
 import { useRequest } from './useRequest'
 
@@ -34,7 +36,7 @@ export default function LoginPage() {
 
   const done = account.kind === 'in' && !token
   useEffect(() => {
-    if (done) redirect(pathFor('landing', import.meta.env.BASE_URL))
+    if (done) redirect(returnAddress() ?? pathFor('landing', import.meta.env.BASE_URL))
   }, [done])
 
   const changePending = (next: PendingLogin | null) => {
@@ -54,7 +56,7 @@ export default function LoginPage() {
     retire: () => void
   ) => {
     try {
-      const me = await call('post', '/login/confirm', proof)
+      const me = await call('post', '/login/confirm', { body: proof })
       forgetToken()
       changePending(null)
       setMe(me)
@@ -87,7 +89,7 @@ export default function LoginPage() {
       />
     )
   }
-  if (account.kind === 'new') return <UsernameStep />
+  if (account.kind === 'new') return <UsernameStep email={account.email} />
   if (pending && !sendAgain) {
     const { confirmation } = pending
     return (
@@ -153,7 +155,7 @@ function AddressStep({
   const send = () =>
     run(async () => {
       const address = email.trim()
-      const { confirmation } = await call('post', '/login', { email: address })
+      const { confirmation } = await call('post', '/login', { body: { email: address } })
       onSent({ confirmation, email: address, sentAt: Date.now() })
     })
   const problem = error ?? failure
@@ -255,7 +257,7 @@ function LinkStep({
   const lookUp = useEffectEvent(() =>
     run(async () => {
       try {
-        setEmail((await call('post', '/login/lookup', { token })).email)
+        setEmail((await call('post', '/login/lookup', { body: { token } })).email)
       } catch (e) {
         if (!(e instanceof ApiError && e.code === 'confirmation_over')) throw e
         onOver(e.message)
@@ -292,12 +294,14 @@ function LinkStep({
   )
 }
 
-function UsernameStep() {
+function UsernameStep({ email }: { email: string }) {
   const [username, setUsername] = useState('')
   const { busy, error, run } = useRequest()
-  const save = () => run(async () => setMe(await asUser(call('patch', '/me', { username }))))
+  const save = () =>
+    run(async () => setMe(await asUser(call('patch', '/me', { body: { username } }))))
   return (
     <Step title="Choose a username" onSubmit={save}>
+      <p className="break-words text-gray-700">You are logged in as {email}.</p>
       <TextField
         label="Username"
         hint="3 to 20 characters: a-z, 0-9, - and _. Other people know you by it, and you cannot change it later. They never see your email address."

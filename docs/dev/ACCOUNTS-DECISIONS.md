@@ -59,6 +59,16 @@ may well see differently.
 - **Adding or removing an outcome replaces the only entry** with new numbers from now on. Keeping its
   date would let people change old numbers.
 - **Two outcomes of a claim cannot have the same name**; the calculator allows it.
+- **Account and "How sure are you?" are in the footer** when logged in, beside the calculator: on a
+  phone there is no room beside Home, Predictions, Wagers and New, as in the picture you chose.
+- **Typed text survives an ended session** (`sessionStorage`), and the login leads back to the form. If
+  another account logs in in the same browser, in whatever tab, the text is gone in all of them.
+- **After "Log out on all devices", other devices hide the typed text but do not delete it.** They learn
+  of the logout only when they ask the server. The text stays in the storage of that browser tab until
+  somebody logs in there: the same person gets it back, for another one it is deleted.
+- **Enter in the claim goes to the number** instead of saving 50%, which the user could not delete.
+- **Saving again after a lost answer does not save twice**: each form for a new claim has a random key.
+  Only new numbers for a prediction can be there twice, which changes no score and can be deleted.
 - **The lists have no pages**: all own claims come at once, a few hundred at most for one person.
 
 ## Release 2

@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import Link from '../Link'
 import type { RouteId } from '../routes'
-import { hasAccount, useAccount } from './account'
-import { Page } from './ui'
+import { dismissChange, hasAccount, useAccount } from './account'
+import { isWagers, WAGERS } from './claims'
+import { fromHere } from './returnAddress'
+import { Button, Page } from './ui'
 
 /** The links of the navigation. `children` are those without an account. */
 export function AccountNav({ current, children }: { current: RouteId; children: ReactNode }) {
@@ -21,13 +23,51 @@ export function AccountNav({ current, children }: { current: RouteId; children: 
       <Link to="landing" current={current}>
         Home
       </Link>
-      <Link to="elicit" current={current}>
-        How sure are you?
+      <Link to="claims" current={isWagers() ? undefined : current}>
+        Predictions
       </Link>
-      <Link to="account" current={current}>
-        Account
+      <Link to="claims" suffix={WAGERS} current={isWagers() ? current : undefined}>
+        Wagers
+      </Link>
+      <Link
+        to="new"
+        current={current}
+        className="ml-auto rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+      >
+        New
       </Link>
     </>
+  )
+}
+
+/** For the pages that need an account. Nothing on them stays for the next user. */
+export function MembersOnly({ title, children }: { title: string; children: ReactNode }) {
+  const account = useAccount()
+  if (hasAccount(account)) {
+    if (!account.unconfirmed) return <Fragment key={account.username}>{children}</Fragment>
+    if (account.kind === 'in') return <Page title="Loading…">{null}</Page>
+    return (
+      <Page title={title}>
+        <p className="mt-2 text-gray-700">Log in again to see this page.</p>
+      </Page>
+    )
+  }
+  return (
+    <Page title={title}>
+      <p className="mt-2 text-gray-700">
+        {account.kind === 'new' ? 'You have no username yet. ' : 'You are not logged in. '}
+        <LoginLink>{account.kind === 'new' ? 'Choose a username' : 'Log in'}</LoginLink>
+      </p>
+    </Page>
+  )
+}
+
+/** After the login, the user comes back to the present page. */
+function LoginLink({ children }: { children: ReactNode }) {
+  return (
+    <Link to="login" state={fromHere()}>
+      {children}
+    </Link>
   )
 }
 
@@ -37,6 +77,12 @@ export function StartPage({ children }: { children: ReactNode }) {
   if (!hasAccount(account)) return children
   return (
     <Page title={`Hello, ${account.username}`}>
+      <p className="mt-6">
+        <Link to="new">New prediction</Link>
+      </p>
+      <p className="text-sm text-gray-600">
+        Write down what you think will happen, and change your mind as often as you like.
+      </p>
       <p className="mt-6">
         <Link to="elicit">How sure are you?</Link>
       </p>
@@ -48,24 +94,53 @@ export function StartPage({ children }: { children: ReactNode }) {
   )
 }
 
-/** Stays until the user logs in again or out: nothing can be saved without a session. */
+/** What has happened to the account without the user doing anything on this page. */
 export function SessionBanner({ current }: { current: RouteId }) {
-  if (useAccount().kind !== 'expired' || current === 'login') return null
+  const account = useAccount()
+  if (account.kind === 'in' && account.insteadOf) {
+    return (
+      <Banner>
+        This browser is logged in as <strong>{account.username}</strong> now, no longer as{' '}
+        <strong>{account.insteadOf}</strong>.{' '}
+        <Button look="quiet" onClick={dismissChange}>
+          OK
+        </Button>
+      </Banner>
+    )
+  }
+  // Nothing can be saved without a session, so this one stays
+  if (account.kind === 'expired' && current !== 'login') {
+    return (
+      <Banner>
+        Your session has ended. <LoginLink>Log in again</LoginLink>
+      </Banner>
+    )
+  }
+  return null
+}
+
+function Banner({ children }: { children: ReactNode }) {
   return (
     <div role="alert" className="border-b border-amber-300 bg-amber-50 text-sm text-gray-900">
-      <p className="mx-auto max-w-4xl px-4 py-2 sm:px-6 lg:px-8">
-        Your session has ended. <Link to="login">Log in again</Link>
-      </p>
+      <p className="mx-auto max-w-4xl px-4 py-2 sm:px-6 lg:px-8">{children}</p>
     </div>
   )
 }
 
-/** With an account, the calculator is no longer in the navigation. */
-export function CalculatorLink() {
+/** With an account, there is no room for these in the navigation. */
+export function MoreLinks({ current }: { current: RouteId }) {
   if (!hasAccount(useAccount())) return null
   return (
-    <div className="text-center">
-      <Link to="wager">Calculator without saving</Link>
-    </div>
+    <nav aria-label="More" className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+      <Link to="account" current={current}>
+        Account
+      </Link>
+      <Link to="elicit" current={current}>
+        How sure are you?
+      </Link>
+      <Link to="wager" current={current}>
+        Calculator without saving
+      </Link>
+    </nav>
   )
 }

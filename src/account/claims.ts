@@ -1,0 +1,167 @@
+import type { Outcome, Prediction } from '../domain/wager'
+import { pathFor } from '../routes'
+import type { components } from './api-types'
+import { numbersFor, ownNumber, toHundredths } from './ownNumbers'
+
+export type Claim = components['schemas']['Claim']
+export type ClaimSummary = components['schemas']['ClaimSummary']
+export type Entry = components['schemas']['Entry']
+type Labelled = components['schemas']['Outcome']
+
+/** The query of the list of wagers. Without it, `/claims` lists predictions. */
+export const WAGERS = '?kind=wagers'
+
+/** Which of the two lists the present address means. */
+export const isWagers = () => window.location.search === WAGERS
+
+export const claimPath = (id: string) => `${pathFor('claims', import.meta.env.BASE_URL)}/${id}`
+
+export const percent = (hundredths: number) => `${hundredths / 100}%`
+
+/** The numbers in one line. With two outcomes, the first one says it all. */
+export function inWords(outcomes: Labelled[], probabilities: number[]): string {
+  return outcomes
+    .slice(0, outcomes.length === 2 ? 1 : undefined)
+    .map((o, i) => `${o.label} ${percent(probabilities[i])}`)
+    .join(' · ')
+}
+
+const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
+
+/** A calendar day such as 2026-12-31, the same one everywhere on earth. */
+export function formatDay(day: string): string {
+  return new Date(day).toLocaleDateString('en-GB', { ...DAY, timeZone: 'UTC' })
+}
+
+export function formatTime(seconds: number): string {
+  return new Date(seconds * 1000).toLocaleString('en-GB', {
+    ...DAY,
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+/** What the forms for a new and for an existing claim hold. */
+export interface ClaimDraft {
+  text: string
+  details: string
+  /** Empty or a day such as 2026-12-31 */
+  expectedOn: string
+  outcomes: Outcome[]
+  numbers: Prediction[]
+  note: string
+}
+
+/** The server makes only one claim for a key, in case an answer is lost and the user tries again. */
+export interface NewDraft extends ClaimDraft {
+  key: string
+}
+
+export const newKey = () => crypto.randomUUID()
+
+export function newDraft(): NewDraft {
+  const outcomes = ['Yes', 'No'].map(label => ({ id: label, label, touched: true }))
+  return {
+    key: newKey(),
+    text: '',
+    details: '',
+    expectedOn: '',
+    outcomes,
+    numbers: numbersFor(outcomes, []),
+    note: '',
+  }
+}
+
+export const lastEntryOf = (claim: Claim, participant: number): Entry | undefined =>
+  claim.entries.filter(e => e.participant === participant).pop()
+
+const COLORS = ['#257de0', '#f47230', '#00b894']
+
+/** The color of a participant, in the order in which they came. */
+export const colorOf = (claim: Claim, participant: number) =>
+  COLORS[claim.participants.findIndex(p => p.id === participant) % COLORS.length]
+
+/** The last own numbers, to start from. */
+export function lastNumbers(claim: Claim): Prediction[] {
+  const last = ownEntry(claim)
+  return last
+    ? claim.outcomes.map((o, i) => ownNumber(String(o.id), last.probabilities[i]))
+    : numbersFor(asOutcomes(claim), [])
+}
+
+function ownEntry(claim: Claim): Entry | undefined {
+  const me = claim.participants.find(p => p.kind === 'you')
+  return me && lastEntryOf(claim, me.id)
+}
+
+export const asOutcomes = (claim: Claim): Outcome[] =>
+  claim.outcomes.map(o => ({ id: String(o.id), label: o.label, touched: true }))
+
+export function draftOf(claim: Claim): ClaimDraft {
+  return {
+    text: claim.text,
+    details: claim.details,
+    expectedOn: claim.expectedOn ?? '',
+    outcomes: asOutcomes(claim),
+    numbers: lastNumbers(claim),
+    note: ownEntry(claim)?.note ?? '',
+  }
+}
+
+/** What an edit is about. New numbers do not make it out of date: see `upToDate`. */
+export const basisOfEdit = ({ text, details, expectedOn, outcomes }: ClaimDraft) => ({
+  text,
+  details,
+  expectedOn,
+  outcomes,
+})
+
+/** An edit, after the user may have updated the numbers elsewhere. */
+export function upToDate(claim: Claim, draft: ClaimDraft): ClaimDraft {
+  const outcomes = claim.may.changeOutcomes
+    ? draft.outcomes
+    : asOutcomes(claim).map(o => draft.outcomes.find(d => d.id === o.id) ?? o)
+  const next = { ...draft, outcomes }
+  if (hasOtherOutcomes(claim, next)) return next
+  const { numbers, note } = draftOf(claim)
+  return { ...next, numbers, note }
+}
+
+/** Numbers and note as the server wants them. */
+export const toEntry = ({ numbers, note }: Pick<ClaimDraft, 'numbers' | 'note'>) => ({
+  probabilities: toHundredths(numbers),
+  note: note.trim(),
+})
+
+const toText = (draft: ClaimDraft) => ({
+  text: draft.text.trim(),
+  details: draft.details.trim(),
+  expectedOn: draft.expectedOn || null,
+})
+
+/** Whether a claim says the same as the draft. If not, it comes from an earlier try. */
+export const isSavedAs = (claim: Claim, draft: NewDraft) =>
+  JSON.stringify(toNewClaim({ ...draftOf(claim), key: draft.key })) ===
+  JSON.stringify(toNewClaim(draft))
+
+export const toNewClaim = (draft: NewDraft) => ({
+  key: draft.key,
+  ...toText(draft),
+  outcomes: draft.outcomes.map(o => o.label.trim()),
+  ...toEntry(draft),
+})
+
+/** Whether outcomes were added or removed, which needs new numbers. */
+export function hasOtherOutcomes(claim: Claim, draft: ClaimDraft): boolean {
+  const ids = draft.outcomes.map(o => o.id).join()
+  return ids !== claim.outcomes.map(o => o.id).join()
+}
+
+export function toChange(claim: Claim, draft: ClaimDraft) {
+  const known = new Map(claim.outcomes.map(o => [String(o.id), o.id]))
+  return {
+    ...toText(draft),
+    outcomes: draft.outcomes.map(o => ({ id: known.get(o.id), label: o.label.trim() })),
+    ...(hasOtherOutcomes(claim, draft) && { entry: toEntry(draft) }),
+  }
+}

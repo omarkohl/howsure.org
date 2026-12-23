@@ -1,0 +1,703 @@
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { paths } from './api-types'
+import type { Claim } from './claims'
+import {
+  delayed,
+  heading,
+  inAnotherTab,
+  logIn,
+  NOT_LOGGED_IN,
+  ok,
+  OMAR,
+  refused,
+  senders,
+  sent,
+  server,
+  STORED,
+  startFakeServer,
+  visit,
+  BAANI,
+  remember,
+} from '../test/fakeServer'
+
+type NewClaim = paths['/claims']['post']['requestBody']['content']['application/json']
+
+const RAIN: Claim = {
+  id: 'RAIN',
+  text: 'It rains',
+  details: 'In Berlin',
+  expectedOn: '2026-12-31',
+  createdAt: 1_790_000_000,
+  outcomes: [
+    { id: 1, label: 'Yes' },
+    { id: 2, label: 'No' },
+  ],
+  participants: [{ id: 5, kind: 'you', name: 'omar' }],
+  entries: [
+    {
+      id: 11,
+      participant: 5,
+      createdAt: 1_790_000_000,
+      probabilities: [7000, 3000],
+      note: 'Clouds',
+      mayDelete: true,
+    },
+    {
+      id: 12,
+      participant: 5,
+      createdAt: 1_790_100_000,
+      probabilities: [4250, 5750],
+      note: '',
+      mayDelete: true,
+    },
+  ],
+  may: { addEntry: true, edit: true, changeOutcomes: false, delete: true },
+}
+
+/** The same claim with only the first entry, so that everything can change. */
+const FRESH: Claim = {
+  ...RAIN,
+  entries: [{ ...RAIN.entries[0], mayDelete: false }],
+  may: { ...RAIN.may, changeOutcomes: true },
+}
+
+/** Saves new claims like the server, all with the same id; one key makes only one claim. */
+function saveNewClaims() {
+  const saved: Record<string, Claim> = {}
+  server['POST /api/claims'] = body => {
+    const { key, text, details, expectedOn, outcomes, probabilities, note } = body as NewClaim
+    saved[key!] ??= {
+      ...FRESH,
+      text,
+      details: details!,
+      expectedOn: expectedOn!,
+      outcomes: outcomes.map((label, i) => ({ id: i + 1, label })),
+      entries: [{ ...FRESH.entries[0], probabilities, note: note! }],
+    }
+    server['GET /api/claims/RAIN'] = ok(saved[key!])
+    return ok(saved[key!])
+  }
+}
+
+/** The next request arrives, but its answer does not. */
+function loseAnswerTo(request: string) {
+  const answer = server[request]
+  server[request] = body => {
+    if (typeof answer === 'function') answer(body)
+    server[request] = answer
+    return 'offline'
+  }
+}
+
+/** The claim in a list */
+const summaryOf = ({ id, text, expectedOn, outcomes }: Claim) => ({
+  id,
+  text,
+  expectedOn,
+  outcomes,
+  probabilities: [4250, 5750],
+  updatedAt: 1_790_100_000,
+})
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name })
+const field = (name: string | RegExp) => screen.getByRole('textbox', { name })
+const number = (outcome: string) =>
+  screen.getByRole('spinbutton', { name: `Your probability for ${outcome}` })
+
+async function enter(element: HTMLElement, text: string) {
+  await userEvent.clear(element)
+  await userEvent.type(element, text)
+}
+
+beforeEach(() => {
+  const stop = startFakeServer()
+  logIn()
+  return stop
+})
+
+describe('a new prediction', () => {
+  it('is sent trimmed and in hundredths, then its page opens', async () => {
+    saveNewClaims()
+    await visit('/new')
+    expect(await heading('What do you think will happen?')).toBeVisible()
+    expect(field('Claim')).toHaveAttribute('enterkeyhint', 'next')
+    await userEvent.type(field('Claim'), '  It rains ')
+    await enter(number('Yes'), '70.5')
+    expect(screen.getByText('29.5%')).toBeVisible()
+    await userEvent.type(field('Why? (optional)'), 'Clouds ')
+    await userEvent.click(button('Save'))
+
+    expect(await heading('It rains')).toBeVisible()
+    expect(window.location.pathname).toBe('/claims/RAIN')
+    expect(sent('POST /api/claims')).toEqual([
+      {
+        key: expect.stringMatching(/^[\da-f-]{36}$/),
+        text: 'It rains',
+        details: '',
+        expectedOn: null,
+        outcomes: ['Yes', 'No'],
+        probabilities: [7050, 2950],
+        note: 'Clouds',
+      },
+    ])
+  })
+
+  describe('whose first try was saved, although its answer was lost', () => {
+    const firstTry = async () => {
+      saveNewClaims()
+      loseAnswerTo('POST /api/claims')
+      await visit('/new')
+      await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'It rains')
+      await userEvent.click(button('Save'))
+      expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be reached/)
+    }
+    const keys = () => sent('POST /api/claims').map(body => (body as NewClaim).key)
+
+    it('is not saved twice, also after a reload', async () => {
+      await firstTry()
+      cleanup()
+      await visit('/new')
+      await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
+      expect(await heading('It rains')).toBeVisible()
+      expect(new Set(keys()).size).toBe(1)
+
+      await visit('/new')
+      expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveValue('')
+    })
+
+    it('says so if something has changed since', async () => {
+      await firstTry()
+      await enter(number('Yes'), '80')
+      await userEvent.click(button('Save'))
+      expect(await screen.findByText(/^Your first try was saved/)).toHaveTextContent(
+        'Your first try was saved, without your last changes. Open it, or save again to have both.'
+      )
+      expect(screen.getByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/claims/RAIN')
+      expect(field('Claim')).toHaveValue('It rains')
+      await userEvent.click(button('Save'))
+      expect(await heading('It rains')).toBeVisible()
+      expect(new Set(keys()).size).toBe(2)
+    })
+  })
+
+  it('can have other outcomes, whose numbers must add up', async () => {
+    server['POST /api/claims'] = refused(400, 'invalid_input', 'The numbers must add up to 100%.')
+    await visit('/new')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'Weather')
+    await userEvent.click(screen.getByText('Other outcomes, details, expected date'))
+    await userEvent.click(button('Add Outcome'))
+    const labels = () => screen.getAllByPlaceholderText('Outcome label')
+    await enter(labels()[2], 'Maybe')
+    expect(number('Yes')).toHaveValue(33.34)
+    await enter(number('Yes'), '50')
+    expect(number('No')).toHaveValue(25)
+    await enter(number('No'), '30')
+    await enter(number('Maybe'), '40')
+    expect(screen.getByText('Probabilities must sum to 100%')).toBeVisible()
+
+    await userEvent.click(button('Save'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('The numbers must add up to 100%.')
+    expect(field('Claim')).toHaveValue('Weather')
+    await userEvent.click(button('Normalize'))
+    expect(number('Yes')).toHaveValue(41.67)
+    expect(screen.queryByText('Probabilities must sum to 100%')).toBeNull()
+    await userEvent.click(button('Save'))
+    await waitFor(() => expect(sent('POST /api/claims')).toHaveLength(2))
+    expect(sent('POST /api/claims')[1]).toMatchObject({
+      outcomes: ['Yes', 'No', 'Maybe'],
+      probabilities: [4167, 2500, 3333],
+    })
+  })
+
+  it('is created once, however often one clicks', async () => {
+    saveNewClaims()
+    await visit('/new')
+    const save = await screen.findByRole('button', { name: 'Save' })
+    await userEvent.type(field('Claim'), 'It rains')
+    fireEvent.click(save)
+    fireEvent.click(save)
+    expect(await heading('It rains')).toBeVisible()
+    expect(sent('POST /api/claims')).toHaveLength(1)
+  })
+
+  it('survives the end of the session: after the login the form is as it was', async () => {
+    server['POST /api/claims'] = NOT_LOGGED_IN
+    await visit('/new')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'It rains')
+    await enter(number('Yes'), '70.5')
+    await userEvent.click(button('Save'))
+    expect(await screen.findByText('Message of not_logged_in')).toBeVisible()
+
+    server['GET /api/me'] = NOT_LOGGED_IN
+    server['POST /api/login'] = ok({ confirmation: 'ID' })
+    server['POST /api/login/confirm'] = ok(OMAR)
+    await userEvent.click(screen.getByRole('link', { name: 'Log in again' }))
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Email address' }), OMAR.email)
+    await userEvent.click(button('Send mail'))
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Code' }), '123456')
+    await userEvent.click(button('Log in'))
+
+    expect(await heading('What do you think will happen?')).toBeVisible()
+    expect(field('Claim')).toHaveValue('It rains')
+    expect(number('Yes')).toHaveValue(70.5)
+  })
+
+  describe('after a reload', () => {
+    const typed = async () => {
+      const { unmount } = await visit('/new')
+      await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'Secret')
+      unmount()
+    }
+
+    it('shows nothing of it if the session has ended, until the same user logs in', async () => {
+      await typed()
+      server['GET /api/me'] = NOT_LOGGED_IN
+      const { unmount } = await visit('/new')
+      expect(await screen.findByText('Log in again to see this page.')).toBeVisible()
+      expect(screen.getByRole('alert')).toHaveTextContent('Your session has ended')
+      expect(screen.queryByRole('textbox')).toBeNull()
+      unmount()
+      server['GET /api/me'] = ok(OMAR)
+      await visit('/new')
+      expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveValue('Secret')
+    })
+
+    it('waits for the server, but shows it without a connection', async () => {
+      await typed()
+      const { answer, arrive } = delayed(OMAR)
+      server['GET /api/me'] = answer
+      const { unmount } = await visit('/new')
+      expect(await heading('Loading…')).toBeVisible()
+      await arrive()
+      expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveValue('Secret')
+      unmount()
+      server['GET /api/me'] = 'offline'
+      await visit('/new')
+      expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveValue('Secret')
+    })
+  })
+
+  it('is not left behind for the next user', async () => {
+    server['POST /api/logout'] = { status: 204 }
+    const { unmount } = await visit('/new')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'Secret')
+    await userEvent.click(screen.getByRole('link', { name: 'Account' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Log out' }))
+    expect(await heading('Betting is a tax on bullshit')).toBeVisible()
+    unmount()
+    logIn()
+    await visit('/new')
+    expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveValue('')
+  })
+})
+
+describe('another user in the same browser', () => {
+  const claim = () => screen.findByRole('textbox', { name: 'Claim' })
+
+  it('does not get the draft of a tab that is restored', async () => {
+    const { unmount } = await visit('/new')
+    await userEvent.type(await claim(), 'Secret')
+    unmount()
+    remember(BAANI)
+    server['GET /api/me'] = ok(BAANI)
+    await visit('/new')
+    expect(await claim()).toHaveValue('')
+    expect(JSON.stringify(sessionStorage)).not.toContain('Secret')
+  })
+
+  it.each([
+    ['at once', null],
+    [
+      'when the user comes back to the tab',
+      () => document.dispatchEvent(new Event('visibilitychange')),
+    ],
+    ['when the browser brings the page back', () => window.dispatchEvent(new Event('pageshow'))],
+  ])('empties a form that is open, %s', async (_, comeBack) => {
+    await visit('/new')
+    await userEvent.type(await claim(), 'Secret')
+    inAnotherTab(BAANI, comeBack === null)
+    if (comeBack) {
+      expect(field('Claim')).toHaveValue('Secret')
+      act(() => void comeBack())
+    }
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This browser is logged in as baani now, no longer as omar.'
+    )
+    expect(field('Claim')).toHaveValue('')
+    expect(JSON.stringify(sessionStorage)).not.toContain('Secret')
+
+    await userEvent.click(button('OK'))
+    expect(screen.queryByRole('alert')).toBeNull()
+    saveNewClaims()
+    await userEvent.type(field('Claim'), 'It rains')
+    await userEvent.click(button('Save'))
+    expect(await heading('It rains')).toBeVisible()
+    expect(senders('POST /api/claims')).toEqual([BAANI.key])
+  })
+
+  it('does not get what was meant for the first one, even if the page has noticed nothing', async () => {
+    server['POST /api/claims'] = refused(409, 'other_account')
+    await visit('/new')
+    await userEvent.type(await claim(), 'Secret')
+    server['GET /api/me'] = ok(BAANI)
+    await userEvent.click(button('Save'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('logged in as baani now')
+    expect(field('Claim')).toHaveValue('')
+    expect(senders('POST /api/claims')).toEqual([OMAR.key])
+    expect(localStorage.getItem(STORED)).toContain('baani')
+  })
+
+  it('keeps what they type when an answer for the first one arrives late', async () => {
+    const { answer, arrive } = delayed(FRESH)
+    server['POST /api/claims'] = answer
+    await visit('/new')
+    await userEvent.type(await claim(), 'Secret')
+    await userEvent.click(button('Save'))
+    server['GET /api/me'] = ok(BAANI)
+    inAnotherTab(BAANI)
+    await userEvent.type(await claim(), 'My own')
+    await arrive()
+    expect(field('Claim')).toHaveValue('My own')
+    expect(window.location.pathname).toBe('/new')
+    expect(JSON.stringify(sessionStorage)).toContain('My own')
+  })
+
+  it('does not see the claim that is open', async () => {
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    await visit('/claims/RAIN')
+    expect(await heading('It rains')).toBeVisible()
+    server['GET /api/claims/RAIN'] = refused(404, 'not_found')
+    inAnotherTab(BAANI)
+    expect(await heading('Page not found')).toBeVisible()
+    expect(document.body).not.toHaveTextContent('It rains')
+    await waitFor(() => expect(document.title).toBe('Page not found – HowSure Tools'))
+    inAnotherTab(null)
+    expect(await screen.findByText(/You are not logged in/)).toBeVisible()
+  })
+
+  it('does not read the claim in the title of the tab after a logout', async () => {
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    await visit('/claims/RAIN')
+    expect(await heading('It rains')).toBeVisible()
+    inAnotherTab(null)
+    await waitFor(() => expect(document.title).toBe('HowSure Tools'))
+  })
+})
+
+describe('the form', () => {
+  it('goes from the claim to the number with Enter, instead of saving 50%', async () => {
+    saveNewClaims()
+    await visit('/new')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'It rains{Enter}')
+    expect(number('Yes')).toHaveFocus()
+    expect(sent('POST /api/claims')).toEqual([])
+    await userEvent.keyboard('70{Enter}')
+    expect(await heading('It rains')).toBeVisible()
+    expect(sent('POST /api/claims')).toMatchObject([{ probabilities: [7000, 3000] }])
+  })
+
+  it('leaves Enter alone while a word is being composed', async () => {
+    await visit('/new')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'あめ')
+    fireEvent.keyDown(field('Claim'), { key: 'Enter', isComposing: true })
+    expect(field('Claim')).toHaveFocus()
+  })
+
+  it('starts in the first field, also when it is opened from another page', async () => {
+    await visit('/')
+    await userEvent.click(screen.getByRole('link', { name: 'New' }))
+    expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveFocus()
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent('What do you think will happen?')
+  })
+})
+
+describe('the lists', () => {
+  const list = (kind: string, state: string) => `GET /api/claims?kind=${kind}&state=${state}`
+
+  it('show predictions and wagers, open and finished', async () => {
+    server[list('predictions', 'open')] = ok({ claims: [summaryOf(RAIN)] })
+    server[list('predictions', 'finished')] = ok({ claims: [] })
+    server[list('wagers', 'open')] = ok({ claims: [] })
+    await visit('/claims')
+    expect(await heading('Predictions')).toBeVisible()
+    const nav = within(screen.getByRole('navigation', { name: 'Main' }))
+    expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent('Predictions')
+    const link = await screen.findByRole('link', { name: /It rains/ })
+    expect(link).toHaveTextContent('Yes 42.5%')
+    expect(link).toHaveTextContent('Result expected on 31 Dec 2026')
+    expect(link).toHaveAttribute('href', '/claims/RAIN')
+
+    await userEvent.click(button('Finished'))
+    expect(await screen.findByText('None of your predictions has a result yet.')).toBeVisible()
+    expect(button('Finished')).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(nav.getByRole('link', { name: 'Wagers' }))
+    expect(await heading('Wagers')).toHaveFocus()
+    await waitFor(() => expect(document.title).toBe('Wagers – HowSure Tools'))
+    expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent('Wagers')
+    expect(await screen.findByText(/You have no open wagers/)).toBeVisible()
+  })
+
+  it('can be asked for again after a failure', async () => {
+    server[list('predictions', 'open')] = 'offline'
+    await visit('/claims')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be reached/)
+    server[list('predictions', 'open')] = ok({ claims: [] })
+    await userEvent.click(button('Try again'))
+    expect(await screen.findByRole('link', { name: 'New prediction' })).toBeVisible()
+  })
+})
+
+describe('the page of a claim', () => {
+  const announced = () => screen.getAllByRole('status').map(status => status.textContent)
+
+  it('sends the user to its heading once it is there', async () => {
+    server['GET /api/claims?kind=predictions&state=open'] = ok({ claims: [summaryOf(RAIN)] })
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    await visit('/claims')
+    await userEvent.click(await screen.findByRole('link', { name: /It rains/ }))
+    expect(await heading('It rains')).toHaveFocus()
+    expect(announced()).toContain('It rains')
+
+    server['GET /api/claims/RAIN'] = 'offline'
+    await userEvent.click(screen.getByRole('link', { name: 'Predictions' }))
+    await userEvent.click(await screen.findByRole('link', { name: /It rains/ }))
+    expect(await heading('This page could not be loaded')).toHaveFocus()
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    await userEvent.click(button('Try again'))
+    expect(await heading('It rains')).toHaveFocus()
+  })
+
+  it('leaves the focus where the user has moved it in the meantime', async () => {
+    server['GET /api/claims?kind=predictions&state=open'] = ok({ claims: [summaryOf(RAIN)] })
+    let arrive = () => {}
+    const after = new Promise<void>(resolve => {
+      arrive = resolve
+    })
+    server['GET /api/claims/RAIN'] = { status: 200, body: RAIN, after }
+    await visit('/claims')
+    await userEvent.click(await screen.findByRole('link', { name: /It rains/ }))
+    const wagers = screen.getByRole('link', { name: 'Wagers' })
+    wagers.focus()
+    arrive()
+    expect(await heading('It rains')).toBeVisible()
+    await waitFor(() => expect(announced()).toContain('It rains'))
+    expect(wagers).toHaveFocus()
+  })
+
+  it('drops new numbers that were not saved once there are newer ones', async () => {
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    const { unmount } = await visit('/claims/RAIN#update')
+    await enter(await screen.findByRole('spinbutton'), '10')
+    unmount()
+    const again = await visit('/claims/RAIN#update')
+    expect(await screen.findByRole('spinbutton')).toHaveValue(10)
+    again.unmount()
+
+    const newer = { ...RAIN.entries[1], id: 13, probabilities: [9000, 1000] }
+    server['GET /api/claims/RAIN'] = ok({ ...RAIN, entries: [...RAIN.entries, newer] })
+    await visit('/claims/RAIN#update')
+    expect(await screen.findByRole('spinbutton')).toHaveValue(90)
+  })
+
+  it('drops an edit that was not saved once the claim is another one', async () => {
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    const { unmount } = await visit('/claims/RAIN#edit')
+    await enter(await screen.findByRole('textbox', { name: 'Claim' }), 'It pours')
+    unmount()
+    server['GET /api/claims/RAIN'] = ok({ ...RAIN, details: 'In Hamburg' })
+    await visit('/claims/RAIN#edit')
+    expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveValue('It rains')
+  })
+
+  describe('an edit that was not saved', () => {
+    const newer = { ...RAIN.entries[1], id: 13, probabilities: [9000, 1000], note: 'Storm' }
+
+    it('stays when the user updates the numbers', async () => {
+      server['GET /api/claims/RAIN'] = ok(FRESH)
+      server['PATCH /api/claims/RAIN'] = ok(FRESH)
+      const { unmount } = await visit('/claims/RAIN#edit')
+      await enter(await screen.findByRole('textbox', { name: /^Details/ }), 'In Hamburg')
+      unmount()
+      // One entry is replaced by another one, so the outcomes can still change
+      server['GET /api/claims/RAIN'] = ok({ ...FRESH, entries: [newer] })
+      await visit('/claims/RAIN#edit')
+      expect(await screen.findByRole('textbox', { name: /^Details/ })).toHaveValue('In Hamburg')
+      await userEvent.click(button('Add Outcome'))
+      expect(number('Yes')).toHaveValue(90)
+      expect(field('Why? (optional)')).toHaveValue('Storm')
+    })
+
+    it('loses added outcomes when they cannot change any more', async () => {
+      server['GET /api/claims/RAIN'] = ok(FRESH)
+      const { unmount } = await visit('/claims/RAIN#edit')
+      await userEvent.click(await screen.findByRole('button', { name: 'Add Outcome' }))
+      const labels = () => screen.getAllByPlaceholderText('Outcome label')
+      await enter(labels()[0], 'Rain')
+      await enter(labels()[2], 'Snow')
+      unmount()
+      server['GET /api/claims/RAIN'] = ok({ ...RAIN, entries: [...RAIN.entries, newer] })
+      server['PATCH /api/claims/RAIN'] = ok(RAIN)
+      await visit('/claims/RAIN#edit')
+      expect(await screen.findByText(/not add or remove any: there are older/)).toBeVisible()
+      expect(labels().map(l => (l as HTMLInputElement).value)).toEqual(['Rain', 'No'])
+      expect(screen.queryByRole('spinbutton')).toBeNull()
+      await userEvent.click(button('Save'))
+      await waitFor(() => expect(sent('PATCH /api/claims/RAIN')).toHaveLength(1))
+      expect(sent('PATCH /api/claims/RAIN')[0]).not.toHaveProperty('entry')
+    })
+  })
+
+  it('keeps the open tab for coming back', async () => {
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    const { unmount } = await visit('/claims/RAIN')
+    expect(await heading('It rains')).toBeVisible()
+    await waitFor(() => expect(document.title).toBe('It rains – HowSure Tools'))
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('42.5% Yes')
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Now' }))
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: 'Log' })).toHaveFocus()
+    const entries = within(screen.getByRole('tabpanel')).getAllByRole('listitem')
+    expect(entries.map(e => /Yes [\d.]+%/.exec(e.textContent)![0])).toEqual([
+      'Yes 42.5%',
+      'Yes 70%',
+    ])
+    unmount()
+    await visit(window.location.pathname + window.location.hash)
+    expect(await screen.findByRole('tab', { name: 'Log' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('takes new numbers, starting with the last ones', async () => {
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    await visit('/claims/RAIN')
+    await userEvent.click(await screen.findByRole('button', { name: 'Update my numbers' }))
+    expect(await heading('Update my numbers')).toHaveFocus()
+    expect(number('Yes')).toHaveValue(42.5)
+    await enter(number('Yes'), '10')
+    await userEvent.type(field('What has changed? (optional)'), 'Sun')
+
+    server['POST /api/claims/RAIN/entries'] = 'offline'
+    await userEvent.click(button('Save'))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be reached/)
+    expect(number('Yes')).toHaveValue(10)
+
+    const added = { ...RAIN.entries[1], id: 13, probabilities: [1000, 9000], note: 'Sun' }
+    server['POST /api/claims/RAIN/entries'] = ok({ ...RAIN, entries: [...RAIN.entries, added] })
+    await userEvent.click(button('Save'))
+    expect(await heading('It rains')).toHaveFocus()
+    expect(screen.getByText('Saved.')).toBeVisible()
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('10% Yes')
+    expect(sent('POST /api/claims/RAIN/entries')).toEqual([
+      { probabilities: [1000, 9000], note: 'Sun' },
+      { probabilities: [1000, 9000], note: 'Sun' },
+    ])
+  })
+
+  it('forgets what was typed once it is saved', async () => {
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    server['POST /api/claims/RAIN/entries'] = ok(RAIN)
+    await visit('/claims/RAIN#update')
+    await userEvent.type(await screen.findByRole('textbox', { name: /What has changed/ }), 'Sun')
+    await userEvent.click(button('Save'))
+    expect(await screen.findByText('Saved.')).toBeVisible()
+    await userEvent.click(button('Update my numbers'))
+    expect(field(/What has changed/)).toHaveValue('')
+  })
+
+  it('deletes an entry after a question', async () => {
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    server['DELETE /api/claims/RAIN/entries/12'] = ok(FRESH)
+    await visit('/claims/RAIN#log')
+    await userEvent.click((await screen.findAllByRole('button', { name: /^Delete the entry/ }))[0])
+    const dialog = await screen.findByRole('dialog', { name: 'Delete this entry?' })
+    expect(dialog).toHaveTextContent('Yes 42.5%')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('The entry is deleted.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /^Delete the entry/ })).toBeNull()
+  })
+
+  it('edits text and labels, but not the set of outcomes once there are older numbers', async () => {
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    server['PATCH /api/claims/RAIN'] = ok({ ...RAIN, text: 'It pours' })
+    await visit('/claims/RAIN#details')
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    expect(screen.queryByRole('button', { name: 'Add Outcome' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove No' })).toBeNull()
+    await enter(field('Claim'), 'It pours')
+    await enter(screen.getAllByPlaceholderText('Outcome label')[0], 'Of course')
+    await userEvent.clear(screen.getByLabelText('When do you expect the result? (optional)'))
+    await userEvent.click(button('Save'))
+    expect(await heading('It pours')).toBeVisible()
+    expect(sent('PATCH /api/claims/RAIN')).toEqual([
+      {
+        text: 'It pours',
+        details: 'In Berlin',
+        expectedOn: null,
+        outcomes: [
+          { id: 1, label: 'Of course' },
+          { id: 2, label: 'No' },
+        ],
+      },
+    ])
+  })
+
+  it('asks for new numbers when outcomes are added or removed', async () => {
+    server['GET /api/claims/RAIN'] = ok(FRESH)
+    server['PATCH /api/claims/RAIN'] = ok(FRESH)
+    await visit('/claims/RAIN#edit')
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove No' }))
+    // Not possible with two outcomes: first a third one
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('slider')).toBeNull()
+    await userEvent.click(button('Add Outcome'))
+    await enter(screen.getAllByPlaceholderText('Outcome label')[2], 'Maybe')
+    await userEvent.click(button('Remove No'))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await enter(number('Yes'), '60')
+    await userEvent.click(button('Save'))
+    await waitFor(() => expect(sent('PATCH /api/claims/RAIN')).toHaveLength(1))
+    expect(sent('PATCH /api/claims/RAIN')[0]).toMatchObject({
+      outcomes: [{ id: 1, label: 'Yes' }, { label: 'Maybe' }],
+      entry: { probabilities: [6000, 4000], note: 'Clouds' },
+    })
+  })
+
+  it('goes to the list after the claim is deleted', async () => {
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    // The first answer is lost, so the second one says that there is no such claim
+    server['DELETE /api/claims/RAIN'] = refused(404, 'not_found')
+    loseAnswerTo('DELETE /api/claims/RAIN')
+    server['GET /api/claims?kind=predictions&state=open'] = ok({ claims: [] })
+    await visit('/claims/RAIN#details')
+    const remove = async () => {
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete prediction' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Delete this prediction?' })
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    }
+    await remove()
+    expect(await screen.findByText(/cannot be reached/)).toBeVisible()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await remove()
+    expect(await heading('Predictions')).toHaveFocus()
+  })
+
+  it('says the same for an unknown claim as for one of somebody else', async () => {
+    server['GET /api/claims/OTHER'] = refused(404, 'not_found')
+    await visit('/claims/OTHER')
+    expect(await heading('Page not found')).toBeVisible()
+    expect(
+      screen.getByText(/This page does not exist, or it is not shared with you\./)
+    ).toBeVisible()
+  })
+
+  it('asks a stranger to log in, and tells nothing about the claim', async () => {
+    localStorage.clear()
+    await visit('/claims/RAIN')
+    expect(await screen.findByText(/You are not logged in\./)).toBeVisible()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+})

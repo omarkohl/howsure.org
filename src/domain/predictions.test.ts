@@ -5,6 +5,7 @@ import {
   setPrediction,
   fillMissingPredictions,
   normalizePredictions,
+  roundToHundredths,
   shiftPrediction,
   participantTotal,
   isCompleteTotal,
@@ -486,6 +487,32 @@ describe('normalizePredictions', () => {
   it('returns the input unchanged when the total is zero', () => {
     const predictions = [pred('p1', 'o1', 0, true), pred('p1', 'o2', 0, true)]
     expect(normalizePredictions(predictions, 'p1', outcomes)).toBe(predictions)
+  })
+})
+
+describe('roundToHundredths', () => {
+  const rounded = (...values: (string | number)[]) =>
+    roundToHundredths(
+      values.map((v, i) => ({ ...pred('a', `o${i}`, 0, true), probability: new Decimal(v) })),
+      'a'
+    ).map(p => p.probability.toNumber())
+
+  it('keeps a complete total at exactly 100', () => {
+    const third = new Decimal(100).div(3).toString()
+    expect(rounded(third, third, third)).toEqual([33.34, 33.33, 33.33])
+    expect(rounded(33.333, 33.333, 33.334)).toEqual([33.33, 33.33, 33.34])
+    expect(rounded(14.286, 14.286, 14.286, 57.142)).toEqual([14.29, 14.29, 14.28, 57.14])
+    expect(rounded(12.505, 87.495)).toEqual([12.51, 87.49])
+    expect(rounded(30, 70)).toEqual([30, 70])
+  })
+
+  it('rounds an incomplete total without completing it', () => {
+    expect(rounded(33.333, 20.005)).toEqual([33.33, 20.01])
+  })
+
+  it('leaves other participants alone', () => {
+    const other = { ...pred('b', 'o0', 0, true), probability: new Decimal('33.3333') }
+    expect(roundToHundredths([other, pred('a', 'o0', 100, true)], 'a')[0]).toBe(other)
   })
 })
 

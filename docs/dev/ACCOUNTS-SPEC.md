@@ -217,7 +217,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 - Limits: 3 mails per hour and address, 20 per hour and 50 per day and client address (in memory only,
   client addresses are not stored; for IPv6 the /64 network), 500 per day in total to protect the
   mail account. From a list in `HOWSURE_PROXY_HEADER`, the last address counts, as the proxy adds it.
-- The browser remembers the username in `localStorage`. It decides which navigation to show
+- The browser remembers the username and the key of the account in `localStorage`. It decides which navigation to show
   before the server answers, and offline. If the session has ended, a banner on every page asks to
   log in again; the navigation stays as it is.
 - The page takes the token out of the address bar at once. The confirmation id stays in
@@ -228,7 +228,8 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 ## Predictions and wagers
 
 - A new claim comes with a random key, made once for the form. A second request with the same key gets
-  the claim of the first one, as the answer may have been lost. The id of the claim is a hash of the
+  the claim of the first one, as the answer may have been lost. If the form says something else by then,
+  the page says so. The id of the claim is a hash of the
   user and the key.
 - Limits: claim 500 characters, details 5000, note 2000, label 100, 2-8 outcomes, max bet
   99,999,999.99. Lengths count Unicode code points (`[...text].length`,
@@ -327,13 +328,30 @@ claim answers 404, like one that does not exist.
 ## Browser
 
 - Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/stats`,
-  `/account`. `routes.ts` must learn paths with an id.
+  `/account`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
+  (a tab, a form, open or finished claims) is in the hash, so it survives a reload and coming back.
+- Navigation when logged in: Home, Predictions, Wagers and New. Account, "How sure are you?" and
+  "Calculator without saving" are in the footer.
+- Pages that need an account say so when nobody is logged in; after the login the user comes back to
+  them.
+- What the user has typed into a form is kept in `sessionStorage` until it is saved or cancelled, as
+  the session can end in the meantime. It belongs to the user who typed it, and to the claim as it was
+  then: for another user, or after a change of the claim, it is dropped. New numbers are no such change
+  for an edit of the text.
+- If the session has ended, a page that is loaded anew shows none of this text until the same user logs
+  in. It stays where it is being typed, and without a connection, as nobody knows then.
+- All tabs share the session. If another account logs in in one of them, the others start anew for that
+  account and say so. A page also sends the key of its account (`X-Account`, from `/me`: no secret, and
+  nothing that names a person in the logs of a proxy); the server refuses the request if the session is another one, in case the page has
+  not noticed. A page ignores answers that arrive after such a change.
 - Analytics count `/claims/<id>` as `/claims`: the id must never leave the site. The title of the
   tab is not sent either, as it can hold the claim.
 - The service worker leaves `/api/` alone (`navigateFallbackDenylist`), except that it keeps the
   last answers of `GET` requests for offline reading (`NetworkFirst`; not `/health`, the export and
   invitations). Logging in or out deletes them.
-- Probabilities and money stay `Decimal` in the browser; only the API client converts.
+- Probabilities and money stay `Decimal` in the browser; only `src/account/claims.ts` converts them
+  for the API. The forms show whole hundredths of a percent, so what is stored is what was shown.
+- The browser checks no lengths: it shows the message of the server beside the form.
 
 ## Layouts
 

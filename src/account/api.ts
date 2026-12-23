@@ -1,3 +1,4 @@
+import { getOwner } from './account'
 import type { components, paths } from './api-types'
 
 export type Me = components['schemas']['Me']
@@ -13,26 +14,47 @@ export class ApiError extends Error {
   }
 }
 
-type Method = 'get' | 'post' | 'patch'
+type Method = 'get' | 'post' | 'patch' | 'delete'
 type Json<T> = T extends { content: { 'application/json': infer B } } ? B : void
-type Body<O> = O extends { requestBody: infer B } ? [body: Json<B>] : []
+/** What the operation needs: the parts of its path, its query and its body */
+type Input<O> = (O extends { parameters: { path: infer T extends object } }
+  ? { path: T }
+  : unknown) &
+  (O extends { parameters: { query: infer T extends object } } ? { query: T } : unknown) &
+  (O extends { requestBody: infer T } ? { body: Json<T> } : unknown)
 type Result<O> = O extends { responses: { 200: infer R } } ? Json<R> : void
 
-/** Sends a request to the server. Path, body and result are those of server/openapi.yaml. */
+/** Sends a request to the server. Path, input and result are those of server/openapi.yaml. */
 export async function call<P extends keyof paths, M extends Method & keyof paths[P]>(
   method: M,
   path: P,
-  ...[body]: Body<paths[P][M]>
+  ...[input]: unknown extends Input<paths[P][M]> ? [] : [input: Input<paths[P][M]>]
 ): Promise<Result<paths[P][M]>> {
+  const {
+    path: parts,
+    query,
+    body,
+  } = (input ?? {}) as {
+    path?: Record<string, string | number>
+    query?: Record<string, string>
+    body?: unknown
+  }
+  const url =
+    path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(parts![name])) +
+    (query ? `?${new URLSearchParams(query)}` : '')
+  const owner = getOwner()
   let status: number
   let answer: unknown
   try {
-    const response = await fetch(`/api${path}`, {
+    const response = await fetch(`/api${url}`, {
       method: method.toUpperCase(),
-      ...(body !== undefined && {
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
+      headers: {
+        // All tabs share the session. If another one has logged in as somebody else, the server
+        // refuses what was meant for this account.
+        ...(owner && { 'X-Account': owner }),
+        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      },
+      body: JSON.stringify(body),
     })
     status = response.status
     answer = status === 204 ? undefined : await response.json()

@@ -13,10 +13,12 @@ export const ROUTE_SEGMENTS = {
 export const ACCOUNT_SEGMENTS = {
   login: 'login',
   account: 'account',
+  new: 'new',
+  claims: 'claims',
 } as const
 
 /** `/claims/<id>`, also only with accounts. The id must never leave the site. */
-export const CLAIMS_SEGMENT = 'claims'
+export const CLAIMS_SEGMENT = ACCOUNT_SEGMENTS.claims
 
 export type KnownRouteId = keyof typeof ROUTE_SEGMENTS | keyof typeof ACCOUNT_SEGMENTS
 

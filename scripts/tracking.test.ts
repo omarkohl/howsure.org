@@ -65,9 +65,11 @@ describe('trackingScript', () => {
     start('/', true)
     open('/login')
     open('/account')
+    open('/new')
     open(`/claims/${CLAIM_ID}`)
     open('/claims/another')
-    expect(counted()).toEqual(['/', '/login', '/account', '/claims'])
+    open('/claims?kind=wagers')
+    expect(counted()).toEqual(['/', '/login', '/account', '/new', '/claims'])
   })
 
   it('never sends a claim, its id or a login link', () => {

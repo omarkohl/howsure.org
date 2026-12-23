@@ -2,8 +2,9 @@ import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
 
 export function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
+    <div className="mx-auto w-full max-w-2xl px-4 py-8">
+      {/* It gets the focus after a navigation, which is no place to act */}
+      <h1 className="text-2xl font-bold text-gray-900 focus:outline-none">{title}</h1>
       {children}
     </div>
   )
@@ -20,17 +21,24 @@ export function Button({
   onClick,
   look = 'secondary',
   submit = false,
+  wide = false,
+  name,
 }: {
   children: ReactNode
   onClick?: () => void
   look?: keyof typeof LOOKS
   submit?: boolean
+  /** As wide as the form */
+  wide?: boolean
+  /** Says more than the text, where several buttons have the same one */
+  name?: string
 }) {
   return (
     <button
       type={submit ? 'submit' : 'button'}
       onClick={onClick}
-      className={`min-h-11 rounded-md py-2 text-sm font-medium wrap-anywhere focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none ${LOOKS[look]}`}
+      aria-label={name}
+      className={`${wide ? 'w-full' : ''} min-h-11 rounded-md py-2 text-sm font-medium wrap-anywhere focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none ${LOOKS[look]}`}
     >
       {children}
     </button>
@@ -45,14 +53,19 @@ export function ErrorText({ children }: { children: ReactNode }) {
   )
 }
 
+const FIELD =
+  'mt-1 min-h-11 w-full rounded-md border border-gray-400 bg-white px-3 text-base text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none'
+
 type TextFieldProps = {
   label: string
   hint?: ReactNode
   value: string
   onChange: (value: string) => void
+  /** As wide as the form */
+  wide?: boolean
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'id' | 'className'>
 
-export function TextField({ label, hint, value, onChange, ...input }: TextFieldProps) {
+export function TextField({ label, hint, value, onChange, wide, ...input }: TextFieldProps) {
   const id = useId()
   return (
     <div>
@@ -70,7 +83,33 @@ export function TextField({ label, hint, value, onChange, ...input }: TextFieldP
         aria-describedby={hint ? `${id}-hint` : undefined}
         value={value}
         onChange={event => onChange(event.target.value)}
-        className="mt-1 min-h-11 w-full max-w-sm rounded-md border border-gray-400 bg-white px-3 text-base text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+        className={`${FIELD} ${wide ? '' : 'max-w-sm'}`}
+      />
+    </div>
+  )
+}
+
+export function TextArea({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  const id = useId()
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-gray-900">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        rows={2}
+        value={value}
+        onChange={event => onChange(event.target.value)}
+        className={`${FIELD} block field-sizing-content py-2`}
       />
     </div>
   )

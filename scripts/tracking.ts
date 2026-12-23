@@ -13,7 +13,7 @@ import {
 export function trackingScript(basePath: string, accounts: boolean): string {
   const known = [
     ...Object.values(ROUTE_SEGMENTS),
-    ...(accounts ? [...Object.values(ACCOUNT_SEGMENTS), CLAIMS_SEGMENT] : []),
+    ...(accounts ? Object.values(ACCOUNT_SEGMENTS) : []),
   ]
   return `
       window.goatcounter = {no_onload: true}
