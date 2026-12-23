@@ -74,7 +74,8 @@ export default function ProbabilityRows({
                   max={100}
                   step={1}
                   aria-label={`${whose} probability for ${outcome.label}`}
-                  className={`w-12 rounded-md border border-gray-300 px-1 py-1 text-sm placeholder:text-gray-600 focus:outline-none data-[focus]:border-blue-500 data-[focus]:ring-1 data-[focus]:ring-blue-500 sm:w-24 sm:px-2 ${!prediction.touched ? 'text-gray-500' : ''}`}
+                  // On a phone there is no room for the arrows beside "33.33"
+                  className={`w-12 rounded-md border border-gray-300 px-1 py-1 text-sm placeholder:text-gray-600 focus:outline-none data-[focus]:border-blue-500 data-[focus]:ring-1 data-[focus]:ring-blue-500 max-sm:[appearance:textfield] sm:w-24 sm:px-2 max-sm:[&::-webkit-inner-spin-button]:appearance-none ${!prediction.touched ? 'text-gray-500' : ''}`}
                 />
                 <span className="text-xs text-gray-600 sm:text-sm">%</span>
               </div>

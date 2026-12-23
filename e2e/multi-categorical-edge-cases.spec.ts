@@ -151,4 +151,13 @@ test.describe('Multi-categorical with Edge Cases', () => {
     // Verify settlements are shown (someone owes someone)
     await expect(page.getByText(/owes/).first()).toBeVisible()
   })
+
+  test('a probability with two decimals can be read on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/wager')
+    const field = page.getByRole('spinbutton', { name: /probability for Yes/ }).first()
+    await field.fill('33.33')
+    await field.hover() // some browsers show the arrows of the field only now
+    expect(await field.evaluate(input => input.scrollWidth - input.clientWidth)).toBe(0)
+  })
 })
