@@ -88,15 +88,24 @@ export function calculateAllBrierScores(
  * @returns Average Brier score of others
  */
 export function calculateAvgOthersBrier(participantId: string, brierScores: BrierScore[]): Decimal {
+  const { sum, count } = sumOthersBrier(participantId, brierScores)
+  return sum.dividedBy(count)
+}
+
+function sumOthersBrier(
+  participantId: string,
+  brierScores: BrierScore[]
+): { sum: Decimal; count: number } {
   const otherScores = brierScores.filter(bs => bs.participantId !== participantId)
 
   if (otherScores.length === 0) {
     throw new Error('Cannot calculate average Brier score with only one participant')
   }
 
-  const sum = otherScores.reduce((acc, bs) => acc.plus(bs.score), new Decimal(0))
-
-  return sum.dividedBy(otherScores.length)
+  return {
+    sum: otherScores.reduce((acc, bs) => acc.plus(bs.score), new Decimal(0)),
+    count: otherScores.length,
+  }
 }
 
 /**
@@ -110,6 +119,9 @@ export function amountInPlay(participants: Participant[]): Decimal {
  * Payouts before rounding.
  *
  * Formula: Payout = (amount_in_play) × (avg_others_brier - my_brier) / 2
+ *
+ * Divides only once, at the end: dividing by the number of others first can
+ * lose a digit (e.g. 4.4149… instead of 4.415) and so round to the wrong cent.
  *
  * @param participants All participants
  * @param brierScores Calculated Brier scores
@@ -127,10 +139,13 @@ export function calculateRawPayouts(
       throw new Error(`Missing Brier score for participant ${participant.id}`)
     }
 
-    const avgOthersBrier = calculateAvgOthersBrier(participant.id, brierScores)
+    const others = sumOthersBrier(participant.id, brierScores)
 
-    // Payout = (avg_others_brier - my_brier) / 2 × amount_in_play
-    const payoutBeforeRounding = avgOthersBrier.minus(myBrier.score).dividedBy(2).times(stake)
+    // (sum / count - my_brier) × stake / 2, as a single fraction
+    const payoutBeforeRounding = others.sum
+      .minus(myBrier.score.times(others.count))
+      .times(stake)
+      .dividedBy(2 * others.count)
 
     return {
       participantId: participant.id,

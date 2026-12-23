@@ -4,6 +4,7 @@ import {
   calculateBrierScore,
   calculateAllBrierScores,
   calculatePayouts,
+  calculateRawPayouts,
   calculateSettlements,
   calculateResults,
 } from './brier'
@@ -170,7 +171,50 @@ describe('Brier Scoring Module', () => {
     })
   })
 
+  // Yes/no predictions of 98%, 96%, 59% and 91%, resolved as yes. The average of
+  // three others does not terminate, but the payouts do and lie exactly between
+  // two cents, so any lost digit changes the rounding.
+  const halfCentWager = {
+    participants: ['p1', 'p2', 'p3', 'p4'].map((id): Participant => ({
+      id,
+      name: id,
+      maxBet: new Decimal(75),
+    })),
+    scores: [0.0008, 0.0032, 0.3362, 0.0162].map((score, i) => ({
+      participantId: `p${i + 1}`,
+      score: new Decimal(score),
+    })),
+  }
+
+  describe('calculateRawPayouts', () => {
+    it('should be exact when the average of the others is a repeating decimal', () => {
+      const raw = calculateRawPayouts(halfCentWager.participants, halfCentWager.scores)
+
+      expect(raw.map(p => p.amount.toString())).toEqual(['4.415', '4.295', '-12.355', '3.645'])
+    })
+
+    it('should reject a single participant', () => {
+      expect(() =>
+        calculateRawPayouts(
+          halfCentWager.participants.slice(0, 1),
+          halfCentWager.scores.slice(0, 1)
+        )
+      ).toThrow('only one participant')
+    })
+  })
+
   describe('calculatePayouts', () => {
+    it('should round half cents away from zero with four participants', () => {
+      const payouts = calculatePayouts(
+        halfCentWager.participants,
+        halfCentWager.scores,
+        'Will it rain?'
+      )
+
+      // The largest payout (-12.36) absorbs the cent needed for a zero sum
+      expect(payouts.map(p => p.amount.toNumber())).toEqual([4.42, 4.3, -12.37, 3.65])
+    })
+
     it('should calculate correct payouts for binary case', () => {
       const participants: Participant[] = [
         { id: 'A', name: 'Alice', maxBet: new Decimal(50) },
