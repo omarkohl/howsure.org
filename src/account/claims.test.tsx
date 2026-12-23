@@ -147,7 +147,11 @@ describe('a new prediction', () => {
     await userEvent.type(field('Why? (optional)'), 'Clouds ')
     await userEvent.click(button('Save'))
 
-    expect(await heading('It rains')).toBeVisible()
+    expect(await heading('Does somebody disagree?')).toHaveFocus()
+    expect(screen.getByText('“It rains” is saved in your account. Only you see it.')).toBeVisible()
+    await userEvent.click(button('Not now'))
+    expect(await heading('It rains')).toHaveFocus()
+    expect(window.location.hash).toBe('')
     expect(window.location.pathname).toBe('/claims/RAIN')
     expect(sent('POST /api/claims')).toEqual([
       {
@@ -178,7 +182,7 @@ describe('a new prediction', () => {
       cleanup()
       await visit('/new')
       await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
-      expect(await heading('It rains')).toBeVisible()
+      expect(await heading('Does somebody disagree?')).toBeVisible()
       expect(new Set(keys()).size).toBe(1)
 
       await visit('/new')
@@ -195,7 +199,7 @@ describe('a new prediction', () => {
       expect(screen.getByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/claims/RAIN')
       expect(field('Claim')).toHaveValue('It rains')
       await userEvent.click(button('Save'))
-      expect(await heading('It rains')).toBeVisible()
+      expect(await heading('Does somebody disagree?')).toBeVisible()
       expect(new Set(keys()).size).toBe(2)
     })
   })
@@ -233,10 +237,9 @@ describe('a new prediction', () => {
     saveNewClaims()
     await visit('/new')
     const save = await screen.findByRole('button', { name: 'Save' })
-    await userEvent.type(field('Claim'), 'It rains')
     fireEvent.click(save)
     fireEvent.click(save)
-    expect(await heading('It rains')).toBeVisible()
+    expect(await heading('Does somebody disagree?')).toBeVisible()
     expect(sent('POST /api/claims')).toHaveLength(1)
   })
 
@@ -351,7 +354,7 @@ describe('another user in the same browser', () => {
     saveNewClaims()
     await userEvent.type(field('Claim'), 'It rains')
     await userEvent.click(button('Save'))
-    expect(await heading('It rains')).toBeVisible()
+    expect(await heading('Does somebody disagree?')).toBeVisible()
     expect(senders('POST /api/claims')).toEqual([BAANI.key])
   })
 
@@ -412,7 +415,7 @@ describe('the form', () => {
     expect(number('Yes')).toHaveFocus()
     expect(sent('POST /api/claims')).toEqual([])
     await userEvent.keyboard('70{Enter}')
-    expect(await heading('It rains')).toBeVisible()
+    expect(await heading('Does somebody disagree?')).toBeVisible()
     expect(sent('POST /api/claims')).toMatchObject([{ probabilities: [7000, 3000] }])
   })
 
@@ -623,6 +626,38 @@ describe('the page of a claim', () => {
     expect(await screen.findByText('Saved.')).toBeVisible()
     await userEvent.click(button('Update my numbers'))
     expect(field(/What has changed/)).toHaveValue('')
+  })
+
+  it('shows a result that was set elsewhere instead of saving new numbers', async () => {
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    await visit('/claims/RAIN#update')
+    await enter(await screen.findByRole('spinbutton', { name: /for Yes/ }), '10')
+    server['POST /api/claims/RAIN/entries'] = refused(409, 'has_result', 'There is a result.')
+    server['GET /api/claims/RAIN'] = ok({
+      ...RAIN,
+      result: { outcome: 1, knownOn: '2026-11-15', knownAt: 1_794_700_000 },
+      may: { ...RAIN.may, addEntry: false },
+    })
+    await userEvent.click(button('Save'))
+    expect(await screen.findByText('Nothing was saved. There is a result.')).toBeVisible()
+    expect(await heading('It rains')).toHaveFocus()
+    expect(screen.getByText('Finished: Yes')).toBeVisible()
+  })
+
+  it('keeps an edit open if only its outcomes are not possible any more', async () => {
+    server['GET /api/claims/RAIN'] = ok(FRESH)
+    await visit('/claims/RAIN#edit')
+    await enter(await screen.findByRole('textbox', { name: 'Claim' }), 'It pours')
+    await userEvent.click(button('Add Outcome'))
+    server['PATCH /api/claims/RAIN'] = refused(409, 'outcomes_fixed', 'Too late for outcomes.')
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    await userEvent.click(button('Save'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too late for outcomes.')
+    expect(screen.getByText(/there are older numbers for them/)).toBeVisible()
+    expect(field('Claim')).toHaveValue('It pours')
+    server['PATCH /api/claims/RAIN'] = ok({ ...RAIN, text: 'It pours' })
+    await userEvent.click(button('Save'))
+    expect(await heading('It pours')).toBeVisible()
   })
 
   it('deletes an entry after a question', async () => {

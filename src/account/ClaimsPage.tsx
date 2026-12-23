@@ -1,6 +1,7 @@
 import Link from '../Link'
 import { call } from './api'
-import { formatDay, inWords, resultInWords } from './claims'
+import { payoutInWords } from './bets'
+import { DELETED, formatDay, inWords, resultInWords } from './claims'
 import { Button, ErrorText, Page } from './ui'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
@@ -76,11 +77,18 @@ function List({ kind, state }: { kind: keyof typeof EMPTY; state: (typeof STATES
           >
             <span className="block font-medium text-gray-900">{claim.text}</span>
             <span className="mt-1 block text-sm text-gray-700">
+              {kind === 'wagers' && 'You say '}
               {inWords(claim.outcomes, claim.probabilities)}
             </span>
+            {kind === 'wagers' && (
+              <span className="mt-1 block text-sm text-gray-700">
+                With {claim.others.map(name => name ?? DELETED).join(', ')}
+              </span>
+            )}
             {claim.result ? (
               <span className="mt-1 block text-sm font-medium text-gray-900">
                 Result: {resultInWords(claim.outcomes, claim.result)}
+                {claim.payout !== null && `. ${payoutInWords(claim.payout, claim.stakes!)}`}
               </span>
             ) : (
               claim.expectedOn && (

@@ -16,6 +16,7 @@ type claim struct {
 	outcomes      []string // empty: Yes and No
 	due           *int     // expected in so many days, negative: overdue
 	numbers       []numbers
+	bet           *bet
 	result        *result
 }
 
@@ -23,6 +24,19 @@ type numbers struct {
 	ago  int
 	say  []float64 // percent
 	note string
+}
+
+// bet makes a wager of the claim. The numbers from before and after it are private entries.
+type bet struct {
+	stakes string
+	most   float64
+	own    numbers
+	guests []guest
+}
+
+type guest struct {
+	name string
+	say  []float64 // percent
 }
 
 type result struct {
@@ -40,6 +54,9 @@ func yes(ago int, percent float64, note string) numbers {
 	return numbers{ago, []float64{percent, math.Round((100-percent)*100) / 100}, note}
 }
 
+// says is the probability of the first of two outcomes.
+func says(name string, percent float64) guest { return guest{name, yes(0, percent, "").say} }
+
 func finished(ago, outcome int) *result { return &result{ago, ago, outcome} }
 
 const longText = "Our choir finds a new conductor before the summer break, and it is somebody who does not only " +
@@ -52,7 +69,7 @@ var accounts = []account{
 	{
 		email:    "mia@demo.example",
 		username: "mia-demo",
-		about:    "18 months of predictions: lists, charts, statistics",
+		about:    "18 months of predictions and wagers: lists, charts, statistics",
 		claims:   miasClaims,
 	},
 	{
@@ -85,6 +102,51 @@ var accounts = []account{
 }
 
 var miasClaims = []claim{
+	// Wagers
+	{
+		text:    "Tom runs the city marathon in less than four hours",
+		details: "The official net time counts.",
+		due:     in(38),
+		numbers: []numbers{yes(40, 45, "He trains three times a week"), yes(5, 30, "His knee hurts again")},
+		bet: &bet{
+			stakes: "eur", most: 10, own: yes(20, 55, ""),
+			guests: []guest{says("Tom", 90), says("Nora", 35)},
+		},
+	},
+	{
+		text:     "Which cake is gone first at the office party?",
+		outcomes: []string{"Cheesecake", "Apple pie", "Aunt Käthe’s nut cake"},
+		due:      in(9),
+		numbers:  []numbers{{8, []float64{40, 30, 30}, ""}},
+		bet: &bet{
+			stakes: "cookies", most: 6, own: numbers{7, []float64{50, 30, 20}, "Everybody likes cheese"},
+			guests: []guest{
+				{"Ben", []float64{20, 70, 10}}, {"Sofía from accounting", []float64{25, 25, 50}},
+				{"Jürgen", []float64{33.33, 33.34, 33.33}},
+			},
+		},
+	},
+	{
+		text:    "It rains at our summer party",
+		numbers: []numbers{yes(180, 40, "")},
+		bet: &bet{
+			stakes: "eur", most: 20, own: yes(178, 65, "The clouds come from the west"),
+			guests: []guest{says("Ben", 30), says("Nora", 85.5), says("Tom", 10)},
+		},
+		result: finished(176, 0),
+	},
+	{
+		text:    "Ben eats a whole pizza alone",
+		numbers: []numbers{yes(86, 80, "")},
+		bet:     &bet{stakes: "i-was-wrong", most: 1, own: yes(84, 85, ""), guests: []guest{says("Ben", 99)}},
+		result:  finished(83, 1),
+	},
+	{
+		text:    "The open-air concert is louder than the one last year",
+		numbers: []numbers{yes(131, 65, "")},
+		bet:     &bet{stakes: "usd", most: 5, own: yes(130, 60, ""), guests: []guest{says("Lea", 20)}},
+		result:  finished(121, invalid), // cancelled
+	},
 	// Finished
 	{
 		text:    "I pass the driving theory test at the first try",

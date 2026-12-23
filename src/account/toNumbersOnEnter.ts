@@ -13,3 +13,23 @@ export function toNumbersOnEnter(event: KeyboardEvent<HTMLFormElement>): void {
   event.preventDefault()
   number.focus()
 }
+
+/**
+ * For the form with several people: Enter goes on to the next field, and saves only in the last one, the
+ * amount. Must be called in the capture phase: the list of units submits the form on Enter.
+ */
+export function toNextOnEnter(event: KeyboardEvent<HTMLFormElement>): void {
+  const field = event.target
+  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+  if (field instanceof HTMLButtonElement && field.getAttribute('aria-haspopup') === 'listbox') {
+    event.stopPropagation()
+    return
+  }
+  if (!(field instanceof HTMLInputElement) || field.closest('[role=listbox]')) return
+  const next = [...event.currentTarget.querySelectorAll('input:not([type=range])')].find(
+    input => field.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING
+  )
+  if (!next && field.type !== 'range') return
+  event.preventDefault()
+  ;(next as HTMLInputElement | undefined)?.focus()
+}

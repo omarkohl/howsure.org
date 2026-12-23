@@ -1,4 +1,4 @@
-import { percent, type Claim, type Person } from './claims'
+import { countsFor, percent, type Claim, type Entry, type Person } from './claims'
 
 /** Circle, square, triangle and diamond, all around 0,0 and about as large as a circle of radius 1. */
 const SHAPES = [
@@ -8,14 +8,26 @@ const SHAPES = [
   'M0 -1.25L1.25 0L0 1.25L-1.25 0Z',
 ]
 
-/** The mark of a person in an SVG. */
-export function Mark({ person, x, y, r }: { person: Person; x: number; y: number; r: number }) {
+/** The mark of a person in an SVG. A hollow one is for a number that the others do not see. */
+export function Mark({
+  person,
+  x,
+  y,
+  r,
+  hollow = false,
+}: {
+  person: Person
+  x: number
+  y: number
+  r: number
+  hollow?: boolean
+}) {
   return (
     <path
       d={SHAPES[person.shape % SHAPES.length]}
       transform={`translate(${x} ${y}) scale(${r})`}
-      fill={person.color}
-      stroke="#ffffff"
+      fill={hollow ? '#ffffff' : person.color}
+      stroke={hollow ? person.color : '#ffffff'}
       strokeWidth="2"
       vectorEffect="non-scaling-stroke"
     />
@@ -25,11 +37,11 @@ export function Mark({ person, x, y, r }: { person: Person; x: number; y: number
 /** A person with their mark. */
 export function Name({ person }: { person: Person }) {
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex max-w-full items-center gap-1 align-middle">
       <svg aria-hidden="true" viewBox="-8 -8 16 16" className="h-4 w-4 shrink-0">
         <Mark person={person} x={0} y={0} r={6} />
       </svg>
-      {person.name}
+      <span className="min-w-0 wrap-anywhere">{person.name}</span>
     </span>
   )
 }
@@ -71,5 +83,18 @@ export function Numbers({
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Under a number of the user from after the moment at which the result was known. */
+export function TooLate({ claim, entry }: { claim: Claim; entry: Entry }) {
+  const own = claim.participants.find(p => p.id === entry.participant)?.kind === 'you'
+  if (!own || countsFor(claim, entry)) return null
+  return (
+    <p className="mt-1 text-sm text-gray-700">
+      {entry.round === null
+        ? 'Does not count: the result was known already.'
+        : 'Counts for the bet, but not for your own score: the result was known already.'}
+    </p>
   )
 }

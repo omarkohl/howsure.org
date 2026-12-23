@@ -26,7 +26,7 @@ export default function NewPage() {
         return
       }
       clear()
-      redirect(claimPath(claim.id)) // "back" must not lead to an empty form
+      redirect(`${claimPath(claim.id)}#who`) // "back" must not lead to an empty form
     })
   return (
     <Page title="What do you think will happen?">

@@ -18,7 +18,7 @@ export function readDraft<T>(name: string, owner: string | null, basis: unknown)
   try {
     const stored = JSON.parse(sessionStorage.getItem(PREFIX + name) ?? 'null', (key, value) =>
       // Decimals become strings in JSON
-      key === 'probability' ? new Decimal(value) : value
+      key === 'probability' || key === 'maxBet' ? new Decimal(value) : value
     ) as Stored<T> | null
     if (stored?.owner === owner && stored.basis === JSON.stringify(basis)) return stored.draft
     dropDraft(name)

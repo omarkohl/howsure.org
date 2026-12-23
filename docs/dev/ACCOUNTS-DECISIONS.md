@@ -29,7 +29,8 @@ may well see differently.
   development needs no build. A broken image would start too: the image test must also load `/`.
 - **Rounding can exceed the max bet by up to 3 cents**, as in the calculator: if one of eight people is
   wrong with a max bet of 100, they pay 100.03. The server does the same, as both must agree;
-  changing it would also change the payouts of old links.
+  changing it would also change the payouts of old links. The account says beside the amount how much
+  rounding can add; the calculator does not.
 - **Max bet of at most 99,999,999.99** on the server; the calculator has no limit. Up to there, and
   with probabilities in whole hundredths of a percent, both calculate the same to the cent.
 - **A wager from the calculator is rounded to hundredths when it is saved**: the calculator itself
@@ -92,6 +93,10 @@ may well see differently.
   the development database. The server has no shortcut for the demo accounts.
 - **`make dev-server` and `make dev-seed` ignore `HOWSURE_DB`** and use `DEV_DIR` (default `tmp/dev`):
   an exported variable could point to a real database.
+- **"Now" of a wager shows the numbers of the bet**, not the last private one: the bet is what the
+  others hold the user to. The private one is a line below it, with "Only you see that".
+- **The question "Does somebody disagree?" comes after every new prediction**, although release 1 has
+  only one answer besides "Not now". It is one click more for people who only predict.
 
 ## Release 2
 

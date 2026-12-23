@@ -55,13 +55,15 @@ func (d *devSite) open() (*store.Store, *auth.Auth, *claims.Claims) {
 func (d *devSite) texts(c *claims.Claims, user int64) []string {
 	d.t.Helper()
 	texts := []string{}
-	for _, finished := range []bool{false, true} {
-		list, err := c.List(d.t.Context(), user, false, finished)
-		if err != nil {
-			d.t.Fatal(err)
-		}
-		for _, claim := range list {
-			texts = append(texts, claim.Text)
+	for _, wagers := range []bool{false, true} {
+		for _, finished := range []bool{false, true} {
+			list, err := c.List(d.t.Context(), user, wagers, finished)
+			if err != nil {
+				d.t.Fatal(err)
+			}
+			for _, claim := range list {
+				texts = append(texts, claim.Text)
+			}
 		}
 	}
 	slices.Sort(texts)
@@ -148,6 +150,38 @@ func TestSeedTwice(t *testing.T) {
 	}
 	if want := fmt.Sprintf("%d claims", len(before[0])+len(before[1])+2); !strings.Contains(second, want) {
 		t.Errorf("does not say that it replaced %s:\n%s", want, second)
+	}
+}
+
+func TestThereAreWagersOfEachKind(t *testing.T) {
+	d := newDevSite(t)
+	_, logins, service := d.open()
+	_, mia, err := logins.LoginWithToken(t.Context(), tokens(d.seed())[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var openStakes []string
+	paid := 0
+	for _, finished := range []bool{false, true} {
+		list, err := service.List(t.Context(), mia.ID, true, finished)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range list {
+			wager, err := service.Get(t.Context(), mia.ID, c.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !finished {
+				openStakes = append(openStakes, *wager.Stakes)
+			} else if len(wager.Settlements) > 1 {
+				paid++
+			}
+		}
+	}
+	slices.Sort(openStakes)
+	if !slices.Equal(openStakes, []string{"cookies", "eur"}) || paid == 0 {
+		t.Errorf("open wagers for %q, %d with several settlements", openStakes, paid)
 	}
 }
 

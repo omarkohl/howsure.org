@@ -1,6 +1,14 @@
 import { useState } from 'react'
 import { Mark, Name } from './claimParts'
-import { countsFor, formatTime, peopleOf, percent, type Claim, type Entry } from './claims'
+import {
+  countsFor,
+  formatTime,
+  isPrivate,
+  peopleOf,
+  percent,
+  type Claim,
+  type Entry,
+} from './claims'
 import { dayOf, noonOf } from './days'
 
 const W = 358
@@ -21,9 +29,21 @@ export default function Chart({ claim }: { claim: Claim }) {
   const { label } = claim.outcomes[outcome]
 
   const entries = claim.entries.filter(e => countsFor(claim, e))
+  const lateBet = claim.entries.some(e => e.round !== null && !countsFor(claim, e)) && (
+    <p className="text-sm text-gray-700">
+      The numbers of the bet are not here, as the result was known before it. The bet counts all the
+      same.
+    </p>
+  )
   if (entries.length === 0) {
-    return <p className="text-sm text-gray-700">The result was known before the first number.</p>
+    return (
+      lateBet || (
+        <p className="text-sm text-gray-700">The result was known before the first number.</p>
+      )
+    )
   }
+  const inChart = people.filter(p => entries.some(e => e.participant === p.id))
+  const hidden = entries.find(e => isPrivate(claim, e))
   const times = [...new Set(entries.map(e => e.createdAt))]
   const start = times[0]
   const end = endOf(claim, entries, now)
@@ -112,6 +132,7 @@ export default function Chart({ claim }: { claim: Claim }) {
                     x={p.x}
                     y={p.y}
                     r={p.createdAt === active ? 6 : 4.5}
+                    hollow={isPrivate(claim, p)}
                   />
                 ))}
               </g>
@@ -120,8 +141,8 @@ export default function Chart({ claim }: { claim: Claim }) {
         </svg>
         <p className="flex min-h-5 flex-wrap items-center gap-x-3 text-xs text-gray-700">
           {active !== null && <span className="font-medium">{formatTime(active)}</span>}
-          {(people.length > 1 || active !== null) &&
-            people.map(person => {
+          {(inChart.length > 1 || active !== null) &&
+            inChart.map(person => {
               const last = entries
                 .filter(e => e.participant === person.id && e.createdAt <= (active ?? end))
                 .pop()
@@ -132,8 +153,23 @@ export default function Chart({ claim }: { claim: Claim }) {
                 </span>
               )
             })}
+          {hidden && (
+            <span className="inline-flex items-center gap-1">
+              <svg aria-hidden="true" viewBox="-8 -8 16 16" className="h-4 w-4 shrink-0">
+                <Mark
+                  person={people.find(p => p.id === hidden.participant)!}
+                  x={0}
+                  y={0}
+                  r={5}
+                  hollow
+                />
+              </svg>
+              only you see it
+            </span>
+          )}
         </p>
       </figure>
+      {lateBet}
       <details className="text-sm text-gray-900">
         <summary className="min-h-11 cursor-pointer py-2 font-medium text-blue-700">
           The numbers as a table
@@ -160,7 +196,10 @@ export default function Chart({ claim }: { claim: Claim }) {
               <tr key={entry.id} className="border-b border-gray-200">
                 <td className="py-1">{formatTime(entry.createdAt)}</td>
                 {people.length > 1 && (
-                  <td className="py-1">{people.find(p => p.id === entry.participant)!.name}</td>
+                  <td className="py-1 wrap-anywhere">
+                    {people.find(p => p.id === entry.participant)!.name}
+                    {isPrivate(claim, entry) && ' (only you see it)'}
+                  </td>
                 )}
                 <td className="py-1 text-right tabular-nums">
                   {percent(entry.probabilities[outcome])}

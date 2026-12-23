@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { asUser } from './session'
 import { call } from './api'
-import type { Claim } from './claims'
+import { isWager, type Claim } from './claims'
 import { today, whenKnown } from './days'
 import { focusOnMount } from './focusOnMount'
 import { Button, ErrorText, TextField } from './ui'
@@ -61,7 +61,11 @@ export default function ResultPanel({
       ) : (
         <TextField
           label="Known since"
-          hint="Your numbers count until the end of this day."
+          hint={
+            isWager(claim)
+              ? 'For your own score, your numbers count until the end of this day. The bet counts in any case.'
+              : 'Your numbers count until the end of this day.'
+          }
           type="date"
           max={today()}
           value={day}

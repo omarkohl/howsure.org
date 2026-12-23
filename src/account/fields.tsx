@@ -8,12 +8,14 @@ import type { ClaimDraft } from './claims'
 import { ME, numbersFor, setFirstOfTwo } from './ownNumbers'
 import { TextArea, TextField } from './ui'
 
-/** The user's own numbers. With two outcomes one slider is enough. */
+/** The numbers of the user, or of somebody else. With two outcomes one slider is enough. */
 export function NumbersField({
+  whose = 'Your',
   outcomes,
   numbers,
   onChange,
 }: {
+  whose?: string
   outcomes: Outcome[]
   numbers: Prediction[]
   onChange: (numbers: Prediction[]) => void
@@ -23,7 +25,7 @@ export function NumbersField({
       <div className="rounded-lg border border-gray-200 bg-white p-4">
         <ProbabilityRows
           participantId={ME}
-          whose="Your"
+          whose={whose}
           outcomes={outcomes}
           predictions={numbers}
           onChange={next => onChange(roundToHundredths(next, ME))}
@@ -32,7 +34,7 @@ export function NumbersField({
     )
   }
   const [first, second] = outcomes
-  const name = `Your probability for ${first.label}`
+  const name = `${whose} probability for ${first.label}`
   const set = (value: Decimal) => onChange(setFirstOfTwo(numbers, value))
   return (
     <div>

@@ -244,6 +244,12 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   types everything and only the lowest max bet counts. It is stored as everyone's max bet. Two guests
   cannot have the same name, or nobody could tell who has to pay; nor can one be called "You" or like
   the user. The server joins spaces in names and removes invisible characters.
+- The preview and the open wager say how much the rounding of the payouts can add to the amount: half a
+  cent for each of the other people, so nothing for two people and up to 3 cents for eight.
+- If a wager was started or a result set in the meantime, or an earlier try was saved and its answer was
+  lost, the form shows the claim as it is now and says that nothing was saved, or that the numbers can
+  differ from the ones just typed.
+- The list of wagers shows the own number in the bet, the names of the others and the own payout.
 - With guests only, a round counts also if the result was known before it: the payouts are for the people
   in it to agree on. For the own score, numbers from after that moment do not count, as always.
 - The payouts are calculated with the text as it is when the result is set. Editing the text later does not
@@ -373,6 +379,9 @@ the top as the navigation.
 
 - A number stays valid until it is changed, so the chart draws steps. Entries only the user can
   see have hollow dots.
+- In a wager, Now shows the numbers of the bet, and below the user's own a newer private one. With a
+  result it says first who pays whom, then the Brier score and the payout of each person. Before that
+  it shows the most the user can lose, and the preview of the calculator.
 - With more than two outcomes, the user picks the one the chart shows.
 - The chart ends when the result was known; before that on the day of the expected result, or now if
   there is none or it has passed. It also ends now if everything so far would otherwise fill less
@@ -384,8 +393,12 @@ that grows with each person, and choosing "only me" or "people here" first.
 
 ![New form: prediction, question, guests](mockups/new-form.png)
 
-- The third screen is also what "Offer as a wager" opens on an existing prediction.
+- The third screen is also what "Offer as a wager" opens on an existing prediction. The own numbers
+  are only shown there; they can be opened and changed. The unit starts with the last one used, also in
+  the calculator.
 - With two outcomes one slider is enough.
+- Enter goes to the next field and saves in the last one. That way, a bet needs as many steps as in the
+  calculator.
 
 ## Tests
 

@@ -43,10 +43,10 @@ and a C compiler for the race detector in the tests.
 zero. `make dev-server` starts only the server, for example to restart it after a change in Go.
 
 `make dev-seed` fills the database with demo accounts, with or without the server running: one with
-predictions of 18 months, one with a few, and a new one. It prints a login link for each. Running it
-again replaces their claims with the same ones as of today and leaves other accounts alone. The data
-is in `server/cmd/dev-seed/data.go`. It follows the rules of the server, so a change of the rules can
-make it fail.
+predictions and wagers of 18 months, one with a few predictions, and a new one. It prints a login link
+for each. Running it again replaces their claims with the same ones as of today and leaves other
+accounts alone. The data is in `server/cmd/dev-seed/data.go`. It follows the rules of the server, so a
+change of the rules can make it fail.
 
 To use another folder than `tmp/dev/`, set `DEV_DIR` to its absolute path, for all of these commands.
 

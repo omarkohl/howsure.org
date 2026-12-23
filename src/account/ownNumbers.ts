@@ -8,7 +8,7 @@ import {
 } from '../domain/predictions'
 import type { Outcome, Prediction } from '../domain/wager'
 
-/** The user, for the rules in src/domain. The server knows who sends. */
+/** The user, for the rules in src/domain; in a form with guests, whoever a list of numbers is about. */
 export const ME = 'me'
 
 /** A number from the server, in hundredths of a percent. */

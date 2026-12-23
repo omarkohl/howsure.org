@@ -182,26 +182,38 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, user int6
 		day := s.today.AddDate(0, 0, *c.due).Format(time.DateOnly)
 		draft.ExpectedOn = &day
 	}
-	var view claims.View
-	for i, n := range c.numbers {
-		at(n.ago)
-		said := claims.Numbers{Note: n.note}
-		for _, percent := range n.say {
-			said.Probabilities = append(said.Probabilities, int64(math.Round(percent*100)))
+	first, later := c.numbers[0], c.numbers[1:]
+	at(first.ago)
+	draft.Numbers = first.toAPI()
+	view, err := service.Create(ctx, user, draft)
+	if err != nil {
+		return err
+	}
+	addNumbers := func(list []numbers) error {
+		for _, n := range list {
+			at(n.ago)
+			if _, err := service.AddEntry(ctx, user, view.ID, n.toAPI()); err != nil {
+				return err
+			}
 		}
-		var err error
-		if i == 0 {
-			draft.Numbers = said
-			view, err = service.Create(ctx, user, draft)
-		} else {
-			view, err = service.AddEntry(ctx, user, view.ID, said)
+		return nil
+	}
+	if c.bet != nil {
+		before := 0
+		for before < len(later) && later[before].ago >= c.bet.own.ago {
+			before++
 		}
-		if err != nil {
+		if err := addNumbers(later[:before]); err != nil {
+			return err
+		}
+		later = later[before:]
+		at(c.bet.own.ago)
+		if _, err := service.AddRound(ctx, user, view.ID, c.bet.toAPI()); err != nil {
 			return err
 		}
 	}
-	if c.result == nil {
-		return nil
+	if err := addNumbers(later); err != nil || c.result == nil {
+		return err
 	}
 
 	at(c.result.ago)
@@ -215,9 +227,29 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, user int6
 		end := time.Date(known.Year(), known.Month(), known.Day()+1, 0, 0, 0, 0, known.Location()).Unix()
 		happened.KnownAt = &end
 	}
-	_, err := service.SetResult(ctx, user, view.ID, happened)
+	_, err = service.SetResult(ctx, user, view.ID, happened)
 	return err
 }
+
+func (n numbers) toAPI() claims.Numbers {
+	said := claims.Numbers{Note: n.note}
+	for _, percent := range n.say {
+		said.Probabilities = append(said.Probabilities, hundredths(percent))
+	}
+	return said
+}
+
+func (b bet) toAPI() claims.NewRound {
+	most := hundredths(b.most)
+	round := claims.NewRound{Stakes: b.stakes, Own: claims.Bet{Numbers: b.own.toAPI(), MaxBet: most}}
+	for _, g := range b.guests {
+		said := numbers{say: g.say}.toAPI()
+		round.Guests = append(round.Guests, claims.Guest{Name: g.name, Bet: claims.Bet{Numbers: said, MaxBet: most}})
+	}
+	return round
+}
+
+func hundredths(n float64) int64 { return int64(math.Round(n * 100)) }
 
 // link asks for a login mail as if it were in a week, so that its link works until then: the server
 // only refuses links that are too old.

@@ -145,21 +145,76 @@ describe('Chart', () => {
       p.getAttribute('d')
     )
     expect(new Set(shapes).size).toBe(3)
+    expect(screen.queryByText('only you see it')).toBeNull()
     const names = within(screen.getByRole('figure'))
-    expect(names.getByText('You').parentElement).toHaveTextContent('You70%')
-    expect(names.getByText('Deleted account').parentElement).toHaveTextContent('90%')
+    const person = (name: string) => names.getByText(name).parentElement!.parentElement
+    expect(person('You')).toHaveTextContent('You70%')
+    expect(person('Deleted account')).toHaveTextContent('90%')
 
     // The pointer is nearest to 1 Dec
     vi.spyOn(chart(), 'getBoundingClientRect').mockReturnValue({ left: 0, width: 358 } as DOMRect)
     fireEvent.pointerMove(chart(), { clientX: 60 })
     expect(names.getByText('1 Dec 2026, 12:00')).toBeVisible()
-    expect(names.getByText('You').parentElement).toHaveTextContent('You40%')
-    expect(names.getByText('Baani').parentElement).toHaveTextContent('Baani20%')
-    expect(names.getByText('Deleted account').parentElement).not.toHaveTextContent('%')
+    expect(person('You')).toHaveTextContent('You40%')
+    expect(person('Baani')).toHaveTextContent('Baani20%')
+    expect(person('Deleted account')).not.toHaveTextContent('%')
     // A finger that lifts leaves too, but the user still wants to read
     fireEvent.pointerLeave(chart(), { pointerType: 'touch' })
     expect(names.getByText('1 Dec 2026, 12:00')).toBeVisible()
     fireEvent.pointerLeave(chart(), { pointerType: 'mouse' })
     expect(names.queryByText('1 Dec 2026, 12:00')).toBeNull()
+  })
+
+  it('names only people with a number, and says that a late bet counts', () => {
+    render(
+      <Chart
+        claim={claim({
+          participants: [
+            { id: 1, kind: 'you', name: 'omar' },
+            { id: 2, kind: 'guest', name: 'Baani' },
+          ],
+          entries: [
+            entry(1, 1, '2026-12-01', 4000),
+            { ...entry(2, 1, '2026-12-11', 7000), round: 1 },
+            { ...entry(3, 2, '2026-12-11', 2000), round: 1 },
+          ],
+          rounds: [{ number: 1, createdAt: time('2026-12-11'), participants: [] }],
+          result: { outcome: 1, knownOn: '2026-12-05', knownAt: time('2026-12-05') },
+        })}
+      />
+    )
+    expect(lines()).toHaveLength(1)
+    expect(screen.getByRole('figure')).not.toHaveTextContent('Baani')
+    expect(screen.getByText(/The bet counts all the same/)).toBeVisible()
+  })
+
+  it('has hollow marks for what only the user sees of a wager', () => {
+    const participants = [1, 2].map(participant => ({
+      participant,
+      maxBet: 1000,
+      brier: null,
+      payout: null,
+    }))
+    render(
+      <Chart
+        claim={claim({
+          participants: [
+            { id: 1, kind: 'you', name: 'omar' },
+            { id: 2, kind: 'guest', name: 'Baani' },
+          ],
+          rounds: [{ number: 1, createdAt: time('2026-12-01'), participants }],
+          entries: [
+            { ...entry(1, 1, '2026-12-01', 4000), round: 1 },
+            { ...entry(2, 2, '2026-12-01', 2000), round: 1 },
+            entry(3, 1, '2026-12-11', 7000),
+          ],
+        })}
+      />
+    )
+    const fills = [...chart().querySelectorAll('path:not([fill="none"])')].map(p =>
+      p.getAttribute('fill')
+    )
+    expect(fills).toEqual(['#257de0', '#ffffff', '#f47230'])
+    expect(screen.getByText('only you see it')).toBeVisible()
   })
 })

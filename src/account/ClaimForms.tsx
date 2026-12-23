@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { useId, type KeyboardEvent, type ReactNode } from 'react'
 import { asUser } from './session'
-import { call } from './api'
+import { ApiError, call } from './api'
 import {
   basisOfEdit,
   draftOf,
   hasOtherOutcomes,
+  isWager,
   lastNumbers,
   asOutcomes,
   toChange,
@@ -21,13 +22,15 @@ import { Button, ErrorText, TextArea, TextField } from './ui'
 import { useDraft } from './useDraft'
 import { useRequest } from './useRequest'
 
-interface FormProps {
+export interface FormProps {
   claim: Claim
   onSaved: (claim: Claim) => void
+  /** The claim has changed in the meantime, so that nothing could be saved */
+  onOutdated: (claim: Claim, error: ApiError) => void
   onCancel: () => void
 }
 
-/** New numbers of the user. They start with the last ones. */
+/** New numbers of the user, in a wager only for the log. They start with the last ones. */
 export function UpdateForm(props: FormProps) {
   const { claim } = props
   const { draft, change, clear } = useDraft(`update.${claim.id}`, () => ({
@@ -43,7 +46,17 @@ export function UpdateForm(props: FormProps) {
       body: toEntry({ ...draft, numbers }),
     })
   return (
-    <ClaimForm title="Update my numbers" send={send} clear={clear} {...props}>
+    <ClaimForm
+      title={isWager(claim) ? 'Add a private entry' : 'Update my numbers'}
+      send={send}
+      clear={clear}
+      {...props}
+    >
+      {isWager(claim) && (
+        <p className="text-sm text-gray-700">
+          What do you think now? Only you see it: the bet stays as it is.
+        </p>
+      )}
       <NumbersField
         outcomes={outcomes}
         numbers={numbers}
@@ -83,7 +96,9 @@ export function EditForm(props: FormProps) {
             ? undefined
             : claim.result
               ? 'there is a result'
-              : 'there are older numbers for them'
+              : isWager(claim)
+                ? 'people have bet on them'
+                : 'there are older numbers for them'
         }
       />
       {hasOtherOutcomes(claim, draft) && (
@@ -107,24 +122,48 @@ export function EditForm(props: FormProps) {
   )
 }
 
-function ClaimForm({
+/** Something else was saved before, on another device or by an earlier try whose answer was lost. */
+const OUTDATED: ApiError['code'][] = ['has_round', 'has_result', 'outcomes_fixed']
+
+export function ClaimForm({
   title,
+  submitLabel = 'Save',
+  onEnter = toNumbersOnEnter,
+  startsInField = false,
   claim,
   send,
   clear,
   onSaved,
+  onOutdated,
   onCancel,
   children,
 }: FormProps & {
   title: string
+  submitLabel?: string
+  /** Where Enter leads, as it must not save what the user has not looked at */
+  onEnter?: (event: KeyboardEvent<HTMLFormElement>) => void
+  /** One of the fields takes the focus, not the title */
+  startsInField?: boolean
   send: () => Promise<Claim>
   /** Forgets the draft */
   clear: () => void
   children: ReactNode
 }) {
+  const titleId = useId()
   const { busy, error, run } = useRequest()
   const save = async () => {
-    const saved = await asUser(send())
+    let saved: Claim
+    try {
+      saved = await asUser(send())
+    } catch (error) {
+      if (error instanceof ApiError && OUTDATED.includes(error.code)) {
+        const path = { id: claim.id }
+        const present = await asUser(call('get', '/claims/{id}', { path }))
+        if (error.code === 'has_round') clear() // it cannot be typed into this form any more
+        onOutdated(present, error)
+      }
+      throw error
+    }
     clear()
     onSaved(saved)
   }
@@ -135,7 +174,8 @@ function ClaimForm({
   return (
     <form
       noValidate
-      onKeyDown={toNumbersOnEnter}
+      aria-labelledby={titleId}
+      onKeyDownCapture={onEnter}
       onSubmit={event => {
         event.preventDefault()
         void run(save)
@@ -144,7 +184,8 @@ function ClaimForm({
     >
       <div>
         <h1
-          ref={focusOnMount}
+          id={titleId}
+          ref={startsInField ? undefined : focusOnMount}
           tabIndex={-1}
           className="text-2xl font-bold text-gray-900 focus:outline-none"
         >
@@ -156,7 +197,7 @@ function ClaimForm({
       {error && <ErrorText>{error}</ErrorText>}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <Button submit look="primary">
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? 'Saving…' : submitLabel}
         </Button>
         <Button look="quiet" onClick={cancel}>
           Cancel

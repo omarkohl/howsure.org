@@ -27,6 +27,12 @@ export const resultInWords = (outcomes: Labelled[], result: Result) =>
 export const countsFor = (claim: Claim, entry: Entry) =>
   !claim.result || entry.createdAt < claim.result.knownAt
 
+/** A claim on which people have bet. */
+export const isWager = (claim: Claim) => claim.rounds.length > 0
+
+/** In a wager, an entry outside of its rounds: it is only for the user. */
+export const isPrivate = (claim: Claim, entry: Entry) => isWager(claim) && entry.round === null
+
 /** The numbers in one line. With two outcomes, the first one says it all. */
 export function inWords(outcomes: Labelled[], probabilities: number[]): string {
   return outcomes
@@ -89,16 +95,22 @@ const COLORS = ['#257de0', '#f47230', '#00b894']
 /** A person on the page: always the same color and shape, by the order in which they came. */
 export interface Person {
   id: number
+  /** "You" for the user */
   name: string
+  isYou: boolean
   color: string
   /** See `Mark`: nobody should need to tell the colors apart */
   shape: number
 }
 
+/** Instead of the name of somebody who has deleted the account */
+export const DELETED = 'Deleted account'
+
 export const peopleOf = (claim: Claim): Person[] =>
   claim.participants.map((p, i) => ({
     id: p.id,
-    name: p.kind === 'you' ? 'You' : (p.name ?? 'Deleted account'),
+    name: p.kind === 'you' ? 'You' : (p.name ?? DELETED),
+    isYou: p.kind === 'you',
     color: COLORS[i % COLORS.length],
     shape: i,
   }))

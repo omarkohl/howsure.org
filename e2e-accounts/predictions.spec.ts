@@ -5,6 +5,12 @@ import { askForMail, expect, signUp, test } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
+/** Nobody is there to bet with. */
+async function skipTheOthers(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { name: 'Does somebody disagree?' })).toBeFocused()
+  await page.getByRole('button', { name: 'Not now' }).click()
+}
+
 /** Fills the form of a new prediction with two outcomes and saves it. */
 async function predict(page: Page, claim: string, yes: string, note = ''): Promise<void> {
   await page.getByRole('link', { name: 'New', exact: true }).click()
@@ -13,6 +19,7 @@ async function predict(page: Page, claim: string, yes: string, note = ''): Promi
   await page.keyboard.type(yes)
   await page.getByRole('textbox', { name: 'Why? (optional)' }).fill(note)
   await page.getByRole('button', { name: 'Save' }).click()
+  await skipTheOthers(page)
   await expect(page.getByRole('heading', { level: 1, name: claim })).toBeFocused()
 }
 
@@ -104,6 +111,7 @@ test.describe('Predictions', () => {
     await expect(page.getByRole('alert')).toHaveText('The numbers must add up to 100%.')
     await number('Snow').fill('20')
     await page.getByRole('button', { name: 'Save' }).click()
+    await skipTheOthers(page)
 
     const panel = page.getByRole('tabpanel')
     await expect(panel.getByRole('listitem').getByRole('listitem')).toHaveText([
@@ -139,6 +147,7 @@ test.describe('Predictions', () => {
     const long = 'Donaudampfschifffahrtsgesellschaftskapitänsmützenhersteller'
     await page.getByPlaceholder('Outcome label').first().fill(long)
     await page.getByRole('button', { name: 'Save' }).click()
+    await skipTheOthers(page)
     await page.getByRole('button', { name: 'Update my numbers' }).click()
     await page.getByRole('button', { name: 'Save' }).click()
     await tab(page, 'Log').click()
@@ -420,6 +429,9 @@ test.describe('Accessibility', () => {
     await page.getByPlaceholder('Outcome label').nth(2).fill('Perhaps')
     await check(page)
     await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name: 'Does somebody disagree?' })).toBeVisible()
+    await check(page)
+    await skipTheOthers(page)
     await tab(page, 'Chart').click()
     await page.getByText('The numbers as a table').click()
     await check(page)

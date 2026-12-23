@@ -25,6 +25,7 @@ test('analytics never get a claim', async ({ page, address, analytics }) => {
   await page.getByRole('link', { name: 'New', exact: true }).click()
   await page.getByRole('textbox', { name: 'Claim' }).fill('Our secret')
   await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Not now' }).click()
   await expect(page).toHaveTitle(/^Our secret/)
   await page.getByRole('tab', { name: 'Log' }).click()
   await page.getByRole('link', { name: 'Wagers' }).click()
