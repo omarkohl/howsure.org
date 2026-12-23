@@ -1,0 +1,189 @@
+package web
+
+import (
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"io/fs"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+	"testing/fstest"
+)
+
+const page = `<!doctype html><script type="module" src="/assets/index-1a2b.js"></script><div id="root"></div>`
+
+func load(t *testing.T, index string) *App {
+	t.Helper()
+	app, err := Load(fstest.MapFS{
+		"index.html":             {Data: []byte(index)},
+		"sw.js":                  {Data: []byte("worker")},
+		"manifest.webmanifest":   {Data: []byte("{}")},
+		"favicon.png":            {Data: []byte("\x89PNG\r\n\x1a\n")},
+		"assets/index-1a2b.js":   {Data: []byte("script")},
+		"assets/index-3c4d.css":  {Data: []byte("style")},
+		"workbox-835c8c05.js":    {Data: []byte("workbox")},
+		"deeper/folder/file.txt": {Data: []byte("text")},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return app
+}
+
+func request(app http.Handler, method, target string, header ...string) *http.Response {
+	r := httptest.NewRequest(method, target, nil)
+	for i := 0; i < len(header); i += 2 {
+		r.Header.Set(header[i], header[i+1])
+	}
+	w := httptest.NewRecorder()
+	app.ServeHTTP(w, r)
+	return w.Result()
+}
+
+func body(t *testing.T, res *http.Response) string {
+	t.Helper()
+	var b strings.Builder
+	if err := res.Write(&b); err != nil {
+		t.Fatal(err)
+	}
+	_, content, _ := strings.Cut(b.String(), "\r\n\r\n")
+	return content
+}
+
+func TestServesTheBuiltApp(t *testing.T) {
+	const (
+		revalidate = "no-cache"
+		immutable  = "public, max-age=31536000, immutable"
+	)
+	app := load(t, page)
+	tests := []struct {
+		path         string
+		status       int
+		contentType  string
+		cacheControl string
+		body         string
+	}{
+		{"/", 200, "text/html; charset=utf-8", revalidate, page},
+		{"/index.html", 200, "text/html; charset=utf-8", revalidate, page},
+		{"/sw.js", 200, "text/javascript; charset=utf-8", revalidate, "worker"},
+		{"/manifest.webmanifest", 200, "application/manifest+json", revalidate, "{}"},
+		{"/favicon.png", 200, "image/png", revalidate, "\x89PNG\r\n\x1a\n"},
+		{"/workbox-835c8c05.js", 200, "text/javascript; charset=utf-8", revalidate, "workbox"},
+		{"/assets/index-1a2b.js", 200, "text/javascript; charset=utf-8", immutable, "script"},
+		{"/assets/index-3c4d.css", 200, "text/css; charset=utf-8", immutable, "style"},
+
+		// Addresses inside the app
+		{"/wager", 200, "text/html; charset=utf-8", revalidate, page},
+		{"/wager/", 200, "text/html; charset=utf-8", revalidate, page},
+		{"/claims/4F5K2J7Q", 200, "text/html; charset=utf-8", revalidate, page},
+		{"/no/such/page", 200, "text/html; charset=utf-8", revalidate, page},
+		// A folder is not listed
+		{"/assets/", 200, "text/html; charset=utf-8", revalidate, page},
+		{"/deeper/folder", 200, "text/html; charset=utf-8", revalidate, page},
+
+		// A page instead of a missing file would hide the mistake, and an old app would run it
+		{"/assets/index-old.js", 404, "text/plain; charset=utf-8", "", "404 page not found\n"},
+		{"/.env", 404, "text/plain; charset=utf-8", "", "404 page not found\n"},
+		// The server sends /api/ elsewhere, but not if the slash is encoded
+		{"/api%2Fhealth", 404, "text/plain; charset=utf-8", "", "404 page not found\n"},
+		{"/api", 404, "text/plain; charset=utf-8", "", "404 page not found\n"},
+		{"/apidemic", 200, "text/html; charset=utf-8", revalidate, page},
+		{"/../../etc/passwd.txt", 404, "text/plain; charset=utf-8", "", "404 page not found\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.path, func(t *testing.T) {
+			res := request(app, http.MethodGet, tt.path)
+			if res.StatusCode != tt.status {
+				t.Errorf("status %d, want %d", res.StatusCode, tt.status)
+			}
+			if got := res.Header.Get("Content-Type"); got != tt.contentType {
+				t.Errorf("Content-Type %q, want %q", got, tt.contentType)
+			}
+			if got := res.Header.Get("Cache-Control"); got != tt.cacheControl {
+				t.Errorf("Cache-Control %q, want %q", got, tt.cacheControl)
+			}
+			if got := body(t, res); got != tt.body {
+				t.Errorf("body %q, want %q", got, tt.body)
+			}
+		})
+	}
+}
+
+func TestUnchangedFilesAreNotSentAgain(t *testing.T) {
+	app := load(t, page)
+	tag := request(app, http.MethodGet, "/wager").Header.Get("ETag")
+	if res := request(app, http.MethodGet, "/wager", "If-None-Match", tag); res.StatusCode != 304 {
+		t.Errorf("same version: status %d, want 304", res.StatusCode)
+	}
+	updated := load(t, page+"<!-- new -->")
+	if res := request(updated, http.MethodGet, "/wager", "If-None-Match", tag); res.StatusCode != 200 {
+		t.Errorf("new version: status %d, want 200", res.StatusCode)
+	}
+}
+
+func TestAnswersOnlyReading(t *testing.T) {
+	app := load(t, page)
+	if res := request(app, http.MethodHead, "/wager"); res.StatusCode != 200 {
+		t.Errorf("HEAD: status %d, want 200", res.StatusCode)
+	}
+	res := request(app, http.MethodPost, "/wager")
+	if res.StatusCode != 405 || res.Header.Get("Allow") != "GET, HEAD" {
+		t.Errorf("POST: status %d, Allow %q", res.StatusCode, res.Header.Get("Allow"))
+	}
+}
+
+func TestLoadNeedsAPage(t *testing.T) {
+	_, err := Load(fstest.MapFS{"favicon.png": {}})
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("got %v, want fs.ErrNotExist", err)
+	}
+}
+
+// directive returns the sources of one directive of the page's policy.
+func directive(t *testing.T, app *App, name string) []string {
+	t.Helper()
+	policy := request(app, http.MethodGet, "/").Header.Get("Content-Security-Policy")
+	for part := range strings.SplitSeq(policy, ";") {
+		if fields := strings.Fields(part); len(fields) > 0 && fields[0] == name {
+			return fields[1:]
+		}
+	}
+	t.Fatalf("no %s in the policy %q", name, policy)
+	return nil
+}
+
+func TestPolicyWithoutAnalytics(t *testing.T) {
+	app := load(t, page)
+	want := map[string][]string{
+		"default-src":     {"'self'"},
+		"script-src":      {"'self'"},
+		"frame-ancestors": {"'none'"},
+		"object-src":      {"'none'"},
+		"base-uri":        {"'none'"},
+	}
+	for name, sources := range want {
+		if got := directive(t, app, name); !slices.Equal(got, sources) {
+			t.Errorf("%s %q, want %q", name, got, sources)
+		}
+	}
+}
+
+func TestPolicyAllowsTheAnalyticsOfTheBuild(t *testing.T) {
+	const inline = "\n      window.goatcounter = {no_onload: true}\n    "
+	app := load(t, page+`<script>`+inline+`</script>
+    <script data-goatcounter="https://example.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>`)
+
+	sum := sha256.Sum256([]byte(inline))
+	hash := "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+	if got, want := directive(t, app, "script-src"), []string{"'self'", hash, "gc.zgo.at"}; !slices.Equal(got, want) {
+		t.Errorf("script-src %q, want %q", got, want)
+	}
+	for _, name := range []string{"connect-src", "img-src"} {
+		if got := directive(t, app, name); !slices.Contains(got, "https://example.goatcounter.com") {
+			t.Errorf("%s %q lacks the analytics", name, got)
+		}
+	}
+}

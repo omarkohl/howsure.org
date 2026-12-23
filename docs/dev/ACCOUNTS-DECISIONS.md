@@ -21,6 +21,13 @@ may well see differently.
 - All `GET` answers can be read offline, not only three of them; else a claim opened from the
   offline list would be empty.
 
+## Release 1
+
+- **Compression and HSTS are left to the reverse proxy.** Proxies do both with one line. HSTS from the
+  server would also bind the domain for months, even after going back to the static site.
+- **Without the built app the server starts anyway**, with a warning and only `/api/`, so that
+  development needs no build. A broken image would start too: the image test must also load `/`.
+
 ## Release 2
 
 - **(!) One link per person**, usable once, instead of one link for all. The server has to know who is

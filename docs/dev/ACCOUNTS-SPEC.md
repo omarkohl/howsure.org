@@ -7,8 +7,9 @@ and [release 3](#release-3-groups-and-rankings) add to it. Not built yet.
 
 ## Layout
 
-- `server/`: Go module. `main.go` (config, start), `internal/store` (SQLite, migrations),
-  `internal/auth`, `internal/api`, `internal/scoring`, `internal/mail`.
+- `server/`: Go module. `main.go`, `config.go` (config, start), `internal/store` (SQLite,
+  migrations), `internal/web` (the built app), `internal/auth`, `internal/api`, `internal/scoring`,
+  `internal/mail`.
 - `server/openapi.yaml` describes the API; the TypeScript types are generated from it.
 - `shared/scoring-cases.json`: test cases that both Vitest and `go test` run.
 - `src/account/`: the screens and API client of the account area.
@@ -28,6 +29,7 @@ from the standard library.
 | Variable               | Meaning                                              | Default      |
 | ---------------------- | ---------------------------------------------------- | ------------ |
 | `HOWSURE_ADDR`         | Listen address                                       | `:8080`      |
+| `HOWSURE_APP_DIR`      | Folder of the built app; without one, only `/api/`   | `/app`       |
 | `HOWSURE_BASE_URL`     | Public origin, used in mails                         | required     |
 | `HOWSURE_DB`           | Database file                                        | `/data/db`   |
 | `HOWSURE_SMTP_URL`     | `smtps://user:password@host:465`                     | -            |
@@ -37,6 +39,17 @@ from the standard library.
 
 The server refuses to start without exactly one of the two mail targets.
 
+### Serving the app
+
+- Addresses without a file extension get `index.html`, as deep links need it; missing files get 404.
+- `index.html`, the manifest and the service worker are sent with `no-cache`, the hashed assets as
+  immutable. If not, installed apps would miss updates.
+- A Content-Security-Policy allows the app itself, Google Fonts and, if the build has it, the
+  analytics: the server finds the inline script in `index.html` at the start and allows its hash.
+- `Referrer-Policy: no-referrer`, as the analytics report the referrer, and an address can hold the
+  id of a claim.
+- HTTPS and compression are up to the reverse proxy.
+
 ## Data model
 
 Times are Unix seconds (UTC). Probabilities and money are whole hundredths. Brier scores are
@@ -45,6 +58,7 @@ whole 1/10^8, which is exact.
 ```sql
 CREATE TABLE users (
   id INTEGER PRIMARY KEY,
+  key TEXT NOT NULL UNIQUE,                     -- random; what the browser knows the account by
   email TEXT NOT NULL UNIQUE COLLATE NOCASE,
   username TEXT UNIQUE COLLATE NOCASE,          -- null until chosen after the first login
   remind_result INTEGER NOT NULL DEFAULT 1,
@@ -57,13 +71,13 @@ CREATE TABLE sessions (
   last_seen_at INTEGER NOT NULL
 ) STRICT;
 
--- One mail with a link and a code: to log in, to change the address, to delete the account
+-- One mail with a code: to log in, to change the address, to delete the account
 CREATE TABLE confirmations (
   id TEXT PRIMARY KEY,
   purpose TEXT NOT NULL CHECK (purpose IN ('login', 'email', 'delete')),
   email TEXT NOT NULL COLLATE NOCASE,
   user_id INTEGER REFERENCES users ON DELETE CASCADE,
-  token_hash BLOB NOT NULL UNIQUE,
+  token_hash BLOB UNIQUE,                       -- of the link, only to log in
   code_hash BLOB NOT NULL,
   attempts INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
@@ -157,6 +171,14 @@ CREATE INDEX participants_user ON participants (user_id);
 CREATE INDEX entries_participant ON entries (participant_id, created_at);
 CREATE INDEX confirmations_email ON confirmations (email, created_at);
 CREATE INDEX settlements_claim ON settlements (claim_id);
+-- Only for the foreign keys: without them, deleting a row reads the whole table that refers to it
+CREATE INDEX sessions_user ON sessions (user_id);
+CREATE INDEX confirmations_user ON confirmations (user_id);
+CREATE INDEX claims_result_outcome ON claims (result_outcome_id);
+CREATE INDEX round_participants_participant ON round_participants (participant_id);
+CREATE INDEX entry_values_outcome ON entry_values (outcome_id);
+CREATE INDEX settlements_from ON settlements (from_participant_id);
+CREATE INDEX settlements_to ON settlements (to_participant_id);
 ```
 
 - The tables already fit release 2: several rounds, participants with accounts, payments.
@@ -164,7 +186,9 @@ CREATE INDEX settlements_claim ON settlements (claim_id);
   round has 2-8 participants, the owner is one of them.
 - Claim ids come from `rand.Text()` (128 random bits), so nobody can guess one.
 - Migrations are numbered SQL files in the program, applied at the start; `PRAGMA user_version`
-  holds the last one.
+  holds the last one. Each is one transaction, without foreign keys, and the references are checked
+  before the commit: with foreign keys, replacing a table (needed to change a `CHECK`) would delete
+  all rows that refer to it.
 
 ## Login
 
@@ -312,8 +336,6 @@ that grows with each person, and choosing "only me" or "people here" first.
   `arm64`, starts the image once to test `/api/health`, and pushes
   `ghcr.io/omarkohl/howsure.org` with the tags `1.2.3`, `1.2` and `latest`. Pull requests build
   the image without pushing it.
-- The server sends `index.html`, the manifest and the service worker with `no-cache`, and the
-  hashed assets as immutable. If not, installed apps would miss updates.
 - Once an hour the server sends due reminders, one mail per claim, and deletes old sessions and
   confirmations.
 

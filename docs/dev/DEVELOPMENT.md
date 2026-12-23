@@ -19,6 +19,32 @@ Every target installs dependencies first, so there is no separate setup step.
 The underlying `bun run <script>` commands from `package.json` also work
 directly.
 
+## Accounts: app and server together
+
+The account features exist only in a build with `VITE_ACCOUNTS=true`, which needs the Go server in
+`server/`. What it does: [ACCOUNTS-SPEC.md](ACCOUNTS-SPEC.md).
+
+```bash
+make dev-accounts   # App with the account features, and the server
+make server-test    # Go tests (included in make precommit)
+make server-lint    # Go linter (included too)
+```
+
+You need [Go](https://go.dev/dl/) 1.27, [golangci-lint](https://golangci-lint.run/) 2 for the linter
+and a C compiler for the race detector in the tests.
+
+`make dev-accounts` starts Vite on `http://localhost:5173`, the address to open, and the server on
+`127.0.0.1:8087`; Vite hands `/api/` over to it. Everything is stored in `tmp/dev/`: the database in
+`db`, and each mail as a file in `mails/` instead of being sent. Delete the folder to start from
+zero. `make dev-server` starts only the server, for example to restart it after a change in Go.
+
+The server can also serve the built app, as in production, on `http://127.0.0.1:8087`:
+
+```bash
+VITE_ACCOUNTS=true make build
+HOWSURE_APP_DIR=$PWD/dist HOWSURE_BASE_URL=http://127.0.0.1:8087 make dev-server
+```
+
 ## Deployment
 
 ### Environment Variables
@@ -42,6 +68,11 @@ VITE_SITE_URL=https://yourdomain.com bun run build
 ```
 
 If not set, meta tags will have empty URLs (local development is unaffected).
+
+#### `VITE_ACCOUNTS` (Optional)
+
+`true` builds the app with the account features. Only for the Go server, at the root of a domain (no
+`BASE_PATH`); not for a static site.
 
 #### `BASE_PATH` (Optional)
 

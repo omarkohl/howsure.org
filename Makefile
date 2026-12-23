@@ -1,4 +1,4 @@
-.PHONY: help dev build preview lint typecheck lint-watch test test-watch test-ui test-coverage test-e2e test-e2e-headed test-e2e-ui format format-check precommit install install-playwright clean clean-all
+.PHONY: help dev dev-accounts dev-server build preview lint typecheck lint-watch test test-watch test-ui test-coverage test-e2e test-e2e-headed test-e2e-ui format format-check server-test server-lint server-format precommit install install-playwright clean clean-all
 
 SHELL := /usr/bin/env bash
 
@@ -6,6 +6,7 @@ help:
 	@printf "Available commands:\n"
 	@printf "\nDevelopment:\n"
 	@printf "  %-28s %s\n" "make dev"                "Start development server"
+	@printf "  %-28s %s\n" "make dev-accounts"       "Start it with the account features and the Go server"
 	@printf "  %-28s %s\n" "make precommit"          "Format, lint, typecheck, and run all tests (incl. e2e)"
 	@printf "\nBuilding:\n"
 	@printf "  %-28s %s\n" "make build"              "Build for production"
@@ -18,6 +19,11 @@ help:
 	@printf "  %-28s %s\n" "make test-e2e"           "Run E2E tests (headless)"
 	@printf "  %-28s %s\n" "make test-e2e-headed"    "Run E2E tests (headed, for local dev)"
 	@printf "  %-28s %s\n" "make test-e2e-ui"        "Open the Playwright UI"
+	@printf "\nGo server (server/):\n"
+	@printf "  %-28s %s\n" "make dev-server"         "Run only the Go server, data in tmp/dev"
+	@printf "  %-28s %s\n" "make server-test"        "Run the Go tests"
+	@printf "  %-28s %s\n" "make server-lint"        "Vet, lint and check the format of the Go code"
+	@printf "  %-28s %s\n" "make server-format"      "Format the Go code"
 	@printf "\nLinting & Formatting:\n"
 	@printf "  %-28s %s\n" "make lint"               "Run linter"
 	@printf "  %-28s %s\n" "make lint-watch"         "Run linter in watch mode"
@@ -44,6 +50,20 @@ install-playwright: install
 
 dev: install
 	bun x vite
+
+# Vite serves the app and hands /api/ to the Go server
+dev-accounts: install
+	VITE_ACCOUNTS=true $(MAKE) -j2 dev-server dev
+
+# The links in the mails open the app of Vite, unless HOWSURE_BASE_URL says otherwise
+dev-server:
+	mkdir -p tmp/dev/mails
+	HOWSURE_ADDR=127.0.0.1:8087 \
+	HOWSURE_BASE_URL="$${HOWSURE_BASE_URL:-http://localhost:5173}" \
+	HOWSURE_DB=$(CURDIR)/tmp/dev/db \
+	HOWSURE_MAIL_DIR=$(CURDIR)/tmp/dev/mails \
+	HOWSURE_MAIL_FROM=howsure@localhost \
+	go -C server run .
 
 build: install
 	bun run build
@@ -89,7 +109,17 @@ format: install
 format-check: install
 	bun x prettier --check .
 
-precommit: format lint typecheck test-coverage test-e2e
+server-test:
+	go -C server test -race ./...
+
+# Includes go vet and gofmt
+server-lint:
+	cd server && golangci-lint run
+
+server-format:
+	gofmt -w server
+
+precommit: format server-format lint typecheck server-lint test-coverage server-test test-e2e
 
 clean:
 	rm -rf dist dev-dist

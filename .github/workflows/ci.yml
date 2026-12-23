@@ -36,6 +36,30 @@ jobs:
       - name: Run tests with coverage
         run: bun run test:coverage
 
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.27'
+          cache-dependency-path: server/go.sum
+
+      # Includes go vet and gofmt
+      - name: Run linter
+        uses: golangci/golangci-lint-action@v9.3.0
+        with:
+          version: v2.16.0
+          working-directory: server
+
+      - name: Run tests
+        run: go test -race ./...
+
   build:
     runs-on: ubuntu-latest
     steps:

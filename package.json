@@ -72,6 +72,9 @@
     ],
     "*.{json,md,css}": [
       "prettier --write"
+    ],
+    "*.go": [
+      "gofmt -w"
     ]
   }
 }

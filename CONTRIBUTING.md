@@ -25,6 +25,8 @@ By participating in this project, you agree to abide by our Code of Conduct:
   which needs `worker_threads.markAsUncloneable`)
 - [Bun](https://bun.sh/) package manager
 - GNU Make
+- For `server/`, and for `make precommit`: Go and golangci-lint, see
+  [Development](docs/dev/DEVELOPMENT.md#accounts-app-and-server-together)
 - Git for version control
 
 ### Development Setup
@@ -46,6 +48,7 @@ src/
 ├── App.tsx         # Single Wager state, wires components together
 └── main.tsx        # Entry point
 e2e/                # Playwright tests
+server/             # Go server for the accounts
 ```
 
 ## Development Process

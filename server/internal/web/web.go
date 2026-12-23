@@ -1,0 +1,107 @@
+// Package web serves the built app.
+package web
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
+	"io/fs"
+	"net/http"
+	"path"
+	"strings"
+	"time"
+)
+
+const indexName = "index.html"
+
+// App holds the files in memory: there are few, and nothing outside of the folder can be reached.
+type App struct {
+	files  map[string]file
+	policy string
+}
+
+type file struct {
+	content      []byte
+	contentType  string
+	cacheControl string
+	etag         string
+}
+
+// Load reads the built app. Without an index.html the error is fs.ErrNotExist.
+func Load(dir fs.FS) (*App, error) {
+	// First, so that a wrong folder is not read as a whole
+	index, err := fs.ReadFile(dir, indexName)
+	if err != nil {
+		return nil, err
+	}
+	app := &App{files: map[string]file{}, policy: contentSecurityPolicy(string(index))}
+	err = fs.WalkDir(dir, ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		content, err := fs.ReadFile(dir, name)
+		if err != nil {
+			return err
+		}
+		app.files[name] = newFile(name, content)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return app, nil
+}
+
+// contentTypes are fixed here because the table of package mime depends on the machine. Other files
+// get theirs from http.ServeContent.
+var contentTypes = map[string]string{
+	".css":         "text/css; charset=utf-8",
+	".html":        "text/html; charset=utf-8",
+	".js":          "text/javascript; charset=utf-8",
+	".png":         "image/png",
+	".webmanifest": "application/manifest+json",
+}
+
+func newFile(name string, content []byte) file {
+	f := file{
+		content:     content,
+		contentType: contentTypes[path.Ext(name)],
+		// Installed apps would miss updates if the browser kept these without asking
+		cacheControl: "no-cache",
+	}
+	// Vite puts a hash of the content into these names
+	if strings.HasPrefix(name, "assets/") {
+		f.cacheControl = "public, max-age=31536000, immutable"
+	}
+	// Not the time of the file: image builds may give all versions the same one
+	sum := sha256.Sum256(content)
+	f.etag = `"` + base64.RawURLEncoding.EncodeToString(sum[:]) + `"`
+	return f
+}
+
+func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+		return
+	}
+	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+	f, ok := a.files[name]
+	if !ok {
+		// The API gets here only with an encoded slash, which the mux takes for a part of the name
+		if path.Ext(name) != "" || name == "api" || strings.HasPrefix(name, "api/") {
+			http.NotFound(w, r)
+			return
+		}
+		// An address inside the app, which shows its own "not found"
+		f = a.files[indexName]
+	}
+	h := w.Header()
+	h.Set("Content-Security-Policy", a.policy)
+	h.Set("Cache-Control", f.cacheControl)
+	h.Set("ETag", f.etag)
+	if f.contentType != "" {
+		h.Set("Content-Type", f.contentType)
+	}
+	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(f.content))
+}

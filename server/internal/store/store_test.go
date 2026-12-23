@@ -1,0 +1,323 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"io/fs"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"testing/fstest"
+)
+
+func open(t *testing.T, path string) *Store {
+	t.Helper()
+	s, err := Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	return s
+}
+
+func queryString(t *testing.T, db interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}, query string) string {
+	t.Helper()
+	var value string
+	if err := db.QueryRowContext(t.Context(), query).Scan(&value); err != nil {
+		t.Fatalf("%s: %v", query, err)
+	}
+	return value
+}
+
+func TestPragmasHoldOnEveryConnection(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "db"))
+	want := map[string]string{
+		"foreign_keys": "1",
+		"busy_timeout": "5000",
+		"journal_mode": "wal",
+		"synchronous":  "1", // NORMAL
+	}
+	// Held at the same time, so the pool has to open a new connection for each
+	for range 3 {
+		conn, err := s.db.Conn(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = conn.Close() }()
+		for pragma, value := range want {
+			if got := queryString(t, conn, "PRAGMA "+pragma); got != value {
+				t.Errorf("PRAGMA %s = %q, want %q", pragma, got, value)
+			}
+		}
+	}
+}
+
+func TestForeignKeysAreEnforced(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "db"))
+	_, err := s.db.ExecContext(t.Context(),
+		`INSERT INTO sessions (token_hash, user_id, last_seen_at) VALUES (x'00', 99, 0)`)
+	if err == nil || !strings.Contains(err.Error(), "FOREIGN KEY") {
+		t.Fatalf("session of a missing user: got %v, want a foreign key error", err)
+	}
+}
+
+// With a deferred transaction, both would read 0 and one of them would fail to write.
+func TestWriteTransactionsWaitForEachOther(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "db"))
+	if _, err := s.db.ExecContext(t.Context(),
+		`INSERT INTO users (id, key, email, created_at) VALUES (1, 'k', 'a@example.org', 0)`); err != nil {
+		t.Fatal(err)
+	}
+	increment := func() error {
+		tx, err := s.db.BeginTx(t.Context(), nil)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = tx.Rollback() }()
+		var n int
+		if err := tx.QueryRow(`SELECT created_at FROM users`).Scan(&n); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`UPDATE users SET created_at = ?`, n+1); err != nil {
+			return err
+		}
+		return tx.Commit()
+	}
+	const writers = 20
+	var wg sync.WaitGroup
+	for range writers {
+		wg.Go(func() {
+			if err := increment(); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	if got := queryString(t, s.db, `SELECT created_at FROM users`); got != fmt.Sprint(writers) {
+		t.Errorf("counter = %s, want %d", got, writers)
+	}
+}
+
+func TestDataSurvivesReopening(t *testing.T) {
+	// Characters with a meaning in a URI must reach the file system unchanged
+	path := filepath.Join(t.TempDir(), "my wagers? 100%#1.db")
+	s := open(t, path)
+	if _, err := s.db.ExecContext(t.Context(),
+		`INSERT INTO users (key, email, created_at) VALUES ('k', 'a@example.org', 0)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	files, err := filepath.Glob(filepath.Join(filepath.Dir(path), "*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// One file, so that a backup is a copy of one file once the server has stopped
+	if len(files) != 1 || files[0] != path {
+		t.Errorf("files after closing: %q, want only %q", files, path)
+	}
+	if got := queryString(t, open(t, path).db, `SELECT count(*) FROM users`); got != "1" {
+		t.Errorf("users after reopening = %s, want 1", got)
+	}
+}
+
+func TestOpenReportsThePath(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "missing", "db")
+	if _, err := Open(t.Context(), path); err == nil || !strings.Contains(err.Error(), path) {
+		t.Fatalf("got %v, want an error that names %s", err, path)
+	}
+}
+
+func TestOpenRefusesNewerDatabase(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "db")
+	s := open(t, path)
+	if _, err := s.db.ExecContext(t.Context(), `PRAGMA user_version = 1000`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(t.Context(), path); err == nil || !strings.Contains(err.Error(), "newer") {
+		t.Fatalf("got %v, want a refusal of the newer database", err)
+	}
+}
+
+// newDB returns the path of a database that does not exist yet, and a connection to it.
+func newDB(t *testing.T) (string, *sql.DB) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "db")
+	db, err := connect(path, "on")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	return path, db
+}
+
+func sqlFile(content string) *fstest.MapFile {
+	return &fstest.MapFile{Data: []byte(content)}
+}
+
+func TestMigrationsRunOnceAndInOrder(t *testing.T) {
+	path, db := newDB(t)
+	files := fstest.MapFS{
+		"0001_first.sql":  sqlFile(`CREATE TABLE log (n INTEGER); INSERT INTO log VALUES (1);`),
+		"0002_second.sql": sqlFile(`INSERT INTO log VALUES (2);`),
+	}
+	for range 2 {
+		if err := migrate(t.Context(), path, files); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files["0003_third.sql"] = sqlFile(`INSERT INTO log VALUES (3);`)
+	if err := migrate(t.Context(), path, files); err != nil {
+		t.Fatal(err)
+	}
+	if got := queryString(t, db, `SELECT group_concat(n) FROM (SELECT n FROM log ORDER BY rowid)`); got != "1,2,3" {
+		t.Errorf("applied migrations: %s, want 1,2,3", got)
+	}
+	if got := queryString(t, db, `PRAGMA user_version`); got != "3" {
+		t.Errorf("user_version = %s, want 3", got)
+	}
+}
+
+func TestFailedMigrationLeavesNothingBehind(t *testing.T) {
+	path, db := newDB(t)
+	files := fstest.MapFS{
+		"0001_good.sql":   sqlFile(`CREATE TABLE good (n INTEGER);`),
+		"0002_broken.sql": sqlFile(`CREATE TABLE half (n INTEGER); INSERT INTO missing VALUES (1);`),
+	}
+	err := migrate(t.Context(), path, files)
+	if err == nil || !strings.Contains(err.Error(), "0002_broken.sql") {
+		t.Fatalf("got %v, want an error that names the broken migration", err)
+	}
+	if got := queryString(t, db, `SELECT group_concat(name) FROM sqlite_schema`); got != "good" {
+		t.Errorf("tables: %s, want only the one of the first migration", got)
+	}
+	if got := queryString(t, db, `PRAGMA user_version`); got != "1" {
+		t.Errorf("user_version = %s, want 1", got)
+	}
+}
+
+// Changing a CHECK means to replace the table. With foreign keys, dropping the old one would delete
+// everything that refers to it.
+func TestMigrationCanReplaceATable(t *testing.T) {
+	path, db := newDB(t)
+	files := fstest.MapFS{
+		"0001_first.sql": sqlFile(`
+			CREATE TABLE parents (id INTEGER PRIMARY KEY, kind TEXT CHECK (kind IN ('a')));
+			CREATE TABLE children (parent_id INTEGER NOT NULL REFERENCES parents ON DELETE CASCADE);
+			INSERT INTO parents VALUES (1, 'a');
+			INSERT INTO children VALUES (1);`),
+		"0002_second.sql": sqlFile(`
+			CREATE TABLE new_parents (id INTEGER PRIMARY KEY, kind TEXT CHECK (kind IN ('a', 'b')));
+			INSERT INTO new_parents SELECT * FROM parents;
+			DROP TABLE parents;
+			ALTER TABLE new_parents RENAME TO parents;`),
+	}
+	if err := migrate(t.Context(), path, files); err != nil {
+		t.Fatal(err)
+	}
+	if got := queryString(t, db, `SELECT count(*) FROM children JOIN parents ON id = parent_id`); got != "1" {
+		t.Errorf("%s children left, want 1", got)
+	}
+}
+
+func TestMigrationMustNotBreakReferences(t *testing.T) {
+	path, db := newDB(t)
+	files := fstest.MapFS{
+		"0001_first.sql": sqlFile(`
+			CREATE TABLE parents (id INTEGER PRIMARY KEY);
+			CREATE TABLE children (parent_id INTEGER NOT NULL REFERENCES parents);
+			INSERT INTO parents VALUES (1);
+			INSERT INTO children VALUES (1);`),
+		"0002_second.sql": sqlFile(`DELETE FROM parents;`),
+	}
+	err := migrate(t.Context(), path, files)
+	if err == nil || !strings.Contains(err.Error(), "0002_second.sql") || !strings.Contains(err.Error(), "children") {
+		t.Fatalf("got %v, want an error that names the migration and the table", err)
+	}
+	if got := queryString(t, db, `SELECT count(*) FROM parents`); got != "1" {
+		t.Errorf("%s parents left, want 1", got)
+	}
+}
+
+func TestMigrationsRunOnceWithTwoProcesses(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "db")
+	files := fstest.MapFS{"0001_first.sql": sqlFile(`CREATE TABLE log (n INTEGER);`)}
+	s := open(t, path) // an existing file: SQLite does not wait while it changes a new one to WAL
+	if _, err := s.db.ExecContext(t.Context(), `PRAGMA user_version = 0`); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	for range 5 {
+		wg.Go(func() {
+			if err := migrate(t.Context(), path, files); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+}
+
+// user_version counts the migrations, so a gap or a duplicate would skip one.
+func TestMigrationsAreNumberedWithoutGaps(t *testing.T) {
+	names, err := fs.Glob(migrations(), "*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) == 0 {
+		t.Fatal("no migrations in the program")
+	}
+	for i, name := range names {
+		number, _, _ := strings.Cut(name, "_")
+		if n, err := strconv.Atoi(number); err != nil || n != i+1 || len(number) != 4 {
+			t.Errorf("migration %d is called %s", i+1, name)
+		}
+	}
+}
+
+func TestDeletingAClaimDeletesEverythingInIt(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "db"))
+	if _, err := s.db.ExecContext(t.Context(), `
+		INSERT INTO users (id, key, email, created_at) VALUES (1, 'k', 'a@example.org', 0);
+		INSERT INTO claims (id, owner_id, text, created_at) VALUES ('c', 1, 'It rains', 0);
+		INSERT INTO outcomes (id, claim_id, position, label) VALUES (1, 'c', 0, 'Yes'), (2, 'c', 1, 'No');
+		INSERT INTO participants (id, claim_id, user_id, guest_name) VALUES (1, 'c', 1, NULL), (2, 'c', NULL, 'Bo');
+		INSERT INTO rounds (id, claim_id, number, created_at) VALUES (1, 'c', 1, 0);
+		INSERT INTO round_participants (round_id, participant_id, max_bet) VALUES (1, 1, 500), (1, 2, 500);
+		INSERT INTO entries (id, participant_id, round_id, created_at) VALUES (1, 1, 1, 0), (2, 2, 1, 0), (3, 1, NULL, 0);
+		INSERT INTO entry_values (entry_id, outcome_id, probability) VALUES (1, 1, 7000), (1, 2, 3000);
+		INSERT INTO settlements (claim_id, from_participant_id, to_participant_id, amount) VALUES ('c', 2, 1, 100);
+		UPDATE claims SET result = 'outcome', result_outcome_id = 1, known_on = '2026-12-23', known_at = 1, resolved_at = 1;
+		DELETE FROM claims`); err != nil {
+		t.Fatal(err)
+	}
+	for _, table := range []string{
+		"outcomes", "participants", "rounds", "round_participants", "entries", "entry_values", "settlements",
+	} {
+		if got := queryString(t, s.db, `SELECT count(*) FROM `+table); got != "0" {
+			t.Errorf("%s: %s rows left", table, got)
+		}
+	}
+}
+
+// Without an index, deleting one row reads the whole table that refers to it.
+func TestForeignKeysHaveAnIndex(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "db"))
+	missing := queryString(t, s.db, `
+		SELECT ifnull(group_concat(child.name || '.' || key."from", ', '), '')
+		FROM sqlite_schema child, pragma_foreign_key_list(child.name) key
+		WHERE child.type = 'table' AND NOT EXISTS (
+			SELECT 1 FROM pragma_index_list(child.name) list, pragma_index_info(list.name) col
+			WHERE col.seqno = 0 AND col.name = key."from")`)
+	if missing != "" {
+		t.Errorf("no index on %s", missing)
+	}
+}

@@ -39,6 +39,8 @@ function getBuildInfo() {
 
 const buildInfo = getBuildInfo()
 const basePath = normalizeBasePath(process.env.BASE_PATH)
+// The build with accounts: only the Go server in server/ can serve it, as it needs /api/
+const accounts = process.env.VITE_ACCOUNTS === 'true'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -84,6 +86,7 @@ export default defineConfig({
       workbox: {
         // Deep links such as /wager open the SPA offline too.
         navigateFallback: `${basePath}index.html`,
+        ...(accounts && { navigateFallbackDenylist: [/^\/api\//] }),
         globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
         runtimeCaching: [
           {
@@ -105,6 +108,8 @@ export default defineConfig({
     }),
   ],
   base: basePath,
+  // The address of `make dev-server`
+  ...(accounts && { server: { proxy: { '/api/': 'http://127.0.0.1:8087' } } }),
   define: {
     __COMMIT_HASH__: JSON.stringify(buildInfo.commitHash),
     __COMMIT_DATE__: JSON.stringify(buildInfo.commitDate),
