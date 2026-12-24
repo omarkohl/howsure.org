@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/omarkohl/howsure.org/server/internal/scoring"
 	"github.com/omarkohl/howsure.org/server/internal/store"
@@ -13,6 +14,7 @@ import (
 type Round struct {
 	Number       int64              `json:"number"`
 	CreatedAt    int64              `json:"createdAt"`
+	RevealedAt   int64              `json:"revealedAt"` // since then everybody sees the numbers, and the bet counts
 	Participants []RoundParticipant `json:"participants"`
 }
 
@@ -32,7 +34,7 @@ type Settlement struct {
 }
 
 func viewOfRound(r store.Round) Round {
-	view := Round{Number: r.Number, CreatedAt: r.CreatedAt.Unix()}
+	view := Round{Number: r.Number, CreatedAt: r.CreatedAt.Unix(), RevealedAt: r.RevealedAt.Unix()}
 	for _, b := range r.Bets {
 		p := RoundParticipant{Participant: b.ParticipantID, MaxBet: b.MaxBet}
 		if b.Score != nil {
@@ -44,12 +46,14 @@ func viewOfRound(r store.Round) Round {
 	return view
 }
 
-// NewRound is a round with people who are all here, so nothing is hidden from anybody.
+// NewRound counts at once if there are only guests: the user has typed everything, so nothing is hidden from
+// anybody. With invitations it waits for these people.
 type NewRound struct {
 	Stamp
-	Stakes string  `json:"stakes"`
-	Own    Bet     `json:"own"`
-	Guests []Guest `json:"guests"`
+	Stakes      string          `json:"stakes"`
+	Own         Bet             `json:"own"`
+	Guests      []Guest         `json:"guests"`
+	Invitations []NewInvitation `json:"invitations"`
 }
 
 // Bet is what one person says and risks. The lowest max bet of a round counts for everybody.
@@ -80,7 +84,12 @@ func (c *Claims) AddRound(ctx context.Context, viewer int64, id string, r NewRou
 		if err := tx.SetStakes(id, r.Stakes); err != nil {
 			return err
 		}
-		round, err := tx.AddRound(id, 1, c.now())
+		now := c.now()
+		revealed := now
+		if len(r.Invitations) > 0 {
+			revealed = time.Time{}
+		}
+		round, err := tx.AddRound(id, 1, now, revealed)
 		if err != nil {
 			return err
 		}
@@ -96,7 +105,10 @@ func (c *Claims) AddRound(ctx context.Context, viewer int64, id string, r NewRou
 				return err
 			}
 		}
-		return nil
+		if len(r.Invitations) == 0 {
+			return nil
+		}
+		return c.invite(tx, viewer, id, r.Invitations)
 	})
 }
 

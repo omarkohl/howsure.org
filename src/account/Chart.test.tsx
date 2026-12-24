@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Chart from './Chart'
 import type { Claim } from './claims'
+import { NO_ROUND_WAITS } from '../test/noRound'
 
 const DAY = 86_400
 const time = (day: string) => new Date(`${day}T12:00`).getTime() / 1000
@@ -20,13 +21,15 @@ const claim = (change: Partial<Claim> = {}): Claim => ({
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
   ],
-  participants: [{ id: 1, kind: 'you', name: 'omar' }],
+  participants: [{ id: 1, kind: 'you', name: 'omar', username: 'omar' }],
   entries: [entry(1, 1, '2026-12-01', 4000), entry(2, 1, '2026-12-11', 7000)],
   rounds: [],
+  waiting: null,
   result: null,
   score: null,
   settlements: [],
   may: {
+    ...NO_ROUND_WAITS,
     addEntry: true,
     addRound: true,
     edit: true,
@@ -157,9 +160,9 @@ describe('Chart', () => {
       <Chart
         claim={claim({
           participants: [
-            { id: 1, kind: 'you', name: 'omar' },
-            { id: 2, kind: 'guest', name: 'Baani' },
-            { id: 3, kind: 'deleted', name: null },
+            { id: 1, kind: 'you', name: 'omar', username: 'omar' },
+            { id: 2, kind: 'guest', name: 'Baani', username: null },
+            { id: 3, kind: 'deleted', name: null, username: null },
           ],
           entries: [
             entry(1, 1, '2026-12-01', 4000),
@@ -200,15 +203,22 @@ describe('Chart', () => {
       <Chart
         claim={claim({
           participants: [
-            { id: 1, kind: 'you', name: 'omar' },
-            { id: 2, kind: 'guest', name: 'Baani' },
+            { id: 1, kind: 'you', name: 'omar', username: 'omar' },
+            { id: 2, kind: 'guest', name: 'Baani', username: null },
           ],
           entries: [
             entry(1, 1, '2026-12-01', 4000),
             { ...entry(2, 1, '2026-12-11', 7000), round: 1 },
             { ...entry(3, 2, '2026-12-11', 2000), round: 1 },
           ],
-          rounds: [{ number: 1, createdAt: time('2026-12-11'), participants: [] }],
+          rounds: [
+            {
+              number: 1,
+              createdAt: time('2026-12-11'),
+              revealedAt: time('2026-12-11'),
+              participants: [],
+            },
+          ],
           result: {
             outcome: 1,
             knownOn: '2026-12-05',
@@ -235,10 +245,17 @@ describe('Chart', () => {
       <Chart
         claim={claim({
           participants: [
-            { id: 1, kind: 'you', name: 'omar' },
-            { id: 2, kind: 'guest', name: 'Baani' },
+            { id: 1, kind: 'you', name: 'omar', username: 'omar' },
+            { id: 2, kind: 'guest', name: 'Baani', username: null },
           ],
-          rounds: [{ number: 1, createdAt: time('2026-12-01'), participants }],
+          rounds: [
+            {
+              number: 1,
+              createdAt: time('2026-12-01'),
+              revealedAt: time('2026-12-01'),
+              participants,
+            },
+          ],
           entries: [
             { ...entry(1, 1, '2026-12-01', 4000), round: 1 },
             { ...entry(2, 2, '2026-12-01', 2000), round: 1 },

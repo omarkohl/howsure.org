@@ -16,6 +16,7 @@ type Reminder struct {
 	ClaimID    string
 	ExpectedOn string // YYYY-MM-DD
 	IsWager    bool
+	IsShared   bool // somebody else with an account takes part
 }
 
 // ReminderRules say who gets one now.
@@ -33,11 +34,13 @@ func (t *Tx) NextReminder(r ReminderRules) (due Reminder, err error) {
 		return due, err
 	}
 	err = t.one(`SELECT users.id, users.email, claims.id, claims.expected_on,
-			EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id)
+			EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id),
+			EXISTS (SELECT 1 FROM participants AS others WHERE claim_id = claims.id AND others.user_id <> users.id)
 		FROM claims
 		JOIN participants ON participants.claim_id = claims.id
 		JOIN users ON users.id = participants.user_id
-		WHERE result IS NULL AND remind_result AND claims.expected_on BETWEEN ? AND ?
+		WHERE result IS NULL AND NOT EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id AND revealed_at IS NULL)
+			AND remind_result AND claims.expected_on BETWEEN ? AND ?
 			AND claims.created_at < unixepoch(claims.expected_on) + ?
 			AND NOT EXISTS (SELECT 1 FROM reminders WHERE claim_id = claims.id AND user_id = users.id
 				AND reminders.expected_on = claims.expected_on)
@@ -45,7 +48,7 @@ func (t *Tx) NextReminder(r ReminderRules) (due Reminder, err error) {
 			AND users.id NOT IN (SELECT value FROM json_each(?))
 		ORDER BY random() LIMIT 1`,
 		[]any{r.First, r.Last, int64(DayBegun.Seconds()), r.After.Unix(), r.Until.Unix(), r.PerUser, string(without)},
-		&due.UserID, &due.Email, &due.ClaimID, &due.ExpectedOn, &due.IsWager)
+		&due.UserID, &due.Email, &due.ClaimID, &due.ExpectedOn, &due.IsWager, &due.IsShared)
 	return due, err
 }
 
@@ -57,12 +60,21 @@ func (t *Tx) AddReminder(r Reminder, tokenHash []byte, now time.Time) error {
 // SkipReminders makes sure that no mail goes out for a claim whose day has begun already. Its row looks
 // like a mail of yesterday, which does not count for the limits of today. The hash is too short for a link.
 func (t *Tx) SkipReminders(claim string, now time.Time) error {
+	return t.skipReminders(claim, 0, now)
+}
+
+// SkipRemindersOf is the same for one user only.
+func (t *Tx) SkipRemindersOf(user int64, claim string, now time.Time) error {
+	return t.skipReminders(claim, user, now)
+}
+
+func (t *Tx) skipReminders(claim string, user int64, now time.Time) error {
 	return t.exec(`INSERT INTO reminders (user_id, claim_id, expected_on, token_hash, sent_at)
 		SELECT user_id, claims.id, expected_on, randomblob(16), ?
 		FROM claims JOIN participants ON participants.claim_id = claims.id
-		WHERE claims.id = ? AND user_id IS NOT NULL AND unixepoch(expected_on) + ? <= ?
+		WHERE claims.id = ? AND user_id IS NOT NULL AND ? IN (0, user_id) AND unixepoch(expected_on) + ? <= ?
 		ON CONFLICT (claim_id, user_id, expected_on) DO NOTHING`,
-		now.Add(-24*time.Hour).Unix(), claim, int64(DayBegun.Seconds()), now.Unix())
+		now.Add(-24*time.Hour).Unix(), claim, user, int64(DayBegun.Seconds()), now.Unix())
 }
 
 // EndReminderLinks makes the links in all mails to a user useless. The mails still count.

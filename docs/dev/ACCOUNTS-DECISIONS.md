@@ -187,6 +187,12 @@ may well see differently.
 - **An email invitation is listed as "Invited by email"**, never with the address, also not for
   people with an account: the difference would tell who has one.
 - **One round at a time** can wait for answers.
+- **An invitation that nobody used in 7 days starts the round without that person** (or ends it, if fewer than
+  two are left), within two hours. Otherwise the numbers of the others would stay hidden until the owner acts.
+- **Declining a link needs no login.** Whoever has the link can thus say no for the invited person; the inviter
+  can renew it.
+- **The start page does not show the text of an invitation**, only who invites: anybody who knows a username could
+  otherwise put any text on it.
 - **A round that never starts** gives its numbers back to each person's private log.
 - **Guests in later rounds** only if the owner enters new numbers for them.
 - **(!) Silence does not count for somebody who disputed before**, also for later proposals. The

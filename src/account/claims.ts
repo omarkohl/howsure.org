@@ -30,8 +30,8 @@ export const countsFrom = ({ createdAt, madeAt }: Entry) => madeAt ?? createdAt
 export const countsFor = (claim: Claim, entry: Entry) =>
   !claim.result || countsFrom(entry) < claim.result.knownAt
 
-/** A claim on which people have bet. */
-export const isWager = (claim: Claim) => claim.rounds.length > 0
+/** A claim on which people have bet, or will once everybody has answered. */
+export const isWager = (claim: Claim) => claim.rounds.length > 0 || claim.waiting !== null
 
 /** In a wager, an entry outside of its rounds: it is only for the user. */
 export const isPrivate = (claim: Claim, entry: Entry) => isWager(claim) && entry.round === null

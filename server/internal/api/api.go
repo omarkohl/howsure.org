@@ -14,7 +14,7 @@ import (
 )
 
 // Version is that of the requests and answers in openapi.yaml, which says when to raise it.
-const Version = "7"
+const Version = "8"
 
 type Config struct {
 	Store     *store.Store
@@ -68,20 +68,30 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"GET /api/me/export":            a.loggedIn(a.export),
 		"POST /api/reminders/off":       a.turnRemindersOff,
 
-		"GET /api/tasks":                          a.member(a.getTasks),
-		"GET /api/claims":                         a.member(a.listClaims),
-		"POST /api/claims":                        a.member(a.createClaim),
-		"GET /api/claims/{id}":                    a.member(a.getClaim),
-		"PATCH /api/claims/{id}":                  a.member(a.patchClaim),
-		"DELETE /api/claims/{id}":                 a.member(a.deleteClaim),
-		"POST /api/claims/{id}/entries":           a.member(a.addEntry),
-		"DELETE /api/claims/{id}/entries/{entry}": a.member(a.deleteEntry),
-		"POST /api/claims/{id}/rounds":            a.member(a.addRound),
-		"PUT /api/claims/{id}/result":             a.member(a.setResult),
-		"DELETE /api/claims/{id}/result":          a.member(a.clearResult),
-		"POST /api/wagers":                        a.member(a.createWager),
-		"GET /api/me/offline":                     a.member(a.getOffline),
-		"GET /api/me/stats":                       a.member(a.getStats),
+		"GET /api/tasks":                                   a.member(a.getTasks),
+		"GET /api/claims":                                  a.member(a.listClaims),
+		"POST /api/claims":                                 a.member(a.createClaim),
+		"GET /api/claims/{id}":                             a.member(a.getClaim),
+		"PATCH /api/claims/{id}":                           a.member(a.patchClaim),
+		"DELETE /api/claims/{id}":                          a.member(a.deleteClaim),
+		"POST /api/claims/{id}/entries":                    a.member(a.addEntry),
+		"DELETE /api/claims/{id}/entries/{entry}":          a.member(a.deleteEntry),
+		"POST /api/claims/{id}/rounds":                     a.member(a.addRound),
+		"DELETE /api/claims/{id}/rounds/{round}":           a.member(a.withdrawRound),
+		"POST /api/claims/{id}/rounds/{round}/start":       a.member(a.startRound),
+		"PUT /api/claims/{id}/rounds/{round}/answer":       a.member(a.setAnswer),
+		"DELETE /api/claims/{id}/rounds/{round}/answer":    a.member(a.leaveRound),
+		"POST /api/claims/{id}/invitations":                a.member(a.invite),
+		"POST /api/claims/{id}/invitations/{invitation}":   a.member(a.renewInvitation),
+		"DELETE /api/claims/{id}/invitations/{invitation}": a.member(a.withdrawInvitation),
+		"POST /api/invitations/lookup":                     a.memberOrNobody(a.lookUpInvitation),
+		"POST /api/invitations/join":                       a.member(a.join),
+		"POST /api/invitations/decline":                    a.memberOrNobody(a.decline),
+		"PUT /api/claims/{id}/result":                      a.member(a.setResult),
+		"DELETE /api/claims/{id}/result":                   a.member(a.clearResult),
+		"POST /api/wagers":                                 a.member(a.createWager),
+		"GET /api/me/offline":                              a.member(a.getOffline),
+		"GET /api/me/stats":                                a.member(a.getStats),
 	}
 }
 

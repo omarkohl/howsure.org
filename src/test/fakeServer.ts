@@ -95,7 +95,7 @@ export function startFakeServer() {
     'GET /api/me': NOT_LOGGED_IN,
     // Whatever a test has not opened is not there without a connection, unless it says so
     'GET /api/me/offline': refused(500, 'internal'),
-    'GET /api/tasks': ok({ results: [], latest: [], hasClaims: true }),
+    'GET /api/tasks': ok({ invitations: [], results: [], latest: [], hasClaims: true }),
   }
   requests = []
   connected = true

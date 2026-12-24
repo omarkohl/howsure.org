@@ -22,6 +22,7 @@ import {
 import { freshWager } from '../storage/freshWager'
 import { encodeWagerToHash } from '../storage/urlHash'
 import type { Claim } from './claims'
+import { NO_ROUND_WAITS } from '../test/noRound'
 
 const RAIN: Claim = {
   id: 'RAIN',
@@ -35,7 +36,7 @@ const RAIN: Claim = {
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
   ],
-  participants: [{ id: 5, kind: 'you', name: 'omar' }],
+  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar' }],
   entries: [11, 12].map(id => ({
     id,
     participant: 5,
@@ -47,10 +48,12 @@ const RAIN: Claim = {
     mayDelete: true,
   })),
   rounds: [],
+  waiting: null,
   result: null,
   score: null,
   settlements: [],
   may: {
+    ...NO_ROUND_WAITS,
     addEntry: true,
     addRound: true,
     edit: true,
@@ -320,10 +323,10 @@ describe('the copies for reading', () => {
     await visit('/')
     await heading('Hello, omar')
     // The other tab has read something already
-    await (await caches.open('howsure.answers.7.key-of-baani')).put('/x', new Response('{}'))
+    await (await caches.open('howsure.answers.8.key-of-baani')).put('/x', new Response('{}'))
     inAnotherTab(BAANI)
     await heading('Hello, baani')
-    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.7.key-of-baani']))
+    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.8.key-of-baani']))
 
     connect(false)
     cleanup()

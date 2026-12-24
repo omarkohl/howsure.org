@@ -24,6 +24,7 @@ import {
 } from '../test/fakeServer'
 import type { paths } from './api-types'
 import { draftOfResult, toNewClaim, type Claim } from './claims'
+import { NO_ROUND_WAITS } from '../test/noRound'
 
 type NewClaim = paths['/claims']['post']['requestBody']['content']['application/json']
 
@@ -32,7 +33,9 @@ function saveNewClaims() {
   const saved: Record<string, Claim> = {}
   server['POST /api/claims'] = body => {
     const { key, text, details, outcomes, probabilities } = body as NewClaim
-    const participants: Claim['participants'] = [{ id: 1, kind: 'you', name: 'omar' }]
+    const participants: Claim['participants'] = [
+      { id: 1, kind: 'you', name: 'omar', username: 'omar' },
+    ]
     saved[key!] ??= {
       ...{
         id: 'BRIDGE',
@@ -57,8 +60,9 @@ function saveNewClaims() {
           mayDelete: false,
         },
       ],
-      ...{ rounds: [], result: null, score: null, settlements: [] },
+      ...{ rounds: [], waiting: null, result: null, score: null, settlements: [] },
       may: {
+        ...NO_ROUND_WAITS,
         ...{ addEntry: true, addRound: true, edit: true },
         ...{ changeOutcomes: true, setResult: true, delete: true },
       },

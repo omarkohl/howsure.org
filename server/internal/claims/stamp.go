@@ -49,6 +49,21 @@ func (w Waited) madeAt(now time.Time) time.Time {
 func (c *Claims) update(ctx context.Context, viewer int64, id string, s Stamp,
 	fn func(*store.Tx, claim, Rights) error,
 ) (View, error) {
+	return c.updateWith(ctx, viewer, id, s, fn, func(tx *store.Tx, _ claim) error { return tx.RaiseVersion(id) })
+}
+
+// updateOwn is for changes that the other participants must not notice.
+func (c *Claims) updateOwn(ctx context.Context, viewer int64, id string, s Stamp,
+	fn func(*store.Tx, claim, Rights) error,
+) (View, error) {
+	return c.updateWith(ctx, viewer, id, s, fn, func(tx *store.Tx, found claim) error {
+		return tx.RaiseOwnVersion(found.participant(viewer))
+	})
+}
+
+func (c *Claims) updateWith(ctx context.Context, viewer int64, id string, s Stamp,
+	fn func(*store.Tx, claim, Rights) error, raiseVersion func(*store.Tx, claim) error,
+) (View, error) {
 	if err := s.check(); err != nil {
 		return View{}, err
 	}
@@ -62,10 +77,10 @@ func (c *Claims) update(ctx context.Context, viewer int64, id string, s Stamp,
 				return err
 			}
 		}
-		if s.Version != nil && *s.Version != found.Version {
+		if s.Version != nil && *s.Version != found.version(viewer) {
 			return ErrConflict
 		}
-		if err := tx.RaiseVersion(id); err != nil {
+		if err := raiseVersion(tx, found); err != nil {
 			return err
 		}
 		return fn(tx, found, may)

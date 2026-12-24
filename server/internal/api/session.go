@@ -128,6 +128,23 @@ func fromPageOf(user store.User, r *http.Request) bool {
 	return page == "" || page == user.Key
 }
 
+// memberOrNobody runs a handler also without a login, or before there is a username. Then the user is empty.
+func (a *API) memberOrNobody(handler func(http.ResponseWriter, *http.Request, store.User)) http.HandlerFunc {
+	member := a.loggedIn(func(w http.ResponseWriter, r *http.Request, user store.User) {
+		if user.Username == "" {
+			user = store.User{}
+		}
+		handler(w, r, user)
+	})
+	return func(w http.ResponseWriter, r *http.Request) {
+		if _, _, err := a.Auth.Session(r.Context(), a.session(r)); errors.Is(err, auth.ErrNoSession) {
+			handler(w, r, store.User{})
+			return
+		}
+		member(w, r)
+	}
+}
+
 // withSession runs a handler only for a user with a session.
 func (a *API) withSession(handler func(http.ResponseWriter, *http.Request, store.User)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

@@ -2,15 +2,17 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"time"
 )
 
 // Round is a bet between the participants. Everybody's numbers are an entry with its id.
 type Round struct {
-	ID        int64
-	Number    int64 // 1, 2, ... within the claim
-	CreatedAt time.Time
-	Bets      []Bet
+	ID         int64
+	Number     int64 // 1, 2, ... within the claim
+	CreatedAt  time.Time
+	RevealedAt time.Time // zero while it waits for people: nobody sees the numbers of others before
+	Bets       []Bet
 }
 
 // Bet is the part of one participant in a round. Score is nil without a valid result.
@@ -30,8 +32,9 @@ type Settlement struct {
 	Amount       int64
 }
 
+// SetStakes is for a claim with a round. Without one there are none: the empty string.
 func (t *Tx) SetStakes(claim, stakes string) error {
-	return t.exec(`UPDATE claims SET stakes = ? WHERE id = ?`, stakes, claim)
+	return t.exec(`UPDATE claims SET stakes = nullif(?, '') WHERE id = ?`, stakes, claim)
 }
 
 func (t *Tx) AddGuest(claim, name string) (id int64, err error) {
@@ -40,11 +43,32 @@ func (t *Tx) AddGuest(claim, name string) (id int64, err error) {
 	return id, err
 }
 
-// AddRound adds a round that everybody can see at once.
-func (t *Tx) AddRound(claim string, number int64, now time.Time) (id int64, err error) {
-	err = t.one(`INSERT INTO rounds (claim_id, number, created_at, revealed_at) VALUES (?1, ?2, ?3, ?3) RETURNING id`,
-		[]any{claim, number, now.Unix()}, &id)
+// AddRound returns the id of the new round. revealed is zero if it has to wait for people.
+func (t *Tx) AddRound(claim string, number int64, now, revealed time.Time) (id int64, err error) {
+	err = t.one(`INSERT INTO rounds (claim_id, number, created_at, revealed_at) VALUES (?, ?, ?, ?) RETURNING id`,
+		[]any{claim, number, now.Unix(), orNull(revealed)}, &id)
 	return id, err
+}
+
+// RevealRound also ends the invitations that nobody has used.
+func (t *Tx) RevealRound(id int64, now time.Time) error {
+	return errors.Join(
+		t.exec(`UPDATE rounds SET revealed_at = ? WHERE id = ? AND revealed_at IS NULL`, now.Unix(), id),
+		t.exec(`DELETE FROM invitations WHERE round_id = ? AND participant_id IS NULL`, id))
+}
+
+// DeleteRound keeps the numbers in it as private entries.
+func (t *Tx) DeleteRound(id int64) error {
+	return errors.Join(
+		t.exec(`UPDATE entries SET round_id = NULL WHERE round_id = ?`, id),
+		t.exec(`DELETE FROM rounds WHERE id = ?`, id))
+}
+
+// DeleteBet deletes the numbers of a participant in a round too.
+func (t *Tx) DeleteBet(round, participant int64) error {
+	return errors.Join(
+		t.exec(`DELETE FROM entries WHERE round_id = ? AND participant_id = ?`, round, participant),
+		t.exec(`DELETE FROM round_participants WHERE round_id = ? AND participant_id = ?`, round, participant))
 }
 
 func (t *Tx) AddBet(round int64, b Bet) error {
@@ -54,11 +78,12 @@ func (t *Tx) AddBet(round int64, b Bet) error {
 
 // Rounds returns the rounds of a claim with their bets, in the order of the participants.
 func (t *Tx) Rounds(claim string) ([]Round, error) {
-	rounds, err := many(t, `SELECT id, number, created_at FROM rounds WHERE claim_id = ? ORDER BY number`, []any{claim},
+	rounds, err := many(t, `SELECT id, number, created_at, revealed_at FROM rounds WHERE claim_id = ? ORDER BY number`, []any{claim},
 		func(rows *sql.Rows) (r Round, err error) {
 			var created int64
-			err = rows.Scan(&r.ID, &r.Number, &created)
-			r.CreatedAt = time.Unix(created, 0)
+			var revealed sql.NullInt64
+			err = rows.Scan(&r.ID, &r.Number, &created, &revealed)
+			r.CreatedAt, r.RevealedAt = time.Unix(created, 0), timeOrZero(revealed)
 			return r, err
 		})
 	for i := range rounds {

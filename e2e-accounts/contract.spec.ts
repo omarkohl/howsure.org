@@ -8,14 +8,22 @@ test('the server answers every request as in openapi.yaml', async ({
   baseURL,
   address,
 }) => {
-  const request = await playwright.request.newContext({
-    baseURL,
-    extraHTTPHeaders: { 'X-Forwarded-For': '10.255.0.1' },
-  })
+  const newBrowser = () =>
+    playwright.request.newContext({
+      baseURL,
+      extraHTTPHeaders: { 'X-Forwarded-For': '10.255.0.1' },
+    })
+  const request = await newBrowser()
+  const others = await newBrowser()
   const succeeded = new Set<string>()
   const failed = new Set<string>()
-  const send = async (method: string, path: string, data?: object): Promise<APIResponse> => {
-    const response = await request.fetch(`/api${path}`, { method, data })
+  const send = async (
+    method: string,
+    path: string,
+    data?: object,
+    browser = request
+  ): Promise<APIResponse> => {
+    const response = await browser.fetch(`/api${path}`, { method, data })
     const status = response.status()
     expect(problemsWith(method, response.url(), status, await response.text())).toBeNull()
     ;(status < 400 ? succeeded : failed).add(`${method} ${pathOf(response.url())}`)
@@ -91,6 +99,70 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', '/claims?kind=wagers')
   await send('DELETE', path)
 
+  // Another person joins, looks at the claim, and leaves again
+  const friend = `friend.${address}`
+  await send('POST', '/login', { email: friend }, others)
+  const token = (await readMail(friend)).link.split('#')[1]
+  await send('POST', '/login/confirm', { token }, others)
+  const username = `friend${Date.now() % 1e9}`
+  await send('PATCH', '/me', { username, displayName: 'A friend' }, others)
+  const shared = await (await send('POST', '/claims', draft)).json()
+  const wager = `/claims/${shared.id}`
+  const chau = { kind: 'link', text: 'Chau' }
+  for (const [method, wrong] of [
+    ['POST', '/rounds/1/start'],
+    ['PUT', '/rounds/1/answer'],
+    ['DELETE', '/rounds/1/answer'],
+    ['DELETE', '/rounds/1'],
+    ['POST', '/invitations'],
+    ['POST', '/invitations/1'],
+    ['DELETE', '/invitations/1'],
+  ]) {
+    await send(method, wager + wrong, method === 'DELETE' ? undefined : { own: bet, ...chau })
+  }
+  for (const wrong of ['lookup', 'join', 'decline']) {
+    await send('POST', `/invitations/${wrong}`, { token: 'unknown' })
+  }
+  await send('POST', `${wager}/rounds`, {
+    ...{ stakes: 'eur', own: bet, guests: [guest] },
+    invitations: [{ kind: 'username', text: username }, chau],
+  })
+  await send('GET', '/tasks', undefined, others)
+  await send('GET', '/me/export', undefined, others)
+  await send('POST', `${wager}/invitations`, { kind: 'email', text: 'nobody@example.org' })
+  const { waiting } = await (await send('GET', wager)).json()
+  const [toFriend, toChau, toNobody] = waiting.invitations
+  const renewed = await (await send('POST', `${wager}/invitations/${toChau.id}`, {})).json()
+  const removal = `version=${renewed.version}&then=waits`
+  await send('DELETE', `${wager}/invitations/${toNobody.id}?${removal}`)
+  await send('POST', '/invitations/lookup', { token: toFriend.token })
+  const invited = { invitation: toFriend.id }
+  const { claim: offered } = await (
+    await send('POST', '/invitations/lookup', invited, others)
+  ).json()
+  await send('POST', '/invitations/join', { ...invited, ...bet, terms: offered.terms }, others)
+  const seen = await (await send('GET', wager, undefined, others)).json()
+  const answer = { own: bet, version: seen.version }
+  await send('PUT', `${wager}/rounds/1/answer`, answer, others)
+  for (const browser of [request, others]) {
+    await send('GET', wager, undefined, browser)
+    await send('GET', '/claims?kind=wagers', undefined, browser)
+    await send('GET', '/me/offline', undefined, browser)
+    await send('GET', '/me/export', undefined, browser)
+  }
+  const { version } = await (await send('GET', wager, undefined, others)).json()
+  await send('DELETE', `${wager}/rounds/1/answer?version=${version}`, undefined, others)
+  const ready = await (await send('GET', wager)).json()
+  await send('POST', `${wager}/rounds/1/start`, { version: ready.version })
+  await send('GET', wager)
+  const second = `/claims/${(await (await send('POST', '/claims', draft)).json()).id}`
+  const round = { stakes: 'eur', own: bet, invitations: [chau, { ...chau, text: 'Devi' }] }
+  const [toDecline] = (await (await send('POST', `${second}/rounds`, round)).json()).waiting
+    .invitations
+  await send('POST', '/invitations/decline', { token: toDecline.token })
+  const declined = await (await send('GET', second)).json()
+  await send('DELETE', `${second}/rounds/1?version=${declined.version}`)
+
   const calculated = {
     ...draft,
     probabilities: undefined,
@@ -116,6 +188,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/login/confirm', { token: (await readMail(next, 3)).link.split('#')[1] })
   await send('POST', '/me/deletion/confirm', { ...deletion, code: (await readMail(next, 2)).code })
   await request.dispose()
+  await others.dispose()
 
   // A reminder takes a day, too long for this test. The Go tests turn them off.
   expect([...succeeded, 'POST /reminders/off'].sort()).toEqual([...operations].sort())

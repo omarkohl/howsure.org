@@ -121,7 +121,7 @@ func (a *API) confirmDeletion(w http.ResponseWriter, r *http.Request, user store
 	if !readJSON(w, r, &body) {
 		return
 	}
-	if err := a.Auth.Delete(r.Context(), user, body.Confirmation, body.Code); err != nil {
+	if err := a.Auth.Delete(r.Context(), user, body.Confirmation, body.Code, a.Claims.RemoveUser); err != nil {
 		fail(w, r, err)
 		return
 	}
@@ -132,6 +132,8 @@ func (a *API) confirmDeletion(w http.ResponseWriter, r *http.Request, user store
 type export struct {
 	Account exportedAccount   `json:"account"`
 	Claims  []claims.Exported `json:"claims"`
+	// Invitations are those that the user has got and not accepted.
+	Invitations []claims.ExportedReceived `json:"invitations"`
 }
 
 type exportedAccount struct {
@@ -164,7 +166,7 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 		fail(w, r, err)
 		return
 	}
-	all, err := a.Claims.Export(r.Context(), user.ID)
+	all, received, err := a.Claims.Export(r.Context(), user.ID)
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -187,5 +189,5 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 	for _, m := range records.Reminders {
 		account.Reminders = append(account.Reminders, exportedReminder{m.ExpectedOn, m.SentAt.UTC()})
 	}
-	writeJSON(w, http.StatusOK, export{account, all})
+	writeJSON(w, http.StatusOK, export{account, all, received})
 }

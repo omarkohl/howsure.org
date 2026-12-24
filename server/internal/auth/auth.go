@@ -87,7 +87,7 @@ func New(s *store.Store, sender mail.Sender, baseURL string, now func() time.Tim
 // It does not look for an account, so neither the answer nor its duration can tell whether there is
 // one: the account is created with the first login.
 func (a *Auth) StartLogin(ctx context.Context, address, client string) (id string, err error) {
-	address, ok := normalizeAddress(address)
+	address, ok := NormalizeAddress(address)
 	if !ok {
 		return "", ErrInvalidAddress
 	}
@@ -268,10 +268,13 @@ func (a *Auth) CleanUp(ctx context.Context, earlier, later time.Time) error {
 
 var usernamePattern = regexp.MustCompile(`^[a-z0-9_-]{3,20}$`)
 
+// CanBeUsername does not say whether somebody has it.
+func CanBeUsername(name string) bool { return usernamePattern.MatchString(name) }
+
 // SetNames sets the names that are not nil, both or none. An empty display name takes it away. Asking again
 // for the same names is no error, as the first answer may have got lost.
 func (a *Auth) SetNames(ctx context.Context, user store.User, username, displayName *string) (updated store.User, err error) {
-	if username != nil && !usernamePattern.MatchString(*username) {
+	if username != nil && !CanBeUsername(*username) {
 		return updated, ErrInvalidUsername
 	}
 	if displayName != nil {
@@ -310,9 +313,9 @@ func (a *Auth) SetNames(ctx context.Context, user store.User, username, displayN
 	return updated, err
 }
 
-// normalizeAddress accepts a plain address and nothing around it: no name, no second address, no line
+// NormalizeAddress accepts a plain address and nothing around it: no name, no second address, no line
 // breaks. Capital letters make no difference in practice, so nobody gets two accounts by mistake.
-func normalizeAddress(address string) (string, bool) {
+func NormalizeAddress(address string) (string, bool) {
 	address = strings.ToLower(strings.TrimSpace(address))
 	parsed, err := netmail.ParseAddress(address)
 	if err != nil || parsed.Address != address || len(address) > 254 {

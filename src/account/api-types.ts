@@ -1,5 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
-export const API_VERSION = '7'
+export const API_VERSION = '8'
 export interface paths {
   '/health': {
     parameters: {
@@ -923,8 +923,9 @@ export interface paths {
     put?: never
     /**
      * Make a wager of a prediction
-     * @description With guests, who have no account: the user enters everything, so nothing is hidden and the
-     *     round counts at once.
+     * @description With guests only, who have no account, the user enters everything: nothing is hidden and the
+     *     round counts at once. With invitations it waits (`waiting`): nobody sees numbers, notes and max
+     *     bets of others before all have answered.
      */
     post: {
       parameters: {
@@ -946,12 +947,502 @@ export interface paths {
             waited?: components['schemas']['Waited']
             stakes: components['schemas']['Stakes']
             own: components['schemas']['Bet']
-            guests: components['schemas']['Guest'][]
+            guests?: components['schemas']['Guest'][]
+            /** @description With the user and the guests, there are 2 to 8 people */
+            invitations?: components['schemas']['NewInvitation'][]
           }
         }
       }
       responses: {
         200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/claims/{id}/rounds/{round}': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+        /** @description The number of the round that waits */
+        round: components['parameters']['Round']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Withdraw a waiting round
+     * @description The claim is a prediction again. The numbers of the owner stay as a private entry, everybody
+     *     else is gone with what they have entered.
+     */
+    delete: {
+      parameters: {
+        query: {
+          /**
+           * @description The version of the claim that the user has seen. What the request does depends on
+           *     who else is missing, and a new round can have the number of one that was withdrawn.
+           */
+          version: components['parameters']['SeenVersion']
+        }
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+          /** @description The number of the round that waits */
+          round: components['parameters']['Round']
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/claims/{id}/rounds/{round}/start': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+        /** @description The number of the round that waits */
+        round: components['parameters']['Round']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start a waiting round with those who are ready, at least two
+     * @description Open invitations end.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+          /** @description The number of the round that waits */
+          round: components['parameters']['Round']
+        }
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            key?: components['schemas']['ChangeKey']
+            version: components['schemas']['Version']
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/claims/{id}/rounds/{round}/answer': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+        /** @description The number of the round that waits */
+        round: components['parameters']['Round']
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Replace the own numbers in a waiting round
+     * @description The others do not notice.
+     */
+    put: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+          /** @description The number of the round that waits */
+          round: components['parameters']['Round']
+        }
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            key?: components['schemas']['ChangeKey']
+            version: components['schemas']['Version']
+            waited?: components['schemas']['Waited']
+            own: components['schemas']['Bet']
+            /** @description Only for the owner. Whoever is not here keeps their numbers. */
+            guests?: {
+              /** @description The id of the guest */
+              participant: number
+              probabilities: components['schemas']['Probabilities']
+              note?: components['schemas']['Note']
+              maxBet: components['schemas']['MaxBet']
+            }[]
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    post?: never
+    /**
+     * Do not take part any more
+     * @description Not for the owner, who withdraws the round. In their first round, a person leaves the claim with
+     *     everything they have entered, so a second request gets `not_found`.
+     */
+    delete: {
+      parameters: {
+        query: {
+          /**
+           * @description The version of the claim that the user has seen. What the request does depends on
+           *     who else is missing, and a new round can have the number of one that was withdrawn.
+           */
+          version: components['parameters']['SeenVersion']
+        }
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+          /** @description The number of the round that waits */
+          round: components['parameters']['Round']
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description Done */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/claims/{id}/invitations': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Invite one more person while a round waits
+     * @description The answer does not tell whether they have an account.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            key?: components['schemas']['ChangeKey']
+            version?: components['schemas']['Version']
+            kind: components['schemas']['InvitationKind']
+            text: string
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/claims/{id}/invitations/{invitation}': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+        invitation: number
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Renew it
+     * @description For 7 days, with a new token: the old one does not work any more. Also for one that has expired or
+     *     was declined.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+          invitation: number
+        }
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['Stamp']
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    /**
+     * Withdraw it
+     * @description If nobody else is missing, the round starts, or ends if there are fewer than two people.
+     */
+    delete: {
+      parameters: {
+        query: {
+          /**
+           * @description The version of the claim that the user has seen. What the request does depends on
+           *     who else is missing, and a new round can have the number of one that was withdrawn.
+           */
+          version: components['parameters']['SeenVersion']
+          /**
+           * @description What the user expects of the round. If something else would happen, nothing does (`conflict`):
+           *     another invitation can have expired since they looked, which changes no version.
+           */
+          then: 'waits' | 'starts' | 'ends'
+        }
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+          invitation: number
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/invitations/lookup': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Who invites, and to what
+     * @description Works with a token also without a login. Unknown, used, declined and expired invitations all get
+     *     `invitation_over`, except for the user who has joined with it.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['Invited']
+        }
+      }
+      responses: {
+        /** @description The invitation */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['Offer']
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/invitations/join': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Join with numbers
+     * @description A second request of the same user changes nothing and gets the claim as it is now: the answer to
+     *     the first one may have been lost.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            token?: components['schemas']['InvitationToken']
+            invitation?: components['schemas']['InvitationId']
+            /**
+             * @description From the lookup. If text, details, outcomes or unit are others by now, nothing happens
+             *     (`conflict`).
+             */
+            terms: string
+            waited?: components['schemas']['Waited']
+            probabilities: components['schemas']['Probabilities']
+            note?: components['schemas']['Note']
+            maxBet: components['schemas']['MaxBet']
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/invitations/decline': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Do not take part
+     * @description Works with a token also without a login. A second request gets `invitation_over`.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['Invited']
+        }
+      }
+      responses: {
+        /** @description Done */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
         default: components['responses']['Error']
       }
     }
@@ -1253,6 +1744,13 @@ export interface components {
         }[]
       }
       claims: components['schemas']['ExportedClaim'][]
+      /** @description To the user, who has not joined */
+      invitations: {
+        inviter: components['schemas']['Person']
+        createdAt: components['schemas']['Moment']
+        expiresAt: components['schemas']['Moment']
+        declinedAt: components['schemas']['MomentOrNull']
+      }[]
     }
     ExportedClaim: {
       id: string
@@ -1268,6 +1766,7 @@ export interface components {
         /** @enum {unknown} */
         kind: 'you' | 'guest' | 'account' | 'deleted'
         name: string | null
+        username: string | null
       }[]
       entries: {
         participant: string | null
@@ -1284,6 +1783,7 @@ export interface components {
       rounds: {
         number: number
         createdAt: components['schemas']['Moment']
+        revealedAt: components['schemas']['Moment']
         participants: {
           name: string | null
           maxBet: number
@@ -1291,6 +1791,22 @@ export interface components {
           payout: number | null
         }[]
       }[]
+      /** @description The round in which not everybody has answered yet */
+      waiting: null | {
+        number: number
+        createdAt: components['schemas']['Moment']
+        people: {
+          name: string | null
+          state: components['schemas']['AnswerState']
+          /** @description Null if it is hidden */
+          maxBet: number | null
+        }[]
+        invitations: {
+          label: string
+          state: components['schemas']['AnswerState']
+          expiresAt: components['schemas']['MomentOrNull']
+        }[]
+      }
       result: null | {
         /** @description Null for "no valid result" */
         outcome: string | null
@@ -1320,7 +1836,7 @@ export interface components {
      */
     ChangeKey: string
     /**
-     * @description Raised by each change of the claim. In a request, it is the version that the user has seen: if
+     * @description Raised by each change of the claim that the user can see. In a request, it is the version that the user has seen: if
      *     the claim has another one by now, nothing is changed (`conflict`). Without it, the change is made
      *     in any case.
      */
@@ -1442,6 +1958,16 @@ export interface components {
     }
     Tasks: {
       /**
+       * @description That the user has not answered yet, the oldest first. What they are about comes with
+       *     `/invitations/lookup`: anybody can invite somebody whose username they know.
+       */
+      invitations: {
+        id: components['schemas']['InvitationId']
+        inviter: components['schemas']['Person']
+        createdAt: components['schemas']['Time']
+        expiresAt: components['schemas']['Time']
+      }[]
+      /**
        * @description Open claims whose result is expected, the soonest first: all of today and before, and the
        *     next few. The server does not know the time zone, so the page decides which ones are due.
        */
@@ -1458,7 +1984,7 @@ export interface components {
       outcomes: components['schemas']['Outcome'][]
       /** @description The names of the other people, null for a deleted account */
       others: (string | null)[]
-      /** @description The last numbers of the user; in a wager, those of the bet */
+      /** @description The last numbers of the user; in a wager, those of the bet, also if it waits */
       probabilities: components['schemas']['Probabilities']
       /** @description When the user entered them */
       updatedAt: components['schemas']['Time']
@@ -1469,6 +1995,8 @@ export interface components {
       payout: number | null
       /** @description As in the claim; null also while it is open */
       score: components['schemas']['Score'] | null
+      /** @description A round waits for people. Then it is a wager, although nothing counts yet. */
+      waiting: boolean
     }
     Claim: {
       id: string
@@ -1484,10 +2012,15 @@ export interface components {
       stakes: components['schemas']['Stakes'] | null
       outcomes: components['schemas']['Outcome'][]
       participants: components['schemas']['Participant'][]
-      /** @description The oldest first */
+      /**
+       * @description Those that the user may see, the oldest first: the own ones, and those of others in rounds that
+       *     count. In a waiting round, the owner also sees those of the guests.
+       */
       entries: components['schemas']['Entry'][]
-      /** @description The first one first; none for a prediction */
+      /** @description The first one first; none for a prediction, and without the one that waits */
       rounds: components['schemas']['Round'][]
+      /** @description The round in which not everybody has answered yet */
+      waiting: components['schemas']['WaitingRound'] | null
       result: components['schemas']['Result'] | null
       /**
        * @description How good the numbers of the user were; null without a valid result, or if they have no
@@ -1498,16 +2031,28 @@ export interface components {
       settlements: components['schemas']['Settlement'][]
       may: components['schemas']['Rights']
     }
+    /**
+     * @description The user who asks, somebody else with an account, a guest without one, or somebody who
+     *     deleted theirs
+     * @enum {unknown}
+     */
+    PersonKind: 'you' | 'account' | 'guest' | 'deleted'
+    /**
+     * @description The display name if there is one, else the username; what a guest is called; null for a deleted
+     *     account
+     */
+    PersonName: string | null
+    /** @description Null for a guest and for a deleted account. Only this one is unique. */
+    PersonUsername: string | null
+    Person: {
+      name: components['schemas']['PersonName']
+      username: components['schemas']['PersonUsername']
+    }
     Participant: {
       id: number
-      /**
-       * @description The user who asks, somebody else with an account, a guest without one, or somebody who
-       *     deleted theirs
-       * @enum {unknown}
-       */
-      kind: 'you' | 'account' | 'guest' | 'deleted'
-      /** @description The username, or what the guest is called; null for a deleted account */
-      name: string | null
+      kind: components['schemas']['PersonKind']
+      name: components['schemas']['PersonName']
+      username: components['schemas']['PersonUsername']
     }
     Entry: {
       id: number
@@ -1521,9 +2066,88 @@ export interface components {
       note: components['schemas']['Note']
       mayDelete: boolean
     }
+    /**
+     * @description Has answered; has not answered yet; does not take part
+     * @enum {unknown}
+     */
+    AnswerState: 'ready' | 'waiting' | 'out'
+    /**
+     * @description A round starts as soon as nobody is missing. If there are fewer than two people then, it ends and
+     *     the claim is a prediction again.
+     */
+    WaitingRound: {
+      number: number
+      createdAt: components['schemas']['Time']
+      people: {
+        /** @description The id of the participant */
+        participant: number
+        state: components['schemas']['AnswerState']
+        /** @description Null if it is hidden: all but the own one, and for the owner those of the guests */
+        maxBet: components['schemas']['MaxBet'] | null
+      }[]
+      /** @description People who have not joined */
+      invitations: components['schemas']['Invitation'][]
+    }
+    Invitation: {
+      id: components['schemas']['InvitationId']
+      /** @description The username or name as typed, or "Invited by email" */
+      label: string
+      state: components['schemas']['AnswerState']
+      /** @description For the link `/join#<token>`. Only for whoever has invited, and only while it works */
+      token: string | null
+      /** @description Only for whoever has invited */
+      expiresAt: components['schemas']['Time'] | null
+    }
+    /**
+     * @description What `text` is: the username of somebody with an account, an email address, which is not stored,
+     *     or only a name for a link that the user sends
+     * @enum {string}
+     */
+    InvitationKind: 'username' | 'email' | 'link'
+    NewInvitation: {
+      kind: components['schemas']['InvitationKind']
+      text: string
+    }
+    InvitationId: number
+    /** @description From the link. It works once, and never belongs into an address or a log. */
+    InvitationToken: string
+    /** @description The token of a link, or the id of an invitation from `/tasks` */
+    Invited:
+      | {
+          token: components['schemas']['InvitationToken']
+        }
+      | {
+          invitation: components['schemas']['InvitationId']
+        }
+    Offer: {
+      inviter: components['schemas']['Person']
+      /** @description The id of the claim if the user takes part already */
+      joined: string | null
+      /** @description Null without a login */
+      claim: components['schemas']['OfferedClaim'] | null
+    }
+    /** @description What somebody sees before joining. The numbers and max bets of the others are hidden. */
+    OfferedClaim: {
+      text: components['schemas']['ClaimText']
+      details: components['schemas']['Details']
+      expectedOn: components['schemas']['ExpectedOn']
+      stakes: components['schemas']['Stakes']
+      outcomes: components['schemas']['Label'][]
+      people: {
+        kind: components['schemas']['PersonKind']
+        name: components['schemas']['PersonName']
+        username: components['schemas']['PersonUsername']
+      }[]
+      /** @description The labels of others who have not joined yet */
+      invited: string[]
+      /** @description Stands for text, details, outcomes and unit. It comes back when joining. */
+      terms: string
+    }
     Round: {
       number: number
       createdAt: components['schemas']['Time']
+      /** @description Since then the bet counts, and everybody sees all numbers */
+      revealedAt: components['schemas']['Time']
       /** @description The numbers of each are the entry with the number of the round */
       participants: {
         /** @description The id of the participant */
@@ -1552,11 +2176,24 @@ export interface components {
       /** @description Make a wager of it */
       addRound: boolean
       edit: boolean
+      /**
+       * @description Text, details and the names of the outcomes. If only `edit` is true, others have agreed to
+       *     them: only the expected day can change.
+       */
+      changeText: boolean
       /** @description Add or remove outcomes, not only rename them */
       changeOutcomes: boolean
       /** @description Set, change or clear it */
       setResult: boolean
       delete: boolean
+      /** @description Replace the own numbers in the waiting round */
+      answer: boolean
+      /** @description Not take part in the waiting round any more */
+      leaveRound: boolean
+      /** @description Invite, renew and withdraw invitations, and withdraw the waiting round */
+      manageRound: boolean
+      /** @description At least two people are ready */
+      startRound: boolean
     }
     Error: {
       error: {
@@ -1579,10 +2216,12 @@ export interface components {
       | 'invalid_request'
       | 'invalid_display_name'
       | 'invalid_username'
+      | 'invitation_over'
       | 'last_entry'
       | 'link_over'
       | 'mail_failed'
       | 'method_not_allowed'
+      | 'needs_others'
       | 'not_allowed'
       | 'not_found'
       | 'not_logged_in'
@@ -1590,6 +2229,10 @@ export interface components {
       | 'outcomes_fixed'
       | 'outdated_page'
       | 'round_entry'
+      | 'round_over'
+      | 'round_waits'
+      | 'takes_part'
+      | 'too_few'
       | 'too_large'
       | 'too_many_mails'
       | 'unavailable'
@@ -1621,8 +2264,24 @@ export interface components {
     /** @description The key of the account that the page shows */
     Account: string
     ClaimId: string
+    /** @description The number of the round that waits */
+    Round: number
+    /**
+     * @description The version of the claim that the user has seen. What the request does depends on
+     *     who else is missing, and a new round can have the number of one that was withdrawn.
+     */
+    SeenVersion: number
   }
-  requestBodies: never
+  requestBodies: {
+    Stamp: {
+      content: {
+        'application/json': {
+          key?: components['schemas']['ChangeKey']
+          version?: components['schemas']['Version']
+        }
+      }
+    }
+  }
   headers: never
   pathItems: never
 }

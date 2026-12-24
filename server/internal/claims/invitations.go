@@ -1,0 +1,473 @@
+package claims
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base32"
+	"encoding/json"
+	"errors"
+	mathrand "math/rand/v2"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/omarkohl/howsure.org/server/internal/auth"
+	"github.com/omarkohl/howsure.org/server/internal/names"
+	"github.com/omarkohl/howsure.org/server/internal/store"
+)
+
+// invitationLife is how long a link works.
+const invitationLife = 7 * 24 * time.Hour
+
+// Invitation is a place in a waiting round for somebody who has not joined.
+type Invitation struct {
+	ID    int64  `json:"id"`
+	Label string `json:"label"`
+	State string `json:"state"`
+	// Only for whoever may renew it
+	Token     *string `json:"token"` // null also if it does not work any more
+	ExpiresAt *int64  `json:"expiresAt"`
+}
+
+// isOpen says whether somebody can still join with it.
+func isOpen(i store.Invitation, at time.Time) bool {
+	return i.ParticipantID == 0 && i.DeclinedAt.IsZero() && at.Before(i.ExpiresAt)
+}
+
+func viewOfInvitation(i store.Invitation, isInviter bool, now time.Time) Invitation {
+	view := Invitation{ID: i.ID, Label: i.Label, State: out}
+	if isOpen(i, now) {
+		view.State = noWord
+	}
+	if isInviter {
+		view.ExpiresAt = secondsOf(i.ExpiresAt)
+		if view.State == noWord {
+			view.Token = &i.Token
+		}
+	}
+	return view
+}
+
+// NewInvitation says whom the user wants to invite. The kinds are not mixed in one field: a typed first name
+// could be the username of a stranger.
+type NewInvitation struct {
+	Kind string `json:"kind"` // username, email or link
+	Text string `json:"text"` // for a link: how the user calls the person
+}
+
+// NewPlace is one more invitation to a round that waits already.
+type NewPlace struct {
+	Stamp
+	NewInvitation
+}
+
+// byEmail is the label of whoever was invited by an address, which is not stored.
+const byEmail = "Invited by email"
+
+func (c *Claims) Invite(ctx context.Context, viewer int64, id string, n NewPlace) (View, error) {
+	return c.manage(ctx, viewer, id, n.Stamp, func(tx *store.Tx, found claim) error {
+		return c.invite(tx, viewer, id, []NewInvitation{n.NewInvitation})
+	})
+}
+
+// invite adds places to the waiting round of a claim. Neither its result nor its errors may tell whether
+// somebody has an account.
+func (c *Claims) invite(tx *store.Tx, viewer int64, id string, list []NewInvitation) error {
+	me, err := tx.User(viewer)
+	if err != nil {
+		return err
+	}
+	found, err := read(tx, id)
+	if err != nil {
+		return err
+	}
+	now := c.now()
+	if found.people(now)+len(list) > maxPeople {
+		return tooMany
+	}
+	taken := map[string]bool{"you": true}
+	for _, p := range found.participants {
+		taken[strings.ToLower(p.GuestName)] = true
+		taken[p.Username] = true
+	}
+	for _, i := range found.invitations {
+		taken[strings.ToLower(i.Label)] = true
+	}
+	delete(taken, strings.ToLower(byEmail))
+	for _, n := range list {
+		label, typed, user, err := lookUp(tx, me, n)
+		if err != nil {
+			return err
+		}
+		if taken[strings.ToLower(typed)] {
+			return invalid("%s is there already.", typed)
+		}
+		taken[strings.ToLower(typed)] = true
+		if err := tx.AddInvitation(store.Invitation{
+			RoundID: found.waiting().ID, Label: label, Token: rand.Text(), InviterID: viewer,
+			UserID: user, CreatedAt: now, ExpiresAt: now.Add(invitationLife),
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+var tooMany = invalid("A wager is a bet with %d to %d people, open invitations included.", minPeople, maxPeople)
+
+// people counts those who take part or still can.
+func (c claim) people(now time.Time) int {
+	n := len(c.participants)
+	for _, i := range c.invitations {
+		if isOpen(i, now) {
+			n++
+		}
+	}
+	return n
+}
+
+// lookUp returns the label of an invitation, what the user has typed, and the account of the person, or 0.
+func lookUp(tx *store.Tx, me store.User, n NewInvitation) (label, typed string, user int64, err error) {
+	switch n.Kind {
+	case "username":
+		name := strings.ToLower(strings.TrimSpace(n.Text))
+		switch {
+		case !auth.CanBeUsername(name):
+			return "", "", 0, invalid("%s is not a username.", n.Text)
+		case name == me.Username:
+			return "", "", 0, invalid("%s is you.", name)
+		}
+		user, err = tx.FindUser(name, "")
+		return name, name, user, err
+	case "email":
+		address, ok := auth.NormalizeAddress(n.Text)
+		switch {
+		case !ok:
+			return "", "", 0, invalid("%s is not an email address.", n.Text)
+		case address == me.Email:
+			return "", "", 0, invalid("%s is you.", address)
+		}
+		user, err = tx.FindUser("", address)
+		return byEmail, address, user, err
+	case "link":
+		name := names.Clean(n.Text)
+		switch {
+		case name == "":
+			return "", "", 0, invalid("Each person needs a name.")
+		case utf8.RuneCountInString(name) > names.MaxLength:
+			return "", "", 0, invalid("The name of a person is longer than %d characters.", names.MaxLength)
+		}
+		return name, name, 0, nil
+	}
+	return "", "", 0, invalid("It is not known how to invite this person.")
+}
+
+// Renew gives an invitation a new link and a new week. The old link does not work any more.
+func (c *Claims) Renew(ctx context.Context, viewer int64, id string, invitation int64, s Stamp) (View, error) {
+	return c.manage(ctx, viewer, id, s, func(tx *store.Tx, found claim) error {
+		i, err := found.invitation(invitation)
+		if err != nil {
+			return err
+		}
+		now := c.now()
+		if !isOpen(i, now) && found.people(now) >= maxPeople {
+			return tooMany
+		}
+		return tx.RenewInvitation(i.ID, viewer, rand.Text(), now.Add(invitationLife))
+	})
+}
+
+// What becomes of a waiting round
+const (
+	goesOn = "waits"
+	starts = "starts"
+	ends   = "ends"
+)
+
+// Withdraw can start or end the round, if it was the last one that was missing. So the user says what they expect.
+// The version alone does not tell whether they know who is missing: another invitation can have expired since.
+func (c *Claims) Withdraw(ctx context.Context, viewer int64, id string, invitation, version int64, expected string) (View, error) {
+	switch expected {
+	case goesOn, starts, ends:
+	default:
+		return View{}, invalid("It is not known what you expect.")
+	}
+	return c.manage(ctx, viewer, id, Stamp{Version: &version}, func(tx *store.Tx, found claim) error {
+		i, err := found.invitation(invitation)
+		if err != nil {
+			return err
+		}
+		if err := tx.DeleteInvitation(i.ID); err != nil {
+			return err
+		}
+		if err := c.conclude(tx, id, c.now()); err != nil {
+			return err
+		}
+		after, err := read(tx, id)
+		if err != nil {
+			return err
+		}
+		happened := ends
+		if after.waiting() != nil {
+			happened = goesOn
+		} else if len(after.rounds) > 0 {
+			happened = starts
+		}
+		if happened != expected {
+			return ErrConflict // and nothing of this is done
+		}
+		return nil
+	})
+}
+
+// invitation returns one that nobody has joined with.
+func (c claim) invitation(id int64) (store.Invitation, error) {
+	for _, i := range c.invitations {
+		if i.ID == id && i.ParticipantID == 0 {
+			return i, nil
+		}
+	}
+	return store.Invitation{}, ErrInvitationOver
+}
+
+// Invited says which invitation somebody has got: by the token of a link, or by its id if it was sent to their
+// account.
+type Invited struct {
+	Token      *string `json:"token"`
+	Invitation *int64  `json:"invitation"`
+}
+
+// find returns an invitation that is open, or one with which the user has joined already. user is 0 without a
+// login.
+func (n Invited) find(tx *store.Tx, user int64, now time.Time) (i store.Invitation, found claim, err error) {
+	switch {
+	case n.Token != nil && n.Invitation == nil:
+		i, err = tx.InvitationByToken(*n.Token)
+	case n.Token == nil && n.Invitation != nil && user != 0:
+		if i, err = tx.Invitation(*n.Invitation); err == nil && i.UserID != user {
+			err = store.ErrNotFound
+		}
+	default:
+		err = store.ErrNotFound
+	}
+	if errors.Is(err, store.ErrNotFound) {
+		return i, found, ErrInvitationOver
+	} else if err != nil {
+		return i, found, err
+	}
+	if found, err = read(tx, i.ClaimID); err != nil {
+		return i, found, err
+	}
+	joined := i.ParticipantID != 0 && user != 0 && i.ParticipantID == found.participant(user)
+	if !joined && (!isOpen(i, now) || found.waiting() == nil) {
+		return i, found, ErrInvitationOver
+	}
+	return i, found, nil
+}
+
+// Received is an invitation on the start page of an account. What the claim is comes with a click, as anybody
+// can invite somebody whose name they know.
+type Received struct {
+	ID        int64  `json:"id"`
+	Inviter   Person `json:"inviter"`
+	CreatedAt int64  `json:"createdAt"`
+	ExpiresAt int64  `json:"expiresAt"`
+}
+
+func (c *Claims) openInvitationsTo(tx *store.Tx, user int64) ([]Received, error) {
+	list := []Received{}
+	invitations, err := tx.InvitationsTo(user)
+	if err != nil {
+		return nil, err
+	}
+	for _, i := range invitations {
+		found, err := read(tx, i.ClaimID)
+		if err != nil {
+			return nil, err
+		}
+		// "Somebody invites you" would say nothing. The link still works after the inviter has deleted the account
+		if i.InviterID != 0 && isOpen(i, c.now()) && found.participant(user) == 0 {
+			inviter, err := inviterOf(tx, i)
+			if err != nil {
+				return nil, err
+			}
+			list = append(list, Received{i.ID, inviter, i.CreatedAt.Unix(), i.ExpiresAt.Unix()})
+		}
+	}
+	return list, nil
+}
+
+// inviterOf is without names if the account is deleted.
+func inviterOf(tx *store.Tx, i store.Invitation) (Person, error) {
+	if i.InviterID == 0 {
+		return Person{}, nil
+	}
+	u, err := tx.User(i.InviterID)
+	return personOf(store.Participant{Username: u.Username, DisplayName: u.DisplayName}), err
+}
+
+// Offer is what an invitation is about.
+type Offer struct {
+	Inviter Person `json:"inviter"`
+	// Joined is the id of the claim if the user takes part already.
+	Joined *string  `json:"joined"`
+	Claim  *Offered `json:"claim"` // null without a login
+}
+
+// Offered is a claim before joining: without anybody's numbers and amounts, not even that they are hidden.
+type Offered struct {
+	Text       string          `json:"text"`
+	Details    string          `json:"details"`
+	ExpectedOn *string         `json:"expectedOn"`
+	Stakes     string          `json:"stakes"`
+	Outcomes   []string        `json:"outcomes"`
+	People     []OfferedPerson `json:"people"`
+	Invited    []string        `json:"invited"` // others who have not joined yet
+	Terms      string          `json:"terms"`
+}
+
+type OfferedPerson struct {
+	Kind string `json:"kind"`
+	Person
+}
+
+// LookUp shows an invitation. user is 0 without a login.
+func (c *Claims) LookUp(ctx context.Context, user int64, which Invited) (offer Offer, err error) {
+	err = c.store.Read(ctx, func(tx *store.Tx) error {
+		now := c.now()
+		invitation, found, err := which.find(tx, user, now)
+		if err != nil {
+			return err
+		}
+		if offer.Inviter, err = inviterOf(tx, invitation); err != nil {
+			return err
+		}
+		if user == 0 {
+			return nil
+		}
+		if found.participant(user) != 0 {
+			offer.Joined = &found.ID
+		}
+		offer.Claim = found.offered(user, invitation.ID, now)
+		return nil
+	})
+	return offer, err
+}
+
+func (c claim) offered(viewer, invitation int64, now time.Time) *Offered {
+	o := Offered{
+		Text: c.Text, Details: c.Details, ExpectedOn: orNull(c.ExpectedOn), Stakes: c.Stakes,
+		People: []OfferedPerson{}, Invited: []string{}, Terms: c.terms(),
+	}
+	for _, outcome := range c.outcomes {
+		o.Outcomes = append(o.Outcomes, outcome.Label)
+	}
+	for _, p := range c.participants {
+		o.People = append(o.People, OfferedPerson{kindOf(p, viewer), personOf(p)})
+	}
+	for _, i := range c.invitations {
+		if i.ID != invitation && isOpen(i, now) {
+			o.Invited = append(o.Invited, i.Label)
+		}
+	}
+	return &o
+}
+
+// terms stands for what people agree to by joining. The version of the claim would change with each person who
+// joins, and the expected day is no part of the bet.
+func (c claim) terms() string {
+	labels := []string{}
+	for _, o := range c.outcomes {
+		labels = append(labels, o.Label)
+	}
+	all, err := json.Marshal([]any{c.Text, c.Details, c.Stakes, labels})
+	if err != nil {
+		panic(err) // only strings
+	}
+	sum := sha256.Sum256(all)
+	return base32.StdEncoding.EncodeToString(sum[:])[:26]
+}
+
+// Joining is an invitation with the numbers of the person.
+type Joining struct {
+	Invited
+	Terms string `json:"terms"` // of the claim that the user has seen
+	Waited
+	Bet
+}
+
+// Join does nothing if the user has joined with this invitation already: the answer may have been lost.
+func (c *Claims) Join(ctx context.Context, user int64, j Joining) (view View, err error) {
+	if err := j.check(); err != nil {
+		return View{}, err
+	}
+	err = c.store.Write(ctx, func(tx *store.Tx) error {
+		now := c.now()
+		invitation, found, err := j.find(tx, user, now)
+		if err != nil {
+			return err
+		}
+		if invitation.ParticipantID == 0 {
+			if err := c.join(tx, user, invitation, found, j); err != nil {
+				return err
+			}
+		}
+		after, may, err := load(tx, user, found.ID)
+		view = after.view(user, may, now)
+		return err
+	})
+	if err != nil {
+		return View{}, err
+	}
+	return view, nil
+}
+
+func (c *Claims) join(tx *store.Tx, user int64, invitation store.Invitation, found claim, j Joining) error {
+	switch {
+	case found.participant(user) != 0:
+		return ErrTakesPart
+	case j.Terms != found.terms():
+		return ErrConflict
+	}
+	if err := checkBet("You", j.Bet, len(found.outcomes)); err != nil {
+		return err
+	}
+	now := c.now()
+	round := found.waiting()
+	// Random: with 0, somebody who leaves and joins again could get a version that an old page has seen. If it
+	// went on from the last one, the others could tell from it how much was in the private log.
+	participant, err := tx.AddParticipant(found.ID, user, mathrand.Int64N(1<<48))
+	if err != nil {
+		return err
+	}
+	if err := c.addBet(tx, round.ID, participant, j.Bet, j.after(round.CreatedAt, now), found.outcomes); err != nil {
+		return err
+	}
+	if err := errors.Join(
+		tx.UseInvitation(invitation.ID, participant),
+		tx.SkipRemindersOf(user, found.ID, now),
+		tx.RaiseVersion(found.ID),
+	); err != nil {
+		return err
+	}
+	return c.conclude(tx, found.ID, now)
+}
+
+// Decline needs no login with the token of a link: nobody should have to make an account to say no.
+func (c *Claims) Decline(ctx context.Context, user int64, which Invited) error {
+	return c.store.Write(ctx, func(tx *store.Tx) error {
+		now := c.now()
+		invitation, found, err := which.find(tx, user, now)
+		if err != nil {
+			return err
+		}
+		if invitation.ParticipantID != 0 {
+			return ErrTakesPart // to leave the round is another request
+		}
+		if err := errors.Join(tx.DeclineInvitation(invitation.ID, now), tx.RaiseVersion(found.ID)); err != nil {
+			return err
+		}
+		return c.conclude(tx, found.ID, now)
+	})
+}

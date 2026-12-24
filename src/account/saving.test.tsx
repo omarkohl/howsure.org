@@ -23,6 +23,7 @@ import {
   type Answer,
   UNCHANGED,
 } from '../test/fakeServer'
+import { NO_ROUND_WAITS } from '../test/noRound'
 
 const hashOf = (params: Record<string, string> = {}) =>
   `#${new URLSearchParams({
@@ -50,8 +51,8 @@ const SAVED: Claim = {
     { id: 2, label: 'No' },
   ],
   participants: [
-    { id: 5, kind: 'guest', name: 'Artem' },
-    { id: 6, kind: 'you', name: 'omar' },
+    { id: 5, kind: 'guest', name: 'Artem', username: null },
+    { id: 6, kind: 'you', name: 'omar', username: 'omar' },
   ],
   entries: [5, 6].map(participant => ({
     id: participant,
@@ -67,6 +68,7 @@ const SAVED: Claim = {
     {
       number: 1,
       createdAt: 1_790_000_000,
+      revealedAt: 1_790_000_000,
       participants: [5, 6].map(participant => ({
         participant,
         maxBet: 1000,
@@ -76,9 +78,11 @@ const SAVED: Claim = {
     },
   ],
   result: null,
+  waiting: null,
   score: null,
   settlements: [],
   may: {
+    ...NO_ROUND_WAITS,
     addEntry: true,
     addRound: false,
     edit: true,
@@ -105,6 +109,7 @@ function saveWagers() {
         id: i + 5,
         kind: p.name === null ? 'you' : 'guest',
         name: p.name ?? 'omar',
+        username: p.name === null ? 'omar' : null,
       })),
       entries: participants.map((p, i) => ({
         ...SAVED.entries[0],

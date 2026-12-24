@@ -22,14 +22,15 @@ type Exported struct {
 	Entries      []ExportedEntry      `json:"entries"`
 	Stakes       *string              `json:"stakes"`
 	Rounds       []ExportedRound      `json:"rounds"`
+	Waiting      *ExportedWaiting     `json:"waiting"`
 	Result       *ExportedResult      `json:"result"`
 	Score        *float64             `json:"score"`
 	Settlements  []ExportedSettlement `json:"settlements"`
 }
 
 type ExportedPerson struct {
-	Kind string  `json:"kind"`
-	Name *string `json:"name"`
+	Kind string `json:"kind"`
+	Person
 }
 
 type ExportedEntry struct {
@@ -44,7 +45,36 @@ type ExportedEntry struct {
 type ExportedRound struct {
 	Number       int64         `json:"number"`
 	CreatedAt    time.Time     `json:"createdAt"`
+	RevealedAt   time.Time     `json:"revealedAt"`
 	Participants []ExportedBet `json:"participants"`
+}
+
+// ExportedWaiting is a round in which not everybody has answered yet.
+type ExportedWaiting struct {
+	Number      int64                `json:"number"`
+	CreatedAt   time.Time            `json:"createdAt"`
+	People      []ExportedAnswer     `json:"people"`
+	Invitations []ExportedInvitation `json:"invitations"`
+}
+
+type ExportedAnswer struct {
+	Name   *string  `json:"name"`
+	State  string   `json:"state"`
+	MaxBet *float64 `json:"maxBet"`
+}
+
+type ExportedInvitation struct {
+	Label     string     `json:"label"`
+	State     string     `json:"state"`
+	ExpiresAt *time.Time `json:"expiresAt"`
+}
+
+// ExportedReceived is an invitation to the user, also one that is over but not deleted yet.
+type ExportedReceived struct {
+	Inviter    Person     `json:"inviter"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	ExpiresAt  time.Time  `json:"expiresAt"`
+	DeclinedAt *time.Time `json:"declinedAt"`
 }
 
 type ExportedBet struct {
@@ -68,10 +98,11 @@ type ExportedSettlement struct {
 	Amount float64 `json:"amount"`
 }
 
-// Export returns all claims in which a user takes part, with everything in them that the user may see.
-func (c *Claims) Export(ctx context.Context, user int64) ([]Exported, error) {
-	all := []Exported{}
-	err := c.store.Read(ctx, func(tx *store.Tx) error {
+// Export returns all claims in which a user takes part, with everything in them that the user may see, and the
+// invitations to others.
+func (c *Claims) Export(ctx context.Context, user int64) (all []Exported, received []ExportedReceived, err error) {
+	all, received = []Exported{}, []ExportedReceived{}
+	err = c.store.Read(ctx, func(tx *store.Tx) error {
 		ids, err := tx.ClaimIDsOf(user)
 		if err != nil {
 			return err
@@ -81,11 +112,25 @@ func (c *Claims) Export(ctx context.Context, user int64) ([]Exported, error) {
 			if err != nil {
 				return err
 			}
-			all = append(all, exportOf(found.view(user, may)))
+			all = append(all, exportOf(found.view(user, may, c.now())))
+		}
+		invitations, err := tx.InvitationsTo(user)
+		if err != nil {
+			return err
+		}
+		for _, i := range invitations {
+			inviter, err := inviterOf(tx, i)
+			if err != nil {
+				return err
+			}
+			received = append(received, ExportedReceived{
+				Inviter: inviter, CreatedAt: i.CreatedAt.UTC(), ExpiresAt: i.ExpiresAt.UTC(),
+				DeclinedAt: momentOrNull(secondsOf(i.DeclinedAt)),
+			})
 		}
 		return nil
 	})
-	return all, err
+	return all, received, err
 }
 
 // exportOf starts from what the user sees, so that nothing else can get into the file.
@@ -101,7 +146,7 @@ func exportOf(v View) Exported {
 	names := map[int64]*string{}
 	for _, p := range v.Participants {
 		names[p.ID] = p.Name
-		e.Participants = append(e.Participants, ExportedPerson{p.Kind, p.Name})
+		e.Participants = append(e.Participants, ExportedPerson{p.Kind, p.Person})
 	}
 	for _, entry := range v.Entries {
 		probabilities := map[string]float64{}
@@ -115,7 +160,7 @@ func exportOf(v View) Exported {
 		})
 	}
 	for _, r := range v.Rounds {
-		round := ExportedRound{Number: r.Number, CreatedAt: moment(r.CreatedAt)}
+		round := ExportedRound{Number: r.Number, CreatedAt: moment(r.CreatedAt), RevealedAt: moment(r.RevealedAt)}
 		for _, p := range r.Participants {
 			bet := ExportedBet{Name: names[p.Participant], MaxBet: whole(p.MaxBet), Brier: p.Brier}
 			if p.Payout != nil {
@@ -125,6 +170,24 @@ func exportOf(v View) Exported {
 			round.Participants = append(round.Participants, bet)
 		}
 		e.Rounds = append(e.Rounds, round)
+	}
+	if w := v.Waiting; w != nil {
+		e.Waiting = &ExportedWaiting{
+			Number: w.Number, CreatedAt: moment(w.CreatedAt),
+			People: []ExportedAnswer{}, Invitations: []ExportedInvitation{},
+		}
+		for _, p := range w.People {
+			answer := ExportedAnswer{Name: names[p.Participant], State: p.State}
+			if p.MaxBet != nil {
+				most := whole(*p.MaxBet)
+				answer.MaxBet = &most
+			}
+			e.Waiting.People = append(e.Waiting.People, answer)
+		}
+		for _, i := range w.Invitations {
+			e.Waiting.Invitations = append(e.Waiting.Invitations,
+				ExportedInvitation{i.Label, i.State, momentOrNull(i.ExpiresAt)})
+		}
 	}
 	if v.Result != nil {
 		e.Result = &ExportedResult{KnownOn: v.Result.KnownOn, KnownAt: moment(v.Result.KnownAt),

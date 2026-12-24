@@ -14,6 +14,7 @@ import {
   visit,
   UNCHANGED,
 } from '../test/fakeServer'
+import { NO_ROUND_WAITS } from '../test/noRound'
 
 const PREDICTION: Claim = {
   id: 'RAIN',
@@ -27,7 +28,7 @@ const PREDICTION: Claim = {
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
   ],
-  participants: [{ id: 5, kind: 'you', name: 'omar' }],
+  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar' }],
   entries: [
     {
       id: 11,
@@ -41,10 +42,12 @@ const PREDICTION: Claim = {
     },
   ],
   rounds: [],
+  waiting: null,
   result: null,
   score: null,
   settlements: [],
   may: {
+    ...NO_ROUND_WAITS,
     addEntry: true,
     addRound: true,
     edit: true,
@@ -70,8 +73,8 @@ const WAGER: Claim = {
   stakes: 'eur',
   participants: [
     ...PREDICTION.participants,
-    { id: 6, kind: 'guest', name: 'Baani' },
-    { id: 7, kind: 'guest', name: 'Chau' },
+    { id: 6, kind: 'guest', name: 'Baani', username: null },
+    { id: 7, kind: 'guest', name: 'Chau', username: null },
   ],
   entries: [
     { ...PREDICTION.entries[0], mayDelete: true },
@@ -83,6 +86,7 @@ const WAGER: Claim = {
     {
       number: 1,
       createdAt: 1_790_000_100,
+      revealedAt: 1_790_000_100,
       participants: [5, 6, 7].map(participant => ({
         participant,
         maxBet: 1000,
@@ -452,6 +456,40 @@ describe('the page of a wager', () => {
     expect(await heading('My wagers')).toBeVisible()
   })
 
+  it('shows the own numbers while a round waits for others', async () => {
+    const [you, baani, chau] = WAGER.participants
+    server['GET /api/claims/RAIN'] = ok({
+      ...WAGER,
+      participants: [{ ...baani, kind: 'account', username: 'baani' }, you, chau],
+      // Somebody who has joined has no other entry
+      entries: [inRound(13, 5, 8000)],
+      rounds: [],
+      waiting: {
+        number: 1,
+        createdAt: 1_790_000_100,
+        people: [
+          { participant: 6, state: 'ready', maxBet: null },
+          { participant: 5, state: 'ready', maxBet: 1000 },
+          { participant: 7, state: 'ready', maxBet: null },
+        ],
+        invitations: [{ id: 1, label: 'Bo', state: 'waiting', token: null, expiresAt: null }],
+      },
+      may: {
+        ...{ addEntry: true, addRound: false, edit: false, changeText: false },
+        ...{ changeOutcomes: false, setResult: false, delete: false },
+        ...{ answer: true, leaveRound: true, manageRound: false, startRound: false },
+      },
+    } satisfies Claim)
+    await visit('/claims/RAIN')
+    expect(await screen.findByText('80%')).toBeVisible()
+    expect(screen.getByText('Open wager')).toBeVisible()
+    for (const tab of ['Rounds', 'Chart', 'Details']) {
+      await userEvent.click(screen.getByRole('tab', { name: tab }))
+      expect(screen.getByRole('tabpanel', { name: tab })).toBeVisible()
+    }
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+  })
+
   it('is in the list with the own numbers, the others and the own payout', async () => {
     const { id, text, expectedOn, outcomes, stakes } = WAGER
     const open = {
@@ -488,7 +526,7 @@ describe('the page of a wager', () => {
   it('does not take a guest for the user, whatever the name is', async () => {
     server['GET /api/claims/RAIN'] = ok({
       ...FINISHED,
-      participants: [WAGER.participants[0], { id: 6, kind: 'guest', name: 'You' }],
+      participants: [WAGER.participants[0], { id: 6, kind: 'guest', name: 'You', username: null }],
       entries: WAGER.entries.slice(0, 3),
       settlements: [{ from: 6, to: 5, amount: 270 }],
       rounds: [

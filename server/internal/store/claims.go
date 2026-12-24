@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -37,11 +38,17 @@ type Outcome struct {
 
 // Participant has an account (UserID), is a guest (GuestName), or neither: a deleted user.
 type Participant struct {
-	ID        int64
-	UserID    int64
-	Username  string
-	GuestName string
+	ID       int64
+	UserID   int64
+	Username string
+	// DisplayName is empty if the user has none.
+	DisplayName string
+	GuestName   string
+	Version     int64 // counts the changes that only this person sees
 }
+
+// Name is what the others call them, empty for a deleted user.
+func (p Participant) Name() string { return cmp.Or(p.GuestName, p.DisplayName, p.Username) }
 
 // Entry is one set of numbers of a participant, in the order of the outcomes.
 type Entry struct {
@@ -63,6 +70,7 @@ type Summary struct {
 	Probabilities []int64
 	UpdatedAt     time.Time
 	Payout        *int64 // of all rounds; nil without a bet or a valid result
+	Waits         bool   // a round waits for people
 }
 
 func (t *Tx) AddClaim(c Claim) error {
@@ -103,6 +111,12 @@ func orNull(t time.Time) any {
 // RaiseVersion must come with each change of a claim.
 func (t *Tx) RaiseVersion(claim string) error {
 	return t.exec(`UPDATE claims SET version = version + 1 WHERE id = ?`, claim)
+}
+
+// RaiseOwnVersion must come with a change that only this participant sees. If it raised the version of the
+// claim, the others would know that something has happened, and their own changes would be conflicts.
+func (t *Tx) RaiseOwnVersion(participant int64) error {
+	return t.exec(`UPDATE participants SET version = version + 1 WHERE id = ?`, participant)
 }
 
 // AddChange notes the key of a change, and returns false if it was noted before.
@@ -177,18 +191,37 @@ func (t *Tx) Outcomes(claim string) ([]Outcome, error) {
 		})
 }
 
-func (t *Tx) AddParticipant(claim string, user int64) (id int64, err error) {
-	err = t.one(`INSERT INTO participants (claim_id, user_id) VALUES (?, ?) RETURNING id`,
-		[]any{claim, user}, &id)
+// AddParticipant returns the id. The own version of the participant starts with the given one.
+func (t *Tx) AddParticipant(claim string, user, version int64) (id int64, err error) {
+	err = t.one(`INSERT INTO participants (claim_id, user_id, version) VALUES (?, ?, ?) RETURNING id`,
+		[]any{claim, user, version}, &id)
 	return id, err
 }
 
+// DeleteParticipant deletes everything of them in the claim too.
+func (t *Tx) DeleteParticipant(id int64) error {
+	return t.exec(`DELETE FROM participants WHERE id = ?`, id)
+}
+
+func (t *Tx) SetOwner(claim string, user int64) error {
+	return t.exec(`UPDATE claims SET owner_id = ? WHERE id = ?`, user, claim)
+}
+
+// ForgetThoughts deletes the private entries of a participant and the notes in the rounds. The numbers of
+// the bets stay, as others depend on them.
+func (t *Tx) ForgetThoughts(participant int64) error {
+	return errors.Join(
+		t.exec(`DELETE FROM entries WHERE participant_id = ? AND round_id IS NULL`, participant),
+		t.exec(`UPDATE entries SET note = '' WHERE participant_id = ?`, participant))
+}
+
 func (t *Tx) Participants(claim string) ([]Participant, error) {
-	return many(t, `SELECT participants.id, ifnull(user_id, 0), ifnull(username, ''), ifnull(guest_name, '')
+	return many(t, `SELECT participants.id, ifnull(user_id, 0), ifnull(username, ''),
+			ifnull(display_name, ''), ifnull(guest_name, ''), version
 		FROM participants LEFT JOIN users ON users.id = user_id
 		WHERE claim_id = ? ORDER BY participants.id`, []any{claim},
 		func(rows *sql.Rows) (p Participant, err error) {
-			return p, rows.Scan(&p.ID, &p.UserID, &p.Username, &p.GuestName)
+			return p, rows.Scan(&p.ID, &p.UserID, &p.Username, &p.DisplayName, &p.GuestName, &p.Version)
 		})
 }
 
@@ -240,20 +273,21 @@ func (t *Tx) Entries(claim string) ([]Entry, error) {
 		})
 }
 
-// ClaimsOf lists the claims in which a user takes part, the newest first. Wagers have a round,
-// predictions have none.
+// ClaimsOf lists the claims in which a user takes part, the newest first. Wagers have a round, perhaps one
+// that still waits; predictions have none.
 func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 	return many(t, `SELECT claims.id, ifnull(owner_id, 0), text, details, ifnull(expected_on, ''),
 			ifnull(stakes, ''), claims.created_at, result_outcome_id, known_on, known_at,
 			resolved_at, resolved_made_at, ifnull(entries.made_at, entries.created_at), (
 				SELECT sum(payout) FROM round_participants WHERE participant_id = participants.id), (
-				SELECT json_group_array(ifnull(username, guest_name) ORDER BY others.id)
+				SELECT json_group_array(coalesce(display_name, username, guest_name) ORDER BY others.id)
 				FROM participants AS others LEFT JOIN users ON users.id = others.user_id
 				WHERE others.claim_id = claims.id AND others.id <> participants.id), (
 				SELECT json_group_array(json_object('id', id, 'label', label) ORDER BY position)
 				FROM outcomes WHERE claim_id = claims.id), (
 				SELECT json_group_array(probability ORDER BY position)
-				FROM entry_values JOIN outcomes ON outcomes.id = outcome_id WHERE entry_id = entries.id)
+				FROM entry_values JOIN outcomes ON outcomes.id = outcome_id WHERE entry_id = entries.id),
+			EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id AND revealed_at IS NULL)
 		FROM claims
 		JOIN participants ON participants.claim_id = claims.id AND user_id = ?
 		JOIN entries ON entries.id = (
@@ -267,7 +301,7 @@ func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 			var others, outcomes, probabilities []byte
 			if err := rows.Scan(&s.ID, &s.OwnerID, &s.Text, &s.Details, &s.ExpectedOn, &s.Stakes, &created,
 				&result.outcome, &result.knownOn, &result.knownAt, &result.set, &result.made, &updated, &s.Payout, &others, &outcomes,
-				&probabilities); err != nil {
+				&probabilities, &s.Waits); err != nil {
 				return s, err
 			}
 			s.CreatedAt, s.UpdatedAt, s.Result = time.Unix(created, 0), time.Unix(updated, 0), result.result()

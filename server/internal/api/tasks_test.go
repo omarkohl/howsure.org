@@ -33,7 +33,7 @@ func (b *browser) expect(text, day string) claims.View {
 func TestTasksAreTheResultsExpectedByNowAndAFewMore(t *testing.T) {
 	s := newSite(t) // it is 2027-01-15, 08:00 UTC
 	b := s.user("omar")
-	b.send("GET", "/api/tasks", "").want(t, 200, `{"results":[],"latest":[],"hasClaims":false}`)
+	b.send("GET", "/api/tasks", "").want(t, 200, `{"invitations":[],"results":[],"latest":[],"hasClaims":false}`)
 	b.create(rain)
 	if tasks := b.tasks(); len(tasks.Results) != 0 || len(tasks.Latest) != 1 || !tasks.HasClaims {
 		t.Errorf("%+v", tasks)

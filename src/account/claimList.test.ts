@@ -12,6 +12,7 @@ const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
     stakes: null,
     payout: null,
     score: null,
+    waiting: false,
   },
   outcomes: [
     { id: 1, label: 'Yes' },

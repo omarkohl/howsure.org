@@ -3,6 +3,7 @@ import { UNCHANGED } from '../test/fakeServer'
 import type { Claim } from './claims'
 import type { ClaimChange } from './outbox'
 import { rebased } from './rebase'
+import { NO_ROUND_WAITS } from '../test/noRound'
 
 const entry = (id: number, yes: number): Claim['entries'][number] => ({
   id,
@@ -27,13 +28,15 @@ const SEEN: Claim = {
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
   ],
-  participants: [{ id: 5, kind: 'you', name: 'omar' }],
+  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar' }],
   entries: [entry(1, 7000)],
   rounds: [],
+  waiting: null,
   result: null,
   score: null,
   settlements: [],
   may: {
+    ...NO_ROUND_WAITS,
     addEntry: true,
     addRound: true,
     edit: true,

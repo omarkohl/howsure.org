@@ -11,7 +11,7 @@ func TestOfflineHasTheAnswersOfTheSinglePages(t *testing.T) {
 	s := newSite(t)
 	b := s.user("omar")
 	b.send("GET", "/api/me/offline", "").want(t, 200,
-		`{"open":[],"predictions":[],"wagers":[],"tasks":{"results":[],"latest":[],"hasClaims":false}}`)
+		`{"open":[],"predictions":[],"wagers":[],"tasks":{"invitations":[],"results":[],"latest":[],"hasClaims":false}}`)
 
 	open := b.create(rain)
 	wager := b.send("POST", "/api/wagers", calculated).claim(t)

@@ -93,7 +93,7 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 		if err := tx.SetStakes(created.ID, w.Stakes); err != nil {
 			return err
 		}
-		round, err := tx.AddRound(created.ID, 1, now)
+		round, err := tx.AddRound(created.ID, 1, now, now)
 		if err != nil {
 			return err
 		}
@@ -101,7 +101,7 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 		for _, p := range w.Participants {
 			var participant int64
 			if p.Name == nil {
-				participant, err = tx.AddParticipant(created.ID, user.ID)
+				participant, err = tx.AddParticipant(created.ID, user.ID, 0)
 			} else {
 				participant, err = tx.AddGuest(created.ID, guests[0].Name)
 				guests = guests[1:]

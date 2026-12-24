@@ -33,16 +33,17 @@ func TestWagerWithAGuest(t *testing.T) {
 	want := fmt.Sprintf(`{"id":%q,"version":2,"text":"It rains tomorrow","details":"","expectedOn":null,"createdAt":1800000000,`+
 		`"editedAt":null,"editedMadeAt":null,`+
 		`"stakes":"eur","outcomes":[{"id":%d,"label":"Yes"},{"id":%d,"label":"No"}],`+
-		`"participants":[{"id":%d,"kind":"you","name":"omar"},{"id":%d,"kind":"guest","name":"Baani"}],`+
+		`"participants":[{"id":%d,"kind":"you","name":"omar","username":"omar"},{"id":%d,"kind":"guest","name":"Baani","username":null}],`+
 		`"entries":[`+
 		`{"id":%d,"participant":%d,"round":null,"createdAt":1800000000,"madeAt":null,"probabilities":[7000,3000],"note":"","mayDelete":true},`+
 		`{"id":%d,"participant":%d,"round":1,"createdAt":1800003600,"madeAt":null,"probabilities":[8000,2000],"note":"Clouds","mayDelete":false},`+
 		`{"id":%d,"participant":%d,"round":1,"createdAt":1800003600,"madeAt":null,"probabilities":[4000,6000],"note":"","mayDelete":false}],`+
-		`"rounds":[{"number":1,"createdAt":1800003600,"participants":[`+
+		`"rounds":[{"number":1,"createdAt":1800003600,"revealedAt":1800003600,"participants":[`+
 		`{"participant":%d,"maxBet":2000,"brier":null,"payout":null},`+
 		`{"participant":%d,"maxBet":1000,"brier":null,"payout":null}]}],`+
-		`"result":null,"score":null,"settlements":[],`+
-		`"may":{"addEntry":true,"addRound":false,"edit":true,"changeOutcomes":false,"setResult":true,"delete":true}}`,
+		`"waiting":null,"result":null,"score":null,"settlements":[],`+
+		`"may":{"addEntry":true,"addRound":false,"edit":true,"changeText":true,"changeOutcomes":false,"setResult":true,"delete":true,`+
+		`"answer":false,"leaveRound":false,"manageRound":false,"startRound":false}}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID, you, guest,
 		c.Entries[0].ID, you, c.Entries[1].ID, you, c.Entries[2].ID, guest, you, guest)
 	res.want(t, 200, want)
@@ -53,7 +54,7 @@ func TestWagerWithAGuest(t *testing.T) {
 	}
 	b.send("GET", "/api/claims?kind=wagers", "").want(t, 200, fmt.Sprintf(`{"claims":[`+
 		`{"id":%q,"text":"It rains tomorrow","expectedOn":null,"outcomes":[{"id":%d,"label":"Yes"},{"id":%d,"label":"No"}],`+
-		`"others":["Baani"],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null}]}`,
+		`"others":["Baani"],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null,"waiting":false}]}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID))
 }
 
@@ -174,7 +175,7 @@ func TestResultOfAWager(t *testing.T) {
 	if len(b.list("wagers", "open")) != 0 || len(b.list("wagers", "finished")) != 1 {
 		t.Error("not in the list of finished wagers")
 	}
-	if c.May != (claims.Rights{Edit: true, SetResult: true, Delete: true}) {
+	if c.May != (claims.Rights{Edit: true, ChangeText: true, SetResult: true, Delete: true}) {
 		t.Errorf("rights %+v", c.May)
 	}
 	c = b.setResult(c, 1)

@@ -23,6 +23,7 @@ import {
   UNCHANGED,
   type Answer,
 } from '../test/fakeServer'
+import { NO_ROUND_WAITS } from '../test/noRound'
 
 type NewClaim = paths['/claims']['post']['requestBody']['content']['application/json']
 
@@ -38,7 +39,7 @@ const RAIN: Claim = {
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
   ],
-  participants: [{ id: 5, kind: 'you', name: 'omar' }],
+  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar' }],
   entries: [
     {
       id: 11,
@@ -62,10 +63,12 @@ const RAIN: Claim = {
     },
   ],
   rounds: [],
+  waiting: null,
   result: null,
   score: null,
   settlements: [],
   may: {
+    ...NO_ROUND_WAITS,
     addEntry: true,
     addRound: true,
     edit: true,

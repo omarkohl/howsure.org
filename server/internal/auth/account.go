@@ -12,7 +12,7 @@ import (
 // StartEmailChange sends a code to a new address and returns the id that the code belongs to. The answer
 // does not tell whether the address has an account: only its owner learns that, from the mail.
 func (a *Auth) StartEmailChange(ctx context.Context, user store.User, address, client string) (id string, err error) {
-	address, ok := normalizeAddress(address)
+	address, ok := NormalizeAddress(address)
 	if !ok {
 		return "", ErrInvalidAddress
 	}
@@ -126,11 +126,15 @@ func deletionMail(address, code, baseURL string) mail.Message {
 	}
 }
 
-// Delete takes the code from the mail and deletes the account with everything in it.
-func (a *Auth) Delete(ctx context.Context, user store.User, id, code string) error {
+// Delete takes the code from the mail and deletes the account with everything in it. leave runs before that, in
+// the same transaction: it takes the user out of what others have a part in.
+func (a *Auth) Delete(ctx context.Context, user store.User, id, code string, leave func(*store.Tx, int64) error) error {
 	err := a.withCode(ctx, purposeDelete, user.ID, id, code, func(tx *store.Tx, _ store.Confirmation) error {
 		present, err := tx.User(user.ID)
 		if err != nil {
+			return err
+		}
+		if err := leave(tx, user.ID); err != nil {
 			return err
 		}
 		return tx.DeleteUser(present)

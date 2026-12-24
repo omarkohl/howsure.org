@@ -40,7 +40,8 @@
       "participants": [
         {
           "kind": "you",
-          "name": "omar"
+          "name": "omar",
+          "username": "omar"
         }
       ],
       "entries": [
@@ -58,6 +59,7 @@
       ],
       "stakes": null,
       "rounds": [],
+      "waiting": null,
       "result": null,
       "score": null,
       "settlements": []
@@ -74,11 +76,13 @@
       "participants": [
         {
           "kind": "you",
-          "name": "omar"
+          "name": "omar",
+          "username": "omar"
         },
         {
           "kind": "guest",
-          "name": "Baani"
+          "name": "Baani",
+          "username": null
         }
       ],
       "entries": [
@@ -121,6 +125,7 @@
         {
           "number": 1,
           "createdAt": "2027-01-15T08:00:00Z",
+          "revealedAt": "2027-01-15T08:00:00Z",
           "participants": [
             {
               "name": "omar",
@@ -137,6 +142,7 @@
           ]
         }
       ],
+      "waiting": null,
       "result": {
         "outcome": "Yes",
         "knownOn": "2027-01-15",
@@ -153,5 +159,6 @@
         }
       ]
     }
-  ]
+  ],
+  "invitations": []
 }

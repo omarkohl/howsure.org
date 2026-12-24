@@ -42,6 +42,7 @@ func (c *Claims) Update(ctx context.Context, viewer int64, id string, change Cha
 		if !may.Edit {
 			return ErrNotAllowed
 		}
+		before := found.terms()
 		if change.Text != nil {
 			found.Text = *change.Text
 		}
@@ -51,6 +52,9 @@ func (c *Claims) Update(ctx context.Context, viewer int64, id string, change Cha
 		otherDay := change.ExpectedOn.Given && change.ExpectedOn.Value != found.ExpectedOn
 		if otherDay {
 			found.ExpectedOn = change.ExpectedOn.Value
+		}
+		if !may.ChangeText && found.terms() != before {
+			return ErrNeedsOthers
 		}
 		if err := checkClaim(found.Claim); err != nil {
 			return err
@@ -90,6 +94,10 @@ func (c *Claims) updateOutcomes(tx *store.Tx, viewer int64, found claim, may Rig
 		return invalid("Other outcomes need new numbers.")
 	case !otherSet && change.Entry != nil:
 		return invalid("New numbers belong into a new entry.")
+	case !may.ChangeText && slices.ContainsFunc(change.Outcomes, func(o OutcomeChange) bool {
+		return !slices.Contains(found.outcomes, store.Outcome(o))
+	}):
+		return ErrNeedsOthers
 	}
 	var labels []string
 	for _, o := range change.Outcomes {

@@ -137,17 +137,18 @@ func TestCreateAndReadAClaim(t *testing.T) {
 	person, entry := c.Participants[0].ID, c.Entries[0].ID
 	want := fmt.Sprintf(`{"id":%q,"version":1,"text":" It rains\ttomorrow 🌧️ ","details":"In Berlin",`+
 		`"expectedOn":"2027-02-28","createdAt":1800000000,"editedAt":null,"editedMadeAt":null,"stakes":null,"outcomes":%s,`+
-		`"participants":[{"id":%d,"kind":"you","name":"omar"}],`+
+		`"participants":[{"id":%d,"kind":"you","name":"omar","username":"omar"}],`+
 		`"entries":[{"id":%d,"participant":%d,"round":null,"createdAt":1800000000,"madeAt":null,"probabilities":[3334,3333,3333],`+
-		`"note":"Clouds","mayDelete":false}],"rounds":[],"result":null,"score":null,"settlements":[],`+
-		`"may":{"addEntry":true,"addRound":true,"edit":true,"changeOutcomes":true,"setResult":true,"delete":true}}`,
+		`"note":"Clouds","mayDelete":false}],"rounds":[],"waiting":null,"result":null,"score":null,"settlements":[],`+
+		`"may":{"addEntry":true,"addRound":true,"edit":true,"changeText":true,"changeOutcomes":true,"setResult":true,"delete":true,`+
+		`"answer":false,"leaveRound":false,"manageRound":false,"startRound":false}}`,
 		c.ID, outcomes, person, entry, person)
 	created.want(t, 200, want)
 	b.send("GET", "/api/claims/"+c.ID, "").want(t, 200, want)
 	b.send("GET", "/api/claims?kind=predictions", "").want(t, 200, fmt.Sprintf(
 		`{"claims":[{"id":%q,"text":" It rains\ttomorrow 🌧️ ","expectedOn":"2027-02-28","outcomes":%s,`+
 			`"others":[],"probabilities":[3334,3333,3333],"updatedAt":1800000000,"result":null,"stakes":null,`+
-			`"payout":null,"score":null}]}`, c.ID, outcomes))
+			`"payout":null,"score":null,"waiting":false}]}`, c.ID, outcomes))
 	if len(c.ID) != 26 {
 		t.Errorf("id %q", c.ID)
 	}

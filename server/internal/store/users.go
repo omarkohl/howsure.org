@@ -55,6 +55,12 @@ func (t *Tx) User(id int64) (User, error) {
 	return u, err
 }
 
+// FindUser returns the id of the account with a username or an address, or 0. The other one is empty.
+func (t *Tx) FindUser(username, email string) (id int64, err error) {
+	err = t.one(`SELECT ifnull(max(id), 0) FROM users WHERE username = ? OR email = ?`, []any{username, email}, &id)
+	return id, err
+}
+
 func (t *Tx) EmailTaken(email string) (taken bool, err error) {
 	err = t.one(`SELECT EXISTS (SELECT 1 FROM users WHERE email = ?)`, []any{email}, &taken)
 	return taken, err
@@ -68,7 +74,8 @@ func (t *Tx) SetRemindResult(user int64, on bool) error {
 	return t.exec(`UPDATE users SET remind_result = ? WHERE id = ?`, on, user)
 }
 
-// DeleteUser also deletes the sessions, all mails to the address, and the claims of the user.
+// DeleteUser also deletes the sessions, all mails to the address, and the claims that the user owns. Those
+// with other people need another owner before.
 func (t *Tx) DeleteUser(u User) error {
 	return errors.Join(
 		t.exec(`DELETE FROM claims WHERE owner_id = ?`, u.ID),

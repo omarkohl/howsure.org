@@ -24,6 +24,14 @@ var (
 	ErrLastEntry     = errors.New("the only entry")
 	ErrOutcomesFixed = errors.New("the outcomes cannot change any more")
 	ErrConflict      = errors.New("the user has seen another version of the claim")
+	ErrNeedsOthers   = errors.New("others with an account take part")
+	ErrRoundWaits    = errors.New("a round waits for people")
+	// ErrRoundOver is for a round that has started or ended in the meantime.
+	ErrRoundOver = errors.New("the round does not wait any more")
+	ErrTooFew    = errors.New("a round needs two people")
+	// ErrInvitationOver does not say why, nor whether there was one.
+	ErrInvitationOver = errors.New("no such invitation, or not any more")
+	ErrTakesPart      = errors.New("the user takes part already")
 )
 
 type Claims struct {
@@ -49,7 +57,8 @@ type View struct {
 	Outcomes     []store.Outcome `json:"outcomes"`
 	Participants []Participant   `json:"participants"`
 	Entries      []Entry         `json:"entries"`
-	Rounds       []Round         `json:"rounds"`
+	Rounds       []Round         `json:"rounds"`  // without the one that waits
+	Waiting      *Waiting        `json:"waiting"` // null: no round waits
 	Result       *Result         `json:"result"`
 	Score        *float64        `json:"score"`
 	Settlements  []Settlement    `json:"settlements"`
@@ -57,9 +66,16 @@ type View struct {
 }
 
 type Participant struct {
-	ID   int64   `json:"id"`
-	Kind string  `json:"kind"`
-	Name *string `json:"name"`
+	ID   int64  `json:"id"`
+	Kind string `json:"kind"`
+	Person
+}
+
+// Person has the display name if there is one, else the username. As anybody can choose any display name, the
+// username comes along. Both are null for a deleted user, and a guest has no username.
+type Person struct {
+	Name     *string `json:"name"`
+	Username *string `json:"username"`
 }
 
 type Entry struct {
@@ -78,9 +94,15 @@ type Rights struct {
 	AddEntry       bool `json:"addEntry"`
 	AddRound       bool `json:"addRound"`
 	Edit           bool `json:"edit"`
+	ChangeText     bool `json:"changeText"` // and details and labels: what the others have agreed to
 	ChangeOutcomes bool `json:"changeOutcomes"`
 	SetResult      bool `json:"setResult"`
 	Delete         bool `json:"delete"`
+	// For the waiting round
+	Answer      bool `json:"answer"`
+	LeaveRound  bool `json:"leaveRound"`
+	ManageRound bool `json:"manageRound"` // invite, renew, withdraw
+	StartRound  bool `json:"startRound"`
 }
 
 // claim is everything about a claim, not only what one person may see.
@@ -89,53 +111,96 @@ type claim struct {
 	outcomes     []store.Outcome
 	participants []store.Participant
 	entries      []store.Entry
-	rounds       []store.Round
+	rounds       []store.Round // also the one that waits
+	invitations  []store.Invitation
 	settlements  []store.Settlement
 }
 
-// rightsOf is the one place that decides who sees a claim and what they may do.
+// rightsOf is the one place that decides who sees a claim and what they may do. Whose numbers they see is
+// up to maySee.
 func rightsOf(viewer int64, c claim) (may Rights, visible bool) {
-	if viewer != c.OwnerID {
+	if c.participant(viewer) == 0 {
 		return Rights{}, false
 	}
-	return Rights{
-		AddEntry: c.Result == nil, // it would not count
-		AddRound: c.Result == nil && len(c.rounds) == 0,
-		Edit:     true,
-		// Older entries would lose their numbers
-		ChangeOutcomes: len(c.entries) == 1 && len(c.rounds) == 0 && c.Result == nil,
-		SetResult:      true,
-		Delete:         true,
-	}, true
+	open := c.Result == nil
+	waiting := c.waiting()
+	may = Rights{
+		AddEntry: open, // it would not count
+		Answer:   waiting != nil,
+	}
+	if viewer != c.OwnerID {
+		may.LeaveRound = waiting != nil
+		return may, true
+	}
+	alone := !c.hasOthers()
+	may.AddRound = open && len(c.rounds) == 0
+	may.Edit = true
+	may.ChangeText = alone
+	// Older entries would lose their numbers
+	may.ChangeOutcomes = len(c.entries) == 1 && len(c.rounds) == 0 && open
+	may.SetResult = alone && waiting == nil
+	may.Delete = alone
+	may.ManageRound = waiting != nil
+	may.StartRound = waiting != nil && len(waiting.Bets) >= minPeople
+	return may, true
+}
+
+// maySee is the one place that decides whose numbers, notes and amounts a person sees. round is 0 for what is
+// outside of a round.
+func (c claim) maySee(viewer int64, author store.Participant, round int64) bool {
+	switch waiting := c.waiting(); {
+	case author.UserID == viewer:
+		return true
+	case round == 0:
+		return false
+	case waiting != nil && waiting.ID == round:
+		return author.GuestName != "" && viewer == c.OwnerID // who has typed them
+	}
+	return true
+}
+
+// hasOthers says whether somebody besides the owner takes part who can speak for themselves.
+func (c claim) hasOthers() bool {
+	return slices.ContainsFunc(c.participants, func(p store.Participant) bool {
+		return p.UserID != 0 && p.UserID != c.OwnerID
+	})
 }
 
 // load returns a claim only if the viewer may see it.
 func load(tx *store.Tx, viewer int64, id string) (c claim, may Rights, err error) {
-	if c.Claim, err = tx.Claim(id); errors.Is(err, store.ErrNotFound) {
-		return c, may, ErrNotFound
-	} else if err != nil {
-		return c, may, err
-	}
-	if c.outcomes, err = tx.Outcomes(id); err != nil {
-		return c, may, err
-	}
-	if c.participants, err = tx.Participants(id); err != nil {
-		return c, may, err
-	}
-	if c.entries, err = tx.Entries(id); err != nil {
-		return c, may, err
-	}
-	if c.rounds, err = tx.Rounds(id); err != nil {
-		return c, may, err
-	}
-	if c.settlements, err = tx.Settlements(id); err != nil {
-		return c, may, err
+	if c, err = read(tx, id); err != nil {
+		return claim{}, Rights{}, err
 	}
 	may, visible := rightsOf(viewer, c)
 	if !visible {
 		return claim{}, Rights{}, ErrNotFound
 	}
 	return c, may, nil
+}
+
+func read(tx *store.Tx, id string) (c claim, err error) {
+	if c.Claim, err = tx.Claim(id); errors.Is(err, store.ErrNotFound) {
+		return c, ErrNotFound
+	} else if err != nil {
+		return c, err
+	}
+	if c.outcomes, err = tx.Outcomes(id); err != nil {
+		return c, err
+	}
+	if c.participants, err = tx.Participants(id); err != nil {
+		return c, err
+	}
+	if c.entries, err = tx.Entries(id); err != nil {
+		return c, err
+	}
+	if c.rounds, err = tx.Rounds(id); err != nil {
+		return c, err
+	}
+	if c.invitations, err = tx.Invitations(id); err != nil {
+		return c, err
+	}
+	c.settlements, err = tx.Settlements(id)
+	return c, err
 }
 
 func (c claim) participantOf(user int64) store.Participant {
@@ -147,7 +212,14 @@ func (c claim) participantOf(user int64) store.Participant {
 	return store.Participant{}
 }
 
-// participant returns the id of a user in the claim.
+func (c claim) participantWith(id int64) store.Participant {
+	return c.participants[slices.IndexFunc(c.participants, func(p store.Participant) bool { return p.ID == id })]
+}
+
+// version counts what this person can see. Private numbers of others do not change it.
+func (c claim) version(viewer int64) int64 { return c.Version + c.participantOf(viewer).Version }
+
+// participant returns the id of a user in the claim, or 0.
 func (c claim) participant(user int64) int64 { return c.participantOf(user).ID }
 
 // mayDeleteEntry: only an own one outside of a round, and not the only one, as a prediction has at least one.
@@ -161,10 +233,11 @@ func (c claim) mayDeleteEntry(viewer int64, e store.Entry) bool {
 	return e.ParticipantID == c.participant(viewer) && e.RoundID == 0 && own > 1
 }
 
-func (c claim) view(viewer int64, may Rights) View {
+// view must not hold anything that maySee does not allow.
+func (c claim) view(viewer int64, may Rights, now time.Time) View {
 	v := View{
 		ID:           c.ID,
-		Version:      c.Version,
+		Version:      c.version(viewer),
 		Text:         c.Text,
 		Details:      c.Details,
 		ExpectedOn:   orNull(c.ExpectedOn),
@@ -173,7 +246,9 @@ func (c claim) view(viewer int64, may Rights) View {
 		EditedMadeAt: secondsOf(c.EditedMadeAt),
 		Stakes:       orNull(c.Stakes),
 		Outcomes:     c.outcomes,
+		Entries:      []Entry{},
 		Rounds:       []Round{},
+		Waiting:      c.viewOfWaiting(viewer, now),
 		Result:       viewOf(c.Result),
 		Score:        c.score(viewer),
 		Settlements:  []Settlement{},
@@ -182,24 +257,22 @@ func (c claim) view(viewer int64, may Rights) View {
 	numbers := map[int64]*int64{0: nil} // of the rounds by id
 	for _, r := range c.rounds {
 		numbers[r.ID] = &r.Number
-		v.Rounds = append(v.Rounds, viewOfRound(r))
+		if !r.RevealedAt.IsZero() {
+			v.Rounds = append(v.Rounds, viewOfRound(r))
+		}
 	}
 	for _, s := range c.settlements {
 		v.Settlements = append(v.Settlements, Settlement{s.FromID, s.ToID, s.Amount})
 	}
+	authors := map[int64]store.Participant{}
 	for _, p := range c.participants {
-		kind, name := "deleted", ""
-		switch {
-		case p.UserID == viewer:
-			kind, name = "you", p.Username
-		case p.UserID != 0:
-			kind, name = "account", p.Username
-		case p.GuestName != "":
-			kind, name = "guest", p.GuestName
-		}
-		v.Participants = append(v.Participants, Participant{p.ID, kind, orNull(name)})
+		authors[p.ID] = p
+		v.Participants = append(v.Participants, Participant{p.ID, kindOf(p, viewer), personOf(p)})
 	}
 	for _, e := range c.entries {
+		if !c.maySee(viewer, authors[e.ParticipantID], e.RoundID) {
+			continue
+		}
 		v.Entries = append(v.Entries, Entry{
 			ID:            e.ID,
 			Participant:   e.ParticipantID,
@@ -212,6 +285,22 @@ func (c claim) view(viewer int64, may Rights) View {
 		})
 	}
 	return v
+}
+
+func kindOf(p store.Participant, viewer int64) string {
+	switch {
+	case p.UserID == viewer:
+		return "you"
+	case p.UserID != 0:
+		return "account"
+	case p.GuestName != "":
+		return "guest"
+	}
+	return "deleted"
+}
+
+func personOf(p store.Participant) Person {
+	return Person{orNull(p.Name()), orNull(p.Username)}
 }
 
 func orNull(s string) *string {
@@ -279,7 +368,7 @@ func (c *Claims) Create(ctx context.Context, user int64, d Draft) (View, error) 
 		if err != nil {
 			return err
 		}
-		participant, err := tx.AddParticipant(created.ID, user)
+		participant, err := tx.AddParticipant(created.ID, user, 0)
 		if err != nil {
 			return err
 		}
@@ -318,7 +407,7 @@ func (c *Claims) change(ctx context.Context, viewer int64, id string, fn func(*s
 			return err
 		}
 		after, may, err := load(tx, viewer, id)
-		view = after.view(viewer, may)
+		view = after.view(viewer, may, c.now())
 		return err
 	})
 	if err != nil {
@@ -344,7 +433,7 @@ func (c *Claims) Get(ctx context.Context, viewer int64, id string) (view View, e
 		if err != nil {
 			return err
 		}
-		view = found.view(viewer, may)
+		view = found.view(viewer, may, c.now())
 		return nil
 	})
 	return view, err
@@ -362,8 +451,9 @@ type Summary struct {
 	UpdatedAt     int64           `json:"updatedAt"`
 	Result        *Result         `json:"result"`
 	Stakes        *string         `json:"stakes"`
-	Payout        *int64          `json:"payout"` // of the viewer
-	Score         *float64        `json:"score"`  // of the viewer
+	Payout        *int64          `json:"payout"`  // of the viewer
+	Score         *float64        `json:"score"`   // of the viewer
+	Waiting       bool            `json:"waiting"` // a round waits for people
 }
 
 // List returns the claims in which the viewer takes part, the newest first.
@@ -404,6 +494,7 @@ func listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, error) {
 			Stakes:        orNull(s.Stakes),
 			Payout:        s.Payout,
 			Score:         scores[s.ID],
+			Waiting:       s.Waits,
 		})
 	}
 	return list, nil
@@ -416,7 +507,7 @@ type NewEntry struct {
 }
 
 func (c *Claims) AddEntry(ctx context.Context, viewer int64, id string, e NewEntry) (View, error) {
-	return c.update(ctx, viewer, id, e.Stamp, func(tx *store.Tx, found claim, may Rights) error {
+	return c.updateOwn(ctx, viewer, id, e.Stamp, func(tx *store.Tx, found claim, may Rights) error {
 		if found.Result != nil {
 			return ErrHasResult
 		}
@@ -431,8 +522,10 @@ func (c *Claims) AddEntry(ctx context.Context, viewer int64, id string, e NewEnt
 }
 
 func (c *Claims) DeleteEntry(ctx context.Context, viewer int64, id string, entry int64) (View, error) {
-	return c.update(ctx, viewer, id, Stamp{}, func(tx *store.Tx, found claim, _ Rights) error {
-		i := slices.IndexFunc(found.entries, func(e store.Entry) bool { return e.ID == entry })
+	return c.updateOwn(ctx, viewer, id, Stamp{}, func(tx *store.Tx, found claim, _ Rights) error {
+		i := slices.IndexFunc(found.entries, func(e store.Entry) bool {
+			return e.ID == entry && found.maySee(viewer, found.participantWith(e.ParticipantID), e.RoundID)
+		})
 		if i < 0 {
 			return ErrNotFound
 		}
@@ -446,14 +539,25 @@ func (c *Claims) DeleteEntry(ctx context.Context, viewer int64, id string, entry
 	})
 }
 
+// whyNot is for what the owner may do only while nobody else has a say.
+func (c claim) whyNot(viewer int64) error {
+	switch {
+	case viewer != c.OwnerID:
+		return ErrNotAllowed
+	case c.hasOthers():
+		return ErrNeedsOthers
+	}
+	return ErrRoundWaits
+}
+
 func (c *Claims) Delete(ctx context.Context, viewer int64, id string) error {
 	return c.store.Write(ctx, func(tx *store.Tx) error {
-		_, may, err := load(tx, viewer, id)
+		found, may, err := load(tx, viewer, id)
 		if err != nil {
 			return err
 		}
 		if !may.Delete {
-			return ErrNotAllowed
+			return found.whyNot(viewer)
 		}
 		return tx.DeleteClaim(id)
 	})

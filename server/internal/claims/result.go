@@ -74,7 +74,7 @@ func (r NewResult) knownAt(now time.Time) (time.Time, error) {
 func (c *Claims) SetResult(ctx context.Context, viewer int64, id string, r NewResult) (View, error) {
 	return c.update(ctx, viewer, id, r.Stamp, func(tx *store.Tx, found claim, may Rights) error {
 		if !may.SetResult {
-			return ErrNotAllowed
+			return found.whyNot(viewer)
 		}
 		now := c.now()
 		known, err := r.knownAt(now)
@@ -98,7 +98,7 @@ func (c *Claims) SetResult(ctx context.Context, viewer int64, id string, r NewRe
 func (c *Claims) ClearResult(ctx context.Context, viewer int64, id string) (View, error) {
 	return c.update(ctx, viewer, id, Stamp{}, func(tx *store.Tx, found claim, may Rights) error {
 		if !may.SetResult {
-			return ErrNotAllowed
+			return found.whyNot(viewer)
 		}
 		if err := errors.Join(tx.ClearResult(id), tx.SkipReminders(id, c.now())); err != nil {
 			return err

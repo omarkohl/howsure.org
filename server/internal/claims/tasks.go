@@ -18,6 +18,8 @@ const latest = 5
 
 // Tasks are what waits for a user.
 type Tasks struct {
+	// Invitations are those that the user has not answered yet, the oldest first.
+	Invitations []Received `json:"invitations"`
 	// Results are the open claims whose result is expected, the soonest first: those of today and before,
 	// and the next few. Only the browser knows which day it is where the user is.
 	Results []Summary `json:"results"`
@@ -30,7 +32,10 @@ type Tasks struct {
 func (c *Claims) Tasks(ctx context.Context, user int64) (tasks Tasks, err error) {
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
 		predictions, wagers, err := listsOf(tx, user)
-		tasks = c.tasksOf(predictions, wagers)
+		if err != nil {
+			return err
+		}
+		tasks, err = c.tasksOf(tx, user, predictions, wagers)
 		return err
 	})
 	return tasks, err
@@ -44,7 +49,10 @@ func listsOf(tx *store.Tx, user int64) (predictions, wagers []Summary, err error
 	return predictions, wagers, err
 }
 
-func (c *Claims) tasksOf(predictions, wagers []Summary) (tasks Tasks) {
+func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary) (tasks Tasks, err error) {
+	if tasks.Invitations, err = c.openInvitationsTo(tx, user); err != nil {
+		return tasks, err
+	}
 	lastDay := c.now().Add(farthestZone).UTC().Format(time.DateOnly) // where it is the next day already
 	all := append(append([]Summary{}, predictions...), wagers...)    // [] and not null, if there is nothing
 	tasks.HasClaims = len(all) > 0
@@ -61,7 +69,7 @@ func (c *Claims) tasksOf(predictions, wagers []Summary) (tasks Tasks) {
 	})
 	slices.SortStableFunc(others, func(a, b Summary) int { return cmp.Compare(b.UpdatedAt, a.UpdatedAt) })
 	tasks.Latest = others[:min(latest, len(others))]
-	return tasks
+	return tasks, nil
 }
 
 // Offline is what the browser keeps for the time without a connection, also of claims that the user has
@@ -79,7 +87,9 @@ func (c *Claims) Offline(ctx context.Context, user int64) (Offline, error) {
 		if all.Predictions, all.Wagers, err = listsOf(tx, user); err != nil {
 			return err
 		}
-		all.Tasks = c.tasksOf(all.Predictions, all.Wagers)
+		if all.Tasks, err = c.tasksOf(tx, user, all.Predictions, all.Wagers); err != nil {
+			return err
+		}
 		for _, s := range slices.Concat(all.Predictions, all.Wagers) {
 			if s.Result != nil {
 				continue
@@ -88,7 +98,7 @@ func (c *Claims) Offline(ctx context.Context, user int64) (Offline, error) {
 			if err != nil {
 				return err
 			}
-			all.Open = append(all.Open, found.view(user, may))
+			all.Open = append(all.Open, found.view(user, may, c.now()))
 		}
 		return nil
 	})

@@ -3,13 +3,14 @@
 How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements win on intent;
 this document fixes the values they left open. The first part is release 1 (accounts, personal
 predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
-and [release 3](#release-3-groups-and-rankings) add to it and are not built yet.
+and [release 3](#release-3-groups-and-rankings) add to it. Of release 2, the server has the invitations
+and the hidden first round, but there are no screens for them yet; the rest is not built.
 
 ## Layout
 
 - `server/`: Go module. `main.go`, `config.go` (config, start), `internal/store` (SQLite,
   migrations), `internal/web` (the built app), `internal/auth`, `internal/claims` (rules for claims;
-  `rightsOf` alone decides who sees one and may do what), `internal/api`, `internal/scoring`,
+  `rightsOf` alone decides who sees one and may do what, `maySee` whose numbers), `internal/api`, `internal/scoring`,
   `internal/mail`, `internal/reminders`. `jobs.go` runs what is done every hour, `commands.go` has the
   commands `health`, `test-mail` and `version`.
 - `server/openapi.yaml` describes the API; the TypeScript types are generated from it.
@@ -327,8 +328,8 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   `utf8.RuneCountInString`), like `maxLength` in `openapi.yaml`. Labels are different from each other.
 - The server stores the claim as it is, also with spaces around it: the text decides who gets the rest
   of a payout. The browser removes the spaces before it sends.
-- The owner can always edit text, details, date and labels in this release: nobody else can see
-  the claim. The set of outcomes is fixed once the claim has a second entry, a round or a result.
+- The owner can edit text, details, date and labels as long as nobody else with an account takes part
+  (then see [Proposals](#proposals)). The set of outcomes is fixed once the claim has a second entry, a round or a result.
   Before that, adding or removing an outcome needs new numbers: they replace the only entry and count
   from then on, as an entry is never changed.
 - There are no new entries while the claim has a result, as they would not count.
@@ -352,7 +353,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   be cleared again; both rewrite scores, payouts and settlements in one transaction.
 - "Make it a wager" adds the round to an existing prediction. The owner's numbers in the round
   start with the last log entry.
-- Deleting a claim deletes everything in it.
+- Deleting a claim deletes everything in it. Only possible while nobody else with an account takes part.
 
 ### Date of the result
 
@@ -423,7 +424,7 @@ in `src/test/scoringCases.ts`. The tests of both versions fail if they do not ma
 ## API
 
 JSON over `/api/`, session cookie, errors as `{"error": {"code", "message"}}`. Someone else's
-claim answers 404, like one that does not exist.
+claim answers 404, like one that does not exist. For shared wagers see [below](#api-1).
 
 | Request                                    | Does                                               |
 | ------------------------------------------ | -------------------------------------------------- |
@@ -444,7 +445,7 @@ claim answers 404, like one that does not exist.
 | `GET`, `PATCH`, `DELETE /claims/{id}`      | One claim with entries, rounds and result          |
 | `POST /claims/{id}/entries`                | New log entry                                      |
 | `DELETE /claims/{id}/entries/{entry}`      | Not for entries of a round, nor for the only entry |
-| `POST /claims/{id}/rounds`                 | Guests, numbers and max bets                       |
+| `POST /claims/{id}/rounds`                 | Guests, invitations, numbers and max bets          |
 | `PUT`, `DELETE /claims/{id}/result`        | Set or clear                                       |
 | `POST /wagers`                             | A wager of the calculator, all of it or nothing    |
 
@@ -674,27 +675,39 @@ Out of scope: running a server, choosing a proxy or mail provider, scheduled bac
 
 ### Tables
 
-```sql
-ALTER TABLE users ADD COLUMN mail_invitation INTEGER NOT NULL DEFAULT 1;
-ALTER TABLE users ADD COLUMN mail_result INTEGER NOT NULL DEFAULT 1;
-ALTER TABLE participants ADD COLUMN joined_at INTEGER;
-ALTER TABLE participants ADD COLUMN left_at INTEGER;
-ALTER TABLE participants ADD COLUMN log_moved_to TEXT REFERENCES claims ON DELETE SET NULL;
-ALTER TABLE rounds ADD COLUMN proposer_id INTEGER REFERENCES participants ON DELETE SET NULL;
-ALTER TABLE rounds ADD COLUMN counts INTEGER NOT NULL DEFAULT 1;  -- 0: revealed after the result
+Built:
 
--- A place in a round for one new person
+```sql
+-- A round without revealed_at waits for people. One at a time.
+CREATE UNIQUE INDEX rounds_waiting ON rounds (claim_id) WHERE revealed_at IS NULL;
+
+-- A place in a waiting round for one new person
 CREATE TABLE invitations (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,         -- never used again: an old page must not withdraw a new one
   round_id INTEGER NOT NULL REFERENCES rounds ON DELETE CASCADE,
   label TEXT NOT NULL,                          -- what the inviter sees; never an email address
-  token TEXT NOT NULL UNIQUE,
+  token TEXT NOT NULL UNIQUE,                   -- not only a hash: the inviter can copy the link again
+  inviter_id INTEGER REFERENCES users ON DELETE SET NULL,  -- who has made or renewed it last
   user_id INTEGER REFERENCES users ON DELETE SET NULL,  -- if the name or address has an account
   created_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL,
   declined_at INTEGER,
   participant_id INTEGER REFERENCES participants ON DELETE CASCADE  -- set on joining
-) STRICT;
+) STRICT;                                       -- each foreign key has an index
+
+-- Counts the changes that only this person sees
+ALTER TABLE participants ADD COLUMN version INTEGER NOT NULL DEFAULT 0;
+```
+
+Not built yet:
+
+```sql
+ALTER TABLE users ADD COLUMN mail_invitation INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE users ADD COLUMN mail_result INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE participants ADD COLUMN left_at INTEGER;
+ALTER TABLE participants ADD COLUMN log_moved_to TEXT REFERENCES claims ON DELETE SET NULL;
+ALTER TABLE rounds ADD COLUMN proposer_id INTEGER REFERENCES participants ON DELETE SET NULL;
+ALTER TABLE rounds ADD COLUMN counts INTEGER NOT NULL DEFAULT 1;  -- 0: revealed after the result
 
 -- Participants who do not take part in a round
 CREATE TABLE round_declines (
@@ -749,12 +762,21 @@ CREATE TABLE sent_mails (                       -- for the daily limits; deleted
 ) STRICT;
 ```
 
+- Participants join in the order of their ids.
+- **Versions.** The version of a claim that somebody sees is `claims.version` plus their own
+  `participants.version`. A private entry, or new numbers for a waiting round, raise only the second one.
+  Otherwise the others would notice them, and their own changes would be refused as a conflict. Whoever joins
+  starts with a random one: somebody who leaves and joins again must not get a version that an old page knows.
+- Numbers of rounds are used again after a round was withdrawn. So requests that start or end a round, answer it or
+  leave it must have the version of the claim that the user has seen.
+
 ### Invitations
 
 - One invitation is one place in the round, for one person. It has its own link
   `/join#<token>`, works once and for 7 days. The proposer of the round (first round: the owner)
-  can copy the link again, renew it, or withdraw it. With one link for everybody the server could not know who is missing, so it could
-  not reveal the round by itself.
+  can copy the link again, renew it, or withdraw it. A renewed invitation has a new link and 7 new days, and
+  the old link ends. With one link for everybody the server could not know who is missing, so it could not
+  reveal the round by itself.
 - The inviter chooses for each person: username, email address, or only a link with a name. The kinds
   are not mixed in one field, or a typed first name could reach a stranger with that username.
 - People with whom the user has had a wager can be picked from a list, by display name: "Bob (bob778)". The
@@ -769,27 +791,46 @@ CREATE TABLE sent_mails (                       -- for the daily limits; deleted
   participants, the unit, the groups and the number of earlier rounds, but without numbers and max
   bets. The browser keeps the
   token during the login.
-- Whoever opens the link first takes the place, also with another account than the invited one.
-- Joining and submitting are one step: numbers, max bet, optional note. The request names the
-  version of the claim (since release 1), and fails if the text changed in the meantime.
+- The start page of an invited account shows who invites and until when, but not the claim: anybody who
+  knows a username can invite.
+- An invitation that is unknown, used, declined, withdrawn or too old gives one and the same answer (410).
+- Whoever opens the link first takes the place, also with another account than the invited one. The id of
+  an invitation, from the start page, works only for the invited account.
+- Joining and submitting are one step: numbers, max bet, optional note. The request names the `terms` that
+  the lookup gave, a hash of text, details, unit and labels, and fails if they changed in the meantime. The
+  version of the claim would not do: it changes with every person who joins.
+- Whoever has joined and sends the request again, as the answer was lost, gets the claim. A second
+  invitation to the same claim is refused.
+- Declining a link needs no login: nobody should have to create an account to say no.
 
 ### Rounds
 
 - One round at a time can wait for answers. It waits for its open invitations and for all
   participants with an account who did not answer.
+- In the API, `rounds` has only revealed rounds; the one that waits is in `waiting`.
 - Until it is revealed, the API shows of the others only "ready", "no answer yet" or "not taking
-  part". The owner also sees the guests' numbers, which they typed themselves.
-- Before that, everybody can replace their numbers or withdraw. After that, nothing changes.
+  part". The owner also sees the guests' numbers, which they typed themselves. The max bets are hidden too:
+  the user sees only their own, not the lowest one.
+- Private entries and their notes are never visible to others, also not after the round is revealed.
+- The display name stands for a person, or else the username. Participants also have the username.
+- Before that, everybody can replace their numbers or withdraw. After that, nothing changes. The owner
+  cannot leave the first round, only withdraw it. Numbers that had to wait for a connection were made at the
+  earliest when the round was created.
 - It is revealed as soon as nobody is missing and at least two take part. The proposer (first round:
   the owner) can start it earlier with those who are ready, at least two. If nobody is missing but
   fewer than two take part, or if the proposer withdraws it, the round ends: it is deleted, and the
   numbers become private entries in the log of each person. New people for whom it was the first
   round leave the claim again, together with what they submitted.
+- An invitation that is declined, withdrawn or older than 7 days is not missing any more. If it was the last one,
+  the round is revealed or ends; for one that is too old, the server looks every hour. By the earlier of two
+  readings of the clock, so it can take two hours, in which the inviter can still renew the invitation.
 - Guests, also new ones, take part in a later round only if the owner enters numbers for them in the
   owner's answer. If nobody else has an account, the round is revealed at once.
 - "At risk" is the sum over the revealed rounds of the lowest max bet, plus the user's own max bet
   in a waiting round.
 - The first round with guests only stays as in release 1: revealed at once, one amount for all.
+- A result cannot be set while a round waits, nor can the owner set or remove one alone once somebody else
+  with an account takes part. Until there are proposals, such a wager gets no result.
 
 ### Proposals
 
@@ -821,7 +862,8 @@ it. Alone (guests only), a proposal is accepted at once, so the API is the same.
 
 **Change** of text, details or labels: the owner changes them freely until another person with an
 account has submitted numbers. New people also accept the present text by joining. The set of outcomes stays fixed as in release 1. The expected date is
-no part of the bet: the owner can always change it.
+no part of the bet: the owner can always change it. Until there are proposals, the text stays as it is once
+somebody has joined.
 
 ### Correction and payments
 
@@ -846,7 +888,14 @@ no part of the bet: the owner can always change it.
 - **Delete**: only while no other person with an account takes part. Open invitations end.
 - **Account deletion**: claims without another account are deleted. In the others the participant
   becomes "Deleted user": their submission to a waiting round, their notes and private entries are
-  deleted, their votes are removed, and everything that waited for them is checked again.
+  deleted, their votes are removed, and everything that waited for them is checked again. The first other
+  person who joined becomes the owner. Whoever has only answered the waiting round leaves the claim.
+  If it was the owner, the guests leave the waiting round too, and the claim if they have no other round:
+  nobody else has typed their numbers or may see them. The invitation with which the person had joined is
+  deleted, as it can have the username. One that they have not used stays until the round starts or ends: the
+  inviter has typed the name, and must not find out that there was an account.
+  The open invitations that the person has made go from the start pages, as nobody can say whom they are from.
+  Their links still work, without a name, and the new owner can renew them: then they come from the new owner.
 
 ### Mails and limits
 
@@ -854,6 +903,7 @@ no part of the bet: the owner can always change it.
   three kinds can be turned off. Mails contain the sender's username and a link, never the claim.
 - 20 invitations per day and user, links included. All mails that one user causes to others: 50 per
   day; beyond that the item is only on the start page.
+- Whoever joins after noon UTC of the expected day gets no reminder for it.
 - Blocking: invitations from a blocked user arrive nowhere, and the sender sees no difference. A
   common wager goes on, but without mails caused by the blocked person.
 - The start page lists what waits for the user: invitations, rounds, all proposals, disputes, results
@@ -861,28 +911,30 @@ no part of the bet: the owner can always change it.
 
 ### API
 
-| Request                                               | Does                                              |
-| ----------------------------------------------------- | ------------------------------------------------- |
-| `GET /tasks`                                          | Also invitations, rounds, votes and payments      |
-| `POST /claims/{id}/rounds`                            | Also with invitations; or a later round           |
-| `PUT /claims/{id}/rounds/{n}/answer`                  | Submit or replace own numbers (owner: and guests) |
-| `DELETE /claims/{id}/rounds/{n}/answer`               | Decline or withdraw                               |
-| `POST /claims/{id}/rounds/{n}/start`                  | Reveal without the missing people                 |
-| `DELETE /claims/{id}/rounds/{n}`                      | Withdraw a waiting round                          |
-| `POST /claims/{id}/invitations`                       | One more place while a round waits                |
-| `POST`, `DELETE /claims/{id}/invitations/{i}`         | Renew; withdraw                                   |
-| `POST /invitations/lookup`                            | Token: who invites; logged in: also the claim     |
-| `POST /invitations/join`, `/decline`                  | Token or id, with numbers                         |
-| `POST /claims/{id}/proposals`                         | New proposal; replaces a disputed result          |
-| `PUT /claims/{id}/proposals/{p}/vote`                 | Agree or not                                      |
-| `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                          |
-| `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                              |
-| `POST /claims/{id}/copy`                              | Returns the new id                                |
-| `POST`, `DELETE /claims/{id}/leave`                   | Leave; come back                                  |
-| `GET /payments`                                       | Open payments                                     |
-| `GET`, `PUT`, `DELETE /blocks/{username}`             | Blocked users                                     |
+| Request                                               | Does                                               |
+| ----------------------------------------------------- | -------------------------------------------------- |
+| `GET /tasks`                                          | Also invitations, rounds, votes and payments       |
+| `POST /claims/{id}/rounds`                            | Also with invitations; or a later round            |
+| `PUT /claims/{id}/rounds/{n}/answer`                  | Submit or replace own numbers (owner: and guests)  |
+| `DELETE /claims/{id}/rounds/{n}/answer?version=`      | Decline or withdraw; first round: leaves the claim |
+| `POST /claims/{id}/rounds/{n}/start`                  | Reveal without the missing people                  |
+| `DELETE /claims/{id}/rounds/{n}?version=`             | Withdraw a waiting round                           |
+| `POST /claims/{id}/invitations`                       | One more place while a round waits                 |
+| `POST`, `DELETE /claims/{id}/invitations/{i}`         | Renew; withdraw (version, and what then happens)   |
+| `POST /invitations/lookup`                            | Token: who invites; logged in: also the claim      |
+| `POST /invitations/join`                              | Token or id, with `terms` and numbers              |
+| `POST /invitations/decline`                           | Token, or id with a login                          |
+| `POST /claims/{id}/proposals`                         | New proposal; replaces a disputed result           |
+| `PUT /claims/{id}/proposals/{p}/vote`                 | Agree or not                                       |
+| `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                           |
+| `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                               |
+| `POST /claims/{id}/copy`                              | Returns the new id                                 |
+| `POST`, `DELETE /claims/{id}/leave`                   | Leave; come back                                   |
+| `GET /payments`                                       | Open payments                                      |
+| `GET`, `PUT`, `DELETE /blocks/{username}`             | Blocked users                                      |
 
-Tokens travel in the body, never in a path, so they do not reach server logs.
+Tokens travel in the body, never in a path, so they do not reach server logs. Not built yet: proposals,
+payments, copy, leave, blocks, and later rounds.
 
 ### Screens
 

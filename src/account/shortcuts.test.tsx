@@ -14,6 +14,7 @@ import {
   UNCHANGED,
 } from '../test/fakeServer'
 import type { Claim, ClaimSummary } from './claims'
+import { NO_ROUND_WAITS } from '../test/noRound'
 
 const claim = (id: string): Claim => ({
   ...{
@@ -29,7 +30,7 @@ const claim = (id: string): Claim => ({
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
   ],
-  participants: [{ id: 5, kind: 'you', name: 'omar' }],
+  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar' }],
   entries: [
     {
       ...{
@@ -44,8 +45,9 @@ const claim = (id: string): Claim => ({
       probabilities: [7000, 3000],
     },
   ],
-  ...{ rounds: [], result: null, score: null, settlements: [] },
+  ...{ rounds: [], waiting: null, result: null, score: null, settlements: [] },
   may: {
+    ...NO_ROUND_WAITS,
     ...{ addEntry: true, addRound: true, edit: true },
     ...{ changeOutcomes: true, setResult: true, delete: true },
   },
@@ -55,6 +57,7 @@ const summary = (id: string): ClaimSummary => ({
   ...{
     payout: null,
     score: null,
+    waiting: false,
     outcomes: claim(id).outcomes,
     probabilities: [7000, 3000],
     updatedAt: 1,

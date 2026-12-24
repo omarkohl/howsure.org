@@ -22,6 +22,7 @@ import {
 } from '../test/fakeServer'
 import type { Claim, ClaimSummary } from './claims'
 import { dayOf } from './days'
+import { NO_ROUND_WAITS } from '../test/noRound'
 
 /** A day as many days away from the present one of the user. */
 const day = (away: number) => {
@@ -41,6 +42,7 @@ const claim = (text: string, expectedOn: string): ClaimSummary => ({
     stakes: null,
     payout: null,
     score: null,
+    waiting: false,
   },
   outcomes: [
     { id: 1, label: 'Yes' },
@@ -232,7 +234,7 @@ describe('the form on the start page', () => {
           ...UNCHANGED,
         },
         outcomes: outcomes.map((label, i) => ({ id: i + 1, label })),
-        participants: [{ id: 5, kind: 'you', name: 'omar' }],
+        participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar' }],
         entries: [
           {
             id: 1,
@@ -245,8 +247,9 @@ describe('the form on the start page', () => {
             mayDelete: false,
           },
         ],
-        ...{ rounds: [], result: null, score: null, settlements: [] },
+        ...{ rounds: [], waiting: null, result: null, score: null, settlements: [] },
         may: {
+          ...NO_ROUND_WAITS,
           ...{ addEntry: true, addRound: true, edit: true },
           ...{ changeOutcomes: true, setResult: true, delete: true },
         },

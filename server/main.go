@@ -114,17 +114,19 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, error) {
 	}
 	logins := auth.New(data, sender, cfg.baseURL, time.Now)
 	mails := reminders.New(data, sender, cfg.baseURL, time.Now)
+	wagers := claims.New(data, time.Now)
 	jobs := []job{
 		{"reminders", mails.SendDue},
 		{"old reminders", withTwoReadings(time.Now, mails.CleanUp)},
 		{"old sessions and confirmations", withTwoReadings(time.Now, logins.CleanUp)},
+		{"rounds without an answer", withTwoReadings(time.Now, wagers.ConcludeRounds)},
 		{"database log", data.EmptyLog},
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/api/", api.New(api.Config{
 		Store:       data,
 		Auth:        logins,
-		Claims:      claims.New(data, time.Now),
+		Claims:      wagers,
 		Reminders:   mails,
 		BaseURL:     cfg.baseURL,
 		ProxyHeader: cfg.proxyHeader,

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HowSure
-  version: '7'
+  version: '8'
   description: |
     The API of the server with accounts. All bodies are JSON. The length of a text is its number of
     Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
@@ -441,15 +441,16 @@ paths:
     post:
       summary: Make a wager of a prediction
       description: |
-        With guests, who have no account: the user enters everything, so nothing is hidden and the
-        round counts at once.
+        With guests only, who have no account, the user enters everything: nothing is hidden and the
+        round counts at once. With invitations it waits (`waiting`): nobody sees numbers, notes and max
+        bets of others before all have answered.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [stakes, own, guests]
+              required: [stakes, own]
               additionalProperties: false
               properties:
                 key: { $ref: '#/components/schemas/ChangeKey' }
@@ -459,11 +460,229 @@ paths:
                 own: { $ref: '#/components/schemas/Bet' }
                 guests:
                   type: array
-                  minItems: 1
                   maxItems: 7
                   items: { $ref: '#/components/schemas/Guest' }
+                invitations:
+                  description: With the user and the guests, there are 2 to 8 people
+                  type: array
+                  maxItems: 7
+                  items: { $ref: '#/components/schemas/NewInvitation' }
       responses:
         '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /claims/{id}/rounds/{round}:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/Round' }
+      - { $ref: '#/components/parameters/Account' }
+    delete:
+      summary: Withdraw a waiting round
+      parameters:
+        - { $ref: '#/components/parameters/SeenVersion' }
+      description: |
+        The claim is a prediction again. The numbers of the owner stay as a private entry, everybody
+        else is gone with what they have entered.
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /claims/{id}/rounds/{round}/start:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/Round' }
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Start a waiting round with those who are ready, at least two
+      description: Open invitations end.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              additionalProperties: false
+              properties:
+                key: { $ref: '#/components/schemas/ChangeKey' }
+                version: { $ref: '#/components/schemas/Version' }
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /claims/{id}/rounds/{round}/answer:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/Round' }
+      - { $ref: '#/components/parameters/Account' }
+    put:
+      summary: Replace the own numbers in a waiting round
+      description: The others do not notice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, own]
+              additionalProperties: false
+              properties:
+                key: { $ref: '#/components/schemas/ChangeKey' }
+                version: { $ref: '#/components/schemas/Version' }
+                waited: { $ref: '#/components/schemas/Waited' }
+                own: { $ref: '#/components/schemas/Bet' }
+                guests:
+                  description: Only for the owner. Whoever is not here keeps their numbers.
+                  type: array
+                  items:
+                    type: object
+                    required: [participant, probabilities, maxBet]
+                    additionalProperties: false
+                    properties:
+                      participant: { type: integer, description: The id of the guest }
+                      probabilities: { $ref: '#/components/schemas/Probabilities' }
+                      note: { $ref: '#/components/schemas/Note' }
+                      maxBet: { $ref: '#/components/schemas/MaxBet' }
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Do not take part any more
+      parameters:
+        - { $ref: '#/components/parameters/SeenVersion' }
+      description: |
+        Not for the owner, who withdraws the round. In their first round, a person leaves the claim with
+        everything they have entered, so a second request gets `not_found`.
+      responses:
+        '204':
+          description: Done
+        default: { $ref: '#/components/responses/Error' }
+
+  /claims/{id}/invitations:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Invite one more person while a round waits
+      description: The answer does not tell whether they have an account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, text]
+              additionalProperties: false
+              properties:
+                key: { $ref: '#/components/schemas/ChangeKey' }
+                version: { $ref: '#/components/schemas/Version' }
+                kind: { $ref: '#/components/schemas/InvitationKind' }
+                text: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /claims/{id}/invitations/{invitation}:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - name: invitation
+        in: path
+        required: true
+        schema: { type: integer }
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Renew it
+      description: |
+        For 7 days, with a new token: the old one does not work any more. Also for one that has expired or
+        was declined.
+      requestBody: { $ref: '#/components/requestBodies/Stamp' }
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Withdraw it
+      parameters:
+        - { $ref: '#/components/parameters/SeenVersion' }
+        - name: then
+          in: query
+          required: true
+          description: |
+            What the user expects of the round. If something else would happen, nothing does (`conflict`):
+            another invitation can have expired since they looked, which changes no version.
+          schema: { enum: [waits, starts, ends] }
+      description: |
+        If nobody else is missing, the round starts, or ends if there are fewer than two people.
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /invitations/lookup:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Who invites, and to what
+      description: |
+        Works with a token also without a login. Unknown, used, declined and expired invitations all get
+        `invitation_over`, except for the user who has joined with it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Invited' }
+      responses:
+        '200':
+          description: The invitation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Offer' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /invitations/join:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Join with numbers
+      description: |
+        A second request of the same user changes nothing and gets the claim as it is now: the answer to
+        the first one may have been lost.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [terms, probabilities, maxBet]
+              additionalProperties: false
+              properties:
+                token: { $ref: '#/components/schemas/InvitationToken' }
+                invitation: { $ref: '#/components/schemas/InvitationId' }
+                terms:
+                  type: string
+                  description: |
+                    From the lookup. If text, details, outcomes or unit are others by now, nothing happens
+                    (`conflict`).
+                waited: { $ref: '#/components/schemas/Waited' }
+                probabilities: { $ref: '#/components/schemas/Probabilities' }
+                note: { $ref: '#/components/schemas/Note' }
+                maxBet: { $ref: '#/components/schemas/MaxBet' }
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /invitations/decline:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Do not take part
+      description: Works with a token also without a login. A second request gets `invitation_over`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Invited' }
+      responses:
+        '204':
+          description: Done
         default: { $ref: '#/components/responses/Error' }
 
   /wagers:
@@ -590,6 +809,33 @@ components:
       required: true
       schema: { type: string }
 
+    Round:
+      name: round
+      in: path
+      required: true
+      description: The number of the round that waits
+      schema: { type: integer }
+    SeenVersion:
+      name: version
+      in: query
+      required: true
+      description: |
+        The version of the claim that the user has seen. What the request does depends on
+        who else is missing, and a new round can have the number of one that was withdrawn.
+      schema: { type: integer }
+
+  requestBodies:
+    Stamp:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              key: { $ref: '#/components/schemas/ChangeKey' }
+              version: { $ref: '#/components/schemas/Version' }
+
   responses:
     Claim:
       description: The claim as the user sees it, after the change
@@ -659,7 +905,7 @@ components:
         Amounts are in whole units of the stakes and probabilities in percent, not in hundredths as
         elsewhere. People and outcomes have their names instead of ids.
       type: object
-      required: [account, claims]
+      required: [account, claims, invitations]
       additionalProperties: false
       properties:
         account:
@@ -711,6 +957,18 @@ components:
         claims:
           type: array
           items: { $ref: '#/components/schemas/ExportedClaim' }
+        invitations:
+          description: To the user, who has not joined
+          type: array
+          items:
+            type: object
+            required: [inviter, createdAt, expiresAt, declinedAt]
+            additionalProperties: false
+            properties:
+              inviter: { $ref: '#/components/schemas/Person' }
+              createdAt: { $ref: '#/components/schemas/Moment' }
+              expiresAt: { $ref: '#/components/schemas/Moment' }
+              declinedAt: { $ref: '#/components/schemas/MomentOrNull' }
 
     ExportedClaim:
       type: object
@@ -727,6 +985,7 @@ components:
         - entries
         - stakes
         - rounds
+        - waiting
         - result
         - score
         - settlements
@@ -744,11 +1003,12 @@ components:
           type: array
           items:
             type: object
-            required: [kind, name]
+            required: [kind, name, username]
             additionalProperties: false
             properties:
               kind: { enum: [you, guest, account, deleted] }
               name: { type: [string, 'null'] }
+              username: { type: [string, 'null'] }
         entries:
           type: array
           items:
@@ -770,11 +1030,12 @@ components:
           type: array
           items:
             type: object
-            required: [number, createdAt, participants]
+            required: [number, createdAt, revealedAt, participants]
             additionalProperties: false
             properties:
               number: { type: integer }
               createdAt: { $ref: '#/components/schemas/Moment' }
+              revealedAt: { $ref: '#/components/schemas/Moment' }
               participants:
                 type: array
                 items:
@@ -786,6 +1047,38 @@ components:
                     maxBet: { type: number }
                     brier: { type: [number, 'null'] }
                     payout: { type: [number, 'null'] }
+        waiting:
+          description: The round in which not everybody has answered yet
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [number, createdAt, people, invitations]
+              additionalProperties: false
+              properties:
+                number: { type: integer }
+                createdAt: { $ref: '#/components/schemas/Moment' }
+                people:
+                  type: array
+                  items:
+                    type: object
+                    required: [name, state, maxBet]
+                    additionalProperties: false
+                    properties:
+                      name: { type: [string, 'null'] }
+                      state: { $ref: '#/components/schemas/AnswerState' }
+                      maxBet:
+                        description: Null if it is hidden
+                        type: [number, 'null']
+                invitations:
+                  type: array
+                  items:
+                    type: object
+                    required: [label, state, expiresAt]
+                    additionalProperties: false
+                    properties:
+                      label: { type: string }
+                      state: { $ref: '#/components/schemas/AnswerState' }
+                      expiresAt: { $ref: '#/components/schemas/MomentOrNull' }
         result:
           oneOf:
             - type: 'null'
@@ -830,7 +1123,7 @@ components:
     Version:
       type: integer
       description: |
-        Raised by each change of the claim. In a request, it is the version that the user has seen: if
+        Raised by each change of the claim that the user can see. In a request, it is the version that the user has seen: if
         the claim has another one by now, nothing is changed (`conflict`). Without it, the change is made
         in any case.
 
@@ -1036,9 +1329,23 @@ components:
 
     Tasks:
       type: object
-      required: [results, latest, hasClaims]
+      required: [invitations, results, latest, hasClaims]
       additionalProperties: false
       properties:
+        invitations:
+          description: |
+            That the user has not answered yet, the oldest first. What they are about comes with
+            `/invitations/lookup`: anybody can invite somebody whose username they know.
+          type: array
+          items:
+            type: object
+            required: [id, inviter, createdAt, expiresAt]
+            additionalProperties: false
+            properties:
+              id: { $ref: '#/components/schemas/InvitationId' }
+              inviter: { $ref: '#/components/schemas/Person' }
+              createdAt: { $ref: '#/components/schemas/Time' }
+              expiresAt: { $ref: '#/components/schemas/Time' }
         results:
           description: |
             Open claims whose result is expected, the soonest first: all of today and before, and the
@@ -1068,6 +1375,7 @@ components:
         - stakes
         - payout
         - score
+        - waiting
       additionalProperties: false
       properties:
         id: { type: string }
@@ -1081,7 +1389,7 @@ components:
           type: array
           items: { type: [string, 'null'] }
         probabilities:
-          description: The last numbers of the user; in a wager, those of the bet
+          description: The last numbers of the user; in a wager, those of the bet, also if it waits
           $ref: '#/components/schemas/Probabilities'
         updatedAt:
           description: When the user entered them
@@ -1098,6 +1406,9 @@ components:
         score:
           description: As in the claim; null also while it is open
           oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
+        waiting:
+          type: boolean
+          description: A round waits for people. Then it is a wager, although nothing counts yet.
 
     Claim:
       type: object
@@ -1115,6 +1426,7 @@ components:
         - participants
         - entries
         - rounds
+        - waiting
         - result
         - score
         - settlements
@@ -1142,13 +1454,18 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Participant' }
         entries:
-          description: The oldest first
+          description: |
+            Those that the user may see, the oldest first: the own ones, and those of others in rounds that
+            count. In a waiting round, the owner also sees those of the guests.
           type: array
           items: { $ref: '#/components/schemas/Entry' }
         rounds:
-          description: The first one first; none for a prediction
+          description: The first one first; none for a prediction, and without the one that waits
           type: array
           items: { $ref: '#/components/schemas/Round' }
+        waiting:
+          description: The round in which not everybody has answered yet
+          oneOf: [{ $ref: '#/components/schemas/WaitingRound' }, { type: 'null' }]
         result:
           oneOf: [{ $ref: '#/components/schemas/Result' }, { type: 'null' }]
         score:
@@ -1162,20 +1479,39 @@ components:
           items: { $ref: '#/components/schemas/Settlement' }
         may: { $ref: '#/components/schemas/Rights' }
 
+    PersonKind:
+      description: |
+        The user who asks, somebody else with an account, a guest without one, or somebody who
+        deleted theirs
+      enum: [you, account, guest, deleted]
+
+    PersonName:
+      description: |
+        The display name if there is one, else the username; what a guest is called; null for a deleted
+        account
+      type: [string, 'null']
+
+    PersonUsername:
+      description: Null for a guest and for a deleted account. Only this one is unique.
+      type: [string, 'null']
+
+    Person:
+      type: object
+      required: [name, username]
+      additionalProperties: false
+      properties:
+        name: { $ref: '#/components/schemas/PersonName' }
+        username: { $ref: '#/components/schemas/PersonUsername' }
+
     Participant:
       type: object
-      required: [id, kind, name]
+      required: [id, kind, name, username]
       additionalProperties: false
       properties:
         id: { type: integer }
-        kind:
-          description: |
-            The user who asks, somebody else with an account, a guest without one, or somebody who
-            deleted theirs
-          enum: [you, account, guest, deleted]
-        name:
-          description: The username, or what the guest is called; null for a deleted account
-          type: [string, 'null']
+        kind: { $ref: '#/components/schemas/PersonKind' }
+        name: { $ref: '#/components/schemas/PersonName' }
+        username: { $ref: '#/components/schemas/PersonUsername' }
 
     Entry:
       type: object
@@ -1193,13 +1529,145 @@ components:
         note: { $ref: '#/components/schemas/Note' }
         mayDelete: { type: boolean }
 
-    Round:
+    AnswerState:
+      description: Has answered; has not answered yet; does not take part
+      enum: [ready, waiting, out]
+
+    WaitingRound:
+      description: |
+        A round starts as soon as nobody is missing. If there are fewer than two people then, it ends and
+        the claim is a prediction again.
       type: object
-      required: [number, createdAt, participants]
+      required: [number, createdAt, people, invitations]
       additionalProperties: false
       properties:
         number: { type: integer }
         createdAt: { $ref: '#/components/schemas/Time' }
+        people:
+          type: array
+          items:
+            type: object
+            required: [participant, state, maxBet]
+            additionalProperties: false
+            properties:
+              participant: { type: integer, description: The id of the participant }
+              state: { $ref: '#/components/schemas/AnswerState' }
+              maxBet:
+                description: |
+                  Null if it is hidden: all but the own one, and for the owner those of the guests
+                oneOf: [{ $ref: '#/components/schemas/MaxBet' }, { type: 'null' }]
+        invitations:
+          description: People who have not joined
+          type: array
+          items: { $ref: '#/components/schemas/Invitation' }
+
+    Invitation:
+      type: object
+      required: [id, label, state, token, expiresAt]
+      additionalProperties: false
+      properties:
+        id: { $ref: '#/components/schemas/InvitationId' }
+        label:
+          type: string
+          description: The username or name as typed, or "Invited by email"
+        state: { $ref: '#/components/schemas/AnswerState' }
+        token:
+          description: |
+            For the link `/join#<token>`. Only for whoever has invited, and only while it works
+          type: [string, 'null']
+        expiresAt:
+          description: Only for whoever has invited
+          oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
+
+    InvitationKind:
+      type: string
+      description: |
+        What `text` is: the username of somebody with an account, an email address, which is not stored,
+        or only a name for a link that the user sends
+      enum: [username, email, link]
+
+    NewInvitation:
+      type: object
+      required: [kind, text]
+      additionalProperties: false
+      properties:
+        kind: { $ref: '#/components/schemas/InvitationKind' }
+        text: { type: string }
+
+    InvitationId: { type: integer }
+
+    InvitationToken:
+      type: string
+      description: From the link. It works once, and never belongs into an address or a log.
+
+    Invited:
+      description: The token of a link, or the id of an invitation from `/tasks`
+      oneOf:
+        - type: object
+          required: [token]
+          additionalProperties: false
+          properties:
+            token: { $ref: '#/components/schemas/InvitationToken' }
+        - type: object
+          required: [invitation]
+          additionalProperties: false
+          properties:
+            invitation: { $ref: '#/components/schemas/InvitationId' }
+
+    Offer:
+      type: object
+      required: [inviter, joined, claim]
+      additionalProperties: false
+      properties:
+        inviter: { $ref: '#/components/schemas/Person' }
+        joined:
+          description: The id of the claim if the user takes part already
+          type: [string, 'null']
+        claim:
+          description: Null without a login
+          oneOf: [{ $ref: '#/components/schemas/OfferedClaim' }, { type: 'null' }]
+
+    OfferedClaim:
+      description: What somebody sees before joining. The numbers and max bets of the others are hidden.
+      type: object
+      required: [text, details, expectedOn, stakes, outcomes, people, invited, terms]
+      additionalProperties: false
+      properties:
+        text: { $ref: '#/components/schemas/ClaimText' }
+        details: { $ref: '#/components/schemas/Details' }
+        expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
+        stakes: { $ref: '#/components/schemas/Stakes' }
+        outcomes:
+          type: array
+          items: { $ref: '#/components/schemas/Label' }
+        people:
+          type: array
+          items:
+            type: object
+            required: [kind, name, username]
+            additionalProperties: false
+            properties:
+              kind: { $ref: '#/components/schemas/PersonKind' }
+              name: { $ref: '#/components/schemas/PersonName' }
+              username: { $ref: '#/components/schemas/PersonUsername' }
+        invited:
+          description: The labels of others who have not joined yet
+          type: array
+          items: { type: string }
+        terms:
+          type: string
+          description: Stands for text, details, outcomes and unit. It comes back when joining.
+
+    Round:
+      type: object
+      required: [number, createdAt, revealedAt, participants]
+      additionalProperties: false
+      properties:
+        number: { type: integer }
+        createdAt: { $ref: '#/components/schemas/Time' }
+        revealedAt:
+          description: Since then the bet counts, and everybody sees all numbers
+          $ref: '#/components/schemas/Time'
         participants:
           description: The numbers of each are the entry with the number of the round
           type: array
@@ -1234,17 +1702,39 @@ components:
     Rights:
       description: What the user may do with the claim
       type: object
-      required: [addEntry, addRound, edit, changeOutcomes, setResult, delete]
+      required:
+        - addEntry
+        - addRound
+        - edit
+        - changeText
+        - changeOutcomes
+        - setResult
+        - delete
+        - answer
+        - leaveRound
+        - manageRound
+        - startRound
       additionalProperties: false
       properties:
         addEntry: { type: boolean }
         addRound: { type: boolean, description: Make a wager of it }
         edit: { type: boolean }
+        changeText:
+          type: boolean
+          description: |
+            Text, details and the names of the outcomes. If only `edit` is true, others have agreed to
+            them: only the expected day can change.
         changeOutcomes:
           type: boolean
           description: Add or remove outcomes, not only rename them
         setResult: { type: boolean, description: 'Set, change or clear it' }
         delete: { type: boolean }
+        answer: { type: boolean, description: Replace the own numbers in the waiting round }
+        leaveRound: { type: boolean, description: Not take part in the waiting round any more }
+        manageRound:
+          type: boolean
+          description: Invite, renew and withdraw invitations, and withdraw the waiting round
+        startRound: { type: boolean, description: At least two people are ready }
 
     Error:
       type: object
@@ -1276,10 +1766,12 @@ components:
         - invalid_request
         - invalid_display_name
         - invalid_username
+        - invitation_over
         - last_entry
         - link_over
         - mail_failed
         - method_not_allowed
+        - needs_others
         - not_allowed
         - not_found
         - not_logged_in
@@ -1287,6 +1779,10 @@ components:
         - outcomes_fixed
         - outdated_page
         - round_entry
+        - round_over
+        - round_waits
+        - takes_part
+        - too_few
         - too_large
         - too_many_mails
         - unavailable

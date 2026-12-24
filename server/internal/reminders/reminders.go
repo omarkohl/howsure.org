@@ -126,6 +126,10 @@ func (r *Reminders) message(due store.Reminder, token string) mail.Message {
 	if due.IsWager {
 		kind = "wager"
 	}
+	what := "Say what happened, or choose a later day if it is not known yet"
+	if due.IsShared { // the day is not everybody's to choose
+		what = "If you know what happened, say so"
+	}
 	day := due.ExpectedOn
 	if date, err := time.Parse(time.DateOnly, day); err == nil {
 		day = date.Format("2 January 2006")
@@ -134,9 +138,9 @@ func (r *Reminders) message(due store.Reminder, token string) mail.Message {
 		To:      due.Email,
 		Subject: fmt.Sprintf("Do you know the result of your %s?", kind),
 		Body: fmt.Sprintf("You have a %s whose result you expected on %s.\n\n"+
-			"Say what happened, or choose a later day if it is not known yet:\n%s/claims/%s\n\n"+
+			"%s:\n%s/claims/%s\n\n"+
 			"To get no more mails like this one, open this link:\n%s/reminders#%s\n",
-			kind, day, r.baseURL, due.ClaimID, r.baseURL, token),
+			kind, day, what, r.baseURL, due.ClaimID, r.baseURL, token),
 	}
 }
 

@@ -104,7 +104,7 @@ func checkRound(r NewRound, outcomes int, username string) error {
 	if !stakesID.MatchString(r.Stakes) {
 		return invalid("The unit of the wager is not known.")
 	}
-	if people := 1 + len(r.Guests); people < minPeople || people > maxPeople {
+	if people := 1 + len(r.Guests) + len(r.Invitations); people < minPeople || people > maxPeople {
 		return invalid("A wager is a bet with %d to %d people.", minPeople, maxPeople)
 	}
 	seen := map[string]bool{}
