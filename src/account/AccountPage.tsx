@@ -3,7 +3,7 @@ import Link from '../Link'
 import { checkMe, hasAccount, useAccount } from './account'
 import { call } from './api'
 import ChangeAddress from './ChangeAddress'
-import ChangeUsername from './ChangeUsername'
+import ChangeName from './ChangeName'
 import DeleteAccount from './DeleteAccount'
 import ExportButton from './ExportButton'
 import LogOut from './LogOut'
@@ -15,7 +15,7 @@ import { useHashView } from './useHashView'
 import { useRequest } from './useRequest'
 import Waiting from './Waiting'
 
-const VIEWS = ['overview', 'username', 'email', 'delete'] as const
+const VIEWS = ['overview', 'name', 'username', 'email', 'delete'] as const
 
 /** Also for somebody who has no username yet. */
 export default function AccountPage() {
@@ -26,7 +26,8 @@ export default function AccountPage() {
   const { view, open, close } = useHashView(
     VIEWS,
     asked =>
-      (asked !== 'delete' || !!email || !isChecked) && (asked !== 'username' || hasAccount(account))
+      (asked !== 'delete' || !!email || !isChecked) &&
+      ((asked !== 'name' && asked !== 'username') || hasAccount(account))
   )
   const [message, setMessage] = useState('')
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -44,13 +45,29 @@ export default function AccountPage() {
     lastView.current = view
   }, [view])
 
-  const openForm = (form: 'username' | 'email' | 'delete') => {
+  const openForm = (form: Exclude<(typeof VIEWS)[number], 'overview'>) => {
     setMessage('')
     open(form)
   }
+  if (view === 'name' && hasAccount(account)) {
+    return (
+      <ChangeName
+        kind="displayName"
+        present={account.displayName ?? ''}
+        onChanged={name => {
+          setMessage(
+            name ? `Your name is ${name} now.` : 'You have no name now, only your username.'
+          )
+          close()
+        }}
+        onCancel={close}
+      />
+    )
+  }
   if (view === 'username' && hasAccount(account)) {
     return (
-      <ChangeUsername
+      <ChangeName
+        kind="username"
         present={account.username}
         onChanged={username => {
           setMessage(`Your username is ${username} now.`)
@@ -89,8 +106,19 @@ export default function AccountPage() {
       </div>
       <OfflineNote>You cannot change something here, or log out, without it.</OfflineNote>
       <dl className="mt-4 space-y-3">
+        {hasAccount(account) && (
+          <div>
+            <dt className="text-sm text-gray-600">Name, shown instead of your username</dt>
+            <dd className="flex flex-wrap items-center gap-x-4 text-gray-900">
+              <span className="wrap-anywhere">{account.displayName ?? 'None yet'}</span>
+              <Button look="quiet" name="Change name" onClick={() => openForm('name')}>
+                {account.displayName ? 'Change' : 'Add'}
+              </Button>
+            </dd>
+          </div>
+        )}
         <div>
-          <dt className="text-sm text-gray-600">Username, how other people know you</dt>
+          <dt className="text-sm text-gray-600">Username, nobody else has the same one</dt>
           <dd className="flex flex-wrap items-center gap-x-4 text-gray-900">
             {hasAccount(account) ? (
               <>

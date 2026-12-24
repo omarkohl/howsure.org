@@ -57,7 +57,7 @@ test('another address leads to the same account', async ({ page, address, openDe
   await expect(title(other)).toHaveText(`Hello, ${name}`)
 })
 
-test('the user takes another name and logs out from the menu', async ({ page, address }) => {
+test('the user takes other names and logs out from the menu', async ({ page, address }) => {
   const name = await signUp(page, address)
   await button(page, `Account of ${name}`).click()
   await page
@@ -70,10 +70,15 @@ test('the user takes another name and logs out from the menu', async ({ page, ad
   await page.getByRole('textbox', { name: 'Username' }).fill(next)
   await page.keyboard.press('Enter')
   await expect(page.getByText(`Your username is ${next} now.`)).toBeVisible()
+  await button(page, 'Change name').click()
+  await page.getByRole('textbox', { name: 'Your name' }).fill('Bob Müller')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Your name is Bob Müller now.')).toBeVisible()
+  await expect(page.getByRole('definition').filter({ hasText: next })).toBeVisible()
   await page.getByRole('link', { name: 'Home' }).click()
-  await expect(title(page)).toHaveText(`Hello, ${next}`)
+  await expect(title(page)).toHaveText('Hello, Bob Müller')
 
-  await button(page, `Account of ${next}`).click()
+  await button(page, 'Account of Bob Müller').click()
   await button(page, 'Log out').click()
   await expect(title(page)).toHaveText('Betting is a tax on bullshit')
   await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
@@ -163,6 +168,9 @@ test.describe('Accessibility', () => {
       expect(width).toBeLessThanOrEqual(PHONE.width)
     }
     await check()
+    await button(page, 'Change name').click()
+    await check()
+    await button(page, 'Cancel').click()
     await button(page, 'Change username').click()
     await check()
     await button(page, 'Cancel').click()

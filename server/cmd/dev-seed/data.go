@@ -6,9 +6,9 @@ import "math"
 // numbers, the oldest come first.
 
 type account struct {
-	email, username string // no username: a new account, on each run
-	about           string
-	claims          []claim
+	email, username, name string // no username: a new account, on each run
+	about                 string
+	claims                []claim
 }
 
 type claim struct {
@@ -69,12 +69,14 @@ var accounts = []account{
 	{
 		email:    "mia@demo.example",
 		username: "mia-demo",
+		name:     "Mia",
 		about:    "18 months of predictions and wagers: lists, charts, statistics",
 		claims:   miasClaims,
 	},
 	{
 		email:    "ben@demo.example",
 		username: "ben-demo",
+		name:     "Ben",
 		about:    "a few predictions of his own: nobody sees those of somebody else",
 		claims: []claim{
 			{

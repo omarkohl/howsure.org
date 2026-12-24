@@ -28,7 +28,7 @@ import { asUser, refreshAccount, startSession } from './session'
 import { Button, ErrorText, Form, FormButtons, Page, TextField } from './ui'
 import { requireCode } from './useMailedCode'
 import { useRequest } from './useRequest'
-import UsernameField from './UsernameField'
+import { DisplayNameField, UsernameField } from './nameFields'
 
 /**
  * The mail that is on its way. It may have been asked for before there was something to go on with, or before
@@ -352,9 +352,11 @@ function LinkStep({
 
 function UsernameStep({ email }: { email: string }) {
   const [username, setUsername] = useState('')
+  const [name, setName] = useState('')
+  const displayName = name.trim() || undefined
   const { busy, error, run } = useRequest()
   const save = () =>
-    run(async () => setMe(await asUser(call('patch', '/me', { body: { username } }))))
+    run(async () => setMe(await asUser(call('patch', '/me', { body: { username, displayName } }))))
   return (
     <Step title="Choose a username" onSubmit={save}>
       <p className="break-words text-gray-700">
@@ -362,6 +364,7 @@ function UsernameStep({ email }: { email: string }) {
         <Link to="account">Log out or delete the account</Link>
       </p>
       <UsernameField value={username} onChange={setUsername} />
+      <DisplayNameField value={name} onChange={setName} autoFocus={false} />
       {error && <ErrorText>{error}</ErrorText>}
       <Button submit look="primary">
         {busy ? 'Saving…' : 'Save'}

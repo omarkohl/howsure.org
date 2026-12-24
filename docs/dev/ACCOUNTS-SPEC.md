@@ -68,6 +68,7 @@ CREATE TABLE users (
   key TEXT NOT NULL UNIQUE,                     -- random; what the browser knows the account by
   email TEXT NOT NULL UNIQUE COLLATE NOCASE,
   username TEXT UNIQUE COLLATE NOCASE,          -- null until chosen after the first login
+  display_name TEXT,                            -- shown instead of the username; not unique
   remind_result INTEGER NOT NULL DEFAULT 1,
   created_at INTEGER NOT NULL
 ) STRICT;
@@ -234,6 +235,8 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 4. The first successful login creates the account, then asks for the username: 3-20 characters
    of `a-z`, `0-9`, `-` and `_`. It can be changed at any time on the account page; the old one is free for
    others at once. So everything refers to the account, never to the name.
+5. The display name is optional: 1-50 characters, cleaned like the names of guests. The app shows it instead
+   of the username. Several people can have the same one.
 
 - Codes, tokens and sessions are stored only as hashes. Confirmations are deleted after a day.
 - The mail is sent before the answer, so the user hears of it if that fails. The server does not look
@@ -428,7 +431,7 @@ claim answers 404, like one that does not exist.
 | `POST /login/lookup`                       | Token: whose login it is                           |
 | `POST /login/confirm`                      | Id and code, or token; sets the cookie             |
 | `POST /logout`                             | This device, or all with `{"all": true}`           |
-| `GET /me`, `PATCH /me`                     | Account; username, reminder on or off              |
+| `GET /me`, `PATCH /me`                     | Account; names, reminder on or off                 |
 | `POST /me/email`, `POST /me/email/confirm` | New address: mail to the new, notice to the old    |
 | `GET /me/export`                           | Everything as one JSON file                        |
 | `POST /me/deletion`, and with `/confirm`   | Sends the code; deletes with the code              |
@@ -753,6 +756,10 @@ CREATE TABLE sent_mails (                       -- for the daily limits; deleted
   not reveal the round by itself.
 - The inviter chooses for each person: username, email address, or only a link with a name. The kinds
   are not mixed in one field, or a typed first name could reach a stranger with that username.
+- People with whom the user has had a wager can be picked from a list, by display name: "Bob (bob778)". The
+  username must be there too, wherever somebody chooses or accepts a person: a display name is not unique,
+  so anybody can call themselves Bob. In a wager the display name is enough, unless two people have the same.
+  Only a username finds somebody new, so nobody can look for strangers by their name.
 - The answer is the same in all cases: "If they have an account they will see it. Otherwise send
   them this link." The label is the username or name as typed; for an address it is "Invited by
   email", as the address is not stored.

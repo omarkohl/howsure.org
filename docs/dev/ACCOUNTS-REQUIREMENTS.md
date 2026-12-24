@@ -72,7 +72,8 @@ default.
   open outside the installed PWA). Both last 15 minutes and work once.
 - The link opens a page with a "Log in" button, so mail scanners cannot use it up.
 - The answer is the same whether or not the address has an account.
-- A unique username is chosen at the first login and can be changed. Others never see the email address.
+- A unique username is chosen at the first login and can be changed. A display name is optional and not
+  unique. Others never see the email address.
 - Sessions last 90 days from the last visit; all devices can be logged out.
 - No passwords. Losing the mailbox means losing the account, unless the address was changed
   before. Passkeys: **[DEFERRED]**.
@@ -93,7 +94,7 @@ default.
 
 ### Wagers
 
-- Invite by username, by email address, or with a link the creator sends themselves. An
+- Pick somebody from earlier wagers by their display name, or invite by username, by email address, or with a link the creator sends themselves. An
   address without an account gets no mail and is not stored. The creator always sees the same
   message: "if they have an account they will see it, otherwise send them this link". The link
   is valid for 7 days.

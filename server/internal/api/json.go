@@ -101,6 +101,8 @@ var answers = map[error]answer{
 		"This page is older than the server. Load it again: what you have typed stays."},
 	auth.ErrInvalidUsername: {http.StatusBadRequest, "invalid_username",
 		"Use 3 to 20 characters: a-z, 0-9, - and _."},
+	auth.ErrInvalidDisplayName: {http.StatusBadRequest, "invalid_display_name",
+		"The name must have 1 to 50 visible characters."},
 	auth.ErrUsernameTaken: {http.StatusConflict, "username_taken",
 		"Somebody else has this name."},
 	claims.ErrNotFound: {http.StatusNotFound, "not_found",

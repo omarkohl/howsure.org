@@ -6,9 +6,9 @@ import (
 	"regexp"
 	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
 
+	"github.com/omarkohl/howsure.org/server/internal/names"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
@@ -18,7 +18,6 @@ const (
 	maxDetails  = 5000
 	maxNote     = 2000
 	maxLabel    = 100
-	maxName     = 50
 	minOutcomes = 2
 	maxOutcomes = 8
 
@@ -100,25 +99,6 @@ func checkNumbers(n Numbers, outcomes int) error {
 // for all of them.
 var stakesID = regexp.MustCompile(`^[a-z-]{1,20}$`)
 
-// Two names could look the same but for these.
-var invisible = []*unicode.RangeTable{
-	unicode.Cc, unicode.Cf, unicode.Variation_Selector, unicode.Other_Default_Ignorable_Code_Point,
-}
-
-// cleanName removes what nobody sees, and joins spaces.
-func cleanName(name string) string {
-	visible := strings.Map(func(r rune) rune {
-		switch {
-		case unicode.IsSpace(r):
-			return ' '
-		case unicode.In(r, invisible...):
-			return -1
-		}
-		return r
-	}, name)
-	return strings.Join(strings.Fields(visible), " ")
-}
-
 // checkRound also cleans the names of the guests. username is the user's own.
 func checkRound(r NewRound, outcomes int, username string) error {
 	if !stakesID.MatchString(r.Stakes) {
@@ -129,14 +109,14 @@ func checkRound(r NewRound, outcomes int, username string) error {
 	}
 	seen := map[string]bool{}
 	for i, g := range r.Guests {
-		g.Name = cleanName(g.Name)
+		g.Name = names.Clean(g.Name)
 		r.Guests[i].Name = g.Name
 		name := strings.ToLower(g.Name)
 		switch {
 		case name == "":
 			return invalid("Each guest needs a name.")
-		case utf8.RuneCountInString(g.Name) > maxName:
-			return invalid("The name of a guest is longer than %d characters.", maxName)
+		case utf8.RuneCountInString(g.Name) > names.MaxLength:
+			return invalid("The name of a guest is longer than %d characters.", names.MaxLength)
 		case name == "you" || name == strings.ToLower(username):
 			return invalid("A guest cannot have the name %s, as that is you.", g.Name)
 		case seen[name]:

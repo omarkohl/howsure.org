@@ -28,6 +28,7 @@ export const UNCHANGED = { version: 1, editedAt: null, editedMadeAt: null }
 export const OMAR = {
   key: 'key-of-omar',
   username: 'omar',
+  displayName: null as string | null,
   email: 'omar@example.org',
   remindResult: true,
 }
@@ -133,8 +134,8 @@ export function startFakeServer() {
 }
 
 /** As the browser does after a login */
-export const remember = ({ key, username }: typeof OMAR) =>
-  localStorage.setItem(STORED, JSON.stringify({ key, username }))
+export const remember = ({ key, username, displayName }: typeof OMAR) =>
+  localStorage.setItem(STORED, JSON.stringify({ key, username, displayName }))
 
 export function logIn() {
   remember(OMAR)

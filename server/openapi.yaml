@@ -138,7 +138,7 @@ paths:
     patch:
       parameters:
         - { $ref: '#/components/parameters/Account' }
-      summary: Choose or change the username, or turn reminders on and off
+      summary: Choose or change the names, or turn reminders on and off
       requestBody:
         required: true
         content:
@@ -149,6 +149,9 @@ paths:
               additionalProperties: false
               properties:
                 username: { type: string }
+                displayName:
+                  type: string
+                  description: At most 50 characters. An empty one takes the name away.
                 remindResult: { type: boolean }
       responses:
         '200':
@@ -629,7 +632,7 @@ components:
 
     Me:
       type: object
-      required: [key, username, email, remindResult]
+      required: [key, username, displayName, email, remindResult]
       additionalProperties: false
       properties:
         key:
@@ -639,6 +642,9 @@ components:
           type: [string, 'null']
           description: Null until it is chosen, after the first login
           pattern: ^[a-z0-9_-]{3,20}$
+        displayName:
+          type: [string, 'null']
+          description: Shown instead of the username. Several people can have the same one.
         email: { type: string }
         remindResult:
           type: boolean
@@ -658,11 +664,13 @@ components:
       properties:
         account:
           type: object
-          required: [key, username, email, remindResult, createdAt, sessions, mails, reminders]
+          required:
+            [key, username, displayName, email, remindResult, createdAt, sessions, mails, reminders]
           additionalProperties: false
           properties:
             key: { type: string }
             username: { type: [string, 'null'] }
+            displayName: { type: [string, 'null'] }
             email: { type: string }
             remindResult: { type: boolean }
             createdAt: { $ref: '#/components/schemas/Moment' }
@@ -1266,6 +1274,7 @@ components:
         - invalid_address
         - invalid_input
         - invalid_request
+        - invalid_display_name
         - invalid_username
         - last_entry
         - link_over

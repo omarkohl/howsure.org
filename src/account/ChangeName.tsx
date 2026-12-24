@@ -1,33 +1,44 @@
 import { useState } from 'react'
 import { checkMe } from './account'
 import { call } from './api'
+import { DisplayNameField, UsernameField } from './nameFields'
 import { OfflineNote } from './notes'
 import { asUser } from './session'
 import { Button, ErrorText, Form, FormButtons, Page } from './ui'
 import { useRequest } from './useRequest'
-import UsernameField from './UsernameField'
 
-export default function ChangeUsername({
+const KINDS = {
+  username: { title: 'Change username', Field: UsernameField },
+  displayName: { title: 'Change name', Field: DisplayNameField },
+}
+
+export default function ChangeName({
+  kind,
   present,
   onChanged,
   onCancel,
 }: {
+  kind: keyof typeof KINDS
   present: string
-  onChanged: (username: string) => void
+  /** With the name as the server has it, empty if there is none */
+  onChanged: (name: string) => void
   onCancel: () => void
 }) {
-  const [username, setUsername] = useState(present)
+  const [name, setName] = useState(present)
   const { busy, error, run } = useRequest()
+  const { title, Field } = KINDS[kind]
   const save = () =>
     run(async () => {
-      checkMe(await asUser(call('patch', '/me', { body: { username } })))
-      onChanged(username)
+      // Only spaces are no name either
+      const me = await asUser(call('patch', '/me', { body: { [kind]: name.trim() } }))
+      checkMe(me)
+      onChanged(me[kind] ?? '')
     })
   return (
-    <Page title="Change username">
+    <Page title={title}>
       <OfflineNote checksFirst>You cannot change the name without it.</OfflineNote>
       <Form onSubmit={save}>
-        <UsernameField value={username} onChange={setUsername} />
+        <Field value={name} onChange={setName} />
         {error && <ErrorText>{error}</ErrorText>}
         <FormButtons>
           <Button submit look="primary">

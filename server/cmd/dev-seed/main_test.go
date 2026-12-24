@@ -127,7 +127,8 @@ func TestSeedTwice(t *testing.T) {
 	if _, err := service.Create(t.Context(), users[0].ID, draft); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := logins.ChooseUsername(t.Context(), users[2], "newbie"); err != nil {
+	newbie := "newbie"
+	if _, err := logins.SetNames(t.Context(), users[2], &newbie, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := service.Create(t.Context(), users[2].ID, draft); err != nil {
@@ -276,7 +277,7 @@ func TestAccountsThatAreThere(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := logins.ChooseUsername(t.Context(), user, name); err != nil {
+		if _, err := logins.SetNames(t.Context(), user, &name, nil); err != nil {
 			t.Fatal(err)
 		}
 	}

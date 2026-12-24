@@ -23,6 +23,8 @@ interface Remembered {
   /** Tells accounts apart, for the server too */
   key: string
   username: string
+  /** Shown instead of the username */
+  displayName?: string | null
 }
 
 interface Named extends Remembered {
@@ -57,9 +59,9 @@ function remembered(): Remembered | null | undefined {
   }
 }
 
-function remember({ key, username }: Me): void {
+function remember({ key, username, displayName }: Me): void {
   try {
-    if (username) localStorage.setItem(STORAGE_KEY, JSON.stringify({ key, username }))
+    if (username) localStorage.setItem(STORAGE_KEY, JSON.stringify({ key, username, displayName }))
     else localStorage.removeItem(STORAGE_KEY)
   } catch {
     // Private mode: only this page knows
@@ -87,6 +89,9 @@ export function getAccount(): Account {
 export function hasAccount(account: Account): account is Extract<Account, Named> {
   return account.kind === 'in' || account.kind === 'expired'
 }
+
+/** What the user is called on the pages. */
+export const nameOf = ({ username, displayName }: Remembered) => displayName || username
 
 /** The key of the account that the page belongs to. */
 export function getOwner(): string | null {
@@ -117,8 +122,10 @@ export function subscribeToAccount(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-const accountOfMe = ({ key, username, email, remindResult }: Me): Account =>
-  username ? { kind: 'in', key, username, email, remindResult } : { kind: 'new', key, email }
+const accountOfMe = ({ key, username, displayName, email, remindResult }: Me): Account =>
+  username
+    ? { kind: 'in', key, username, displayName, email, remindResult }
+    : { kind: 'new', key, email }
 
 /** After a login on this page */
 export function setMe(me: Me): void {
@@ -132,14 +139,18 @@ export function checkMe(me: Me): void {
   change(notedHere(accountOfMe(me)))
 }
 
-/** Another tab may have logged in or out, or changed the username. */
+/** Another tab may have logged in or out, or changed the names. */
 export function followOtherTabs(): void {
   const found = remembered()
   const account = getAccount()
   const shown = hasAccount(account) ? account.key : null // a new account is not remembered
   if (found !== undefined && (found?.key ?? null) !== shown) change(notedHere(accountOf(found)))
-  else if (found && hasAccount(account) && found.username !== account.username)
-    change({ ...account, username: found.username })
+  else if (
+    found &&
+    hasAccount(account) &&
+    (found.username !== account.username || found.displayName !== account.displayName)
+  )
+    change({ ...account, username: found.username, displayName: found.displayName })
 }
 
 /** If somebody else has logged in, but not on this page, the user must read that. */

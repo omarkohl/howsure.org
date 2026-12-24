@@ -14,8 +14,10 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/omarkohl/howsure.org/server/internal/mail"
+	"github.com/omarkohl/howsure.org/server/internal/names"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
@@ -40,17 +42,18 @@ const (
 )
 
 var (
-	ErrInvalidAddress  = errors.New("not an email address")
-	ErrSameAddress     = errors.New("the present address")
-	ErrAddressTaken    = errors.New("address has an account")
-	ErrTooManyMails    = errors.New("too many mails to this address")
-	ErrTooManyRequests = errors.New("too many mails for this client")
-	ErrTooManyToday    = errors.New("too many mails today")
-	ErrMail            = errors.New("mail not sent")
-	ErrOver            = errors.New("mail used, too old or unknown")
-	ErrNoSession       = errors.New("not logged in")
-	ErrInvalidUsername = errors.New("invalid username")
-	ErrUsernameTaken   = errors.New("username taken")
+	ErrInvalidAddress     = errors.New("not an email address")
+	ErrSameAddress        = errors.New("the present address")
+	ErrAddressTaken       = errors.New("address has an account")
+	ErrTooManyMails       = errors.New("too many mails to this address")
+	ErrTooManyRequests    = errors.New("too many mails for this client")
+	ErrTooManyToday       = errors.New("too many mails today")
+	ErrMail               = errors.New("mail not sent")
+	ErrOver               = errors.New("mail used, too old or unknown")
+	ErrNoSession          = errors.New("not logged in")
+	ErrInvalidUsername    = errors.New("invalid username")
+	ErrUsernameTaken      = errors.New("username taken")
+	ErrInvalidDisplayName = errors.New("invalid display name")
 )
 
 // WrongCodeError says how many tries are left.
@@ -265,24 +268,40 @@ func (a *Auth) CleanUp(ctx context.Context, earlier, later time.Time) error {
 
 var usernamePattern = regexp.MustCompile(`^[a-z0-9_-]{3,20}$`)
 
-// ChooseUsername sets the first username or changes it. Asking again for the same name is no error, as the
-// first answer may have got lost.
-func (a *Auth) ChooseUsername(ctx context.Context, user store.User, name string) (updated store.User, err error) {
-	switch {
-	case user.Username == name && name != "":
-		return user, nil
-	case !usernamePattern.MatchString(name):
+// SetNames sets the names that are not nil, both or none. An empty display name takes it away. Asking again
+// for the same names is no error, as the first answer may have got lost.
+func (a *Auth) SetNames(ctx context.Context, user store.User, username, displayName *string) (updated store.User, err error) {
+	if username != nil && !usernamePattern.MatchString(*username) {
 		return updated, ErrInvalidUsername
 	}
+	if displayName != nil {
+		clean := names.Clean(*displayName)
+		if utf8.RuneCountInString(clean) > names.MaxLength || clean == "" && *displayName != "" {
+			return updated, ErrInvalidDisplayName
+		}
+		displayName = &clean
+	}
 	err = a.store.Write(ctx, func(tx *store.Tx) error {
-		taken, err := tx.UsernameTaken(name)
+		present, err := tx.User(user.ID)
 		if err != nil {
 			return err
 		}
-		if taken {
-			return ErrUsernameTaken
+		if username != nil && *username != present.Username {
+			if taken, err := tx.UsernameTaken(*username); err != nil {
+				return err
+			} else if taken {
+				return ErrUsernameTaken
+			}
+			if err := tx.SetUsername(user.ID, *username); err != nil {
+				return err
+			}
 		}
-		updated, err = tx.SetUsername(user.ID, name)
+		if displayName != nil {
+			if err := tx.SetDisplayName(user.ID, *displayName); err != nil {
+				return err
+			}
+		}
+		updated, err = tx.User(user.ID)
 		return err
 	})
 	if errors.Is(err, store.ErrNotFound) {

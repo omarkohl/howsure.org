@@ -262,7 +262,7 @@ export interface paths {
     delete?: never
     options?: never
     head?: never
-    /** Choose or change the username, or turn reminders on and off */
+    /** Choose or change the names, or turn reminders on and off */
     patch: {
       parameters: {
         query?: never
@@ -277,6 +277,8 @@ export interface paths {
         content: {
           'application/json': {
             username?: string
+            /** @description At most 50 characters. An empty one takes the name away. */
+            displayName?: string
             remindResult?: boolean
           }
         }
@@ -1205,6 +1207,8 @@ export interface components {
       key: string
       /** @description Null until it is chosen, after the first login */
       username: string | null
+      /** @description Shown instead of the username. Several people can have the same one. */
+      displayName: string | null
       email: string
       /** @description Wants a mail when the day of an expected result has come */
       remindResult: boolean
@@ -1221,6 +1225,7 @@ export interface components {
       account: {
         key: string
         username: string | null
+        displayName: string | null
         email: string
         remindResult: boolean
         createdAt: components['schemas']['Moment']
@@ -1572,6 +1577,7 @@ export interface components {
       | 'invalid_address'
       | 'invalid_input'
       | 'invalid_request'
+      | 'invalid_display_name'
       | 'invalid_username'
       | 'last_entry'
       | 'link_over'

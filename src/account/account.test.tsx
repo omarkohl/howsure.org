@@ -98,11 +98,15 @@ describe('with accounts', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Save' }))
       expect(await screen.findByRole('alert')).toHaveTextContent('Somebody else has this name.')
 
-      server['PATCH /api/me'] = ok({ ...OMAR, username: 'omar2' })
+      server['PATCH /api/me'] = ok({ ...OMAR, username: 'omar2', displayName: 'Bob' })
       await userEvent.type(field, '2')
+      await userEvent.type(screen.getByRole('textbox', { name: /^Your name/ }), ' Bob ')
       await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-      expect(await heading('Hello, omar2')).toBeVisible()
-      expect(sent('PATCH /api/me')).toEqual([{ username: 'omar' }, { username: 'omar2' }])
+      expect(await heading('Hello, Bob')).toBeVisible()
+      expect(sent('PATCH /api/me')).toEqual([
+        { username: 'omar' },
+        { username: 'omar2', displayName: 'Bob' },
+      ])
     })
 
     it('does not give the username to another new account', async () => {

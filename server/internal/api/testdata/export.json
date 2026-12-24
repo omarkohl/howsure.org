@@ -2,6 +2,7 @@
   "account": {
     "key": "ID",
     "username": "omar",
+    "displayName": null,
     "email": "omar@example.org",
     "remindResult": true,
     "createdAt": "2027-01-15T08:00:00Z",

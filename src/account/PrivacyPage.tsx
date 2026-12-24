@@ -33,10 +33,11 @@ export default function PrivacyPage() {
       <Question title="What does the server store?">
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            Your email address, your username, and what you save: predictions with all their numbers
-            and notes, wagers with names and bets, and the results, with the time of each. If it had
-            to wait for a connection, that is also when you made it, as your device says. That time
-            counts, and both are shown. It stays until you delete it.
+            Your email address, your username, your name if you give one, and what you save:
+            predictions with all their numbers and notes, wagers with names and bets, and the
+            results, with the time of each. If it had to wait for a connection, that is also when
+            you made it, as your device says. That time counts, and both are shown. It stays until
+            you delete it.
           </li>
           <li>
             When each device that is logged in was last here. After 90 days without a visit it is
@@ -72,7 +73,7 @@ export default function PrivacyPage() {
       </Question>
       <Question title="What stays on my device?">
         <p>
-          While you are logged in, the browser keeps your username, a copy of what is open and of
+          While you are logged in, the browser keeps your names, a copy of what is open and of
           everything that you have opened, to use it without a connection, and what you have typed
           but not saved, or saved without a connection. Whoever can use this browser can read it,
           also long after your last visit.
@@ -84,9 +85,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Log out on all devices</strong> does the same here. The other devices delete
-            their copies as soon as somebody opens the site there with a connection. Your username
-            and what was typed there but has not reached the server stay, the text hidden, until you
-            log out there.
+            their copies as soon as somebody opens the site there with a connection. Your names and
+            what was typed there but has not reached the server stay, the text hidden, until you log
+            out there.
           </li>
         </ul>
         <p>The only cookie keeps you logged in.</p>

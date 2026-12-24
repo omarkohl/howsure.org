@@ -101,7 +101,7 @@ func TestChangeTheAddress(t *testing.T) {
 	}
 	key := b.key()
 	b.confirm("email", id, s.codeFor("new@example.org")).want(t, 200, fmt.Sprintf(
-		`{"key":%q,"username":"omar","email":"new@example.org","remindResult":true}`, key))
+		`{"key":%q,"username":"omar","displayName":null,"email":"new@example.org","remindResult":true}`, key))
 	b.confirm("email", id, s.codeFor("new@example.org")).wantError(t, 410, "confirmation_over")
 	if notice := s.lastText("omar@example.org"); !strings.Contains(notice, "was changed") ||
 		strings.Contains(notice, "new@") {
@@ -536,6 +536,7 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"settlements.received_at":           "release 2",
 		"settlements.to_participant_id":     exported,
 		"users.created_at":                  exported,
+		"users.display_name":                exported,
 		"users.email":                       exported,
 		"users.id":                          number,
 		"users.key":                         exported,

@@ -102,6 +102,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/wagers', calculated)
 
   await send('PATCH', '/me', { remindResult: false })
+  await send('PATCH', '/me', { displayName: 'Bob' })
   await send('GET', '/me/export')
   const next = `new.${address}`
   const { confirmation } = await (await send('POST', '/me/email', { email: next })).json()

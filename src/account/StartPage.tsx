@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useEffectEvent, useId, type ReactNode } from 'react'
-import { hasAccount, useAccount } from './account'
+import { hasAccount, nameOf, useAccount } from './account'
 import ClaimKeys from './ClaimKeys'
 import ClaimRows from './ClaimRows'
 import { MixedTable } from './ClaimTable'
@@ -19,7 +19,7 @@ export default function StartPage({ children }: { children: ReactNode }) {
   const account = useAccount()
   if (!hasAccount(account)) return children
   return (
-    <Page title={`Hello, ${account.username}`} wide>
+    <Page title={`Hello, ${nameOf(account)}`} wide>
       <Fragment key={account.key}>
         {!account.unconfirmed && <QuickEntry place="start" />}
         {/* After the end of a session, a banner says so */}

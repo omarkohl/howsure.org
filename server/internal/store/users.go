@@ -12,14 +12,17 @@ type User struct {
 	Key      string // random; tells accounts apart outside of the server, where an id would show how many there are
 	Email    string
 	Username string // empty until chosen
+	// DisplayName is shown instead of the username. Empty if there is none; several users can have the same.
+	DisplayName string
 	// RemindResult: wants a mail when the result of a claim is expected
 	RemindResult bool
 }
 
-const userColumns = `users.id, users.key, users.email, ifnull(users.username, ''), users.remind_result`
+const userColumns = `users.id, users.key, users.email, ifnull(users.username, ''), ifnull(users.display_name, ''),
+	users.remind_result`
 
 func (u *User) fields() []any {
-	return []any{&u.ID, &u.Key, &u.Email, &u.Username, &u.RemindResult}
+	return []any{&u.ID, &u.Key, &u.Email, &u.Username, &u.DisplayName, &u.RemindResult}
 }
 
 // EnsureUser returns the account of an address, and creates it first if there is none.
@@ -38,11 +41,12 @@ func (t *Tx) UsernameTaken(name string) (taken bool, err error) {
 	return taken, err
 }
 
-func (t *Tx) SetUsername(user int64, name string) (User, error) {
-	var u User
-	err := t.one(`UPDATE users SET username = ? WHERE id = ? RETURNING `+userColumns,
-		[]any{name, user}, u.fields()...)
-	return u, err
+func (t *Tx) SetUsername(user int64, name string) error {
+	return t.exec(`UPDATE users SET username = ? WHERE id = ?`, name, user)
+}
+
+func (t *Tx) SetDisplayName(user int64, name string) error {
+	return t.exec(`UPDATE users SET display_name = nullif(?, '') WHERE id = ?`, name, user)
 }
 
 func (t *Tx) User(id int64) (User, error) {

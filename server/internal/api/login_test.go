@@ -72,7 +72,7 @@ func TestLogin(t *testing.T) {
 	code, _ := s.lastMail("omar@example.org")
 	entered := b.enterCode(id, code)
 	me := func(username string) string {
-		return fmt.Sprintf(`{"key":%q,"username":%s,"email":"omar@example.org","remindResult":true}`, b.key(), username)
+		return fmt.Sprintf(`{"key":%q,"username":%s,"displayName":null,"email":"omar@example.org","remindResult":true}`, b.key(), username)
 	}
 	entered.want(t, 200, me("null"))
 	b.send("GET", "/api/me", "").want(t, 200, me("null"))
@@ -570,16 +570,53 @@ func TestUsername(t *testing.T) {
 	bo := s.browser()
 	bo.logIn("bo@example.org")
 	bo.send("PATCH", "/api/me", `{"username":"o_m-4r"}`).wantError(t, 409, "username_taken")
-	bo.send("PATCH", "/api/me", `{"username":"bo_"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo_","email":"bo@example.org","remindResult":true}`, bo.key()))
+	bo.send("PATCH", "/api/me", `{"username":"bo_"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo_","displayName":null,"email":"bo@example.org","remindResult":true}`, bo.key()))
 
 	// The name can be changed, and the old one is free for others
 	b.send("PATCH", "/api/me", `{"username":"bo_"}`).wantError(t, 409, "username_taken")
 	b.send("PATCH", "/api/me", `{"username":"O"}`).wantError(t, 400, "invalid_username")
-	b.send("PATCH", "/api/me", `{"username":"other"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"other","email":"omar@example.org","remindResult":true}`, b.key()))
+	b.send("PATCH", "/api/me", `{"username":"other"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"other","displayName":null,"email":"omar@example.org","remindResult":true}`, b.key()))
 	if name := b.me().Username; name == nil || *name != "other" {
 		t.Errorf("not changed: %v", name)
 	}
 	if res := bo.send("PATCH", "/api/me", `{"username":"o_m-4r"}`); res.status != 200 {
 		t.Errorf("the name that is free again: %d %s", res.status, res.body)
+	}
+}
+
+func TestDisplayName(t *testing.T) {
+	s := newSite(t)
+	omar, bob := s.user("omar"), s.user("bob778")
+	name := func(b *browser) string {
+		if n := b.me().DisplayName; n != nil {
+			return *n
+		}
+		return ""
+	}
+	set := func(b *browser, name string) response {
+		body, _ := json.Marshal(map[string]string{"displayName": name})
+		return b.send("PATCH", "/api/me", string(body))
+	}
+	// Several people can be called Bob
+	for _, b := range []*browser{omar, bob} {
+		if res := set(b, "  Bob \u200b\n  Müller "); res.status != 200 || name(b) != "Bob Müller" {
+			t.Errorf("%d %s: %q", res.status, res.body, name(b))
+		}
+	}
+	for _, bad := range []string{strings.Repeat("ü", 51), " ", "\u200b"} {
+		set(bob, bad).wantError(t, 400, "invalid_display_name")
+	}
+	if res := set(bob, strings.Repeat("ü", 50)); res.status != 200 {
+		t.Errorf("50 characters: %d %s", res.status, res.body)
+	}
+
+	// Both or none
+	bob.send("PATCH", "/api/me", `{"username":"omar","displayName":"New"}`).wantError(t, 409, "username_taken")
+	bob.send("PATCH", "/api/me", `{"username":"bobby","displayName":" "}`).wantError(t, 400, "invalid_display_name")
+	if m := bob.me(); *m.Username != "bob778" || name(bob) != strings.Repeat("ü", 50) {
+		t.Errorf("changed: %q %q", *m.Username, name(bob))
+	}
+	if res := set(bob, ""); res.status != 200 || bob.me().DisplayName != nil {
+		t.Errorf("not taken away: %d %s", res.status, res.body)
 	}
 }

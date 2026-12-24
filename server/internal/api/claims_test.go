@@ -233,7 +233,7 @@ func TestAPageOfAnotherNewAccountIsRefused(t *testing.T) {
 	bo.send("PATCH", "/api/me", `{"username":"ann"}`, "X-Account", ann.key()).wantError(t, 409, "other_account")
 	key := bo.key()
 	bo.send("PATCH", "/api/me", `{"username":"bo-1"}`, "X-Account", key).
-		want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo-1","email":"bo@example.org","remindResult":true}`, key))
+		want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo-1","displayName":null,"email":"bo@example.org","remindResult":true}`, key))
 }
 
 // Somebody else's claim must look like one that does not exist, whatever one tries.

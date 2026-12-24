@@ -49,7 +49,7 @@ it('names all places that hold something after a deletion or a logout elsewhere'
   const deletion = about('Can I take my data with me, or delete it?')
   expect(deletion).toMatch(/backups/)
   expect(deletion).toMatch(/other devices/)
-  expect(about('What stays on my device?')).toMatch(/Your username .* until you log out there/)
+  expect(about('What stays on my device?')).toMatch(/Your names .* until you log out there/)
   expect(about('Which mails do I get?')).toMatch(/somebody else types your address/)
 })
 

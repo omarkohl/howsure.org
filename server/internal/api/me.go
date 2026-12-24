@@ -11,6 +11,7 @@ import (
 type me struct {
 	Key          string  `json:"key"`
 	Username     *string `json:"username"`
+	DisplayName  *string `json:"displayName"`
 	Email        string  `json:"email"`
 	RemindResult bool    `json:"remindResult"`
 }
@@ -19,6 +20,9 @@ func meOf(user store.User) me {
 	m := me{Key: user.Key, Email: user.Email, RemindResult: user.RemindResult}
 	if user.Username != "" {
 		m.Username = &user.Username
+	}
+	if user.DisplayName != "" {
+		m.DisplayName = &user.DisplayName
 	}
 	return m
 }
@@ -30,18 +34,20 @@ func (a *API) getMe(w http.ResponseWriter, _ *http.Request, user store.User) {
 func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 	var body struct {
 		Username     *string `json:"username"`
+		DisplayName  *string `json:"displayName"`
 		RemindResult *bool   `json:"remindResult"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
-	if body.Username == nil && body.RemindResult == nil {
+	hasNames := body.Username != nil || body.DisplayName != nil
+	if !hasNames && body.RemindResult == nil {
 		writeInvalidBody(w)
 		return
 	}
 	var err error
-	if body.Username != nil {
-		user, err = a.Auth.ChooseUsername(r.Context(), user, *body.Username)
+	if hasNames {
+		user, err = a.Auth.SetNames(r.Context(), user, body.Username, body.DisplayName)
 	}
 	if err == nil && body.RemindResult != nil {
 		user, err = a.Auth.SetRemindResult(r.Context(), user, *body.RemindResult)

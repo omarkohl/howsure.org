@@ -11,6 +11,7 @@ import {
   ok,
   OMAR,
   refused,
+  remember,
   sent,
   server,
   startFakeServer,
@@ -131,6 +132,47 @@ describe('the account page', () => {
       expect(await screen.findByRole('button', { name: 'Account of renamed' })).toBeVisible()
       expect(await field('Username')).toHaveValue('omar-typed')
       expect(screen.queryByRole('alert')).toBeNull()
+    })
+  })
+
+  describe('a name', () => {
+    it('shows instead of the username, and can be taken away', async () => {
+      server['PATCH /api/me'] = refused(400, 'invalid_display_name')
+      await visit('/account')
+      await userEvent.click(await screen.findByRole('button', { name: 'Change name' }))
+      expect(await heading('Change name')).toBeVisible()
+      expect(await field('Your name (optional)')).toHaveFocus()
+      await userEvent.keyboard('Bob Müller {Enter}')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Message of invalid_display_name')
+
+      const change = (displayName: string | null) => () =>
+        (server['GET /api/me'] = ok({ ...OMAR, displayName }))
+      server['PATCH /api/me'] = change('Bob Müller')
+      await userEvent.click(button('Save'))
+      expect(await status(/^Your name is Bob Müller now/)).toBeVisible()
+      expect(button('Account of Bob Müller')).toBeVisible()
+      expect(screen.getByText('omar', { selector: 'dd *' })).toBeVisible()
+
+      server['PATCH /api/me'] = change(null)
+      await userEvent.click(button('Change name'))
+      await userEvent.clear(await field('Your name (optional)'))
+      await userEvent.keyboard('{Enter}')
+      expect(await status(/^You have no name now/)).toBeVisible()
+      expect(button('Account of omar')).toBeVisible()
+      expect(sent('PATCH /api/me')).toEqual([
+        { displayName: 'Bob Müller' },
+        { displayName: 'Bob Müller' },
+        { displayName: '' },
+      ])
+    })
+
+    it('greets, also without a connection and in other tabs', async () => {
+      remember({ ...OMAR, displayName: 'Bob' })
+      server['GET /api/me'] = 'offline'
+      await visit('/')
+      expect(await heading('Hello, Bob')).toBeVisible()
+      inAnotherTab({ ...OMAR, displayName: 'Bobby' })
+      expect(await heading('Hello, Bobby')).toBeVisible()
     })
   })
 

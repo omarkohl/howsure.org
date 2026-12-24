@@ -146,9 +146,10 @@ func (s *seeder) user(ctx context.Context, a account) (user store.User, err erro
 		return user, err
 	}
 	logins := auth.New(s.Store, nil, s.cfg.baseURL, s.now)
-	named, err := logins.ChooseUsername(ctx, user, a.username)
+	named, err := logins.SetNames(ctx, user, &a.username, &a.name)
 	for n := 2; errors.Is(err, auth.ErrUsernameTaken); n++ {
-		named, err = logins.ChooseUsername(ctx, user, fmt.Sprintf("%s-%d", a.username, n))
+		other := fmt.Sprintf("%s-%d", a.username, n)
+		named, err = logins.SetNames(ctx, user, &other, &a.name)
 	}
 	return named, err
 }
@@ -280,7 +281,7 @@ func (m *mailbox) Send(_ context.Context, message mail.Message) error {
 }
 
 // forgetLogins deletes the login mails of earlier runs. As they are dated ahead, they would count for the
-// limit of the address all the time. It also takes back the username of accounts that are meant to be new.
+// limit of the address all the time. It also takes back the names of accounts that are meant to be new.
 // The server has no reason to do either, so this is the only place with its own SQL.
 func (s *seeder) forgetLogins(ctx context.Context) error {
 	db, err := connect(s.cfg.db(), "rw")
@@ -294,7 +295,7 @@ func (s *seeder) forgetLogins(ctx context.Context) error {
 		if a.username != "" {
 			continue
 		}
-		if _, e := db.ExecContext(ctx, "UPDATE users SET username = NULL WHERE email = ?", a.email); e != nil {
+		if _, e := db.ExecContext(ctx, "UPDATE users SET username = NULL, display_name = NULL WHERE email = ?", a.email); e != nil {
 			err = errors.Join(err, e)
 		}
 	}

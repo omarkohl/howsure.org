@@ -5,7 +5,7 @@ import { redirect } from '../navigation'
 import { pathFor, type RouteId } from '../routes'
 import { freshWager } from '../storage/freshWager'
 import { encodeWagerToHash } from '../storage/urlHash'
-import { dismissNotice, getAccount, hasAccount, useAccount } from './account'
+import { dismissNotice, getAccount, hasAccount, nameOf, useAccount } from './account'
 import { claimPath, isWagers, WAGERS } from './claims'
 import { loadNewVersion, useOutdated } from './connection'
 import KeyboardShortcuts from './KeyboardShortcuts'
@@ -63,7 +63,7 @@ export function AccountNav({ current, children }: { current: RouteId; children: 
       >
         New
       </Link>
-      <UserMenu username={account.username} current={current} />
+      <UserMenu name={nameOf(account)} current={current} />
     </NavBar>
   )
 }
