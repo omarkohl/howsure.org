@@ -23,6 +23,9 @@ type Tasks struct {
 	// Rounds are the wagers in which a round waits for others, the newest first. The user has answered: nobody
 	// takes part without numbers. They are in no other list, as they cannot have a result yet.
 	Rounds []Summary `json:"rounds"`
+	// Proposals are the claims in which something waits for somebody's consent, the newest first. They are in none of
+	// the lists below: first the others have to agree.
+	Proposals []Summary `json:"proposals"`
 	// Results are the open claims whose result is expected, the soonest first: those of today and before,
 	// and the next few. Only the browser knows which day it is where the user is.
 	Results []Summary `json:"results"`
@@ -59,7 +62,8 @@ func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary
 	lastDay := c.now().Add(farthestZone).UTC().Format(time.DateOnly) // where it is the next day already
 	all := append(append([]Summary{}, predictions...), wagers...)    // [] and not null, if there is nothing
 	tasks.HasClaims = len(all) > 0
-	open := slices.DeleteFunc(all, func(s Summary) bool { return s.Result != nil })
+	tasks.Proposals = slices.DeleteFunc(slices.Clone(all), func(s Summary) bool { return len(s.Proposals) == 0 })
+	open := slices.DeleteFunc(all, func(s Summary) bool { return s.Result != nil || len(s.Proposals) > 0 })
 	tasks.Rounds = slices.DeleteFunc(slices.Clone(open), func(s Summary) bool { return !s.Waiting })
 	open = slices.DeleteFunc(open, func(s Summary) bool { return s.Waiting })
 	expected := slices.DeleteFunc(slices.Clone(open), func(s Summary) bool { return s.ExpectedOn == nil })
@@ -80,7 +84,7 @@ func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary
 // Offline is what the browser keeps for the time without a connection, also of claims that the user has
 // not opened there.
 type Offline struct {
-	Open        []View    `json:"open"` // the claims without a result
+	Open        []View    `json:"open"` // the claims without a result, or with a proposal
 	Predictions []Summary `json:"predictions"`
 	Wagers      []Summary `json:"wagers"`
 	Tasks       Tasks     `json:"tasks"`
@@ -96,7 +100,7 @@ func (c *Claims) Offline(ctx context.Context, user int64) (Offline, error) {
 			return err
 		}
 		for _, s := range slices.Concat(all.Predictions, all.Wagers) {
-			if s.Result != nil {
+			if s.Result != nil && len(s.Proposals) == 0 {
 				continue
 			}
 			found, may, err := load(tx, user, s.ID)

@@ -38,11 +38,11 @@ func TestWagerWithAGuest(t *testing.T) {
 		`{"id":%d,"participant":%d,"round":null,"createdAt":1800000000,"madeAt":null,"probabilities":[7000,3000],"note":"","mayDelete":true},`+
 		`{"id":%d,"participant":%d,"round":1,"createdAt":1800003600,"madeAt":null,"probabilities":[8000,2000],"note":"Clouds","mayDelete":false},`+
 		`{"id":%d,"participant":%d,"round":1,"createdAt":1800003600,"madeAt":null,"probabilities":[4000,6000],"note":"","mayDelete":false}],`+
-		`"rounds":[{"number":1,"createdAt":1800003600,"revealedAt":1800003600,"participants":[`+
+		`"rounds":[{"number":1,"createdAt":1800003600,"revealedAt":1800003600,"counts":true,"participants":[`+
 		`{"participant":%d,"maxBet":2000,"brier":null,"payout":null},`+
 		`{"participant":%d,"maxBet":1000,"brier":null,"payout":null}]}],`+
-		`"waiting":null,"result":null,"score":null,"settlements":[],`+
-		`"may":{"addEntry":true,"addRound":false,"edit":true,"changeText":true,"changeOutcomes":false,"setResult":true,"delete":true,`+
+		`"waiting":null,"result":null,"score":null,"settlements":[],"proposals":[],`+
+		`"may":{"addEntry":true,"addRound":false,"edit":true,"changeText":true,"changeOutcomes":false,"setResult":true,"proposeResult":false,"delete":true,`+
 		`"answer":false,"leaveRound":false,"manageRound":false,"startRound":false}}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID, you, guest,
 		c.Entries[0].ID, you, c.Entries[1].ID, you, c.Entries[2].ID, guest, you, guest)
@@ -54,7 +54,7 @@ func TestWagerWithAGuest(t *testing.T) {
 	}
 	b.send("GET", "/api/claims?kind=wagers", "").want(t, 200, fmt.Sprintf(`{"claims":[`+
 		`{"id":%q,"text":"It rains tomorrow","expectedOn":null,"outcomes":[{"id":%d,"label":"Yes"},{"id":%d,"label":"No"}],`+
-		`"others":["Baani"],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null,"waiting":false,"shared":false}]}`,
+		`"others":["Baani"],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null,"waiting":false,"shared":false,"proposals":[]}]}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID))
 }
 

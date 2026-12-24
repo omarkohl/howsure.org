@@ -154,6 +154,7 @@ paths:
                   description: At most 50 characters. An empty one takes the name away.
                 remindResult: { type: boolean }
                 mailInvitation: { type: boolean }
+                mailResult: { type: boolean }
       responses:
         '200':
           description: The changed account
@@ -834,6 +835,100 @@ paths:
         '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
 
+  /claims/{id}/proposals:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Propose what needs the consent of the others
+      description: |
+        Whoever proposes agrees. If nobody else has a say, it is accepted at once. A disputed result is
+        replaced; as long as nobody disputes it, there can be no other one (`result_proposed`). Not while the
+        first round waits (`round_waits`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, result]
+              additionalProperties: false
+              properties:
+                key: { $ref: '#/components/schemas/ChangeKey' }
+                version: { $ref: '#/components/schemas/Version' }
+                waited: { $ref: '#/components/schemas/Waited' }
+                kind: { $ref: '#/components/schemas/ProposalKind' }
+                result:
+                  description: As in `PUT /claims/{id}/result`
+                  type: object
+                  required: [outcome, knownOn]
+                  additionalProperties: false
+                  properties:
+                    outcome: { type: [integer, 'null'] }
+                    knownOn: { $ref: '#/components/schemas/KnownOn' }
+                    knownAt: { $ref: '#/components/schemas/Time' }
+                    allRounds:
+                      type: boolean
+                      description: |
+                        Also those count that have started after the result was known. If there are any,
+                        all have to say yes, whatever is chosen here.
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /claims/{id}/proposals/{proposal}:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/ProposalId' }
+      - { $ref: '#/components/parameters/Account' }
+    delete:
+      summary: Withdraw an own proposal
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /claims/{id}/proposals/{proposal}/vote:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/ProposalId' }
+      - { $ref: '#/components/parameters/Account' }
+    put:
+      summary: Agree or not, also instead of an earlier vote
+      description: If the proposal was decided, withdrawn or replaced, the answer is `proposal_over`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agree]
+              additionalProperties: false
+              properties:
+                key: { $ref: '#/components/schemas/ChangeKey' }
+                agree: { type: boolean }
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /results/off:
+    post:
+      summary: Turn the mails about proposed results off with the link in one of them
+      description: As `/invitations/off`. Proposals are still on the start page.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              additionalProperties: false
+              properties:
+                token: { type: string }
+      responses:
+        '204':
+          description: No more mails about proposed results for the person who got the mail
+        default: { $ref: '#/components/responses/Error' }
+
   /me/offline:
     parameters:
       - { $ref: '#/components/parameters/Account' }
@@ -842,7 +937,7 @@ paths:
       responses:
         '200':
           description: |
-            The answers to `/claims` for both kinds and to `/tasks`, and all claims without a result, so
+            The answers to `/claims` for both kinds and to `/tasks`, and all claims without a result or with a proposal, so
             that the user can change them without having opened them before
           content:
             application/json:
@@ -880,6 +975,11 @@ components:
       in: path
       required: true
       description: The number of the round that waits
+      schema: { type: integer }
+    ProposalId:
+      name: proposal
+      in: path
+      required: true
       schema: { type: integer }
     SeenVersion:
       name: version
@@ -956,7 +1056,7 @@ components:
 
     Me:
       type: object
-      required: [key, username, displayName, email, remindResult, mailInvitation]
+      required: [key, username, displayName, email, remindResult, mailInvitation, mailResult]
       additionalProperties: false
       properties:
         key:
@@ -976,6 +1076,9 @@ components:
         mailInvitation:
           type: boolean
           description: Wants a mail when somebody invites them
+        mailResult:
+          type: boolean
+          description: Wants a mail when somebody proposes a result, and the reminder of it
 
     Moment: { type: string, format: date-time }
 
@@ -998,11 +1101,13 @@ components:
             - email
             - remindResult
             - mailInvitation
+            - mailResult
             - createdAt
             - sessions
             - mails
             - reminders
             - invitationMails
+            - resultMails
             - blocked
           additionalProperties: false
           properties:
@@ -1012,6 +1117,7 @@ components:
             email: { type: string }
             remindResult: { type: boolean }
             mailInvitation: { type: boolean }
+            mailResult: { type: boolean }
             createdAt: { $ref: '#/components/schemas/Moment' }
             sessions:
               description: One for each device that is logged in
@@ -1049,6 +1155,15 @@ components:
                   sentAt: { $ref: '#/components/schemas/Moment' }
             invitationMails:
               description: The mails about invitations in the last 90 days
+              type: array
+              items:
+                type: object
+                required: [sentAt]
+                additionalProperties: false
+                properties:
+                  sentAt: { $ref: '#/components/schemas/Moment' }
+            resultMails:
+              description: The mails about proposed results in the last 90 days
               type: array
               items:
                 type: object
@@ -1100,6 +1215,7 @@ components:
         - result
         - score
         - settlements
+        - proposals
       additionalProperties: false
       properties:
         id: { type: string }
@@ -1141,12 +1257,15 @@ components:
           type: array
           items:
             type: object
-            required: [number, createdAt, revealedAt, participants]
+            required: [number, createdAt, revealedAt, counts, participants]
             additionalProperties: false
             properties:
               number: { type: integer }
               createdAt: { $ref: '#/components/schemas/Moment' }
               revealedAt: { $ref: '#/components/schemas/Moment' }
+              counts:
+                description: False if it started after the result was known
+                type: boolean
               participants:
                 type: array
                 items:
@@ -1217,6 +1336,35 @@ components:
               from: { type: [string, 'null'] }
               to: { type: [string, 'null'] }
               amount: { type: number }
+        proposals:
+          description: What waits for the consent of somebody
+          type: array
+          items:
+            type: object
+            required:
+              [kind, proposer, createdAt, madeAt, voters, outcome, knownOn, knownAt, allRounds]
+            additionalProperties: false
+            properties:
+              kind: { $ref: '#/components/schemas/ProposalKind' }
+              proposer: { type: [string, 'null'] }
+              createdAt: { $ref: '#/components/schemas/Moment' }
+              madeAt: { $ref: '#/components/schemas/MomentOrNull' }
+              voters:
+                type: array
+                items:
+                  type: object
+                  required: [name, agrees, silentUntil]
+                  additionalProperties: false
+                  properties:
+                    name: { type: [string, 'null'] }
+                    agrees: { type: [boolean, 'null'] }
+                    silentUntil: { $ref: '#/components/schemas/MomentOrNull' }
+              outcome:
+                description: Null for "no valid result"
+                type: [string, 'null']
+              knownOn: { type: string, format: date }
+              knownAt: { $ref: '#/components/schemas/Moment' }
+              allRounds: { type: boolean }
 
     Key:
       type: string
@@ -1440,7 +1588,7 @@ components:
 
     Tasks:
       type: object
-      required: [invitations, rounds, results, latest, hasClaims]
+      required: [invitations, rounds, proposals, results, latest, hasClaims]
       additionalProperties: false
       properties:
         invitations:
@@ -1460,6 +1608,12 @@ components:
         rounds:
           description: |
             Wagers in which a round waits for others, the newest first. They are in none of the lists below.
+          type: array
+          items: { $ref: '#/components/schemas/ClaimSummary' }
+        proposals:
+          description: |
+            Claims in which something waits for the consent of somebody, the newest first; also those that wait
+            only for others. They are in none of the lists below.
           type: array
           items: { $ref: '#/components/schemas/ClaimSummary' }
         results:
@@ -1493,6 +1647,7 @@ components:
         - score
         - waiting
         - shared
+        - proposals
       additionalProperties: false
       properties:
         id: { type: string }
@@ -1529,6 +1684,16 @@ components:
         shared:
           type: boolean
           description: Somebody else with an account takes part, so nobody can set the result alone.
+        proposals:
+          type: array
+          items:
+            type: object
+            required: [kind, disputed, voted]
+            additionalProperties: false
+            properties:
+              kind: { $ref: '#/components/schemas/ProposalKind' }
+              disputed: { type: boolean, description: Somebody does not agree }
+              voted: { type: boolean, description: The user has said yes or no }
 
     Claim:
       type: object
@@ -1550,6 +1715,7 @@ components:
         - result
         - score
         - settlements
+        - proposals
         - may
       additionalProperties: false
       properties:
@@ -1597,7 +1763,62 @@ components:
           description: Who pays whom, over all rounds; none without a valid result
           type: array
           items: { $ref: '#/components/schemas/Settlement' }
+        proposals:
+          description: What waits for the consent of somebody, at most one of each kind
+          type: array
+          items: { $ref: '#/components/schemas/Proposal' }
         may: { $ref: '#/components/schemas/Rights' }
+
+    ProposalKind:
+      type: string
+      enum: [result]
+
+    Proposal:
+      description: |
+        It is accepted when all voters agree. One no makes it disputed, until that person agrees or
+        somebody makes a new proposal. Until it is decided, no round starts and no new numbers for one are taken.
+      type: object
+      required: [id, kind, proposer, createdAt, madeAt, voters, result]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        kind: { $ref: '#/components/schemas/ProposalKind' }
+        proposer:
+          description: The id of the participant; null if they have deleted the account
+          type: [integer, 'null']
+        createdAt: { $ref: '#/components/schemas/Time' }
+        madeAt: { $ref: '#/components/schemas/MadeAt' }
+        voters:
+          description: All who have an account and a bet
+          type: array
+          items:
+            type: object
+            required: [participant, agrees, silentUntil]
+            additionalProperties: false
+            properties:
+              participant: { type: integer, description: The id of the participant }
+              agrees: { type: [boolean, 'null'], description: Null without a vote }
+              silentUntil:
+                description: |
+                  From then on, at the earliest, silence is a yes. Null after a vote, and if silence does
+                  not count: for a correction, to count a round that has started after the result was
+                  known, and for somebody who has said no to a result of this claim before.
+                oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
+        result: { $ref: '#/components/schemas/ProposedResult' }
+
+    ProposedResult:
+      type: object
+      required: [outcome, knownOn, knownAt, allRounds]
+      additionalProperties: false
+      properties:
+        outcome:
+          description: The id of the outcome that happened, or null for "no valid result"
+          type: [integer, 'null']
+        knownOn: { $ref: '#/components/schemas/KnownOn' }
+        knownAt: { $ref: '#/components/schemas/Time' }
+        allRounds:
+          type: boolean
+          description: Also those count that have started after the result was known
 
     PersonKind:
       description: |
@@ -1780,7 +2001,7 @@ components:
 
     Round:
       type: object
-      required: [number, createdAt, revealedAt, participants]
+      required: [number, createdAt, revealedAt, counts, participants]
       additionalProperties: false
       properties:
         number: { type: integer }
@@ -1788,6 +2009,9 @@ components:
         revealedAt:
           description: Since then the bet counts, and everybody sees all numbers
           $ref: '#/components/schemas/Time'
+        counts:
+          type: boolean
+          description: False if it started after the result was known. Then it has no scores and payouts.
         participants:
           description: The numbers of each are the entry with the number of the round
           type: array
@@ -1829,6 +2053,7 @@ components:
         - changeText
         - changeOutcomes
         - setResult
+        - proposeResult
         - delete
         - answer
         - leaveRound
@@ -1847,7 +2072,10 @@ components:
         changeOutcomes:
           type: boolean
           description: Add or remove outcomes, not only rename them
-        setResult: { type: boolean, description: 'Set, change or clear it' }
+        setResult: { type: boolean, description: 'Set, change or clear it, without asking anybody' }
+        proposeResult:
+          type: boolean
+          description: Others have to agree. Also to correct a result, or instead of a disputed proposal
         delete: { type: boolean }
         answer: { type: boolean, description: Replace the own numbers in the waiting round }
         leaveRound: { type: boolean, description: Not take part in the waiting round any more }
@@ -1898,6 +2126,8 @@ components:
         - other_account
         - outcomes_fixed
         - outdated_page
+        - proposal_over
+        - result_proposed
         - round_entry
         - round_over
         - round_waits

@@ -85,6 +85,9 @@ func (c *Claims) invite(tx *store.Tx, viewer int64, id string, list []NewInvitat
 	if err != nil {
 		return err
 	}
+	if found.isFrozen() {
+		return ErrProposed
+	}
 	now := c.now()
 	if found.people(now)+len(list) > maxPeople {
 		return tooMany
@@ -188,6 +191,9 @@ func (c *Claims) Renew(ctx context.Context, viewer int64, id string, invitation 
 		i, err := found.invitation(invitation)
 		if err != nil {
 			return err
+		}
+		if found.isFrozen() {
+			return ErrProposed
 		}
 		now := c.now()
 		if !isOpen(i, now) && found.people(now) >= maxPeople {
@@ -457,6 +463,8 @@ func (c *Claims) join(tx *store.Tx, user int64, invitation store.Invitation, fou
 	switch {
 	case found.participant(user) != 0:
 		return ErrTakesPart
+	case found.isFrozen():
+		return ErrProposed
 	case j.Terms != found.terms():
 		return ErrConflict
 	}

@@ -18,7 +18,15 @@ import type { ClaimSummary } from './claims'
 
 const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => ({
   ...{ id: text.replace(/ /g, '-'), text, expectedOn: null, others: [] },
-  ...{ result: null, stakes: null, payout: null, score: null, waiting: false, shared: false },
+  ...{
+    result: null,
+    stakes: null,
+    payout: null,
+    score: null,
+    waiting: false,
+    shared: false,
+    proposals: [],
+  },
   outcomes: [
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },

@@ -12,9 +12,11 @@ import (
 
 // Round is a bet between the participants of a claim. Their numbers are the entries with its number.
 type Round struct {
-	Number       int64              `json:"number"`
-	CreatedAt    int64              `json:"createdAt"`
-	RevealedAt   int64              `json:"revealedAt"` // since then everybody sees the numbers, and the bet counts
+	Number     int64 `json:"number"`
+	CreatedAt  int64 `json:"createdAt"`
+	RevealedAt int64 `json:"revealedAt"` // since then everybody sees the numbers, and the bet counts
+	// Counts is false if it started after the result was known.
+	Counts       bool               `json:"counts"`
 	Participants []RoundParticipant `json:"participants"`
 }
 
@@ -34,7 +36,7 @@ type Settlement struct {
 }
 
 func viewOfRound(r store.Round) Round {
-	view := Round{Number: r.Number, CreatedAt: r.CreatedAt.Unix(), RevealedAt: r.RevealedAt.Unix()}
+	view := Round{Number: r.Number, CreatedAt: r.CreatedAt.Unix(), RevealedAt: r.RevealedAt.Unix(), Counts: r.Counts}
 	for _, b := range r.Bets {
 		p := RoundParticipant{Participant: b.ParticipantID, MaxBet: b.MaxBet}
 		if b.Score != nil {
@@ -71,6 +73,8 @@ type Guest struct {
 func (c *Claims) AddRound(ctx context.Context, viewer int64, id string, r NewRound) (View, error) {
 	return c.update(ctx, viewer, id, r.Stamp, func(tx *store.Tx, found claim, may Rights) error {
 		switch {
+		case found.isFrozen():
+			return ErrProposed
 		case found.Result != nil:
 			return ErrHasResult
 		case len(found.rounds) > 0:
@@ -132,7 +136,7 @@ func settle(tx *store.Tx, c claim, outcome int) error {
 	totals := make([]int64, len(c.participants))
 	for _, r := range c.rounds {
 		scores := make([]*store.Score, len(r.Bets))
-		if outcome >= 0 {
+		if outcome >= 0 && r.Counts {
 			scores = c.scores(r, outcome)
 		}
 		for i, b := range r.Bets {

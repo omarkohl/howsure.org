@@ -16,10 +16,14 @@ type me struct {
 	Email          string  `json:"email"`
 	RemindResult   bool    `json:"remindResult"`
 	MailInvitation bool    `json:"mailInvitation"`
+	MailResult     bool    `json:"mailResult"`
 }
 
 func meOf(user store.User) me {
-	m := me{Key: user.Key, Email: user.Email, RemindResult: user.RemindResult, MailInvitation: user.MailInvitation}
+	m := me{
+		Key: user.Key, Email: user.Email,
+		RemindResult: user.RemindResult, MailInvitation: user.MailInvitation, MailResult: user.MailResult,
+	}
 	if user.Username != "" {
 		m.Username = &user.Username
 	}
@@ -39,12 +43,13 @@ func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 		DisplayName    *string `json:"displayName"`
 		RemindResult   *bool   `json:"remindResult"`
 		MailInvitation *bool   `json:"mailInvitation"`
+		MailResult     *bool   `json:"mailResult"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
 	hasNames := body.Username != nil || body.DisplayName != nil
-	hasMails := body.RemindResult != nil || body.MailInvitation != nil
+	hasMails := body.RemindResult != nil || body.MailInvitation != nil || body.MailResult != nil
 	if !hasNames && !hasMails {
 		writeInvalidBody(w)
 		return
@@ -54,7 +59,7 @@ func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 		user, err = a.Auth.SetNames(r.Context(), user, body.Username, body.DisplayName)
 	}
 	if err == nil && hasMails {
-		user, err = a.Auth.SetMails(r.Context(), user, body.RemindResult, body.MailInvitation)
+		user, err = a.Auth.SetMails(r.Context(), user, body.RemindResult, body.MailInvitation, body.MailResult)
 	}
 	if err != nil {
 		fail(w, r, err)
@@ -63,7 +68,7 @@ func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 	writeJSON(w, http.StatusOK, meOf(user))
 }
 
-// These two are for the links in mails, on any device. The token says who has got the mail.
+// These are for the links in mails, on any device. The token says who has got the mail.
 
 func (a *API) turnRemindersOff(w http.ResponseWriter, r *http.Request) {
 	turnOff(w, r, a.Reminders.TurnOff)
@@ -71,6 +76,10 @@ func (a *API) turnRemindersOff(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) turnInvitationMailsOff(w http.ResponseWriter, r *http.Request) {
 	turnOff(w, r, a.InvitationMails.TurnOff)
+}
+
+func (a *API) turnResultMailsOff(w http.ResponseWriter, r *http.Request) {
+	turnOff(w, r, a.ResultMails.TurnOff)
 }
 
 func turnOff(w http.ResponseWriter, r *http.Request, off func(context.Context, string) error) {
@@ -151,8 +160,10 @@ type exportedAccount struct {
 	Mails     []exportedMail     `json:"mails"`
 	Reminders []exportedReminder `json:"reminders"`
 	// InvitationMails are those about invitations.
-	InvitationMails []exportedInvitationMail `json:"invitationMails"`
-	Blocked         []exportedBlock          `json:"blocked"`
+	InvitationMails []exportedSentMail `json:"invitationMails"`
+	// ResultMails are those about proposed results.
+	ResultMails []exportedSentMail `json:"resultMails"`
+	Blocked     []exportedBlock    `json:"blocked"`
 }
 
 type exportedSession struct {
@@ -171,7 +182,7 @@ type exportedReminder struct {
 	SentAt     time.Time `json:"sentAt"`
 }
 
-type exportedInvitationMail struct {
+type exportedSentMail struct {
 	SentAt time.Time `json:"sentAt"`
 }
 
@@ -194,7 +205,7 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 	account := exportedAccount{
 		me: meOf(user), CreatedAt: records.CreatedAt.UTC(),
 		Sessions: []exportedSession{}, Mails: []exportedMail{}, Reminders: []exportedReminder{},
-		InvitationMails: []exportedInvitationMail{}, Blocked: []exportedBlock{},
+		InvitationMails: []exportedSentMail{}, ResultMails: []exportedSentMail{}, Blocked: []exportedBlock{},
 	}
 	for _, seen := range records.Sessions {
 		account.Sessions = append(account.Sessions, exportedSession{seen.UTC()})
@@ -211,7 +222,10 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 		account.Reminders = append(account.Reminders, exportedReminder{m.ExpectedOn, m.SentAt.UTC()})
 	}
 	for _, sent := range records.InvitationMails {
-		account.InvitationMails = append(account.InvitationMails, exportedInvitationMail{sent.UTC()})
+		account.InvitationMails = append(account.InvitationMails, exportedSentMail{sent.UTC()})
+	}
+	for _, sent := range records.ResultMails {
+		account.ResultMails = append(account.ResultMails, exportedSentMail{sent.UTC()})
 	}
 	for _, b := range records.Blocked {
 		account.Blocked = append(account.Blocked, exportedBlock{b.Username, b.Since.UTC()})

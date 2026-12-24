@@ -61,6 +61,7 @@ function saveNewClaims() {
         },
       ],
       ...{ rounds: [], waiting: null, result: null, score: null, settlements: [] },
+      proposals: [],
       may: {
         ...NO_ROUND_WAITS,
         ...{ addEntry: true, addRound: true, edit: true },

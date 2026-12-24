@@ -28,6 +28,7 @@ const claim = (change: Partial<Claim> = {}): Claim => ({
   result: null,
   score: null,
   settlements: [],
+  proposals: [],
   may: {
     ...NO_ROUND_WAITS,
     addEntry: true,
@@ -216,6 +217,7 @@ describe('Chart', () => {
               number: 1,
               createdAt: time('2026-12-11'),
               revealedAt: time('2026-12-11'),
+              counts: true,
               participants: [],
             },
           ],
@@ -253,6 +255,7 @@ describe('Chart', () => {
               number: 1,
               createdAt: time('2026-12-01'),
               revealedAt: time('2026-12-01'),
+              counts: true,
               participants,
             },
           ],

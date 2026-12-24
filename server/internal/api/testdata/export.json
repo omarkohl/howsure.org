@@ -6,6 +6,7 @@
     "email": "omar@example.org",
     "remindResult": true,
     "mailInvitation": true,
+    "mailResult": true,
     "createdAt": "2027-01-15T08:00:00Z",
     "sessions": [
       {
@@ -28,6 +29,7 @@
     ],
     "reminders": [],
     "invitationMails": [],
+    "resultMails": [],
     "blocked": []
   },
   "claims": [
@@ -65,7 +67,8 @@
       "waiting": null,
       "result": null,
       "score": null,
-      "settlements": []
+      "settlements": [],
+      "proposals": []
     },
     {
       "id": "ID",
@@ -129,6 +132,7 @@
           "number": 1,
           "createdAt": "2027-01-15T08:00:00Z",
           "revealedAt": "2027-01-15T08:00:00Z",
+          "counts": true,
           "participants": [
             {
               "name": "omar",
@@ -160,7 +164,8 @@
           "to": "omar",
           "amount": 3.2
         }
-      ]
+      ],
+      "proposals": []
     }
   ],
   "invitations": []

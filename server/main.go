@@ -63,7 +63,7 @@ func run(ctx context.Context, cfg config, listener net.Listener) error {
 	if err != nil {
 		return err
 	}
-	handler, jobs, invitations, err := connect(cfg, data)
+	handler, jobs, queues, err := connect(cfg, data)
 	if err != nil {
 		return errors.Join(err, data.Close())
 	}
@@ -80,7 +80,9 @@ func run(ctx context.Context, cfg config, listener net.Listener) error {
 	defer cancel()
 	var background sync.WaitGroup
 	background.Go(func() { everyHour(ctx, jobs) })
-	background.Go(func() { invitations.Run(ctx) })
+	for _, q := range queues {
+		background.Go(func() { q.Run(ctx) })
+	}
 	mailsDone := make(chan struct{})
 	go func() {
 		defer close(mailsDone)
@@ -110,9 +112,9 @@ func run(ctx context.Context, cfg config, listener net.Listener) error {
 	return errors.Join(err, data.Close())
 }
 
-// connect puts the parts together: what answers requests, what is done every hour, and what sends the mails about
-// invitations.
-func connect(cfg config, data *store.Store) (http.Handler, []job, *reminders.Invitations, error) {
+// connect puts the parts together: what answers requests, what is done every hour, and what sends mails
+// at once.
+func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Queue, error) {
 	sender, err := newMailSender(cfg)
 	if err != nil {
 		return nil, nil, nil, err
@@ -120,10 +122,13 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, *reminders.Inv
 	logins := auth.New(data, sender, cfg.baseURL, time.Now)
 	mails := reminders.New(data, sender, cfg.baseURL, time.Now)
 	invitations := reminders.NewInvitations(data, sender, cfg.baseURL, time.Now)
+	results := reminders.NewResults(data, sender, cfg.baseURL, time.Now)
 	wagers := claims.New(data, time.Now)
 	jobs := []job{
 		{"reminders", mails.SendDue},
 		{"invitations", invitations.SendDue}, // what is left from a stop or a failure
+		{"proposals", withTwoReadings(time.Now, wagers.CheckProposals)},
+		{"result mails", results.SendDue}, // also the reminders that the job before has found
 		{"old reminders", withTwoReadings(time.Now, mails.CleanUp)},
 		{"old mails between users", withTwoReadings(time.Now, invitations.CleanUp)},
 		{"old sessions and confirmations", withTwoReadings(time.Now, logins.CleanUp)},
@@ -137,6 +142,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, *reminders.Inv
 		Claims:          wagers,
 		Reminders:       mails,
 		InvitationMails: invitations,
+		ResultMails:     results,
 		BaseURL:         cfg.baseURL,
 		ProxyHeader:     cfg.proxyHeader,
 	}))
@@ -150,7 +156,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, *reminders.Inv
 	default:
 		return nil, nil, nil, fmt.Errorf("built app: %w", err)
 	}
-	return withSecurityHeaders(mux), jobs, invitations, nil
+	return withSecurityHeaders(mux), jobs, []*reminders.Queue{invitations, results}, nil
 }
 
 func newMailSender(cfg config) (mail.Sender, error) {

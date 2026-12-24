@@ -25,7 +25,7 @@ const invitation = (id: number, username: string, name = username, expiresAt = L
 })
 const wager = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => ({
   ...{ id: text, text, expectedOn: null, others: [], result: null, stakes: 'eur' },
-  ...{ payout: null, score: null, waiting: true, shared: false },
+  ...{ payout: null, score: null, waiting: true, shared: false, proposals: [] },
   outcomes: [
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
@@ -45,7 +45,15 @@ const OFFER = {
 
 const TASKS = 'GET /api/tasks'
 const tasks = (some: object) =>
-  ok({ invitations: [], rounds: [], results: [], latest: [], hasClaims: true, ...some })
+  ok({
+    invitations: [],
+    rounds: [],
+    proposals: [],
+    results: [],
+    latest: [],
+    hasClaims: true,
+    ...some,
+  })
 const LOOKUP = 'POST /api/invitations/lookup'
 const BLOCK = 'PUT /api/blocks/baani'
 
@@ -156,7 +164,10 @@ it('lets the user block whoever invites, before they answer', async () => {
 })
 
 describe('a round that waits', () => {
-  const CLAIMS = [wager('It rains'), wager('It snows', { others: ['Tom'], shared: true })]
+  const CLAIMS = [
+    wager('It rains'),
+    wager('It snows', { others: ['Tom'], shared: true, proposals: [] }),
+  ]
 
   it('is on the start page', async () => {
     server[TASKS] = tasks({ rounds: CLAIMS })

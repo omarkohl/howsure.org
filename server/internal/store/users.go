@@ -18,13 +18,15 @@ type User struct {
 	RemindResult bool
 	// MailInvitation: wants a mail when somebody invites them
 	MailInvitation bool
+	// MailResult: wants a mail when somebody proposes a result
+	MailResult bool
 }
 
 const userColumns = `users.id, users.key, users.email, ifnull(users.username, ''), ifnull(users.display_name, ''),
-	users.remind_result, users.mail_invitation`
+	users.remind_result, users.mail_invitation, users.mail_result`
 
 func (u *User) fields() []any {
-	return []any{&u.ID, &u.Key, &u.Email, &u.Username, &u.DisplayName, &u.RemindResult, &u.MailInvitation}
+	return []any{&u.ID, &u.Key, &u.Email, &u.Username, &u.DisplayName, &u.RemindResult, &u.MailInvitation, &u.MailResult}
 }
 
 // EnsureUser returns the account of an address, and creates it first if there is none.
@@ -80,6 +82,10 @@ func (t *Tx) SetMailInvitation(user int64, on bool) error {
 	return t.exec(`UPDATE users SET mail_invitation = ? WHERE id = ?`, on, user)
 }
 
+func (t *Tx) SetMailResult(user int64, on bool) error {
+	return t.exec(`UPDATE users SET mail_result = ? WHERE id = ?`, on, user)
+}
+
 // DeleteUser also deletes the sessions, all mails to the address, and the claims that the user owns. Those
 // with other people need another owner before.
 func (t *Tx) DeleteUser(u User) error {
@@ -98,7 +104,9 @@ type Records struct {
 	Reminders []SentReminder
 	// InvitationMails is when the mails about invitations went out.
 	InvitationMails []time.Time
-	Blocked         []Known
+	// ResultMails is when the mails about proposed results went out.
+	ResultMails []time.Time
+	Blocked     []Known
 }
 
 type SentMail struct {
@@ -156,15 +164,21 @@ func (t *Tx) RecordsOf(u User) (r Records, err error) {
 	if err != nil {
 		return r, err
 	}
-	r.InvitationMails, err = many(t, `SELECT sent_at FROM sent_mails WHERE user_id = ? ORDER BY rowid`,
-		[]any{u.ID}, func(rows *sql.Rows) (time.Time, error) {
-			var sent int64
-			err := rows.Scan(&sent)
-			return time.Unix(sent, 0), err
-		})
-	if err != nil {
+	if r.InvitationMails, err = t.sentMails(InvitationMails, u.ID); err != nil {
+		return r, err
+	}
+	if r.ResultMails, err = t.sentMails(ResultMails, u.ID); err != nil {
 		return r, err
 	}
 	r.Blocked, err = t.BlockedBy(u.ID)
 	return r, err
+}
+
+func (t *Tx) sentMails(kind MailKind, user int64) ([]time.Time, error) {
+	return many(t, `SELECT sent_at FROM sent_mails WHERE kind = ? AND user_id = ? ORDER BY rowid`, []any{kind, user},
+		func(rows *sql.Rows) (time.Time, error) {
+			var sent int64
+			err := rows.Scan(&sent)
+			return time.Unix(sent, 0), err
+		})
 }

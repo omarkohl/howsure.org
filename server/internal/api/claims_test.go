@@ -139,8 +139,8 @@ func TestCreateAndReadAClaim(t *testing.T) {
 		`"expectedOn":"2027-02-28","createdAt":1800000000,"editedAt":null,"editedMadeAt":null,"stakes":null,"outcomes":%s,`+
 		`"participants":[{"id":%d,"kind":"you","name":"omar","username":"omar"}],`+
 		`"entries":[{"id":%d,"participant":%d,"round":null,"createdAt":1800000000,"madeAt":null,"probabilities":[3334,3333,3333],`+
-		`"note":"Clouds","mayDelete":false}],"rounds":[],"waiting":null,"result":null,"score":null,"settlements":[],`+
-		`"may":{"addEntry":true,"addRound":true,"edit":true,"changeText":true,"changeOutcomes":true,"setResult":true,"delete":true,`+
+		`"note":"Clouds","mayDelete":false}],"rounds":[],"waiting":null,"result":null,"score":null,"settlements":[],"proposals":[],`+
+		`"may":{"addEntry":true,"addRound":true,"edit":true,"changeText":true,"changeOutcomes":true,"setResult":true,"proposeResult":false,"delete":true,`+
 		`"answer":false,"leaveRound":false,"manageRound":false,"startRound":false}}`,
 		c.ID, outcomes, person, entry, person)
 	created.want(t, 200, want)
@@ -148,7 +148,7 @@ func TestCreateAndReadAClaim(t *testing.T) {
 	b.send("GET", "/api/claims?kind=predictions", "").want(t, 200, fmt.Sprintf(
 		`{"claims":[{"id":%q,"text":" It rains\ttomorrow 🌧️ ","expectedOn":"2027-02-28","outcomes":%s,`+
 			`"others":[],"probabilities":[3334,3333,3333],"updatedAt":1800000000,"result":null,"stakes":null,`+
-			`"payout":null,"score":null,"waiting":false,"shared":false}]}`, c.ID, outcomes))
+			`"payout":null,"score":null,"waiting":false,"shared":false,"proposals":[]}]}`, c.ID, outcomes))
 	if len(c.ID) != 26 {
 		t.Errorf("id %q", c.ID)
 	}
@@ -234,7 +234,7 @@ func TestAPageOfAnotherNewAccountIsRefused(t *testing.T) {
 	bo.send("PATCH", "/api/me", `{"username":"ann"}`, "X-Account", ann.key()).wantError(t, 409, "other_account")
 	key := bo.key()
 	bo.send("PATCH", "/api/me", `{"username":"bo-1"}`, "X-Account", key).
-		want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo-1","displayName":null,"email":"bo@example.org","remindResult":true,"mailInvitation":true}`, key))
+		want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo-1","displayName":null,"email":"bo@example.org","remindResult":true,"mailInvitation":true,"mailResult":true}`, key))
 }
 
 // Somebody else's claim must look like one that does not exist, whatever one tries.

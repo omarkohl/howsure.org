@@ -281,6 +281,7 @@ export interface paths {
             displayName?: string
             remindResult?: boolean
             mailInvitation?: boolean
+            mailResult?: boolean
           }
         }
       }
@@ -1770,6 +1771,206 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/claims/{id}/proposals': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Propose what needs the consent of the others
+     * @description Whoever proposes agrees. If nobody else has a say, it is accepted at once. A disputed result is
+     *     replaced; as long as nobody disputes it, there can be no other one (`result_proposed`). Not while the
+     *     first round waits (`round_waits`).
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            key?: components['schemas']['ChangeKey']
+            version?: components['schemas']['Version']
+            waited?: components['schemas']['Waited']
+            kind: components['schemas']['ProposalKind']
+            /** @description As in `PUT /claims/{id}/result` */
+            result: {
+              outcome: number | null
+              knownOn: components['schemas']['KnownOn']
+              knownAt?: components['schemas']['Time']
+              /**
+               * @description Also those count that have started after the result was known. If there are any,
+               *     all have to say yes, whatever is chosen here.
+               */
+              allRounds?: boolean
+            }
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/claims/{id}/proposals/{proposal}': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+        proposal: components['parameters']['ProposalId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Withdraw an own proposal */
+    delete: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+          proposal: components['parameters']['ProposalId']
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/claims/{id}/proposals/{proposal}/vote': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+        proposal: components['parameters']['ProposalId']
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Agree or not, also instead of an earlier vote
+     * @description If the proposal was decided, withdrawn or replaced, the answer is `proposal_over`.
+     */
+    put: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+          proposal: components['parameters']['ProposalId']
+        }
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            key?: components['schemas']['ChangeKey']
+            agree: boolean
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/results/off': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Turn the mails about proposed results off with the link in one of them
+     * @description As `/invitations/off`. Proposals are still on the start page.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            token: string
+          }
+        }
+      }
+      responses: {
+        /** @description No more mails about proposed results for the person who got the mail */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/me/offline': {
     parameters: {
       query?: never
@@ -1794,7 +1995,7 @@ export interface paths {
       requestBody?: never
       responses: {
         /**
-         * @description The answers to `/claims` for both kinds and to `/tasks`, and all claims without a result, so
+         * @description The answers to `/claims` for both kinds and to `/tasks`, and all claims without a result or with a proposal, so
          *     that the user can change them without having opened them before
          */
         200: {
@@ -1889,6 +2090,8 @@ export interface components {
       remindResult: boolean
       /** @description Wants a mail when somebody invites them */
       mailInvitation: boolean
+      /** @description Wants a mail when somebody proposes a result, and the reminder of it */
+      mailResult: boolean
     }
     /** Format: date-time */
     Moment: string
@@ -1906,6 +2109,7 @@ export interface components {
         email: string
         remindResult: boolean
         mailInvitation: boolean
+        mailResult: boolean
         createdAt: components['schemas']['Moment']
         /** @description One for each device that is logged in */
         sessions: {
@@ -1931,6 +2135,10 @@ export interface components {
         }[]
         /** @description The mails about invitations in the last 90 days */
         invitationMails: {
+          sentAt: components['schemas']['Moment']
+        }[]
+        /** @description The mails about proposed results in the last 90 days */
+        resultMails: {
           sentAt: components['schemas']['Moment']
         }[]
         blocked: {
@@ -1979,6 +2187,8 @@ export interface components {
         number: number
         createdAt: components['schemas']['Moment']
         revealedAt: components['schemas']['Moment']
+        /** @description False if it started after the result was known */
+        counts: boolean
         participants: {
           name: string | null
           maxBet: number
@@ -2017,6 +2227,24 @@ export interface components {
         from: string | null
         to: string | null
         amount: number
+      }[]
+      /** @description What waits for the consent of somebody */
+      proposals: {
+        kind: components['schemas']['ProposalKind']
+        proposer: string | null
+        createdAt: components['schemas']['Moment']
+        madeAt: components['schemas']['MomentOrNull']
+        voters: {
+          name: string | null
+          agrees: boolean | null
+          silentUntil: components['schemas']['MomentOrNull']
+        }[]
+        /** @description Null for "no valid result" */
+        outcome: string | null
+        /** Format: date */
+        knownOn: string
+        knownAt: components['schemas']['Moment']
+        allRounds: boolean
       }[]
     }
     /**
@@ -2165,6 +2393,11 @@ export interface components {
       /** @description Wagers in which a round waits for others, the newest first. They are in none of the lists below. */
       rounds: components['schemas']['ClaimSummary'][]
       /**
+       * @description Claims in which something waits for the consent of somebody, the newest first; also those that wait
+       *     only for others. They are in none of the lists below.
+       */
+      proposals: components['schemas']['ClaimSummary'][]
+      /**
        * @description Open claims whose result is expected, the soonest first: all of today and before, and the
        *     next few. The server does not know the time zone, so the page decides which ones are due.
        */
@@ -2196,6 +2429,13 @@ export interface components {
       waiting: boolean
       /** @description Somebody else with an account takes part, so nobody can set the result alone. */
       shared: boolean
+      proposals: {
+        kind: components['schemas']['ProposalKind']
+        /** @description Somebody does not agree */
+        disputed: boolean
+        /** @description The user has said yes or no */
+        voted: boolean
+      }[]
     }
     Claim: {
       id: string
@@ -2228,7 +2468,45 @@ export interface components {
       score: components['schemas']['Score'] | null
       /** @description Who pays whom, over all rounds; none without a valid result */
       settlements: components['schemas']['Settlement'][]
+      /** @description What waits for the consent of somebody, at most one of each kind */
+      proposals: components['schemas']['Proposal'][]
       may: components['schemas']['Rights']
+    }
+    /** @enum {string} */
+    ProposalKind: 'result'
+    /**
+     * @description It is accepted when all voters agree. One no makes it disputed, until that person agrees or
+     *     somebody makes a new proposal. Until it is decided, no round starts and no new numbers for one are taken.
+     */
+    Proposal: {
+      id: number
+      kind: components['schemas']['ProposalKind']
+      /** @description The id of the participant; null if they have deleted the account */
+      proposer: number | null
+      createdAt: components['schemas']['Time']
+      madeAt: components['schemas']['MadeAt']
+      /** @description All who have an account and a bet */
+      voters: {
+        /** @description The id of the participant */
+        participant: number
+        /** @description Null without a vote */
+        agrees: boolean | null
+        /**
+         * @description From then on, at the earliest, silence is a yes. Null after a vote, and if silence does
+         *     not count: for a correction, to count a round that has started after the result was
+         *     known, and for somebody who has said no to a result of this claim before.
+         */
+        silentUntil: components['schemas']['Time'] | null
+      }[]
+      result: components['schemas']['ProposedResult']
+    }
+    ProposedResult: {
+      /** @description The id of the outcome that happened, or null for "no valid result" */
+      outcome: number | null
+      knownOn: components['schemas']['KnownOn']
+      knownAt: components['schemas']['Time']
+      /** @description Also those count that have started after the result was known */
+      allRounds: boolean
     }
     /**
      * @description The user who asks, somebody else with an account, a guest without one, or somebody who
@@ -2347,6 +2625,8 @@ export interface components {
       createdAt: components['schemas']['Time']
       /** @description Since then the bet counts, and everybody sees all numbers */
       revealedAt: components['schemas']['Time']
+      /** @description False if it started after the result was known. Then it has no scores and payouts. */
+      counts: boolean
       /** @description The numbers of each are the entry with the number of the round */
       participants: {
         /** @description The id of the participant */
@@ -2382,8 +2662,10 @@ export interface components {
       changeText: boolean
       /** @description Add or remove outcomes, not only rename them */
       changeOutcomes: boolean
-      /** @description Set, change or clear it */
+      /** @description Set, change or clear it, without asking anybody */
       setResult: boolean
+      /** @description Others have to agree. Also to correct a result, or instead of a disputed proposal */
+      proposeResult: boolean
       delete: boolean
       /** @description Replace the own numbers in the waiting round */
       answer: boolean
@@ -2427,6 +2709,8 @@ export interface components {
       | 'other_account'
       | 'outcomes_fixed'
       | 'outdated_page'
+      | 'proposal_over'
+      | 'result_proposed'
       | 'round_entry'
       | 'round_over'
       | 'round_waits'
@@ -2477,6 +2761,7 @@ export interface components {
     ClaimId: string
     /** @description The number of the round that waits */
     Round: number
+    ProposalId: number
     /**
      * @description The version of the claim that the user has seen. What the request does depends on
      *     who else is missing, and a new round can have the number of one that was withdrawn.

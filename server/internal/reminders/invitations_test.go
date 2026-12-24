@@ -15,7 +15,7 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
-func (s *site) invitations() *Invitations { return NewInvitations(s.store, s, baseURL, s.time) }
+func (s *site) invitations() *Queue { return NewInvitations(s.store, s, baseURL, s.time) }
 
 func (s *site) post() error { return s.invitations().SendDue(s.t.Context()) }
 
@@ -101,7 +101,7 @@ func TestACrashCausesNoSecondMail(t *testing.T) {
 	omar := s.member("omar")
 	s.member("devi")
 	s.invite(omar, "devi")
-	if _, err := s.invitations().take(t.Context(), nil); err != nil {
+	if _, err := s.invitations().takeInvitation(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
 	s.wantPosted()
@@ -238,7 +238,7 @@ func TestFiftyMailsADayFromOnePersonToOthers(t *testing.T) {
 	s.member("devi")
 	s.write(func(tx *store.Tx) error {
 		for i := range 49 {
-			if err := tx.AddSentMail(omar.ID, omar.ID, fmt.Appendf(nil, "%d", i), s.time()); err != nil {
+			if err := tx.AddSentMail(store.InvitationMails, omar.ID, omar.ID, fmt.Appendf(nil, "%d", i), s.time()); err != nil {
 				return err
 			}
 		}
@@ -262,7 +262,7 @@ func TestInvitationsLeaveMailsForLogins(t *testing.T) {
 	omar, devi := s.member("omar"), s.member("devi")
 	s.write(func(tx *store.Tx) error {
 		for i := range 298 {
-			if err := tx.AddSentMail(devi.ID, devi.ID, fmt.Appendf(nil, "%d", i), s.time()); err != nil {
+			if err := tx.AddSentMail(store.InvitationMails, devi.ID, devi.ID, fmt.Appendf(nil, "%d", i), s.time()); err != nil {
 				return err
 			}
 		}
@@ -289,7 +289,7 @@ func TestCleaningUpInvitations(t *testing.T) {
 			"new": day - time.Minute, "day": day + time.Minute, "old": 90*day + time.Minute, "future": -day - 2*time.Minute,
 		} {
 			if err := errors.Join(
-				tx.AddSentMail(omar.ID, devi.ID, hash(name), s.time().Add(-age)),
+				tx.AddSentMail(store.InvitationMails, omar.ID, devi.ID, hash(name), s.time().Add(-age)),
 				tx.CountInvitation(omar.ID, s.time().Add(-age)),
 			); err != nil {
 				return err

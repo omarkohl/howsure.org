@@ -81,6 +81,9 @@ func (c *Claims) SetAnswer(ctx context.Context, viewer int64, id string, number 
 		if err != nil {
 			return err
 		}
+		if found.isFrozen() {
+			return ErrProposed
+		}
 		if !may.Answer {
 			return ErrNotAllowed
 		}
@@ -146,7 +149,10 @@ func (c *Claims) LeaveRound(ctx context.Context, viewer int64, id string, number
 		); err != nil {
 			return err
 		}
-		return c.conclude(tx, id, c.now())
+		if err := c.conclude(tx, id, c.now()); err != nil {
+			return err
+		}
+		return c.decide(tx, id, time.Time{})
 	})
 }
 
@@ -156,6 +162,9 @@ func (c *Claims) StartRound(ctx context.Context, viewer int64, id string, number
 		round, err := found.waitingRound(number)
 		if err != nil {
 			return err
+		}
+		if found.isFrozen() {
+			return ErrProposed
 		}
 		if len(round.Bets) < minPeople {
 			return ErrTooFew
@@ -190,14 +199,15 @@ func (c *Claims) manage(ctx context.Context, viewer int64, id string, s Stamp, f
 }
 
 // conclude reveals or ends a waiting round if nobody is missing any more. It must follow each change after
-// which that can be so. An invitation is missing if it is open at the given time.
+// which that can be so. An invitation is missing if it is open at the given time. While a result is proposed, the round
+// goes on waiting.
 func (c *Claims) conclude(tx *store.Tx, id string, at time.Time) error {
 	found, err := read(tx, id)
 	if err != nil {
 		return err
 	}
 	round := found.waiting()
-	if round == nil || slices.ContainsFunc(found.invitations, func(i store.Invitation) bool { return isOpen(i, at) }) {
+	if round == nil || found.isFrozen() || slices.ContainsFunc(found.invitations, func(i store.Invitation) bool { return isOpen(i, at) }) {
 		return nil
 	}
 	if err := tx.RaiseVersion(id); err != nil {
@@ -209,17 +219,22 @@ func (c *Claims) conclude(tx *store.Tx, id string, at time.Time) error {
 	return endRound(tx, found, *round)
 }
 
-// endRound is for one that never starts. The numbers of the owner stay as private ones. The others came only
-// for this round.
+// endRound is for one that never starts. The numbers in it stay as private ones. Whoever came only for this round
+// leaves again.
 func endRound(tx *store.Tx, found claim, round store.Round) error {
 	for _, p := range found.participants {
-		if p.UserID != found.OwnerID {
+		if p.UserID != found.OwnerID && !found.hasBet(p.ID) {
 			if err := tx.DeleteParticipant(p.ID); err != nil {
 				return err
 			}
 		}
 	}
-	return errors.Join(tx.DeleteRound(round.ID), tx.SetStakes(found.ID, ""))
+	if !found.hasStarted() {
+		if err := tx.SetStakes(found.ID, ""); err != nil {
+			return err
+		}
+	}
+	return tx.DeleteRound(round.ID)
 }
 
 // ConcludeRounds is for rounds that waited only for invitations that nobody has used in time. It goes by the
@@ -274,11 +289,12 @@ func (c *Claims) RemoveUser(tx *store.Tx, user int64) error {
 			tx.ForgetInvitation(participant), // it can have the username
 			tx.ForgetThoughts(participant),
 			leaveWaiting(tx, found, participant),
+			tx.ForgetUserIn(participant),
 			tx.RaiseVersion(id),
 		); err != nil {
 			return err
 		}
-		if err := c.conclude(tx, id, c.now()); err != nil {
+		if err := errors.Join(c.conclude(tx, id, c.now()), c.decide(tx, id, time.Time{})); err != nil {
 			return err
 		}
 	}
@@ -287,17 +303,12 @@ func (c *Claims) RemoveUser(tx *store.Tx, user int64) error {
 
 // leaveWaiting takes somebody out of the waiting round, and out of the claim if they have no other one.
 func leaveWaiting(tx *store.Tx, found claim, participant int64) error {
-	stays := false
-	for _, r := range found.rounds {
-		if r.RevealedAt.IsZero() {
-			if err := tx.DeleteBet(r.ID, participant); err != nil {
-				return err
-			}
-		} else if slices.ContainsFunc(r.Bets, func(b store.Bet) bool { return b.ParticipantID == participant }) {
-			stays = true
+	if round := found.waiting(); round != nil {
+		if err := tx.DeleteBet(round.ID, participant); err != nil {
+			return err
 		}
 	}
-	if stays {
+	if found.hasBet(participant) {
 		return nil
 	}
 	return tx.DeleteParticipant(participant)

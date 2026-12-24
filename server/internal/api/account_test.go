@@ -101,7 +101,7 @@ func TestChangeTheAddress(t *testing.T) {
 	}
 	key := b.key()
 	b.confirm("email", id, s.codeFor("new@example.org")).want(t, 200, fmt.Sprintf(
-		`{"key":%q,"username":"omar","displayName":null,"email":"new@example.org","remindResult":true,"mailInvitation":true}`, key))
+		`{"key":%q,"username":"omar","displayName":null,"email":"new@example.org","remindResult":true,"mailInvitation":true,"mailResult":true}`, key))
 	b.confirm("email", id, s.codeFor("new@example.org")).wantError(t, 410, "confirmation_over")
 	if notice := s.lastText("omar@example.org"); !strings.Contains(notice, "was changed") ||
 		strings.Contains(notice, "new@") {
@@ -521,10 +521,26 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"outcomes.label":                    exported,
 		"outcomes.position":                 exported,
 		"participants.claim_id":             number,
+		"participants.has_disputed":         "seen in when silence counts, which is in the export",
 		"participants.guest_name":           exported,
+		"participants.result_mail_at":       "the same as in sent_mails, which is in the export",
 		"participants.id":                   number,
 		"participants.user_id":              number,
 		"participants.version":              "only a count of the changes",
+		"proposal_mails.done_at":            "the mails that went out are in the export",
+		"proposal_mails.id":                 number,
+		"proposal_mails.is_reminder":        "says only what the server still has to do",
+		"proposal_mails.participant_id":     number,
+		"proposal_mails.proposal_id":        number,
+		"proposal_mails.tries":              "says only what the server still has to do",
+		"proposals.claim_id":                number,
+		"proposals.created_at":              exported,
+		"proposals.explicit":                "seen in when silence counts, which is in the export",
+		"proposals.id":                      number,
+		"proposals.kind":                    exported,
+		"proposals.made_at":                 exported,
+		"proposals.payload":                 exported,
+		"proposals.proposer_id":             exported,
 		"reminders.claim_id":                number,
 		"reminders.expected_on":             exported,
 		"reminders.sent_at":                 exported,
@@ -537,10 +553,12 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"round_participants.round_id":       number,
 		"rounds.cancelled_at":               "release 2",
 		"rounds.claim_id":                   number,
+		"rounds.counts":                     exported,
 		"rounds.created_at":                 exported,
 		"rounds.id":                         number,
 		"rounds.number":                     exported,
 		"rounds.revealed_at":                exported,
+		"sent_mails.kind":                   exported,
 		"sent_mails.sender_hash":            "only counted, for a day; the sender must not know who has got one",
 		"sent_mails.sent_at":                exported,
 		"sent_mails.token_hash":             secret,
@@ -560,8 +578,12 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"users.id":                          number,
 		"users.key":                         exported,
 		"users.mail_invitation":             exported,
+		"users.mail_result":                 exported,
 		"users.remind_result":               exported,
 		"users.username":                    exported,
+		"votes.agree":                       exported,
+		"votes.participant_id":              exported,
+		"votes.proposal_id":                 number,
 	}
 	for _, column := range columns {
 		if _, ok := known[column]; !ok {

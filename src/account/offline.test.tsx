@@ -52,6 +52,7 @@ const RAIN: Claim = {
   result: null,
   score: null,
   settlements: [],
+  proposals: [],
   may: {
     ...NO_ROUND_WAITS,
     addEntry: true,
@@ -137,7 +138,14 @@ describe('reading without a connection', () => {
 
   describe('what was never opened here', () => {
     const ALL = 'GET /api/me/offline'
-    const tasks = { invitations: [], rounds: [], results: [], latest: LIST.claims, hasClaims: true }
+    const tasks = {
+      invitations: [],
+      rounds: [],
+      proposals: [],
+      results: [],
+      latest: LIST.claims,
+      hasClaims: true,
+    }
     const everything = { open: [RAIN], predictions: LIST.claims, wagers: [], tasks }
     const isKept = (address: string) =>
       waitFor(async () => {

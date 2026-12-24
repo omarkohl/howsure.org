@@ -26,6 +26,7 @@ type Exported struct {
 	Result       *ExportedResult      `json:"result"`
 	Score        *float64             `json:"score"`
 	Settlements  []ExportedSettlement `json:"settlements"`
+	Proposals    []ExportedProposal   `json:"proposals"`
 }
 
 type ExportedPerson struct {
@@ -46,6 +47,7 @@ type ExportedRound struct {
 	Number       int64         `json:"number"`
 	CreatedAt    time.Time     `json:"createdAt"`
 	RevealedAt   time.Time     `json:"revealedAt"`
+	Counts       bool          `json:"counts"`
 	Participants []ExportedBet `json:"participants"`
 }
 
@@ -98,6 +100,25 @@ type ExportedSettlement struct {
 	Amount float64 `json:"amount"`
 }
 
+// ExportedProposal waits for somebody's consent.
+type ExportedProposal struct {
+	Kind      string          `json:"kind"`
+	Proposer  *string         `json:"proposer"`
+	CreatedAt time.Time       `json:"createdAt"`
+	MadeAt    *time.Time      `json:"madeAt"`
+	Voters    []ExportedVoter `json:"voters"`
+	Outcome   *string         `json:"outcome"` // null: no valid result
+	KnownOn   string          `json:"knownOn"`
+	KnownAt   time.Time       `json:"knownAt"`
+	AllRounds bool            `json:"allRounds"`
+}
+
+type ExportedVoter struct {
+	Name        *string    `json:"name"`
+	Agrees      *bool      `json:"agrees"`
+	SilentUntil *time.Time `json:"silentUntil"`
+}
+
 // Export returns all claims in which a user takes part, with everything in them that the user may see, and the
 // invitations to others.
 func (c *Claims) Export(ctx context.Context, user int64) (all []Exported, received []ExportedReceived, err error) {
@@ -139,6 +160,7 @@ func exportOf(v View) Exported {
 		ID: v.ID, Text: v.Text, Details: v.Details, CreatedAt: moment(v.CreatedAt), ExpectedOn: v.ExpectedOn,
 		EditedAt: momentOrNull(v.EditedAt), EditedMadeAt: momentOrNull(v.EditedMadeAt),
 		Stakes: v.Stakes, Score: v.Score, Rounds: []ExportedRound{}, Settlements: []ExportedSettlement{},
+		Proposals: []ExportedProposal{},
 	}
 	for _, o := range v.Outcomes {
 		e.Outcomes = append(e.Outcomes, o.Label)
@@ -160,7 +182,7 @@ func exportOf(v View) Exported {
 		})
 	}
 	for _, r := range v.Rounds {
-		round := ExportedRound{Number: r.Number, CreatedAt: moment(r.CreatedAt), RevealedAt: moment(r.RevealedAt)}
+		round := ExportedRound{Number: r.Number, CreatedAt: moment(r.CreatedAt), RevealedAt: moment(r.RevealedAt), Counts: r.Counts}
 		for _, p := range r.Participants {
 			bet := ExportedBet{Name: names[p.Participant], MaxBet: whole(p.MaxBet), Brier: p.Brier}
 			if p.Payout != nil {
@@ -192,16 +214,39 @@ func exportOf(v View) Exported {
 	if v.Result != nil {
 		e.Result = &ExportedResult{KnownOn: v.Result.KnownOn, KnownAt: moment(v.Result.KnownAt),
 			SetAt: moment(v.Result.SetAt), MadeAt: momentOrNull(v.Result.MadeAt)}
-		for _, o := range v.Outcomes {
-			if v.Result.Outcome != nil && *v.Result.Outcome == o.ID {
-				e.Result.Outcome = &o.Label
-			}
-		}
+		e.Result.Outcome = v.label(v.Result.Outcome)
 	}
 	for _, s := range v.Settlements {
 		e.Settlements = append(e.Settlements, ExportedSettlement{names[s.From], names[s.To], whole(s.Amount)})
 	}
+	for _, p := range v.Proposals {
+		proposal := ExportedProposal{
+			Kind: p.Kind, CreatedAt: moment(p.CreatedAt), MadeAt: momentOrNull(p.MadeAt),
+		}
+		if r := p.Result; r != nil {
+			proposal.Outcome, proposal.KnownOn = v.label(r.Outcome), r.KnownOn
+			proposal.KnownAt, proposal.AllRounds = moment(r.KnownAt), r.AllRounds
+		}
+		if p.Proposer != nil {
+			proposal.Proposer = names[*p.Proposer]
+		}
+		for _, voter := range p.Voters {
+			proposal.Voters = append(proposal.Voters,
+				ExportedVoter{names[voter.Participant], voter.Agrees, momentOrNull(voter.SilentUntil)})
+		}
+		e.Proposals = append(e.Proposals, proposal)
+	}
 	return e
+}
+
+// label returns that of an outcome, or nil for "no valid result".
+func (v View) label(outcome *int64) *string {
+	for _, o := range v.Outcomes {
+		if outcome != nil && *outcome == o.ID {
+			return &o.Label
+		}
+	}
+	return nil
 }
 
 func moment(seconds int64) time.Time { return time.Unix(seconds, 0).UTC() }

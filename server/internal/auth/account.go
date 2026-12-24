@@ -152,7 +152,7 @@ func (a *Auth) Delete(ctx context.Context, user store.User, id, code string, lea
 }
 
 // SetMails turns the mails about expected results and about invitations on or off. Nil changes nothing.
-func (a *Auth) SetMails(ctx context.Context, user store.User, remindResult, mailInvitation *bool) (updated store.User, err error) {
+func (a *Auth) SetMails(ctx context.Context, user store.User, remindResult, mailInvitation, mailResult *bool) (updated store.User, err error) {
 	err = a.store.Write(ctx, func(tx *store.Tx) error {
 		if remindResult != nil {
 			if err := tx.SetRemindResult(user.ID, *remindResult); err != nil {
@@ -161,6 +161,11 @@ func (a *Auth) SetMails(ctx context.Context, user store.User, remindResult, mail
 		}
 		if mailInvitation != nil {
 			if err := tx.SetMailInvitation(user.ID, *mailInvitation); err != nil {
+				return err
+			}
+		}
+		if mailResult != nil {
+			if err := tx.SetMailResult(user.ID, *mailResult); err != nil {
 				return err
 			}
 		}

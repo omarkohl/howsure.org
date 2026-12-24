@@ -1,0 +1,103 @@
+package reminders
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/omarkohl/howsure.org/server/internal/mail"
+	"github.com/omarkohl/howsure.org/server/internal/store"
+)
+
+// NewResults sends the mails about proposed results.
+func NewResults(s *store.Store, sender mail.Sender, baseURL string, now func() time.Time) *Queue {
+	q := newQueue(s, sender, baseURL, now)
+	q.name, q.kind, q.take = "result mails", store.ResultMails, q.takeResult
+	q.off = func(tx *store.Tx, user int64) error { return tx.SetMailResult(user, false) }
+	return q
+}
+
+// reminderTries is after how many runs a reminder counts as sent although the mailbox was refused or the mail server gave
+// no clear answer. A dead address must not hold up the others for good.
+const reminderTries = 3
+
+// perClaim is the time between two mails to one person about one claim. Otherwise somebody could propose and withdraw
+// all day, until the person gets no mails about anything else.
+const perClaim = 24 * time.Hour
+
+// takeResult decides about the next proposals until there is one for which a mail goes out. If a limit forbids a
+// reminder, it waits: without it, the silence of the person would not count. A first mail does not wait.
+func (q *Queue) takeResult(ctx context.Context, without []int64) (next outgoing, err error) {
+	now := q.now()
+	token := rand.Text()
+	found := false
+	err = q.store.Write(ctx, func(tx *store.Tx) error {
+		for {
+			m, err := tx.NextProposalMail(without)
+			if errors.Is(err, store.ErrNotFound) {
+				return nil // not an error here: that would undo the decisions about the others
+			} else if err != nil {
+				return err
+			}
+			full := m.Wanted && !m.LastAt.IsZero() && now.Before(m.LastAt.Add(perClaim))
+			if m.Wanted && !full {
+				if full, err = q.isFull(tx, m.SenderID, m.UserID); err != nil {
+					return err
+				}
+			}
+			if full && m.IsReminder {
+				without = append(without, m.ID)
+				continue
+			}
+			if err := tx.SetProposalMailDone(m.ID, now); err != nil {
+				return err
+			}
+			if !m.Wanted || full {
+				continue
+			}
+			found = true
+			next = outgoing{q.resultMessage(m, token), m.ID, func(tx *store.Tx) error {
+				return errors.Join(tx.DeleteSentMail(hash(token)), tx.SetProposalMailDone(m.ID, time.Time{}),
+					tx.SetResultMailAt(m.ParticipantID, time.Time{}))
+			}, nil}
+			if m.IsReminder { // rather twice than not at all: afterwards silence is a yes
+				next.again = func(tx *store.Tx) error {
+					return errors.Join(tx.TryProposalMailAgain(m.ID, reminderTries), tx.SetResultMailAt(m.ParticipantID, time.Time{}))
+				}
+			}
+			return errors.Join(tx.AddSentMail(q.kind, m.SenderID, m.UserID, hash(token), now), tx.SetResultMailAt(m.ParticipantID, now))
+		}
+	})
+	if err == nil && !found {
+		err = store.ErrNotFound
+	}
+	return next, err
+}
+
+// resultMessage has only the username of the sender, as with invitations: a claim or an outcome can say anything.
+func (q *Queue) resultMessage(m store.ProposalMail, token string) mail.Message {
+	sender := "Somebody"
+	if m.Sender != "" {
+		sender = "The user " + m.Sender
+	}
+	subject := "Do you agree with the result of your wager?"
+	deadline := "within 7 days"
+	if m.IsReminder {
+		subject = "Reminder: do you agree with the result of your wager?"
+		deadline = "within 2 days"
+	}
+	silence := "Nothing is decided without your answer."
+	if m.SilenceCounts {
+		silence = fmt.Sprintf("If you do not answer %s, that counts as a yes.", deadline)
+	}
+	return mail.Message{
+		To:      m.Email,
+		Subject: subject,
+		Body: fmt.Sprintf("%s has said on HowSure what happened in a wager with you.\n\n"+
+			"See it, and say whether you agree:\n%s/claims/%s\n\n%s\n\n"+
+			"To get no more mails about proposed results, open this link:\n%[2]s/results#%[5]s\n",
+			sender, q.baseURL, m.ClaimID, silence, token),
+	}
+}

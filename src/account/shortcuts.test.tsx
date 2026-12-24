@@ -46,6 +46,7 @@ const claim = (id: string): Claim => ({
     },
   ],
   ...{ rounds: [], waiting: null, result: null, score: null, settlements: [] },
+  proposals: [],
   may: {
     ...NO_ROUND_WAITS,
     ...{ addEntry: true, addRound: true, edit: true },
@@ -59,6 +60,7 @@ const summary = (id: string): ClaimSummary => ({
     score: null,
     waiting: false,
     shared: false,
+    proposals: [],
     outcomes: claim(id).outcomes,
     probabilities: [7000, 3000],
     updatedAt: 1,

@@ -46,6 +46,7 @@ const PREDICTION: Claim = {
   result: null,
   score: null,
   settlements: [],
+  proposals: [],
   may: {
     ...NO_ROUND_WAITS,
     addEntry: true,
@@ -87,6 +88,7 @@ const WAGER: Claim = {
       number: 1,
       createdAt: 1_790_000_100,
       revealedAt: 1_790_000_100,
+      counts: true,
       participants: [5, 6, 7].map(participant => ({
         participant,
         maxBet: 1000,
@@ -476,7 +478,7 @@ describe('the page of a wager', () => {
       },
       may: {
         ...{ addEntry: true, addRound: false, edit: false, changeText: false },
-        ...{ changeOutcomes: false, setResult: false, delete: false },
+        ...{ changeOutcomes: false, setResult: false, proposeResult: false, delete: false },
         ...{ answer: true, leaveRound: true, manageRound: false, startRound: false },
       },
     } satisfies Claim)

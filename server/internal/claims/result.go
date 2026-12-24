@@ -76,23 +76,26 @@ func (c *Claims) SetResult(ctx context.Context, viewer int64, id string, r NewRe
 		if !may.SetResult {
 			return found.whyNot(viewer)
 		}
-		now := c.now()
-		known, err := r.knownAt(now)
+		result, err := found.check(r, c.now())
 		if err != nil {
 			return err
 		}
-		outcome := r.Outcome.Value
-		position := found.position(outcome)
-		if !r.Outcome.Given || outcome != 0 && position < 0 {
-			return invalid("This outcome does not belong to the claim.")
-		}
-		if err := tx.SetResult(id, store.Result{
-			OutcomeID: outcome, KnownOn: r.KnownOn, KnownAt: known, SetAt: now, MadeAt: r.madeAt(now),
-		}); err != nil {
-			return err
-		}
-		return settle(tx, found, position)
+		return c.setResult(tx, found, result, true)
 	})
+}
+
+// check returns the result if it can be one of this claim.
+func (c claim) check(r NewResult, now time.Time) (store.Result, error) {
+	known, err := r.knownAt(now)
+	if err != nil {
+		return store.Result{}, err
+	}
+	if !r.Outcome.Given || r.Outcome.Value != 0 && c.position(r.Outcome.Value) < 0 {
+		return store.Result{}, invalid("This outcome does not belong to the claim.")
+	}
+	return store.Result{
+		OutcomeID: r.Outcome.Value, KnownOn: r.KnownOn, KnownAt: known, SetAt: now, MadeAt: r.madeAt(now),
+	}, nil
 }
 
 func (c *Claims) ClearResult(ctx context.Context, viewer int64, id string) (View, error) {
@@ -102,6 +105,16 @@ func (c *Claims) ClearResult(ctx context.Context, viewer int64, id string) (View
 		}
 		if err := errors.Join(tx.ClearResult(id), tx.SkipReminders(id, c.now())); err != nil {
 			return err
+		}
+		for _, p := range found.proposals { // of somebody who has deleted the account
+			if err := tx.DeleteProposal(p.ID); err != nil {
+				return err
+			}
+		}
+		for _, r := range found.rounds {
+			if err := tx.SetCounts(r.ID, true); err != nil {
+				return err
+			}
 		}
 		return settle(tx, found, -1)
 	})

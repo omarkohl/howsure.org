@@ -129,6 +129,35 @@ func (a *API) clearResult(w http.ResponseWriter, r *http.Request, user store.Use
 	answerClaim(w, r, claim, err)
 }
 
+func (a *API) propose(w http.ResponseWriter, r *http.Request, user store.User) {
+	var proposal claims.NewProposal
+	if !readJSON(w, r, &proposal) {
+		return
+	}
+	claim, err := a.Claims.Propose(r.Context(), user.ID, r.PathValue("id"), proposal)
+	answerClaim(w, r, claim, err)
+	a.ResultMails.Wake()
+}
+
+func (a *API) setVote(w http.ResponseWriter, r *http.Request, user store.User) {
+	proposal, ok := number(w, r, "proposal")
+	var vote claims.Vote
+	if !ok || !readJSON(w, r, &vote) {
+		return
+	}
+	claim, err := a.Claims.SetVote(r.Context(), user.ID, r.PathValue("id"), proposal, vote)
+	answerClaim(w, r, claim, err)
+}
+
+func (a *API) withdrawProposal(w http.ResponseWriter, r *http.Request, user store.User) {
+	proposal, ok := number(w, r, "proposal")
+	if !ok {
+		return
+	}
+	claim, err := a.Claims.WithdrawProposal(r.Context(), user.ID, r.PathValue("id"), proposal)
+	answerClaim(w, r, claim, err)
+}
+
 func (a *API) getOffline(w http.ResponseWriter, r *http.Request, user store.User) {
 	all, err := a.Claims.Offline(r.Context(), user.ID)
 	if err != nil {

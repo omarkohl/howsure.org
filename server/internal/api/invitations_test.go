@@ -293,6 +293,9 @@ func TestStrangersGetTheAnswerForAClaimThatDoesNotExist(t *testing.T) {
 		{"POST", "/rounds/1/start", `{"version":1}`},
 		{"DELETE", "/rounds/1?version=1", ""},
 		{"POST", "/invitations", byLink("Bo")},
+		{"POST", "/proposals", `{"kind":"result","result":{"outcome":null,` + today + `}}`},
+		{"PUT", "/proposals/1/vote", `{"agree":true}`},
+		{"DELETE", "/proposals/1", ""},
 		{"POST", fmt.Sprintf("/invitations/%d", invitation), `{}`},
 		{"DELETE", fmt.Sprintf("/invitations/%d?version=1&then=waits", invitation), ""},
 	} {

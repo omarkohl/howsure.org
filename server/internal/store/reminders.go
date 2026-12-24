@@ -40,6 +40,7 @@ func (t *Tx) NextReminder(r ReminderRules) (due Reminder, err error) {
 		JOIN participants ON participants.claim_id = claims.id
 		JOIN users ON users.id = participants.user_id
 		WHERE result IS NULL AND NOT EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id AND revealed_at IS NULL)
+			AND NOT EXISTS (SELECT 1 FROM proposals WHERE claim_id = claims.id)
 			AND remind_result AND claims.expected_on BETWEEN ? AND ?
 			AND claims.created_at < unixepoch(claims.expected_on) + ?
 			AND NOT EXISTS (SELECT 1 FROM reminders WHERE claim_id = claims.id AND user_id = users.id

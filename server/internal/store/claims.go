@@ -45,6 +45,7 @@ type Participant struct {
 	DisplayName string
 	GuestName   string
 	Version     int64 // counts the changes that only this person sees
+	HasDisputed bool  // once, any result of this claim
 }
 
 // Name is what the others call them, empty for a deleted user.
@@ -72,6 +73,16 @@ type Summary struct {
 	Payout        *int64 // of all rounds; nil without a bet or a valid result
 	Waits         bool   // a round waits for people
 	Shared        bool   // somebody else with an account takes part
+	Proposals     []OpenProposal
+}
+
+// OpenProposal is what a list says about a proposal.
+type OpenProposal struct {
+	Kind string `json:"kind"`
+	// Disputed: somebody does not agree
+	Disputed bool `json:"disputed"`
+	// Voted: the user whose list it is has said yes or no
+	Voted bool `json:"voted"`
 }
 
 func (t *Tx) AddClaim(c Claim) error {
@@ -218,11 +229,11 @@ func (t *Tx) ForgetThoughts(participant int64) error {
 
 func (t *Tx) Participants(claim string) ([]Participant, error) {
 	return many(t, `SELECT participants.id, ifnull(user_id, 0), ifnull(username, ''),
-			ifnull(display_name, ''), ifnull(guest_name, ''), version
+			ifnull(display_name, ''), ifnull(guest_name, ''), version, has_disputed
 		FROM participants LEFT JOIN users ON users.id = user_id
 		WHERE claim_id = ? ORDER BY participants.id`, []any{claim},
 		func(rows *sql.Rows) (p Participant, err error) {
-			return p, rows.Scan(&p.ID, &p.UserID, &p.Username, &p.DisplayName, &p.GuestName, &p.Version)
+			return p, rows.Scan(&p.ID, &p.UserID, &p.Username, &p.DisplayName, &p.GuestName, &p.Version, &p.HasDisputed)
 		})
 }
 
@@ -290,7 +301,12 @@ func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 				FROM entry_values JOIN outcomes ON outcomes.id = outcome_id WHERE entry_id = entries.id),
 			EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id AND revealed_at IS NULL),
 			EXISTS (SELECT 1 FROM participants AS others WHERE others.claim_id = claims.id
-				AND others.user_id <> participants.user_id)
+				AND others.user_id <> participants.user_id), (
+				SELECT json_group_array(json_object('kind', kind,
+					'disputed', json(iif(EXISTS (SELECT 1 FROM votes WHERE proposal_id = proposals.id AND NOT agree), 'true', 'false')),
+					'voted', json(iif(EXISTS (SELECT 1 FROM votes WHERE proposal_id = proposals.id
+						AND participant_id = participants.id), 'true', 'false'))) ORDER BY id)
+				FROM proposals WHERE claim_id = claims.id)
 		FROM claims
 		JOIN participants ON participants.claim_id = claims.id AND user_id = ?
 		JOIN entries ON entries.id = (
@@ -301,15 +317,15 @@ func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 		func(rows *sql.Rows) (s Summary, err error) {
 			var created, updated int64
 			var result resultColumns
-			var others, outcomes, probabilities []byte
+			var others, outcomes, probabilities, proposals []byte
 			if err := rows.Scan(&s.ID, &s.OwnerID, &s.Text, &s.Details, &s.ExpectedOn, &s.Stakes, &created,
 				&result.outcome, &result.knownOn, &result.knownAt, &result.set, &result.made, &updated, &s.Payout, &others, &outcomes,
-				&probabilities, &s.Waits, &s.Shared); err != nil {
+				&probabilities, &s.Waits, &s.Shared, &proposals); err != nil {
 				return s, err
 			}
 			s.CreatedAt, s.UpdatedAt, s.Result = time.Unix(created, 0), time.Unix(updated, 0), result.result()
 			return s, errors.Join(json.Unmarshal(others, &s.Others), json.Unmarshal(outcomes, &s.Outcomes),
-				json.Unmarshal(probabilities, &s.Probabilities))
+				json.Unmarshal(probabilities, &s.Probabilities), json.Unmarshal(proposals, &s.Proposals))
 		})
 }
 

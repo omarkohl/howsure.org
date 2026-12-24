@@ -14,6 +14,7 @@ const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
     score: null,
     waiting: false,
     shared: false,
+    proposals: [],
   },
   outcomes: [
     { id: 1, label: 'Yes' },

@@ -1,5 +1,5 @@
 // Package reminders sends the mails for which the person who gets them has not asked: that the day has come on
-// which they expect a result, and that somebody invites them.
+// which they expect a result, that somebody invites them, and that somebody proposes a result.
 package reminders
 
 import (
@@ -44,10 +44,12 @@ type outgoing struct {
 	skip int64
 	// undo is for a mail that was not sent, so that the next run tries it again
 	undo func(*store.Tx) error
+	// again is for a mail that was refused, or of which nobody knows whether it has arrived. Nil: that is the end of it.
+	again func(*store.Tx) error
 }
 
 // sendAll sends all mails that take returns, until it returns ErrNotFound. take notes a mail as sent before it
-// is: after a crash in between there is none, but never a second one.
+// is: after a crash in between there is none, but never a second one, except where it has again.
 func (r *mailer) sendAll(ctx context.Context, kind string, take func(ctx context.Context, without []int64) (outgoing, error)) error {
 	sent := 0
 	defer func() {
@@ -70,6 +72,11 @@ func (r *mailer) sendAll(ctx context.Context, kind string, take func(ctx context
 			continue
 		}
 		without = append(without, next.skip)
+		if next.again != nil && (errors.Is(err, mail.ErrNoMailbox) || errors.Is(err, mail.ErrMaybeSent)) {
+			if e := r.store.Write(context.WithoutCancel(ctx), next.again); e != nil {
+				return errors.Join(append(failed, err, e)...)
+			}
+		}
 		switch {
 		case errors.Is(err, mail.ErrNoMailbox):
 			slog.Warn(kind+" refused", "error", err)

@@ -32,6 +32,7 @@ export const OMAR = {
   email: 'omar@example.org',
   remindResult: true,
   mailInvitation: true,
+  mailResult: true,
 }
 export const BAANI = { ...OMAR, key: 'key-of-baani', username: 'baani', email: 'baani@example.org' }
 export const NOT_LOGGED_IN = refused(401, 'not_logged_in')
@@ -97,7 +98,14 @@ export function startFakeServer() {
     // Whatever a test has not opened is not there without a connection, unless it says so
     'GET /api/me/offline': refused(500, 'internal'),
     'GET /api/blocks': ok({ people: [] }),
-    'GET /api/tasks': ok({ invitations: [], rounds: [], results: [], latest: [], hasClaims: true }),
+    'GET /api/tasks': ok({
+      invitations: [],
+      rounds: [],
+      proposals: [],
+      results: [],
+      latest: [],
+      hasClaims: true,
+    }),
   }
   requests = []
   connected = true

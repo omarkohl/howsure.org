@@ -12,7 +12,9 @@ type Round struct {
 	Number     int64 // 1, 2, ... within the claim
 	CreatedAt  time.Time
 	RevealedAt time.Time // zero while it waits for people: nobody sees the numbers of others before
-	Bets       []Bet
+	// Counts is false if it started after the result was known, and the others did not want it to count.
+	Counts bool
+	Bets   []Bet
 }
 
 // Bet is the part of one participant in a round. Score is nil without a valid result.
@@ -71,6 +73,10 @@ func (t *Tx) DeleteBet(round, participant int64) error {
 		t.exec(`DELETE FROM round_participants WHERE round_id = ? AND participant_id = ?`, round, participant))
 }
 
+func (t *Tx) SetCounts(round int64, counts bool) error {
+	return t.exec(`UPDATE rounds SET counts = ? WHERE id = ?`, counts, round)
+}
+
 func (t *Tx) AddBet(round int64, b Bet) error {
 	return t.exec(`INSERT INTO round_participants (round_id, participant_id, max_bet) VALUES (?, ?, ?)`,
 		round, b.ParticipantID, b.MaxBet)
@@ -78,11 +84,11 @@ func (t *Tx) AddBet(round int64, b Bet) error {
 
 // Rounds returns the rounds of a claim with their bets, in the order of the participants.
 func (t *Tx) Rounds(claim string) ([]Round, error) {
-	rounds, err := many(t, `SELECT id, number, created_at, revealed_at FROM rounds WHERE claim_id = ? ORDER BY number`, []any{claim},
+	rounds, err := many(t, `SELECT id, number, created_at, revealed_at, counts FROM rounds WHERE claim_id = ? ORDER BY number`, []any{claim},
 		func(rows *sql.Rows) (r Round, err error) {
 			var created int64
 			var revealed sql.NullInt64
-			err = rows.Scan(&r.ID, &r.Number, &created, &revealed)
+			err = rows.Scan(&r.ID, &r.Number, &created, &revealed, &r.Counts)
 			r.CreatedAt, r.RevealedAt = time.Unix(created, 0), timeOrZero(revealed)
 			return r, err
 		})

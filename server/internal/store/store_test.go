@@ -299,12 +299,16 @@ func TestDeletingAClaimDeletesEverythingInIt(t *testing.T) {
 		INSERT INTO entries (id, participant_id, round_id, created_at) VALUES (1, 1, 1, 0), (2, 2, 1, 0), (3, 1, NULL, 0);
 		INSERT INTO entry_values (entry_id, outcome_id, probability) VALUES (1, 1, 7000), (1, 2, 3000);
 		INSERT INTO settlements (claim_id, from_participant_id, to_participant_id, amount) VALUES ('c', 2, 1, 100);
+		INSERT INTO proposals (id, claim_id, kind, proposer_id, payload, explicit, created_at) VALUES (1, 'c', 'result', 1, '{}', 0, 0);
+		INSERT INTO votes VALUES (1, 1, 1);
+		INSERT INTO proposal_mails (proposal_id, participant_id, is_reminder) VALUES (1, 2, 0);
 		UPDATE claims SET result = 'outcome', result_outcome_id = 1, known_on = '2026-12-23', known_at = 1, resolved_at = 1;
 		DELETE FROM claims`); err != nil {
 		t.Fatal(err)
 	}
 	for _, table := range []string{
 		"outcomes", "participants", "rounds", "round_participants", "entries", "entry_values", "settlements",
+		"proposals", "votes", "proposal_mails",
 	} {
 		if got := queryString(t, s.db, `SELECT count(*) FROM `+table); got != "0" {
 			t.Errorf("%s: %s rows left", table, got)

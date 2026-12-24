@@ -44,6 +44,7 @@ const claim = (text: string, expectedOn: string): ClaimSummary => ({
     score: null,
     waiting: false,
     shared: false,
+    proposals: [],
   },
   outcomes: [
     { id: 1, label: 'Yes' },
@@ -54,7 +55,7 @@ const claim = (text: string, expectedOn: string): ClaimSummary => ({
 })
 
 const tasks = (...results: ClaimSummary[]) =>
-  ok({ invitations: [], rounds: [], results, latest: [], hasClaims: true })
+  ok({ invitations: [], rounds: [], proposals: [], results, latest: [], hasClaims: true })
 const TASKS = 'GET /api/tasks'
 
 const claimField = () => screen.getByRole('textbox', { name: 'What do you think will happen?' })
@@ -121,7 +122,14 @@ describe('the start page', () => {
   })
 
   it('explains itself to a new account', async () => {
-    server[TASKS] = ok({ invitations: [], rounds: [], results: [], latest: [], hasClaims: false })
+    server[TASKS] = ok({
+      invitations: [],
+      rounds: [],
+      proposals: [],
+      results: [],
+      latest: [],
+      hasClaims: false,
+    })
     await visit('/')
     expect(await screen.findByText(/you see how good your prediction was/)).toBeVisible()
     expect(screen.queryByText(/Nothing waits/)).toBeNull()
@@ -251,6 +259,7 @@ describe('the form on the start page', () => {
           },
         ],
         ...{ rounds: [], waiting: null, result: null, score: null, settlements: [] },
+        proposals: [],
         may: {
           ...NO_ROUND_WAITS,
           ...{ addEntry: true, addRound: true, edit: true },

@@ -57,7 +57,7 @@ func (r *Reminders) take(ctx context.Context, without []int64) (next outgoing, e
 	})
 	return outgoing{r.message(due, token), due.UserID, func(tx *store.Tx) error {
 		return tx.DeleteReminder(hash(token))
-	}}, err
+	}, nil}, err
 }
 
 // message does not say what the claim is: a phone shows mails also while it is locked.

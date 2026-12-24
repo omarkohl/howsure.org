@@ -69,6 +69,7 @@ const SAVED: Claim = {
       number: 1,
       createdAt: 1_790_000_000,
       revealedAt: 1_790_000_000,
+      counts: true,
       participants: [5, 6].map(participant => ({
         participant,
         maxBet: 1000,
@@ -81,6 +82,7 @@ const SAVED: Claim = {
   waiting: null,
   score: null,
   settlements: [],
+  proposals: [],
   may: {
     ...NO_ROUND_WAITS,
     addEntry: true,

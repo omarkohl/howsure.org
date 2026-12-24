@@ -42,6 +42,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', '/tasks')
   await send('POST', '/reminders/off', { token: 'unknown' })
   await send('POST', '/invitations/off', { token: 'unknown' })
+  await send('POST', '/results/off', { token: 'unknown' })
   await send('GET', '/people')
   await send('GET', '/blocks')
   await send('PUT', '/blocks/nobody')
@@ -122,6 +123,9 @@ test('the server answers every request as in openapi.yaml', async ({
     ['POST', '/invitations'],
     ['POST', '/invitations/1'],
     ['DELETE', '/invitations/1'],
+    ['POST', '/proposals'],
+    ['PUT', '/proposals/1/vote'],
+    ['DELETE', '/proposals/1'],
   ]) {
     await send(method, wager + wrong, method === 'DELETE' ? undefined : { own: bet, ...chau })
   }
@@ -177,6 +181,35 @@ test('the server answers every request as in openapi.yaml', async ({
   const declined = await (await send('GET', second)).json()
   await send('DELETE', `${second}/rounds/1?version=${declined.version}`)
 
+  // Both have to agree about the result
+  const third = `/claims/${(await (await send('POST', '/claims', draft)).json()).id}`
+  const started = await send('POST', `${third}/rounds`, { ...round, invitations: [chau] })
+  const place = { token: (await started.json()).waiting.invitations[0].token }
+  const { claim: terms } = await (await send('POST', '/invitations/lookup', place, others)).json()
+  await send('POST', '/invitations/join', { ...place, ...bet, terms: terms.terms }, others)
+  const propose = (allRounds: boolean) =>
+    send('POST', `${third}/proposals`, {
+      kind: 'result',
+      result: { outcome: null, knownOn: today, allRounds },
+    })
+  const proposals = async () => (await (await send('GET', third)).json()).proposals
+  await propose(false)
+  const resultMail = await readMail(friend, 3)
+  expect(resultMail.subject).toBe('Do you agree with the result of your wager?')
+  await send('POST', '/results/off', { token: /\/results#(\S+)/.exec(resultMail.text)![1] })
+  await send('DELETE', `${third}/proposals/${(await proposals())[0].id}`)
+  await propose(true)
+  const vote = `${third}/proposals/${(await proposals())[0].id}/vote`
+  for (const agree of [false, true]) {
+    await send('PUT', vote, { agree }, others)
+    for (const browser of [request, others]) {
+      await send('GET', '/tasks', undefined, browser)
+      await send('GET', '/me/offline', undefined, browser)
+      await send('GET', '/me/export', undefined, browser)
+      await send('GET', third, undefined, browser)
+    }
+  }
+
   const calculated = {
     ...draft,
     probabilities: undefined,
@@ -187,7 +220,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/wagers', { ...calculated, participants: [guest] })
   await send('POST', '/wagers', calculated)
 
-  await send('PATCH', '/me', { remindResult: false, mailInvitation: false })
+  await send('PATCH', '/me', { remindResult: false, mailInvitation: false, mailResult: false })
   await send('PATCH', '/me', { displayName: 'Bob' })
   await send('GET', '/me/export')
   const next = `new.${address}`

@@ -4,7 +4,8 @@ How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements
 this document fixes the values they left open. The first part is release 1 (accounts, personal
 predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
 and [release 3](#release-3-groups-and-rankings) add to it. Of release 2, there are the invitations
-and the hidden first round, with their mails and limits, and blocking; the rest is not built.
+the hidden first round, their mails and limits, and blocking. The agreed result is built on the server, without
+its screens. The rest is not built.
 
 ## Layout
 
@@ -737,45 +738,62 @@ CREATE TABLE blocks (
   PRIMARY KEY (user_id, blocked_id)
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX blocks_blocked ON blocks (blocked_id);
-```
 
-Not built yet:
-
-```sql
-ALTER TABLE users ADD COLUMN mail_result INTEGER NOT NULL DEFAULT 1;
-ALTER TABLE participants ADD COLUMN left_at INTEGER;
-ALTER TABLE participants ADD COLUMN log_moved_to TEXT REFERENCES claims ON DELETE SET NULL;
-ALTER TABLE rounds ADD COLUMN proposer_id INTEGER REFERENCES participants ON DELETE SET NULL;
-ALTER TABLE rounds ADD COLUMN counts INTEGER NOT NULL DEFAULT 1;  -- 0: revealed after the result
-
--- Participants who do not take part in a round
-CREATE TABLE round_declines (
-  round_id INTEGER NOT NULL REFERENCES rounds ON DELETE CASCADE,
-  participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
-  PRIMARY KEY (round_id, participant_id)
-) STRICT, WITHOUT ROWID;
-
--- Everything that needs the others: a result, cancelling a round, a changed text, a group
+-- What needs the consent of the others. It is deleted when it is accepted or withdrawn.
 CREATE TABLE proposals (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,         -- never used again: a late vote must not count for another one
   claim_id TEXT NOT NULL REFERENCES claims ON DELETE CASCADE,
   kind TEXT NOT NULL CHECK (kind IN ('result', 'cancel', 'change', 'share')),
   proposer_id INTEGER REFERENCES participants ON DELETE SET NULL,
   payload TEXT NOT NULL,                        -- JSON, depends on the kind
   explicit INTEGER NOT NULL,                    -- 1: silence is no consent
   created_at INTEGER NOT NULL,
-  reminded_at INTEGER,
-  closed_at INTEGER,
-  accepted INTEGER
+  made_at INTEGER,
+  UNIQUE (claim_id, kind)
 ) STRICT;
-CREATE UNIQUE INDEX proposals_open ON proposals (claim_id, kind) WHERE closed_at IS NULL;
 
 CREATE TABLE votes (
   proposal_id INTEGER NOT NULL REFERENCES proposals ON DELETE CASCADE,
   participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
   agree INTEGER NOT NULL,
-  created_at INTEGER NOT NULL,
   PRIMARY KEY (proposal_id, participant_id)
+) STRICT, WITHOUT ROWID;
+
+-- Whom the server tells about a proposal, once at first and once as a reminder
+CREATE TABLE proposal_mails (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  proposal_id INTEGER NOT NULL REFERENCES proposals ON DELETE CASCADE,
+  participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
+  is_reminder INTEGER NOT NULL,
+  done_at INTEGER,                              -- sent, or not wanted by the person; null: the mail waits
+  tries INTEGER NOT NULL DEFAULT 0,             -- after which nobody knows whether a reminder has arrived
+  UNIQUE (proposal_id, participant_id, is_reminder)
+) STRICT;
+
+-- 1: has voted no on a result of this claim once. Their silence about any later one is no consent.
+ALTER TABLE participants ADD COLUMN has_disputed INTEGER NOT NULL DEFAULT 0;
+-- When a mail about a result of this claim went out last. One a day: who proposes and withdraws, or votes no and yes,
+-- must not use up all mails that a person can get, as then no other wager could remind them.
+ALTER TABLE participants ADD COLUMN result_mail_at INTEGER;
+-- 0: started after the result was known, so nobody wins or loses anything in it
+ALTER TABLE rounds ADD COLUMN counts INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE users ADD COLUMN mail_result INTEGER NOT NULL DEFAULT 1;
+-- Which mails the link in it turns off
+ALTER TABLE sent_mails ADD COLUMN kind TEXT NOT NULL DEFAULT 'invitation' CHECK (kind IN ('invitation', 'result'));
+```
+
+Not built yet:
+
+```sql
+ALTER TABLE participants ADD COLUMN left_at INTEGER;
+ALTER TABLE participants ADD COLUMN log_moved_to TEXT REFERENCES claims ON DELETE SET NULL;
+ALTER TABLE rounds ADD COLUMN proposer_id INTEGER REFERENCES participants ON DELETE SET NULL;
+
+-- Participants who do not take part in a round
+CREATE TABLE round_declines (
+  round_id INTEGER NOT NULL REFERENCES rounds ON DELETE CASCADE,
+  participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
+  PRIMARY KEY (round_id, participant_id)
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE claim_versions (                   -- the texts before a change
@@ -863,14 +881,19 @@ CREATE TABLE claim_versions (                   -- the texts before a change
 - "At risk" is the sum over the revealed rounds of the lowest max bet, plus the user's own max bet
   in a waiting round.
 - The first round with guests only stays as in release 1: revealed at once, one amount for all.
-- A result cannot be set while a round waits, nor can the owner set or remove one alone once somebody else
-  with an account takes part. Until there are proposals, such a wager gets no result.
+- While the first round waits, there can be no result and no proposal of one: nobody has a bet yet. If the event
+  has happened already, the owner withdraws the round, or starts it, and then sets or proposes the result.
 
 ### Proposals
 
-One mechanism for everything that needs the others. All participants with an account vote, the
-proposer's vote is a yes. One no closes the proposal, except for a result. The proposer can withdraw
-it. Alone (guests only), a proposal is accepted at once, so the API is the same.
+One mechanism for everything that needs the others. All who have an account and a bet vote: not somebody who only
+waits to join with a new round. The proposer's vote is a yes. One no closes the proposal, except for a result. The
+proposer can withdraw it. If nobody else has a vote, it is accepted at once, and `PUT /claims/{id}/result` does the same: also if somebody
+is invited to a later round, which ends.
+So far there is only the kind `result`.
+
+A proposal does not change. A vote names its id, so a late yes never confirms another one: that is an error (410), as
+after a decision. What was decided, withdrawn or replaced is deleted.
 
 | Kind     | Who can propose     | Voters             | Silence for 7 days |
 | -------- | ------------------- | ------------------ | ------------------ |
@@ -881,17 +904,32 @@ it. Alone (guests only), a proposal is accepted at once, so the API is the same.
 
 **Result**
 
-- While a result is proposed or disputed there are no new rounds and no answers to a waiting one.
-  A confirmed result ends a waiting round.
+- While a result is proposed or disputed there are no new rounds. A waiting one takes no answers, no new people and
+  no invitations, and does not start, even if nobody is missing any more. A confirmed result ends it: its numbers
+  become private entries. If the proposal is withdrawn, the round goes on.
 - A no makes the wager "disputed". It ends when the person changes their vote, or when a new
   proposal replaces the old one (anybody can make it). A new proposal starts new votes and 7 new
-  days.
-- Silence never counts for a person who disputed a result of this claim before. Otherwise somebody
-  could repeat a proposal until the other one is on holiday.
-- Silence also does not count (`explicit`) for a correction of a confirmed result, and if a round
-  revealed after the result became known is to count. Without that choice such rounds get
-  `counts = 0`: no score, no payout. With guests only, all rounds count.
-- The reminder goes out after 5 days to those who did not vote.
+  days. A result that nobody disputes cannot be replaced, only withdrawn.
+- All see who has said yes or no.
+- Silence never counts for a person who has once voted no on a result of this claim, also if that proposal was
+  withdrawn or they have changed the vote. For all others a new proposal is a new question, whatever they have said
+  before.
+- A round that was revealed after the result became known does not count, unless the proposer chooses that such rounds
+  count (`allRounds`): no score, no payout (`counts = 0`). The page says which ones, also before a yes. Silence is
+  consent to a result that leaves them out, but not (`explicit`) to one that counts them, and not to a correction of a
+  confirmed result. With guests only, all rounds count.
+- Until all agree to a correction, the confirmed result counts. A no to a correction does not change that.
+- The reminder goes out after 5 days to those who did not vote, but not during a dispute. When a dispute has ended,
+  everybody who has not voted gets a new one. Silence is a yes after
+  7 days, and at the earliest 2 days after the reminder to this person: so it is also after a stop of the server.
+  If the mail server cannot be reached, or a limit forbids the mail, the reminder waits, and the silence does not count.
+  If the mailbox is refused, or nobody knows whether the mail has arrived, it goes out again in the next two runs:
+  rather twice than not at all. After three tries it counts as sent, as a dead address must not hold up the others for
+  good. A crash while the mail is sent also counts as sent. Whoever wants
+  no such mails, or has blocked the proposer, gets none; there the time counts from when it would have been sent.
+- The server looks once an hour, by the earlier of two readings of the clock.
+- `set_at` and `made_at` of the result are those of the proposal. What counts for the numbers is `known_at`, as in
+  release 1.
 - Private log entries stay possible all the time.
 
 **Change** of text, details or labels: the owner changes them freely until another person with an
@@ -935,14 +973,18 @@ somebody has joined.
 ### Mails and limits
 
 - Invitation to a wager or a round; result proposed, and its reminder; expected date. Each of the
-  three kinds can be turned off. Mails contain the sender's username and a link, never the claim or a display
-  name: anybody could use them to write something to a stranger.
+  three kinds can be turned off. Mails contain the sender's username and a link, never the claim, the outcome or a
+  display name: anybody could use them to write something to a stranger.
+- The mail about a result says whether silence is a yes for this person. The link in it turns only this kind off
+  (`/results#<token>`). After a proposal, nobody gets a reminder of the expected date.
 - The mail about an invitation has the link `/join#<token>`, and one that turns such mails off without a login,
   for 90 days (`/invitations#<token>`, after a click there, as with reminders). A change of the address ends the
   second one, but not the first: it is the link that the inviter has too.
 - 20 invitations per day and user, links and renewed ones included, whatever becomes of them. All mails that one
   user causes to others: 50 per day. All mails that one person gets because of others: 10 per day, from however
-  many accounts. Beyond that, or if the site has no more mails for the day, the item is only on the start page.
+  many accounts. Beyond that, or if the site has no more mails for the day, the item is only on the start page; only
+  the reminder to vote waits for the next day.
+  About the result of one claim, a person gets one mail in 24 hours at most, a reminder included, which then waits.
   The inviter hears only of the first limit: the others would tell who has an account.
 - Both limits of the sender belong to the address, or somebody could delete the account and start again. So a
   hash of the address stays for a day after a deletion, with the times. Its key is only in the memory of the
@@ -964,7 +1006,7 @@ somebody has joined.
   the same answer in all cases, nobody would notice a typing error.
 - The start page lists what waits for the user: invitations, all proposals, disputes, results
   that are due, and payments to mark as received. It also lists the wagers whose round waits for others; these
-  are not among the results that are due, as they cannot have one yet.
+  are not among the results that are due, as they cannot have one yet. Nor are claims with a proposal.
 
 ### API
 
@@ -981,19 +1023,19 @@ somebody has joined.
 | `POST /invitations/lookup`                            | Token: who invites; logged in: also the claim      |
 | `POST /invitations/join`                              | Token or id, with `terms` and numbers              |
 | `POST /invitations/decline`                           | Token, or id with a login                          |
-| `POST /claims/{id}/proposals`                         | New proposal; replaces a disputed result           |
+| `POST /claims/{id}/proposals`                         | `kind` and `result`; replaces a disputed result    |
 | `PUT /claims/{id}/proposals/{p}/vote`                 | Agree or not                                       |
 | `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                           |
 | `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                               |
 | `POST /claims/{id}/copy`                              | Returns the new id                                 |
 | `POST`, `DELETE /claims/{id}/leave`                   | Leave; come back                                   |
 | `GET /payments`                                       | Open payments                                      |
-| `POST /invitations/off`                               | Token from the link in a mail; needs no login      |
+| `POST /invitations/off`, `/results/off`               | Token from the link in a mail; needs no login      |
 | `GET /people`                                         | People of earlier wagers                           |
 | `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them            |
 
-Tokens travel in the body, never in a path, so they do not reach server logs. Not built yet: proposals,
-payments, copy, leave, and later rounds.
+Tokens travel in the body, never in a path, so they do not reach server logs. Not built yet: payments,
+copy, leave, and later rounds.
 
 ### Screens
 

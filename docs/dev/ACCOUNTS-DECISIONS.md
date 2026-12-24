@@ -226,6 +226,19 @@ may well see differently.
 - **Invitation mails can be turned off with a link in them**, without a login, like reminders. For this the
   server keeps for 90 days who has got a mail and when, but only for a day who caused it.
 - **Reminders and invitations share 300 of the 500 mails of a day**, so that 200 are left to log in.
+- **Silence counts only 2 days after the reminder**, which waits if a mail cannot go out. After a stop of the server or
+  of the mail server, nobody loses money without having been told.
+- **Whoever turns the mails off can still agree by silence.** Otherwise one click would let anybody hold up every
+  wager. The start page shows the proposal.
+- **Silence is consent to a result that leaves out a round which started too late**, as to any other result. The user
+  prefers less work among honest friends. Only to count such a round, all have to say yes, as the requirements want.
+- **A reminder that may not have arrived is sent up to three times**, then silence counts. A dead address must not hold
+  up a wager for good.
+- **While a correction is open or disputed, the confirmed result counts.** Otherwise the loser could stop a payout
+  at any time by proposing something else.
+- **No result while the first round waits.** The owner withdraws or starts it first. To ask people who have no
+  bet yet would make no sense.
+- **Decided and withdrawn proposals are deleted**, with their votes. Nobody needs them, and they are data about people.
 
 ## Release 3
 

@@ -46,6 +46,7 @@ const RAIN: Claim = {
   result: null,
   score: null,
   settlements: [],
+  proposals: [],
   may: {
     ...NO_ROUND_WAITS,
     addEntry: true,

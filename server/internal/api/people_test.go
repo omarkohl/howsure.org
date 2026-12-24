@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -185,7 +186,7 @@ func TestTheInviterNoticesNothing(t *testing.T) {
 		"blocked": func(s *site) {
 			s.user("chau").send("PUT", "/api/blocks/omar", "").want(t, 200, `{"people":[{"name":"omar","username":"omar"}]}`)
 		},
-		"no mails wanted": func(s *site) { s.user("chau").send("PATCH", "/api/me", `{"mailInvitation":false}`) },
+		"no mails wanted": func(s *site) { s.user("chau").send("PATCH", "/api/me", `{"mailInvitation":false,"mailResult":true}`) },
 		"many mails today": func(s *site) {
 			s.user("chau")
 			s.tenMails("chau")
@@ -207,7 +208,7 @@ func (s *site) tenMails(to string) {
 	if err := s.store.Write(s.t.Context(), func(tx *store.Tx) error {
 		user, err := tx.FindUser(to, "")
 		for range 10 {
-			err = errors.Join(err, tx.AddSentMail(user, user, []byte(rand.Text()), s.time()))
+			err = errors.Join(err, tx.AddSentMail(store.InvitationMails, user, user, []byte(rand.Text()), s.time()))
 		}
 		return err
 	}); err != nil {
@@ -440,4 +441,21 @@ func TestAddressesAndTokensOfInvitationsAreNotInTheLog(t *testing.T) {
 			t.Errorf("%s is in the log: %s", secret, &log)
 		}
 	}
+}
+
+func (s *site) fiftyMailsOf(user string) {
+	s.t.Helper()
+	id, err := strconv.ParseInt(user, 10, 64)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	if err := s.store.Write(s.t.Context(), func(tx *store.Tx) (err error) {
+		for range 50 {
+			err = errors.Join(err, tx.AddSentMail(store.InvitationMails, id, id, []byte(rand.Text()), s.time()))
+		}
+		return err
+	}); err != nil {
+		s.t.Fatal(err)
+	}
+	s.query(`UPDATE sent_mails SET user_id = NULL WHERE user_id = ` + user + ` RETURNING 1`)
 }

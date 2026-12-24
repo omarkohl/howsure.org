@@ -61,13 +61,24 @@ func (t *Tx) addressHash(user int64) ([]byte, error) {
 	return mac.Sum(nil), err
 }
 
-func (t *Tx) AddSentMail(sender, user int64, tokenHash []byte, now time.Time) error {
-	hash, err := t.addressHash(sender)
-	if err != nil {
-		return err
+// MailKind says which setting a mail belongs to.
+type MailKind string
+
+const (
+	InvitationMails MailKind = "invitation"
+	ResultMails     MailKind = "result"
+)
+
+// AddSentMail takes 0 for a sender whose account is gone.
+func (t *Tx) AddSentMail(kind MailKind, sender, user int64, tokenHash []byte, now time.Time) (err error) {
+	var hash []byte
+	if sender != 0 {
+		if hash, err = t.addressHash(sender); err != nil {
+			return err
+		}
 	}
-	return t.exec(`INSERT INTO sent_mails (sender_hash, user_id, token_hash, sent_at) VALUES (?, ?, ?, ?)`,
-		hash, user, tokenHash, now.Unix())
+	return t.exec(`INSERT INTO sent_mails (kind, sender_hash, user_id, token_hash, sent_at) VALUES (?, ?, ?, ?, ?)`,
+		kind, hash, user, tokenHash, now.Unix())
 }
 
 func (t *Tx) DeleteSentMail(tokenHash []byte) error {
@@ -92,9 +103,9 @@ func (t *Tx) MailsFromOthers(user int64, after, until time.Time) (n int, err err
 	return n, err
 }
 
-// UserOfSentMail returns to whom the mail with this token went.
-func (t *Tx) UserOfSentMail(tokenHash []byte) (user int64, err error) {
-	err = t.one(`SELECT user_id FROM sent_mails WHERE token_hash = ? AND user_id IS NOT NULL`, []any{tokenHash}, &user)
+// UserOfSentMail returns to whom the mail of this kind with this token went.
+func (t *Tx) UserOfSentMail(kind MailKind, tokenHash []byte) (user int64, err error) {
+	err = t.one(`SELECT user_id FROM sent_mails WHERE kind = ? AND token_hash = ? AND user_id IS NOT NULL`, []any{kind, tokenHash}, &user)
 	return user, err
 }
 

@@ -40,6 +40,7 @@ const PREDICTION: Claim = {
   participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar' }],
   entries: [entry(11, 5, null, 7000)],
   ...{ rounds: [], waiting: null, result: null, score: null, settlements: [] },
+  proposals: [],
   may: {
     ...{ ...NO_ROUND_WAITS, addEntry: true, addRound: true, edit: true, changeOutcomes: true },
     ...{ setResult: true, delete: true },
@@ -71,7 +72,14 @@ const WAITING: Claim = {
     ],
   },
   may: {
-    ...{ addEntry: true, addRound: false, edit: true, changeText: false, changeOutcomes: false },
+    ...{
+      addEntry: true,
+      addRound: false,
+      edit: true,
+      changeText: false,
+      proposeResult: false,
+      changeOutcomes: false,
+    },
     ...{ setResult: false, delete: false, answer: true, leaveRound: false },
     ...{ manageRound: true, startRound: true },
   },
@@ -85,6 +93,7 @@ const STARTED: Claim = {
   rounds: [
     {
       ...{ number: 1, createdAt: 1_790_000_100, revealedAt: 1_790_000_200 },
+      counts: true,
       participants: [1000, 1000, 500].map((maxBet, i) => ({
         ...{ participant: 5 + i, maxBet, brier: null, payout: null },
       })),
