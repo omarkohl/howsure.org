@@ -1,4 +1,4 @@
-import { useId, type MouseEvent, type ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import PayoutAmount from '../components/PayoutAmount'
 import Link from '../Link'
 import { isDue } from './claimList'
@@ -102,42 +102,20 @@ export default function ClaimTable({
       name={`${finished ? 'Finished' : 'Open'} ${wagers ? 'wagers' : 'predictions'}`}
       columns={columns}
     >
-      <tbody className="divide-y divide-gray-200">
-        <Rows claims={claims} columns={columns} />
-      </tbody>
+      <Rows claims={claims} columns={columns} />
     </Table>
   )
 }
 
-export interface ClaimGroup {
-  title: string
-  hint?: string
-  claims: ClaimSummary[]
-}
+const MIXED = [KIND, NUMBERS, WITH, EXPECTED]
+/** Of the claim and these, so that the columns of several tables on a page are below each other */
+const MIXED_WIDTHS = ['', 'w-31', 'w-[20%]', 'w-[13%]', 'w-[18%]']
 
-/** Open claims of both kinds, in groups with a title each. */
-export function GroupedTable({ groups }: { groups: ClaimGroup[] }) {
-  const id = useId()
-  const columns = [KIND, NUMBERS, WITH, EXPECTED]
+/** Open claims of both kinds. `name` is what the page calls them. */
+export function MixedTable({ name, claims }: { name: string; claims: ClaimSummary[] }) {
   return (
-    <Table name="My open predictions and wagers" columns={columns}>
-      {groups.map(({ title, hint, claims }, i) => (
-        <tbody
-          key={title}
-          aria-labelledby={`${id}-${i}`}
-          className="divide-y divide-gray-200 border-t border-gray-200 first-of-type:border-t-0"
-        >
-          <tr>
-            <th scope="rowgroup" colSpan={columns.length + 1} className="px-3 pt-5 pb-2 lg:px-4">
-              <span id={`${id}-${i}`} className="text-base font-semibold text-gray-900">
-                {title}
-              </span>
-              {hint && <span className="block font-normal text-gray-600">{hint}</span>}
-            </th>
-          </tr>
-          <Rows claims={claims} columns={columns} />
-        </tbody>
-      ))}
+    <Table name={name} columns={MIXED} widths={MIXED_WIDTHS}>
+      <Rows claims={claims} columns={MIXED} />
     </Table>
   )
 }
@@ -145,30 +123,33 @@ export function GroupedTable({ groups }: { groups: ClaimGroup[] }) {
 function Table({
   name,
   columns,
+  widths,
   children,
 }: {
   name: string
   columns: Column[]
+  /** Fixed ones, first that of the claim. Else the content decides. */
+  widths?: string[]
   children: ReactNode
 }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-      <table className="w-full text-left text-sm text-gray-700">
+      <table className={`w-full text-left text-sm text-gray-700 ${widths ? 'table-fixed' : ''}`}>
         <caption className="sr-only">{name}</caption>
         <thead className="border-b border-gray-200 bg-gray-100 text-xs text-gray-700">
           <tr>
-            {['Claim', ...columns.map(c => c.name)].map(name => (
+            {['Claim', ...columns.map(c => c.name)].map((name, i) => (
               <th
                 key={name}
                 scope="col"
-                className="px-3 py-2 font-medium whitespace-nowrap lg:px-4"
+                className={`px-3 py-2 font-medium whitespace-nowrap lg:px-4 ${(widths ?? ['w-2/5'])[i] ?? ''}`}
               >
                 {name}
               </th>
             ))}
           </tr>
         </thead>
-        {children}
+        <tbody className="divide-y divide-gray-200">{children}</tbody>
       </table>
     </div>
   )
@@ -181,7 +162,7 @@ function Rows({ claims, columns }: { claims: ClaimSummary[]; columns: Column[] }
       onClick={followLink}
       className="cursor-pointer align-top focus-within:bg-blue-50 hover:bg-gray-50"
     >
-      <th scope="row" className="w-2/5 p-0 font-medium">
+      <th scope="row" className="p-0 font-medium">
         <Link
           to="claims"
           suffix={`/${claim.id}`}

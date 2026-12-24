@@ -2,7 +2,7 @@ import { Fragment, useEffect, useEffectEvent, useId, useState, type ReactNode } 
 import { hasAccount, useAccount } from './account'
 import ClaimKeys from './ClaimKeys'
 import ClaimRows from './ClaimRows'
-import { GroupedTable, type ClaimGroup } from './ClaimTable'
+import { MixedTable } from './ClaimTable'
 import type { ClaimSummary } from './claims'
 import { today } from './days'
 import { CopyNote } from './notes'
@@ -78,7 +78,6 @@ function Welcome() {
 }
 
 function Claims({ results, latest }: { results: ClaimSummary[]; latest: ClaimSummary[] }) {
-  const fitsTable = useFitsTable()
   const isDue = (claim: ClaimSummary) => claim.expectedOn! <= today()
   const due = results.filter(isDue)
   const next = results.filter(claim => !isDue(claim)).slice(0, 3)
@@ -87,41 +86,45 @@ function Claims({ results, latest }: { results: ClaimSummary[]; latest: ClaimSum
     next.length === 0 &&
       'A prediction or wager appears here on the day on which you expect its result.',
   ].filter(Boolean)
-  const all: ClaimGroup[] = [
-    {
-      title: 'Do you know the result?',
-      hint: 'You expected to know it by now. Say what happened, or choose a later day.',
-      claims: due,
-    },
-    { title: 'Expected next', claims: next },
-    { title: 'Latest', claims: latest },
-  ]
-  const groups = all.filter(({ claims }) => claims.length > 0)
   return (
     <ClaimKeys>
       {due.length === 0 && nothing.length > 0 && (
         <p className="mt-6 text-gray-700">{nothing.join(' ')}</p>
       )}
-      {fitsTable
-        ? groups.length > 0 && (
-            <div className="mt-6">
-              <GroupedTable groups={groups} />
-            </div>
-          )
-        : groups.map(group => <Section key={group.title} {...group} />)}
+      <Section
+        title="Do you know the result?"
+        hint="You expected to know it by now. Say what happened, or choose a later day."
+        claims={due}
+      />
+      <Section title="Expected next" claims={next} />
+      <Section title="Latest" claims={latest} />
     </ClaimKeys>
   )
 }
 
-function Section({ title, hint, claims }: ClaimGroup) {
+function Section({
+  title,
+  hint,
+  claims,
+}: {
+  title: string
+  hint?: string
+  claims: ClaimSummary[]
+}) {
   const id = useId()
+  const fitsTable = useFitsTable()
+  if (claims.length === 0) return null
   return (
-    <section aria-labelledby={id} className="mt-6 space-y-3">
+    <section aria-labelledby={id} className="mt-8 space-y-3">
       <h2 id={id} className="text-lg font-semibold text-gray-900">
         {title}
       </h2>
       {hint && <p className="text-sm text-gray-600">{hint}</p>}
-      <ClaimRows claims={claims} mixed />
+      {fitsTable ? (
+        <MixedTable name={title} claims={claims} />
+      ) : (
+        <ClaimRows claims={claims} mixed />
+      )}
     </section>
   )
 }

@@ -363,7 +363,7 @@ describe('the form on the start page', () => {
   })
 })
 
-it('is one table on a wide screen, in groups', async () => {
+it('has a table for each group on a wide screen', async () => {
   setWidth(1280)
   server[TASKS] = ok({
     results: [
@@ -374,8 +374,8 @@ it('is one table on a wide screen, in groups', async () => {
     hasClaims: true,
   })
   await visit('/')
-  const group = async (name: string | RegExp) =>
-    within(await screen.findByRole('rowgroup', { name }))
+  const group = async (name: string) =>
+    within(await screen.findByRole('table', { name }))
       .getAllByRole('row')
       .slice(1)
       .map(row => [...row.children].slice(0, 4).map(cell => cell.textContent))

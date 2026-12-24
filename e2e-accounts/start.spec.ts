@@ -7,9 +7,8 @@ const PHONE = { width: 390, height: 844 }
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
-/** A part of the table, or of the cards on a phone */
-const group = (page: Page, name: string) =>
-  page.getByRole('rowgroup', { name }).or(page.getByRole('region', { name }))
+/** A table, or cards on a phone */
+const group = (page: Page, name: string) => page.getByRole('region', { name })
 const due = (page: Page) => group(page, 'Do you know the result?')
 const next = (page: Page) => group(page, 'Expected next')
 const day = (page: Page) => page.getByLabel('When do you expect the result? (optional)')
