@@ -111,9 +111,15 @@ export default function AccountPage() {
             <dt className="text-sm text-gray-600">Name, shown instead of your username</dt>
             <dd className="flex flex-wrap items-center gap-x-4 text-gray-900">
               <span className="wrap-anywhere">{account.displayName ?? 'None yet'}</span>
-              <Button look="quiet" name="Change name" onClick={() => openForm('name')}>
-                {account.displayName ? 'Change' : 'Add'}
-              </Button>
+              {account.displayName ? (
+                <Button look="quiet" name="Change name" onClick={() => openForm('name')}>
+                  Change
+                </Button>
+              ) : (
+                <Button look="quiet" name="Add name" onClick={() => openForm('name')}>
+                  Add
+                </Button>
+              )}
             </dd>
           </div>
         )}

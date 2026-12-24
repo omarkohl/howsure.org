@@ -70,7 +70,7 @@ test('the user takes other names and logs out from the menu', async ({ page, add
   await page.getByRole('textbox', { name: 'Username' }).fill(next)
   await page.keyboard.press('Enter')
   await expect(page.getByText(`Your username is ${next} now.`)).toBeVisible()
-  await button(page, 'Change name').click()
+  await button(page, 'Add name').click()
   await page.getByRole('textbox', { name: 'Your name' }).fill('Bob Müller')
   await page.keyboard.press('Enter')
   await expect(page.getByText('Your name is Bob Müller now.')).toBeVisible()
@@ -168,7 +168,7 @@ test.describe('Accessibility', () => {
       expect(width).toBeLessThanOrEqual(PHONE.width)
     }
     await check()
-    await button(page, 'Change name').click()
+    await button(page, 'Add name').click()
     await check()
     await button(page, 'Cancel').click()
     await button(page, 'Change username').click()

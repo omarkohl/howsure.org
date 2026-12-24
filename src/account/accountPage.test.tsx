@@ -139,7 +139,7 @@ describe('the account page', () => {
     it('shows instead of the username, and can be taken away', async () => {
       server['PATCH /api/me'] = refused(400, 'invalid_display_name')
       await visit('/account')
-      await userEvent.click(await screen.findByRole('button', { name: 'Change name' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Add name' }))
       expect(await heading('Change name')).toBeVisible()
       expect(await field('Your name (optional)')).toHaveFocus()
       await userEvent.keyboard('Bob Müller {Enter}')
