@@ -1,12 +1,17 @@
 import { useSyncExternalStore } from 'react'
 import type { Me } from './api'
 import { dropCopies } from './copies'
-import { clearDrafts, dropDraftsOfOthers, hasDrafts } from './drafts'
+import { clearDrafts, dropDraftsOfOthers, hasDrafts, keysOf } from './drafts'
 import { handRunsTo } from './elicitRuns'
+import { savePendingCode } from './pendingCode'
 
 /** Who the page belongs to. session.ts asks the server. */
 export type Account =
-  | { kind: 'out' }
+  | {
+      kind: 'out'
+      /** On this page a moment ago, until the user has read it */
+      isDeleted?: boolean
+    }
   /** Logged in for the first time, still without a username */
   | { kind: 'new'; key: string; email: string }
   | ({ kind: 'in' } & Named)
@@ -21,8 +26,10 @@ interface Remembered {
 }
 
 interface Named extends Remembered {
-  /** Missing until the server has answered */
+  /** Missing until the server has answered, like the next one */
   email?: string
+  /** Wants a mail when the day of an expected result has come */
+  remindResult?: boolean
   /** Who was logged in on this page before somebody else logged in in another tab, until the user has read it */
   insteadOf?: string
   /**
@@ -93,6 +100,7 @@ function change(account: Account): void {
   // What one user has written is not for the next one
   if (getOwner() !== before) {
     clearDrafts()
+    savePendingCode(null)
     void dropCopies(getOwner())
   }
   // A new account is not remembered yet: after a reload it would seem to be nobody
@@ -109,8 +117,8 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-const accountOfMe = ({ key, username, email }: Me): Account =>
-  username ? { kind: 'in', key, username, email } : { kind: 'new', key, email }
+const accountOfMe = ({ key, username, email, remindResult }: Me): Account =>
+  username ? { kind: 'in', key, username, email, remindResult } : { kind: 'new', key, email }
 
 /** After a login on this page */
 export function setMe(me: Me): void {
@@ -140,10 +148,11 @@ function notedHere(account: Account): Account {
   return { ...account, insteadOf: isSame ? before.insteadOf : before.username }
 }
 
-/** The user has read it. */
-export function dismissChange(): void {
+/** The user has read who is logged in, or that the account is deleted. */
+export function dismissNotice(): void {
   const account = getAccount()
   if (account.kind === 'in') change({ ...account, insteadOf: undefined })
+  if (account.kind === 'out') change({ kind: 'out' })
 }
 
 export function endSession(): void {
@@ -172,4 +181,16 @@ export function forgetAccount(): void {
     // Private mode: nothing was stored
   }
   change({ kind: 'out' })
+}
+
+/** Nothing of a deleted account stays in this browser, not even the settings of the tools. */
+export function forgetDeletedAccount(): void {
+  try {
+    for (const storage of [localStorage, sessionStorage]) {
+      keysOf(storage, 'howsure.').forEach(key => storage.removeItem(key))
+    }
+  } catch {
+    // Private mode: nothing was stored
+  }
+  change({ kind: 'out', isDeleted: true })
 }

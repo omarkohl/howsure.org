@@ -1,0 +1,146 @@
+{
+  "account": {
+    "key": "ID",
+    "username": "omar",
+    "email": "omar@example.org",
+    "remindResult": true,
+    "createdAt": "2027-01-15T08:00:00Z",
+    "sessions": [
+      {
+        "lastSeenAt": "2027-01-15T09:00:00Z"
+      }
+    ],
+    "mails": [
+      {
+        "purpose": "login",
+        "email": "omar@example.org",
+        "sentAt": "2027-01-15T08:00:00Z",
+        "usedAt": "2027-01-15T08:00:00Z"
+      },
+      {
+        "purpose": "email",
+        "email": "new@example.org",
+        "sentAt": "2027-01-15T09:00:00Z",
+        "usedAt": null
+      }
+    ]
+  },
+  "claims": [
+    {
+      "id": "ID",
+      "text": "It rains tomorrow",
+      "details": "",
+      "createdAt": "2027-01-15T08:00:00Z",
+      "expectedOn": null,
+      "outcomes": ["Yes", "No"],
+      "participants": [
+        {
+          "kind": "you",
+          "name": "omar"
+        }
+      ],
+      "entries": [
+        {
+          "participant": "omar",
+          "round": null,
+          "createdAt": "2027-01-15T08:00:00Z",
+          "probabilities": {
+            "No": 30,
+            "Yes": 70
+          },
+          "note": ""
+        }
+      ],
+      "stakes": null,
+      "rounds": [],
+      "result": null,
+      "score": null,
+      "settlements": []
+    },
+    {
+      "id": "ID",
+      "text": "It rains tomorrow",
+      "details": "",
+      "createdAt": "2027-01-15T08:00:00Z",
+      "expectedOn": null,
+      "outcomes": ["Yes", "No"],
+      "participants": [
+        {
+          "kind": "you",
+          "name": "omar"
+        },
+        {
+          "kind": "guest",
+          "name": "Baani"
+        }
+      ],
+      "entries": [
+        {
+          "participant": "omar",
+          "round": null,
+          "createdAt": "2027-01-15T08:00:00Z",
+          "probabilities": {
+            "No": 30,
+            "Yes": 70
+          },
+          "note": ""
+        },
+        {
+          "participant": "omar",
+          "round": 1,
+          "createdAt": "2027-01-15T08:00:00Z",
+          "probabilities": {
+            "No": 20,
+            "Yes": 80
+          },
+          "note": "Clouds"
+        },
+        {
+          "participant": "Baani",
+          "round": 1,
+          "createdAt": "2027-01-15T08:00:00Z",
+          "probabilities": {
+            "No": 60,
+            "Yes": 40
+          },
+          "note": ""
+        }
+      ],
+      "stakes": "eur",
+      "rounds": [
+        {
+          "number": 1,
+          "createdAt": "2027-01-15T08:00:00Z",
+          "participants": [
+            {
+              "name": "omar",
+              "maxBet": 20,
+              "brier": 0.08,
+              "payout": 3.2
+            },
+            {
+              "name": "Baani",
+              "maxBet": 10,
+              "brier": 0.72,
+              "payout": -3.2
+            }
+          ]
+        }
+      ],
+      "result": {
+        "outcome": "Yes",
+        "knownOn": "2027-01-15",
+        "knownAt": "2027-01-15T09:00:00Z",
+        "setAt": "2027-01-15T09:00:00Z"
+      },
+      "score": 0.08,
+      "settlements": [
+        {
+          "from": "Baani",
+          "to": "omar",
+          "amount": 3.2
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-// Package auth logs people in with a mail instead of a password: it holds a link and a code.
+// Package auth logs people in with a mail instead of a password, and changes what belongs to the account.
 package auth
 
 import (
@@ -31,11 +31,15 @@ const (
 	// seenPrecision saves a write for each request.
 	seenPrecision = time.Hour
 
-	purposeLogin = "login"
+	purposeLogin  = "login"
+	purposeEmail  = "email"
+	purposeDelete = "delete"
 )
 
 var (
 	ErrInvalidAddress  = errors.New("not an email address")
+	ErrSameAddress     = errors.New("the present address")
+	ErrAddressTaken    = errors.New("address has an account")
 	ErrTooManyMails    = errors.New("too many mails to this address")
 	ErrTooManyRequests = errors.New("too many mails for this client")
 	ErrTooManyToday    = errors.New("too many mails today")
@@ -82,15 +86,26 @@ func (a *Auth) StartLogin(ctx context.Context, address, client string) (id strin
 	if !ok {
 		return "", ErrInvalidAddress
 	}
+	token := rand.Text()
+	c := store.Confirmation{Purpose: purposeLogin, Email: address, TokenHash: hash(token)}
+	return a.sendCode(ctx, client, c, func(code string) mail.Message {
+		return loginMail(address, code, a.baseURL+"/login#"+token)
+	})
+}
+
+// sendCode sends the mail with a new code for c to its address, within the limits. It returns the id
+// that the code belongs to.
+func (a *Auth) sendCode(ctx context.Context, client string, c store.Confirmation, compose func(code string) mail.Message) (id string, err error) {
 	now := a.now()
 	if !a.hourly.allow(client, now) || !a.daily.allow(client, now) {
 		return "", ErrTooManyRequests
 	}
-	id = rand.Text()
-	token := rand.Text()
 	code := newCode()
+	c.ID = rand.Text()
+	c.CodeHash = hash(c.ID + code)
+	c.CreatedAt = now
 	err = a.store.Write(ctx, func(tx *store.Tx) error {
-		toAddress, err := tx.MailsTo(address, now.Add(-time.Hour))
+		toAddress, err := tx.MailsTo(c.Email, now.Add(-time.Hour))
 		if err != nil {
 			return err
 		}
@@ -104,14 +119,7 @@ func (a *Auth) StartLogin(ctx context.Context, address, client string) (id strin
 		if today >= mailsPerDay {
 			return ErrTooManyToday
 		}
-		return tx.AddConfirmation(store.Confirmation{
-			ID:        id,
-			Purpose:   purposeLogin,
-			Email:     address,
-			TokenHash: hash(token),
-			CodeHash:  hash(id + code),
-			CreatedAt: now,
-		})
+		return tx.AddConfirmation(c)
 	})
 	if err != nil {
 		return "", err
@@ -120,11 +128,11 @@ func (a *Auth) StartLogin(ctx context.Context, address, client string) (id strin
 	// The mail goes out even if the browser gives up waiting. Otherwise it would count for the limit
 	// without having been sent.
 	ctx = context.WithoutCancel(ctx)
-	if err := a.mail.Send(ctx, loginMail(address, code, a.baseURL+"/login#"+token)); err != nil {
-		undo := a.store.Write(ctx, func(tx *store.Tx) error { return tx.DeleteConfirmation(id) })
+	if err := a.mail.Send(ctx, compose(code)); err != nil {
+		undo := a.store.Write(ctx, func(tx *store.Tx) error { return tx.DeleteConfirmation(c.ID) })
 		return "", errors.Join(ErrMail, err, undo)
 	}
-	return id, nil
+	return c.ID, nil
 }
 
 func loginMail(address, code, link string) mail.Message {
@@ -140,24 +148,30 @@ func loginMail(address, code, link string) mail.Message {
 
 // LoginWithCode ends the confirmation with the code from the mail and starts a session.
 func (a *Auth) LoginWithCode(ctx context.Context, id, code string) (session string, user store.User, err error) {
-	now := a.now()
+	err = a.withCode(ctx, purposeLogin, 0, id, code, func(tx *store.Tx, c store.Confirmation) error {
+		session, user, err = logIn(tx, c, a.now())
+		return err
+	})
+	return session, user, err
+}
+
+// withCode runs fn if the code is right. user is who asked for it, or 0 for a login.
+func (a *Auth) withCode(ctx context.Context, purpose string, user int64, id, code string, fn func(*store.Tx, store.Confirmation) error) error {
 	var wrong error
-	err = a.store.Write(ctx, func(tx *store.Tx) error {
-		c, err := tx.TryCode(id, purposeLogin, now.Add(-mailLife), codeAttempts)
-		if err != nil {
+	err := a.store.Write(ctx, func(tx *store.Tx) error {
+		c, err := tx.TryCode(id, purpose, user, a.now().Add(-mailLife), codeAttempts)
+		if errors.Is(err, store.ErrNotFound) {
+			return ErrOver
+		} else if err != nil {
 			return err
 		}
 		if subtle.ConstantTimeCompare(c.CodeHash, hash(id+code)) != 1 {
 			wrong = WrongCodeError{Left: codeAttempts - c.Attempts}
 			return nil // not an error here: that would undo the count
 		}
-		session, user, err = logIn(tx, c, now)
-		return err
+		return fn(tx, c)
 	})
-	if errors.Is(err, store.ErrNotFound) {
-		err = ErrOver
-	}
-	return session, user, errors.Join(err, wrong)
+	return errors.Join(err, wrong)
 }
 
 // LinkAddress returns whose login a link is, without using it up. The user sees it before the login:

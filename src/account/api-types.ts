@@ -76,7 +76,7 @@ export interface paths {
             [name: string]: unknown
           }
           content: {
-            'application/json': components['schemas']['LoginStarted']
+            'application/json': components['schemas']['MailSent']
           }
         }
         default: components['responses']['Error']
@@ -262,7 +262,7 @@ export interface paths {
     delete?: never
     options?: never
     head?: never
-    /** Choose the username, once */
+    /** Choose the username, once, or turn reminders on and off */
     patch: {
       parameters: {
         query?: never
@@ -276,7 +276,8 @@ export interface paths {
       requestBody: {
         content: {
           'application/json': {
-            username: string
+            username?: string
+            remindResult?: boolean
           }
         }
       }
@@ -293,6 +294,247 @@ export interface paths {
         default: components['responses']['Error']
       }
     }
+    trace?: never
+  }
+  '/me/email': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a code to a new address
+     * @description The answer is the same if the address has an account already: only the mail says so. The limits
+     *     are those of `POST /login`.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            email: string
+          }
+        }
+      }
+      responses: {
+        /** @description The mail is on its way */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['MailSent']
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/me/email/confirm': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Change the address with the code
+     * @description The old address gets a notice, and all mails that were sent to it stop working. The user stays
+     *     logged in on all devices.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['MailedCode']
+        }
+      }
+      responses: {
+        /** @description The changed account */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['Me']
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/me/deletion': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a code to delete the account
+     * @description The limits are those of `POST /login`.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description The mail is on its way */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['MailSent']
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/me/deletion/confirm': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Delete the account with the code
+     * @description Everything goes at once, also wagers with guests. The user is logged out everywhere.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['MailedCode']
+        }
+      }
+      responses: {
+        /** @description Deleted */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/me/export': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    /** Everything that the server holds about the user, for a person to read */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description The account and all claims in which the user takes part */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['Export']
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
     trace?: never
   }
   '/claims': {
@@ -794,16 +1036,17 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
-    LoginStarted: {
+    MailSent: {
       /** @description The code from the mail works only together with this id */
       confirmation: string
     }
+    MailedCode: {
+      confirmation: string
+      code: string
+    }
     /** @description The code with its id, or the token from the link */
     LoginConfirmation:
-      | {
-          confirmation: string
-          code: string
-        }
+      | components['schemas']['MailedCode']
       | {
           token: string
         }
@@ -813,6 +1056,90 @@ export interface components {
       /** @description Null until it is chosen, after the first login */
       username: string | null
       email: string
+      /** @description Wants a mail when the day of an expected result has come */
+      remindResult: boolean
+    }
+    /** Format: date-time */
+    Moment: string
+    /**
+     * @description Amounts are in whole units of the stakes and probabilities in percent, not in hundredths as
+     *     elsewhere. People and outcomes have their names instead of ids.
+     */
+    Export: {
+      account: {
+        key: string
+        username: string | null
+        email: string
+        remindResult: boolean
+        createdAt: components['schemas']['Moment']
+        /** @description One for each device that is logged in */
+        sessions: {
+          lastSeenAt: components['schemas']['Moment']
+        }[]
+        /** @description The codes that were sent in the last day */
+        mails: {
+          /** @enum {unknown} */
+          purpose: 'login' | 'email' | 'delete'
+          email: string
+          sentAt: components['schemas']['Moment']
+          /**
+           * Format: date-time
+           * @description Null if it was not used
+           */
+          usedAt: string | null
+        }[]
+      }
+      claims: components['schemas']['ExportedClaim'][]
+    }
+    ExportedClaim: {
+      id: string
+      text: string
+      details: string
+      createdAt: components['schemas']['Moment']
+      /** Format: date */
+      expectedOn: string | null
+      outcomes: string[]
+      participants: {
+        /** @enum {unknown} */
+        kind: 'you' | 'guest' | 'account' | 'deleted'
+        name: string | null
+      }[]
+      entries: {
+        participant: string | null
+        round: number | null
+        createdAt: components['schemas']['Moment']
+        /** @description Percent for each outcome */
+        probabilities: {
+          [key: string]: number
+        }
+        note: string
+      }[]
+      stakes: string | null
+      rounds: {
+        number: number
+        createdAt: components['schemas']['Moment']
+        participants: {
+          name: string | null
+          maxBet: number
+          brier: number | null
+          payout: number | null
+        }[]
+      }[]
+      result: null | {
+        /** @description Null for "no valid result" */
+        outcome: string | null
+        /** Format: date */
+        knownOn: string
+        knownAt: components['schemas']['Moment']
+        setAt: components['schemas']['Moment']
+      }
+      /** @description The own Brier score over time */
+      score: number | null
+      settlements: {
+        from: string | null
+        to: string | null
+        amount: number
+      }[]
     }
     /**
      * @description A random text, made once for each thing to save. A second request with it gets the claim that
@@ -1026,6 +1353,7 @@ export interface components {
     }
     /** @enum {string} */
     ErrorCode:
+      | 'address_taken'
       | 'confirmation_over'
       | 'cross_origin'
       | 'has_result'

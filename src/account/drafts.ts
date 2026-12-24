@@ -133,7 +133,7 @@ function dropFromTab<T>(key: string, isOver: (draft: T) => boolean = () => true)
   }
 }
 
-const keysOf = (storage: Storage, prefix: string) =>
+export const keysOf = (storage: Storage, prefix: string) =>
   Object.keys(storage).filter(key => key.startsWith(prefix))
 
 export interface UnsavedDraft {

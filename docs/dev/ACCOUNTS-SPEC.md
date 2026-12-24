@@ -225,6 +225,26 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   mail. Each start of the app deletes one that is older.
 - Asking for another mail does not end the code of the last one.
 
+## Account
+
+- A new address is confirmed with a code that is sent to it. Nothing is needed from the old one, as its
+  mailbox may be lost. The old address gets a notice after the change, without the new address, and all
+  mails that were sent to it before stop working. All devices stay logged in. So the notice says what a
+  user whose account was taken over can do on such a device: change the address back, then log out on all.
+- The answer to a new address does not tell whether it has an account already. In that case the mail has no
+  code and says so. If the account comes while the mail is on its way, the code is refused.
+- Deleting is confirmed with a code that is sent to the address. It deletes the user, the claims they own
+  with everything in them, the sessions, and all confirmations with the address, or with one that the
+  account had before. SQLite overwrites what is deleted (`secure_delete`), and the server empties the
+  write-ahead log after a deletion, unless somebody is reading at that moment. The browser forgets
+  everything that the app has stored, also the settings of the tools. Address and username are free again.
+- Both mails have only a code, no link: the code is entered where the user is logged in. It works only
+  for the user who asked for it. Limits and attempts are those of the login, counted together.
+- The export is one JSON file: the account, its sessions and mails, and all claims in which the user
+  takes part, as the user sees them. It is for a person to read: names instead of ids, percent, whole units
+  of the stakes. A test fails if a new column is neither exported nor left out for a reason.
+- The page also opens without a username, so that somebody can delete an account they never used.
+
 ## Predictions and wagers
 
 - A new claim comes with a random key, made once for the form. A second request with the same key gets
@@ -331,7 +351,7 @@ claim answers 404, like one that does not exist.
 | `GET /me`, `PATCH /me`                     | Account; username (once), reminder on or off       |
 | `POST /me/email`, `POST /me/email/confirm` | New address: mail to the new, notice to the old    |
 | `GET /me/export`                           | Everything as one JSON file                        |
-| `POST /me/deletion`, `DELETE /me`          | Sends the code; deletes with the code              |
+| `POST /me/deletion`, and with `/confirm`   | Sends the code; deletes with the code              |
 | `GET /me/stats`                            | Score, that of a blind guess, calibration groups   |
 | `GET /claims`, `POST /claims`              | List (kind, open or finished); create with numbers |
 | `GET`, `PATCH`, `DELETE /claims/{id}`      | One claim with entries, rounds and result          |

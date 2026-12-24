@@ -127,6 +127,19 @@ may well see differently.
 - **After 3 seconds without an answer, the page goes on with what the browser has**: the last copy, or the
   text typed before. Somebody who holds the device could reach the same by switching off the network.
 
+- **A new address needs a code from the new mailbox only.** Whoever has lost the old one could not change it
+  otherwise. The price: somebody with your unlocked device can take over the account. The notice to the old
+  address tells you, and that a device that is still logged in can undo it: change the address back, then
+  log out on all devices. If the thief does the same first, only the operator can help.
+- **All devices stay logged in after a new address.** "Log out on all devices" is on the same page.
+- **An address that has an account already gets a mail that says so**; the user who typed it only waits for
+  a code. The page cannot say more, as it would tell strangers who has an account.
+- **Deleting needs only the code, no second question**, and the username is free for others at once. In
+  release 1 nobody else has seen it; with groups, a name that somebody else takes over could deceive.
+- **The export is for reading, not for importing**: names, percent and dates instead of ids and hundredths.
+- **Deleted text is also overwritten in the database file** (`secure_delete`), which costs a little time for
+  each deletion.
+
 ## Release 2
 
 - **(!) One link per person**, usable once, instead of one link for all. The server has to know who is

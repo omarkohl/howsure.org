@@ -56,7 +56,7 @@ paths:
           description: The mail is on its way
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/LoginStarted' }
+              schema: { $ref: '#/components/schemas/MailSent' }
         default: { $ref: '#/components/responses/Error' }
 
   /login/lookup:
@@ -138,23 +138,114 @@ paths:
     patch:
       parameters:
         - { $ref: '#/components/parameters/Account' }
-      summary: Choose the username, once
+      summary: Choose the username, once, or turn reminders on and off
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [username]
+              minProperties: 1
               additionalProperties: false
               properties:
                 username: { type: string }
+                remindResult: { type: boolean }
       responses:
         '200':
           description: The changed account
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Me' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /me/email:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Send a code to a new address
+      description: |
+        The answer is the same if the address has an account already: only the mail says so. The limits
+        are those of `POST /login`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              additionalProperties: false
+              properties:
+                email: { type: string }
+      responses:
+        '200':
+          description: The mail is on its way
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailSent' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /me/email/confirm:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Change the address with the code
+      description: |
+        The old address gets a notice, and all mails that were sent to it stop working. The user stays
+        logged in on all devices.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MailedCode' }
+      responses:
+        '200':
+          description: The changed account
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /me/deletion:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Send a code to delete the account
+      description: The limits are those of `POST /login`.
+      responses:
+        '200':
+          description: The mail is on its way
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailSent' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /me/deletion/confirm:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Delete the account with the code
+      description: Everything goes at once, also wagers with guests. The user is logged out everywhere.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MailedCode' }
+      responses:
+        '204':
+          description: Deleted
+        default: { $ref: '#/components/responses/Error' }
+
+  /me/export:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: Everything that the server holds about the user, for a person to read
+      responses:
+        '200':
+          description: The account and all claims in which the user takes part
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Export' }
         default: { $ref: '#/components/responses/Error' }
 
   /claims:
@@ -444,7 +535,7 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
-    LoginStarted:
+    MailSent:
       type: object
       required: [confirmation]
       additionalProperties: false
@@ -453,15 +544,18 @@ components:
           type: string
           description: The code from the mail works only together with this id
 
+    MailedCode:
+      type: object
+      required: [confirmation, code]
+      additionalProperties: false
+      properties:
+        confirmation: { type: string }
+        code: { type: string }
+
     LoginConfirmation:
       description: The code with its id, or the token from the link
       oneOf:
-        - type: object
-          required: [confirmation, code]
-          additionalProperties: false
-          properties:
-            confirmation: { type: string }
-            code: { type: string }
+        - $ref: '#/components/schemas/MailedCode'
         - type: object
           required: [token]
           additionalProperties: false
@@ -470,7 +564,7 @@ components:
 
     Me:
       type: object
-      required: [key, username, email]
+      required: [key, username, email, remindResult]
       additionalProperties: false
       properties:
         key:
@@ -481,6 +575,153 @@ components:
           description: Null until it is chosen, after the first login
           pattern: ^[a-z0-9_-]{3,20}$
         email: { type: string }
+        remindResult:
+          type: boolean
+          description: Wants a mail when the day of an expected result has come
+
+    Moment: { type: string, format: date-time }
+
+    Export:
+      description: |
+        Amounts are in whole units of the stakes and probabilities in percent, not in hundredths as
+        elsewhere. People and outcomes have their names instead of ids.
+      type: object
+      required: [account, claims]
+      additionalProperties: false
+      properties:
+        account:
+          type: object
+          required: [key, username, email, remindResult, createdAt, sessions, mails]
+          additionalProperties: false
+          properties:
+            key: { type: string }
+            username: { type: [string, 'null'] }
+            email: { type: string }
+            remindResult: { type: boolean }
+            createdAt: { $ref: '#/components/schemas/Moment' }
+            sessions:
+              description: One for each device that is logged in
+              type: array
+              items:
+                type: object
+                required: [lastSeenAt]
+                additionalProperties: false
+                properties:
+                  lastSeenAt: { $ref: '#/components/schemas/Moment' }
+            mails:
+              description: The codes that were sent in the last day
+              type: array
+              items:
+                type: object
+                required: [purpose, email, sentAt, usedAt]
+                additionalProperties: false
+                properties:
+                  purpose: { enum: [login, email, delete] }
+                  email: { type: string }
+                  sentAt: { $ref: '#/components/schemas/Moment' }
+                  usedAt:
+                    description: Null if it was not used
+                    type: [string, 'null']
+                    format: date-time
+        claims:
+          type: array
+          items: { $ref: '#/components/schemas/ExportedClaim' }
+
+    ExportedClaim:
+      type: object
+      required:
+        - id
+        - text
+        - details
+        - createdAt
+        - expectedOn
+        - outcomes
+        - participants
+        - entries
+        - stakes
+        - rounds
+        - result
+        - score
+        - settlements
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        text: { type: string }
+        details: { type: string }
+        createdAt: { $ref: '#/components/schemas/Moment' }
+        expectedOn: { type: [string, 'null'], format: date }
+        outcomes: { type: array, items: { type: string } }
+        participants:
+          type: array
+          items:
+            type: object
+            required: [kind, name]
+            additionalProperties: false
+            properties:
+              kind: { enum: [you, guest, account, deleted] }
+              name: { type: [string, 'null'] }
+        entries:
+          type: array
+          items:
+            type: object
+            required: [participant, round, createdAt, probabilities, note]
+            additionalProperties: false
+            properties:
+              participant: { type: [string, 'null'] }
+              round: { type: [integer, 'null'] }
+              createdAt: { $ref: '#/components/schemas/Moment' }
+              probabilities:
+                description: Percent for each outcome
+                type: object
+                additionalProperties: { type: number }
+              note: { type: string }
+        stakes: { type: [string, 'null'] }
+        rounds:
+          type: array
+          items:
+            type: object
+            required: [number, createdAt, participants]
+            additionalProperties: false
+            properties:
+              number: { type: integer }
+              createdAt: { $ref: '#/components/schemas/Moment' }
+              participants:
+                type: array
+                items:
+                  type: object
+                  required: [name, maxBet, brier, payout]
+                  additionalProperties: false
+                  properties:
+                    name: { type: [string, 'null'] }
+                    maxBet: { type: number }
+                    brier: { type: [number, 'null'] }
+                    payout: { type: [number, 'null'] }
+        result:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [outcome, knownOn, knownAt, setAt]
+              additionalProperties: false
+              properties:
+                outcome:
+                  description: Null for "no valid result"
+                  type: [string, 'null']
+                knownOn: { type: string, format: date }
+                knownAt: { $ref: '#/components/schemas/Moment' }
+                setAt: { $ref: '#/components/schemas/Moment' }
+        score:
+          description: The own Brier score over time
+          type: [number, 'null']
+        settlements:
+          type: array
+          items:
+            type: object
+            required: [from, to, amount]
+            additionalProperties: false
+            properties:
+              from: { type: [string, 'null'] }
+              to: { type: [string, 'null'] }
+              amount: { type: number }
 
     Key:
       type: string
@@ -842,6 +1083,7 @@ components:
     ErrorCode:
       type: string
       enum:
+        - address_taken
         - confirmation_over
         - cross_origin
         - has_result

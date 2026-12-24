@@ -1,8 +1,10 @@
-import { useEffect, useEffectEvent, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
+import Link from '../Link'
 import { redirect } from '../navigation'
 import { pathFor } from '../routes'
 import { getAccount, setMe, useAccount } from './account'
 import { ApiError, call } from './api'
+import CodeField from './CodeField'
 import { PATIENCE } from './connection'
 import { OfflineNote } from './notes'
 import {
@@ -23,7 +25,8 @@ import {
   type Return,
 } from './returnAddress'
 import { asUser, refreshAccount, startSession } from './session'
-import { Button, ErrorText, Page, TextField } from './ui'
+import { Button, ErrorText, Form, FormButtons, Page, TextField } from './ui'
+import { requireCode } from './useMailedCode'
 import { useRequest } from './useRequest'
 
 /**
@@ -151,7 +154,10 @@ export default function LoginPage() {
         email={pending.email}
         toSave={pending.next ? contentOf(pending.next.returnTo) : null}
         failure={failure}
-        onConfirm={code => confirm({ confirmation, code }, () => changePending(null))}
+        onConfirm={code => {
+          requireCode(code)
+          return confirm({ confirmation, code }, () => changePending(null))
+        }}
         onSendAgain={() => setSendAgain(true)}
       />
     )
@@ -183,22 +189,12 @@ function Step({
   onSubmit: () => void
   children: ReactNode
 }) {
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    onSubmit()
-  }
   return (
     <Page title={title}>
       <OfflineNote>You cannot log in without it.</OfflineNote>
-      <form noValidate onSubmit={submit} className="mt-4 space-y-4">
-        {children}
-      </form>
+      <Form onSubmit={onSubmit}>{children}</Form>
     </Page>
   )
-}
-
-function Buttons({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-x-6 gap-y-2">{children}</div>
 }
 
 function AddressStep({
@@ -237,7 +233,7 @@ function AddressStep({
         onChange={onEmail}
       />
       {problem && <ErrorText>{problem}</ErrorText>}
-      <Buttons>
+      <FormButtons>
         <Button submit look="primary">
           {busy ? 'Sending…' : 'Send mail'}
         </Button>
@@ -246,7 +242,7 @@ function AddressStep({
             Enter the code of the last mail
           </Button>
         )}
-      </Buttons>
+      </FormButtons>
     </Step>
   )
 }
@@ -269,38 +265,24 @@ function CodeStep({
   const { busy, error, run } = useRequest()
   const problem = error ?? failure
   return (
-    <Step title="Look into your mail" onSubmit={() => run(() => onConfirm(code))}>
-      <TextField
-        label="Code"
-        hint={
+    <Step title="Look into your mail" onSubmit={() => run(async () => onConfirm(code))}>
+      <CodeField email={email} orLink value={code} onChange={setCode}>
+        {toSave && (
           <>
-            We sent a mail to <strong>{email}</strong>. Enter the 6 digits, or open the link in it.
-            It can take a minute; look in the spam folder too.
-            {toSave && (
-              <>
-                {' '}
-                Your {toSave} is only in this browser: to save it, log in here, not on another
-                device.
-              </>
-            )}
+            {' '}
+            Your {toSave} is only in this browser: to save it, log in here, not on another device.
           </>
-        }
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        autoFocus
-        value={code}
-        // Mail programs like to add spaces to what is copied
-        onChange={value => setCode(value.replace(/\D/g, ''))}
-      />
+        )}
+      </CodeField>
       {problem && <ErrorText>{problem}</ErrorText>}
-      <Buttons>
+      <FormButtons>
         <Button submit look="primary">
           {busy ? 'Checking…' : 'Log in'}
         </Button>
         <Button look="quiet" onClick={onSendAgain}>
           Send again or change the address
         </Button>
-      </Buttons>
+      </FormButtons>
     </Step>
   )
 }
@@ -351,7 +333,7 @@ function LinkStep({
         </p>
       )}
       {error && <ErrorText>{error}</ErrorText>}
-      <Buttons>
+      <FormButtons>
         {email ? (
           <Button submit look="primary">
             {busy ? 'Checking…' : `Log in as ${email}`}
@@ -362,7 +344,7 @@ function LinkStep({
         <Button look="quiet" onClick={onCancel}>
           Cancel
         </Button>
-      </Buttons>
+      </FormButtons>
     </Step>
   )
 }
@@ -374,7 +356,10 @@ function UsernameStep({ email }: { email: string }) {
     run(async () => setMe(await asUser(call('patch', '/me', { body: { username } }))))
   return (
     <Step title="Choose a username" onSubmit={save}>
-      <p className="break-words text-gray-700">You are logged in as {email}.</p>
+      <p className="break-words text-gray-700">
+        You are logged in as {email}. You do not want an account?{' '}
+        <Link to="account">Log out or delete the account</Link>
+      </p>
       <TextField
         label="Username"
         hint="3 to 20 characters: a-z, 0-9, - and _. Other people know you by it, and you cannot change it later. They never see your email address."

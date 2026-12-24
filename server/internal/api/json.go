@@ -76,6 +76,10 @@ type answer struct {
 var answers = map[error]answer{
 	auth.ErrInvalidAddress: {http.StatusBadRequest, "invalid_address",
 		"This is not an email address."},
+	auth.ErrSameAddress: {http.StatusBadRequest, "invalid_address",
+		"This is the address of your account already."},
+	auth.ErrAddressTaken: {http.StatusConflict, "address_taken",
+		"This address has got an account of its own in the meantime. Log in with it to delete that one, or use another address."},
 	auth.ErrTooManyMails: {http.StatusTooManyRequests, "too_many_mails",
 		"There were 3 mails to this address within an hour. Use the last one, or try again later."},
 	auth.ErrTooManyRequests: {http.StatusTooManyRequests, "too_many_mails",

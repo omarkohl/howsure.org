@@ -22,6 +22,7 @@ type Result struct {
 	OutcomeID int64     // 0: no valid result
 	KnownOn   string    // the day as the user picked it, YYYY-MM-DD
 	KnownAt   time.Time // numbers count until then
+	SetAt     time.Time // when the user said so; not in lists
 }
 
 type Outcome struct {
@@ -66,13 +67,16 @@ func (t *Tx) AddClaim(c Claim) error {
 
 func (t *Tx) Claim(id string) (Claim, error) {
 	c := Claim{ID: id}
-	var created int64
+	var created, set int64
 	var result resultColumns
 	err := t.one(`SELECT ifnull(owner_id, 0), text, details, ifnull(stakes, ''), ifnull(expected_on, ''),
-			created_at, result_outcome_id, known_on, known_at
+			created_at, result_outcome_id, known_on, known_at, ifnull(resolved_at, 0)
 		FROM claims WHERE id = ?`, []any{id}, &c.OwnerID, &c.Text, &c.Details, &c.Stakes, &c.ExpectedOn, &created,
-		&result.outcome, &result.knownOn, &result.knownAt)
+		&result.outcome, &result.knownOn, &result.knownAt, &set)
 	c.CreatedAt, c.Result = time.Unix(created, 0), result.result()
+	if c.Result != nil {
+		c.Result.SetAt = time.Unix(set, 0)
+	}
 	return c, err
 }
 
@@ -86,7 +90,7 @@ func (c resultColumns) result() *Result {
 	if !c.knownAt.Valid {
 		return nil
 	}
-	return &Result{c.outcome.Int64, c.knownOn.String, time.Unix(c.knownAt.Int64, 0)}
+	return &Result{OutcomeID: c.outcome.Int64, KnownOn: c.knownOn.String, KnownAt: time.Unix(c.knownAt.Int64, 0)}
 }
 
 // SetResult also replaces an earlier result.
@@ -220,6 +224,15 @@ func (t *Tx) ClaimsOf(user int64, wagers, finished bool) ([]Summary, error) {
 			s.CreatedAt, s.UpdatedAt, s.Result = time.Unix(created, 0), time.Unix(updated, 0), result.result()
 			return s, errors.Join(json.Unmarshal(others, &s.Others), json.Unmarshal(outcomes, &s.Outcomes),
 				json.Unmarshal(probabilities, &s.Probabilities))
+		})
+}
+
+// ClaimIDsOf returns all claims in which a user takes part, the oldest first.
+func (t *Tx) ClaimIDsOf(user int64) ([]string, error) {
+	return many(t, `SELECT claims.id FROM claims JOIN participants ON claim_id = claims.id
+		WHERE user_id = ? ORDER BY claims.created_at, claims.rowid`, []any{user},
+		func(rows *sql.Rows) (id string, err error) {
+			return id, rows.Scan(&id)
 		})
 }
 

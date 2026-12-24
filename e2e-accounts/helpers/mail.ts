@@ -6,6 +6,7 @@ import { MAIL_DIR } from './paths'
 export interface Mail {
   subject: string
   text: string
+  /** Empty if there is none */
   code: string
   link: string
 }
@@ -29,7 +30,7 @@ export async function readMail(address: string, nth = 1): Promise<Mail> {
   return {
     subject: /^Subject: (.*)$/m.exec(head)![1].trim(),
     text,
-    code: /\b\d{6}\b/.exec(text)![0],
-    link: /https?:\S+/.exec(text)![0],
+    code: /\b\d{6}\b/.exec(text)?.[0] ?? '',
+    link: /https?:\S+/.exec(text)?.[0] ?? '',
   }
 }

@@ -10,7 +10,7 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
-type loginStarted struct {
+type mailSent struct {
 	Confirmation string `json:"confirmation"`
 }
 
@@ -26,7 +26,7 @@ func (a *API) startLogin(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, loginStarted{id})
+	writeJSON(w, http.StatusOK, mailSent{id})
 }
 
 type loginLink struct {
@@ -100,6 +100,10 @@ func (a *API) logout(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
+	a.endSession(w)
+}
+
+func (a *API) endSession(w http.ResponseWriter) {
 	a.setCookie(w, "", -1)
 	w.WriteHeader(http.StatusNoContent)
 }

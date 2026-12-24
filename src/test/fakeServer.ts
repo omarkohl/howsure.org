@@ -22,8 +22,13 @@ export function delayed(
   return { answer: { status, body, after }, arrive: () => act(async () => arrive()) }
 }
 
-export const OMAR = { key: 'key-of-omar', username: 'omar', email: 'omar@example.org' }
-export const BAANI = { key: 'key-of-baani', username: 'baani', email: 'baani@example.org' }
+export const OMAR = {
+  key: 'key-of-omar',
+  username: 'omar',
+  email: 'omar@example.org',
+  remindResult: true,
+}
+export const BAANI = { ...OMAR, key: 'key-of-baani', username: 'baani', email: 'baani@example.org' }
 export const NOT_LOGGED_IN = refused(401, 'not_logged_in')
 export const STORED = 'howsure.account'
 

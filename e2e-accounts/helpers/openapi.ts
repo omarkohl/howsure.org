@@ -18,7 +18,10 @@ const document = parse(
 const ajv = new Ajv2020({
   strict: false,
   allErrors: true,
-  formats: { date: /^\d{4}-\d\d-\d\d$/ },
+  formats: {
+    date: /^\d{4}-\d\d-\d\d$/,
+    'date-time': /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/,
+  },
 })
 ajv.addSchema(document, 'openapi')
 

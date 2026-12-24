@@ -1,10 +1,12 @@
 package store
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -319,5 +321,47 @@ func TestForeignKeysHaveAnIndex(t *testing.T) {
 			WHERE col.seqno = 0 AND col.name = key."from")`)
 	if missing != "" {
 		t.Errorf("no index on %s", missing)
+	}
+}
+
+// Until SQLite writes over it, the log still has the pages from before a deletion.
+func TestEmptyLogForgetsWhatWasDeleted(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "db")
+	s := open(t, path)
+	for _, statement := range []string{
+		`INSERT INTO users (key, email, created_at) VALUES ('k', 'secret@example.org', 0)`, `DELETE FROM users`,
+	} {
+		if _, err := s.db.ExecContext(t.Context(), statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	holds := func() bool {
+		t.Helper()
+		files, err := filepath.Glob(path + "*")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, file := range files {
+			content, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if bytes.Contains(content, []byte("secret@example.org")) {
+				return true
+			}
+		}
+		return false
+	}
+	if !holds() {
+		t.Error("the files do not hold it before: this test checks nothing")
+	}
+	if err := s.EmptyLog(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if holds() {
+		t.Error("the files still hold it")
+	}
+	if wait := queryString(t, s.db, `PRAGMA busy_timeout`); wait != lockWait {
+		t.Errorf("the connection waits %s ms after that", wait)
 	}
 }

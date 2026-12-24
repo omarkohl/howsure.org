@@ -31,6 +31,9 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/logout', { all: true })
   await send('GET', '/claims?kind=predictions&state=open')
   await send('POST', '/claims', {})
+  await send('GET', '/me/export')
+  await send('POST', '/me/email', { email: address })
+  await send('POST', '/me/deletion')
 
   await send('GET', '/health')
   await send('POST', '/login', { email: address })
@@ -92,7 +95,20 @@ test('the server answers every request as in openapi.yaml', async ({
   }
   await send('POST', '/wagers', { ...calculated, participants: [guest] })
   await send('POST', '/wagers', calculated)
+
+  await send('PATCH', '/me', { remindResult: false })
+  await send('GET', '/me/export')
+  const next = `new.${address}`
+  const { confirmation } = await (await send('POST', '/me/email', { email: next })).json()
+  const { code } = await readMail(next)
+  await send('POST', '/me/email/confirm', { confirmation: 'UNKNOWN', code })
+  await send('POST', '/me/email/confirm', { confirmation, code })
+  const deletion = await (await send('POST', '/me/deletion')).json()
+  await send('POST', '/me/deletion/confirm', { ...deletion, code: '' })
   await send('POST', '/logout', {})
+  await send('POST', '/login', { email: next })
+  await send('POST', '/login/confirm', { token: (await readMail(next, 3)).link.split('#')[1] })
+  await send('POST', '/me/deletion/confirm', { ...deletion, code: (await readMail(next, 2)).code })
   await request.dispose()
 
   expect([...succeeded].sort()).toEqual([...operations].sort())

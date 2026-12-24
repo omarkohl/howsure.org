@@ -181,6 +181,10 @@ func TestAPageOfAnotherAccountIsRefused(t *testing.T) {
 	c := b.create(rain)
 	for _, request := range [][3]string{
 		{"PATCH", "/api/me", `{"username":"baani"}`},
+		{"POST", "/api/me/email", `{"email":"new@example.org"}`},
+		{"POST", "/api/me/email/confirm", `{"confirmation":"ID","code":"123456"}`},
+		{"POST", "/api/me/deletion", ""},
+		{"POST", "/api/me/deletion/confirm", `{"confirmation":"ID","code":"123456"}`},
 		{"GET", "/api/me/stats", ""},
 		{"GET", "/api/claims?kind=predictions&state=open", ""},
 		{"POST", "/api/claims", rain},
@@ -226,7 +230,7 @@ func TestAPageOfAnotherNewAccountIsRefused(t *testing.T) {
 	bo.send("PATCH", "/api/me", `{"username":"ann"}`, "X-Account", ann.key()).wantError(t, 409, "other_account")
 	key := bo.key()
 	bo.send("PATCH", "/api/me", `{"username":"bo-1"}`, "X-Account", key).
-		want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo-1","email":"bo@example.org"}`, key))
+		want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo-1","email":"bo@example.org","remindResult":true}`, key))
 }
 
 // Somebody else's claim must look like one that does not exist, whatever one tries.

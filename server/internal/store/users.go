@@ -2,6 +2,7 @@ package store
 
 import (
 	"crypto/rand"
+	"database/sql"
 	"errors"
 	"time"
 )
@@ -11,12 +12,14 @@ type User struct {
 	Key      string // random; tells accounts apart outside of the server, where an id would show how many there are
 	Email    string
 	Username string // empty until chosen
+	// RemindResult: wants a mail when the result of a claim is expected
+	RemindResult bool
 }
 
-const userColumns = `users.id, users.key, users.email, ifnull(users.username, '')`
+const userColumns = `users.id, users.key, users.email, ifnull(users.username, ''), users.remind_result`
 
 func (u *User) fields() []any {
-	return []any{&u.ID, &u.Key, &u.Email, &u.Username}
+	return []any{&u.ID, &u.Key, &u.Email, &u.Username, &u.RemindResult}
 }
 
 // EnsureUser returns the account of an address, and creates it first if there is none.
@@ -41,4 +44,77 @@ func (t *Tx) SetUsername(user int64, name string) (User, error) {
 	err := t.one(`UPDATE users SET username = ? WHERE id = ? AND username IS NULL RETURNING `+userColumns,
 		[]any{name, user}, u.fields()...)
 	return u, err
+}
+
+func (t *Tx) User(id int64) (User, error) {
+	var u User
+	err := t.one(`SELECT `+userColumns+` FROM users WHERE id = ?`, []any{id}, u.fields()...)
+	return u, err
+}
+
+func (t *Tx) EmailTaken(email string) (taken bool, err error) {
+	err = t.one(`SELECT EXISTS (SELECT 1 FROM users WHERE email = ?)`, []any{email}, &taken)
+	return taken, err
+}
+
+func (t *Tx) SetEmail(user int64, email string) error {
+	return t.exec(`UPDATE users SET email = ? WHERE id = ?`, email, user)
+}
+
+func (t *Tx) SetRemindResult(user int64, on bool) error {
+	return t.exec(`UPDATE users SET remind_result = ? WHERE id = ?`, on, user)
+}
+
+// DeleteUser also deletes the sessions, all mails to the address, and the claims of the user.
+func (t *Tx) DeleteUser(u User) error {
+	return errors.Join(
+		t.exec(`DELETE FROM claims WHERE owner_id = ?`, u.ID),
+		t.exec(`DELETE FROM confirmations WHERE email = ?`, u.Email),
+		t.exec(`DELETE FROM users WHERE id = ?`, u.ID),
+	)
+}
+
+// Records are what is written down about a user besides the claims.
+type Records struct {
+	CreatedAt time.Time
+	Sessions  []time.Time // when each was seen last
+	Mails     []SentMail
+}
+
+type SentMail struct {
+	Purpose string
+	Email   string
+	SentAt  time.Time
+	UsedAt  *time.Time
+}
+
+func (t *Tx) RecordsOf(u User) (r Records, err error) {
+	var created int64
+	if err := t.one(`SELECT created_at FROM users WHERE id = ?`, []any{u.ID}, &created); err != nil {
+		return r, err
+	}
+	r.CreatedAt = time.Unix(created, 0)
+	r.Sessions, err = many(t, `SELECT last_seen_at FROM sessions WHERE user_id = ? ORDER BY last_seen_at DESC`,
+		[]any{u.ID}, func(rows *sql.Rows) (time.Time, error) {
+			var seen int64
+			err := rows.Scan(&seen)
+			return time.Unix(seen, 0), err
+		})
+	if err != nil {
+		return r, err
+	}
+	r.Mails, err = many(t, `SELECT purpose, email, created_at, used_at FROM confirmations
+		WHERE user_id = ? OR email = ? ORDER BY rowid`,
+		[]any{u.ID, u.Email}, func(rows *sql.Rows) (m SentMail, err error) {
+			var sent int64
+			var used sql.NullInt64
+			err = rows.Scan(&m.Purpose, &m.Email, &sent, &used)
+			m.SentAt = time.Unix(sent, 0)
+			if used.Valid {
+				at := time.Unix(used.Int64, 0)
+				m.UsedAt = &at
+			}
+			return m, err
+		})
+	return r, err
 }

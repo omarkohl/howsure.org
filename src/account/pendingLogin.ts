@@ -1,4 +1,5 @@
 import { routeFromPath } from '../routes'
+import { readMailed, writeMailed } from './mailed'
 import type { Return } from './returnAddress'
 
 /** A mail is on its way. The code in it works only together with the id. */
@@ -11,31 +12,9 @@ export interface PendingLogin {
 }
 
 const STORAGE_KEY = 'howsure.login'
-/** As long as the code works on the server */
-const LIFE_MS = 15 * 60 * 1000
 
-/**
- * Remembered across a reload: a phone may drop the app from memory while the user reads the mail.
- */
-export function readPendingLogin(): PendingLogin | null {
-  try {
-    const pending = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as PendingLogin | null
-    if (pending && Date.now() - pending.sentAt < LIFE_MS) return pending
-    localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // Private mode or not ours
-  }
-  return null
-}
-
-export function savePendingLogin(pending: PendingLogin | null): void {
-  try {
-    if (pending) localStorage.setItem(STORAGE_KEY, JSON.stringify(pending))
-    else localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // Private mode: works until the next reload
-  }
-}
+export const readPendingLogin = () => readMailed<PendingLogin>(STORAGE_KEY)
+export const savePendingLogin = (pending: PendingLogin | null) => writeMailed(STORAGE_KEY, pending)
 
 let token: string | null = null
 

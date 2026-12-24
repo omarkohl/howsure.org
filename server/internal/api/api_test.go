@@ -87,14 +87,17 @@ var (
 	linkInMail = regexp.MustCompile(`(http\S+)/login#(\S+)`)
 )
 
-// lastMail returns the code and the token of the last mail to an address.
+// lastMail returns the code and the token of the last mail to an address. Only a login has a token.
 func (s *site) lastMail(to string) (code, token string) {
 	s.t.Helper()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i := len(s.mails) - 1; i >= 0; i-- {
 		if s.mails[i].To == to {
-			return codeInMail.FindString(s.mails[i].Body), linkInMail.FindStringSubmatch(s.mails[i].Body)[2]
+			if link := linkInMail.FindStringSubmatch(s.mails[i].Body); link != nil {
+				token = link[2]
+			}
+			return codeInMail.FindString(s.mails[i].Body), token
 		}
 	}
 	s.t.Fatalf("no mail to %s", to)

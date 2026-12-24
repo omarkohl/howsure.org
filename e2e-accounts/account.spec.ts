@@ -1,0 +1,162 @@
+import { readFileSync } from 'fs'
+import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
+import { readMail } from './helpers/mail'
+import { askForMail, expect, predict, signUp, test } from './helpers/test'
+
+const PHONE = { width: 390, height: 844 }
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const title = (page: Page) => page.getByRole('heading', { level: 1 })
+const code = (page: Page) => page.getByRole('textbox', { name: 'Code' })
+
+async function openAccount(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Account' }).click()
+  await expect(title(page)).toHaveText('Account')
+}
+
+async function logIn(page: Page, address: string, nth: number): Promise<void> {
+  await page.goto('/login')
+  await askForMail(page, address)
+  await code(page).fill((await readMail(address, nth)).code)
+  await page.getByRole('main').getByRole('button', { name: 'Log in' }).click()
+}
+
+/** Everything that the app has stored in this browser: the keys and the names of the caches */
+const stored = (page: Page) =>
+  page.evaluate(async () => [
+    ...Object.keys(localStorage),
+    ...Object.keys(sessionStorage),
+    ...(await caches.keys()).filter(name => name.startsWith('howsure')),
+  ])
+
+test('another address leads to the same account', async ({ page, address, openDevice }) => {
+  const name = await signUp(page, address)
+  await predict(page, 'The bridge opens', '70')
+  await openAccount(page)
+  await button(page, 'Change email address').click()
+  const next = `new.${address}`
+  await page.getByRole('textbox', { name: 'New email address' }).fill(next)
+  await page.keyboard.press('Enter')
+  await expect(code(page)).toBeFocused()
+
+  // The user reads the mail, and the phone has dropped the app in the meantime
+  await page.reload()
+  await code(page).fill((await readMail(next)).code)
+  await button(page, 'Change address').click()
+  await expect(title(page)).toHaveText('Account')
+  await expect(title(page)).toBeFocused()
+  await expect(page.getByText(`the mails to log in go to ${next}`)).toBeVisible()
+  await expect(page.getByRole('definition').filter({ hasText: next })).toBeVisible()
+  const notice = await readMail(address, 2)
+  expect(notice.subject).toBe('The address of your HowSure account was changed')
+  expect(notice.text).not.toContain(next)
+
+  const other = await openDevice()
+  await logIn(other, next, 2)
+  await expect(title(other)).toHaveText(`Hello, ${name}`)
+})
+
+test('an address with an account learns it from the mail, the user does not', async ({
+  page,
+  address,
+  openDevice,
+}) => {
+  await signUp(await openDevice(), address)
+  await signUp(page, `new.${address}`)
+  await openAccount(page)
+  await button(page, 'Change email address').click()
+  await page.getByRole('textbox', { name: 'New email address' }).fill(address)
+  await button(page, 'Send code').click()
+  await expect(page.getByText(`We sent a mail to ${address}`)).toBeVisible()
+  const mail = await readMail(address, 2)
+  expect(mail.subject).toBe('This address has a HowSure account already')
+  expect(mail.code).toBe('')
+  await code(page).fill('123456')
+  await button(page, 'Change address').click()
+  await expect(page.getByRole('alert')).toContainText('The code is not right')
+  await button(page, 'Cancel').click()
+  await expect(page.getByRole('definition').filter({ hasText: 'new.' })).toBeVisible()
+})
+
+test('a deleted account leaves nothing behind', async ({ page, address, openDevice }) => {
+  const name = await signUp(page, address)
+  await predict(page, 'The bridge opens', '70')
+  const claim = page.url()
+  const phone = await openDevice()
+  await logIn(phone, address, 2)
+  await expect(title(phone)).toHaveText(`Hello, ${name}`)
+
+  await openAccount(page)
+  await button(page, 'Delete account').click()
+  await expect(title(page)).toHaveText('Delete account')
+  const download = page.waitForEvent('download')
+  await button(page, 'Download everything').click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(new RegExp(`^howsure-${name}-[0-9-]{10}\\.json$`))
+  const { account, claims } = JSON.parse(readFileSync(await file.path(), 'utf8'))
+  expect(account).toMatchObject({ username: name, email: address })
+  expect(claims).toMatchObject([
+    { text: 'The bridge opens', entries: [{ probabilities: { Yes: 70, No: 30 } }] },
+  ])
+
+  await button(page, 'Send me a code').click()
+  await expect(code(page)).toBeFocused()
+  const mail = await readMail(address, 3)
+  expect(mail.subject).toContain('to delete your HowSure account')
+  await code(page).fill(mail.code)
+  await button(page, 'Delete my account').click()
+  await expect(page.getByRole('alert')).toContainText('Your account is deleted')
+  await expect(title(page)).toHaveText('Betting is a tax on bullshit')
+  expect(await stored(page)).toEqual([])
+
+  // The other device notices, and nothing opens the claim any more
+  await phone.goto(claim)
+  await expect(phone.getByText('Your session has ended.')).toBeVisible()
+  await expect(phone.getByText('The bridge opens')).toHaveCount(0)
+})
+
+test('the reminder can be turned off', async ({ page, address }) => {
+  await signUp(page, address)
+  await openAccount(page)
+  const reminder = page.getByRole('checkbox', { name: /^Send me a mail/ })
+  await expect(reminder).toBeChecked()
+  await reminder.uncheck()
+  await expect(page.getByText('You get no mails about expected results any more.')).toBeVisible()
+  await page.reload()
+  await expect(reminder).not.toBeChecked()
+})
+
+test.describe('Accessibility', () => {
+  // axe adds styles of its own, which the policy blocks
+  test.use({ bypassCSP: true })
+
+  test('the account page works for everybody on a phone', async ({ page, address }) => {
+    await page.setViewportSize(PHONE)
+    await signUp(page, address)
+    await openAccount(page)
+    const check = async () => {
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      const width = await page.evaluate(() => document.documentElement.scrollWidth)
+      expect(width).toBeLessThanOrEqual(PHONE.width)
+    }
+    await check()
+    await button(page, 'Change email address').click()
+    await check()
+    await page.getByRole('textbox', { name: 'New email address' }).fill(`new.${address}`)
+    await page.keyboard.press('Enter')
+    await expect(code(page)).toBeFocused()
+    await check()
+    await page.goBack()
+    await expect(title(page)).toHaveText('Account')
+    await button(page, 'Delete account').click()
+    await expect(title(page)).toBeFocused()
+    await check()
+    await button(page, 'Send me a code').click()
+    await expect(code(page)).toBeFocused()
+    await check()
+    await button(page, 'Delete my account').click()
+    await expect(page.getByRole('alert')).toContainText('Enter the 6 digits')
+    await check()
+  })
+})

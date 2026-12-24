@@ -1,10 +1,25 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useId, type FormEvent, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+export function Page({
+  title,
+  headingRef,
+  children,
+}: {
+  title: string
+  /** To send the user there when the page changes its content */
+  headingRef?: Ref<HTMLHeadingElement>
+  children: ReactNode
+}) {
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-8">
       {/* It gets the focus after a navigation, which is no place to act */}
-      <h1 className="text-2xl font-bold text-gray-900 focus:outline-none">{title}</h1>
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-2xl font-bold text-gray-900 focus:outline-none"
+      >
+        {title}
+      </h1>
       {children}
     </div>
   )
@@ -14,6 +29,7 @@ const LOOKS = {
   primary: 'bg-blue-600 px-4 text-white hover:bg-blue-700',
   secondary: 'border border-gray-300 bg-white px-4 text-gray-900 hover:bg-gray-50',
   quiet: 'text-blue-700 underline',
+  danger: 'bg-red-700 px-4 text-white hover:bg-red-800',
 }
 
 export function Button({
@@ -113,4 +129,20 @@ export function TextArea({
       />
     </div>
   )
+}
+
+export function Form({ onSubmit, children }: { onSubmit: () => void; children: ReactNode }) {
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    onSubmit()
+  }
+  return (
+    <form noValidate onSubmit={submit} className="mt-4 space-y-4">
+      {children}
+    </form>
+  )
+}
+
+export function FormButtons({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-center gap-x-6 gap-y-2">{children}</div>
 }

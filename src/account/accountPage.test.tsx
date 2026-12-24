@@ -1,0 +1,333 @@
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  BAANI,
+  delayed,
+  heading,
+  inAnotherTab,
+  logIn,
+  NOT_LOGGED_IN,
+  ok,
+  OMAR,
+  refused,
+  sent,
+  server,
+  startFakeServer,
+  visit,
+} from '../test/fakeServer'
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name })
+const field = (name: string) => screen.findByRole('textbox', { name })
+const status = (text: RegExp) => screen.findByText(text, { selector: '[role=status] *' })
+
+const NEW = 'new@example.org'
+const CODE = { confirmation: 'ID', code: '123456' }
+
+/** The keys of everything that is stored. */
+const stored = () => [...Object.keys(localStorage), ...Object.keys(sessionStorage)]
+
+beforeEach(startFakeServer)
+
+describe('the account page', () => {
+  beforeEach(logIn)
+
+  it('turns the reminder off and on', async () => {
+    let me = OMAR
+    server['PATCH /api/me'] = body => {
+      me = { ...me, ...(body as object) }
+      return ok(me)
+    }
+    await visit('/account')
+    const reminder = await screen.findByRole('checkbox', { name: /^Send me a mail when/ })
+    expect(reminder).toBeChecked()
+    await userEvent.click(reminder)
+    expect(await status(/^You get no mails about expected results any more/)).toBeVisible()
+    expect(reminder).not.toBeChecked()
+    expect(reminder).toHaveFocus()
+    expect(sent('PATCH /api/me')).toEqual([{ remindResult: false }])
+
+    server['PATCH /api/me'] = 'offline'
+    await userEvent.click(reminder)
+    expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached')
+    expect(reminder).not.toBeChecked()
+  })
+
+  it('says nothing about the reminder until it knows it', async () => {
+    server['GET /api/me'] = 'offline'
+    await visit('/account')
+    expect(await heading('Account')).toBeVisible()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('gives everything as a file', async () => {
+    const files: { name: string; text: Promise<string> }[] = []
+    let last: Blob
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: (blob: Blob) => {
+          last = blob
+          return 'blob:file'
+        },
+        revokeObjectURL: () => {},
+      })
+    )
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement
+    ) {
+      files.push({ name: this.download, text: last.text() })
+    })
+    const everything = { account: { ...OMAR }, claims: [{ text: 'It rains' }] }
+    server['GET /api/me/export'] = refused(500, 'internal')
+    await visit('/account')
+    await userEvent.click(await screen.findByRole('button', { name: 'Download everything' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Message of internal')
+    expect(files).toEqual([])
+
+    server['GET /api/me/export'] = ok(everything)
+    await userEvent.click(button('Download everything'))
+    await waitFor(() => expect(files).toHaveLength(1))
+    expect(files[0].name).toMatch(/^howsure-omar-\d{4}-\d\d-\d\d\.json$/)
+    expect(await files[0].text).toBe(JSON.stringify(everything, null, 2))
+  })
+
+  describe('a new address', () => {
+    async function askForCode() {
+      server['POST /api/me/email'] = ok({ confirmation: 'ID' })
+      await userEvent.click(await screen.findByRole('button', { name: 'Change email address' }))
+      expect(await heading('Change email address')).toBeVisible()
+      expect(await field('New email address')).toHaveFocus()
+      await userEvent.keyboard(` ${NEW} {Enter}`)
+      expect(await field('Code')).toHaveFocus()
+    }
+
+    it('works after the code from the mail', async () => {
+      server['POST /api/me/email/confirm'] = refused(400, 'wrong_code')
+      await visit('/account')
+      await askForCode()
+      expect(sent('POST /api/me/email')).toEqual([{ email: NEW }])
+      expect(screen.getByText(NEW)).toBeVisible()
+      await userEvent.keyboard('123 456{Enter}')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Message of wrong_code')
+
+      server['POST /api/me/email/confirm'] = () => {
+        server['GET /api/me'] = ok({ ...OMAR, email: NEW })
+        return server['GET /api/me'] as ReturnType<typeof ok>
+      }
+      await userEvent.click(button('Change address'))
+      expect(await status(/^Your address is changed/)).toHaveTextContent(
+        `From now on, the mails to log in go to ${NEW}.`
+      )
+      expect(await heading('Account')).toHaveFocus()
+      expect(screen.getByText(NEW, { selector: 'dd *, dd' })).toBeVisible()
+      expect(sent('POST /api/me/email/confirm')).toEqual([CODE, CODE])
+      expect(window.location.hash).toBe('')
+      expect(stored()).not.toContain('howsure.code')
+    })
+
+    it('still waits for the code after a restart, but not for another user nor for too long', async () => {
+      await visit('/account')
+      await askForCode()
+      const reopen = async (url = '/account#email') => {
+        cleanup()
+        sessionStorage.clear()
+        await visit(url)
+      }
+      await reopen()
+      expect(await field('Code')).toBeVisible()
+      expect(screen.getByText(NEW)).toBeVisible()
+      expect(stored()).toContain('howsure.code')
+
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 16 * 60_000)
+      await reopen('/')
+      expect(stored()).not.toContain('howsure.code')
+      await reopen()
+      expect(await field('New email address')).toBeVisible()
+
+      vi.mocked(Date.now).mockRestore()
+      await userEvent.keyboard(`${NEW}{Enter}`)
+      await field('Code')
+      inAnotherTab(BAANI)
+      expect(await field('New email address')).toHaveValue('')
+      expect(stored()).not.toContain('howsure.code')
+    })
+
+    it('takes only a complete code, as a wrong one costs a try', async () => {
+      await visit('/account')
+      await askForCode()
+      for (const typed of ['', '12345']) {
+        if (typed) await userEvent.type(await field('Code'), typed)
+        await userEvent.click(button('Change address'))
+        expect(await screen.findByRole('alert')).toHaveTextContent('Enter the 6 digits')
+      }
+      expect(sent('POST /api/me/email/confirm')).toEqual([])
+    })
+
+    it('does not wait for the code of another account', async () => {
+      const pending = { ...CODE, purpose: 'email', email: NEW, sentAt: Date.now() }
+      localStorage.setItem('howsure.code', JSON.stringify({ ...pending, owner: BAANI.key }))
+      await visit('/account#email')
+      expect(await field('New email address')).toHaveValue('')
+    })
+
+    it.each(['confirmation_over', 'address_taken'])(
+      'starts again if it is over (%s)',
+      async code => {
+        server['POST /api/me/email/confirm'] = refused(410, code)
+        await visit('/account')
+        await askForCode()
+        await userEvent.keyboard('123456{Enter}')
+        expect(await screen.findByRole('alert')).toHaveTextContent(`Message of ${code}`)
+        expect(await field('New email address')).toHaveValue(NEW)
+        expect(await field('New email address')).toHaveFocus()
+      }
+    )
+
+    it('has worked if only the answer was lost', async () => {
+      server['POST /api/me/email/confirm'] = 'offline'
+      await visit('/account')
+      await askForCode()
+      await userEvent.keyboard('123456{Enter}')
+      expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached')
+      server['GET /api/me'] = ok({ ...OMAR, email: NEW })
+      server['POST /api/me/email/confirm'] = refused(410, 'confirmation_over')
+      await userEvent.click(button('Change address'))
+      expect(await status(/^Your address is changed/)).toBeVisible()
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('can be sent again to another address, or left alone', async () => {
+      await visit('/account')
+      await askForCode()
+      await userEvent.click(button('Send again or change the address'))
+      expect(await field('New email address')).toHaveValue(NEW)
+      server['POST /api/me/email'] = refused(429, 'too_many_mails')
+      await userEvent.click(button('Send code'))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Message of too_many_mails')
+      await userEvent.click(button('Cancel'))
+      expect(await heading('Account')).toHaveFocus()
+      expect(screen.queryByRole('status', { name: /changed/ })).toBeNull()
+      act(() => window.history.back())
+    })
+  })
+
+  describe('deletion', () => {
+    async function askForCode() {
+      server['POST /api/me/deletion'] = ok({ confirmation: 'ID' })
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }))
+      expect(await heading('Delete account')).toHaveFocus()
+      expect(button('Download everything')).toBeVisible()
+      await userEvent.click(button('Send me a code'))
+      expect(await field('Code')).toHaveFocus()
+      expect(screen.getByText(OMAR.email)).toBeVisible()
+    }
+
+    it('takes the code from the mail and leaves nothing in the browser', async () => {
+      localStorage.setItem('howsure.stakes', 'cookies')
+      localStorage.setItem('howsure.login', '{}')
+      localStorage.setItem('other.app', 'stays')
+      sessionStorage.setItem('howsure.draft.new', '{}')
+      server['POST /api/me/deletion/confirm'] = refused(400, 'wrong_code')
+      await visit('/account')
+      await askForCode()
+      await userEvent.keyboard('123456{Enter}')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Message of wrong_code')
+
+      server['POST /api/me/deletion/confirm'] = { status: 204 }
+      server['GET /api/me'] = NOT_LOGGED_IN
+      await userEvent.click(button('Delete my account'))
+      expect(await heading('Betting is a tax on bullshit')).toBeVisible()
+      expect(screen.getByRole('alert')).toHaveTextContent('Your account is deleted')
+      expect(sent('POST /api/me/deletion/confirm')).toEqual([CODE, CODE])
+      expect(stored()).toEqual(['other.app'])
+      expect(await caches.keys()).toEqual([])
+      expect(window.location.pathname + window.location.hash).toBe('/')
+      await userEvent.click(button('OK'))
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('still waits for the code after a reload', async () => {
+      await visit('/account')
+      await askForCode()
+      cleanup()
+      const { answer, arrive } = delayed(OMAR)
+      server['GET /api/me'] = answer
+      await visit('/account#delete')
+      await heading('Delete account')
+      expect(screen.queryByRole('textbox')).toBeNull()
+      await arrive()
+      expect(await field('Code')).toBeVisible()
+      expect(window.location.hash).toBe('#delete')
+    })
+
+    it('does not open while the server cannot be reached', async () => {
+      server['GET /api/me'] = 'offline'
+      await visit('/account#delete')
+      await heading('Account')
+      expect(window.location.hash).toBe('')
+    })
+
+    it('has worked if only the answer was lost', async () => {
+      server['POST /api/me/deletion/confirm'] = 'offline'
+      await visit('/account')
+      await askForCode()
+      await userEvent.keyboard('123456{Enter}')
+      expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached')
+      server['POST /api/me/deletion/confirm'] = NOT_LOGGED_IN
+      server['GET /api/me'] = NOT_LOGGED_IN
+      await userEvent.click(button('Delete my account'))
+      expect(await screen.findByText(/^Your account is deleted/)).toBeVisible()
+      expect(stored()).toEqual([])
+    })
+
+    it('says nothing of the kind if the session had only ended', async () => {
+      server['POST /api/me/deletion/confirm'] = NOT_LOGGED_IN
+      await visit('/account')
+      await askForCode()
+      await userEvent.keyboard('123456{Enter}')
+      expect(await screen.findByText(/^Your session has ended/)).toBeVisible()
+      expect(stored()).toContain('howsure.account')
+    })
+
+    it('starts again if the code is over, or for another mail', async () => {
+      server['POST /api/me/deletion/confirm'] = refused(410, 'confirmation_over')
+      await visit('/account')
+      await askForCode()
+      await userEvent.keyboard('123456')
+      await userEvent.click(button('Delete my account'))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Message of confirmation_over')
+      expect(await heading('Delete account')).toHaveFocus()
+      await userEvent.click(button('Send me a code'))
+      expect(await field('Code')).toHaveValue('')
+      expect(screen.queryByRole('alert')).toBeNull()
+      await userEvent.click(button('Send again'))
+      expect(await heading('Delete account')).toHaveFocus()
+      expect(button('Send me a code')).toBeVisible()
+    })
+
+    it('forgets the code when the user has second thoughts', async () => {
+      await visit('/account')
+      await askForCode()
+      await userEvent.click(button('Cancel'))
+      expect(await heading('Account')).toHaveFocus()
+      await askForCode()
+      expect(sent('POST /api/me/deletion')).toHaveLength(2)
+    })
+  })
+})
+
+it('lets somebody without a username log out or delete the account', async () => {
+  server['GET /api/me'] = ok({ ...OMAR, username: null })
+  server['POST /api/me/deletion'] = ok({ confirmation: 'ID' })
+  await visit('/login')
+  expect(await heading('Choose a username')).toBeVisible()
+  await userEvent.click(screen.getByRole('link', { name: 'Log out or delete the account' }))
+  expect(await heading('Account')).toBeVisible()
+  expect(screen.getByText(OMAR.email)).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Choose one' })).toBeVisible()
+  expect(button('Log out')).toBeVisible()
+  await userEvent.click(button('Delete account'))
+  await userEvent.click(button('Send me a code'))
+  expect(await field('Code')).toBeVisible()
+})

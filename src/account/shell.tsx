@@ -4,7 +4,7 @@ import { redirect } from '../navigation'
 import { pathFor, type RouteId } from '../routes'
 import { freshWager } from '../storage/freshWager'
 import { encodeWagerToHash } from '../storage/urlHash'
-import { dismissChange, getAccount, hasAccount, useAccount } from './account'
+import { dismissNotice, getAccount, hasAccount, useAccount } from './account'
 import { isWagers, WAGERS } from './claims'
 import { loadNewVersion, useOutdated } from './connection'
 import LogOut from './LogOut'
@@ -49,15 +49,19 @@ export function AccountNav({ current, children }: { current: RouteId; children: 
 /** For the pages that need an account. Nothing on them stays for the next user. */
 export function MembersOnly({
   title,
+  isForNew = false,
   canLogOut = false,
   children,
 }: {
   title: string
+  /** Also for somebody without a username */
+  isForNew?: boolean
   /** Here one can log out, also after the end of the session: what one has written must not stay */
   canLogOut?: boolean
   children: ReactNode
 }) {
   const account = useAccount()
+  if (account.kind === 'new' && isForNew) return <Fragment key={account.key}>{children}</Fragment>
   if (hasAccount(account)) {
     if (!account.unconfirmed) return <Fragment key={account.username}>{children}</Fragment>
     if (account.kind === 'in') return <Page title="Loading…">{null}</Page>
@@ -149,7 +153,17 @@ export function SessionBanner({ current }: { current: RouteId }) {
       <Banner>
         This browser is logged in as <strong>{account.username}</strong> now, no longer as{' '}
         <strong>{account.insteadOf}</strong>.{' '}
-        <Button look="quiet" onClick={dismissChange}>
+        <Button look="quiet" onClick={dismissNotice}>
+          OK
+        </Button>
+      </Banner>
+    )
+  }
+  if (account.kind === 'out' && account.isDeleted) {
+    return (
+      <Banner>
+        Your account is deleted, with everything that was in it.{' '}
+        <Button look="quiet" onClick={dismissNotice}>
           OK
         </Button>
       </Banner>

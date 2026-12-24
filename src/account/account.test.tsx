@@ -190,6 +190,10 @@ describe('with accounts', () => {
       server['POST /api/login/confirm'] = refused(400, 'wrong_code')
       await visit('/login')
       await askForMail()
+      // One that is not complete costs no try
+      await userEvent.click(await screen.findByRole('button', { name: 'Log in' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Enter the 6 digits')
+      expect(sent('POST /api/login/confirm')).toEqual([])
       await enterCode('111111')
       expect(await screen.findByRole('alert')).toHaveTextContent('Message of wrong_code')
 

@@ -1,0 +1,525 @@
+package api
+
+import (
+	"bytes"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/omarkohl/howsure.org/server/internal/store"
+)
+
+func (b *browser) me() me {
+	b.t.Helper()
+	var m me
+	if err := json.Unmarshal([]byte(b.send("GET", "/api/me", "").body), &m); err != nil {
+		b.t.Fatal(err)
+	}
+	return m
+}
+
+// askFor asks for a mail with a code and returns the id that the code belongs to.
+func (b *browser) askFor(path, body string) string {
+	b.t.Helper()
+	res := b.send("POST", path, body)
+	var sent mailSent
+	if err := json.Unmarshal([]byte(res.body), &sent); err != nil || res.status != 200 || sent.Confirmation == "" {
+		b.t.Fatalf("%s %s: %d %s", path, body, res.status, res.body)
+	}
+	return sent.Confirmation
+}
+
+func (b *browser) askForAddress(address string) string {
+	b.t.Helper()
+	return b.askFor("/api/me/email", fmt.Sprintf(`{"email":%q}`, address))
+}
+
+func (b *browser) confirm(what, id, code string) response {
+	b.t.Helper()
+	return b.send("POST", "/api/me/"+what+"/confirm", fmt.Sprintf(`{"confirmation":%q,"code":%q}`, id, code))
+}
+
+func (s *site) codeFor(address string) string {
+	s.t.Helper()
+	code, _ := s.lastMail(address)
+	return code
+}
+
+func (s *site) lastText(address string) string {
+	s.t.Helper()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, m := range slices.Backward(s.mails) {
+		if m.To == address {
+			return m.Subject + "\n" + m.Body
+		}
+	}
+	s.t.Fatalf("no mail to %s", address)
+	return ""
+}
+
+func TestReminderCanBeTurnedOff(t *testing.T) {
+	s := newSite(t)
+	b := s.user("omar")
+	if !b.me().RemindResult {
+		t.Error("no reminders at first")
+	}
+	for _, on := range []bool{false, true, false} {
+		if res := b.send("PATCH", "/api/me", fmt.Sprintf(`{"remindResult":%t}`, on)); res.status != 200 {
+			t.Errorf("%d %s", res.status, res.body)
+		}
+		if b.me().RemindResult != on {
+			t.Errorf("reminders are not %t", on)
+		}
+	}
+	b.send("PATCH", "/api/me", `{}`).wantError(t, 400, "invalid_request")
+	if !s.user("devi").me().RemindResult || b.me().Username == nil {
+		t.Error("the setting of somebody else, or the name, has changed")
+	}
+}
+
+func TestChangeTheAddress(t *testing.T) {
+	s := newSite(t)
+	b := s.user("omar")
+	c := b.create(rain)
+	phone := s.browser()
+	phone.logIn("omar@example.org")
+
+	id := b.askForAddress(" New@Example.org ")
+	if got := b.me().Email; got != "omar@example.org" {
+		t.Errorf("changed to %s before the code", got)
+	}
+	if text := s.lastText("new@example.org"); strings.Contains(text, "http") || strings.Contains(text, "omar") {
+		t.Errorf("mail to an address that nobody has proved: %s", text)
+	}
+	key := b.key()
+	b.confirm("email", id, s.codeFor("new@example.org")).want(t, 200, fmt.Sprintf(
+		`{"key":%q,"username":"omar","email":"new@example.org","remindResult":true}`, key))
+	b.confirm("email", id, s.codeFor("new@example.org")).wantError(t, 410, "confirmation_over")
+	if notice := s.lastText("omar@example.org"); !strings.Contains(notice, "was changed") ||
+		strings.Contains(notice, "new@") {
+		t.Errorf("notice to the old address: %s", notice)
+	} else if back, out := strings.Index(notice, "change the address back"), strings.Index(notice, "log out on all devices"); back < 0 || out < back {
+		// After the logout, only the new address would lead into the account
+		t.Errorf("the notice does not say what to do, in this order: %s", notice)
+	}
+
+	// All devices stay logged in, and the new address leads to the same account
+	if phone.me().Email != "new@example.org" {
+		t.Error("the other device")
+	}
+	tablet := s.browser()
+	tablet.logIn("new@example.org")
+	tablet.send("GET", "/api/claims/"+c.ID, "").claim(t)
+	other := s.browser()
+	other.logIn("omar@example.org")
+	if m := other.me(); m.Username != nil || m.Key == key {
+		t.Errorf("the old address leads to %+v", m)
+	}
+}
+
+// Whoever reads the old mailbox must not get in with a mail from before.
+func TestAChangedAddressEndsTheMailsBefore(t *testing.T) {
+	s := newSite(t)
+	b := s.user("omar")
+	s.wait(time.Hour) // for the limit of mails
+	first, second := s.browser(), s.browser()
+	id := first.ask("omar@example.org")
+	code := s.codeFor("omar@example.org")
+	second.ask("omar@example.org")
+	_, token := s.lastMail("omar@example.org")
+	deletion := b.askFor("/api/me/deletion", "")
+	deletionCode := s.codeFor("omar@example.org")
+	third := b.askForAddress("third@example.org")
+
+	b.confirm("email", b.askForAddress("new@example.org"), s.codeFor("new@example.org"))
+	first.enterCode(id, code).wantError(t, 410, "confirmation_over")
+	second.openLink(token).wantError(t, 410, "confirmation_over")
+	b.confirm("deletion", deletion, deletionCode).wantError(t, 410, "confirmation_over")
+	b.confirm("email", third, s.codeFor("third@example.org")).wantError(t, 410, "confirmation_over")
+	if b.me().Email != "new@example.org" {
+		t.Error("changed again")
+	}
+}
+
+// The answers must not tell who has an account. Only the owner of the mailbox learns it.
+func TestAnAddressWithAnAccountIsNotRevealed(t *testing.T) {
+	s := newSite(t)
+	b, devi := s.user("omar"), s.user("devi")
+	id := b.askForAddress("devi@example.org")
+	text := s.lastText("devi@example.org")
+	if codeInMail.MatchString(text) || !strings.Contains(text, "has an account already") || strings.Contains(text, "omar") {
+		t.Errorf("mail: %s", text)
+	}
+	free := b.askForAddress("free@example.org")
+	taken, other := b.confirm("email", id, "000000"), b.confirm("email", free, wrong(s.codeFor("free@example.org")))
+	if taken.body != other.body || taken.code() != "wrong_code" {
+		t.Errorf("%s, but %s for a free address", taken.body, other.body)
+	}
+
+	// The account came while the mail was on its way
+	code := s.codeFor("free@example.org")
+	s.browser().logIn("free@example.org")
+	b.confirm("email", free, code).wantError(t, 409, "address_taken")
+	if b.me().Email != "omar@example.org" || devi.me().Email != "devi@example.org" {
+		t.Error("an address has changed")
+	}
+}
+
+func TestAddressesThatAreRefused(t *testing.T) {
+	s := newSite(t)
+	b := s.user("omar")
+	s.browser().send("POST", "/api/me/email", `{"email":"new@example.org"}`).wantError(t, 401, "not_logged_in")
+	for _, address := range []string{"", "nothing", "Omar@example.org", "a@example.org, b@example.org"} {
+		b.send("POST", "/api/me/email", fmt.Sprintf(`{"email":%q}`, address)).wantError(t, 400, "invalid_address")
+	}
+
+	s.mailError = errors.New("down")
+	b.send("POST", "/api/me/email", `{"email":"new@example.org"}`).wantError(t, 503, "mail_failed")
+	s.mailError = nil
+	for range 3 { // the one that was not sent does not count
+		b.askForAddress("new@example.org")
+	}
+	b.send("POST", "/api/me/email", `{"email":"new@example.org"}`).wantError(t, 429, "too_many_mails")
+	s.browser().send("POST", "/api/login", `{"email":"new@example.org"}`).wantError(t, 429, "too_many_mails")
+}
+
+// The change stands, even if the old mailbox is gone.
+func TestTheAddressChangesWithoutTheNotice(t *testing.T) {
+	s := newSite(t)
+	b := s.user("omar")
+	id := b.askForAddress("new@example.org")
+	s.mailError = errors.New("no such mailbox")
+	if res := b.confirm("email", id, s.codeFor("new@example.org")); res.status != 200 {
+		t.Errorf("%d %s", res.status, res.body)
+	}
+}
+
+func TestCodesWorkOnlyForWhatTheyWereSent(t *testing.T) {
+	s := newSite(t)
+	b, devi := s.user("omar"), s.user("devi")
+	email := b.askForAddress("new@example.org")
+	emailCode := s.codeFor("new@example.org")
+	deletion := b.askFor("/api/me/deletion", "")
+	deletionCode := s.codeFor("omar@example.org")
+	login := s.browser().ask("omar@example.org")
+	loginCode := s.codeFor("omar@example.org")
+
+	for _, res := range []response{
+		devi.confirm("email", email, emailCode),
+		devi.confirm("deletion", deletion, deletionCode),
+		b.confirm("deletion", email, emailCode),
+		b.confirm("email", deletion, deletionCode),
+		b.confirm("deletion", login, loginCode),
+		b.enterCode(email, emailCode),
+		b.enterCode(deletion, deletionCode),
+	} {
+		res.wantError(t, 410, "confirmation_over")
+	}
+	for left := 4; left >= 0; left-- {
+		b.confirm("deletion", deletion, wrong(deletionCode)).wantError(t, 400, "wrong_code")
+	}
+	b.confirm("deletion", deletion, deletionCode).wantError(t, 410, "confirmation_over")
+	s.wait(15 * time.Minute)
+	b.confirm("email", email, emailCode).wantError(t, 410, "confirmation_over")
+	if b.me().Email != "omar@example.org" || devi.me().Email != "devi@example.org" {
+		t.Error("something has happened")
+	}
+}
+
+// query returns the rows of a query, one line each.
+func (s *site) query(query string) (lines []string) {
+	s.t.Helper()
+	db, err := sql.Open("sqlite", s.db)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	rows, err := db.QueryContext(s.t.Context(), query)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	names, err := rows.Columns()
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	for rows.Next() {
+		values, into := make([]any, len(names)), make([]any, len(names))
+		for i := range values {
+			into[i] = &values[i]
+		}
+		if err := rows.Scan(into...); err != nil {
+			s.t.Fatal(err)
+		}
+		lines = append(lines, strings.Trim(fmt.Sprint(values), "[]"))
+	}
+	if err := rows.Err(); err != nil {
+		s.t.Fatal(err)
+	}
+	return lines
+}
+
+func (s *site) tables() []string {
+	return s.query(`SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`)
+}
+
+// content returns everything that is in the database.
+func (s *site) content() string {
+	var all []string
+	for _, table := range s.tables() {
+		all = append(all, table+":")
+		all = append(all, s.query("SELECT * FROM "+table)...)
+	}
+	return strings.Join(all, "\n")
+}
+
+func TestDeletedAccountsLeaveNothing(t *testing.T) {
+	s := newSite(t)
+	devi := s.user("devi")
+	devi.setResult(devi.offer(devi.create(rain), bet), 0)
+	s.wait(time.Hour)
+	devi.me() // notes the visit
+	before := s.content()
+
+	devi.askForAddress("omar@example.org")
+	b, phone := s.user("former"), s.browser()
+	s.browser().ask("former@example.org") // never used
+	b.confirm("email", b.askForAddress("omar@example.org"), s.codeFor("omar@example.org"))
+	phone.logIn("omar@example.org")
+	s.wait(time.Hour) // for the limit of mails
+	b.create(rain)
+	c := b.create(strings.Replace(rain, "It rains", "A secret plan", 1))
+	b.setResult(b.offer(c, bet), 1)
+	b.askForAddress("new@example.org")
+	s.browser().ask("omar@example.org")
+	id := b.askFor("/api/me/deletion", "")
+	if text := s.lastText("omar@example.org"); !strings.Contains(text, "delete your HowSure account") {
+		t.Errorf("mail: %s", text)
+	}
+	b.confirm("deletion", id, wrong(s.codeFor("omar@example.org"))).wantError(t, 400, "wrong_code")
+	b.create(rain) // still there
+
+	gone := b.confirm("deletion", id, s.codeFor("omar@example.org"))
+	gone.want(t, 204, "")
+	if cookie := gone.header.Get("Set-Cookie"); !strings.Contains(cookie, "Max-Age=0") {
+		t.Errorf("cookie %q", cookie)
+	}
+	if after := s.content(); after != before {
+		t.Errorf("before:\n%s\nafter:\n%s", before, after)
+	}
+	phone.send("GET", "/api/me", "").wantError(t, 401, "not_logged_in")
+
+	// The log beside the file would still have the last changes
+	for _, file := range []string{s.db, s.db + "-wal"} {
+		if holds(t, file, "A secret plan") || holds(t, file, "former@example.org") {
+			t.Errorf("%s still holds something of the account", filepath.Base(file))
+		}
+	}
+
+	// The address and the name are free again, for a new account
+	s.user("former")
+	if err := s.store.Close(); err != nil { // moves everything into the one file
+		t.Fatal(err)
+	}
+	if !holds(t, s.db, "It rains") || holds(t, s.db, "A secret plan") {
+		t.Error("the file still holds the text of a deleted claim, or this test does not see the data")
+	}
+}
+
+func holds(t *testing.T, file, text string) bool {
+	t.Helper()
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return bytes.Contains(data, []byte(text))
+}
+
+// Somebody who reads at that moment must not hold up the deletion.
+func TestDeletionDoesNotWaitForReaders(t *testing.T) {
+	s := newSite(t)
+	devi := s.user("devi")
+	b := s.user("omar")
+	b.create(strings.Replace(rain, "It rains", "A secret plan", 1))
+	id := b.askFor("/api/me/deletion", "")
+	err := s.store.Read(t.Context(), func(tx *store.Tx) error {
+		if _, err := tx.UsernameTaken("omar"); err != nil {
+			return err
+		}
+		start := time.Now()
+		b.confirm("deletion", id, s.codeFor("omar@example.org")).want(t, 204, "")
+		devi.create(rain)
+		if took := time.Since(start); took > 3*time.Second {
+			t.Errorf("took %s", took)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !holds(t, s.db+"-wal", "A secret plan") {
+		t.Error("nobody was reading: this test checks nothing")
+	}
+	if err := s.store.EmptyLog(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if holds(t, s.db, "A secret plan") || holds(t, s.db+"-wal", "A secret plan") {
+		t.Error("still there after the last reader")
+	}
+}
+
+func TestExport(t *testing.T) {
+	s := newSite(t)
+	devi := s.user("devi")
+	devi.create(strings.Replace(rain, "It rains", "Only for Devi", 1))
+	b := s.user("omar")
+	b.create(rain)
+	c := b.offer(b.create(rain), bet)
+	s.wait(time.Hour)
+	b.setResult(c, 0)
+	b.askForAddress("new@example.org")
+
+	res := b.send("GET", "/api/me/export", "")
+	if res.status != 200 || strings.Contains(res.body, "Devi") {
+		t.Fatalf("%d %s", res.status, res.body)
+	}
+	got := res.body
+	for _, id := range []string{b.key(), c.ID, b.list("predictions", "open")[0].ID} {
+		got = strings.ReplaceAll(got, id, "ID")
+	}
+	file, err := os.ReadFile("testdata/export.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want bytes.Buffer
+	if err := json.Compact(&want, file); err != nil {
+		t.Fatal(err)
+	}
+	if got != want.String() {
+		t.Errorf("got %s\nwant %s", got, &want)
+	}
+
+	s.browser().send("GET", "/api/me/export", "").wantError(t, 401, "not_logged_in")
+	b.send("GET", "/api/me/export", "", "X-Account", devi.key()).wantError(t, 409, "other_account")
+}
+
+// Mails to an address that the account had before are still about this user.
+func TestExportHasTheMailsToAFormerAddress(t *testing.T) {
+	s := newSite(t)
+	b := s.user("omar")
+	s.wait(time.Minute)
+	b.confirm("email", b.askForAddress("new@example.org"), s.codeFor("new@example.org"))
+	var got export
+	if err := json.Unmarshal([]byte(b.send("GET", "/api/me/export", "").body), &got); err != nil {
+		t.Fatal(err)
+	}
+	if mails := got.Account.Mails; len(mails) != 2 || mails[0].Purpose != "login" || mails[0].Email != "omar@example.org" {
+		t.Errorf("mails: %+v", mails)
+	} else if used := mails[0].UsedAt; used == nil || !used.Equal(mails[0].SentAt) {
+		t.Errorf("the login was used at %v", used)
+	}
+	// Whoever has the old address now does not get them
+	other := s.browser()
+	other.logIn("omar@example.org")
+	if err := json.Unmarshal([]byte(other.send("GET", "/api/me/export", "").body), &got); err != nil {
+		t.Fatal(err)
+	}
+	if mails := got.Account.Mails; len(mails) != 2 {
+		t.Errorf("mails of the next owner of the address: %+v", mails)
+	}
+}
+
+// Everything that the server holds about somebody is in the export, or left out for a reason. A new
+// column needs the same decision.
+func TestExportKnowsAllColumns(t *testing.T) {
+	s := newSite(t)
+	var columns []string
+	for _, table := range s.tables() {
+		for _, column := range s.query(fmt.Sprintf("SELECT name FROM pragma_table_info('%s')", table)) {
+			columns = append(columns, table+"."+column)
+		}
+	}
+	const (
+		exported = ""
+		number   = "only links the tables"
+		secret   = "a hash of something secret"
+	)
+	known := map[string]string{
+		"claims.created_at": exported, "claims.details": exported, "claims.expected_on": exported,
+		"claims.id": exported, "claims.known_at": exported, "claims.known_on": exported,
+		"claims.owner_id":                   number,
+		"claims.reminded_at":                "not used yet",
+		"claims.resolved_at":                exported,
+		"claims.result":                     exported,
+		"claims.result_outcome_id":          exported,
+		"claims.stakes":                     exported,
+		"claims.text":                       exported,
+		"confirmations.attempts":            "says nothing without the code",
+		"confirmations.code_hash":           secret,
+		"confirmations.created_at":          exported,
+		"confirmations.email":               exported,
+		"confirmations.id":                  "belongs to a code",
+		"confirmations.purpose":             exported,
+		"confirmations.token_hash":          secret,
+		"confirmations.used_at":             exported,
+		"confirmations.user_id":             number,
+		"entries.created_at":                exported,
+		"entries.id":                        number,
+		"entries.note":                      exported,
+		"entries.participant_id":            number,
+		"entries.round_id":                  number,
+		"entry_values.entry_id":             number,
+		"entry_values.outcome_id":           number,
+		"entry_values.probability":          exported,
+		"outcomes.claim_id":                 number,
+		"outcomes.id":                       number,
+		"outcomes.label":                    exported,
+		"outcomes.position":                 exported,
+		"participants.claim_id":             number,
+		"participants.guest_name":           exported,
+		"participants.id":                   number,
+		"participants.user_id":              number,
+		"round_participants.brier":          exported,
+		"round_participants.max_bet":        exported,
+		"round_participants.participant_id": number,
+		"round_participants.payout":         exported,
+		"round_participants.round_id":       number,
+		"rounds.cancelled_at":               "release 2",
+		"rounds.claim_id":                   number,
+		"rounds.created_at":                 exported,
+		"rounds.id":                         number,
+		"rounds.number":                     exported,
+		"rounds.revealed_at":                "with guests, that is when it was made",
+		"sessions.last_seen_at":             exported,
+		"sessions.token_hash":               secret,
+		"sessions.user_id":                  number,
+		"settlements.amount":                exported,
+		"settlements.claim_id":              number,
+		"settlements.from_participant_id":   exported,
+		"settlements.id":                    number,
+		"settlements.received_at":           "release 2",
+		"settlements.to_participant_id":     exported,
+		"users.created_at":                  exported,
+		"users.email":                       exported,
+		"users.id":                          number,
+		"users.key":                         exported,
+		"users.remind_result":               exported,
+		"users.username":                    exported,
+	}
+	for _, column := range columns {
+		if _, ok := known[column]; !ok {
+			t.Errorf("%s: put it into the export, or say here why not", column)
+		}
+	}
+	if len(columns) != len(known) {
+		t.Errorf("%d columns, not %d", len(columns), len(known))
+	}
+}

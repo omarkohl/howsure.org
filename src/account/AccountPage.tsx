@@ -1,39 +1,170 @@
-import { useEffect } from 'react'
-import { hasAccount, useAccount } from './account'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import Link from '../Link'
+import { checkMe, hasAccount, useAccount } from './account'
+import { call } from './api'
+import ChangeAddress from './ChangeAddress'
+import DeleteAccount from './DeleteAccount'
+import ExportButton from './ExportButton'
 import LogOut from './LogOut'
 import { OfflineNote } from './notes'
-import { refreshAccount } from './session'
-import { Page } from './ui'
+import { asUser, refreshAccount } from './session'
+import { Button, ErrorText, Page } from './ui'
 import Unsaved from './Unsaved'
+import { useHashView } from './useHashView'
+import { useRequest } from './useRequest'
 
+const VIEWS = ['overview', 'email', 'delete'] as const
+
+/** Also for somebody who has no username yet. */
 export default function AccountPage() {
   const account = useAccount()
+  const email = account.kind === 'out' ? undefined : account.email
+  /** The server has said whose account it is, or cannot be reached */
+  const [isChecked, setIsChecked] = useState(false)
+  const { view, open, close } = useHashView(
+    VIEWS,
+    asked => asked !== 'delete' || !!email || !isChecked
+  )
+  const [message, setMessage] = useState('')
+  const headingRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    refreshAccount().catch(() => {}) // the note says it
+    refreshAccount()
+      .catch(() => {}) // the note says it
+      .finally(() => setIsChecked(true))
   }, [])
 
-  if (!hasAccount(account)) return null // never, inside of MembersOnly
+  // Back from a form, whose buttons are gone
+  const lastView = useRef(view)
+  useEffect(() => {
+    if (view === 'overview' && lastView.current !== view) headingRef.current?.focus()
+    lastView.current = view
+  }, [view])
 
+  const openForm = (form: 'email' | 'delete') => {
+    setMessage('')
+    open(form)
+  }
+  if (view === 'email') {
+    return (
+      <ChangeAddress
+        onChanged={address => {
+          setMessage(
+            `Your address is changed. From now on, the mails to log in go to ${address}. Devices that are logged in stay so.`
+          )
+          close()
+        }}
+        onCancel={close}
+      />
+    )
+  }
+  if (view === 'delete') {
+    if (email) return <DeleteAccount email={email} onCancel={close} />
+    return (
+      <Page title="Delete account">
+        <OfflineNote>You cannot delete the account without it.</OfflineNote>
+        <p className="mt-4 text-gray-600">Loading…</p>
+      </Page>
+    )
+  }
   return (
-    <Page title="Account">
+    <Page title="Account" headingRef={headingRef}>
+      <div role="status" className="text-sm wrap-anywhere text-gray-900">
+        {message && <p className="mt-2">{message}</p>}
+      </div>
+      <OfflineNote>You cannot change something here, or log out, without it.</OfflineNote>
       <dl className="mt-4 space-y-3">
         <div>
           <dt className="text-sm text-gray-600">Username</dt>
-          <dd className="text-gray-900">{account.username}</dd>
+          <dd className="text-gray-900">
+            {hasAccount(account) ? (
+              account.username
+            ) : (
+              <>
+                None yet. <Link to="login">Choose one</Link>
+              </>
+            )}
+          </dd>
         </div>
-        {account.kind === 'in' && account.email && (
+        {email && (
           <div>
             <dt className="text-sm text-gray-600">Email address, only you see it</dt>
-            <dd className="break-all text-gray-900">{account.email}</dd>
+            <dd className="flex flex-wrap items-center gap-x-4 text-gray-900">
+              <span className="break-all">{email}</span>
+              <Button look="quiet" name="Change email address" onClick={() => openForm('email')}>
+                Change
+              </Button>
+            </dd>
           </div>
         )}
       </dl>
-      <div className="mt-6 space-y-3">
-        <OfflineNote>You cannot log out without it.</OfflineNote>
+      {account.kind === 'in' && account.remindResult !== undefined && (
+        <Section title="Mails">
+          <Reminder isOn={account.remindResult} onMessage={setMessage} />
+        </Section>
+      )}
+      <Section title="Log out">
         <Unsaved>Logging out deletes this.</Unsaved>
         <LogOut />
-      </div>
+      </Section>
+      <Section title="Your data">
+        <p className="text-sm text-gray-700">
+          One file with everything that this site has stored about you.
+        </p>
+        <ExportButton />
+        {email && <Button onClick={() => openForm('delete')}>Delete account</Button>}
+      </Section>
     </Page>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className="mt-8 space-y-3">
+      <h2 id={id} className="font-semibold text-gray-900">
+        {title}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+function Reminder({ isOn, onMessage }: { isOn: boolean; onMessage: (text: string) => void }) {
+  const { error, run } = useRequest()
+  /** What the user has just chosen, until the server has answered */
+  const [chosen, setChosen] = useState<boolean | null>(null)
+  const change = () =>
+    run(async () => {
+      onMessage('')
+      const remindResult = !isOn
+      setChosen(remindResult)
+      try {
+        checkMe(await asUser(call('patch', '/me', { body: { remindResult } })))
+      } finally {
+        setChosen(null)
+      }
+      onMessage(
+        remindResult
+          ? 'You get a mail when a result is expected.'
+          : 'You get no mails about expected results any more.'
+      )
+    })
+  return (
+    <>
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-gray-900">
+        <input
+          type="checkbox"
+          checked={chosen ?? isOn}
+          onChange={change}
+          className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
+        />
+        <span>
+          Send me a mail when the day has come on which I expect a result, one for each prediction
+          or wager
+        </span>
+      </label>
+      {error && <ErrorText>{error}</ErrorText>}
+    </>
   )
 }

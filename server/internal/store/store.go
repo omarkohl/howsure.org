@@ -28,6 +28,9 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	return &Store{db: db}, nil
 }
 
+// lockWait is how long a connection waits for another one that writes, in ms.
+const lockWait = "5000"
+
 // connect puts the settings into the DSN: SQLite forgets most of them with the connection, and the
 // pool opens new ones at any time.
 func connect(path, foreignKeys string) (*sql.DB, error) {
@@ -37,9 +40,11 @@ func connect(path, foreignKeys string) (*sql.DB, error) {
 	}
 	dsn := url.URL{Scheme: "file", Path: path, RawQuery: url.Values{
 		"_foreign_keys": {foreignKeys},
-		"_busy_timeout": {"5000"},
+		"_busy_timeout": {lockWait},
 		"_journal_mode": {"WAL"},
 		"_synchronous":  {"NORMAL"},
+		// What somebody has deleted must not stay readable in the free space of the file
+		"_pragma": {"secure_delete(on)"},
 		// A transaction that reads first and writes later fails at once if another one wrote in
 		// between, without waiting. So those that may write take the lock at their start.
 		"_txlock": {"immediate"},
@@ -50,6 +55,24 @@ func connect(path, foreignKeys string) (*sql.DB, error) {
 // Close also moves the write-ahead log into the database file, so that this one file is complete.
 func (s *Store) Close() error {
 	return s.db.Close()
+}
+
+// EmptyLog moves the write-ahead log into the database file. What was deleted is only gone from the disk
+// after that: the log still has the state from before. If somebody is reading or writing at the moment,
+// nothing happens, as waiting for them would hold up all others who want to write.
+func (s *Store) EmptyLog(ctx context.Context) error {
+	conn, err := s.db.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = conn.Close() }()
+	if _, err := conn.ExecContext(ctx, `PRAGMA busy_timeout = 0`); err != nil {
+		return err
+	}
+	_, err = conn.ExecContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`)
+	// Others get this connection next
+	_, reset := conn.ExecContext(context.WithoutCancel(ctx), `PRAGMA busy_timeout = `+lockWait)
+	return errors.Join(err, reset)
 }
 
 // Ping reports whether the database answers.

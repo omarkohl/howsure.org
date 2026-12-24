@@ -2,20 +2,22 @@ package store
 
 import "time"
 
-// Confirmation is a mail with a link and a code. Only the hashes of both are known here.
+// Confirmation is a mail with a code, and with a link for a login. Only the hashes of both are known here.
 type Confirmation struct {
 	ID        string
 	Purpose   string
 	Email     string
-	TokenHash []byte
+	UserID    int64  // who asked for it; 0 for a login
+	TokenHash []byte // nil without a link
 	CodeHash  []byte
 	Attempts  int // how often a code was tried
 	CreatedAt time.Time
 }
 
 func (t *Tx) AddConfirmation(c Confirmation) error {
-	return t.exec(`INSERT INTO confirmations (id, purpose, email, token_hash, code_hash, created_at)
-		VALUES (?, ?, ?, ?, ?, ?)`, c.ID, c.Purpose, c.Email, c.TokenHash, c.CodeHash, c.CreatedAt.Unix())
+	return t.exec(`INSERT INTO confirmations (id, purpose, email, user_id, token_hash, code_hash, created_at)
+		VALUES (?, ?, ?, nullif(?, 0), ?, ?, ?)`,
+		c.ID, c.Purpose, c.Email, c.UserID, c.TokenHash, c.CodeHash, c.CreatedAt.Unix())
 }
 
 func (t *Tx) DeleteConfirmation(id string) error {
@@ -35,19 +37,21 @@ func (t *Tx) Mails(after time.Time) (n int, err error) {
 	return n, err
 }
 
-const confirmationColumns = `id, purpose, email, token_hash, code_hash, attempts`
+const confirmationColumns = `id, purpose, email, ifnull(user_id, 0), token_hash, code_hash, attempts`
 
 func (c *Confirmation) fields() []any {
-	return []any{&c.ID, &c.Purpose, &c.Email, &c.TokenHash, &c.CodeHash, &c.Attempts}
+	return []any{&c.ID, &c.Purpose, &c.Email, &c.UserID, &c.TokenHash, &c.CodeHash, &c.Attempts}
 }
 
 // TryCode returns an unused confirmation from after the given time and counts the attempt, as long as
-// there were fewer than maxAttempts. Whether the code is right is up to the caller.
-func (t *Tx) TryCode(id, purpose string, after time.Time, maxAttempts int) (Confirmation, error) {
+// there were fewer than maxAttempts. user is who asked for it, or 0 for a login. Whether the code is right
+// is up to the caller.
+func (t *Tx) TryCode(id, purpose string, user int64, after time.Time, maxAttempts int) (Confirmation, error) {
 	var c Confirmation
 	err := t.one(`UPDATE confirmations SET attempts = attempts + 1
-		WHERE id = ? AND purpose = ? AND used_at IS NULL AND created_at > ? AND attempts < ?
-		RETURNING `+confirmationColumns, []any{id, purpose, after.Unix(), maxAttempts}, c.fields()...)
+		WHERE id = ? AND purpose = ? AND ifnull(user_id, 0) = ? AND used_at IS NULL AND created_at > ?
+			AND attempts < ?
+		RETURNING `+confirmationColumns, []any{id, purpose, user, after.Unix(), maxAttempts}, c.fields()...)
 	return c, err
 }
 
@@ -63,6 +67,13 @@ func (t *Tx) ConfirmationByToken(tokenHash []byte, purpose string, after time.Ti
 // UseConfirmation ends both the link and the code.
 func (t *Tx) UseConfirmation(id string, now time.Time) error {
 	return t.exec(`UPDATE confirmations SET used_at = ? WHERE id = ?`, now.Unix(), id)
+}
+
+// EndConfirmations ends all mails that a user has asked for, and those to the address of the user. It also
+// writes down whose they are, as the user is about to get another address.
+func (t *Tx) EndConfirmations(u User, now time.Time) error {
+	return t.exec(`UPDATE confirmations SET used_at = ifnull(used_at, ?1), user_id = ifnull(user_id, ?2)
+		WHERE user_id = ?2 OR email = ?3`, now.Unix(), u.ID, u.Email)
 }
 
 func (t *Tx) AddSession(tokenHash []byte, user int64, now time.Time) error {

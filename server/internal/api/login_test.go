@@ -18,7 +18,7 @@ func (b *browser) ask(address string) string {
 	b.t.Helper()
 	body, _ := json.Marshal(map[string]string{"email": address})
 	res := b.send("POST", "/api/login", string(body))
-	var started loginStarted
+	var started mailSent
 	if err := json.Unmarshal([]byte(res.body), &started); err != nil || res.status != 200 || started.Confirmation == "" {
 		b.t.Fatalf("login of %s: %d %s", address, res.status, res.body)
 	}
@@ -72,7 +72,7 @@ func TestLogin(t *testing.T) {
 	code, _ := s.lastMail("omar@example.org")
 	entered := b.enterCode(id, code)
 	me := func(username string) string {
-		return fmt.Sprintf(`{"key":%q,"username":%s,"email":"omar@example.org"}`, b.key(), username)
+		return fmt.Sprintf(`{"key":%q,"username":%s,"email":"omar@example.org","remindResult":true}`, b.key(), username)
 	}
 	entered.want(t, 200, me("null"))
 	b.send("GET", "/api/me", "").want(t, 200, me("null"))
@@ -115,7 +115,7 @@ func TestTheAnswerDoesNotShowWhetherThereIsAnAccount(t *testing.T) {
 	for _, address := range []string{"known@example.org", "other@example.org"} {
 		res := b.send("POST", "/api/login", `{"email":"`+address+`"}`)
 		code, token := s.lastMail(address)
-		var started loginStarted
+		var started mailSent
 		if err := json.Unmarshal([]byte(res.body), &started); err != nil {
 			t.Fatal(err)
 		}
@@ -540,5 +540,5 @@ func TestUsername(t *testing.T) {
 	bo := s.browser()
 	bo.logIn("bo@example.org")
 	bo.send("PATCH", "/api/me", `{"username":"o_m-4r"}`).wantError(t, 409, "username_taken")
-	bo.send("PATCH", "/api/me", `{"username":"bo_"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo_","email":"bo@example.org"}`, bo.key()))
+	bo.send("PATCH", "/api/me", `{"username":"bo_"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo_","email":"bo@example.org","remindResult":true}`, bo.key()))
 }

@@ -11,6 +11,7 @@ import {
 } from './account'
 import { ApiError, call, type Me } from './api'
 import { noteAnswer, noteSilence, PATIENCE } from './connection'
+import { readPendingCode } from './pendingCode'
 import { readPendingLogin } from './pendingLogin'
 
 /**
@@ -83,7 +84,9 @@ export async function refreshAccount(): Promise<void> {
 
 /** Keeps the account up to date while the page is open. Returns how to stop that. */
 export function watchAccount(): () => void {
-  readPendingLogin() // deletes one that is too old, also if nobody opens the login page again
+  // Deletes what is too old, also if nobody opens the page with the code again
+  readPendingLogin()
+  readPendingCode()
   window.addEventListener('storage', followOtherTabs)
   // A page that was put aside gets no `storage` events
   document.addEventListener('visibilitychange', followOtherTabs)
