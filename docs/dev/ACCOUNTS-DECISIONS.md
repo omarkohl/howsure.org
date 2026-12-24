@@ -108,6 +108,11 @@ may well see differently.
   with an account, and nothing typed there would be lost.
 - **The wager waits for the login for 15 minutes in this browser, for the address that asked for the
   mail.** Somebody else who logs in here in the meantime does not get it.
+- **A result of "How sure are you?" has one button with an account, "Save or bet on this"**, instead of one
+  for each: both lead to "New", where the question after saving is whether to bet.
+- **Logging out deletes the runs of "How sure are you?" in this browser tab**, also those from before the
+  login. After "Log out on all devices", they stay on the other devices until another account logs in
+  there: the tool works without an account, so there is no login to hide them behind.
 
 ## Release 2
 

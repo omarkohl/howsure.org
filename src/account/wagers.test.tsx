@@ -312,7 +312,7 @@ describe('a bet with people who are here', () => {
     expect(await heading('It rains')).toHaveFocus()
     expect(screen.getByText('Open wager')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Offer as a wager' })).toBeNull()
-    expect(sessionStorage).toHaveLength(0)
+    expect(JSON.stringify(sessionStorage)).not.toContain('Baani')
   })
 
   it('sends the letters of a name in one form', async () => {

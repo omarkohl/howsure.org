@@ -11,7 +11,7 @@ import {
   type PendingLogin,
 } from './pendingLogin'
 import {
-  holdsWager,
+  contentOf,
   isReturnFor,
   isSameEmail,
   plannedReturn,
@@ -135,7 +135,7 @@ export default function LoginPage() {
     return (
       <CodeStep
         email={pending.email}
-        keepsWager={pending.next !== undefined && holdsWager(pending.next.returnTo)}
+        toSave={pending.next ? contentOf(pending.next.returnTo) : null}
         failure={failure}
         onConfirm={code => confirm({ confirmation, code }, () => changePending(null))}
         onSendAgain={() => setSendAgain(true)}
@@ -238,14 +238,14 @@ function AddressStep({
 
 function CodeStep({
   email,
-  keepsWager,
+  toSave,
   failure,
   onConfirm,
   onSendAgain,
 }: {
   email: string
-  /** The user wants to save a wager afterwards */
-  keepsWager: boolean
+  /** What the user wants to save afterwards */
+  toSave: ReturnType<typeof contentOf>
   failure: string | null
   onConfirm: (code: string) => Promise<void>
   onSendAgain: () => void
@@ -261,10 +261,11 @@ function CodeStep({
           <>
             We sent a mail to <strong>{email}</strong>. Enter the 6 digits, or open the link in it.
             It can take a minute; look in the spam folder too.
-            {keepsWager && (
+            {toSave && (
               <>
                 {' '}
-                Your wager is only in this browser: to save it, log in here, not on another device.
+                Your {toSave} is only in this browser: to save it, log in here, not on another
+                device.
               </>
             )}
           </>

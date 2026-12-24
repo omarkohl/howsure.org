@@ -17,6 +17,7 @@ import {
 import MultiQuestions from './MultiQuestions'
 import { continuousInviteLink, continuousResultLink } from './shareLinks'
 import type { BetItem } from './MultiResult'
+import type { ResultTarget } from './resultTargets'
 import CurveInput from './CurveInput'
 import PercentList from './PercentList'
 
@@ -27,7 +28,7 @@ interface ContinuousInputProps {
   /** The stake as the user entered it ("20 EUR"), for the questions. */
   stake?: string | null
   /** "Bet on this" on the result: open a wager with these ranges and numbers. */
-  onBet?: (items: BetItem[]) => void
+  onBet?: (items: BetItem[], target: ResultTarget) => void
   onChange: (run: ContinuousRunData) => void
   onStartAgain: () => void
 }

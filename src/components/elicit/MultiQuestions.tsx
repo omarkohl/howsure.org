@@ -9,6 +9,7 @@ import {
 } from '../../domain/elicitation/multiRun'
 import { ARM, SECONDARY } from './questionStyles'
 import MultiResult, { type BetItem } from './MultiResult'
+import type { ResultTarget } from './resultTargets'
 import QuestionScreen from './QuestionScreen'
 
 interface MultiQuestionsProps {
@@ -23,7 +24,7 @@ interface MultiQuestionsProps {
   onAdjusted?: (adjusted: Record<string, string>) => void
   merged?: string[]
   onMerged?: (ids: string[]) => void
-  onBet?: (items: BetItem[]) => void
+  onBet?: (items: BetItem[], target: ResultTarget) => void
   invite?: () => string
   resultLink?: () => string
   /** The stake as the user entered it ("20 EUR"), or null if none is remembered. */

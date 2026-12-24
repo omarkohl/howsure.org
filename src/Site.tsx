@@ -7,6 +7,7 @@ import ClaimPage from './account/ClaimPage'
 import { isWagers } from './account/claims'
 import ClaimsPage from './account/ClaimsPage'
 import NewPage from './account/NewPage'
+import ResultsWithAccount from './account/ResultsWithAccount'
 import { watchAccount } from './account/session'
 import StatsPage from './account/StatsPage'
 import SavePage from './account/SavePage'
@@ -29,10 +30,10 @@ function currentRoute(): RouteId {
   return routeFromPath(window.location.pathname, BASE)
 }
 
-/** Tells apart the pages of one route: two claims, two wagers, or the lists of predictions and wagers. */
+/** Tells apart the pages of one route: two claims, two wagers to save, or the two lists. */
 function currentAddress(): string {
   const route = currentRoute()
-  if (route === 'save') return window.location.hash
+  if (route === 'save' || route === 'new') return window.location.hash
   return route === 'claim' || route === 'claims'
     ? window.location.pathname + window.location.search
     : ''
@@ -196,7 +197,13 @@ function Site() {
       )
       break
     case 'elicit':
-      page = <ElicitPage />
+      page = __ACCOUNTS__ ? (
+        <ResultsWithAccount>
+          <ElicitPage />
+        </ResultsWithAccount>
+      ) : (
+        <ElicitPage />
+      )
       break
     case 'landing':
       page = __ACCOUNTS__ ? (
@@ -220,7 +227,7 @@ function Site() {
     case 'new':
       page = __ACCOUNTS__ && (
         <MembersOnly title="New prediction">
-          <NewPage />
+          <NewPage key={address} />
         </MembersOnly>
       )
       break

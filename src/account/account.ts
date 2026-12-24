@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Me } from './api'
 import { clearDrafts, hasDrafts } from './drafts'
+import { handRunsTo } from './elicitRuns'
 
 /** Who the page belongs to. session.ts asks the server. */
 export type Account =
@@ -64,6 +65,7 @@ export function getAccount(): Account {
   if (!current) {
     current = accountOf(remembered())
     if (current.kind === 'in') current = { ...current, unconfirmed: hasDrafts() }
+    handRunsTo(getOwner())
   }
   return current
 }
@@ -84,6 +86,8 @@ function change(account: Account): void {
   current = account
   // What one user has written is not for the next one
   if (getOwner() !== before) clearDrafts()
+  // A new account is not remembered yet: after a reload it would seem to be nobody
+  if (account.kind !== 'new') handRunsTo(getOwner())
   listeners.forEach(listener => listener())
 }
 

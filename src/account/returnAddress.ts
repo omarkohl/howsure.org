@@ -66,9 +66,13 @@ export const isReturnFor = ({ owner }: Return, key: string, email: string | unde
   owner === null || owner === key || isSameEmail(owner, email)
 
 const savePath = () => pathFor('save', import.meta.env.BASE_URL)
+const newPath = () => pathFor('new', import.meta.env.BASE_URL)
 
-/** Whether an address holds all that the user has typed: the server knows nothing of it. */
-export const holdsWager = (address: string) => address.startsWith(`${savePath()}#`)
+/** What is only in an address: the server knows nothing of it. */
+export function contentOf(address: string): 'wager' | 'result' | null {
+  if (address.startsWith(`${savePath()}#`)) return 'wager'
+  return address.startsWith(`${newPath()}#`) ? 'result' : null
+}
 
 /** What the calculator shows at the moment, if it is open */
 let openWager: Wager | null = null

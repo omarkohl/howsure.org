@@ -225,7 +225,9 @@ describe('MultiQuestions', () => {
       await user.clear(rain)
       await user.type(rain, '90')
       await user.click(screen.getByRole('button', { name: 'Bet on this' }))
-      expect(screen.getByRole('alert')).toHaveTextContent(/not at 100% yet.*Press Normalize/)
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /not at 100% yet.*Press Normalize, or fix them, then bet\.$/
+      )
       expect(screen.getByRole('button', { name: 'Normalize' })).toHaveFocus()
       expect(onBet).not.toHaveBeenCalled()
       await user.click(screen.getByRole('button', { name: 'Normalize' }))
@@ -280,7 +282,9 @@ describe('MultiQuestions', () => {
       await user.click(screen.getByRole('button', { name: 'Stop here' }))
       await user.type(screen.getByRole('textbox', { name: 'Rain, percent' }), 'x')
       await user.click(screen.getByRole('button', { name: 'Bet on this' }))
-      expect(screen.getByRole('alert')).toHaveTextContent(/not percentages yet/)
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /not percentages yet\. Fix them, then bet\.$/
+      )
       expect(onBet).not.toHaveBeenCalled()
       unmount()
       render(<Harness />)

@@ -229,8 +229,9 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 
 - A new claim comes with a random key, made once for the form. A second request with the same key gets
   the claim of the first one, as the answer may have been lost. If the form says something else by then,
-  the page says so. The id of the claim is a hash of the user and the key. For a wager of the
-  calculator, the tab keeps the key until an answer is there, also if the user goes back and changes it.
+  the page says so. The id of the claim is a hash of the user and the key. For something that comes from
+  the calculator or from "How sure are you?", the tab keeps the key until an answer is there, also if the
+  user goes back and changes it.
 - Limits: claim 500 characters, details 5000, note 2000, label 100, guest name 50, 2-8 outcomes, max bet
   from 0.01 to 99,999,999.99. Lengths count Unicode code points (`[...text].length`,
   `utf8.RuneCountInString`), like `maxLength` in `openapi.yaml`. Labels are different from each other.
@@ -360,6 +361,20 @@ claim answers 404, like one that does not exist.
   It comes with the key of the claim, so that both tabs save the same one. It is bound to the address
   that the mail went to: whoever else logs in comes to the start page. On another device there is no
   wager; the page with the code says so.
+
+## "How sure are you?" and account
+
+- With an account, "Save or bet on this" on a result opens `/new#<wager>`: the form for a new claim, filled
+  in with the same hand-off as for the calculator (`handoff.ts`), so with the same numbers, in whole
+  hundredths. After saving, "Does somebody disagree?" leads to the bet. The unit of the imagined stake is
+  not handed over.
+- Without an account, "Bet on this" opens the calculator, and "Log in to save it" goes on with
+  `/new#<wager>` after the login, under the same rules as `/save`.
+- This form is another one than the one behind "New": a result does not replace what the user is writing
+  there.
+- The runs of the tool in `sessionStorage` belong to nobody without an account. With the login they become
+  those of the user (`howsure.runs.owner`), and they are deleted when the user logs out or another account
+  logs in. They stay when the session has only ended.
 
 ## Browser
 

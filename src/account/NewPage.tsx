@@ -1,25 +1,65 @@
 import { useState } from 'react'
 import { redirect } from '../navigation'
+import { decodeWagerFromHash } from '../storage/urlHash'
 import { asUser } from './session'
 import { call } from './api'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
-import { claimPath, isSavedAs, newDraft, newKey, toNewClaim } from './claims'
+import {
+  claimPath,
+  draftOfResult,
+  isSavedAs,
+  newDraft,
+  newKey,
+  toNewClaim,
+  type NewDraft,
+} from './claims'
 import { MoreFields, NumbersField } from './fields'
 import SavedBefore from './SavedBefore'
 import { Button, ErrorText, Page, TextArea, TextField } from './ui'
 import { useDraft } from './useDraft'
+import { saveOnce, usePrivateAddress } from './usePrivateAddress'
 import { useRequest } from './useRequest'
 
-/** A new claim with the first numbers of the user. */
+/** A new claim with the first numbers of the user. A result of "How sure are you?" is in the address. */
 export default function NewPage() {
-  const { draft, change, clear } = useDraft('new', newDraft, () => null)
+  const [hash] = useState(window.location.hash)
+  const [result] = useState(() => decodeWagerFromHash(hash))
+  const { isForeign, key } = usePrivateAddress(result && 'result')
+  if (isForeign) return null
+  // Two forms: a result does not replace what the user is writing without one
+  return result ? (
+    <NewForm
+      name="result"
+      start={() => ({ ...draftOfResult(result), key })}
+      basis={hash}
+      isResult
+    />
+  ) : (
+    <NewForm name="new" start={newDraft} basis={null} />
+  )
+}
+
+function NewForm({
+  name,
+  start,
+  basis,
+  isResult,
+}: {
+  name: string
+  start: () => NewDraft
+  basis: string | null
+  isResult?: boolean
+}) {
+  const { draft, change, clear } = useDraft(name, start, () => basis)
   const { busy, error, run } = useRequest()
   /** The claim of an earlier try, whose answer was lost */
   const [earlier, setEarlier] = useState<string | null>(null)
   const save = () =>
     run(async () => {
       setEarlier(null)
-      const claim = await asUser(call('post', '/claims', { body: toNewClaim(draft) }))
+      change({}) // keeps the key for a second try after a reload, also if nothing was typed
+      const send = () => asUser(call('post', '/claims', { body: toNewClaim(draft) }))
+      const claim = await (isResult ? saveOnce('result', draft.key, send) : send())
       if (!isSavedAs(claim, draft)) {
         change({ key: newKey() })
         setEarlier(claim.id)
@@ -30,6 +70,11 @@ export default function NewPage() {
     })
   return (
     <Page title="What do you think will happen?">
+      {isResult && (
+        <p className="mt-2 text-gray-700">
+          Filled in with your result from “How sure are you?”. Not saved yet.
+        </p>
+      )}
       <form
         noValidate
         onKeyDown={toNumbersOnEnter}

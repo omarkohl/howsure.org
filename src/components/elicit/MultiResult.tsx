@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useContext, useEffect, useId, useRef, useState, type RefObject } from 'react'
 import Decimal from 'decimal.js'
 import {
   adjustmentGap,
@@ -15,6 +15,7 @@ import type { MultiRun } from '../../domain/elicitation/multiRun'
 import KeptNotice from './KeptNotice'
 import ShareLinks from './ShareLinks'
 import PercentList from './PercentList'
+import { ResultTargets, type ResultTarget } from './resultTargets'
 
 /** One outcome of a bet: its number, and the range the answers gave for it. */
 export interface BetItem {
@@ -36,8 +37,8 @@ interface MultiResultProps {
   /** Outcomes merged into "Everything else" (a view). Without `onMerged` no merge is offered. */
   merged?: string[]
   onMerged?: (ids: string[]) => void
-  /** "Bet on this": the wager with these outcomes and the user's numbers (they add up to 100%). */
-  onBet?: (items: BetItem[]) => void
+  /** Hand these outcomes and the user's numbers (they add up to 100%) over to a target. */
+  onBet?: (items: BetItem[], target: ResultTarget) => void
   /** The invite link for a friend to rate the same outcomes. */
   invite?: () => string
   /** The link to this result (the answers and all). */
@@ -113,24 +114,27 @@ export default function MultiResult({
       return [[r.id, describeGap(adjustmentGap(new Decimal(value).div(100), band))]]
     })
   )
-  // "Bet on this" only at exactly 100%: otherwise it points to Normalize, which the user presses
+  const targets = useContext(ResultTargets)
+  // Handed over only at exactly 100%: otherwise it points to Normalize, which the user presses
   const normalizeRef = useRef<HTMLButtonElement>(null)
   const betHintId = useId()
   // The hint belongs to the numbers it was said about: once they change it is gone
   const ownKey = JSON.stringify(own)
   const [hint, setHint] = useState<{ text: string; key: string } | null>(null)
   const betHint = hint && hint.key === ownKey ? hint.text : null
-  const bet = () => {
+  const bet = (target: ResultTarget) => {
     const say = (text: string) => setHint({ text, key: ownKey })
     const parsed = rows.map(r => parsePercent(own[r.id]))
     if (parsed.some(p => p === null)) {
-      say('Some of your numbers are not percentages yet. Fix them, then bet.')
+      say(`Some of your numbers are not percentages yet. Fix them, then ${target.then}.`)
       return
     }
     const values = parsed.map(p => new Decimal(p!))
     if (!canBet(values)) {
       const gap = describeTotal(totalState(values))
-      say(`Your numbers are not at 100% yet (${gap}). Press Normalize, or fix them, then bet.`)
+      say(
+        `Your numbers are not at 100% yet (${gap}). Press Normalize, or fix them, then ${target.then}.`
+      )
       normalizeRef.current?.focus()
       return
     }
@@ -140,7 +144,8 @@ export default function MultiResult({
         label: r.label,
         percent: parsed[i]!,
         range: describeBand({ lo: r.lo.lte(0) ? null : r.lo, hi: r.hi.gte(1) ? null : r.hi }),
-      }))
+      })),
+      target
     )
   }
   return (
@@ -285,14 +290,19 @@ export default function MultiResult({
           />
           {onBet && (
             <div>
-              <button
-                type="button"
-                className={PRIMARY}
-                onClick={bet}
-                aria-describedby={betHint ? betHintId : undefined}
-              >
-                Bet on this
-              </button>
+              <div className="flex flex-wrap gap-3">
+                {targets.map((target, i) => (
+                  <button
+                    key={target.label}
+                    type="button"
+                    className={i === 0 ? PRIMARY : SECONDARY}
+                    onClick={() => bet(target)}
+                    aria-describedby={betHint ? betHintId : undefined}
+                  >
+                    {target.label}
+                  </button>
+                ))}
+              </div>
               {betHint && (
                 <p id={betHintId} role="alert" className="mt-2 text-sm text-gray-800">
                   {betHint}

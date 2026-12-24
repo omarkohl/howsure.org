@@ -302,7 +302,9 @@ describe('ResultScreen "Bet on this"', () => {
     render(<ResultScreen run={run} {...props} onAdjusted={vi.fn()} onBet={onBet} />)
     await userEvent.click(screen.getByRole('button', { name: 'Bet on this' }))
     expect(onBet).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert')).toHaveTextContent(/Set your own belief above/)
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /Set your own belief above, then bet on it\.$/
+    )
     expect(screen.getByRole('textbox', { name: 'Your adjusted belief (%)' })).toHaveFocus()
   })
 

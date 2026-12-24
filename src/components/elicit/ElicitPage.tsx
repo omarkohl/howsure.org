@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CURRENCY_OPTIONS } from '../../domain/stakes'
 import { buildHandoff, buildMultiHandoff } from '../../domain/elicitation/handoff'
-import { navigate } from '../../navigation'
-import { pathFor } from '../../routes'
-import { encodeWagerToHash } from '../../storage/urlHash'
 import type { Choice } from '../../domain/elicitation/bandRule'
 import {
   clearRun,
@@ -42,6 +39,7 @@ import OutcomeDiscovery from './OutcomeDiscovery'
 import { addOutcome, emptyOutcomeList } from '../../domain/elicitation/model'
 import QuestionScreen from './QuestionScreen'
 import ResultScreen from './ResultScreen'
+import type { ResultTarget } from './resultTargets'
 import SetupGate, { type SetupResult } from './SetupGate'
 import { inviteLink, resultLink } from './shareLinks'
 import { answerQuestion, nextFlowQuestion, questionsLeft, stopRun } from './runFlow'
@@ -295,20 +293,18 @@ export default function ElicitPage() {
     setMulti(next)
   }
 
-  /** "Bet on this" for a claim with several outcomes or a number: a wager with the user's numbers. */
+  /** Hands over a claim with several outcomes or a number: a wager with the user's numbers. */
   const betOnMany =
     (claim: string, criteria: string) =>
-    (items: { label: string; percent: string; range?: string }[]) => {
-      const { wager, provenance } = buildMultiHandoff({
-        claim,
-        criteria,
-        currency: getSavedElicitStake()?.currency ?? null,
-        items,
-      })
-      navigate(`${pathFor('wager', import.meta.env.BASE_URL)}${encodeWagerToHash(wager)}`, {
-        provenance,
-      })
-    }
+    (items: { label: string; percent: string; range?: string }[], target: ResultTarget) =>
+      target.open(
+        buildMultiHandoff({
+          claim,
+          criteria,
+          currency: getSavedElicitStake()?.currency ?? null,
+          items,
+        })
+      )
 
   const question = run && nextFlowQuestion(run)
   // Questions are on screen only when no share link has taken over the page
@@ -477,19 +473,17 @@ export default function ElicitPage() {
           }}
           onStartAgain={startAgain}
           share={{ invite: () => inviteLink(run), result: () => resultLink(run) }}
-          onBet={({ probability, band }) => {
-            const { wager, provenance } = buildHandoff({
-              claim: run.claim,
-              criteria: run.criteria,
-              currency: getSavedElicitStake()?.currency ?? null,
-              probability,
-              band,
-            })
-            // The provenance rides in the history entry: transient, gone on the first edit or reload
-            navigate(`${pathFor('wager', import.meta.env.BASE_URL)}${encodeWagerToHash(wager)}`, {
-              provenance,
-            })
-          }}
+          onBet={({ probability, band }, target) =>
+            target.open(
+              buildHandoff({
+                claim: run.claim,
+                criteria: run.criteria,
+                currency: getSavedElicitStake()?.currency ?? null,
+                probability,
+                band,
+              })
+            )
+          }
         />
       )}
       <HelpModal

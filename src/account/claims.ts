@@ -1,7 +1,7 @@
-import type { Outcome, Prediction } from '../domain/wager'
+import type { Outcome, Prediction, Wager } from '../domain/wager'
 import { pathFor } from '../routes'
 import type { components } from './api-types'
-import { numbersFor, ownNumber, toHundredths } from './ownNumbers'
+import { ME, numbersFor, ownNumber, toHundredths } from './ownNumbers'
 
 export type Claim = components['schemas']['Claim']
 export type ClaimSummary = components['schemas']['ClaimSummary']
@@ -85,6 +85,21 @@ export function newDraft(): NewDraft {
     numbers: numbersFor(outcomes, []),
     note: '',
   }
+}
+
+/** A result of "How sure are you?" as it is handed over to a wager: the first person is the user. */
+export function draftOfResult({ claim, details, participants, outcomes, predictions }: Wager) {
+  const own = predictions
+    .filter(p => p.participantId === participants[0]?.id && p.touched)
+    .map(p => ({ ...p, participantId: ME }))
+  const draft: NewDraft = {
+    ...newDraft(),
+    text: claim,
+    details,
+    outcomes,
+    numbers: numbersFor(outcomes, own),
+  }
+  return draft
 }
 
 export const lastEntryOf = (claim: Claim, participant: number): Entry | undefined =>

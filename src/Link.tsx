@@ -27,9 +27,16 @@ export default function Link({
     if (event.defaultPrevented || event.button !== 0) return
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    // Already here: a push would drop the hash that holds the wager
-    const { pathname, search } = window.location
-    if (to === 'claims' ? pathname + search === href : routeFromPath(pathname, BASE) === to) return
+    // Already here: a push would drop the hash that holds the wager. A list, or "New" with and without a
+    // result, is another page of the same route.
+    const { pathname, search, hash } = window.location
+    const isHere =
+      to === 'claims'
+        ? pathname + search === href
+        : to === 'new'
+          ? pathname + hash === href
+          : routeFromPath(pathname, BASE) === to
+    if (isHere) return
     navigate(href, typeof state === 'function' ? state() : state)
   }
   return (

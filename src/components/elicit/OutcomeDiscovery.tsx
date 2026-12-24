@@ -20,6 +20,7 @@ import KeptNotice from './KeptNotice'
 import LockedRating from './LockedRating'
 import MultiQuestions from './MultiQuestions'
 import type { BetItem } from './MultiResult'
+import type { ResultTarget } from './resultTargets'
 import PercentList from './PercentList'
 import SpotChecks from './SpotChecks'
 import { toMultiRun, withAnswers } from '../../storage/multiAnswers'
@@ -32,7 +33,7 @@ interface OutcomeDiscoveryProps {
   /** The stake as the user entered it ("20 EUR"), for the questions. */
   stake?: string | null
   /** "Bet on this" on the result: open a wager with these outcomes and numbers. */
-  onBet?: (items: BetItem[]) => void
+  onBet?: (items: BetItem[], target: ResultTarget) => void
   onChange: (run: MultiRunData) => void
   onStartAgain: () => void
 }
