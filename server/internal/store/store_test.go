@@ -399,3 +399,42 @@ func TestEmptyLogForgetsWhatWasDeleted(t *testing.T) {
 		t.Errorf("the connection waits %s ms after that", wait)
 	}
 }
+
+// Before 0008, only the owner could have proposed the round that waits.
+func TestAWaitingRoundFromBeforeHasItsProposer(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "db")
+	before := fstest.MapFS{}
+	names, err := fs.Glob(migrations(), "*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range names[:7] {
+		text, err := fs.ReadFile(migrations(), name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		before[name] = sqlFile(string(text))
+	}
+	if err := migrate(t.Context(), path, before); err != nil {
+		t.Fatal(err)
+	}
+	db, err := connect(path, "on")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO users (id, key, email, created_at) VALUES (1, 'k', 'a@example.org', 0), (2, 'l', 'b@example.org', 0);
+		INSERT INTO claims (id, owner_id, text, created_at) VALUES ('waits', 1, 'It rains', 0), ('started', 1, 'It snows', 0);
+		INSERT INTO participants (id, claim_id, user_id) VALUES (1, 'waits', 2), (2, 'waits', 1), (3, 'started', 1);
+		INSERT INTO rounds (id, claim_id, number, created_at, revealed_at) VALUES (1, 'waits', 1, 0, NULL), (2, 'started', 1, 0, 1);`,
+	); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s := open(t, path)
+	if got := queryString(t, s.db, `SELECT group_concat(id || ':' || ifnull(proposer_id, '-') ORDER BY id) FROM rounds`); got != "1:2,2:-" {
+		t.Error(got)
+	}
+}

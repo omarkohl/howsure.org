@@ -109,20 +109,11 @@ func checkRound(r NewRound, outcomes int, username string) error {
 	}
 	seen := map[string]bool{}
 	for i, g := range r.Guests {
-		g.Name = names.Clean(g.Name)
-		r.Guests[i].Name = g.Name
-		name := strings.ToLower(g.Name)
-		switch {
-		case name == "":
-			return invalid("Each guest needs a name.")
-		case utf8.RuneCountInString(g.Name) > names.MaxLength:
-			return invalid("The name of a guest is longer than %d characters.", names.MaxLength)
-		case name == "you" || name == strings.ToLower(username):
-			return invalid("A guest cannot have the name %s, as that is you.", g.Name)
-		case seen[name]:
-			return invalid("Two guests have the name %s. Nobody could tell who has to pay.", g.Name)
+		name, err := checkGuestName(g.Name, username, seen)
+		if err != nil {
+			return err
 		}
-		seen[name] = true
+		r.Guests[i].Name = name
 	}
 	if err := checkBet("You", r.Own, outcomes); err != nil {
 		return err
@@ -133,6 +124,25 @@ func checkRound(r NewRound, outcomes int, username string) error {
 		}
 	}
 	return nil
+}
+
+// checkGuestName returns the clean name of a new guest, and adds it to those that are taken, in lower case. username
+// is the user's own.
+func checkGuestName(typed, username string, taken map[string]bool) (string, error) {
+	clean := names.Clean(typed)
+	name := strings.ToLower(clean)
+	switch {
+	case name == "":
+		return "", invalid("Each guest needs a name.")
+	case utf8.RuneCountInString(clean) > names.MaxLength:
+		return "", invalid("The name of a guest is longer than %d characters.", names.MaxLength)
+	case name == "you" || name == strings.ToLower(username):
+		return "", invalid("A guest cannot have the name %s, as that is you.", clean)
+	case taken[name]:
+		return "", invalid("Somebody else has the name %s. Nobody could tell who has to pay.", clean)
+	}
+	taken[name] = true
+	return clean, nil
 }
 
 // checkBet says whose numbers are wrong.

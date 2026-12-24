@@ -40,8 +40,10 @@ export default function PrivacyPage() {
             typed, and who does not want to take part.
           </li>
           <li>
-            Until a wager starts, the others see only whether you have answered. After that, all who
-            take part see the numbers, the amount and the note of your answer, and that stays so.
+            Until a wager or a new round of it starts, the others see only whether you have
+            answered. After that, all who take part see the numbers, the amount and the note of your
+            answer, and that stays so. Whoever joins for a later round sees them too, once it has
+            started.
           </li>
           <li>
             If somebody proposes a result, all who take part see who does it, what they propose, and

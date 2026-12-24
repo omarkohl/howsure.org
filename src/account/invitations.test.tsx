@@ -60,6 +60,7 @@ const WAITING: Claim = {
   entries: [...PREDICTION.entries, entry(12, 5, 1, 8000, 'Dark clouds'), entry(13, 6, 1, 4000)],
   waiting: {
     number: 1,
+    proposer: 5,
     createdAt: 1_790_000_100,
     people: [
       { participant: 5, state: 'ready', maxBet: 1000 },
@@ -70,18 +71,20 @@ const WAITING: Claim = {
       { id: 1, label: 'Bo', state: 'waiting', token: 'TOKENOFBO', expiresAt: LATER },
       { id: 2, label: 'emil', state: 'out', token: null, expiresAt: LATER },
     ],
+    startsAfter: null,
   },
   may: {
     ...{
       addEntry: true,
       addRound: false,
+      proposeRound: false,
       edit: true,
       changeText: false,
       proposeResult: false,
       changeOutcomes: false,
     },
     ...{ setResult: false, delete: false, answer: true, leaveRound: false },
-    ...{ manageRound: true, startRound: true },
+    ...{ manageRound: true, startRound: true, withdrawRound: true },
   },
 }
 
@@ -99,7 +102,12 @@ const STARTED: Claim = {
       })),
     },
   ],
-  may: { ...WAITING.may, answer: false, manageRound: false, startRound: false },
+  may: {
+    ...WAITING.may,
+    answer: false,
+    startRound: false,
+    ...{ manageRound: false, withdrawRound: false },
+  },
 }
 
 const OFFER = {
@@ -671,7 +679,13 @@ describe('a wager that waits for people', () => {
         ],
         invitations: [{ id: 1, label: 'Bo', state: 'waiting', token: null, expiresAt: null }],
       },
-      may: { ...WAITING.may, edit: false, manageRound: false, startRound: false, leaveRound: true },
+      may: {
+        ...WAITING.may,
+        edit: false,
+        startRound: false,
+        leaveRound: true,
+        ...{ manageRound: false, withdrawRound: false },
+      },
     }
     server[CLAIM] = ok(guest)
     server['DELETE /api/claims/RAIN/rounds/1/answer?version=4'] = { status: 204 }

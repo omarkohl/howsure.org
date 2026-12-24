@@ -4,7 +4,8 @@ import { asOutcomes, peopleOf, type Claim } from './claims'
 import { AmountField, NumbersField } from './fields'
 import { dropWaiting, type Change } from './outbox'
 import { linesOf } from './inWords'
-import { HAS_CHANGED, loadClaim, statesInWords } from './roundActions'
+import { answerName, HAS_CHANGED, hasAnswered, loadClaim, statesInWords } from './roundActions'
+import { WHEN_IT_STARTS } from './startRule'
 import { invalid } from './invalid'
 import { TextArea } from './ui'
 import { useDraft } from './useDraft'
@@ -22,6 +23,7 @@ export default function AnswerForm({
   const outcomes = asOutcomes(claim)
   const people = peopleOf(claim)
   const hasGuests = draft.guests.length > 0
+  const isFirst = !hasAnswered(claim)
 
   /** The others can have come and gone. The user has to know that, and then decides again. */
   const onConflict = async (key: string) => {
@@ -42,14 +44,17 @@ export default function AnswerForm({
 
   return (
     <ClaimForm
-      title="Change my numbers"
+      title={answerName(claim)}
       change={{ kind: 'answer', claim, body: toAnswer(draft) }}
       clear={clear}
       onConflict={onConflict}
       {...props}
     >
       <p className="text-sm wrap-anywhere text-gray-700">
-        Who takes part: {statesInWords(claim)}. Nobody notices that you change something.
+        Who takes part: {statesInWords(claim)}.{' '}
+        {isFirst
+          ? `The others see that you take part, but no numbers before the start. ${WHEN_IT_STARTS}`
+          : 'Nobody notices that you change something.'}
       </p>
       <NumbersField outcomes={outcomes} numbers={draft.own} onChange={own => change({ own })} />
       <TextArea label="Why?" optional value={draft.note} onChange={note => change({ note })} />

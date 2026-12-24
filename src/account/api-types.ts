@@ -924,10 +924,14 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Make a wager of a prediction
+     * Make a wager of a prediction, or propose another round
      * @description With guests only, who have no account, the user enters everything: nothing is hidden and the
-     *     round counts at once. With invitations it waits (`waiting`): nobody sees numbers, notes and max
-     *     bets of others before all have answered.
+     *     round counts at once. Otherwise it waits (`waiting`) for those who are invited and, if it is not the
+     *     first round, for all others with an account: nobody sees numbers, notes and max bets of others before
+     *     all have answered.
+     *
+     *     Everybody with a bet can propose another round (`may.proposeRound`), one at a time. It needs the
+     *     version; without one it is `has_round`, as the user may not know of the first one.
      */
     post: {
       parameters: {
@@ -947,10 +951,12 @@ export interface paths {
             key?: components['schemas']['ChangeKey']
             version?: components['schemas']['Version']
             waited?: components['schemas']['Waited']
-            stakes: components['schemas']['Stakes']
+            /** @description The first round needs it. All others have the same. */
+            stakes?: components['schemas']['Stakes']
             own: components['schemas']['Bet']
+            /** @description Only from the owner. In the first round, all of them are new. */
             guests?: components['schemas']['Guest'][]
-            /** @description With the user and the guests, there are 2 to 8 people */
+            /** @description With everybody who takes part in the wager, there are at most 8 people */
             invitations?: components['schemas']['NewInvitation'][]
           }
         }
@@ -985,8 +991,11 @@ export interface paths {
     post?: never
     /**
      * Withdraw a waiting round
-     * @description The claim is a prediction again. The numbers of the owner stay as a private entry, everybody
-     *     else is gone with what they have entered.
+     * @description Only for whoever has proposed it, or for the owner if that account is deleted. If a later round has
+     *     waited for 7 days, also after its last invitation, everybody with a bet in an earlier one can do it
+     *     (`may.withdrawRound`). Nobody sees any numbers of it. Everybody keeps their
+     *     numbers as a private entry. Those without an earlier round leave the claim, with everything they have
+     *     entered; without any round, it is a prediction again.
      */
     delete: {
       parameters: {
@@ -1037,7 +1046,8 @@ export interface paths {
     put?: never
     /**
      * Start a waiting round with those who are ready, at least two
-     * @description Open invitations end.
+     * @description Only for whoever has proposed it, or for the owner if that account is deleted. Open invitations end.
+     *     For two days after a proposed result was withdrawn, the answer is `round_held` (see `startsAfter`).
      */
     post: {
       parameters: {
@@ -1088,8 +1098,9 @@ export interface paths {
     }
     get?: never
     /**
-     * Replace the own numbers in a waiting round
-     * @description The others do not notice.
+     * Enter or replace the own numbers in a waiting round
+     * @description Also after having declined. If nobody else is missing, the round starts. The others do not notice other
+     *     numbers, only who takes part.
      */
     put: {
       parameters: {
@@ -1112,14 +1123,13 @@ export interface paths {
             version: components['schemas']['Version']
             waited?: components['schemas']['Waited']
             own: components['schemas']['Bet']
-            /** @description Only for the owner. Whoever is not here keeps their numbers. */
-            guests?: {
-              /** @description The id of the guest */
-              participant: number
-              probabilities: components['schemas']['Probabilities']
-              note?: components['schemas']['Note']
-              maxBet: components['schemas']['MaxBet']
-            }[]
+            /**
+             * @description Only from the owner, also new ones. Whoever is not here keeps what they have, or does not
+             *     take part.
+             */
+            guests?: components['schemas']['Guest'][]
+            /** @description Only from the owner; the ids of guests who do not take part any more */
+            without?: number[]
           }
         }
       }
@@ -1130,9 +1140,11 @@ export interface paths {
     }
     post?: never
     /**
-     * Do not take part any more
-     * @description Not for the owner, who withdraws the round. In their first round, a person leaves the claim with
-     *     everything they have entered, so a second request gets `not_found`.
+     * Do not take part
+     * @description Not for whoever has proposed the round, who withdraws it, nor for the owner in the first round. In
+     *     their first round, a person leaves the claim with everything they have entered (204), so a second
+     *     request gets `not_found`. Others stay, keep their numbers as a private entry, and can still answer.
+     *     Guests do not take part without the owner.
      */
     delete: {
       parameters: {
@@ -1156,7 +1168,8 @@ export interface paths {
       }
       requestBody?: never
       responses: {
-        /** @description Done */
+        200: components['responses']['Claim']
+        /** @description The user has left the claim */
         204: {
           headers: {
             [name: string]: unknown
@@ -1851,7 +1864,11 @@ export interface paths {
     get?: never
     put?: never
     post?: never
-    /** Withdraw an own proposal */
+    /**
+     * Withdraw an own proposal
+     * @description A round that waits goes on. Its links get back the time in which a result was proposed, and it does
+     *     not start for two days.
+     */
     delete: {
       parameters: {
         query?: never
@@ -2088,7 +2105,7 @@ export interface components {
       email: string
       /** @description Wants a mail when the day of an expected result has come */
       remindResult: boolean
-      /** @description Wants a mail when somebody invites them */
+      /** @description Wants a mail when somebody invites them or proposes a new round */
       mailInvitation: boolean
       /** @description Wants a mail when somebody proposes a result, and the reminder of it */
       mailResult: boolean
@@ -2199,6 +2216,7 @@ export interface components {
       /** @description The round in which not everybody has answered yet */
       waiting: null | {
         number: number
+        proposer: string | null
         createdAt: components['schemas']['Moment']
         people: {
           name: string | null
@@ -2352,12 +2370,15 @@ export interface components {
       note?: components['schemas']['Note']
       maxBet: components['schemas']['MaxBet']
     }
+    /** @description Either a new one with a name, or one who is in the wager already */
     Guest: {
+      /** @description The id of the guest who is in the wager already */
+      participant?: number
       /**
-       * @description Different for each guest, and neither "you" nor the username. The server joins spaces and
-       *     removes invisible characters.
+       * @description Of a new guest. Different from the others, and neither "you" nor the username. The server joins
+       *     spaces and removes invisible characters.
        */
-      name: string
+      name?: string
       probabilities: components['schemas']['Probabilities']
       note?: components['schemas']['Note']
       maxBet: components['schemas']['MaxBet']
@@ -2390,7 +2411,10 @@ export interface components {
         createdAt: components['schemas']['Time']
         expiresAt: components['schemas']['Time']
       }[]
-      /** @description Wagers in which a round waits for others, the newest first. They are in none of the lists below. */
+      /**
+       * @description Wagers in which a round waits, the newest first; for the user too if `asked`. One whose day has come is
+       *     in `results` too if the user has a bet in an earlier round.
+       */
       rounds: components['schemas']['ClaimSummary'][]
       /**
        * @description Claims in which something waits for the consent of somebody, the newest first; also those that wait
@@ -2425,8 +2449,10 @@ export interface components {
       payout: number | null
       /** @description As in the claim; null also while it is open */
       score: components['schemas']['Score'] | null
-      /** @description A round waits for people. Then it is a wager, although nothing counts yet. */
+      /** @description A round waits for people. Then it is a wager, also if nothing counts yet. */
       waiting: boolean
+      /** @description The round waits for the user too, who has a bet in an earlier one. */
+      asked: boolean
       /** @description Somebody else with an account takes part, so nobody can set the result alone. */
       shared: boolean
       proposals: {
@@ -2456,7 +2482,10 @@ export interface components {
        *     count. In a waiting round, the owner also sees those of the guests.
        */
       entries: components['schemas']['Entry'][]
-      /** @description The first one first; none for a prediction, and without the one that waits */
+      /**
+       * @description The first one first; none for a prediction, and without the one that waits. Whoever waits for their
+       *     first round sees none either, nor the entries in them; `waiting.number` tells that there are some.
+       */
       rounds: components['schemas']['Round'][]
       /** @description The round in which not everybody has answered yet */
       waiting: components['schemas']['WaitingRound'] | null
@@ -2468,6 +2497,11 @@ export interface components {
       score: components['schemas']['Score'] | null
       /** @description Who pays whom, over all rounds; none without a valid result */
       settlements: components['schemas']['Settlement'][]
+      /**
+       * @description What the user can lose in all rounds that count, in hundredths of the unit: the lowest max bet of
+       *     each one with them, and their own max bet in the one that waits
+       */
+      atRisk: number
       /** @description What waits for the consent of somebody, at most one of each kind */
       proposals: components['schemas']['Proposal'][]
       may: components['schemas']['Rights']
@@ -2549,12 +2583,15 @@ export interface components {
      */
     AnswerState: 'ready' | 'waiting' | 'out'
     /**
-     * @description A round starts as soon as nobody is missing. If there are fewer than two people then, it ends and
-     *     the claim is a prediction again.
+     * @description A round starts as soon as nobody is missing. If there are fewer than two people then, it ends, and
+     *     without an earlier round the claim is a prediction again.
      */
     WaitingRound: {
       number: number
+      /** @description The id of the participant; null if the account is deleted */
+      proposer: number | null
       createdAt: components['schemas']['Time']
+      /** @description All with an account, and the guests who take part. Those with an account have no time limit. */
       people: {
         /** @description The id of the participant */
         participant: number
@@ -2564,6 +2601,11 @@ export interface components {
       }[]
       /** @description People who have not joined */
       invitations: components['schemas']['Invitation'][]
+      /**
+       * @description Set for two days after a proposed result was withdrawn. The round does not start before, so that
+       *     everybody can change their numbers.
+       */
+      startsAfter: components['schemas']['Time'] | null
     }
     Invitation: {
       id: components['schemas']['InvitationId']
@@ -2610,6 +2652,7 @@ export interface components {
       expectedOn: components['schemas']['ExpectedOn']
       stakes: components['schemas']['Stakes']
       outcomes: components['schemas']['Label'][]
+      /** @description Those who take part in the waiting round, or still can */
       people: {
         kind: components['schemas']['PersonKind']
         name: components['schemas']['PersonName']
@@ -2617,6 +2660,8 @@ export interface components {
       }[]
       /** @description The labels of others who have not joined yet */
       invited: string[]
+      /** @description How many there were. Their numbers are visible after the start of the new one. */
+      earlierRounds: number
       /** @description Stands for text, details, outcomes and unit. It comes back when joining. */
       terms: string
     }
@@ -2654,6 +2699,8 @@ export interface components {
       addEntry: boolean
       /** @description Make a wager of it */
       addRound: boolean
+      /** @description Another round of the wager */
+      proposeRound: boolean
       edit: boolean
       /**
        * @description Text, details and the names of the outcomes. If only `edit` is true, others have agreed to
@@ -2667,14 +2714,16 @@ export interface components {
       /** @description Others have to agree. Also to correct a result, or instead of a disputed proposal */
       proposeResult: boolean
       delete: boolean
-      /** @description Replace the own numbers in the waiting round */
+      /** @description Enter or replace the own numbers in the waiting round */
       answer: boolean
-      /** @description Not take part in the waiting round any more */
+      /** @description Not take part in the waiting round */
       leaveRound: boolean
-      /** @description Invite, renew and withdraw invitations, and withdraw the waiting round */
+      /** @description Invite, renew and withdraw invitations, and see the links */
       manageRound: boolean
       /** @description At least two people are ready */
       startRound: boolean
+      /** @description Whoever manages the waiting round. After 7 days also everybody with a bet in an earlier one. */
+      withdrawRound: boolean
     }
     Error: {
       error: {
@@ -2712,6 +2761,7 @@ export interface components {
       | 'proposal_over'
       | 'result_proposed'
       | 'round_entry'
+      | 'round_held'
       | 'round_over'
       | 'round_waits'
       | 'takes_part'

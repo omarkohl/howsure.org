@@ -468,6 +468,7 @@ describe('the page of a wager', () => {
       rounds: [],
       waiting: {
         number: 1,
+        proposer: 6,
         createdAt: 1_790_000_100,
         people: [
           { participant: 6, state: 'ready', maxBet: null },
@@ -475,11 +476,19 @@ describe('the page of a wager', () => {
           { participant: 7, state: 'ready', maxBet: null },
         ],
         invitations: [{ id: 1, label: 'Bo', state: 'waiting', token: null, expiresAt: null }],
+        startsAfter: null,
       },
       may: {
-        ...{ addEntry: true, addRound: false, edit: false, changeText: false },
-        ...{ changeOutcomes: false, setResult: false, proposeResult: false, delete: false },
+        ...{ addEntry: true, addRound: false, proposeRound: false, edit: false },
+        ...{
+          changeText: false,
+          changeOutcomes: false,
+          setResult: false,
+          proposeResult: false,
+          delete: false,
+        },
         ...{ answer: true, leaveRound: true, manageRound: false, startRound: false },
+        withdrawRound: false,
       },
     } satisfies Claim)
     await visit('/claims/RAIN')

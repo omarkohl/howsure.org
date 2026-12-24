@@ -39,7 +39,11 @@ func (t *Tx) NextReminder(r ReminderRules) (due Reminder, err error) {
 		FROM claims
 		JOIN participants ON participants.claim_id = claims.id
 		JOIN users ON users.id = participants.user_id
-		WHERE result IS NULL AND NOT EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id AND revealed_at IS NULL)
+		WHERE result IS NULL
+			-- While a round waits, only for those who have a bet in an earlier one
+			AND (NOT EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id AND revealed_at IS NULL)
+				OR EXISTS (SELECT 1 FROM round_participants JOIN rounds ON rounds.id = round_id
+					WHERE participant_id = participants.id AND revealed_at IS NOT NULL))
 			AND NOT EXISTS (SELECT 1 FROM proposals WHERE claim_id = claims.id)
 			AND remind_result AND claims.expected_on BETWEEN ? AND ?
 			AND claims.created_at < unixepoch(claims.expected_on) + ?

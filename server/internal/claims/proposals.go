@@ -234,6 +234,9 @@ func (c *Claims) Propose(ctx context.Context, viewer int64, id string, n NewProp
 				err = errors.Join(err, tx.AddProposalMail(proposal, v.ID, false))
 			}
 		}
+		if round := found.waiting(); round != nil {
+			err = errors.Join(err, tx.FreezeRound(round.ID, now))
+		}
 		return errors.Join(err, tx.SetVote(proposal, proposer, true))
 	})
 }
@@ -283,7 +286,11 @@ func (c *Claims) SetVote(ctx context.Context, viewer int64, id string, proposal 
 	})
 }
 
-// WithdrawProposal is only for whoever has made it.
+// thawTime is how long a round that waited while a result was proposed cannot start after that.
+const thawTime = 2 * 24 * time.Hour
+
+// WithdrawProposal is only for whoever has made it. A round that waits does not start with it: nobody could change
+// their numbers in the meantime, and whoever withdraws may not know that nobody is missing any more.
 func (c *Claims) WithdrawProposal(ctx context.Context, viewer int64, id string, proposal int64) (View, error) {
 	return c.update(ctx, viewer, id, Stamp{}, func(tx *store.Tx, found claim, _ Rights) error {
 		open, err := found.openProposal(proposal)
@@ -296,7 +303,10 @@ func (c *Claims) WithdrawProposal(ctx context.Context, viewer int64, id string, 
 		if err := tx.DeleteProposal(proposal); err != nil {
 			return err
 		}
-		return c.conclude(tx, id, c.now()) // the round could not start in the meantime
+		if round := found.waiting(); round != nil {
+			return tx.ThawRound(round.ID, c.now(), c.now().Add(thawTime))
+		}
+		return nil
 	})
 }
 

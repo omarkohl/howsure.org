@@ -78,7 +78,7 @@ func (c *Claims) settleAll(t *testing.T, tx *store.Tx, id string, tt claimCase) 
 	}
 	for i, r := range tt.Rounds {
 		started := time.Unix(r.StartedAt, 0)
-		round, err := tx.AddRound(id, int64(i+1), started, started)
+		round, err := tx.AddRound(id, int64(i+1), 0, started, started)
 		if err != nil {
 			return err
 		}

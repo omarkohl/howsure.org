@@ -243,6 +243,19 @@ may well see differently.
 - **Agreeing and disputing ask once more.** The question repeats who pays whom, and stays about what the user has seen even if
   the page changes under it.
 - **Decided and withdrawn proposals are deleted**, with their votes. Nobody needs them, and they are data about people.
+- **People who take part already have no deadline for a new round.** The proposer can start without them. After a deadline,
+  somebody on holiday would miss a round for which they were only late.
+- **After 7 days, everybody with an earlier bet can withdraw a later round**, but not start it. Otherwise a proposer who does
+  not come back would stop all new rounds.
+- **A round does not start for two days after a proposed result was withdrawn.** While it was proposed nobody could change their
+  numbers, so nobody should be surprised that they are visible.
+- **One mail a day about the result of one wager, and one about its new rounds.** Otherwise somebody could propose and withdraw
+  until the other person gets no mails about anything else.
+- **Whoever joins for a later round sees nothing of the earlier ones before the start**, only how many there were.
+  The numbers of friends would influence their own.
+- **Declining a round is not final.** As long as it waits, one can still answer.
+- **The mail about a new round follows the setting for invitations**, as both ask for numbers. It does not count for the 20
+  invitations of a day, only for the 50 mails.
 
 ## Release 3
 

@@ -25,7 +25,7 @@ const invitation = (id: number, username: string, name = username, expiresAt = L
 })
 const wager = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => ({
   ...{ id: text, text, expectedOn: null, others: [], result: null, stakes: 'eur' },
-  ...{ payout: null, score: null, waiting: true, shared: false, proposals: [] },
+  ...{ payout: null, score: null, waiting: true, asked: false, shared: false, proposals: [] },
   outcomes: [
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },

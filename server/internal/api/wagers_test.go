@@ -88,7 +88,7 @@ func TestWagersOfTheCalculatorThatAreRefused(t *testing.T) {
 		replaced(`eur`, `<b>`):           "unit of the wager",
 		replaced(`null`, `"Omar"`):       "Exactly one of the people is you.",
 		replaced(`"Chau"`, `null`):       "Exactly one of the people is you.",
-		replaced(`"Chau"`, `"baani"`):    "Two guests have the name baani",
+		replaced(`"Chau"`, `"baani"`):    "Somebody else has the name baani",
 		replaced(`1500`, `0`):            "Chau: The amount must be",
 		replaced(`2000`, `0`):            "You: The amount must be",
 		replaced(`[1000,9000]`, `[1,2]`): "Baani: The numbers must add up to 100%.",

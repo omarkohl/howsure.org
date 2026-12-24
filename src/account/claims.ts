@@ -73,7 +73,9 @@ export const withoutServer = (claim: Claim): Claim => ({
   may: {
     ...claim.may,
     ...{ delete: false, leaveRound: false, manageRound: false, startRound: false },
+    withdrawRound: false,
     proposeResult: false,
+    proposeRound: false,
   },
 })
 

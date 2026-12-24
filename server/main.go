@@ -122,11 +122,13 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 	logins := auth.New(data, sender, cfg.baseURL, time.Now)
 	mails := reminders.New(data, sender, cfg.baseURL, time.Now)
 	invitations := reminders.NewInvitations(data, sender, cfg.baseURL, time.Now)
+	rounds := reminders.NewRounds(data, sender, cfg.baseURL, time.Now)
 	results := reminders.NewResults(data, sender, cfg.baseURL, time.Now)
 	wagers := claims.New(data, time.Now)
 	jobs := []job{
 		{"reminders", mails.SendDue},
 		{"invitations", invitations.SendDue}, // what is left from a stop or a failure
+		{"round mails", rounds.SendDue},
 		{"proposals", withTwoReadings(time.Now, wagers.CheckProposals)},
 		{"result mails", results.SendDue}, // also the reminders that the job before has found
 		{"old reminders", withTwoReadings(time.Now, mails.CleanUp)},
@@ -142,6 +144,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 		Claims:          wagers,
 		Reminders:       mails,
 		InvitationMails: invitations,
+		RoundMails:      rounds,
 		ResultMails:     results,
 		BaseURL:         cfg.baseURL,
 		ProxyHeader:     cfg.proxyHeader,
@@ -156,7 +159,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 	default:
 		return nil, nil, nil, fmt.Errorf("built app: %w", err)
 	}
-	return withSecurityHeaders(mux), jobs, []*reminders.Queue{invitations, results}, nil
+	return withSecurityHeaders(mux), jobs, []*reminders.Queue{invitations, rounds, results}, nil
 }
 
 func newMailSender(cfg config) (mail.Sender, error) {

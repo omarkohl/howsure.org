@@ -34,17 +34,26 @@ type Invitation struct {
 }
 
 // isOpen says whether somebody can still join with it.
-func isOpen(i store.Invitation, at time.Time) bool {
-	return i.ParticipantID == 0 && i.DeclinedAt.IsZero() && at.Before(i.ExpiresAt)
+func (c claim) isOpen(i store.Invitation, at time.Time) bool {
+	return i.ParticipantID == 0 && i.DeclinedAt.IsZero() && at.Before(c.expiryOf(i, at))
 }
 
-func viewOfInvitation(i store.Invitation, isInviter bool, now time.Time) Invitation {
+// expiryOf is later if a result is proposed, as nobody can join then. See ThawRound.
+func (c claim) expiryOf(i store.Invitation, now time.Time) time.Time {
+	round := c.waiting()
+	if round == nil || round.FrozenAt.IsZero() || !i.ExpiresAt.After(round.FrozenAt) || now.Before(round.FrozenAt) {
+		return i.ExpiresAt
+	}
+	return i.ExpiresAt.Add(now.Sub(round.FrozenAt))
+}
+
+func (c claim) viewOfInvitation(i store.Invitation, isInviter bool, now time.Time) Invitation {
 	view := Invitation{ID: i.ID, Label: i.Label, State: out}
-	if isOpen(i, now) {
+	if c.isOpen(i, now) {
 		view.State = noWord
 	}
 	if isInviter {
-		view.ExpiresAt = secondsOf(i.ExpiresAt)
+		view.ExpiresAt = secondsOf(c.expiryOf(i, now))
 		if view.State == noWord {
 			view.Token = &i.Token
 		}
@@ -92,15 +101,8 @@ func (c *Claims) invite(tx *store.Tx, viewer int64, id string, list []NewInvitat
 	if found.people(now)+len(list) > maxPeople {
 		return tooMany
 	}
-	taken := map[string]bool{"you": true}
-	for _, p := range found.participants {
-		taken[strings.ToLower(p.GuestName)] = true
-		taken[p.Username] = true
-	}
-	for _, i := range found.invitations {
-		taken[strings.ToLower(i.Label)] = true
-	}
-	delete(taken, strings.ToLower(byEmail))
+	taken := found.takenNames()
+	taken["you"] = true
 	for _, n := range list {
 		label, typed, user, err := lookUp(tx, me, n)
 		if err != nil {
@@ -123,6 +125,21 @@ func (c *Claims) invite(tx *store.Tx, viewer int64, id string, list []NewInvitat
 	return nil
 }
 
+// takenNames are those by which people of the claim are called, in lower case, also those who are only invited.
+func (c claim) takenNames() map[string]bool {
+	taken := map[string]bool{}
+	for _, p := range c.participants {
+		taken[strings.ToLower(p.GuestName)] = true
+		taken[p.Username] = true
+	}
+	for _, i := range c.invitations {
+		taken[strings.ToLower(i.Label)] = true
+	}
+	delete(taken, "") // of the others
+	delete(taken, strings.ToLower(byEmail))
+	return taken
+}
+
 // count is for one more invitation of a user, or a renewed one.
 func (c *Claims) count(tx *store.Tx, user int64) error {
 	now := c.now()
@@ -142,7 +159,7 @@ var tooMany = invalid("A wager is a bet with %d to %d people, open invitations i
 func (c claim) people(now time.Time) int {
 	n := len(c.participants)
 	for _, i := range c.invitations {
-		if isOpen(i, now) {
+		if c.isOpen(i, now) {
 			n++
 		}
 	}
@@ -196,7 +213,7 @@ func (c *Claims) Renew(ctx context.Context, viewer int64, id string, invitation 
 			return ErrProposed
 		}
 		now := c.now()
-		if !isOpen(i, now) && found.people(now) >= maxPeople {
+		if !found.isOpen(i, now) && found.people(now) >= maxPeople {
 			return tooMany
 		}
 		if err := c.count(tx, viewer); err != nil {
@@ -239,7 +256,7 @@ func (c *Claims) Withdraw(ctx context.Context, viewer int64, id string, invitati
 		happened := ends
 		if after.waiting() != nil {
 			happened = goesOn
-		} else if len(after.rounds) > 0 {
+		} else if len(after.rounds) == len(found.rounds) {
 			happened = starts
 		}
 		if happened != expected {
@@ -296,7 +313,7 @@ func (n Invited) find(tx *store.Tx, user int64, now time.Time) (i store.Invitati
 			return i, found, ErrInvitationOver
 		}
 	}
-	if !joined && (!isOpen(i, now) || found.waiting() == nil) {
+	if !joined && (!found.isOpen(i, now) || found.waiting() == nil) {
 		return i, found, ErrInvitationOver
 	}
 	return i, found, nil
@@ -323,12 +340,12 @@ func (c *Claims) openInvitationsTo(tx *store.Tx, user int64) ([]Received, error)
 			return nil, err
 		}
 		// "Somebody invites you" would say nothing. The link still works after the inviter has deleted the account
-		if i.InviterID != 0 && isOpen(i, c.now()) && found.participant(user) == 0 {
+		if i.InviterID != 0 && found.isOpen(i, c.now()) && found.participant(user) == 0 {
 			inviter, err := inviterOf(tx, i)
 			if err != nil {
 				return nil, err
 			}
-			list = append(list, Received{i.ID, inviter, i.CreatedAt.Unix(), i.ExpiresAt.Unix()})
+			list = append(list, Received{i.ID, inviter, i.CreatedAt.Unix(), found.expiryOf(i, c.now()).Unix()})
 		}
 	}
 	return list, nil
@@ -358,9 +375,11 @@ type Offered struct {
 	ExpectedOn *string         `json:"expectedOn"`
 	Stakes     string          `json:"stakes"`
 	Outcomes   []string        `json:"outcomes"`
-	People     []OfferedPerson `json:"people"`
+	People     []OfferedPerson `json:"people"`  // without those who only took part in earlier rounds
 	Invited    []string        `json:"invited"` // others who have not joined yet
-	Terms      string          `json:"terms"`
+	// EarlierRounds is how many there were before. That is all that somebody hears of them before their first one starts.
+	EarlierRounds int    `json:"earlierRounds"`
+	Terms         string `json:"terms"`
 }
 
 type OfferedPerson struct {
@@ -399,11 +418,22 @@ func (c claim) offered(viewer, invitation int64, now time.Time) *Offered {
 	for _, outcome := range c.outcomes {
 		o.Outcomes = append(o.Outcomes, outcome.Label)
 	}
+	round := c.waiting()
 	for _, p := range c.participants {
+		if round != nil {
+			if state := stateIn(*round, p); state != ready && state != noWord {
+				continue
+			}
+		}
 		o.People = append(o.People, OfferedPerson{kindOf(p, viewer), personOf(p)})
 	}
+	for _, r := range c.rounds {
+		if !r.RevealedAt.IsZero() {
+			o.EarlierRounds++
+		}
+	}
 	for _, i := range c.invitations {
-		if i.ID != invitation && isOpen(i, now) {
+		if i.ID != invitation && c.isOpen(i, now) {
 			o.Invited = append(o.Invited, i.Label)
 		}
 	}
@@ -449,7 +479,7 @@ func (c *Claims) Join(ctx context.Context, user int64, j Joining) (view View, er
 				return err
 			}
 		}
-		after, may, err := load(tx, user, found.ID)
+		after, may, err := c.load(tx, user, found.ID)
 		view = after.view(user, may, now)
 		return err
 	})

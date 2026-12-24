@@ -41,9 +41,9 @@ func TestWagerWithAGuest(t *testing.T) {
 		`"rounds":[{"number":1,"createdAt":1800003600,"revealedAt":1800003600,"counts":true,"participants":[`+
 		`{"participant":%d,"maxBet":2000,"brier":null,"payout":null},`+
 		`{"participant":%d,"maxBet":1000,"brier":null,"payout":null}]}],`+
-		`"waiting":null,"result":null,"score":null,"settlements":[],"proposals":[],`+
-		`"may":{"addEntry":true,"addRound":false,"edit":true,"changeText":true,"changeOutcomes":false,"setResult":true,"proposeResult":false,"delete":true,`+
-		`"answer":false,"leaveRound":false,"manageRound":false,"startRound":false}}`,
+		`"waiting":null,"result":null,"score":null,"settlements":[],"atRisk":1000,"proposals":[],`+
+		`"may":{"addEntry":true,"addRound":false,"proposeRound":true,"edit":true,"changeText":true,"changeOutcomes":false,"setResult":true,"proposeResult":false,"delete":true,`+
+		`"answer":false,"leaveRound":false,"manageRound":false,"startRound":false,"withdrawRound":false}}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID, you, guest,
 		c.Entries[0].ID, you, c.Entries[1].ID, you, c.Entries[2].ID, guest, you, guest)
 	res.want(t, 200, want)
@@ -54,7 +54,7 @@ func TestWagerWithAGuest(t *testing.T) {
 	}
 	b.send("GET", "/api/claims?kind=wagers", "").want(t, 200, fmt.Sprintf(`{"claims":[`+
 		`{"id":%q,"text":"It rains tomorrow","expectedOn":null,"outcomes":[{"id":%d,"label":"Yes"},{"id":%d,"label":"No"}],`+
-		`"others":["Baani"],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null,"waiting":false,"shared":false,"proposals":[]}]}`,
+		`"others":["Baani"],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null,"waiting":false,"asked":false,"shared":false,"proposals":[]}]}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID))
 }
 
@@ -247,8 +247,8 @@ func TestWagersThatAreRefused(t *testing.T) {
 		"2 to 8 people":                with(own, ""),
 		"bet with 2 to 8 people":       with(own, strings.Join(many, ",")),
 		"needs a name":                 with(own, guest(" "+unseen)),
-		"Two guests have":              with(own, guest("Baani")+","+guest("baani ")),
-		"have the name Jo Ann.":        with(own, guest("Jo Ann")+","+guest("Jo"+unseen+" \u00a0Ann")),
+		"Somebody else has":            with(own, guest("Baani")+","+guest("baani ")),
+		"has the name Jo Ann.":         with(own, guest("Jo Ann")+","+guest("Jo"+unseen+" \u00a0Ann")),
 		"cannot have the name yOu,":    with(own, guest("yO"+unseen+"u")),
 		"cannot have the name Omar,":   with(own, guest(" Omar")),
 		"longer than 50":               with(own, guest(strings.Repeat("ä", 51))),

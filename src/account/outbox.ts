@@ -145,6 +145,7 @@ export function withWaiting(claim: Claim, waiting: Waiting[]): Claim {
       ...may,
       addEntry: may.addEntry && !isOver,
       addRound: may.addRound && !isOver && !kinds.includes('bet'),
+      proposeRound: may.proposeRound && !isOver,
       setResult: may.setResult && !isOver,
       proposeResult: may.proposeResult && !isOver,
       edit: may.edit && !kinds.includes('edit') && !waiting.some(w => w.problem),

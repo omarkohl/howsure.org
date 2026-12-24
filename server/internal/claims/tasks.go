@@ -20,8 +20,8 @@ const latest = 5
 type Tasks struct {
 	// Invitations are those that the user has not answered yet, the oldest first.
 	Invitations []Received `json:"invitations"`
-	// Rounds are the wagers in which a round waits for others, the newest first. The user has answered: nobody
-	// takes part without numbers. They are in no other list, as they cannot have a result yet.
+	// Rounds are the wagers in which a round waits, the newest first, also those in which the user has answered. They
+	// are in Results too if the day has come and the user has a bet in an earlier round.
 	Rounds []Summary `json:"rounds"`
 	// Proposals are the claims in which something waits for somebody's consent, the newest first. They are in none of
 	// the lists below: first the others have to agree.
@@ -65,7 +65,9 @@ func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary
 	tasks.Proposals = slices.DeleteFunc(slices.Clone(all), func(s Summary) bool { return len(s.Proposals) == 0 })
 	open := slices.DeleteFunc(all, func(s Summary) bool { return s.Result != nil || len(s.Proposals) > 0 })
 	tasks.Rounds = slices.DeleteFunc(slices.Clone(open), func(s Summary) bool { return !s.Waiting })
-	open = slices.DeleteFunc(open, func(s Summary) bool { return s.Waiting })
+	open = slices.DeleteFunc(open, func(s Summary) bool {
+		return s.Waiting && (!s.hasBet || s.ExpectedOn == nil || *s.ExpectedOn > lastDay)
+	})
 	expected := slices.DeleteFunc(slices.Clone(open), func(s Summary) bool { return s.ExpectedOn == nil })
 	slices.SortStableFunc(expected, func(a, b Summary) int { return strings.Compare(*a.ExpectedOn, *b.ExpectedOn) })
 	due := 0
@@ -103,7 +105,7 @@ func (c *Claims) Offline(ctx context.Context, user int64) (Offline, error) {
 			if s.Result != nil && len(s.Proposals) == 0 {
 				continue
 			}
-			found, may, err := load(tx, user, s.ID)
+			found, may, err := c.load(tx, user, s.ID)
 			if err != nil {
 				return err
 			}

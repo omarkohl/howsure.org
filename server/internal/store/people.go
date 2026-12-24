@@ -40,7 +40,7 @@ func (t *Tx) NextInvitationMail(without []int64, now time.Time) (m InvitationMai
 		JOIN claims ON claims.id = rounds.claim_id
 		LEFT JOIN users AS sender ON sender.id = inviter_id
 		LEFT JOIN users ON users.id = invitations.user_id
-		WHERE mail_waits AND invitations.id NOT IN (SELECT value FROM json_each(?))
+		WHERE mail_waits AND frozen_at IS NULL AND invitations.id NOT IN (SELECT value FROM json_each(?))
 		ORDER BY random() LIMIT 1`, []any{now.Unix(), string(not)},
 		&m.InvitationID, &m.Token, &m.SenderID, &m.Sender, &expires, &m.UserID, &m.Email, &m.Wanted)
 	m.ExpiresAt = time.Unix(expires, 0)
@@ -51,6 +51,65 @@ func (t *Tx) NextInvitationMail(without []int64, now time.Time) (m InvitationMai
 // invitation has another token by now: the new one has a mail of its own.
 func (t *Tx) SetMailWaits(m InvitationMail, waits bool) error {
 	return t.exec(`UPDATE invitations SET mail_waits = ? WHERE id = ? AND token = ?`, waits, m.InvitationID, m.Token)
+}
+
+// RoundMail is for a participant of earlier rounds who has not heard of a new one.
+type RoundMail struct {
+	ID       int64
+	ClaimID  string
+	SenderID int64
+	Sender   string // the username
+	UserID   int64
+	Email    string
+	// Wanted: the round still waits for the person, who wants such mails and has not blocked the sender. The sender
+	// still has an account.
+	Wanted bool
+	// LastAt is when the person got a mail about a round of this claim before, or zero
+	LastAt        time.Time
+	ParticipantID int64
+}
+
+func (t *Tx) AddRoundMail(round, participant int64) error {
+	return t.exec(`INSERT INTO round_mails (round_id, participant_id) VALUES (?, ?)`, round, participant)
+}
+
+// NextRoundMail returns any one, but none of the given ones, or ErrNotFound. While a result is proposed the mails wait:
+// nobody could answer. For the order, see NextInvitationMail.
+func (t *Tx) NextRoundMail(without []int64) (m RoundMail, err error) {
+	not, err := json.Marshal(append([]int64{}, without...)) // not null
+	if err != nil {
+		return m, err
+	}
+	var last sql.NullInt64
+	err = t.one(`SELECT round_mails.id, rounds.claim_id, ifnull(sender.id, 0), ifnull(sender.username, ''), users.id, users.email,
+			ifnull(sender.id AND users.mail_invitation AND revealed_at IS NULL
+				AND NOT EXISTS (SELECT 1 FROM round_participants AS bets
+					WHERE bets.round_id = rounds.id AND bets.participant_id = participants.id)
+				AND NOT EXISTS (SELECT 1 FROM round_declines AS declines
+					WHERE declines.round_id = rounds.id AND declines.participant_id = participants.id)
+				AND NOT EXISTS (SELECT 1 FROM blocks WHERE user_id = users.id AND blocked_id = sender.id), 0),
+			participants.round_mail_at, participants.id
+		FROM round_mails
+		JOIN rounds ON rounds.id = round_id
+		JOIN participants ON participants.id = participant_id
+		JOIN users ON users.id = participants.user_id
+		LEFT JOIN participants AS proposer ON proposer.id = rounds.proposer_id
+		LEFT JOIN users AS sender ON sender.id = proposer.user_id
+		WHERE waits AND frozen_at IS NULL AND round_mails.id NOT IN (SELECT value FROM json_each(?))
+		ORDER BY random() LIMIT 1`, []any{string(not)},
+		&m.ID, &m.ClaimID, &m.SenderID, &m.Sender, &m.UserID, &m.Email, &m.Wanted, &last, &m.ParticipantID)
+	m.LastAt = timeOrZero(last)
+	return m, err
+}
+
+// SetRoundMailAt takes zero if the mail was not sent after all.
+func (t *Tx) SetRoundMailAt(participant int64, at time.Time) error {
+	return t.exec(`UPDATE participants SET round_mail_at = ? WHERE id = ?`, orNull(at), participant)
+}
+
+// SetRoundMailWaits says whether the server still has to decide about a mail. It does nothing if the round is over.
+func (t *Tx) SetRoundMailWaits(id int64, waits bool) error {
+	return t.exec(`UPDATE round_mails SET waits = ? WHERE id = ?`, waits, id)
 }
 
 // addressHash stands for the address of a user where the account can be gone before what is written down.

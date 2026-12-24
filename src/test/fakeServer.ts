@@ -23,7 +23,7 @@ export function delayed(
 }
 
 /** For a claim that is as it was created */
-export const UNCHANGED = { version: 1, editedAt: null, editedMadeAt: null }
+export const UNCHANGED = { version: 1, editedAt: null, editedMadeAt: null, atRisk: 0 }
 
 export const OMAR = {
   key: 'key-of-omar',

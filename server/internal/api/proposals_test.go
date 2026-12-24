@@ -488,30 +488,26 @@ func TestTheFirstRoundMustStartBeforeAResult(t *testing.T) {
 	}
 }
 
-// laterRound adds what comes in a later step: a second round that waits for chau, in which omar has answered.
-func (s *site) laterRound(c claims.View) {
+// laterRound is one that omar proposes, and to which he invites Chau with the returned link. devi does not take part.
+func (s *site) laterRound(c claims.View, omar *browser, devis ...*browser) (link string) {
 	s.t.Helper()
-	omar := c.Participants[0].ID
-	s.query(fmt.Sprintf(`INSERT INTO rounds (id, claim_id, number, created_at) VALUES (77, '%s', 2, %d) RETURNING id`, c.ID, s.time().Unix()))
-	s.query(fmt.Sprintf(`INSERT INTO round_participants (round_id, participant_id, max_bet) VALUES (77, %d, 99) RETURNING round_id`, omar))
-	s.query(fmt.Sprintf(`INSERT INTO entries (id, participant_id, round_id, created_at) VALUES (77, %d, 77, %d) RETURNING id`, omar, s.time().Unix()))
-	s.query(fmt.Sprintf(`INSERT INTO entry_values (entry_id, outcome_id, probability) VALUES (77, %d, 2222), (77, %d, 7778) RETURNING entry_id`,
-		c.Outcomes[0].ID, c.Outcomes[1].ID))
-	s.query(fmt.Sprintf(`INSERT INTO invitations (round_id, label, token, inviter_id, created_at, expires_at)
-		VALUES (77, 'Chau', 'LATER', 1, 0, %d) RETURNING id`, s.time().Add(day).Unix()))
+	c = omar.nextRound(c, secondBet, "", byLink("Chau")).claim(s.t)
+	for _, devi := range devis {
+		devi.decline(c).claim(s.t)
+	}
+	return token(c, 0)
 }
 
 func TestAWaitingRoundWhileAResultIsProposed(t *testing.T) {
-	const later = `{"token":"LATER"}`
-	start := func(t *testing.T) (s *site, omar, devi, chau *browser, c claims.View) {
+	start := func(t *testing.T) (s *site, omar, devi, chau *browser, c claims.View, later string) {
 		s = newSite(t)
 		omar, devi, chau = s.user("omar"), s.user("devi"), s.user("chau")
 		c = s.wagerOf(omar, devi)
-		s.laterRound(c)
-		return s, omar, devi, chau, devi.propose(c, s.happened(c, 0)).claim(t)
+		later = s.laterRound(c, omar, devi)
+		return s, omar, devi, chau, devi.propose(c, s.happened(c, 0)).claim(t), later
 	}
 	t.Run("nothing goes on", func(t *testing.T) {
-		s, omar, devi, chau, c := start(t)
+		s, omar, devi, chau, c, later := start(t)
 		version := fmt.Sprintf(`"version":%d`, omar.get(c).Version)
 		path := "/api/claims/" + c.ID
 		chau.join(later, chausBet).wantError(t, 409, "result_proposed")
@@ -534,7 +530,7 @@ func TestAWaitingRoundWhileAResultIsProposed(t *testing.T) {
 		}
 	})
 	t.Run("a result ends it", func(t *testing.T) {
-		_, omar, devi, _, c := start(t)
+		_, omar, devi, _, c, _ := start(t)
 		c = omar.vote(c, c.Proposals[0].ID, true).claim(t)
 		wantDecided(t, c, 0)
 		if c.Waiting != nil || len(c.Rounds) != 1 || *c.Stakes != "eur" || len(c.Participants) != 2 {
@@ -548,12 +544,16 @@ func TestAWaitingRoundWhileAResultIsProposed(t *testing.T) {
 		}
 	})
 	t.Run("without a proposal it goes on", func(t *testing.T) {
-		s, _, devi, chau, c := start(t)
+		s, _, devi, chau, c, later := start(t)
 		devi.send("DELETE", fmt.Sprintf("/api/claims/%s/proposals/%d", c.ID, c.Proposals[0].ID), "").claim(t)
 		if devi.get(c).Waiting == nil {
 			t.Fatal("the round is over")
 		}
-		chau.join(later, chausBet).claim(t)
+		if joined := chau.join(later, chausBet).claim(t); joined.Waiting == nil {
+			t.Error("started at once")
+		}
+		s.wait(2 * day)
+		s.concludeRounds()
 		if c = devi.get(c); len(c.Rounds) != 2 {
 			t.Errorf("not started: %+v", c.Waiting)
 		}
@@ -712,7 +712,7 @@ func TestNobodyElseHasABet(t *testing.T) {
 		s := newSite(t)
 		omar := s.user("omar")
 		c := omar.offer(omar.create(rain), bet)
-		s.laterRound(c) // chau is only invited
+		s.laterRound(c, omar) // chau is only invited
 		if may := omar.get(c).May; !may.SetResult || may.ProposeResult {
 			t.Errorf("may %+v", may)
 		}

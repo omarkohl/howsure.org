@@ -44,7 +44,9 @@ it('says what others in a wager see, and what stays of invitations and blocks', 
   const about = (name: string) =>
     screen.getByRole('heading', { name }).closest('section')!.textContent
   const others = about('What do the others in a wager see?')
-  expect(others).toMatch(/Until a wager starts, the others see only whether you have answered/)
+  expect(others).toMatch(
+    /Until a wager or a new round of it starts, the others see only whether you have answered/
+  )
   expect(others).toMatch(/Nobody sees the numbers and notes that you saved for yourself/)
   expect(others).toMatch(/who agrees, does not agree or has not answered/)
   const stored = about('What does the server store?')

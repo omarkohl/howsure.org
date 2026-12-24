@@ -54,6 +54,7 @@ type ExportedRound struct {
 // ExportedWaiting is a round in which not everybody has answered yet.
 type ExportedWaiting struct {
 	Number      int64                `json:"number"`
+	Proposer    *string              `json:"proposer"`
 	CreatedAt   time.Time            `json:"createdAt"`
 	People      []ExportedAnswer     `json:"people"`
 	Invitations []ExportedInvitation `json:"invitations"`
@@ -129,7 +130,7 @@ func (c *Claims) Export(ctx context.Context, user int64) (all []Exported, receiv
 			return err
 		}
 		for _, id := range ids {
-			found, may, err := load(tx, user, id)
+			found, may, err := c.load(tx, user, id)
 			if err != nil {
 				return err
 			}
@@ -197,6 +198,9 @@ func exportOf(v View) Exported {
 		e.Waiting = &ExportedWaiting{
 			Number: w.Number, CreatedAt: moment(w.CreatedAt),
 			People: []ExportedAnswer{}, Invitations: []ExportedInvitation{},
+		}
+		if w.Proposer != nil {
+			e.Waiting.Proposer = names[*w.Proposer]
 		}
 		for _, p := range w.People {
 			answer := ExportedAnswer{Name: names[p.Participant], State: p.State}

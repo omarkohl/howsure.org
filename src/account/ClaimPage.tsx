@@ -44,6 +44,7 @@ import {
 import ResultPanel from './ResultPanel'
 import ResultProposal from './ResultProposal'
 import {
+  answerName,
   hasChanged,
   missingOf,
   orPresentState,
@@ -99,9 +100,17 @@ function possible(view: View, { may, waiting }: Claim): boolean {
 /** What has become of the round that waited, between two states of the page */
 function newsOfRound(before: Claim, now: Claim): string | null {
   if ((before.waiting === null) === (now.waiting === null)) return null
-  if (now.waiting) return 'The invitations are made. “Now” has a link for each person.'
-  return now.rounds.length > 0
-    ? 'The wager has started.'
+  if (now.waiting) {
+    return now.may.manageRound
+      ? 'The invitations are made. “Now” has a link for each person.'
+      : 'There is a new round. “Now” has more about it.'
+  }
+  const isLater = before.waiting!.number > 1
+  if (now.rounds.length > before.rounds.length) {
+    return isLater ? 'The new round has started.' : 'The wager has started.'
+  }
+  return isLater
+    ? 'The new round has not started. Earlier rounds stay as they are.'
     : 'The wager has not started. It is a prediction again.'
 }
 
@@ -253,6 +262,7 @@ function ClaimView({
       void preload()
       if (action.kind === 'renew') setMessage(`${action.invitation.label} has a new link.`)
       if (action.kind === 'uninvite') setMessage('The invitation is withdrawn.')
+      if (action.kind === 'leave' && next.waiting) setMessage('You do not take part in this round.')
       headingRef.current?.focus() // the button is gone
     })
   const [askedVote, setAskedVote] = useState<AskedVote | null>(null)
@@ -327,7 +337,7 @@ function ClaimView({
       ? [{ keys: 'u', label: updateName(claim), run: () => openForm('update') }]
       : []),
     ...(canAct && may.answer
-      ? [{ keys: 'u', label: CHANGE_ANSWER, run: () => openForm('answer') }]
+      ? [{ keys: 'u', label: answerName(claim), run: () => openForm('answer') }]
       : []),
     ...(canAct && may.setResult ? [{ keys: 'r', label: resultName(claim), run: askResult }] : []),
     ...(canAct && may.proposeResult
@@ -525,7 +535,6 @@ function ClaimView({
 const updateName = (claim: Claim) => (isWager(claim) ? 'Add a private entry' : 'Update my numbers')
 const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Set result')
 const TO_WAGER = 'Make it a wager'
-const CHANGE_ANSWER = 'Change my numbers'
 
 /** What one does next comes first: a prediction gets new numbers, a wager waits for its result. */
 function Actions({
@@ -543,23 +552,6 @@ function Actions({
   onVote?: (action: VoteAction) => void
 }) {
   const { may, result } = claim
-  if (claim.waiting) {
-    const missing = missingOf(claim)
-    return (
-      <div className="flex gap-2 lg:[&_button]:w-auto">
-        {may.answer && (
-          <Button wide onClick={() => onOpen('answer')}>
-            {CHANGE_ANSWER}
-          </Button>
-        )}
-        {may.startRound && (
-          <Button wide onClick={onStart}>
-            Start without {missing.length === 1 ? missing[0] : 'them'}
-          </Button>
-        )}
-      </div>
-    )
-  }
   const wager = isWager(claim)
   const setResult = may.setResult ? (
     <Button wide look={wager && !result ? 'primary' : 'secondary'} onClick={onResult}>
@@ -569,25 +561,50 @@ function Actions({
     may.proposeResult && (
       <Button
         wide
-        look={result || onVote ? 'secondary' : 'primary'}
+        look={result || onVote || claim.waiting ? 'secondary' : 'primary'}
         onClick={() => onOpen('propose')}
       >
         {proposeName(claim)}
       </Button>
     )
   )
+  const votes = onVote && (
+    <div className="flex gap-2">
+      <Button wide look="primary" onClick={() => onVote('agree')}>
+        Agree
+      </Button>
+      <Button wide onClick={() => onVote('dispute')}>
+        I do not agree
+      </Button>
+    </div>
+  )
+  const all = 'space-y-2 lg:flex lg:gap-2 lg:space-y-0 lg:[&_button]:w-auto'
+  if (claim.waiting) {
+    const missing = missingOf(claim)
+    return (
+      <div className={all}>
+        {votes}
+        {(may.answer || may.startRound) && (
+          <div className="flex gap-2">
+            {may.answer && (
+              <Button wide onClick={() => onOpen('answer')}>
+                {answerName(claim)}
+              </Button>
+            )}
+            {may.startRound && (
+              <Button wide onClick={onStart}>
+                Start without {missing.length === 1 ? missing[0] : 'them'}
+              </Button>
+            )}
+          </div>
+        )}
+        {setResult}
+      </div>
+    )
+  }
   return (
-    <div className="space-y-2 lg:flex lg:gap-2 lg:space-y-0 lg:[&_button]:w-auto">
-      {onVote && (
-        <div className="flex gap-2">
-          <Button wide look="primary" onClick={() => onVote('agree')}>
-            Agree
-          </Button>
-          <Button wide onClick={() => onVote('dispute')}>
-            I do not agree
-          </Button>
-        </div>
-      )}
+    <div className={all}>
+      {votes}
       <div className="flex gap-2">
         {wager && setResult}
         {may.addEntry && (

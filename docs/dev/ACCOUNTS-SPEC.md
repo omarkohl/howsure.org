@@ -4,7 +4,7 @@ How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements
 this document fixes the values they left open. The first part is release 1 (accounts, personal
 predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
 and [release 3](#release-3-groups-and-rankings) add to it. Of release 2, there are the invitations,
-the hidden first round, their mails and limits, blocking, and the agreed result. The rest is not built.
+the hidden rounds, their mails and limits, blocking, and the agreed result. The rest is not built.
 
 ## Layout
 
@@ -681,7 +681,7 @@ Out of scope: running a server, choosing a proxy or mail provider, scheduled bac
   per claim. **New people join with a new round**: any participant can invite them when proposing it,
   and the owner can add guests. The others do not vote about it, but see who is invited before they
   answer. Until their first round is revealed, new people see that there are earlier rounds, but
-  not the numbers and notes. After that they are participants like all others, with a vote.
+  no numbers, notes, max bets and payouts in them. After that they are participants like all others, with a vote.
 - Guests have no vote. The owner enters their numbers and marks their payments.
 
 ### Tables
@@ -781,6 +781,31 @@ ALTER TABLE rounds ADD COLUMN counts INTEGER NOT NULL DEFAULT 1;
 ALTER TABLE users ADD COLUMN mail_result INTEGER NOT NULL DEFAULT 1;
 -- Which mails the link in it turns off
 ALTER TABLE sent_mails ADD COLUMN kind TEXT NOT NULL DEFAULT 'invitation' CHECK (kind IN ('invitation', 'result'));
+
+-- Who manages the round while it waits. Null: the account is deleted, or the round started before this column was there.
+ALTER TABLE rounds ADD COLUMN proposer_id INTEGER REFERENCES participants ON DELETE SET NULL;
+-- Since when the time of a waiting round and of its links stands still, as a result is proposed
+ALTER TABLE rounds ADD COLUMN frozen_at INTEGER;
+-- Before that it does not start: after a freeze, everybody has some time to change the numbers.
+ALTER TABLE rounds ADD COLUMN held_until INTEGER;
+-- When a mail about a new round of this claim went out last. One a day, as with results.
+ALTER TABLE participants ADD COLUMN round_mail_at INTEGER;
+
+-- Participants of earlier rounds who do not take part in this one
+CREATE TABLE round_declines (
+  round_id INTEGER NOT NULL REFERENCES rounds ON DELETE CASCADE,
+  participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
+  PRIMARY KEY (round_id, participant_id)
+) STRICT, WITHOUT ROWID;
+
+-- Whom the server tells about a new round: the participants of earlier ones
+CREATE TABLE round_mails (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  round_id INTEGER NOT NULL REFERENCES rounds ON DELETE CASCADE,
+  participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
+  waits INTEGER NOT NULL DEFAULT 1,             -- until the server has decided whether a mail goes out
+  UNIQUE (round_id, participant_id)
+) STRICT;
 ```
 
 Not built yet:
@@ -788,14 +813,6 @@ Not built yet:
 ```sql
 ALTER TABLE participants ADD COLUMN left_at INTEGER;
 ALTER TABLE participants ADD COLUMN log_moved_to TEXT REFERENCES claims ON DELETE SET NULL;
-ALTER TABLE rounds ADD COLUMN proposer_id INTEGER REFERENCES participants ON DELETE SET NULL;
-
--- Participants who do not take part in a round
-CREATE TABLE round_declines (
-  round_id INTEGER NOT NULL REFERENCES rounds ON DELETE CASCADE,
-  participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
-  PRIMARY KEY (round_id, participant_id)
-) STRICT, WITHOUT ROWID;
 
 CREATE TABLE claim_versions (                   -- the texts before a change
   claim_id TEXT NOT NULL REFERENCES claims ON DELETE CASCADE,
@@ -837,9 +854,8 @@ CREATE TABLE claim_versions (                   -- the texts before a change
 - Mails are sent after the answer, so its duration says nothing about the address. Each invitation waits in the
   database for the decision about a mail, also a link or one to an unknown address, which gets none.
 - The link shows who invites. The claim is visible after logging in, together with the
-  participants, the unit, the groups and the number of earlier rounds, but without numbers and max
-  bets. The browser keeps the
-  token during the login.
+  participants of the waiting round, the unit, the groups and the number of earlier rounds, but without numbers
+  and max bets. The browser keeps the token during the login.
 - The start page of an invited account shows who invites and until when, but not the claim: anybody who
   knows a username can invite.
 - An invitation that is unknown, used, declined, withdrawn or too old gives one and the same answer (410).
@@ -856,9 +872,23 @@ CREATE TABLE claim_versions (                   -- the texts before a change
 
 - One round at a time can wait for answers. It waits for its open invitations and for all
   participants with an account who did not answer.
+- Everybody with a bet can propose a later round, with their own numbers and invitations; the unit stays the same.
+  Whoever proposes it manages it: starts or withdraws it, invites, renews. If that account is deleted, the owner does.
+  The request names the version that the user has seen. Without one it is taken for a first round, and refused: it
+  can come from a device that has waited for a connection, whose user knew only a prediction.
+- **Participants of earlier rounds have no time limit.** They are not strangers whose link gets lost, and
+  the proposer can start without them, or withdraw.
+- If the proposer does not come back, the round would stop all new ones. So from 7 days after it was proposed, or
+  after its last new or renewed invitation, everybody with a bet in an earlier round can withdraw it
+  (`may.withdrawRound`). They cannot start it, and see neither numbers nor links.
+- They can decline, and still answer as long as the round waits. To decline after an answer keeps the numbers as a
+  private entry. The proposer cannot decline, only withdraw. The guests of an owner who declines do not take
+  part, as nobody else can speak for them.
+- The number of the waiting round tells new people how many there were. They get no results of these either:
+  `rounds` is empty for them, and requests about results are refused.
 - In the API, `rounds` has only revealed rounds; the one that waits is in `waiting`.
 - Until it is revealed, the API shows of the others only "ready", "no answer yet" or "not taking
-  part". The owner also sees the guests' numbers, which they typed themselves. The max bets are hidden too:
+  part". That is also so for whoever has declined. The owner also sees the guests' numbers, which they typed themselves. The max bets are hidden too:
   the user sees only their own, not the lowest one.
 - Private entries and their notes are never visible to others, also not after the round is revealed.
 - The display name stands for a person, or else the username. Participants also have the username.
@@ -878,9 +908,11 @@ CREATE TABLE claim_versions (                   -- the texts before a change
   the round is revealed or ends; for one that is too old, the server looks every hour. By the earlier of two
   readings of the clock, so it can take two hours, in which the inviter can still renew the invitation.
 - Guests, also new ones, take part in a later round only if the owner enters numbers for them in the
-  owner's answer. If nobody else has an account, the round is revealed at once.
+  owner's answer, or proposes the round with them. In a later answer, a guest who is not named keeps the numbers;
+  `without` has the ids of those who do not take part any more. If nobody else has an account, the round is
+  revealed at once.
 - "At risk" is the sum over the revealed rounds of the lowest max bet, plus the user's own max bet
-  in a waiting round.
+  in a waiting round (`atRisk`). Rounds that do not count are not in it.
 - The first round with guests only stays as in release 1: revealed at once, one amount for all.
 - While the first round waits, there can be no result and no proposal of one: nobody has a bet yet. If the event
   has happened already, the owner withdraws the round, or starts it, and then sets or proposes the result.
@@ -907,7 +939,12 @@ after a decision. What was decided, withdrawn or replaced is deleted.
 
 - While a result is proposed or disputed there are no new rounds. A waiting one takes no answers, no new people and
   no invitations, and does not start, even if nobody is missing any more. A confirmed result ends it: its numbers
-  become private entries. If the proposal is withdrawn, the round goes on.
+  become private entries. Nobody can decline either, as there would be no way back.
+- **If the proposal is withdrawn, the round goes on, but never starts with that.** In the meantime nobody could change
+  their numbers, somebody else can have declined a link, and whoever withdraws may not know that nobody is missing any
+  more. So it does not start for two days, not even on purpose (`startsAfter`). The links do not get older while a
+  result is proposed (`frozen_at`), and mails about the round wait. A proposal ends in no other way without a result:
+  to delete an account can only confirm it.
 - A no makes the wager "disputed". It ends when the person changes their vote, or when a new
   proposal replaces the old one (anybody can make it). A new proposal starts new votes and 7 new
   days. A result that nobody disputes cannot be replaced, only withdrawn.
@@ -962,7 +999,8 @@ somebody has joined.
 - **Account deletion**: claims without another account are deleted. In the others the participant
   becomes "Deleted user": their submission to a waiting round, their notes and private entries are
   deleted, their votes are removed, and everything that waited for them is checked again. The first other
-  person who joined becomes the owner. Whoever has only answered the waiting round leaves the claim.
+  person who joined becomes the owner. Whoever has only answered the waiting round leaves the claim, and cannot
+  become the owner: they have not seen the earlier rounds. If nobody else is left, the claim is deleted.
   If it was the owner, the guests leave the waiting round too, and the claim if they have no other round:
   nobody else has typed their numbers or may see them. The invitation with which the person had joined is
   deleted, as it can have the username. One that they have not used stays until the round starts or ends: the
@@ -976,6 +1014,9 @@ somebody has joined.
 - Invitation to a wager or a round; result proposed, and its reminder; expected date. Each of the
   three kinds can be turned off. Mails contain the sender's username and a link, never the claim, the outcome or a
   display name: anybody could use them to write something to a stranger.
+- The mail about a new round goes to the participants of earlier ones who have not answered yet, with a link to the
+  wager. It counts as an invitation: for the setting, the link that turns it off, the limits of mails and blocking. It is
+  not one of the 20 invitations, as it reaches no strangers.
 - The mail about a result says whether silence is a yes for this person. The link in it turns only this kind off
   (`/results#<token>`). After a proposal, nobody gets a reminder of the expected date.
 - The mail about an invitation has the link `/join#<token>`, and one that turns such mails off without a login,
@@ -986,6 +1027,7 @@ somebody has joined.
   many accounts. Beyond that, or if the site has no more mails for the day, the item is only on the start page; only
   the reminder to vote waits for the next day.
   About the result of one claim, a person gets one mail in 24 hours at most, a reminder included, which then waits.
+  The same holds for new rounds of one claim; there the mail is left out.
   The inviter hears only of the first limit: the others would tell who has an account.
 - Both limits of the sender belong to the address, or somebody could delete the account and start again. So a
   hash of the address stays for a day after a deletion, with the times. Its key is only in the memory of the
@@ -1006,17 +1048,18 @@ somebody has joined.
 - To block an unknown username is an error (404). That tells who exists, but so does choosing a username. With
   the same answer in all cases, nobody would notice a typing error.
 - The start page lists what waits for the user: invitations, all proposals, disputes, results
-  that are due, and payments to mark as received. It also lists the wagers whose round waits for others; these
-  are not among the results that are due, as they cannot have one yet. Nor are claims with a proposal.
+  that are due, and payments to mark as received. It also lists the wagers whose round waits, for the user too (`asked`) or
+  only for others. Among the results that are due are those with an earlier round, but only for people with a bet in
+  one, and no claims with a proposal. The reminder of the expected date goes to the same people.
 
 ### API
 
 | Request                                               | Does                                               |
 | ----------------------------------------------------- | -------------------------------------------------- |
 | `GET /tasks`                                          | Also invitations, waiting rounds, votes, payments  |
-| `POST /claims/{id}/rounds`                            | Also with invitations; or a later round            |
+| `POST /claims/{id}/rounds`                            | Also with invitations; or a later round (version)  |
 | `PUT /claims/{id}/rounds/{n}/answer`                  | Submit or replace own numbers (owner: and guests)  |
-| `DELETE /claims/{id}/rounds/{n}/answer?version=`      | Decline or withdraw; first round: leaves the claim |
+| `DELETE /claims/{id}/rounds/{n}/answer?version=`      | Decline (200); in the own first round: leave (204) |
 | `POST /claims/{id}/rounds/{n}/start`                  | Reveal without the missing people                  |
 | `DELETE /claims/{id}/rounds/{n}?version=`             | Withdraw a waiting round                           |
 | `POST /claims/{id}/invitations`                       | One more place while a round waits                 |
@@ -1036,7 +1079,8 @@ somebody has joined.
 | `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them            |
 
 Tokens travel in the body, never in a path, so they do not reach server logs. Not built yet: payments,
-copy, leave, and later rounds.
+copy, leave. The screens of later rounds are not built either: a claim shows one that waits, and one can answer,
+decline, start and withdraw it, but not propose one.
 
 ### Screens
 

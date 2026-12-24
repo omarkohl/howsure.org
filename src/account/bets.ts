@@ -77,7 +77,7 @@ export function toRound({
 }: ReturnType<typeof completed>): {
   stakes: string
   own: components['schemas']['Bet'] & { note: string }
-  guests: components['schemas']['Guest'][]
+  guests: (components['schemas']['Guest'] & { name: string })[]
   invitations?: NewInvitation[]
 } {
   const amount = toAmount(maxBet)
@@ -95,7 +95,10 @@ export function toRound({
   }
 }
 
-/** The own numbers in the round that waits, and those of the guests, which the user has typed too */
+/**
+ * The own numbers in the round that waits, or the last ones for whoever has not answered yet, and those of the
+ * guests, which the user has typed too
+ */
 export interface AnswerDraft {
   own: Prediction[]
   note: string
@@ -111,7 +114,7 @@ export function answerOf(claim: Claim): AnswerDraft {
     claim.outcomes.map((o, i) => ownNumber(String(o.id), said(participant)?.probabilities[i] ?? 0))
   const me = claim.participants.find(p => p.kind === 'you')!.id
   return {
-    own: numbers(me),
+    own: said(me) ? numbers(me) : lastNumbers(claim),
     note: said(me)?.note ?? '',
     guests: claim.participants
       .filter(p => p.kind === 'guest' && said(p.id))

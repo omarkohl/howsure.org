@@ -93,7 +93,10 @@ func (t *Tx) ForgetUserIn(participant int64) error {
 	return errors.Join(
 		t.exec(`DELETE FROM votes WHERE participant_id = ?`, participant),
 		t.exec(`DELETE FROM proposal_mails WHERE participant_id = ?`, participant),
+		t.exec(`DELETE FROM round_declines WHERE participant_id = ?`, participant),
+		t.exec(`DELETE FROM round_mails WHERE participant_id = ?`, participant),
 		t.exec(`UPDATE proposals SET proposer_id = NULL WHERE proposer_id = ?`, participant),
+		t.exec(`UPDATE rounds SET proposer_id = NULL WHERE proposer_id = ?`, participant),
 		t.exec(`UPDATE participants SET user_id = NULL WHERE id = ?`, participant))
 }
 

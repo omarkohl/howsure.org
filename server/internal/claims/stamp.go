@@ -68,7 +68,7 @@ func (c *Claims) updateWith(ctx context.Context, viewer int64, id string, s Stam
 		return View{}, err
 	}
 	return c.change(ctx, viewer, id, func(tx *store.Tx) error {
-		found, may, err := load(tx, viewer, id)
+		found, may, err := c.load(tx, viewer, id)
 		if err != nil {
 			return err
 		}

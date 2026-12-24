@@ -441,31 +441,38 @@ paths:
       - { $ref: '#/components/parameters/ClaimId' }
       - { $ref: '#/components/parameters/Account' }
     post:
-      summary: Make a wager of a prediction
+      summary: Make a wager of a prediction, or propose another round
       description: |
         With guests only, who have no account, the user enters everything: nothing is hidden and the
-        round counts at once. With invitations it waits (`waiting`): nobody sees numbers, notes and max
-        bets of others before all have answered.
+        round counts at once. Otherwise it waits (`waiting`) for those who are invited and, if it is not the
+        first round, for all others with an account: nobody sees numbers, notes and max bets of others before
+        all have answered.
+
+        Everybody with a bet can propose another round (`may.proposeRound`), one at a time. It needs the
+        version; without one it is `has_round`, as the user may not know of the first one.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [stakes, own]
+              required: [own]
               additionalProperties: false
               properties:
                 key: { $ref: '#/components/schemas/ChangeKey' }
                 version: { $ref: '#/components/schemas/Version' }
                 waited: { $ref: '#/components/schemas/Waited' }
-                stakes: { $ref: '#/components/schemas/Stakes' }
+                stakes:
+                  description: The first round needs it. All others have the same.
+                  $ref: '#/components/schemas/Stakes'
                 own: { $ref: '#/components/schemas/Bet' }
                 guests:
+                  description: Only from the owner. In the first round, all of them are new.
                   type: array
                   maxItems: 7
                   items: { $ref: '#/components/schemas/Guest' }
                 invitations:
-                  description: With the user and the guests, there are 2 to 8 people
+                  description: With everybody who takes part in the wager, there are at most 8 people
                   type: array
                   maxItems: 7
                   items: { $ref: '#/components/schemas/NewInvitation' }
@@ -483,8 +490,11 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/SeenVersion' }
       description: |
-        The claim is a prediction again. The numbers of the owner stay as a private entry, everybody
-        else is gone with what they have entered.
+        Only for whoever has proposed it, or for the owner if that account is deleted. If a later round has
+        waited for 7 days, also after its last invitation, everybody with a bet in an earlier one can do it
+        (`may.withdrawRound`). Nobody sees any numbers of it. Everybody keeps their
+        numbers as a private entry. Those without an earlier round leave the claim, with everything they have
+        entered; without any round, it is a prediction again.
       responses:
         '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
@@ -496,7 +506,9 @@ paths:
       - { $ref: '#/components/parameters/Account' }
     post:
       summary: Start a waiting round with those who are ready, at least two
-      description: Open invitations end.
+      description: |
+        Only for whoever has proposed it, or for the owner if that account is deleted. Open invitations end.
+        For two days after a proposed result was withdrawn, the answer is `round_held` (see `startsAfter`).
       requestBody:
         required: true
         content:
@@ -518,8 +530,10 @@ paths:
       - { $ref: '#/components/parameters/Round' }
       - { $ref: '#/components/parameters/Account' }
     put:
-      summary: Replace the own numbers in a waiting round
-      description: The others do not notice.
+      summary: Enter or replace the own numbers in a waiting round
+      description: |
+        Also after having declined. If nobody else is missing, the round starts. The others do not notice other
+        numbers, only who takes part.
       requestBody:
         required: true
         content:
@@ -534,30 +548,32 @@ paths:
                 waited: { $ref: '#/components/schemas/Waited' }
                 own: { $ref: '#/components/schemas/Bet' }
                 guests:
-                  description: Only for the owner. Whoever is not here keeps their numbers.
+                  description: |
+                    Only from the owner, also new ones. Whoever is not here keeps what they have, or does not
+                    take part.
                   type: array
-                  items:
-                    type: object
-                    required: [participant, probabilities, maxBet]
-                    additionalProperties: false
-                    properties:
-                      participant: { type: integer, description: The id of the guest }
-                      probabilities: { $ref: '#/components/schemas/Probabilities' }
-                      note: { $ref: '#/components/schemas/Note' }
-                      maxBet: { $ref: '#/components/schemas/MaxBet' }
+                  maxItems: 7
+                  items: { $ref: '#/components/schemas/Guest' }
+                without:
+                  description: Only from the owner; the ids of guests who do not take part any more
+                  type: array
+                  items: { type: integer }
       responses:
         '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
     delete:
-      summary: Do not take part any more
+      summary: Do not take part
       parameters:
         - { $ref: '#/components/parameters/SeenVersion' }
       description: |
-        Not for the owner, who withdraws the round. In their first round, a person leaves the claim with
-        everything they have entered, so a second request gets `not_found`.
+        Not for whoever has proposed the round, who withdraws it, nor for the owner in the first round. In
+        their first round, a person leaves the claim with everything they have entered (204), so a second
+        request gets `not_found`. Others stay, keep their numbers as a private entry, and can still answer.
+        Guests do not take part without the owner.
       responses:
+        '200': { $ref: '#/components/responses/Claim' }
         '204':
-          description: Done
+          description: The user has left the claim
         default: { $ref: '#/components/responses/Error' }
 
   /claims/{id}/invitations:
@@ -883,6 +899,9 @@ paths:
       - { $ref: '#/components/parameters/Account' }
     delete:
       summary: Withdraw an own proposal
+      description: |
+        A round that waits goes on. Its links get back the time in which a result was proposed, and it does
+        not start for two days.
       responses:
         '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
@@ -1075,7 +1094,7 @@ components:
           description: Wants a mail when the day of an expected result has come
         mailInvitation:
           type: boolean
-          description: Wants a mail when somebody invites them
+          description: Wants a mail when somebody invites them or proposes a new round
         mailResult:
           type: boolean
           description: Wants a mail when somebody proposes a result, and the reminder of it
@@ -1282,10 +1301,11 @@ components:
           oneOf:
             - type: 'null'
             - type: object
-              required: [number, createdAt, people, invitations]
+              required: [number, proposer, createdAt, people, invitations]
               additionalProperties: false
               properties:
                 number: { type: integer }
+                proposer: { type: [string, 'null'] }
                 createdAt: { $ref: '#/components/schemas/Moment' }
                 people:
                   type: array
@@ -1533,17 +1553,19 @@ components:
         maxBet: { $ref: '#/components/schemas/MaxBet' }
 
     Guest:
+      description: Either a new one with a name, or one who is in the wager already
       type: object
-      required: [name, probabilities, maxBet]
+      required: [probabilities, maxBet]
       additionalProperties: false
       properties:
+        participant: { type: integer, description: The id of the guest who is in the wager already }
         name:
           type: string
           minLength: 1
           maxLength: 50
           description: |
-            Different for each guest, and neither "you" nor the username. The server joins spaces and
-            removes invisible characters.
+            Of a new guest. Different from the others, and neither "you" nor the username. The server joins
+            spaces and removes invisible characters.
         probabilities: { $ref: '#/components/schemas/Probabilities' }
         note: { $ref: '#/components/schemas/Note' }
         maxBet: { $ref: '#/components/schemas/MaxBet' }
@@ -1607,7 +1629,8 @@ components:
               expiresAt: { $ref: '#/components/schemas/Time' }
         rounds:
           description: |
-            Wagers in which a round waits for others, the newest first. They are in none of the lists below.
+            Wagers in which a round waits, the newest first; for the user too if `asked`. One whose day has come is
+            in `results` too if the user has a bet in an earlier round.
           type: array
           items: { $ref: '#/components/schemas/ClaimSummary' }
         proposals:
@@ -1646,6 +1669,7 @@ components:
         - payout
         - score
         - waiting
+        - asked
         - shared
         - proposals
       additionalProperties: false
@@ -1680,7 +1704,10 @@ components:
           oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
         waiting:
           type: boolean
-          description: A round waits for people. Then it is a wager, although nothing counts yet.
+          description: A round waits for people. Then it is a wager, also if nothing counts yet.
+        asked:
+          type: boolean
+          description: The round waits for the user too, who has a bet in an earlier one.
         shared:
           type: boolean
           description: Somebody else with an account takes part, so nobody can set the result alone.
@@ -1715,6 +1742,7 @@ components:
         - result
         - score
         - settlements
+        - atRisk
         - proposals
         - may
       additionalProperties: false
@@ -1746,7 +1774,9 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Entry' }
         rounds:
-          description: The first one first; none for a prediction, and without the one that waits
+          description: |
+            The first one first; none for a prediction, and without the one that waits. Whoever waits for their
+            first round sees none either, nor the entries in them; `waiting.number` tells that there are some.
           type: array
           items: { $ref: '#/components/schemas/Round' }
         waiting:
@@ -1763,6 +1793,12 @@ components:
           description: Who pays whom, over all rounds; none without a valid result
           type: array
           items: { $ref: '#/components/schemas/Settlement' }
+        atRisk:
+          description: |
+            What the user can lose in all rounds that count, in hundredths of the unit: the lowest max bet of
+            each one with them, and their own max bet in the one that waits
+          type: integer
+          minimum: 0
         proposals:
           description: What waits for the consent of somebody, at most one of each kind
           type: array
@@ -1876,15 +1912,20 @@ components:
 
     WaitingRound:
       description: |
-        A round starts as soon as nobody is missing. If there are fewer than two people then, it ends and
-        the claim is a prediction again.
+        A round starts as soon as nobody is missing. If there are fewer than two people then, it ends, and
+        without an earlier round the claim is a prediction again.
       type: object
-      required: [number, createdAt, people, invitations]
+      required: [number, proposer, createdAt, people, invitations, startsAfter]
       additionalProperties: false
       properties:
         number: { type: integer }
+        proposer:
+          description: The id of the participant; null if the account is deleted
+          type: [integer, 'null']
         createdAt: { $ref: '#/components/schemas/Time' }
         people:
+          description: |
+            All with an account, and the guests who take part. Those with an account have no time limit.
           type: array
           items:
             type: object
@@ -1901,6 +1942,11 @@ components:
           description: People who have not joined
           type: array
           items: { $ref: '#/components/schemas/Invitation' }
+        startsAfter:
+          description: |
+            Set for two days after a proposed result was withdrawn. The round does not start before, so that
+            everybody can change their numbers.
+          oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
 
     Invitation:
       type: object
@@ -1971,7 +2017,7 @@ components:
     OfferedClaim:
       description: What somebody sees before joining. The numbers and max bets of the others are hidden.
       type: object
-      required: [text, details, expectedOn, stakes, outcomes, people, invited, terms]
+      required: [text, details, expectedOn, stakes, outcomes, people, invited, earlierRounds, terms]
       additionalProperties: false
       properties:
         text: { $ref: '#/components/schemas/ClaimText' }
@@ -1982,6 +2028,7 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Label' }
         people:
+          description: Those who take part in the waiting round, or still can
           type: array
           items:
             type: object
@@ -1995,6 +2042,9 @@ components:
           description: The labels of others who have not joined yet
           type: array
           items: { type: string }
+        earlierRounds:
+          type: integer
+          description: How many there were. Their numbers are visible after the start of the new one.
         terms:
           type: string
           description: Stands for text, details, outcomes and unit. It comes back when joining.
@@ -2049,6 +2099,7 @@ components:
       required:
         - addEntry
         - addRound
+        - proposeRound
         - edit
         - changeText
         - changeOutcomes
@@ -2059,10 +2110,12 @@ components:
         - leaveRound
         - manageRound
         - startRound
+        - withdrawRound
       additionalProperties: false
       properties:
         addEntry: { type: boolean }
         addRound: { type: boolean, description: Make a wager of it }
+        proposeRound: { type: boolean, description: Another round of the wager }
         edit: { type: boolean }
         changeText:
           type: boolean
@@ -2077,12 +2130,17 @@ components:
           type: boolean
           description: Others have to agree. Also to correct a result, or instead of a disputed proposal
         delete: { type: boolean }
-        answer: { type: boolean, description: Replace the own numbers in the waiting round }
-        leaveRound: { type: boolean, description: Not take part in the waiting round any more }
+        answer:
+          { type: boolean, description: Enter or replace the own numbers in the waiting round }
+        leaveRound: { type: boolean, description: Not take part in the waiting round }
         manageRound:
           type: boolean
-          description: Invite, renew and withdraw invitations, and withdraw the waiting round
+          description: Invite, renew and withdraw invitations, and see the links
         startRound: { type: boolean, description: At least two people are ready }
+        withdrawRound:
+          type: boolean
+          description: |
+            Whoever manages the waiting round. After 7 days also everybody with a bet in an earlier one.
 
     Error:
       type: object
@@ -2129,6 +2187,7 @@ components:
         - proposal_over
         - result_proposed
         - round_entry
+        - round_held
         - round_over
         - round_waits
         - takes_part

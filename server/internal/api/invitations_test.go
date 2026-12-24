@@ -192,10 +192,10 @@ func TestAWaitingRound(t *testing.T) {
 	ids := []any{c.Participants[0].ID, c.Participants[1].ID, c.Participants[2].ID}
 	i, brother := c.Waiting.Invitations[0], c.Waiting.Invitations[1]
 	waiting := func(omars, guests, devis, own string) string {
-		return fmt.Sprintf(`{"number":1,"createdAt":1800000000,"people":[`+
-			`{"participant":%d,"state":"ready","maxBet":`+omars+`},`+
-			`{"participant":%d,"state":"ready","maxBet":`+guests+`},`+
-			`{"participant":%d,"state":"ready","maxBet":`+devis+`}],"invitations":[`, ids...) + own + `]}`
+		return fmt.Sprintf(`{"number":1,"proposer":%[1]d,"createdAt":1800000000,"people":[`+
+			`{"participant":%[1]d,"state":"ready","maxBet":`+omars+`},`+
+			`{"participant":%[2]d,"state":"ready","maxBet":`+guests+`},`+
+			`{"participant":%[3]d,"state":"ready","maxBet":`+devis+`}],"invitations":[`, ids...) + own + `],"startsAfter":null}`
 	}
 	got := func(b *browser) string {
 		text, err := json.Marshal(b.get(c).Waiting)
@@ -224,7 +224,7 @@ func TestAWaitingRound(t *testing.T) {
 	if len(c.Rounds) != 0 || *c.Stakes != "eur" {
 		t.Errorf("rounds %+v, stakes %v", c.Rounds, c.Stakes)
 	}
-	if c.May != (claims.Rights{AddEntry: true, Edit: true, Answer: true, ManageRound: true, StartRound: true}) {
+	if c.May != (claims.Rights{AddEntry: true, Edit: true, Answer: true, ManageRound: true, StartRound: true, WithdrawRound: true}) {
 		t.Errorf("omar may %+v", c.May)
 	}
 	if may := devi.get(c).May; may != (claims.Rights{AddEntry: true, Answer: true, LeaveRound: true}) {
@@ -338,7 +338,7 @@ func TestLookingAtAnInvitation(t *testing.T) {
 	devi.send("POST", "/api/invitations/lookup", token(c, 0)).want(t, 200, inviter+fmt.Sprintf(
 		`{"text":"It rains tomorrow","details":"In Berlin","expectedOn":"2027-02-28","stakes":"eur","outcomes":["Yes","No"],`+
 			`"people":[{"kind":"account","name":"Omar K.","username":"omar"},{"kind":"guest","name":"Baani","username":null}],`+
-			`"invited":["My brother"],"terms":%q}}`, offer.Claim.Terms))
+			`"invited":["My brother"],"earlierRounds":0,"terms":%q}}`, offer.Claim.Terms))
 	devi.send("POST", "/api/invitations/lookup", token(c, 0), "X-Account", omar.key()).wantError(t, 409, "other_account")
 
 	devi.join(token(c, 0), devisBet).claim(t)
@@ -659,15 +659,35 @@ func (b *browser) stop(c claims.View, what string) response {
 	return b.send("DELETE", fmt.Sprintf("/api/claims/%s%s?version=%d", c.ID, what, b.get(c).Version), "")
 }
 
-// start and answer are for the waiting first round, by somebody who has seen the present claim.
+// round is the path of the one that waits, or else of the last one.
+func round(c claims.View) string {
+	if c.Waiting != nil {
+		return fmt.Sprintf("/rounds/%d", c.Waiting.Number)
+	}
+	return fmt.Sprintf("/rounds/%d", max(1, len(c.Rounds)))
+}
+
+// These are for the waiting round, by somebody who has seen the present claim.
 func (b *browser) start(c claims.View) response {
 	b.t.Helper()
-	return b.send("POST", "/api/claims/"+c.ID+"/rounds/1/start", fmt.Sprintf(`{"version":%d}`, b.get(c).Version))
+	now := b.get(c)
+	return b.send("POST", "/api/claims/"+c.ID+round(now)+"/start", fmt.Sprintf(`{"version":%d}`, now.Version))
+}
+
+func (b *browser) decline(c claims.View) response {
+	b.t.Helper()
+	return b.stop(c, round(b.get(c))+"/answer")
+}
+
+func (b *browser) withdraw(c claims.View) response {
+	b.t.Helper()
+	return b.stop(c, round(b.get(c)))
 }
 
 func (b *browser) answer(c claims.View, body string) response {
 	b.t.Helper()
-	return b.send("PUT", "/api/claims/"+c.ID+"/rounds/1/answer", with(body, fmt.Sprintf(`"version":%d`, b.get(c).Version)))
+	now := b.get(c)
+	return b.send("PUT", "/api/claims/"+c.ID+round(now)+"/answer", with(body, fmt.Sprintf(`"version":%d`, now.Version)))
 }
 
 // A new first round has the same number as the one before, so the number alone does not say which one is meant.
@@ -803,7 +823,7 @@ func TestInvitingSaysNothingAboutAccounts(t *testing.T) {
 		for _, i := range more.Waiting.Invitations {
 			all = strings.ReplaceAll(strings.ReplaceAll(all, *i.Token, "TOKEN"), fmt.Sprintf(`"id":%d`, i.ID), "ID")
 		}
-		return strings.ReplaceAll(all, fmt.Sprintf(`"participant":%d`, created.Participants[0].ID), "YOU")
+		return regexp.MustCompile(fmt.Sprintf(`"(participant|proposer)":%d\b`, created.Participants[0].ID)).ReplaceAllString(all, "YOU")
 	}
 	known, unknown := shape(byMail("Devi@example.org"), byName("devi")), shape(byMail("nobody@example.org"), byName("nobo"))
 	if want := strings.ReplaceAll(known, `"devi"`, `"nobo"`); want != unknown {

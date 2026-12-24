@@ -28,6 +28,8 @@ var (
 	ErrRoundWaits    = errors.New("a round waits for people")
 	// ErrRoundOver is for a round that has started or ended in the meantime.
 	ErrRoundOver = errors.New("the round does not wait any more")
+	// ErrRoundHeld is for a while after a proposed result was withdrawn.
+	ErrRoundHeld = errors.New("the round cannot start yet")
 	ErrTooFew    = errors.New("a round needs two people")
 	// ErrInvitationOver does not say why, nor whether there was one.
 	ErrInvitationOver = errors.New("no such invitation, or not any more")
@@ -65,13 +67,15 @@ type View struct {
 	Outcomes     []store.Outcome `json:"outcomes"`
 	Participants []Participant   `json:"participants"`
 	Entries      []Entry         `json:"entries"`
-	Rounds       []Round         `json:"rounds"`  // without the one that waits
+	Rounds       []Round         `json:"rounds"`  // without the one that waits, or none: see isNew
 	Waiting      *Waiting        `json:"waiting"` // null: no round waits
 	Result       *Result         `json:"result"`
 	Score        *float64        `json:"score"`
 	Settlements  []Settlement    `json:"settlements"`
-	Proposals    []Proposal      `json:"proposals"` // that wait for somebody
-	May          Rights          `json:"may"`
+	// AtRisk is what the viewer can lose in all rounds together, in hundredths.
+	AtRisk    int64      `json:"atRisk"`
+	Proposals []Proposal `json:"proposals"` // that wait for somebody
+	May       Rights     `json:"may"`
 }
 
 type Participant struct {
@@ -101,7 +105,8 @@ type Entry struct {
 // Rights are what a person may do with a claim that they see.
 type Rights struct {
 	AddEntry       bool `json:"addEntry"`
-	AddRound       bool `json:"addRound"`
+	AddRound       bool `json:"addRound"`     // the first one
+	ProposeRound   bool `json:"proposeRound"` // another one
 	Edit           bool `json:"edit"`
 	ChangeText     bool `json:"changeText"` // and details and labels: what the others have agreed to
 	ChangeOutcomes bool `json:"changeOutcomes"`
@@ -111,8 +116,10 @@ type Rights struct {
 	// For the waiting round
 	Answer      bool `json:"answer"`
 	LeaveRound  bool `json:"leaveRound"`
-	ManageRound bool `json:"manageRound"` // invite, renew, withdraw
+	ManageRound bool `json:"manageRound"` // invite, renew
 	StartRound  bool `json:"startRound"`
+	// WithdrawRound is also for others if a later round has waited for long
+	WithdrawRound bool `json:"withdrawRound"`
 }
 
 // claim is everything about a claim, not only what one person may see.
@@ -129,19 +136,26 @@ type claim struct {
 
 // rightsOf is the one place that decides who sees a claim and what they may do. Whose numbers they see is
 // up to maySee.
-func rightsOf(viewer int64, c claim) (may Rights, visible bool) {
+func rightsOf(viewer int64, c claim, now time.Time) (may Rights, visible bool) {
 	if c.participant(viewer) == 0 {
 		return Rights{}, false
 	}
 	open := c.Result == nil
 	waiting := c.waiting()
+	me := c.participant(viewer)
+	manages := waiting != nil && c.managerOf(*waiting) == viewer
 	may = Rights{
 		AddEntry:      open, // it would not count
+		ProposeRound:  open && waiting == nil && !c.isFrozen() && c.hasBet(me),
 		Answer:        waiting != nil && !c.isFrozen(),
 		ProposeResult: !c.decidesAlone(viewer) && c.whyNoResult(viewer) == nil,
+		LeaveRound: waiting != nil && !c.isFrozen() && waiting.ProposerID != me && !slices.Contains(waiting.Declined, me) &&
+			(viewer != c.OwnerID || c.hasStarted()), // nobody else could have the claim
+		ManageRound:   manages,
+		StartRound:    manages && len(waiting.Bets) >= minPeople && !c.isFrozen() && !now.Before(waiting.HeldUntil),
+		WithdrawRound: manages || waiting != nil && c.hasBet(me) && !now.Before(c.staleFrom(*waiting)),
 	}
 	if viewer != c.OwnerID {
-		may.LeaveRound = waiting != nil
 		return may, true
 	}
 	alone := !c.hasOthers()
@@ -152,8 +166,6 @@ func rightsOf(viewer int64, c claim) (may Rights, visible bool) {
 	may.ChangeOutcomes = len(c.entries) == 1 && len(c.rounds) == 0 && open
 	may.SetResult = c.decidesAlone(viewer)
 	may.Delete = alone
-	may.ManageRound = waiting != nil
-	may.StartRound = waiting != nil && len(waiting.Bets) >= minPeople && !c.isFrozen()
 	return may, true
 }
 
@@ -168,7 +180,30 @@ func (c claim) maySee(viewer int64, author store.Participant, round int64) bool 
 	case waiting != nil && waiting.ID == round:
 		return author.GuestName != "" && viewer == c.OwnerID // who has typed them
 	}
-	return true
+	return !c.isNew(viewer)
+}
+
+// isNew says whether somebody only waits for their first round in a claim with earlier ones. They must not adapt to
+// the numbers in these.
+func (c claim) isNew(viewer int64) bool { return c.hasStarted() && !c.hasBet(c.participant(viewer)) }
+
+// atRisk is the lowest max bet of each round that counts. In the one that waits it is the user's own: the lowest one
+// would say something about the others.
+func (c claim) atRisk(viewer int64) (sum int64) {
+	for _, r := range c.rounds {
+		i := slices.IndexFunc(r.Bets, func(b store.Bet) bool { return b.ParticipantID == c.participant(viewer) })
+		if i < 0 || !r.Counts {
+			continue
+		}
+		most := r.Bets[i].MaxBet
+		if !r.RevealedAt.IsZero() {
+			for _, b := range r.Bets {
+				most = min(most, b.MaxBet)
+			}
+		}
+		sum += most
+	}
+	return sum
 }
 
 // hasOthers says whether somebody besides the owner takes part who can speak for themselves.
@@ -179,15 +214,15 @@ func (c claim) hasOthers() bool {
 }
 
 // load returns a claim only if the viewer may see it.
-func load(tx *store.Tx, viewer int64, id string) (c claim, may Rights, err error) {
-	if c, err = read(tx, id); err != nil {
+func (c *Claims) load(tx *store.Tx, viewer int64, id string) (found claim, may Rights, err error) {
+	if found, err = read(tx, id); err != nil {
 		return claim{}, Rights{}, err
 	}
-	may, visible := rightsOf(viewer, c)
+	may, visible := rightsOf(viewer, found, c.now())
 	if !visible {
 		return claim{}, Rights{}, ErrNotFound
 	}
-	return c, may, nil
+	return found, may, nil
 }
 
 func read(tx *store.Tx, id string) (c claim, err error) {
@@ -267,13 +302,14 @@ func (c claim) view(viewer int64, may Rights, now time.Time) View {
 		Result:       viewOf(c.Result),
 		Score:        c.score(viewer),
 		Settlements:  []Settlement{},
+		AtRisk:       c.atRisk(viewer),
 		Proposals:    c.viewOfProposals(now),
 		May:          may,
 	}
 	numbers := map[int64]*int64{0: nil} // of the rounds by id
 	for _, r := range c.rounds {
 		numbers[r.ID] = &r.Number
-		if !r.RevealedAt.IsZero() {
+		if !r.RevealedAt.IsZero() && !c.isNew(viewer) {
 			v.Rounds = append(v.Rounds, viewOfRound(r))
 		}
 	}
@@ -395,7 +431,7 @@ func (c *Claims) Create(ctx context.Context, user int64, d Draft) (View, error) 
 // createOnce runs fn and returns the new claim, or the one that is there already.
 func (c *Claims) createOnce(ctx context.Context, user int64, id string, fn func(*store.Tx) error) (View, error) {
 	return c.change(ctx, user, id, func(tx *store.Tx) error {
-		if _, _, err := load(tx, user, id); !errors.Is(err, ErrNotFound) {
+		if _, _, err := c.load(tx, user, id); !errors.Is(err, ErrNotFound) {
 			return err
 		}
 		return fn(tx)
@@ -422,7 +458,7 @@ func (c *Claims) change(ctx context.Context, viewer int64, id string, fn func(*s
 		if err := fn(tx); err != nil {
 			return err
 		}
-		after, may, err := load(tx, viewer, id)
+		after, may, err := c.load(tx, viewer, id)
 		view = after.view(viewer, may, c.now())
 		return err
 	})
@@ -445,7 +481,7 @@ func (c *Claims) addEntry(tx *store.Tx, participant int64, n Numbers, w Waited, 
 
 func (c *Claims) Get(ctx context.Context, viewer int64, id string) (view View, err error) {
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
-		found, may, err := load(tx, viewer, id)
+		found, may, err := c.load(tx, viewer, id)
 		if err != nil {
 			return err
 		}
@@ -470,9 +506,12 @@ type Summary struct {
 	Payout        *int64          `json:"payout"`  // of the viewer
 	Score         *float64        `json:"score"`   // of the viewer
 	Waiting       bool            `json:"waiting"` // a round waits for people
+	Asked         bool            `json:"asked"`   // it waits for the viewer too
 	Shared        bool            `json:"shared"`  // somebody else with an account takes part
 	// Proposals wait for somebody, not always for the viewer.
 	Proposals []store.OpenProposal `json:"proposals"`
+
+	hasBet bool // in a round that has started
 }
 
 // List returns the claims in which the viewer takes part, the newest first.
@@ -515,7 +554,9 @@ func listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, error) {
 			Score:         scores[s.ID],
 			Waiting:       s.Waits,
 			Shared:        s.Shared,
+			Asked:         s.Asked,
 			Proposals:     s.Proposals,
+			hasBet:        s.HasBet,
 		})
 	}
 	return list, nil
@@ -573,7 +614,7 @@ func (c claim) whyNot(viewer int64) error {
 
 func (c *Claims) Delete(ctx context.Context, viewer int64, id string) error {
 	return c.store.Write(ctx, func(tx *store.Tx) error {
-		found, may, err := load(tx, viewer, id)
+		found, may, err := c.load(tx, viewer, id)
 		if err != nil {
 			return err
 		}

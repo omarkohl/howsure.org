@@ -54,7 +54,12 @@ func (a *API) leaveRound(w http.ResponseWriter, r *http.Request, user store.User
 	if !ok {
 		return
 	}
-	answerDone(w, r, a.Claims.LeaveRound(r.Context(), user.ID, r.PathValue("id"), round, version))
+	claim, err := a.Claims.LeaveRound(r.Context(), user.ID, r.PathValue("id"), round, version)
+	if err != nil || claim == nil {
+		answerDone(w, r, err)
+		return
+	}
+	answerClaim(w, r, *claim, nil)
 }
 
 func (a *API) startRound(w http.ResponseWriter, r *http.Request, user store.User) {

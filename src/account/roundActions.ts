@@ -1,5 +1,6 @@
 import { ApiError, call, type ErrorCode } from './api'
-import { peopleOf, type Claim } from './claims'
+import { peopleOf, type Claim, type Person } from './claims'
+import { proposalOf } from './proposals'
 import { asUser } from './session'
 
 type Invitation = NonNullable<Claim['waiting']>['invitations'][number]
@@ -22,6 +23,7 @@ const OUT_OF_DATE: (ErrorCode | 'offline')[] = [
   'invitation_over',
   'proposal_over',
   'result_proposed',
+  'round_held',
   'round_over',
   'too_few',
 ]
@@ -50,7 +52,7 @@ export async function orPresentState<T>(
   }
 }
 
-/** `claim` is what the user has seen. Returns how it is now, or null for somebody who has left. */
+/** `claim` is what the user has seen. Returns how it is now, or null for somebody who has left the claim. */
 export function request(claim: Claim, action: RoundAction): Promise<Claim | null> {
   const { id, version } = claim
   const path = { id, round: claim.waiting!.number }
@@ -63,7 +65,7 @@ export function request(claim: Claim, action: RoundAction): Promise<Claim | null
       return asUser(
         call('delete', '/claims/{id}/rounds/{round}/answer', { path, query: { version } })
       ).then(
-        () => null,
+        now => now ?? null,
         error => {
           // Perhaps an earlier try whose answer was lost
           if (error instanceof ApiError && error.code === 'not_found') return null
@@ -89,27 +91,67 @@ export function request(claim: Claim, action: RoundAction): Promise<Claim | null
 
 /** Who takes part, for the forms: what the user decides there depends on it. */
 export function statesInWords(claim: Claim): string {
-  const { people, invitations } = claim.waiting!
   return [
-    ...peopleOf(claim)
-      .filter(p => people.some(({ participant }) => participant === p.id))
-      .map(p => (p.isYou ? 'you' : `${p.name} (ready)`)),
-    ...invitations.filter(i => i.state === 'waiting').map(i => `${i.label} (no numbers yet)`),
+    ...inRound(claim, 'ready').map(p => (p.isYou ? 'you' : `${p.name} (ready)`)),
+    ...inRound(claim, 'waiting').map(p => (p.isYou ? 'you' : `${p.name} (no numbers yet)`)),
+    ...claim
+      .waiting!.invitations.filter(i => i.state === 'waiting')
+      .map(i => `${i.label} (no numbers yet)`),
   ].join(', ')
 }
 
+export type Next = 'waits' | 'starts' | 'ends'
+
+/**
+ * Whether the round does not start, even if nobody is missing: a result is proposed, or was until a short time ago.
+ * Nobody could change their numbers then.
+ */
+export const isHeld = (claim: Claim) =>
+  proposalOf(claim) !== undefined || claim.waiting!.startsAfter !== null
+
+const next = (claim: Claim, missing: number, ready: number): Next =>
+  isHeld(claim) || missing > 0 ? 'waits' : ready > 1 ? 'starts' : 'ends'
+
 /** What becomes of the round without one of those that it waits for */
-export function withoutOne(claim: Claim): 'waits' | 'starts' | 'ends' {
-  if (missingOf(claim).length > 1) return 'waits'
-  return claim.waiting!.people.length > 1 ? 'starts' : 'ends'
+export const withoutOne = (claim: Claim) =>
+  next(claim, missingOf(claim).length - 1, inRound(claim, 'ready').length)
+
+/** What becomes of the round without the user, and the guests for whom the user speaks */
+export function withoutMe(claim: Claim): Next {
+  const others = (state: AnswerState) =>
+    inRound(claim, state).filter(
+      p => !p.isYou && claim.participants.find(({ id }) => id === p.id)!.kind === 'account'
+    ).length
+  const invited = claim.waiting!.invitations.filter(i => i.state === 'waiting').length
+  return next(claim, others('waiting') + invited, others('ready'))
 }
 
-/** The labels of those for whom the round waits */
-export const missingOf = ({ waiting }: Claim) =>
-  waiting!.invitations.filter(i => i.state === 'waiting').map(i => i.label)
+type AnswerState = Invitation['state']
+
+export const inRound = (claim: Claim, state: AnswerState): Person[] =>
+  peopleOf(claim).filter(({ id }) =>
+    claim.waiting!.people.some(p => p.participant === id && p.state === state)
+  )
+
+/** The names of those for whom the round waits */
+export const missingOf = (claim: Claim) => [
+  ...inRound(claim, 'waiting').map(p => (p.isYou ? 'you' : p.name)),
+  ...claim.waiting!.invitations.filter(i => i.state === 'waiting').map(i => i.label),
+]
 
 /** "Bob, Chau and Devi" */
 export const listed = (names: string[]) =>
   names.length < 2
     ? names.join('')
     : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+
+export const hasAnswered = (claim: Claim) => inRound(claim, 'ready').some(p => p.isYou)
+
+export const answerName = (claim: Claim) =>
+  hasAnswered(claim) ? 'Change my numbers' : 'Take part in this round'
+
+export const leaveName = (claim: Claim) =>
+  hasAnswered(claim) ? 'Do not take part any more' : 'Do not take part'
+
+/** The first round is the wager itself. */
+export const roundName = ({ waiting }: Claim) => (waiting!.number > 1 ? 'round' : 'wager')

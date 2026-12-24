@@ -74,6 +74,9 @@ function textsOf({ claim, proposal, action }: AskedVote): {
         title: 'Withdraw the proposal?',
         message:
           'All answers to it are gone. Everybody can propose a result again.' +
+          (claim.waiting
+            ? ' The round that waits goes on. It does not start in the next two days, so that everybody can change their numbers.'
+            : '') +
           (claim.result ? ' The present result stays.' : ''),
         confirm: 'Withdraw',
       }
