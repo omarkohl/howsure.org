@@ -112,8 +112,12 @@ async function watch(
     if (!new URL(response.url()).pathname.startsWith('/api/')) return
     problems.push(
       response.text().then(
-        body => problemsWith(response.request().method(), response.url(), response.status(), body),
-        () => null // the page was left before the test could read it
+        body =>
+          // In WebKit, the text is empty if the page was left before the test could read it
+          !body && response.status() !== 204 && response.headers()['content-length'] !== '0'
+            ? null
+            : problemsWith(response.request().method(), response.url(), response.status(), body),
+        () => null // the same in the other browsers
       )
     )
   })
