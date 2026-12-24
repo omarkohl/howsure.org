@@ -1,8 +1,6 @@
-import { useRef } from 'react'
 import { call } from './api'
 import { cleanName, newInvitation, type NewInvitation } from './bets'
 import { problemOfInvitation } from './checks'
-import { newKey } from './claims'
 import { FormPage, type FormProps } from './ClaimForms'
 import InviteFields from './InviteFields'
 import { invalid } from './invalid'
@@ -10,6 +8,7 @@ import { toNextOnEnter } from './toNumbersOnEnter'
 import { useDraft } from './useDraft'
 import { useIsOpen } from './useIsOpen'
 import { useRequest } from './useRequest'
+import { useTryKey } from './useTryKey'
 import { orPresentState, statesInWords } from './roundActions'
 import { asUser } from './session'
 
@@ -23,20 +22,21 @@ export default function InviteForm({
   const { draft, change, clear } = useDraft<NewInvitation>(`invite.${claim.id}`, newInvitation)
   const { busy, error, run } = useRequest()
   const isOpen = useIsOpen()
-  /** The server takes each key once, so a second try after a lost answer makes no second place. */
-  const tried = useRef({ body: '', key: '' })
+  const withKey = useTryKey()
   const send = async () => {
     const body = { kind: draft.kind, text: cleanName(draft.text) }
     const problem = problemOfInvitation(body)
     if (problem) throw invalid(problem)
-    const text = JSON.stringify(body)
-    if (tried.current.body !== text) tried.current = { body: text, key: newKey() }
-    const { key } = tried.current
     const { id, version } = claim
     const saved = await orPresentState(
       claim,
-      asUser(
-        call('post', '/claims/{id}/invitations', { path: { id }, body: { ...body, version, key } })
+      withKey(body, key =>
+        asUser(
+          call('post', '/claims/{id}/invitations', {
+            path: { id },
+            body: { ...body, version, key },
+          })
+        )
       ),
       onReload
     )

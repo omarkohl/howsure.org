@@ -21,5 +21,9 @@ export function useRequest() {
       setBusy(false)
     }
   }
-  return { busy, error: failure?.message ?? null, code: failure?.code ?? null, run }
+  /** Forgets that there was no answer, once the present state is there. Other failures stay. */
+  const forgetSilence = () => {
+    if (failure?.code === 'offline') setFailure(null)
+  }
+  return { busy, error: failure?.message ?? null, code: failure?.code ?? null, run, forgetSilence }
 }

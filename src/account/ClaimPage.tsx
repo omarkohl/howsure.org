@@ -29,8 +29,28 @@ import { forgetClaim } from './keepCopy'
 import InviteForm from './InviteForm'
 import KindBadge from './KindBadge'
 import { preload } from './preload'
+import ProposalBadge from './ProposalBadge'
+import ProposeForm from './ProposeForm'
+import {
+  hasOtherVote,
+  newsOf,
+  ownVote,
+  proposalOf,
+  proposeName,
+  stateOf,
+  vote,
+  type VoteAction,
+} from './proposals'
 import ResultPanel from './ResultPanel'
-import { missingOf, orPresentState, request, type Joined, type RoundAction } from './roundActions'
+import ResultProposal from './ResultProposal'
+import {
+  hasChanged,
+  missingOf,
+  orPresentState,
+  request,
+  type Joined,
+  type RoundAction,
+} from './roundActions'
 import RoundDialog, { type AskedAction } from './RoundDialog'
 import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from './ui'
@@ -43,6 +63,8 @@ import Waiting from './Waiting'
 import WaitingRound from './WaitingRound'
 import { useFitsColumns } from './useMinWidth'
 import { useRequest } from './useRequest'
+import { useTryKey } from './useTryKey'
+import VoteDialog, { type AskedVote } from './VoteDialog'
 
 /** The page of an invitation has led here. A reload does not say it again. */
 function messageAfterJoining({ waiting }: Claim): string {
@@ -56,7 +78,7 @@ function messageAfterJoining({ waiting }: Claim): string {
 
 const TABS = ['now', 'log', 'chart', 'details'] as const
 const VIEW_NAMES = { now: 'Now', log: 'Log', chart: 'Chart', details: 'Details' }
-const FORMS = ['update', 'edit', 'bet', 'answer', 'invite'] as const
+const FORMS = ['update', 'edit', 'bet', 'answer', 'invite', 'propose'] as const
 const VIEWS = [...TABS, ...FORMS] as const
 type View = (typeof VIEWS)[number]
 
@@ -70,7 +92,17 @@ function possible(view: View, { may, waiting }: Claim): boolean {
   if (view === 'edit') return may.edit
   if (view === 'answer') return may.answer
   if (view === 'invite') return may.manageRound
+  if (view === 'propose') return may.proposeResult
   return true
+}
+
+/** What has become of the round that waited, between two states of the page */
+function newsOfRound(before: Claim, now: Claim): string | null {
+  if ((before.waiting === null) === (now.waiting === null)) return null
+  if (now.waiting) return 'The invitations are made. “Now” has a link for each person.'
+  return now.rounds.length > 0
+    ? 'The wager has started.'
+    : 'The wager has not started. It is a prediction again.'
 }
 
 /** How often a page that waits for others looks for their answers, in ms */
@@ -166,7 +198,12 @@ function ClaimView({
   const isCopy = copy.copiedAt !== null
   const claim = withWaiting(isCopy ? withoutServer(loaded) : loaded, waiting)
   const { view, show, open, close } = useHashView(VIEWS, asked => possible(asked, claim))
-  const [message, setMessage] = useState(() => messageAfterJoining(loaded))
+  const [message, setMessageOnly] = useState(() => messageAfterJoining(loaded))
+  const [isRefused, setIsRefused] = useState(false)
+  const setMessage = (text: string) => {
+    setMessageOnly(text)
+    setIsRefused(false)
+  }
   const [asksResult, setAsksResult] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
@@ -183,27 +220,24 @@ function ClaimView({
   }, [inTabs])
 
   // Others can start or end a round, or be the last ones to answer, while the page is open
-  const isWaiting = loaded.waiting !== null
+  const proposal = proposalOf(loaded)
+  const waitsForOthers = loaded.waiting !== null || proposal !== undefined
   useWhenVisible(
     () => {
-      if (isWaiting && inTabs) onLook()
+      if (inTabs && (waitsForOthers || hasOthers(loaded))) onLook()
     },
-    isWaiting ? LOOK_AGAIN : undefined
+    waitsForOthers ? LOOK_AGAIN : undefined
   )
-  const [wasWaiting, setWasWaiting] = useState(isWaiting)
-  if (wasWaiting !== isWaiting) {
-    setWasWaiting(isWaiting)
-    setMessage(
-      isWaiting
-        ? 'The invitations are made. “Now” has a link for each person.'
-        : loaded.rounds.length > 0
-          ? 'The wager has started.'
-          : 'The wager has not started. It is a prediction again.'
-    )
+  const { error: roundError, run, forgetSilence } = useRequest()
+  const [before, setBefore] = useState(loaded)
+  if (before !== loaded) {
+    setBefore(loaded)
+    const news = newsOf(before, loaded) ?? newsOfRound(before, loaded)
+    if (news) setMessageOnly(news)
+    forgetSilence()
   }
 
   const [asked, setAsked] = useState<AskedAction | null>(null)
-  const { error: roundError, run } = useRequest()
   const isOpen = useIsOpen()
   const decide = ({ claim: seen, action }: AskedAction) =>
     run(async () => {
@@ -221,6 +255,25 @@ function ClaimView({
       if (action.kind === 'uninvite') setMessage('The invitation is withdrawn.')
       headingRef.current?.focus() // the button is gone
     })
+  const [askedVote, setAskedVote] = useState<AskedVote | null>(null)
+  const withKey = useTryKey()
+  const canVote = proposal !== undefined && !isCopy
+  const decideVote = ({ claim: seen, proposal, action }: AskedVote) =>
+    run(async () => {
+      const sent = withKey([proposal.id, action, seen.version], key =>
+        vote(seen, proposal, action, key)
+      )
+      const next = await orPresentState(seen, sent, onChange)
+      onChange(next)
+      if (hasOtherVote(next, proposal, action)) throw hasChanged('conflict')
+      void preload()
+      headingRef.current?.focus() // the button is gone
+    })
+  const askVote = (action: VoteAction) => {
+    if (!proposal) return
+    setMessage('')
+    setAskedVote({ claim: loaded, proposal, action })
+  }
   const ask = (action: RoundAction) => {
     setMessage('')
     // Without a link that works, there is nothing to lose
@@ -248,7 +301,12 @@ function ClaimView({
     if (formIsOpen) close()
   }
   const isSent = message === WAITS && !waiting.some(w => !w.problem)
-  const shownMessage = !isSent ? message : waiting.length > 0 ? '' : 'Saved.'
+  const shownMessage = [
+    !isSent ? message : waiting.length > 0 ? '' : 'Saved.',
+    isRefused && 'What you have chosen in the form is not sent.',
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   const closeResult = (text: string) => {
     setMessage(text)
@@ -262,6 +320,7 @@ function ClaimView({
   }
 
   const { may } = claim
+  const mustVote = canVote && ownVote(claim, proposal)?.agrees === null
   const canAct = inTabs && !asksResult
   useShortcuts([
     ...(canAct && may.addEntry && !claim.waiting
@@ -271,6 +330,9 @@ function ClaimView({
       ? [{ keys: 'u', label: CHANGE_ANSWER, run: () => openForm('answer') }]
       : []),
     ...(canAct && may.setResult ? [{ keys: 'r', label: resultName(claim), run: askResult }] : []),
+    ...(canAct && may.proposeResult
+      ? [{ keys: 'r', label: proposeName(claim), run: () => openForm('propose') }]
+      : []),
     ...(canAct && may.addRound ? [{ keys: 'w', label: TO_WAGER, run: () => openForm('bet') }] : []),
     ...(canAct && may.edit ? [{ keys: 'e', label: 'Edit', run: () => openForm('edit') }] : []),
   ])
@@ -282,6 +344,9 @@ function ClaimView({
   const content = {
     now: (
       <ClaimNow claim={shown}>
+        {proposal && (
+          <ResultProposal claim={shown} proposal={proposal} canAct={canVote} onAsk={askVote} />
+        )}
         {shown.waiting && (
           <WaitingRound
             claim={shown}
@@ -311,7 +376,9 @@ function ClaimView({
   const withoutConnection = `What you change is sent when there is a connection.${
     claim.waiting
       ? ' But you need one to invite somebody, or to start, withdraw or leave the wager.'
-      : ''
+      : hasOthers(claim)
+        ? ' But you need one to propose a result or to answer to a proposal.'
+        : ''
   }`
   return (
     <div className="flex flex-1 flex-col">
@@ -331,6 +398,14 @@ function ClaimView({
         <AnswerForm {...form} onReload={onChange} />
       ) : view === 'invite' ? (
         <InviteForm {...form} onReload={onChange} />
+      ) : view === 'propose' ? (
+        <ProposeForm
+          {...form}
+          onReload={now => {
+            onChange(now)
+            setIsRefused(!now.may.proposeResult) // this closes the form, which could have said it
+          }}
+        />
       ) : (
         <>
           <div className={`mx-auto w-full flex-1 px-4 py-4 ${width}`}>
@@ -354,6 +429,11 @@ function ClaimView({
                 {claim.result ? 'Finished' : 'Open'} {isWager(claim) ? 'wager' : 'prediction'}
                 {claim.result && `: ${resultInWords(claim.outcomes, claim.result)}`}
               </KindBadge>{' '}
+              {proposal && (
+                <>
+                  <ProposalBadge state={stateOf(claim, proposal)} />{' '}
+                </>
+              )}
               · {hasOthers(claim) || claim.waiting ? 'Participants see it' : 'Only you see it'} ·
               Saved in your account
             </p>
@@ -401,7 +481,14 @@ function ClaimView({
             )}
           </div>
           <div
-            hidden={!asksResult && !may.addEntry && !may.setResult && !may.addRound && !may.answer}
+            hidden={
+              !asksResult &&
+              !roundError &&
+              !mustVote &&
+              ![may.addEntry, may.setResult, may.proposeResult, may.addRound, may.answer].some(
+                Boolean
+              )
+            }
             className="sticky bottom-0 border-t border-gray-200 bg-white"
           >
             <div className={`mx-auto p-4 ${width}`}>
@@ -421,12 +508,14 @@ function ClaimView({
                   onOpen={openForm}
                   onResult={askResult}
                   onStart={() => ask({ kind: 'start' })}
+                  onVote={mustVote ? askVote : undefined}
                 />
               )}
               {roundError && <ErrorText>{roundError}</ErrorText>}
             </div>
           </div>
           <RoundDialog asked={asked} onClose={() => setAsked(null)} onConfirm={decide} />
+          <VoteDialog asked={askedVote} onClose={() => setAskedVote(null)} onConfirm={decideVote} />
         </>
       )}
     </div>
@@ -444,11 +533,14 @@ function Actions({
   onOpen,
   onResult,
   onStart,
+  onVote,
 }: {
   claim: Claim
-  onOpen: (form: 'update' | 'bet' | 'answer') => void
+  onOpen: (form: 'update' | 'bet' | 'answer' | 'propose') => void
   onResult: () => void
   onStart: () => void
+  /** Only if the user has not voted yet */
+  onVote?: (action: VoteAction) => void
 }) {
   const { may, result } = claim
   if (claim.waiting) {
@@ -469,13 +561,33 @@ function Actions({
     )
   }
   const wager = isWager(claim)
-  const setResult = may.setResult && (
+  const setResult = may.setResult ? (
     <Button wide look={wager && !result ? 'primary' : 'secondary'} onClick={onResult}>
       {resultName(claim)}
     </Button>
+  ) : (
+    may.proposeResult && (
+      <Button
+        wide
+        look={result || onVote ? 'secondary' : 'primary'}
+        onClick={() => onOpen('propose')}
+      >
+        {proposeName(claim)}
+      </Button>
+    )
   )
   return (
     <div className="space-y-2 lg:flex lg:gap-2 lg:space-y-0 lg:[&_button]:w-auto">
+      {onVote && (
+        <div className="flex gap-2">
+          <Button wide look="primary" onClick={() => onVote('agree')}>
+            Agree
+          </Button>
+          <Button wide onClick={() => onVote('dispute')}>
+            I do not agree
+          </Button>
+        </div>
+      )}
       <div className="flex gap-2">
         {wager && setResult}
         {may.addEntry && (

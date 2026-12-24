@@ -370,18 +370,17 @@ describe('a wager that waits for people', () => {
     await click('Invite')
     expect(await screen.findByRole('alert')).toHaveTextContent('bob778 is there already.')
     // Without a connection nothing waits: only the server can make a link
-    connect(false)
+    server[PLACE] = 'offline'
     await click('Invite')
     expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached')
-    connect(true)
     server[PLACE] = ok(WAITING)
     await click('Invite')
     expect(await now()).toBeVisible()
-    const [first, ...others] = sent(PLACE)
+    const [, first, ...others] = sent(PLACE)
     expect(first).toEqual({
       ...{ kind: 'username', text: 'bob778', version: 4, key: expect.any(String) },
     })
-    // The answer to the first try could have been lost: the server takes a key only once
+    // The first of these can have arrived all the same: the server takes a key only once
     expect(others).toEqual([first])
   })
 

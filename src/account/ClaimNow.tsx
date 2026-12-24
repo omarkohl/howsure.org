@@ -19,9 +19,11 @@ import {
   type Claim,
 } from './claims'
 import { CARD, NOTE } from './looks'
+import { proposalOf } from './proposals'
+import { Payments } from './WhatFollows'
 import { blindGuess, comparedToGuess, formatScore } from './score'
 
-/** What happened, and the last numbers of everybody. `children` is about a round that waits. */
+/** What happened, and the last numbers of everybody. `children` is about what waits for somebody. */
 export default function ClaimNow({ claim, children }: { claim: Claim; children?: ReactNode }) {
   return (
     <>
@@ -33,10 +35,10 @@ export default function ClaimNow({ claim, children }: { claim: Claim; children?:
           <Bets claim={claim} round={round} />
         </Fragment>
       ))}
-      {claim.rounds.length > 0 && !claim.result && hasOthers(claim) && (
+      {claim.rounds.length > 0 && !claim.result && !proposalOf(claim) && hasOthers(claim) && (
         <p className="text-sm text-gray-700">
-          Others with an account take part, so nobody can set the result alone. Soon you can agree
-          on it here.
+          Others with an account take part, so nobody can set the result alone. Whoever knows what
+          happened proposes it, and it counts when all have agreed.
         </p>
       )}
       {!claim.waiting && <Latest claim={claim} />}
@@ -62,7 +64,9 @@ function ResultCard({ claim, result }: { claim: Claim; result: NonNullable<Claim
           )}
         </p>
       )}
-      {isWager(claim) && <Settlements claim={claim} />}
+      {isWager(claim) && (
+        <Payments claim={claim} settlements={claim.settlements} label="Who pays" />
+      )}
       {claim.score !== null ? (
         <>
           <p className="pt-2 text-gray-900">
@@ -83,28 +87,6 @@ function ResultCard({ claim, result }: { claim: Claim; result: NonNullable<Claim
         </p>
       )}
     </section>
-  )
-}
-
-/** Who pays whom, in words. */
-function Settlements({ claim }: { claim: Claim }) {
-  const person = (id: number) => peopleOf(claim).find(p => p.id === id)!
-  if (claim.settlements.length === 0) {
-    return <p className="pt-2 text-base text-gray-900">Nobody has to pay.</p>
-  }
-  return (
-    <ul aria-label="Who pays" className="space-y-1 pt-2 text-base text-gray-900">
-      {claim.settlements.map(s => {
-        const from = person(s.from)
-        const to = person(s.to)
-        return (
-          <li key={`${s.from}-${s.to}`} className="wrap-anywhere">
-            {from.name} {from.isYou ? 'pay' : 'pays'} {to.isYou ? 'you' : to.name}{' '}
-            <strong>{amountInWords(s.amount, claim.stakes!)}</strong>
-          </li>
-        )
-      })}
-    </ul>
   )
 }
 
@@ -160,6 +142,14 @@ function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }
     )
   }
   if (claim.result.outcome === null) return null
+  if (!round.counts) {
+    return (
+      <p className="text-sm text-gray-700">
+        The bet for up to {amountInWords(stakeOf(round), stakes)} each does not count: it started on{' '}
+        {formatTime(round.revealedAt)}, when the result was known already.
+      </p>
+    )
+  }
   return (
     <table className="w-full text-sm text-gray-900">
       <caption className="pb-1 text-left text-gray-700">

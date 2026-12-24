@@ -18,5 +18,11 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "scripts/*.ts", "playwright.accounts.config.ts", "e2e-accounts"]
+  "include": [
+    "vite.config.ts",
+    "src/vite-env.d.ts",
+    "scripts/*.ts",
+    "playwright.accounts.config.ts",
+    "e2e-accounts"
+  ]
 }

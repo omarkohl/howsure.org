@@ -3,9 +3,8 @@
 How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements win on intent;
 this document fixes the values they left open. The first part is release 1 (accounts, personal
 predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
-and [release 3](#release-3-groups-and-rankings) add to it. Of release 2, there are the invitations
-the hidden first round, their mails and limits, and blocking. The agreed result is built on the server, without
-its screens. The rest is not built.
+and [release 3](#release-3-groups-and-rankings) add to it. Of release 2, there are the invitations,
+the hidden first round, their mails and limits, blocking, and the agreed result. The rest is not built.
 
 ## Layout
 
@@ -420,7 +419,8 @@ the largest remainders, of equal ones to the earlier outcome, so that the sum is
 rounded down. The user sees the rounded numbers before saving, and by how much a payout changes at most.
 
 `make scoring-cases` writes `shared/scoring-cases.json` from the TypeScript code; the wagers in it are
-in `src/test/scoringCases.ts`. The tests of both versions fail if they do not match the file.
+in `src/test/scoringCases.ts`. Its claims with several rounds, late ones and corrections tie what the browser
+shows before somebody agrees to a result to what the server then stores. The tests of both versions fail if they do not match the file.
 
 ## API
 
@@ -542,7 +542,8 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   The changes of one claim are sent one after the other. Deleting something, and removing a result, does not wait.
   Nor does what others see at once or what has to be true at that moment: to invite one more person, renew or
   withdraw an invitation, join, decline, start, leave or withdraw a round. Without a connection these say so, and what
-  was typed stays in the form. A new wager with invitations, and other own numbers for a round that waits, do wait.
+  was typed stays in the form. A proposed result and a vote do not wait either: the payouts that the user has seen
+  could be out of date, and somebody could count on a vote that nobody has. A new wager with invitations, and other own numbers for a round that waits, do wait.
   Pages show new numbers at once, list what waits, and offer nothing that does not fit to it. What the server would refuse is checked
   before (`checks.ts`, the rules of `valid.go`).
 - Each change has a random key, so that a lost answer does not make it happen twice, and the version of the claim
@@ -1054,7 +1055,18 @@ copy, leave, and later rounds.
 - That page looks for answers of the others every 20 seconds, and when it is looked at again. If no answer comes,
   nothing changes on it. What arrives while a form is open is only shown after it. A question ("Start without Chau?") keeps the state that it was asked for: if that has changed, nothing
   happens, and the page shows the new state. The user decides again.
-- **A wager with others who have an account** has no "Set result", and says why.
+- **A wager with others who have an account** has "Propose the result" in the place of "Set result", and says why. The form
+  shows for each choice what follows: who pays whom (`proposals.ts`, calculated as on the server), which rounds started
+  too late and so do not count, with the choice to count them, and what silence means.
+- **A proposed result** is on top of "Now": the same consequences, what each person has answered, until when
+  silence counts, and "Withdraw the proposal" or a change of the own answer. "Agree" and "I do not agree" are at the bottom of
+  the page. Each asks first; the question before a yes repeats the result and who pays whom. It keeps the proposal
+  that it was asked for, and the vote names that one: if another one has taken its place, the page shows it, and
+  nothing is sent again. "Correct the result" and "Propose something else" lead to the same form.
+- If somebody else has been faster while the form was open, it closes, and the page says that nothing was sent. If a
+  proposal is still possible, the form stays open with the present state and the choices of the user.
+- The status line says what others have done since the last look: proposed, agreed, disputed, withdrawn, or that the
+  result counts now. While a proposal is open the page looks every 20 seconds, else when it is looked at again.
 - **`/join`** shows who invites and, after the login, the claim, who takes part, and the unit; then numbers, amount
   and note in one step. "Do not take part" works without a login. It has texts for a link that does not work any
   more, for a claim that has changed since it was shown (what was typed stays), for whoever takes part already, and

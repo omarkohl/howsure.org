@@ -20,7 +20,7 @@ export const claimPath = (id: string) => `${pathFor('claims', import.meta.env.BA
 export const percent = (hundredths: number) => `${hundredths / 100}%`
 
 /** What happened, in the words of the claim. */
-export const resultInWords = (outcomes: Labelled[], result: Result) =>
+export const resultInWords = (outcomes: Labelled[], result: Pick<Result, 'outcome'>) =>
   outcomes.find(o => o.id === result.outcome)?.label ?? 'no valid result'
 
 /** When the user made it, as their device says, even if the server got it later. */
@@ -64,13 +64,17 @@ export function formatTime(seconds: number): string {
 }
 
 /**
- * The claim without what cannot wait for a connection: whatever deletes something, or decides about a round
+ * The claim without what cannot wait for a connection: whatever deletes something, or decides about something
  * that others can change too.
  */
 export const withoutServer = (claim: Claim): Claim => ({
   ...claim,
   entries: claim.entries.map(entry => ({ ...entry, mayDelete: false })),
-  may: { ...claim.may, delete: false, leaveRound: false, manageRound: false, startRound: false },
+  may: {
+    ...claim.may,
+    ...{ delete: false, leaveRound: false, manageRound: false, startRound: false },
+    proposeResult: false,
+  },
 })
 
 /** For whatever stays on the device: the links of invitations must not. */

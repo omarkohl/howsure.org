@@ -238,6 +238,10 @@ may well see differently.
   at any time by proposing something else.
 - **No result while the first round waits.** The owner withdraws or starts it first. To ask people who have no
   bet yet would make no sense.
+- **Proposals and votes need a connection.** They do not wait on the device like other changes: a late yes would be about
+  payouts that the user saw days ago.
+- **Agreeing and disputing ask once more.** The question repeats who pays whom, and stays about what the user has seen even if
+  the page changes under it.
 - **Decided and withdrawn proposals are deleted**, with their votes. Nobody needs them, and they are data about people.
 
 ## Release 3

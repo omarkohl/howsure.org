@@ -1,0 +1,23 @@
+import type { ProposalState } from './proposals'
+
+const TEXTS: Record<ProposalState, string> = {
+  disputed: 'Result disputed',
+  asked: 'Your answer is missing',
+  waits: 'Result proposed',
+}
+
+const LOOKS: Record<ProposalState, string> = {
+  disputed: 'bg-red-100 text-red-900',
+  asked: 'bg-red-100 text-red-900',
+  waits: 'bg-gray-200 text-gray-900',
+}
+
+export default function ProposalBadge({ state }: { state: ProposalState }) {
+  return (
+    <span
+      className={`inline-block rounded px-1.5 py-0.5 align-middle text-xs font-medium ${LOOKS[state]}`}
+    >
+      {TEXTS[state]}
+    </span>
+  )
+}

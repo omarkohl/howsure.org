@@ -2,6 +2,8 @@ import Decimal from 'decimal.js'
 import { calculateResults, calculateSettlements } from '../domain/brier'
 import { createSeededPRNG } from '../domain/prng'
 import type { Settlement } from '../domain/wager'
+import type { Claim } from '../account/claims'
+import { settlementsOf } from '../account/proposals'
 
 /**
  * The content of shared/scoring-cases.json: what this app calculates for a list of wagers, so
@@ -13,6 +15,7 @@ import type { Settlement } from '../domain/wager'
 export interface ScoringCases {
   wagers: WagerCase[]
   settlements: SettlementCase[]
+  claims: ClaimCase[]
   prng: PrngCase[]
 }
 
@@ -35,6 +38,27 @@ interface SettlementCase {
   name: string
   payouts: number[]
   settlements: Transfer[]
+}
+
+/** Several rounds of one claim, and one result after the other: each corrects the one before. */
+interface ClaimInput {
+  name: string
+  claim: string
+  people: number
+  rounds: RoundInput[]
+  /** `outcome` is null without a valid result. */
+  results: { outcome: number | null; knownAt: number; allRounds: boolean }[]
+}
+
+interface RoundInput {
+  startedAt: number
+  /** For each person who takes part, by position */
+  bets: { person: number; maxBet: number; predictions: number[] }[]
+}
+
+interface ClaimCase extends ClaimInput {
+  /** After each result */
+  settlements: Transfer[][]
 }
 
 interface PrngCase {
@@ -193,6 +217,51 @@ const netAmounts: [string, number[]][] = [
   ['sum of several rounds', [1013, 4, -2100, 1083]],
 ]
 
+const round = (startedAt: number, ...bets: [person: number, maxBet: number, yes: number][]) => ({
+  startedAt,
+  bets: bets.map(([person, maxBet, n]) => ({ person, maxBet, predictions: [n, 10000 - n] })),
+})
+const result = (outcome: number | null, knownAt: number, allRounds = false) => ({
+  ...{ outcome, knownAt, allRounds },
+})
+
+/** Three people in the first round at 100, others in the second one at 200, all in the third one at 300 */
+const ROUNDS = [
+  round(100, [0, 4000, 7000], [1, 4000, 3000], [2, 4000, 5000]),
+  round(200, [1, 1500, 8000], [3, 2500, 1500]),
+  round(300, [0, 9999, 6500], [1, 777, 9100], [2, 5000, 200], [3, 1000, 5000]),
+]
+
+const claims: ClaimInput[] = [
+  ['all rounds together', [result(0, 1000)]],
+  ['a round that has started in the same second counts', [result(1, 200)]],
+  ['the last two are late', [result(0, 199)]],
+  ['the last two are late, but count all the same', [result(0, 199, true)]],
+  ['all are late', [result(0, 99)]],
+  ['no valid result', [result(null, 1000, true)]],
+  ['the other outcome is a correction', [result(0, 1000), result(1, 1000)]],
+  ['an earlier day is a correction', [result(0, 1000), result(0, 250), result(0, 150)]],
+  ['late rounds count after a correction', [result(1, 150), result(1, 150, true), result(1, 150)]],
+  [
+    'no valid result any more, and one again',
+    [result(0, 1000), result(null, 1000), result(0, 250)],
+  ],
+].map(([name, results]) => ({
+  ...{ name: name as string, claim: CLAIM, people: 4, rounds: ROUNDS },
+  results: results as ClaimInput['results'],
+}))
+
+/** Rests are given out in each round, before the sum. */
+const restsOfRounds: ClaimInput = {
+  name: 'the rests of three rounds',
+  claim: 'Will 🌧️ beat ☀️ in the 👩‍🚀 poll?',
+  people: 5,
+  rounds: [100, 200, 300].map(at =>
+    round(at, [0, 500, 400], [1, 500, 7100], [2, 500, 7100], [3, 500, 400], [4, 500, 2100])
+  ),
+  results: [result(0, 1000), result(1, 250)],
+}
+
 const SEEDS: [string, string][] = [
   ['empty', ''],
   ['ASCII', CLAIM],
@@ -217,6 +286,7 @@ export function scoringCases(): ScoringCases {
         payouts.map((amount, i) => ({ participantId: `${i}`, amount: new Decimal(amount) }))
       ).map(s => transfer(s, 1)),
     })),
+    claims: [...claims, restsOfRounds].map(settle),
     prng: SEEDS.map(([name, seed]) => {
       const next = createSeededPRNG(seed)
       return { name, seed, values: [next(), next(), next(), next()] }
@@ -249,6 +319,39 @@ function calculate(input: WagerInput): WagerCase {
     briers: brierScores.map(b => whole(b.score, 1e8)),
     payouts: payouts.map(p => whole(p.amount, 100)),
     settlements: settlements.map(s => transfer(s, 100)),
+  }
+}
+
+/** As the page of a claim shows it before somebody agrees: see `settlementsOf`. Ids are positions plus one. */
+function settle(input: ClaimInput): ClaimCase {
+  const { people, rounds, results, claim: text } = input
+  const claim: Pick<Claim, 'text' | 'outcomes' | 'participants' | 'entries' | 'rounds'> = {
+    text,
+    outcomes: ['Yes', 'No'].map((label, i) => ({ id: i + 1, label })),
+    participants: Array.from({ length: people }, (_, i) => ({
+      ...{ id: i + 1, kind: 'account' as const, name: `person${i}`, username: `person${i}` },
+    })),
+    entries: rounds.flatMap(({ bets }, i) =>
+      bets.map(({ person, predictions }) => ({
+        ...{ id: i * people + person + 1, participant: person + 1, round: i + 1 },
+        ...{ createdAt: 0, madeAt: null, note: '', mayDelete: false },
+        probabilities: predictions,
+      }))
+    ),
+    rounds: rounds.map(({ startedAt, bets }, i) => ({
+      ...{ number: i + 1, createdAt: startedAt, revealedAt: startedAt, counts: true },
+      participants: bets.map(({ person, maxBet }) => ({
+        ...{ participant: person + 1, maxBet, brier: null, payout: null },
+      })),
+    })),
+  }
+  return {
+    ...input,
+    settlements: results.map(({ outcome, knownAt, allRounds }) =>
+      settlementsOf(claim as Claim, {
+        ...{ outcome: outcome === null ? null : outcome + 1, knownOn: '', knownAt, allRounds },
+      }).map(({ from, to, amount }): Transfer => [from - 1, to - 1, amount])
+    ),
   }
 }
 

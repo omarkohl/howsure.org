@@ -20,11 +20,17 @@ export const HAS_CHANGED = 'The wager has changed in the meantime.'
 const OUT_OF_DATE: (ErrorCode | 'offline')[] = [
   'conflict',
   'invitation_over',
+  'proposal_over',
+  'result_proposed',
   'round_over',
   'too_few',
 ]
 
 export const loadClaim = ({ id }: Claim) => asUser(call('get', '/claims/{id}', { path: { id } }))
+
+/** It does not say that nothing was done: the answer to an earlier try can have been lost. */
+export const hasChanged = (code: ApiError['code']) =>
+  new ApiError(code, `${HAS_CHANGED} This is how it is now: decide again.`)
 
 /**
  * If the claim has changed, shows how it is now. The request is not sent again: what others have done can
@@ -40,8 +46,7 @@ export async function orPresentState<T>(
   } catch (error) {
     if (!(error instanceof ApiError && OUT_OF_DATE.includes(error.code))) throw error
     onReload(await loadClaim(claim))
-    // It does not say that nothing was done: the answer to an earlier try can have been lost
-    throw new ApiError(error.code, `${HAS_CHANGED} This is how it is now: decide again.`)
+    throw hasChanged(error.code)
   }
 }
 
