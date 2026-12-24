@@ -160,4 +160,16 @@ test.describe('Multi-categorical with Edge Cases', () => {
     await field.hover() // some browsers show the arrows of the field only now
     expect(await field.evaluate(input => input.scrollWidth - input.clientWidth)).toBe(0)
   })
+
+  test('the question before a long word is deleted fits on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/wager')
+    await page.getByRole('button', { name: 'Add Outcome' }).click()
+    const long = 'Rindfleischetikettierungsüberwachungsaufgabenübertragungsgesetz'
+    await page.getByPlaceholder('Outcome label').last().fill(long)
+    await page.getByRole('button', { name: `Remove ${long}` }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText(long)).toBeInViewport({ ratio: 1 })
+    await expect(dialog.getByRole('button', { name: 'Delete' })).toBeInViewport({ ratio: 1 })
+  })
 })
