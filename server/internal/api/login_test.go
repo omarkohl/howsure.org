@@ -402,6 +402,26 @@ func TestMailsPerAddress(t *testing.T) {
 	b.ask("omar@example.org")
 }
 
+// The clock of a server can be wrong for a while.
+func TestMailsFromTheFutureDoNotCount(t *testing.T) {
+	s := newSite(t, func(c *Config) { c.ProxyHeader = "X-Real-IP" })
+	b := s.browser()
+	send := func(i int, to string) response {
+		return b.send("POST", "/api/login", fmt.Sprintf(`{"email":"%s@example.org"}`, to),
+			"X-Real-IP", fmt.Sprintf("192.0.2.%d", i/20))
+	}
+	s.wait(1000 * time.Hour)
+	for i := range 500 {
+		if res := send(i, fmt.Sprintf("user%d", i/3)); res.status != 200 {
+			t.Fatalf("mail %d: %d %s", i, res.status, res.body)
+		}
+	}
+	s.wait(-1000 * time.Hour)
+	if res := send(1000, "user0"); res.status != 200 {
+		t.Errorf("after the clock was right again: %d %s", res.status, res.body)
+	}
+}
+
 func TestMailsPerClient(t *testing.T) {
 	s := newSite(t)
 	b := s.browser()
@@ -518,6 +538,17 @@ func TestMailThatCannotBeSent(t *testing.T) {
 	}
 	s.mailError = nil
 	b.ask("omar@example.org") // the failed ones did not count for the address
+}
+
+// Its code has to work if it is in the mailbox.
+func TestAMailThatMayHaveArrived(t *testing.T) {
+	s := newSite(t)
+	b := s.browser()
+	s.maybeSent = true
+	b.logIn("omar@example.org")
+	if b.me().Email != "omar@example.org" {
+		t.Error("not logged in")
+	}
 }
 
 func TestUsername(t *testing.T) {

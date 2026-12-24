@@ -18,6 +18,8 @@ export const ACCOUNT_SEGMENTS = {
   stats: 'stats',
   /** A wager of the calculator, which is in the hash */
   save: 'save',
+  /** The link in a reminder, which has a token in the hash */
+  reminders: 'reminders',
 } as const
 
 /** `/claims/<id>`, also only with accounts. The id must never leave the site. */

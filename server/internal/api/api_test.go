@@ -20,6 +20,7 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/mail"
+	"github.com/omarkohl/howsure.org/server/internal/reminders"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
@@ -29,12 +30,15 @@ type site struct {
 	url   string
 	db    string
 	store *store.Store
+	auth  *auth.Auth
 
 	mu    sync.Mutex
 	now   time.Time
 	mails []mail.Message
 	// mailError makes sending fail
 	mailError error
+	// maybeSent does so after the mail has gone out
+	maybeSent bool
 }
 
 func newSite(t *testing.T, change ...func(*Config)) *site {
@@ -50,8 +54,10 @@ func newSite(t *testing.T, change ...func(*Config)) *site {
 	for _, f := range change {
 		f(&cfg)
 	}
-	cfg.Auth = auth.New(s.store, s, cfg.BaseURL, s.time)
+	s.auth = auth.New(s.store, s, cfg.BaseURL, s.time)
+	cfg.Auth = s.auth
 	cfg.Claims = claims.New(s.store, s.time)
+	cfg.Reminders = reminders.New(s.store, s, cfg.BaseURL, s.time)
 	server.Config.Handler = New(cfg)
 	server.Start()
 	t.Cleanup(server.Close)
@@ -79,6 +85,9 @@ func (s *site) Send(_ context.Context, m mail.Message) error {
 		return s.mailError
 	}
 	s.mails = append(s.mails, m)
+	if s.maybeSent {
+		return mail.ErrMaybeSent
+	}
 	return nil
 }
 

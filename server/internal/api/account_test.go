@@ -149,6 +149,26 @@ func TestAChangedAddressEndsTheMailsBefore(t *testing.T) {
 	}
 }
 
+func TestTheLinkInAReminderEndsWithTheAddress(t *testing.T) {
+	s := newSite(t)
+	b := s.user("omar")
+	b.expect("A secret plan", "2027-01-16")
+	s.wait(28 * time.Hour)
+	if err := s.reminders().SendDue(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	_, token, _ := strings.Cut(s.lastText("omar@example.org"), "/reminders#")
+	b.confirm("email", b.askForAddress("new@example.org"), s.codeFor("new@example.org"))
+	b.send("POST", "/api/reminders/off", fmt.Sprintf(`{"token":%q}`, strings.TrimSpace(token))).
+		wantError(t, 410, "link_over")
+	if !b.me().RemindResult {
+		t.Error("turned off with a link in the old mailbox")
+	}
+	if err := s.reminders().SendDue(t.Context()); err != nil || len(s.query(`SELECT * FROM reminders`)) != 1 {
+		t.Errorf("another mail, %v", err)
+	}
+}
+
 // The answers must not tell who has an account. Only the owner of the mailbox learns it.
 func TestAnAddressWithAnAccountIsNotRevealed(t *testing.T) {
 	s := newSite(t)
@@ -456,7 +476,6 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"claims.created_at": exported, "claims.details": exported, "claims.expected_on": exported,
 		"claims.id": exported, "claims.known_at": exported, "claims.known_on": exported,
 		"claims.owner_id":                   number,
-		"claims.reminded_at":                "not used yet",
 		"claims.resolved_at":                exported,
 		"claims.result":                     exported,
 		"claims.result_outcome_id":          exported,
@@ -487,6 +506,11 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"participants.guest_name":           exported,
 		"participants.id":                   number,
 		"participants.user_id":              number,
+		"reminders.claim_id":                number,
+		"reminders.expected_on":             exported,
+		"reminders.sent_at":                 exported,
+		"reminders.token_hash":              secret,
+		"reminders.user_id":                 number,
 		"round_participants.brier":          exported,
 		"round_participants.max_bet":        exported,
 		"round_participants.participant_id": number,

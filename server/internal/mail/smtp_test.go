@@ -6,12 +6,14 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
+	"errors"
 	"io"
 	"net"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 // fakeServer is a mail server for one connection. It returns what it was told.
@@ -20,6 +22,7 @@ type fakeServer struct {
 	startTLS    bool
 	cert        *tls.Config
 	refuse      string // the answer to the recipient
+	atTheEnd    string // the answer to the whole mail; "silence" and "gone" are none
 }
 
 type delivery struct {
@@ -103,7 +106,18 @@ func (f fakeServer) talk(conn net.Conn) (d delivery, ok bool) {
 				}
 				d.data += line
 			}
-			say("250 accepted")
+			switch f.atTheEnd {
+			case "":
+				say("250 accepted")
+			case "silence":
+				_, _ = in.ReadString('\n')
+				return d, true
+			case "gone":
+				return d, true
+			default:
+				say(f.atTheEnd)
+				return d, false
+			}
 		case "QUIT":
 			say("221 bye")
 			return d, true
@@ -182,6 +196,53 @@ func TestSMTPRefusesLineBreaksInTheAddress(t *testing.T) {
 	}
 	if got, delivered := <-result; delivered {
 		t.Errorf("delivered %+v", got)
+	}
+}
+
+func TestWhetherAMailMayHaveArrived(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		server  fakeServer
+		unknown bool
+	}{
+		{"no answer to the whole mail", fakeServer{atTheEnd: "silence"}, true},
+		{"connection lost before the answer", fakeServer{atTheEnd: "gone"}, true},
+		{"whole mail refused", fakeServer{atTheEnd: "554 5.7.1 looks like spam"}, false},
+		{"recipient refused", fakeServer{refuse: "550 5.1.1 unknown"}, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			address, _ := tt.server.start(t)
+			s := NewSMTP(&url.URL{Scheme: "smtp", Host: address}, sender)
+			s.timeout = 200 * time.Millisecond
+			err := s.Send(t.Context(), Message{To: "bo@example.org", Body: "text"})
+			if err == nil || errors.Is(err, ErrMaybeSent) != tt.unknown {
+				t.Errorf("got %v", err)
+			}
+		})
+	}
+}
+
+// Only what is about the recipient: all others would be refused for the other reasons too.
+func TestAddressesThatTakeNoMails(t *testing.T) {
+	for answer, want := range map[string]bool{
+		"550 5.1.1 user unknown":             true,
+		"550 5.2.1 mailbox disabled":         true,
+		"550 no such user here":              true,
+		"450 4.2.1 try again later":          false,
+		"550 5.7.1 sender not allowed":       false,
+		"550 5.4.5 too many mails today":     false,
+		"553 5.1.8 no such domain of sender": false,
+	} {
+		address, _ := fakeServer{refuse: answer}.start(t)
+		err := NewSMTP(&url.URL{Scheme: "smtp", Host: address}, sender).Send(t.Context(), Message{To: "bo@example.org", Body: "text"})
+		if err == nil || errors.Is(err, ErrNoMailbox) != want {
+			t.Errorf("%s: got %v", answer, err)
+		}
+	}
+	address, _ := fakeServer{atTheEnd: "554 5.1.1 later"}.start(t)
+	err := NewSMTP(&url.URL{Scheme: "smtp", Host: address}, sender).Send(t.Context(), Message{To: "bo@example.org", Body: "text"})
+	if err == nil || errors.Is(err, ErrNoMailbox) {
+		t.Errorf("got %v", err)
 	}
 }
 

@@ -74,7 +74,10 @@ export const senders = (request: string) =>
 /** For `beforeEach`. Returns the clean-up. */
 export function startFakeServer() {
   vi.stubGlobal('__ACCOUNTS__', true)
-  server = { 'GET /api/me': NOT_LOGGED_IN }
+  server = {
+    'GET /api/me': NOT_LOGGED_IN,
+    'GET /api/tasks': ok({ results: [], hasClaims: true }),
+  }
   requests = []
   connected = true
   vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => connected)

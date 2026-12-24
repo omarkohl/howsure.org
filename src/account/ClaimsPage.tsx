@@ -1,7 +1,6 @@
 import Link from '../Link'
-import type { components } from './api-types'
-import { payoutInWords } from './bets'
-import { DELETED, formatDay, inWords, resultInWords } from './claims'
+import ClaimRows from './ClaimRows'
+import type { ClaimSummary } from './claims'
 import { CopyNote } from './notes'
 import { Button, ErrorText, Page } from './ui'
 import { useHashView } from './useHashView'
@@ -48,7 +47,6 @@ const EMPTY = {
   },
 }
 
-type Summary = components['schemas']['ClaimSummary']
 interface Shown {
   kind: keyof typeof EMPTY
   state: (typeof STATES)[number]
@@ -77,7 +75,7 @@ function List({ kind, state }: Shown) {
   )
 }
 
-function Claims({ claims, kind, state }: { claims: Summary[] } & Shown) {
+function Claims({ claims, kind, state }: { claims: ClaimSummary[] } & Shown) {
   if (claims.length === 0) {
     return (
       <div className="mt-6 space-y-4 text-gray-700">
@@ -87,39 +85,8 @@ function Claims({ claims, kind, state }: { claims: Summary[] } & Shown) {
     )
   }
   return (
-    <ul className="mt-6 space-y-3">
-      {claims.map(claim => (
-        <li key={claim.id}>
-          <Link
-            to="claims"
-            suffix={`/${claim.id}`}
-            className="block rounded-lg border border-gray-200 bg-white p-3 wrap-anywhere hover:border-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-          >
-            <span className="block font-medium text-gray-900">{claim.text}</span>
-            <span className="mt-1 block text-sm text-gray-700">
-              {kind === 'wagers' && 'You say '}
-              {inWords(claim.outcomes, claim.probabilities)}
-            </span>
-            {kind === 'wagers' && (
-              <span className="mt-1 block text-sm text-gray-700">
-                With {claim.others.map(name => name ?? DELETED).join(', ')}
-              </span>
-            )}
-            {claim.result ? (
-              <span className="mt-1 block text-sm font-medium text-gray-900">
-                Result: {resultInWords(claim.outcomes, claim.result)}
-                {claim.payout !== null && `. ${payoutInWords(claim.payout, claim.stakes!)}`}
-              </span>
-            ) : (
-              claim.expectedOn && (
-                <span className="mt-1 block text-sm text-gray-600">
-                  Result expected on {formatDay(claim.expectedOn)}
-                </span>
-              )
-            )}
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="mt-6">
+      <ClaimRows claims={claims} />
+    </div>
   )
 }

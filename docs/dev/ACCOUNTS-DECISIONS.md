@@ -140,6 +140,20 @@ may well see differently.
 - **Deleted text is also overwritten in the database file** (`secure_delete`), which costs a little time for
   each deletion.
 
+- **Reminders go out at noon UTC of the expected day.** The server does not know the time zones; at that time
+  the day has begun everywhere. In Europe it is 13:00 or 14:00, in New Zealand already the night after.
+- **Rather no reminder than two**: it is noted before it is sent, so a crash at the wrong moment loses one mail.
+  So does a mail server that takes the mail and then does not answer. The start page shows the prediction anyway.
+- **No reminder for a day that has begun already when you set it**, also by a change or by removing a result:
+  you have just looked at it. It holds for all who take part, as nobody gets one for a new prediction like that.
+- **Reminders come at most 3 days late and 10 a day per person**, the rest is only on the start page. Without
+  that, a long stop or predictions for the last day of a year would end in a pile of mails.
+- **Reminders stop when 300 of the 500 mails of a day are used**, so that people can still log in.
+- **The mail does not name the prediction.** You see only that one waits, and have to open the link.
+- **The link in the mail turns off all reminders without a login**, for 90 days after the mail. Whoever has
+  the mail can do that, but nothing else.
+- **A second migration for the reminders**, so that databases from this development stay usable.
+
 ## Release 2
 
 - **(!) One link per person**, usable once, instead of one link for all. The server has to know who is

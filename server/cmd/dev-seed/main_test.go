@@ -13,6 +13,7 @@ import (
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
+	"github.com/omarkohl/howsure.org/server/internal/reminders"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
@@ -182,6 +183,22 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 	slices.Sort(openStakes)
 	if !slices.Equal(openStakes, []string{"cookies", "eur"}) || paid == 0 {
 		t.Errorf("open wagers for %q, %d with several settlements", openStakes, paid)
+	}
+}
+
+// The server may start right after it. One mail is an example of a reminder, more would be a nuisance.
+func TestTheServerSendsAtMostOneReminder(t *testing.T) {
+	d := newDevSite(t)
+	d.seed()
+	s, _, _ := d.open()
+	var inbox mailbox
+	d.now = time.Date(d.now.Year(), d.now.Month(), d.now.Day(), 23, 0, 0, 0, time.UTC)
+	mails := reminders.New(s, &inbox, d.cfg.baseURL, func() time.Time { return d.now })
+	if err := mails.SendDue(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if inbox.count != 1 {
+		t.Errorf("%d reminders", inbox.count)
 	}
 }
 

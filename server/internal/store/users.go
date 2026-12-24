@@ -79,6 +79,7 @@ type Records struct {
 	CreatedAt time.Time
 	Sessions  []time.Time // when each was seen last
 	Mails     []SentMail
+	Reminders []SentReminder
 }
 
 type SentMail struct {
@@ -86,6 +87,11 @@ type SentMail struct {
 	Email   string
 	SentAt  time.Time
 	UsedAt  *time.Time
+}
+
+type SentReminder struct {
+	ExpectedOn string
+	SentAt     time.Time
 }
 
 func (t *Tx) RecordsOf(u User) (r Records, err error) {
@@ -114,6 +120,18 @@ func (t *Tx) RecordsOf(u User) (r Records, err error) {
 				at := time.Unix(used.Int64, 0)
 				m.UsedAt = &at
 			}
+			return m, err
+		})
+	if err != nil {
+		return r, err
+	}
+	// Without those of SkipReminders
+	r.Reminders, err = many(t, `SELECT expected_on, sent_at FROM reminders
+		WHERE user_id = ? AND length(token_hash) = 32 ORDER BY rowid`,
+		[]any{u.ID}, func(rows *sql.Rows) (m SentReminder, err error) {
+			var sent int64
+			err = rows.Scan(&m.ExpectedOn, &sent)
+			m.SentAt = time.Unix(sent, 0)
 			return m, err
 		})
 	return r, err

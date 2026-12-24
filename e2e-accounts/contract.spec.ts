@@ -31,6 +31,8 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/logout', { all: true })
   await send('GET', '/claims?kind=predictions&state=open')
   await send('POST', '/claims', {})
+  await send('GET', '/tasks')
+  await send('POST', '/reminders/off', { token: 'unknown' })
   await send('GET', '/me/export')
   await send('POST', '/me/email', { email: address })
   await send('POST', '/me/deletion')
@@ -64,7 +66,8 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('PATCH', path, { outcomes: [{ label: 'A' }, { label: 'B' }] }) // fixed
   await send('GET', path)
   await send('GET', '/claims?kind=predictions&state=open')
-  await send('PATCH', path, { text: 'It snows', expectedOn: '2027-01-31' })
+  await send('PATCH', path, { text: 'It snows', expectedOn: today })
+  await send('GET', '/tasks')
   await send('DELETE', `${path}/entries/${claim.entries[0].id}`)
   await send('PUT', `${path}/result`, { outcome: null, knownOn: today })
   await send('PUT', `${path}/result`, { outcome: claim.outcomes[0].id, knownOn: today })
@@ -111,6 +114,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/me/deletion/confirm', { ...deletion, code: (await readMail(next, 2)).code })
   await request.dispose()
 
-  expect([...succeeded].sort()).toEqual([...operations].sort())
+  // A reminder takes a day, too long for this test. The Go tests turn them off.
+  expect([...succeeded, 'POST /reminders/off'].sort()).toEqual([...operations].sort())
   expect([...failed, 'GET /health'].sort()).toEqual([...operations].sort())
 })

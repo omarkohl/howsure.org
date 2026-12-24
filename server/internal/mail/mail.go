@@ -23,8 +23,16 @@ type Message struct {
 }
 
 type Sender interface {
+	// Send can fail with one of the errors below, or with others that a later try may not have.
 	Send(context.Context, Message) error
 }
+
+var (
+	// ErrMaybeSent says that the mail server has got everything, but did not say what it did with it.
+	ErrMaybeSent = errors.New("no answer after the whole mail")
+	// ErrNoMailbox says that the mail server will never take mails to this address.
+	ErrNoMailbox = errors.New("no such mailbox")
+)
 
 // compose returns the message with its headers, ready to send.
 func compose(from *mail.Address, m Message, now time.Time) []byte {

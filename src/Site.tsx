@@ -7,18 +7,13 @@ import ClaimPage from './account/ClaimPage'
 import { isWagers } from './account/claims'
 import ClaimsPage from './account/ClaimsPage'
 import NewPage from './account/NewPage'
+import RemindersPage from './account/RemindersPage'
 import ResultsWithAccount from './account/ResultsWithAccount'
 import { watchAccount } from './account/session'
 import StatsPage from './account/StatsPage'
 import SavePage from './account/SavePage'
-import {
-  AccountNav,
-  CalculatorOrNew,
-  MembersOnly,
-  MoreLinks,
-  SessionBanner,
-  StartPage,
-} from './account/shell'
+import { AccountNav, CalculatorOrNew, MembersOnly, MoreLinks, SessionBanner } from './account/shell'
+import StartPage from './account/StartPage'
 import Footer from './components/Footer'
 import ElicitPage from './components/elicit/ElicitPage'
 import { ROUTE_CHANGE_EVENT } from './routeTable'
@@ -30,10 +25,10 @@ function currentRoute(): RouteId {
   return routeFromPath(window.location.pathname, BASE)
 }
 
-/** Tells apart the pages of one route: two claims, two wagers to save, or the two lists. */
+/** Tells apart the pages of one route: two claims, two wagers to save, two links, or the two lists. */
 function currentAddress(): string {
   const route = currentRoute()
-  if (route === 'save' || route === 'new') return window.location.hash
+  if (route === 'save' || route === 'new' || route === 'reminders') return window.location.hash
   return route === 'claim' || route === 'claims'
     ? window.location.pathname + window.location.search
     : ''
@@ -93,6 +88,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'new') return `New prediction – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'stats') return `Statistics – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'save') return `Save to my account – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'reminders') return `Reminders – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'claims')
     return `${isWagers() ? 'Wagers' : 'Predictions'} – ${SITE_NAME}`
   switch (route) {
@@ -216,6 +212,9 @@ function Site() {
       break
     case 'login':
       page = __ACCOUNTS__ && <LoginPage />
+      break
+    case 'reminders':
+      page = __ACCOUNTS__ && <RemindersPage key={address} />
       break
     case 'account':
       page = __ACCOUNTS__ && (

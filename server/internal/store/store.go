@@ -100,7 +100,9 @@ func (s *Store) Read(ctx context.Context, fn func(*Tx) error) error {
 }
 
 func (s *Store) transact(ctx context.Context, options *sql.TxOptions, fn func(*Tx) error) error {
-	tx, err := s.db.BeginTx(ctx, options)
+	// With a context that can end, the rollback would go on in the background after this has returned, and
+	// Close would leave the files of the log behind
+	tx, err := s.db.BeginTx(context.WithoutCancel(ctx), options)
 	if err != nil {
 		return err
 	}

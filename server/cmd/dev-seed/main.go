@@ -126,7 +126,7 @@ the second one in a private window.
 
 To log in again, enter the address on %s/login
 The code is in the newest mail:
-  grep -h ^Subject '%s'/*.eml | tail -n 1
+  grep -h '^Subject: [0-9]' '%s'/*.eml | tail -n 1
 Or run this command again: new data, new links.
 `, s.cfg.db(), replaced, lines.String(), s.cfg.make, s.today.Add(linkLife).Format("2 January"), s.cfg.baseURL,
 		filepath.Join(s.cfg.dir, "mails")), nil
@@ -268,10 +268,14 @@ func (s *seeder) link(ctx context.Context, email string) (string, error) {
 }
 
 // mailbox keeps the last mail instead of sending it.
-type mailbox struct{ body string }
+type mailbox struct {
+	body  string
+	count int
+}
 
 func (m *mailbox) Send(_ context.Context, message mail.Message) error {
 	m.body = message.Body
+	m.count++
 	return nil
 }
 

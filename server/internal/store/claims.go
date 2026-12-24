@@ -227,6 +227,11 @@ func (t *Tx) ClaimsOf(user int64, wagers, finished bool) ([]Summary, error) {
 		})
 }
 
+func (t *Tx) HasClaims(user int64) (has bool, err error) {
+	err = t.one(`SELECT EXISTS (SELECT 1 FROM participants WHERE user_id = ?)`, []any{user}, &has)
+	return has, err
+}
+
 // ClaimIDsOf returns all claims in which a user takes part, the oldest first.
 func (t *Tx) ClaimIDsOf(user int64) ([]string, error) {
 	return many(t, `SELECT claims.id FROM claims JOIN participants ON claim_id = claims.id

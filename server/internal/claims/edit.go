@@ -51,7 +51,8 @@ func (c *Claims) Update(ctx context.Context, viewer int64, id string, change Cha
 		if change.Details != nil {
 			found.Details = *change.Details
 		}
-		if change.ExpectedOn.Given {
+		otherDay := change.ExpectedOn.Given && change.ExpectedOn.Value != found.ExpectedOn
+		if otherDay {
 			found.ExpectedOn = change.ExpectedOn.Value
 		}
 		if err := checkClaim(found.Claim); err != nil {
@@ -59,6 +60,11 @@ func (c *Claims) Update(ctx context.Context, viewer int64, id string, change Cha
 		}
 		if err := tx.UpdateClaim(found.Claim); err != nil {
 			return err
+		}
+		if otherDay {
+			if err := tx.SkipReminders(id, c.now()); err != nil {
+				return err
+			}
 		}
 		return c.updateOutcomes(tx, viewer, found, may, change)
 	})

@@ -45,7 +45,9 @@ zero. `make dev-server` starts only the server, for example to restart it after 
 `make dev-seed` fills the database with demo accounts, with or without the server running: one with
 predictions and wagers of 18 months, one with a few predictions, and a new one. It prints a login link
 for each. Running it again replaces their claims with the same ones as of today and leaves other
-accounts alone. The data is in `server/cmd/dev-seed/data.go`. It follows the rules of the server, so a
+accounts alone. One prediction is expected today, so after noon (UTC) the server
+writes a reminder into `mails/`, at its start or within an hour. The data is in
+`server/cmd/dev-seed/data.go`. It follows the rules of the server, so a
 change of the rules can make it fail.
 
 To use another folder than `tmp/dev/`, set `DEV_DIR` to its absolute path, for all of these commands.

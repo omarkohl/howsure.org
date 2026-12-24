@@ -346,26 +346,31 @@ type Summary struct {
 }
 
 // List returns the claims in which the viewer takes part, the newest first.
-func (c *Claims) List(ctx context.Context, viewer int64, wagers, finished bool) ([]Summary, error) {
-	list := []Summary{}
-	err := c.store.Read(ctx, func(tx *store.Tx) error {
-		found, err := tx.ClaimsOf(viewer, wagers, finished)
-		for _, s := range found {
-			list = append(list, Summary{
-				ID:            s.ID,
-				Text:          s.Text,
-				ExpectedOn:    orNull(s.ExpectedOn),
-				Outcomes:      s.Outcomes,
-				Others:        s.Others,
-				Probabilities: s.Probabilities,
-				UpdatedAt:     s.UpdatedAt.Unix(),
-				Result:        viewOf(s.Result),
-				Stakes:        orNull(s.Stakes),
-				Payout:        s.Payout,
-			})
-		}
+func (c *Claims) List(ctx context.Context, viewer int64, wagers, finished bool) (list []Summary, err error) {
+	err = c.store.Read(ctx, func(tx *store.Tx) error {
+		list, err = listOf(tx, viewer, wagers, finished)
 		return err
 	})
+	return list, err
+}
+
+func listOf(tx *store.Tx, viewer int64, wagers, finished bool) ([]Summary, error) {
+	list := []Summary{}
+	found, err := tx.ClaimsOf(viewer, wagers, finished)
+	for _, s := range found {
+		list = append(list, Summary{
+			ID:            s.ID,
+			Text:          s.Text,
+			ExpectedOn:    orNull(s.ExpectedOn),
+			Outcomes:      s.Outcomes,
+			Others:        s.Others,
+			Probabilities: s.Probabilities,
+			UpdatedAt:     s.UpdatedAt.Unix(),
+			Result:        viewOf(s.Result),
+			Stakes:        orNull(s.Stakes),
+			Payout:        s.Payout,
+		})
+	}
 	return list, err
 }
 

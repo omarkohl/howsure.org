@@ -10,7 +10,7 @@ and [release 3](#release-3-groups-and-rankings) add to it. Not built yet.
 - `server/`: Go module. `main.go`, `config.go` (config, start), `internal/store` (SQLite,
   migrations), `internal/web` (the built app), `internal/auth`, `internal/claims` (rules for claims;
   `rightsOf` alone decides who sees one and may do what), `internal/api`, `internal/scoring`,
-  `internal/mail`.
+  `internal/mail`, `internal/reminders`. `jobs.go` runs what is done every hour.
 - `server/openapi.yaml` describes the API; the TypeScript types are generated from it.
 - `shared/scoring-cases.json`: test cases that both Vitest and `go test` run.
 - `src/account/`: the screens and API client of the account area.
@@ -94,7 +94,6 @@ CREATE TABLE claims (
   details TEXT NOT NULL DEFAULT '',
   stakes TEXT,                                  -- id of the stakes catalog; null without a round
   expected_on TEXT,                             -- YYYY-MM-DD
-  reminded_at INTEGER,
   created_at INTEGER NOT NULL,
   result TEXT CHECK (result IN ('outcome', 'invalid')),
   result_outcome_id INTEGER REFERENCES outcomes,
@@ -105,6 +104,19 @@ CREATE TABLE claims (
   CHECK ((result IS NULL) = (known_at IS NULL) AND (result IS NULL) = (known_on IS NULL)
     AND (result IS NULL) = (resolved_at IS NULL))
 ) STRICT;
+
+-- One mail that the day of an expected result has come. A row without a claim still counts for the
+-- limits, and its link still works. A row with a token_hash of 16 bytes, not 32, stands for no mail: none is
+-- wanted for this claim and day.
+CREATE TABLE reminders (
+  user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  claim_id TEXT REFERENCES claims ON DELETE SET NULL,
+  expected_on TEXT NOT NULL,                    -- YYYY-MM-DD
+  token_hash BLOB NOT NULL UNIQUE,              -- of the link that turns reminders off
+  sent_at INTEGER NOT NULL,
+  UNIQUE (claim_id, user_id, expected_on)
+) STRICT;
+CREATE INDEX reminders_user ON reminders (user_id, sent_at);
 
 CREATE TABLE outcomes (
   id INTEGER PRIMARY KEY,
@@ -206,7 +218,8 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 
 - Codes, tokens and sessions are stored only as hashes. Confirmations are deleted after a day.
 - The mail is sent before the answer, so the user hears of it if that fails. The server does not look
-  for an account at this point: neither the answer nor its duration can tell whether there is one.
+  for an account at this point: neither the answer nor its duration can tell whether there is one. If the mail
+  server has got the whole mail, but does not say what it did with it, the mail counts as sent: its code works.
 - 5 wrong codes end the code, not the link: nobody can guess the link, and others could spoil it.
 - The link cannot be bound to a browser, so somebody could send you a link into their own account and
   wait for what you write there. That is why the page shows whose login it is before the click
@@ -244,6 +257,31 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   takes part, as the user sees them. It is for a person to read: names instead of ids, percent, whole units
   of the stakes. A test fails if a new column is neither exported nor left out for a reason.
 - The page also opens without a username, so that somebody can delete an account they never used.
+
+## Reminders and start page
+
+- A mail goes out when the day of an expected result has begun everywhere: at noon UTC, as the server does
+  not know the time zone of the user. There is one for each claim and day, so another day reminds again. None
+  if the day has begun already when the claim is written down, the day is changed or the result is removed.
+- The server looks for them every hour and at its start. A mail is noted as sent before it is sent: after
+  a crash there is none rather than two, nor is it repeated if the mail server has got all of it, but gives
+  no answer. If something else fails, the next run tries again; three failures end a run. After 3 days nothing
+  is sent any more, so a long stop causes no flood. If the mail server does not know the mailbox (5xx for the
+  recipient, unless the status code is about something else), the mail counts as sent.
+- At most 10 a day for one person. Reminders and logins share the 500 mails of a day, but reminders stop at 300.
+- The mail does not say what the claim is, as phones show mails while they are locked. It has a link to
+  the claim, and one that turns reminders off without a login, for 90 days (`/reminders#<token>`, after a
+  click there: programs that check mails open links). A change of the address ends the links in older mails.
+- The start page begins with the claims whose day has come where the user is, then the next three. The
+  server sends both together, and the page decides with the clock of the user; so a copy that is read
+  offline on the next day is right too. It loads again when somebody comes back to it.
+- Every hour the server also deletes confirmations after a day, sessions 90 days after the last visit and
+  reminders after 90 days, and empties the write-ahead log of the database: it would still hold what
+  was deleted.
+- The clock of a server can be wrong for a while. The limits do not count mails from the future, and the
+  clean-up deletes them if they are more than a day ahead. A session that was last seen in the future counts as
+  seen now. The clean-up looks at the clock twice, now and an hour before, so that one wrong time logs nobody
+  out.
 
 ## Predictions and wagers
 
@@ -352,6 +390,8 @@ claim answers 404, like one that does not exist.
 | `POST /me/email`, `POST /me/email/confirm` | New address: mail to the new, notice to the old    |
 | `GET /me/export`                           | Everything as one JSON file                        |
 | `POST /me/deletion`, and with `/confirm`   | Sends the code; deletes with the code              |
+| `POST /reminders/off`                      | Token from the link in a reminder; needs no login  |
+| `GET /tasks`                               | What waits for the user, for the start page        |
 | `GET /me/stats`                            | Score, that of a blind guess, calibration groups   |
 | `GET /claims`, `POST /claims`              | List (kind, open or finished); create with numbers |
 | `GET`, `PATCH`, `DELETE /claims/{id}`      | One claim with entries, rounds and result          |
@@ -399,7 +439,7 @@ claim answers 404, like one that does not exist.
 ## Browser
 
 - Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/stats`,
-  `/account`, `/save`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
+  `/account`, `/save`, `/reminders`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open or finished claims) is in the hash, so it survives a reload and coming back.
 - Navigation when logged in: Home, Predictions, Wagers and New. Account, Statistics, "How sure are
   you?" and "Calculator without saving" are in the footer.
@@ -499,8 +539,6 @@ that grows with each person, and choosing "only me" or "people here" first.
   `arm64`, starts the image once to test `/api/health`, and pushes
   `ghcr.io/omarkohl/howsure.org` with the tags `1.2.3`, `1.2` and `latest`. Pull requests build
   the image without pushing it.
-- Once an hour the server sends due reminders, one mail per claim, and deletes old sessions and
-  confirmations.
 
 ## Setup guide
 
@@ -721,7 +759,7 @@ no part of the bet: the owner can always change it.
 
 | Request                                               | Does                                              |
 | ----------------------------------------------------- | ------------------------------------------------- |
-| `GET /tasks`                                          | What waits for the user                           |
+| `GET /tasks`                                          | Also invitations, rounds, votes and payments      |
 | `POST /claims/{id}/rounds`                            | Also with invitations; or a later round           |
 | `PUT /claims/{id}/rounds/{n}/answer`                  | Submit or replace own numbers (owner: and guests) |
 | `DELETE /claims/{id}/rounds/{n}/answer`               | Decline or withdraw                               |

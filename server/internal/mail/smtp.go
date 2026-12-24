@@ -23,6 +23,8 @@ type SMTP struct {
 	from   *mail.Address
 	tls    *tls.Config
 	dial   func(ctx context.Context, network, address string) (net.Conn, error)
+	// timeout is for the whole mail
+	timeout time.Duration
 }
 
 func NewSMTP(server *url.URL, from *mail.Address) *SMTP {
@@ -31,6 +33,8 @@ func NewSMTP(server *url.URL, from *mail.Address) *SMTP {
 		from:   from,
 		tls:    &tls.Config{ServerName: server.Hostname()},
 		dial:   (&net.Dialer{}).DialContext,
+
+		timeout: smtpTimeout,
 	}
 }
 
@@ -50,12 +54,27 @@ func withoutText(err error) error {
 	if !errors.As(err, &answer) {
 		return err
 	}
-	return fmt.Errorf("refused with %s", strings.TrimSpace(
+	short := fmt.Errorf("refused with %s", strings.TrimSpace(
 		fmt.Sprintf("%d %s", answer.Code, statusCode.FindString(answer.Msg))))
+	if errors.Is(err, ErrNoMailbox) {
+		return fmt.Errorf("%w: %w", ErrNoMailbox, short)
+	}
+	return short
+}
+
+// aboutMailbox are the status codes (RFC 3463) for the address and the mailbox of the recipient. Others are
+// about the sender or the whole server, for example 5.7.1 (not allowed) or 5.4.5 (too many mails today).
+var aboutMailbox = regexp.MustCompile(`^5\.(1\.([0-6]|10)|2\.\d+)\b`)
+
+// hasNoMailbox reads the answer to a recipient. Some servers give no status code.
+func hasNoMailbox(err error) bool {
+	answer := new(textproto.Error)
+	return errors.As(err, &answer) && answer.Code >= 500 &&
+		(aboutMailbox.MatchString(answer.Msg) || !statusCode.MatchString(answer.Msg))
 }
 
 func (s *SMTP) send(ctx context.Context, m Message) error {
-	ctx, cancel := context.WithTimeout(ctx, smtpTimeout)
+	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
 	conn, err := s.dial(ctx, "tcp", s.server.Host)
 	if err != nil {
@@ -91,7 +110,9 @@ func (s *SMTP) send(ctx context.Context, m Message) error {
 	if err := client.Mail(s.from.Address); err != nil {
 		return err
 	}
-	if err := client.Rcpt(m.To); err != nil {
+	if err := client.Rcpt(m.To); hasNoMailbox(err) {
+		return fmt.Errorf("%w: %w", ErrNoMailbox, err)
+	} else if err != nil {
 		return err
 	}
 	data, err := client.Data()
@@ -102,7 +123,10 @@ func (s *SMTP) send(ctx context.Context, m Message) error {
 		return err
 	}
 	if err := data.Close(); err != nil {
-		return err
+		if refused := new(textproto.Error); errors.As(err, &refused) {
+			return err
+		}
+		return fmt.Errorf("%w: %w", ErrMaybeSent, err)
 	}
 	_ = client.Quit() // the server has accepted the message already
 	return nil

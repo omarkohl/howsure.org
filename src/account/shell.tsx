@@ -10,7 +10,6 @@ import { loadNewVersion, useOutdated } from './connection'
 import LogOut from './LogOut'
 import { fromCalculator, fromHere } from './returnAddress'
 import { Button, Page } from './ui'
-import Unsaved from './Unsaved'
 
 /** The links of the navigation. `children` are those without an account. */
 export function AccountNav({ current, children }: { current: RouteId; children: ReactNode }) {
@@ -109,30 +108,6 @@ export function CalculatorOrNew({ children }: { children: ReactNode }) {
     if (toNew) redirect(pathFor('new', import.meta.env.BASE_URL))
   }, [toNew])
   return toNew ? null : children
-}
-
-/** The start page. `children` is the one without an account. */
-export function StartPage({ children }: { children: ReactNode }) {
-  const account = useAccount()
-  if (!hasAccount(account)) return children
-  return (
-    <Page title={`Hello, ${account.username}`}>
-      <Unsaved>These are only on this device. Open them to save them.</Unsaved>
-      <p className="mt-6">
-        <Link to="new">New prediction</Link>
-      </p>
-      <p className="text-sm text-gray-600">
-        Write down what you think will happen, and change your mind as often as you like.
-      </p>
-      <p className="mt-6">
-        <Link to="elicit">How sure are you?</Link>
-      </p>
-      <p className="text-sm text-gray-600">
-        Put a number on how likely you think something is, by comparing it with a spinner or a draw
-        of balls.
-      </p>
-    </Page>
-  )
 }
 
 /** What has happened to the account or the app without the user doing anything on this page. */

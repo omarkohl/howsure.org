@@ -53,6 +53,21 @@ func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 	writeJSON(w, http.StatusOK, meOf(user))
 }
 
+// turnRemindersOff is for the link in a mail, on any device. The token says whose reminders they are.
+func (a *API) turnRemindersOff(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Token string `json:"token"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if err := a.Reminders.TurnOff(r.Context(), body.Token); err != nil {
+		fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (a *API) startEmailChange(w http.ResponseWriter, r *http.Request, user store.User) {
 	var body struct {
 		Email string `json:"email"`
@@ -115,9 +130,10 @@ type export struct {
 
 type exportedAccount struct {
 	me
-	CreatedAt time.Time         `json:"createdAt"`
-	Sessions  []exportedSession `json:"sessions"`
-	Mails     []exportedMail    `json:"mails"`
+	CreatedAt time.Time          `json:"createdAt"`
+	Sessions  []exportedSession  `json:"sessions"`
+	Mails     []exportedMail     `json:"mails"`
+	Reminders []exportedReminder `json:"reminders"`
 }
 
 type exportedSession struct {
@@ -129,6 +145,11 @@ type exportedMail struct {
 	Email   string     `json:"email"`
 	SentAt  time.Time  `json:"sentAt"`
 	UsedAt  *time.Time `json:"usedAt"`
+}
+
+type exportedReminder struct {
+	ExpectedOn string    `json:"expectedOn"`
+	SentAt     time.Time `json:"sentAt"`
 }
 
 func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
@@ -144,7 +165,7 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 	}
 	account := exportedAccount{
 		me: meOf(user), CreatedAt: records.CreatedAt.UTC(),
-		Sessions: []exportedSession{}, Mails: []exportedMail{},
+		Sessions: []exportedSession{}, Mails: []exportedMail{}, Reminders: []exportedReminder{},
 	}
 	for _, seen := range records.Sessions {
 		account.Sessions = append(account.Sessions, exportedSession{seen.UTC()})
@@ -156,6 +177,9 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 			mail.UsedAt = &used
 		}
 		account.Mails = append(account.Mails, mail)
+	}
+	for _, m := range records.Reminders {
+		account.Reminders = append(account.Reminders, exportedReminder{m.ExpectedOn, m.SentAt.UTC()})
 	}
 	writeJSON(w, http.StatusOK, export{account, all})
 }

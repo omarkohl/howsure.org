@@ -13,6 +13,7 @@ import (
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
+	"github.com/omarkohl/howsure.org/server/internal/reminders"
 )
 
 // maxBody is more than the longest claim with all its texts needs.
@@ -90,6 +91,8 @@ var answers = map[error]answer{
 		"The mail could not be sent. Check the address, or try again later."},
 	auth.ErrOver: {http.StatusGone, "confirmation_over",
 		"This mail is too old, was used already, or the code was wrong too often. Ask for a new one."},
+	reminders.ErrOver: {http.StatusGone, "link_over",
+		"This link does not work any more."},
 	auth.ErrNoSession: {http.StatusUnauthorized, "not_logged_in",
 		"You are not logged in."},
 	errOtherAccount: {http.StatusConflict, "other_account",

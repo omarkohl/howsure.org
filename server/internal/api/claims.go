@@ -38,6 +38,15 @@ func (a *API) listClaims(w http.ResponseWriter, r *http.Request, user store.User
 	writeJSON(w, http.StatusOK, claimList{list})
 }
 
+func (a *API) getTasks(w http.ResponseWriter, r *http.Request, user store.User) {
+	tasks, err := a.Claims.Tasks(r.Context(), user.ID)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, tasks)
+}
+
 func (a *API) createClaim(w http.ResponseWriter, r *http.Request, user store.User) {
 	var draft claims.Draft
 	if !readJSON(w, r, &draft) {

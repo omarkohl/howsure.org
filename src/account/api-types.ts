@@ -537,6 +537,94 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/reminders/off': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Turn reminders off with the link in one of them
+     * @description Without a login, as the mail may be read on another device. The link works for 90 days, also
+     *     more than once, and turns nothing on.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            token: string
+          }
+        }
+      }
+      responses: {
+        /** @description No more reminders for the person who got the mail */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tasks': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    /** What waits for the user */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description One list for each kind of task; later versions add more of them */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['Tasks']
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/claims': {
     parameters: {
       query?: never
@@ -1088,6 +1176,12 @@ export interface components {
            */
           usedAt: string | null
         }[]
+        /** @description The mails about expected results in the last 90 days */
+        reminders: {
+          /** Format: date */
+          expectedOn: string
+          sentAt: components['schemas']['Moment']
+        }[]
       }
       claims: components['schemas']['ExportedClaim'][]
     }
@@ -1244,6 +1338,15 @@ export interface components {
       id: number
       label: components['schemas']['Label']
     }
+    Tasks: {
+      /**
+       * @description Open claims whose result is expected, the soonest first: all of today and before, and the
+       *     next few. The server does not know the time zone, so the page decides which ones are due.
+       */
+      results: components['schemas']['ClaimSummary'][]
+      /** @description False for a new account */
+      hasClaims: boolean
+    }
     ClaimSummary: {
       id: string
       text: components['schemas']['ClaimText']
@@ -1364,6 +1467,7 @@ export interface components {
       | 'invalid_request'
       | 'invalid_username'
       | 'last_entry'
+      | 'link_over'
       | 'mail_failed'
       | 'method_not_allowed'
       | 'not_allowed'

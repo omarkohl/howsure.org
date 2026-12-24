@@ -24,16 +24,24 @@ func (t *Tx) DeleteConfirmation(id string) error {
 	return t.exec(`DELETE FROM confirmations WHERE id = ?`, id)
 }
 
-// MailsTo counts the confirmations for an address after the given time.
-func (t *Tx) MailsTo(email string, after time.Time) (n int, err error) {
-	err = t.one(`SELECT count(*) FROM confirmations WHERE email = ? AND created_at > ?`,
-		[]any{email, after.Unix()}, &n)
+// DeleteConfirmations deletes those from outside of the given time.
+func (t *Tx) DeleteConfirmations(after, until time.Time) error {
+	return t.exec(`DELETE FROM confirmations WHERE created_at <= ? OR created_at > ?`, after.Unix(), until.Unix())
+}
+
+// MailsTo counts the confirmations for an address in the given time. There can be some from the future, if
+// the clock was wrong.
+func (t *Tx) MailsTo(email string, after, until time.Time) (n int, err error) {
+	err = t.one(`SELECT count(*) FROM confirmations WHERE email = ? AND created_at > ? AND created_at <= ?`,
+		[]any{email, after.Unix(), until.Unix()}, &n)
 	return n, err
 }
 
-// Mails counts all confirmations after the given time.
-func (t *Tx) Mails(after time.Time) (n int, err error) {
-	err = t.one(`SELECT count(*) FROM confirmations WHERE created_at > ?`, []any{after.Unix()}, &n)
+// Mails counts all confirmations and reminders in the given time.
+func (t *Tx) Mails(after, until time.Time) (n int, err error) {
+	err = t.one(`SELECT (SELECT count(*) FROM confirmations WHERE created_at > ?1 AND created_at <= ?2)
+		+ (SELECT count(*) FROM reminders WHERE sent_at > ?1 AND sent_at <= ?2)`,
+		[]any{after.Unix(), until.Unix()}, &n)
 	return n, err
 }
 
@@ -96,6 +104,16 @@ func (t *Tx) TouchSession(tokenHash []byte, now time.Time) error {
 
 func (t *Tx) DeleteSession(tokenHash []byte) error {
 	return t.exec(`DELETE FROM sessions WHERE token_hash = ?`, tokenHash)
+}
+
+// DeleteSessions deletes those that were seen last at the given time or before.
+func (t *Tx) DeleteSessions(until time.Time) error {
+	return t.exec(`DELETE FROM sessions WHERE last_seen_at <= ?`, until.Unix())
+}
+
+// CorrectSessions brings those back from the future that were used while the clock was wrong.
+func (t *Tx) CorrectSessions(now time.Time) error {
+	return t.exec(`UPDATE sessions SET last_seen_at = ?1 WHERE last_seen_at > ?1`, now.Unix())
 }
 
 func (t *Tx) DeleteSessionsOf(user int64) error {

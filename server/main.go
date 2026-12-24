@@ -18,6 +18,7 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/mail"
+	"github.com/omarkohl/howsure.org/server/internal/reminders"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 	"github.com/omarkohl/howsure.org/server/internal/web"
 )
@@ -52,7 +53,7 @@ func run(ctx context.Context, cfg config, listener net.Listener) error {
 	if err != nil {
 		return err
 	}
-	handler, err := newHandler(cfg, data)
+	handler, jobs, err := connect(cfg, data)
 	if err != nil {
 		return errors.Join(err, data.Close())
 	}
@@ -65,31 +66,54 @@ func run(ctx context.Context, cfg config, listener net.Listener) error {
 	}
 	failed := make(chan error, 1)
 	go func() { failed <- server.Serve(listener) }()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	jobsDone := make(chan struct{})
+	go func() {
+		defer close(jobsDone)
+		everyHour(ctx, jobs)
+	}()
 	slog.Info("ready", "address", listener.Addr().String(), "public", cfg.baseURL)
 
 	select {
 	case err = <-failed:
 	case <-ctx.Done():
 		slog.Info("stopping")
-		deadline, cancel := context.WithTimeout(context.Background(), stopTimeout)
-		defer cancel()
-		if err = server.Shutdown(deadline); err != nil {
-			err = fmt.Errorf("requests cut off by the stop: %w", err)
-		}
+	}
+	cancel()
+	deadline, cancelDeadline := context.WithTimeout(context.Background(), stopTimeout)
+	defer cancelDeadline()
+	if e := server.Shutdown(deadline); e != nil {
+		err = errors.Join(err, fmt.Errorf("requests cut off by the stop: %w", e))
+	}
+	select {
+	case <-jobsDone:
+	case <-deadline.Done():
+		err = errors.Join(err, errors.New("a mail was cut off by the stop"))
 	}
 	return errors.Join(err, data.Close())
 }
 
-func newHandler(cfg config, data *store.Store) (http.Handler, error) {
+// connect puts the parts together: what answers requests, and what is done every hour.
+func connect(cfg config, data *store.Store) (http.Handler, []job, error) {
 	sender, err := newMailSender(cfg)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	logins := auth.New(data, sender, cfg.baseURL, time.Now)
+	mails := reminders.New(data, sender, cfg.baseURL, time.Now)
+	jobs := []job{
+		{"reminders", mails.SendDue},
+		{"old reminders", withTwoReadings(time.Now, mails.CleanUp)},
+		{"old sessions and confirmations", withTwoReadings(time.Now, logins.CleanUp)},
+		{"database log", data.EmptyLog},
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/api/", api.New(api.Config{
 		Store:       data,
-		Auth:        auth.New(data, sender, cfg.baseURL, time.Now),
+		Auth:        logins,
 		Claims:      claims.New(data, time.Now),
+		Reminders:   mails,
 		BaseURL:     cfg.baseURL,
 		ProxyHeader: cfg.proxyHeader,
 	}))
@@ -101,9 +125,9 @@ func newHandler(cfg config, data *store.Store) (http.Handler, error) {
 		// Normal during development, where Vite serves the app
 		slog.Warn("no built app, only /api/ is served", "folder", cfg.appDir)
 	default:
-		return nil, fmt.Errorf("built app: %w", err)
+		return nil, nil, fmt.Errorf("built app: %w", err)
 	}
-	return withSecurityHeaders(mux), nil
+	return withSecurityHeaders(mux), jobs, nil
 }
 
 func newMailSender(cfg config) (mail.Sender, error) {

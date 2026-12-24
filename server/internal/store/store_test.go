@@ -13,6 +13,7 @@ import (
 	"sync"
 	"testing"
 	"testing/fstest"
+	"time"
 )
 
 func open(t *testing.T, path string) *Store {
@@ -321,6 +322,34 @@ func TestForeignKeysHaveAnIndex(t *testing.T) {
 			WHERE col.seqno = 0 AND col.name = key."from")`)
 	if missing != "" {
 		t.Errorf("no index on %s", missing)
+	}
+}
+
+// A rollback that goes on in the background would hold a connection for longer than Close waits, and the
+// log would stay beside the database.
+func TestCloseAfterACancelledTransaction(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "db")
+	for i := range 80 {
+		s := open(t, path)
+		ctx, cancel := context.WithCancel(t.Context())
+		time.AfterFunc(time.Duration(i)*5*time.Microsecond, cancel)
+		_ = s.Write(ctx, func(tx *Tx) error {
+			for range 5 {
+				if err := tx.exec(`INSERT INTO users (key, email, created_at) VALUES ('k', 'a@example.org', 0)`); err != nil {
+					return err
+				}
+				if err := tx.exec(`DELETE FROM users`); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err := s.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if files, err := filepath.Glob(path + "*"); err != nil || len(files) != 1 {
+			t.Fatalf("run %d: files after closing: %q %v", i, files, err)
+		}
 	}
 }
 

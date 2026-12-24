@@ -72,8 +72,8 @@ func (a *Auth) ConfirmEmailChange(ctx context.Context, user store.User, id, code
 			return err
 		}
 		old = before.Email
-		// Whoever reads the old mailbox must not get in with a mail from before
-		if err := tx.EndConfirmations(before, a.now()); err != nil {
+		// Whoever reads the old mailbox must not get in, or change anything, with a mail from before
+		if err := errors.Join(tx.EndConfirmations(before, a.now()), tx.EndReminderLinks(user.ID)); err != nil {
 			return err
 		}
 		if err := tx.SetEmail(user.ID, c.Email); err != nil {

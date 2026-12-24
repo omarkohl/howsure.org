@@ -8,6 +8,7 @@ import (
 	"crypto/subtle"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/big"
 	netmail "net/mail"
 	"regexp"
@@ -21,10 +22,12 @@ import (
 const (
 	mailLife        = 15 * time.Minute
 	codeAttempts    = 5
-	mailsPerAddress = 3   // an hour
-	mailsPerClient  = 20  // an hour
-	clientMailsADay = 50  // so that one client cannot use up what is left for all others
-	mailsPerDay     = 500 // in total, to protect the mail account
+	mailsPerAddress = 3  // an hour
+	mailsPerClient  = 20 // an hour
+	clientMailsADay = 50 // so that one client cannot use up what is left for all others
+
+	// MailsPerDay is for the whole site, to protect the mail account. Reminders count too.
+	MailsPerDay = 500
 
 	// SessionLife is how long a session lasts after the last visit.
 	SessionLife = 90 * 24 * time.Hour
@@ -105,18 +108,18 @@ func (a *Auth) sendCode(ctx context.Context, client string, c store.Confirmation
 	c.CodeHash = hash(c.ID + code)
 	c.CreatedAt = now
 	err = a.store.Write(ctx, func(tx *store.Tx) error {
-		toAddress, err := tx.MailsTo(c.Email, now.Add(-time.Hour))
+		toAddress, err := tx.MailsTo(c.Email, now.Add(-time.Hour), now)
 		if err != nil {
 			return err
 		}
 		if toAddress >= mailsPerAddress {
 			return ErrTooManyMails
 		}
-		today, err := tx.Mails(now.Add(-24 * time.Hour))
+		today, err := tx.Mails(now.Add(-24*time.Hour), now)
 		if err != nil {
 			return err
 		}
-		if today >= mailsPerDay {
+		if today >= MailsPerDay {
 			return ErrTooManyToday
 		}
 		return tx.AddConfirmation(c)
@@ -128,7 +131,9 @@ func (a *Auth) sendCode(ctx context.Context, client string, c store.Confirmation
 	// The mail goes out even if the browser gives up waiting. Otherwise it would count for the limit
 	// without having been sent.
 	ctx = context.WithoutCancel(ctx)
-	if err := a.mail.Send(ctx, compose(code)); err != nil {
+	if err := a.mail.Send(ctx, compose(code)); errors.Is(err, mail.ErrMaybeSent) {
+		slog.Warn("a mail with a code may be missing", "error", err)
+	} else if err != nil {
 		undo := a.store.Write(ctx, func(tx *store.Tx) error { return tx.DeleteConfirmation(c.ID) })
 		return "", errors.Join(ErrMail, err, undo)
 	}
@@ -228,6 +233,8 @@ func (a *Auth) Session(ctx context.Context, session string) (user store.User, ex
 	if errors.Is(err, store.ErrNotFound) {
 		return user, false, ErrNoSession
 	}
+	// A time in the future is left to the clean-up: if the present one is wrong, to write it down would end the
+	// session once the clock is right
 	if err != nil || now.Sub(seen) < seenPrecision {
 		return user, false, err
 	}
@@ -243,6 +250,18 @@ func (a *Auth) Logout(ctx context.Context, session string) error {
 // LogoutEverywhere ends all sessions of a user.
 func (a *Auth) LogoutEverywhere(ctx context.Context, user int64) error {
 	return a.store.Write(ctx, func(tx *store.Tx) error { return tx.DeleteSessionsOf(user) })
+}
+
+// CleanUp deletes what does not work any more, and mends what a clock that was wrong has left in the future.
+// The time is between earlier and later. Confirmations stay for a day, as the limits count them.
+func (a *Auth) CleanUp(ctx context.Context, earlier, later time.Time) error {
+	return a.store.Write(ctx, func(tx *store.Tx) error {
+		return errors.Join(
+			tx.DeleteConfirmations(earlier.Add(-24*time.Hour), later.Add(24*time.Hour)),
+			tx.DeleteSessions(earlier.Add(-SessionLife)),
+			tx.CorrectSessions(later),
+		)
+	})
 }
 
 var usernamePattern = regexp.MustCompile(`^[a-z0-9_-]{3,20}$`)

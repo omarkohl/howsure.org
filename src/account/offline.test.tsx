@@ -694,6 +694,7 @@ describe('writing without a connection', () => {
     connect(true)
     const { answer, arrive } = delayed(OMAR)
     server['GET /api/me'] = answer
+    server['GET /api/tasks'] = delayed({ results: [], hasClaims: true }).answer
     await visit('/')
     await heading('Hello, omar')
     expect(screen.queryByText('My secret')).toBeNull()
@@ -701,6 +702,7 @@ describe('writing without a connection', () => {
     screen.getByRole('link', { name: 'My secret' })
     cleanup()
     server['GET /api/me'] = NOT_LOGGED_IN
+    server['GET /api/tasks'] = NOT_LOGGED_IN
     await visit('/')
     await note('Your session has ended')
     expect(screen.queryByText('My secret')).toBeNull()

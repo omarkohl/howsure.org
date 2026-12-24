@@ -2,6 +2,7 @@ package claims
 
 import (
 	"context"
+	"errors"
 	"math"
 	"slices"
 	"time"
@@ -101,7 +102,7 @@ func (c *Claims) ClearResult(ctx context.Context, viewer int64, id string) (View
 		if !may.SetResult {
 			return ErrNotAllowed
 		}
-		if err := tx.ClearResult(id); err != nil {
+		if err := errors.Join(tx.ClearResult(id), tx.SkipReminders(id, c.now())); err != nil {
 			return err
 		}
 		return settle(tx, found, -1)
