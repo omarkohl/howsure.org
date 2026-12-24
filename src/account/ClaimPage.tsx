@@ -9,7 +9,7 @@ import { asUser } from './session'
 import { ApiError, call } from './api'
 import { dropClaim } from './copies'
 import { EditForm, UpdateForm } from './ClaimForms'
-import { BetForm, WhoDisagrees } from './BetForm'
+import { BetForm } from './BetForm'
 import Chart from './Chart'
 import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
@@ -35,7 +35,7 @@ import { useRequest } from './useRequest'
 
 const TABS = ['now', 'log', 'chart', 'details'] as const
 const VIEW_NAMES = { now: 'Now', log: 'Log', chart: 'Chart', details: 'Details' }
-const FORMS = ['update', 'edit', 'who', 'bet'] as const
+const FORMS = ['update', 'edit', 'bet'] as const
 const VIEWS = [...TABS, ...FORMS] as const
 type View = (typeof VIEWS)[number]
 
@@ -45,7 +45,7 @@ const isForm = (view: View) => (FORMS as readonly View[]).includes(view)
 /** The address can be older than the claim. */
 function possible(view: View, { may }: Claim): boolean {
   if (view === 'update') return may.addEntry
-  if (view === 'who' || view === 'bet') return may.addRound
+  if (view === 'bet') return may.addRound
   return true
 }
 
@@ -212,8 +212,6 @@ function ClaimView({
         <UpdateForm {...form} />
       ) : view === 'edit' ? (
         <EditForm {...form} />
-      ) : view === 'who' ? (
-        <WhoDisagrees claim={claim} onBet={() => openForm('bet')} onSkip={() => show('now')} />
       ) : view === 'bet' ? (
         <BetForm {...form} />
       ) : (

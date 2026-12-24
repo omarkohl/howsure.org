@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, goByMenu, signUp, skipTheOthers, test } from './helpers/test'
+import { expect, goByMenu, signUp, test } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -25,7 +25,6 @@ async function expectResult(page: Page, text: string, days: number): Promise<voi
   await page.getByRole('textbox', { name: 'Claim' }).fill(text)
   await day(page).fill(await inDays(page, days))
   await button(page, 'Save').click()
-  await skipTheOthers(page)
   await expect(title(page)).toHaveText(text)
 }
 

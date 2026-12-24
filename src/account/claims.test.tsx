@@ -152,10 +152,8 @@ describe('a new prediction', () => {
     await userEvent.type(field('Why? (optional)'), 'Clouds ')
     await userEvent.click(button('Save'))
 
-    expect(await heading('Does somebody disagree?')).toHaveFocus()
-    expect(screen.getByText('“It rains” is saved in your account. Only you see it.')).toBeVisible()
-    await userEvent.click(button('Not now'))
     expect(await heading('It rains')).toHaveFocus()
+    expect(screen.getByText(/Only you see it · Saved in your account/)).toBeVisible()
     expect(window.location.hash).toBe('')
     expect(window.location.pathname).toBe('/claims/RAIN')
     expect(sent('POST /api/claims')).toEqual([
@@ -200,7 +198,7 @@ describe('a new prediction', () => {
       cleanup()
       await visit('/new')
       await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
-      expect(await heading('Does somebody disagree?')).toBeVisible()
+      expect(await screen.findByText('Open prediction')).toBeVisible()
       expect(new Set(keys()).size).toBe(1)
 
       await visit('/new')
@@ -217,7 +215,7 @@ describe('a new prediction', () => {
       expect(screen.getByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/claims/RAIN')
       expect(field('Claim')).toHaveValue('It rains')
       await userEvent.click(button('Save'))
-      expect(await heading('Does somebody disagree?')).toBeVisible()
+      expect(await screen.findByText('Open prediction')).toBeVisible()
       expect(new Set(keys()).size).toBe(2)
     })
   })
@@ -257,7 +255,7 @@ describe('a new prediction', () => {
     const save = await screen.findByRole('button', { name: 'Save' })
     fireEvent.click(save)
     fireEvent.click(save)
-    expect(await heading('Does somebody disagree?')).toBeVisible()
+    expect(await screen.findByText('Open prediction')).toBeVisible()
     expect(sent('POST /api/claims')).toHaveLength(1)
   })
 
@@ -372,7 +370,7 @@ describe('another user in the same browser', () => {
     saveNewClaims()
     await userEvent.type(field('Claim'), 'It rains')
     await userEvent.click(button('Save'))
-    expect(await heading('Does somebody disagree?')).toBeVisible()
+    expect(await screen.findByText('Open prediction')).toBeVisible()
     expect(senders('POST /api/claims')).toEqual([BAANI.key])
   })
 
@@ -433,7 +431,7 @@ describe('the form', () => {
     expect(number('Yes')).toHaveFocus()
     expect(sent('POST /api/claims')).toEqual([])
     await userEvent.keyboard('70{Enter}')
-    expect(await heading('Does somebody disagree?')).toBeVisible()
+    expect(await screen.findByText('Open prediction')).toBeVisible()
     expect(sent('POST /api/claims')).toMatchObject([{ probabilities: [7000, 3000] }])
   })
 

@@ -87,8 +87,8 @@ function NewForm({
   const fitsColumns = useFitsColumns()
   /** The claim of an earlier try, whose answer was lost */
   const [earlier, setEarlier] = useState<string | null>(null)
-  /** Then the user bets on it at once, or is asked whether somebody disagrees */
-  const save = (next: 'bet' | 'who') =>
+  /** `form`: what opens on the page of the claim */
+  const save = (form?: 'bet') =>
     run(async () => {
       setEarlier(null)
       const { key } = draft
@@ -109,7 +109,7 @@ function NewForm({
         setEarlier(claim.id)
         return
       }
-      redirect(`${claimPath(claim.id)}#${next}`) // "back" must not lead to an empty form
+      redirect(claimPath(claim.id) + (form ? `#${form}` : '')) // "back" must not lead to an empty form
     })
   return (
     <Page title="What do you think will happen?" wide>
@@ -131,7 +131,7 @@ function NewForm({
         onKeyDown={toNumbersOnEnter}
         onSubmit={event => {
           event.preventDefault()
-          void save('who')
+          void save()
         }}
         className="mt-6 grid gap-x-12 gap-y-6 max-lg:max-w-2xl lg:grid-cols-[3fr_2fr] lg:grid-rows-[auto_1fr]"
       >

@@ -16,50 +16,12 @@ import {
   type GuestDraft,
 } from './bets'
 import { ClaimForm, type FormProps } from './ClaimForms'
-import { inWords, type Claim } from './claims'
+import { inWords } from './claims'
 import { NumbersField } from './fields'
-import { focusOnMount } from './focusOnMount'
 import { toHundredths } from './ownNumbers'
 import { toNextOnEnter } from './toNumbersOnEnter'
 import { Button, TextArea, TextField } from './ui'
 import { useDraft } from './useDraft'
-
-/** After saving a new prediction: is it going to be a wager? */
-export function WhoDisagrees({
-  claim,
-  onBet,
-  onSkip,
-}: {
-  claim: Claim
-  onBet: () => void
-  onSkip: () => void
-}) {
-  return (
-    <div className="mx-auto w-full max-w-2xl space-y-3 px-4 py-12">
-      <p className="text-sm wrap-anywhere text-gray-700">
-        “{claim.text}” is saved in your account. Only you see it.
-      </p>
-      <h1
-        ref={focusOnMount}
-        tabIndex={-1}
-        className="text-2xl font-bold text-gray-900 focus:outline-none"
-      >
-        Does somebody disagree?
-      </h1>
-      <Button look="primary" wide onClick={onBet}>
-        Bet with people here with me
-      </Button>
-      <div className="text-center">
-        <Button look="quiet" onClick={onSkip}>
-          Not now
-        </Button>
-        <p className="text-sm text-gray-600">
-          It stays a prediction. You can make a wager of it at any time.
-        </p>
-      </div>
-    </div>
-  )
-}
 
 /** Makes a wager of a prediction, with people who need no account: the user types their numbers. */
 export function BetForm(props: FormProps) {

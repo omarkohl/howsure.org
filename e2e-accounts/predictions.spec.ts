@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { askForMail, expect, goByMenu, predict, signUp, skipTheOthers, test } from './helpers/test'
+import { askForMail, expect, goByMenu, predict, signUp, test } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -93,7 +93,6 @@ test.describe('Predictions', () => {
     await expect(page.getByRole('alert')).toHaveText('The numbers must add up to 100%.')
     await number('Snow').fill('20')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await skipTheOthers(page)
 
     const panel = page.getByRole('tabpanel')
     await expect(panel.getByRole('listitem').getByRole('listitem')).toHaveText([
@@ -129,7 +128,6 @@ test.describe('Predictions', () => {
     const long = 'Donaudampfschifffahrtsgesellschaftskapitänsmützenhersteller'
     await page.getByPlaceholder('Outcome label').first().fill(long)
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await skipTheOthers(page)
     await page.getByRole('button', { name: 'Update my numbers' }).click()
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await tab(page, 'Log').click()
@@ -414,9 +412,8 @@ test.describe('Accessibility', () => {
     await page.getByPlaceholder('Outcome label').nth(2).fill('Perhaps')
     await check(page)
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Does somebody disagree?' })).toBeVisible()
+    await expect(page.getByText('Open prediction')).toBeVisible()
     await check(page)
-    await skipTheOthers(page)
     await tab(page, 'Chart').click()
     await page.getByText('The numbers as a table').click()
     await check(page)

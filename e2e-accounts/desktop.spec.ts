@@ -28,11 +28,6 @@ test('a day at the desk without a mouse', async ({ page, address }) => {
   await page.getByLabel('When do you expect the result? (optional)').fill('2020-01-01')
   await expect(page.getByText(/you can still make it a wager later/)).toBeVisible()
   await page.keyboard.press('Control+Enter')
-  await expect(title(page)).toHaveText('Does somebody disagree?')
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: 'Not now' })).toBeFocused()
-  await page.keyboard.press('Enter')
 
   // Everything about the claim is there at once
   await expect(title(page)).toHaveText('It will rain on Sunday, right?')

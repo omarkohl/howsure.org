@@ -50,8 +50,7 @@ test.describe('"How sure are you?" and the account', () => {
     await page.getByRole('textbox', { name: /^Why/ }).fill('They are late')
     await page.reload()
     await expect(page.getByRole('textbox', { name: /^Why/ })).toHaveValue('They are late')
-    await button(page, 'Save').click()
-    await button(page, 'Bet with people here with me').click()
+    await button(page, 'Save and bet').click()
     await page.getByRole('textbox', { name: /^Name of/ }).fill('Baani')
     await page.getByRole('spinbutton', { name: 'Everyone bets at most' }).fill('5')
     await button(page, 'Start wager').click()
@@ -93,7 +92,6 @@ test.describe('"How sure are you?" and the account', () => {
       estimate
     )
     await button(page, 'Save').click()
-    await button(page, 'Not now').click()
     await expect(title(page)).toHaveText('The bridge opens on time')
   })
 
@@ -136,7 +134,6 @@ test.describe('"How sure are you?" and the account', () => {
     await expect(fields).toHaveCount(3)
     for (const [i, number] of numbers.entries()) await expect(fields.nth(i)).toHaveValue(number)
     await button(page, 'Save').click()
-    await button(page, 'Not now').click()
     for (const number of numbers) await expect(page.getByText(`${number}%`).first()).toBeVisible()
   })
 })

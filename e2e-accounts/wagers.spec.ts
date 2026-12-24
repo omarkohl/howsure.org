@@ -45,8 +45,7 @@ test.describe('Wagers with people who are here', () => {
     await page.keyboard.type('It will rain on Sunday')
     await page.keyboard.press('Enter')
     await page.keyboard.type('70')
-    await page.keyboard.press('Enter')
-    await button(page, 'Bet with people here with me').click()
+    await button(page, 'Save and bet').click()
     await expect(names(page)).toBeFocused()
     await page.keyboard.type('Baani')
     await page.keyboard.press('Enter')
@@ -127,7 +126,6 @@ test.describe('Wagers with people who are here', () => {
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will snow')
     await page.getByRole('textbox', { name: 'Why? (optional)' }).fill('Do not tell Baani')
     await button(page, 'Save').click()
-    await button(page, 'Not now').click()
     await button(page, 'Make it a wager').click()
 
     // Without a name, and with somebody who leaves again
@@ -168,17 +166,19 @@ test.describe('Wagers with people who are here', () => {
     await expect(page.getByText('You have no open wagers.')).toBeVisible()
   })
 
-  test('going back from the guests leads to the question, then out', async ({ page, address }) => {
+  test('going back from the guests leads out, and coming back finds them', async ({
+    page,
+    address,
+  }) => {
     await signUp(page, address)
     await nav(page).getByRole('link', { name: 'Predictions' }).click()
     await nav(page).getByRole('link', { name: 'New' }).click()
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will rain')
-    await button(page, 'Save').click()
-    await button(page, 'Bet with people here with me').click()
+    await button(page, 'Save and bet').click()
     await names(page).fill('Baani')
     await page.goBack()
-    await expect(page.getByRole('heading', { name: 'Does somebody disagree?' })).toBeFocused()
-    await button(page, 'Bet with people here with me').click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('My predictions')
+    await page.goForward()
     await expect(names(page)).toHaveValue('Baani')
     await amount(page).fill('1')
     await button(page, 'Start wager').click()
@@ -209,9 +209,8 @@ test.describe('A lost answer', () => {
     await loseAnswerTo('**/api/claims')
     await button(page, 'Save').click()
     await expect(page.getByRole('alert')).toContainText('The server cannot be reached')
-    await button(page, 'Save').click()
+    await button(page, 'Save and bet').click()
 
-    await button(page, 'Bet with people here with me').click()
     await names(page).fill('Baani')
     await amount(page).fill('5')
     await loseAnswerTo('**/rounds')
@@ -251,8 +250,7 @@ test.describe('Accessibility', () => {
     const labels = page.getByPlaceholder('Outcome label')
     await labels.nth(0).fill(LONG)
     await labels.nth(2).fill('Nobody')
-    await button(page, 'Save').click()
-    await button(page, 'Bet with people here with me').click()
+    await button(page, 'Save and bet').click()
     const long = LONG.slice(0, 50)
     await names(page).fill(long)
     await button(page, '+ Another person').click()

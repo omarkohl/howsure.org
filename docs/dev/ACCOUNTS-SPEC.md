@@ -431,7 +431,7 @@ claim answers 404, like one that does not exist.
 
 - With an account, "Save or bet on this" on a result opens `/new#<wager>`: the form for a new claim, filled
   in with the same hand-off as for the calculator (`handoff.ts`), so with the same numbers, in whole
-  hundredths. After saving, "Does somebody disagree?" leads to the bet. The unit of the imagined stake is
+  hundredths. After saving, the user can bet on it. The unit of the imagined stake is
   not handed over.
 - Without an account, "Bet on this" opens the calculator, and "Log in to save it" goes on with
   `/new#<wager>` after the login, under the same rules as `/save`.
@@ -530,12 +530,13 @@ the top as the navigation.
   than a quarter of it.
 - Each person has a color and a shape for the dots. The same numbers are in a table below the chart.
 
-**"New" form**: the prediction first; after saving, the app asks who disagrees. Rejected: one page
-that grows with each person, and choosing "only me" or "people here" first.
+**"New" form**: the prediction first, then the bet for those who press "Save and bet". Rejected: one page
+that grows with each person, and choosing "only me" or "people here" first. The question on the second picture
+is gone: with two buttons in the form, it asked the same again.
 
 ![New form: prediction, question, guests](mockups/new-form.png)
 
-- "Save and bet" leads straight to the third screen, for those who know already that somebody disagrees.
+- "Save" leads to the page of the claim, "Save and bet" to the third screen.
 - The third screen is also what "Make it a wager" opens on an existing prediction. The own numbers
   are only shown there; they can be opened and changed. The unit starts with the last one used, also in
   the calculator.
@@ -816,7 +817,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 
 ### Screens
 
-- **Who disagrees?** gets "Invite someone": one row per person with the kind (username, email, link)
+- **The form of a wager** gets "Invite someone": one row per person with the kind (username, email, link)
   and the text, "+ Another person", "+ Somebody here without an account", own max bet, own note.
   Then a page with the message and each person's link.
 - **Page of a claim**, "Now": of a waiting round, each person with "Ready, numbers hidden" or "No

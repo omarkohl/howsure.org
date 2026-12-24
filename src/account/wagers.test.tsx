@@ -134,8 +134,8 @@ beforeEach(() => {
 describe('a bet with people who are here', () => {
   it('needs only the keyboard, and saves nothing that nobody has chosen', async () => {
     server[ROUNDS] = ok(WAGER)
-    await visit('/claims/RAIN#who')
-    await userEvent.click(await screen.findByRole('button', { name: /people here/ }))
+    await visit('/claims/RAIN')
+    await userEvent.click(await screen.findByRole('button', { name: 'Make it a wager' }))
     expect(await heading('What do the others think?')).toBeVisible()
     expect(screen.getByText(/^You say/)).toHaveTextContent('You say Yes 70%.')
     expect(screen.getByText(/^Your prediction is saved/)).toBeVisible()
@@ -269,9 +269,9 @@ describe('a bet with people who are here', () => {
     expect(row).toHaveTextContent('You+2.70 $-3.30 $')
   })
 
-  it.each(['who', 'bet'])('is not offered for an address that is out of date (%s)', async hash => {
+  it('is not offered for an address that is out of date', async () => {
     server['GET /api/claims/RAIN'] = ok(WAGER)
-    await visit(`/claims/RAIN#${hash}`)
+    await visit('/claims/RAIN#bet')
     expect(await heading('It rains')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Make it a wager' })).toBeNull()
     expect(window.location.hash).toBe('')
