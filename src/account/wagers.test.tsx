@@ -113,7 +113,7 @@ const FINISHED: Claim = {
 
 const ROUNDS = 'POST /api/claims/RAIN/rounds'
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
-const names = () => screen.getAllByRole('textbox', { name: 'Name' })
+const names = () => screen.getAllByRole('textbox', { name: /^Name of/ })
 const number = (whose: string, outcome = 'Yes') =>
   screen.getByRole('spinbutton', { name: `${whose} probability for ${outcome}` })
 const amount = () => screen.getByRole('spinbutton', { name: 'Everyone bets at most' })
@@ -141,7 +141,9 @@ describe('a bet with people who are here', () => {
     expect(screen.getByText(/^Your prediction is saved/)).toBeVisible()
 
     expect(names()[0]).toHaveFocus()
+    expect(names()[0]).toHaveAccessibleName('Name of the other person')
     await userEvent.keyboard(' Baani {Enter}')
+    expect(screen.getByText('How sure is Baani?')).toBeVisible()
     expect(number('Baani’s')).toHaveFocus()
     await userEvent.keyboard('40{Enter}')
     expect(amount()).toHaveFocus()
@@ -169,6 +171,7 @@ describe('a bet with people who are here', () => {
 
     await userEvent.type(names()[0], 'Baani')
     await userEvent.click(button('+ Another person'))
+    expect(names()[1]).toHaveAccessibleName('Name of other person 2')
     expect(names()[1]).toHaveFocus()
     await userEvent.click(button('+ Another person'))
     await userEvent.type(names()[2], 'Chau')
@@ -217,7 +220,7 @@ describe('a bet with people who are here', () => {
 
   it('is still there after a reload, also with newer own numbers', async () => {
     const { unmount } = await visit('/claims/RAIN#bet')
-    await userEvent.type((await screen.findAllByRole('textbox', { name: 'Name' }))[0], 'Baani')
+    await userEvent.type((await screen.findAllByRole('textbox', { name: /^Name of/ }))[0], 'Baani')
     await enter(number('Baani’s'), '40')
     await enter(amount(), '10')
     unmount()
@@ -256,7 +259,7 @@ describe('a bet with people who are here', () => {
 
   it('shows before the start what everybody can win', async () => {
     await visit('/claims/RAIN#bet')
-    await userEvent.type((await screen.findAllByRole('textbox', { name: 'Name' }))[0], 'Baani')
+    await userEvent.type((await screen.findAllByRole('textbox', { name: /^Name of/ }))[0], 'Baani')
     await enter(number('Baani’s'), '40')
     await userEvent.click(button('Preview payouts for each outcome'))
     expect(screen.getByText(/give every participant a max bet above 0/)).toBeVisible()
@@ -299,7 +302,7 @@ describe('a bet with people who are here', () => {
   it('shows the wager if the first try was saved, although its answer was lost', async () => {
     server[ROUNDS] = 'offline'
     await visit('/claims/RAIN#bet')
-    await userEvent.type((await screen.findAllByRole('textbox', { name: 'Name' }))[0], 'Baani')
+    await userEvent.type((await screen.findAllByRole('textbox', { name: /^Name of/ }))[0], 'Baani')
     await enter(amount(), '10')
     await userEvent.click(button('Start wager'))
     expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be reached/)
@@ -319,7 +322,7 @@ describe('a bet with people who are here', () => {
   it('sends the letters of a name in one form', async () => {
     server[ROUNDS] = ok(WAGER)
     await visit('/claims/RAIN#bet')
-    fireEvent.change((await screen.findAllByRole('textbox', { name: 'Name' }))[0], {
+    fireEvent.change((await screen.findAllByRole('textbox', { name: /^Name of/ }))[0], {
       target: { value: ' Zoe\u0308 ' },
     })
     await enter(amount(), '10')
@@ -329,7 +332,7 @@ describe('a bet with people who are here', () => {
 
   it('leaves Enter alone while a name is being composed', async () => {
     await visit('/claims/RAIN#bet')
-    await userEvent.type((await screen.findAllByRole('textbox', { name: 'Name' }))[0], 'さくら')
+    await userEvent.type((await screen.findAllByRole('textbox', { name: /^Name of/ }))[0], 'さくら')
     fireEvent.keyDown(names()[0], { key: 'Enter', isComposing: true })
     expect(names()[0]).toHaveFocus()
   })

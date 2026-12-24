@@ -7,7 +7,7 @@ const PHONE = { width: 390, height: 844 }
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const tab = (page: Page, name: string) => page.getByRole('tab', { name })
-const names = (page: Page) => page.getByRole('textbox', { name: 'Name' })
+const names = (page: Page) => page.getByRole('textbox', { name: /^Name of/ })
 const number = (page: Page, whose: string, outcome: string) =>
   page.getByRole('spinbutton', { name: `${whose} probability for ${outcome}` })
 const amount = (page: Page) => page.getByRole('spinbutton', { name: 'Everyone bets at most' })

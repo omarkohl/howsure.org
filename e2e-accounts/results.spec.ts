@@ -52,7 +52,7 @@ test.describe('"How sure are you?" and the account', () => {
     await expect(page.getByRole('textbox', { name: /^Why/ })).toHaveValue('They are late')
     await button(page, 'Save').click()
     await button(page, 'Bet with people here with me').click()
-    await page.getByRole('textbox', { name: 'Name' }).fill('Baani')
+    await page.getByRole('textbox', { name: /^Name of/ }).fill('Baani')
     await page.getByRole('spinbutton', { name: 'Everyone bets at most' }).fill('5')
     await button(page, 'Start wager').click()
     await expect(title(page)).toHaveText('The bridge opens on time')

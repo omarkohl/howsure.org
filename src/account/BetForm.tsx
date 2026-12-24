@@ -133,7 +133,11 @@ export function BetForm(props: FormProps) {
               <div className="flex items-end gap-4">
                 <div className="min-w-0 flex-1">
                   <TextField
-                    label="Name"
+                    label={
+                      guests.length === 1
+                        ? 'Name of the other person'
+                        : `Name of other person ${i + 1}`
+                    }
                     autoFocus
                     autoComplete="off"
                     enterKeyHint="next"
@@ -151,6 +155,9 @@ export function BetForm(props: FormProps) {
                   </Button>
                 )}
               </div>
+              <p className="text-sm font-medium wrap-anywhere text-gray-900">
+                {guest.name.trim() ? `How sure is ${name}?` : 'How sure are they?'}
+              </p>
               <NumbersField
                 whose={`${name}’s`}
                 outcomes={outcomes}
@@ -181,6 +188,7 @@ export function BetForm(props: FormProps) {
           </label>
           <div className="w-44">
             <StakesSelector
+              asField
               value={stakes}
               onChange={next => {
                 if (!next) return

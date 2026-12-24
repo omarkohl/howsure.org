@@ -6,6 +6,8 @@ import { ALL_OPTIONS } from '../domain/stakes'
 interface StakesSelectorProps {
   value: string
   onChange: (value: string | null) => void
+  /** Looks like the fields of the forms with an account, to stand beside one */
+  asField?: boolean
 }
 
 // Helper component to handle dropdown state changes with useEffect
@@ -33,7 +35,7 @@ function DropdownStateHandler({
   return null
 }
 
-export default function StakesSelector({ value, onChange }: StakesSelectorProps) {
+export default function StakesSelector({ value, onChange, asField = false }: StakesSelectorProps) {
   const [query, setQuery] = useState('')
   const searchInputRef = useRef<HTMLInputElement>(null)
   const listboxButtonRef = useRef<HTMLButtonElement>(null)
@@ -91,7 +93,11 @@ export default function StakesSelector({ value, onChange }: StakesSelectorProps)
 
           <ListboxButton
             ref={listboxButtonRef}
-            className="relative w-full cursor-pointer appearance-none rounded-lg border border-gray-300 bg-white px-3 py-2 pr-10 text-left focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none sm:text-sm"
+            className={`relative w-full cursor-pointer appearance-none border bg-white px-3 py-2 pr-10 text-left focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none ${
+              asField
+                ? 'min-h-11 rounded-md border-gray-400 text-base text-gray-900'
+                : 'rounded-lg border-gray-300 sm:text-sm'
+            }`}
           >
             <span className="block truncate">
               <span className="sr-only">Stakes: </span>
