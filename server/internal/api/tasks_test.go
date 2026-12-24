@@ -33,9 +33,11 @@ func (b *browser) expect(text, day string) claims.View {
 func TestTasksAreTheResultsExpectedByNowAndAFewMore(t *testing.T) {
 	s := newSite(t) // it is 2027-01-15, 08:00 UTC
 	b := s.user("omar")
-	b.send("GET", "/api/tasks", "").want(t, 200, `{"results":[],"hasClaims":false}`)
+	b.send("GET", "/api/tasks", "").want(t, 200, `{"results":[],"latest":[],"hasClaims":false}`)
 	b.create(rain)
-	b.send("GET", "/api/tasks", "").want(t, 200, `{"results":[],"hasClaims":true}`)
+	if tasks := b.tasks(); len(tasks.Results) != 0 || len(tasks.Latest) != 1 || !tasks.HasClaims {
+		t.Errorf("%+v", tasks)
+	}
 
 	b.expect("in a year", "2028-01-15")
 	b.expect("tomorrow", "2027-01-16")
@@ -65,6 +67,31 @@ func TestTasksAreTheResultsExpectedByNowAndAFewMore(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 	s.browser().send("GET", "/api/tasks", "").wantError(t, 401, "not_logged_in")
+}
+
+func TestTheLatestClaimsAreTheOtherOpenOnes(t *testing.T) {
+	s := newSite(t)
+	b := s.user("omar")
+	made := map[string]claims.View{}
+	for _, text := range []string{"1", "2", "3", "4", "5", "6", "7"} {
+		made[text] = b.create(fmt.Sprintf(`{"text":%q,"outcomes":["Yes","No"],"probabilities":[7000,3000]}`, text))
+		s.wait(time.Minute)
+	}
+	b.expect("is a result already", "2027-01-15")
+	want := func(want ...string) {
+		t.Helper()
+		var got []string
+		for _, c := range b.tasks().Latest {
+			got = append(got, c.Text)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+	want("7", "6", "5", "4", "3")
+	b.offer(made["2"], bet) // new numbers, so it is on the mind of the user again
+	b.setResult(made["6"], 0)
+	want("2", "7", "5", "4", "3")
 }
 
 func (s *site) reminders() *reminders.Reminders {

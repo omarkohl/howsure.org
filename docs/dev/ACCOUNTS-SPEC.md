@@ -276,8 +276,11 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 - The mail does not say what the claim is, as phones show mails while they are locked. It has a link to
   the claim, and one that turns reminders off without a login, for 90 days (`/reminders#<token>`, after a
   click there: programs that check mails open links). A change of the address ends the links in older mails.
-- The start page begins with the claims whose day has come where the user is, then the next three. The
-  server sends both together, and the page decides with the clock of the user; so a copy that is read
+- The start page begins with a short form for yes or no: claim, number, day. Enter saves, and the next one can
+  follow at once. On a phone, only the claim shows until somebody uses it. "More fields" goes on in "New" with
+  the same draft. What does not fit the short form any more is kept on the device and listed as not saved.
+- Below are the claims whose day has come where the user is, then the next three, then the last five others for
+  which the user has entered numbers. The server sends the first two together, and the page decides with the clock of the user; so a copy that is read
   offline on the next day is right too. It loads again when somebody comes back to it.
 - Every hour the server also deletes confirmations after a day, sessions 90 days after the last visit and
   reminders after 90 days, and empties the write-ahead log of the database: it would still hold what

@@ -1,10 +1,11 @@
-import type { MouseEvent, ReactNode } from 'react'
+import { useId, type MouseEvent, type ReactNode } from 'react'
 import PayoutAmount from '../components/PayoutAmount'
 import Link from '../Link'
 import { isDue } from './claimList'
 import { DELETED, formatDay, inWords, percent, resultInWords, type ClaimSummary } from './claims'
 import { dayOf, today } from './days'
 import DueBadge from './DueBadge'
+import KindBadge from './KindBadge'
 import { againstGuess, blindGuess, comparedToGuess, formatScore } from './score'
 
 interface Column {
@@ -14,6 +15,11 @@ interface Column {
   short?: boolean
 }
 
+const KIND: Column = {
+  name: 'Kind',
+  short: true,
+  cell: ({ stakes }) => <KindBadge isWager={stakes !== null} />,
+}
 const NUMBERS: Column = { name: 'My numbers', cell: claim => <Numbers claim={claim} /> }
 const WITH: Column = {
   name: 'With',
@@ -92,11 +98,63 @@ export default function ClaimTable({
 }) {
   const columns = columnsFor(wagers, finished)
   return (
+    <Table
+      name={`${finished ? 'Finished' : 'Open'} ${wagers ? 'wagers' : 'predictions'}`}
+      columns={columns}
+    >
+      <tbody className="divide-y divide-gray-200">
+        <Rows claims={claims} columns={columns} />
+      </tbody>
+    </Table>
+  )
+}
+
+export interface ClaimGroup {
+  title: string
+  hint?: string
+  claims: ClaimSummary[]
+}
+
+/** Open claims of both kinds, in groups with a title each. */
+export function GroupedTable({ groups }: { groups: ClaimGroup[] }) {
+  const id = useId()
+  const columns = [KIND, NUMBERS, WITH, EXPECTED]
+  return (
+    <Table name="My open predictions and wagers" columns={columns}>
+      {groups.map(({ title, hint, claims }, i) => (
+        <tbody
+          key={title}
+          aria-labelledby={`${id}-${i}`}
+          className="divide-y divide-gray-200 border-t border-gray-200 first-of-type:border-t-0"
+        >
+          <tr>
+            <th scope="rowgroup" colSpan={columns.length + 1} className="px-3 pt-5 pb-2 lg:px-4">
+              <span id={`${id}-${i}`} className="text-base font-semibold text-gray-900">
+                {title}
+              </span>
+              {hint && <span className="block font-normal text-gray-600">{hint}</span>}
+            </th>
+          </tr>
+          <Rows claims={claims} columns={columns} />
+        </tbody>
+      ))}
+    </Table>
+  )
+}
+
+function Table({
+  name,
+  columns,
+  children,
+}: {
+  name: string
+  columns: Column[]
+  children: ReactNode
+}) {
+  return (
     <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
       <table className="w-full text-left text-sm text-gray-700">
-        <caption className="sr-only">
-          {finished ? 'Finished' : 'Open'} {wagers ? 'wagers' : 'predictions'}
-        </caption>
+        <caption className="sr-only">{name}</caption>
         <thead className="border-b border-gray-200 bg-gray-100 text-xs text-gray-700">
           <tr>
             {['Claim', ...columns.map(c => c.name)].map(name => (
@@ -110,36 +168,38 @@ export default function ClaimTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-200">
-          {claims.map(claim => (
-            <tr
-              key={claim.id}
-              onClick={followLink}
-              className="cursor-pointer align-top focus-within:bg-blue-50 hover:bg-gray-50"
-            >
-              <th scope="row" className="w-2/5 p-0 font-medium">
-                <Link
-                  to="claims"
-                  suffix={`/${claim.id}`}
-                  className="block min-w-40 px-3 py-3 wrap-anywhere text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset lg:px-4"
-                >
-                  <span className="line-clamp-3">{claim.text}</span>
-                </Link>
-              </th>
-              {columns.map(({ name, cell, short }) => (
-                <td key={name} className="px-3 py-3 lg:px-4">
-                  {/* Without a least width, a narrow column breaks after each letter */}
-                  <div className={short ? 'whitespace-nowrap' : 'min-w-24 wrap-anywhere'}>
-                    {cell(claim) || <span className="text-gray-600">–</span>}
-                  </div>
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
+        {children}
       </table>
     </div>
   )
+}
+
+function Rows({ claims, columns }: { claims: ClaimSummary[]; columns: Column[] }) {
+  return claims.map(claim => (
+    <tr
+      key={claim.id}
+      onClick={followLink}
+      className="cursor-pointer align-top focus-within:bg-blue-50 hover:bg-gray-50"
+    >
+      <th scope="row" className="w-2/5 p-0 font-medium">
+        <Link
+          to="claims"
+          suffix={`/${claim.id}`}
+          className="block min-w-40 px-3 py-3 wrap-anywhere text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset lg:px-4"
+        >
+          <span className="line-clamp-3">{claim.text}</span>
+        </Link>
+      </th>
+      {columns.map(({ name, cell, short }) => (
+        <td key={name} className="px-3 py-3 lg:px-4">
+          {/* Without a least width, a narrow column breaks after each letter */}
+          <div className={short ? 'whitespace-nowrap' : 'min-w-24 wrap-anywhere'}>
+            {cell(claim) || <span className="text-gray-600">–</span>}
+          </div>
+        </td>
+      ))}
+    </tr>
+  ))
 }
 
 /** The whole row leads to the page, for the mouse. For everything else there is the link in it. */

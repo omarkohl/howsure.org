@@ -113,7 +113,7 @@ test.describe('Accessibility', () => {
     await expect(help).toBeHidden()
     await page.keyboard.press('g')
     await page.keyboard.press('h')
-    await expect(page.getByRole('region', { name: 'Do you know the result?' })).toBeVisible()
+    await expect(page.getByRole('rowgroup', { name: 'Do you know the result?' })).toBeVisible()
     await check()
     await page.keyboard.press('n')
     await expect(page.getByLabel(/^When do you expect/)).toBeVisible()

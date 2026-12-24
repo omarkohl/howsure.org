@@ -7,8 +7,11 @@ const PHONE = { width: 390, height: 844 }
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
-const due = (page: Page) => page.getByRole('region', { name: 'Do you know the result?' })
-const next = (page: Page) => page.getByRole('region', { name: 'Expected next' })
+/** A part of the table, or of the cards on a phone */
+const group = (page: Page, name: string) =>
+  page.getByRole('rowgroup', { name }).or(page.getByRole('region', { name }))
+const due = (page: Page) => group(page, 'Do you know the result?')
+const next = (page: Page) => group(page, 'Expected next')
 const day = (page: Page) => page.getByLabel('When do you expect the result? (optional)')
 
 /** The day of the user, so many days from now. */
@@ -57,6 +60,36 @@ test('the start page shows what waits for the user', async ({ page, address }) =
   await expect(next(page).getByRole('link')).toHaveText([/^The café opens/, /^We win the pub quiz/])
 })
 
+test('predictions are written down quickly, one after the other', async ({ page, address }) => {
+  await page.setViewportSize(PHONE)
+  await signUp(page, address)
+  const claim = page.getByRole('textbox', { name: 'What do you think will happen?' })
+  await claim.click()
+  await page.keyboard.type('It will snow')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('80')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('“It will snow” is saved.')).toBeVisible()
+  await expect(claim).toBeFocused()
+  await page.keyboard.type('Tom runs')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('30')
+  await page.keyboard.press('Enter')
+  const latest = group(page, 'Latest').getByRole('link')
+  await expect(latest).toHaveCount(2)
+  await expect(latest.filter({ hasText: 'Tom runs' })).toContainText('Yes 30%')
+
+  // This one needs more than fits here, and somebody disagrees with the last one
+  await page.keyboard.type('Who wins?')
+  await page.getByRole('link', { name: 'More fields' }).click()
+  await expect(page.getByRole('textbox', { name: 'Claim' })).toHaveValue('Who wins?')
+  await page.goBack()
+  await expect(claim).toHaveValue('Who wins?')
+  await button(page, 'Save').click()
+  await page.getByRole('link', { name: 'bet on it' }).click()
+  await expect(title(page)).toHaveText('What do the others think?')
+})
+
 test.describe('The link in a reminder', () => {
   // In WebKit, the requests of a page with a service worker cannot be seen
   test.use({ serviceWorkers: 'block' })
@@ -87,6 +120,9 @@ test.describe('Accessibility', () => {
     }
     await signUp(page, address)
     await expect(page.getByText(/you see how good your prediction was/)).toBeVisible()
+    await check()
+    await page.getByRole('textbox', { name: 'What do you think will happen?' }).click()
+    await expect(button(page, 'Save')).toBeVisible()
     await check()
     await expectResult(page, 'Donaudampfschifffahrtsgesellschaftskapitaensmuetzen'.repeat(3), 0)
     await expectResult(page, 'We win the pub quiz', 40)

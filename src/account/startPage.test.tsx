@@ -15,10 +15,11 @@ import {
   remember,
   sent,
   server,
+  setWidth,
   startFakeServer,
   visit,
 } from '../test/fakeServer'
-import type { ClaimSummary } from './claims'
+import type { Claim, ClaimSummary } from './claims'
 import { dayOf } from './days'
 
 /** A day as many days away from the present one of the user. */
@@ -48,8 +49,11 @@ const claim = (text: string, expectedOn: string): ClaimSummary => ({
   updatedAt: 1_790_000_000,
 })
 
-const tasks = (...results: ClaimSummary[]) => ok({ results, hasClaims: true })
+const tasks = (...results: ClaimSummary[]) => ok({ results, latest: [], hasClaims: true })
 const TASKS = 'GET /api/tasks'
+
+const claimField = () => screen.getByRole('textbox', { name: 'What do you think will happen?' })
+const number = () => screen.getByRole('spinbutton', { name: /^How likely is it/ })
 
 const section = async (name: string) => within(await screen.findByRole('region', { name }))
 const links = (inside: Awaited<ReturnType<typeof section>>) =>
@@ -91,11 +95,6 @@ describe('the start page', () => {
       expect.stringContaining('Next year'),
       expect.stringContaining('In two years'),
     ])
-    // What needs the user comes before what could be done
-    const order = screen.getAllByRole('link').map(link => link.textContent ?? '')
-    const at = (text: string) => order.findIndex(name => name.startsWith(text))
-    expect(at('Long ago')).toBeLessThan(at('Tomorrow'))
-    expect(at('Tomorrow')).toBeLessThan(at('New prediction'))
   })
 
   it('says so if nothing waits', async () => {
@@ -105,7 +104,7 @@ describe('the start page', () => {
       'the day on which you expect its result'
     )
     expect(screen.queryByRole('region')).toBeNull()
-    expect(screen.getByRole('link', { name: 'New prediction' })).toBeVisible()
+    expect(claimField()).toBeVisible()
   })
 
   it('shows only what comes next if nothing is due', async () => {
@@ -117,11 +116,11 @@ describe('the start page', () => {
   })
 
   it('explains itself to a new account', async () => {
-    server[TASKS] = ok({ results: [], hasClaims: false })
+    server[TASKS] = ok({ results: [], latest: [], hasClaims: false })
     await visit('/')
     expect(await screen.findByText(/you see how good your prediction was/)).toBeVisible()
     expect(screen.queryByText(/Nothing waits/)).toBeNull()
-    expect(screen.getByRole('link', { name: 'New prediction' })).toBeVisible()
+    expect(claimField()).toBeVisible()
   })
 
   it('moves what comes next to the tasks when its day comes, also without a connection', async () => {
@@ -167,7 +166,11 @@ describe('the start page', () => {
     server[TASKS] = tasks(claim('Of Omar', day(0)))
     await visit('/')
     await section('Do you know the result?')
-    const { answer, arrive } = delayed({ results: [claim('Of Baani', day(0))], hasClaims: true })
+    const { answer, arrive } = delayed({
+      results: [claim('Of Baani', day(0))],
+      latest: [],
+      hasClaims: true,
+    })
     server[TASKS] = answer
     inAnotherTab(BAANI)
     await heading('Hello, baani')
@@ -182,7 +185,7 @@ describe('the start page', () => {
     server[TASKS] = refused(500, 'internal', 'Something went wrong on the server.')
     await visit('/')
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
-    expect(screen.getByRole('link', { name: 'New prediction' })).toBeVisible()
+    expect(claimField()).toBeVisible()
     server[TASKS] = tasks(claim('Today', day(0)))
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await section('Do you know the result?')
@@ -202,6 +205,164 @@ describe('the start page', () => {
       expect.stringContaining('Of Baani'),
     ])
   })
+})
+
+describe('the form on the start page', () => {
+  const POST = 'POST /api/claims'
+  /** Saves like the server. */
+  const saveNewClaims = () => {
+    server[POST] = body => {
+      const { text, outcomes, probabilities, expectedOn, details, note } = body as {
+        text: string
+        outcomes: string[]
+        probabilities: number[]
+        expectedOn: string | null
+        details: string
+        note: string
+      }
+      const saved: Claim = {
+        ...{ id: text.replace(/ /g, '-'), text, details, expectedOn, createdAt: 1, stakes: null },
+        outcomes: outcomes.map((label, i) => ({ id: i + 1, label })),
+        participants: [{ id: 5, kind: 'you', name: 'omar' }],
+        entries: [
+          {
+            id: 1,
+            participant: 5,
+            round: null,
+            createdAt: 1,
+            probabilities,
+            note,
+            mayDelete: false,
+          },
+        ],
+        ...{ rounds: [], result: null, score: null, settlements: [] },
+        may: {
+          ...{ addEntry: true, addRound: true, edit: true },
+          ...{ changeOutcomes: true, setResult: true, delete: true },
+        },
+      }
+      server[`GET /api/claims/${saved.id}`] = ok(saved)
+      server[TASKS] = ok({ results: [], latest: [claim(text, '')], hasClaims: true })
+      return ok(saved)
+    }
+  }
+
+  it('saves one prediction after the other with the keyboard only', async () => {
+    saveNewClaims()
+    await visit('/')
+    await screen.findByText(/^Nothing waits/)
+    expect(claimField()).not.toHaveFocus() // the keys are shortcuts until then
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull() // on a phone
+    await userEvent.click(claimField())
+    await userEvent.keyboard('It snows{Enter}')
+    expect(number()).toHaveFocus()
+    await userEvent.keyboard('80{Enter}')
+
+    expect(await screen.findByText(/“It snows” is saved/)).toBeVisible()
+    expect(links(await section('Latest'))).toEqual([expect.stringContaining('It snows')])
+    expect(claimField()).toHaveFocus()
+    expect(claimField()).toHaveValue('')
+    expect(number()).toHaveValue(50)
+    await userEvent.keyboard('Tom runs{Enter}30{Enter}')
+    expect(await screen.findByText(/“Tom runs” is saved/)).toBeVisible()
+    expect(sent(POST)).toEqual([
+      expect.objectContaining({ text: 'It snows', probabilities: [8000, 2000], expectedOn: null }),
+      expect.objectContaining({ text: 'Tom runs', probabilities: [3000, 7000] }),
+    ])
+    const [first, second] = sent(POST) as { key: string }[]
+    expect(first.key).not.toBe(second.key)
+    expect(screen.getByRole('link', { name: 'bet on it' })).toHaveAttribute(
+      'href',
+      '/claims/Tom-runs#bet'
+    )
+  })
+
+  it('keeps what was typed if it cannot be saved', async () => {
+    server[POST] = refused(400, 'invalid_input', 'The claim is missing.')
+    await visit('/')
+    await userEvent.type(claimField(), 'It snows{Enter}80{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The claim is missing.')
+    expect(claimField()).toHaveValue('It snows')
+    cleanup()
+    await visit('/')
+    await waitFor(() => expect(claimField()).toHaveValue('It snows'))
+    expect(number()).toHaveValue(80)
+  })
+
+  it('leads to all fields with what is typed, and loses nothing on the way back', async () => {
+    saveNewClaims()
+    await visit('/')
+    await userEvent.type(claimField(), 'It snows{Enter}80')
+    await userEvent.click(screen.getByRole('link', { name: 'More fields' }))
+    await heading('What do you think will happen?')
+    const text = () => screen.getByRole('textbox', { name: 'Claim' })
+    expect(text()).toHaveValue('It snows')
+    await userEvent.type(text(), ' again')
+
+    act(() => window.history.back())
+    await heading('Hello, omar')
+    expect(claimField()).toHaveValue('It snows again')
+
+    // The short form has no field for this one
+    await userEvent.click(screen.getByRole('link', { name: 'More fields' }))
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Why? (optional)' }), 'Clouds')
+    act(() => window.history.back())
+    await heading('Hello, omar')
+    expect(claimField()).toHaveValue('')
+    const waiting = await section('Not saved yet')
+    await userEvent.click(waiting.getByRole('link', { name: 'It snows again' }))
+    await heading('What do you think will happen?')
+    expect(screen.getByRole('textbox', { name: 'Why? (optional)' })).toHaveValue('Clouds')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await heading('It snows again')).toBeVisible()
+    await userEvent.click(screen.getByRole('link', { name: 'Home' }))
+    await heading('Hello, omar')
+    expect(claimField()).toHaveValue('')
+    expect(screen.queryByRole('region', { name: 'Not saved yet' })).toBeNull()
+  })
+
+  it('stays on the device without a connection', async () => {
+    connect(false)
+    await visit('/')
+    await userEvent.type(claimField(), 'It snows')
+    expect(screen.getByText(/stays on this device until you save it/)).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'Not saved yet' })).toBeNull() // it is right here
+    sessionStorage.clear() // the tab is closed
+    cleanup()
+    await visit('/')
+    expect(links(await section('Not saved yet'))).toEqual(['It snows'])
+  })
+
+  it('shows nothing of it to the next user', async () => {
+    await visit('/')
+    await userEvent.type(claimField(), 'My secret')
+    inAnotherTab(BAANI)
+    await heading('Hello, baani')
+    expect(claimField()).toHaveValue('')
+  })
+})
+
+it('is one table on a wide screen, in groups', async () => {
+  setWidth(1280)
+  server[TASKS] = ok({
+    results: [
+      { ...claim('Today', day(0)), stakes: 'eur', others: ['Tom'] },
+      claim('Tomorrow', day(1)),
+    ],
+    latest: [{ ...claim('Some day', ''), expectedOn: null }],
+    hasClaims: true,
+  })
+  await visit('/')
+  const group = async (name: string | RegExp) =>
+    within(await screen.findByRole('rowgroup', { name }))
+      .getAllByRole('row')
+      .slice(1)
+      .map(row => [...row.children].slice(0, 4).map(cell => cell.textContent))
+  expect(await group('Do you know the result?')).toEqual([['Today', 'Wager', 'Yes 70%', 'Tom']])
+  expect(await group('Expected next')).toEqual([['Tomorrow', 'Prediction', 'Yes 70%', '–']])
+  expect(await group('Latest')).toEqual([['Some day', 'Prediction', 'Yes 70%', '–']])
+  // All fields are there without a click
+  expect(screen.getByRole('button', { name: 'Save' })).toBeVisible()
 })
 
 describe('the link that turns reminders off', () => {

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HowSure
-  version: '2'
+  version: '3'
   description: |
     The API of the server with accounts. All bodies are JSON. The length of a text is its number of
     Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
@@ -933,13 +933,18 @@ components:
 
     Tasks:
       type: object
-      required: [results, hasClaims]
+      required: [results, latest, hasClaims]
       additionalProperties: false
       properties:
         results:
           description: |
             Open claims whose result is expected, the soonest first: all of today and before, and the
             next few. The server does not know the time zone, so the page decides which ones are due.
+          type: array
+          items: { $ref: '#/components/schemas/ClaimSummary' }
+        latest:
+          description: |
+            The other open claims for which the user has entered numbers last, the latest first. Only a few.
           type: array
           items: { $ref: '#/components/schemas/ClaimSummary' }
         hasClaims:

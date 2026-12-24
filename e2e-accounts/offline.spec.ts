@@ -229,7 +229,9 @@ test.describe('A lost answer', () => {
 
     const later = await context.newPage()
     await later.goto('/')
-    await later.getByRole('link', { name: 'The train will be late' }).click()
+    // It is among the saved ones too: only the answer was lost
+    const waiting = later.getByRole('region', { name: 'Not saved yet' })
+    await waiting.getByRole('link', { name: 'The train will be late' }).click()
     await later.getByRole('button', { name: 'Save', exact: true }).click()
     await later.getByRole('link', { name: 'Predictions', exact: true }).click()
     await expect(later.getByRole('link', { name: /The train will be late/ })).toHaveCount(1)

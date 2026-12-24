@@ -1,5 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
-export const API_VERSION = '2'
+export const API_VERSION = '3'
 export interface paths {
   '/health': {
     parameters: {
@@ -1344,6 +1344,8 @@ export interface components {
        *     next few. The server does not know the time zone, so the page decides which ones are due.
        */
       results: components['schemas']['ClaimSummary'][]
+      /** @description The other open claims for which the user has entered numbers last, the latest first. Only a few. */
+      latest: components['schemas']['ClaimSummary'][]
       /** @description False for a new account */
       hasClaims: boolean
     }

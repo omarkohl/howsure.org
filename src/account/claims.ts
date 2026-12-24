@@ -116,6 +116,10 @@ export function isEmpty(draft: NewDraft): boolean {
   return written(draft) === written(newDraft())
 }
 
+/** Whether the short form on the start page has a field for everything that is written. */
+export const fitsQuickForm = ({ outcomes, details, note }: NewDraft): boolean =>
+  !details && !note && outcomes.map(o => o.label).join('\n') === 'Yes\nNo'
+
 /** A result of "How sure are you?" as it is handed over to a wager: the first person is the user. */
 export function draftOfResult({ claim, details, participants, outcomes, predictions }: Wager) {
   const own = predictions

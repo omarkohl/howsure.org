@@ -89,7 +89,7 @@ export function startFakeServer() {
   vi.stubGlobal('__ACCOUNTS__', true)
   server = {
     'GET /api/me': NOT_LOGGED_IN,
-    'GET /api/tasks': ok({ results: [], hasClaims: true }),
+    'GET /api/tasks': ok({ results: [], latest: [], hasClaims: true }),
   }
   requests = []
   connected = true

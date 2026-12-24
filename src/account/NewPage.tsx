@@ -1,35 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import Link from '../Link'
 import { redirect } from '../navigation'
 import { freshWager } from '../storage/freshWager'
 import { decodeWagerFromHash, encodeWagerToHash } from '../storage/urlHash'
-import { asUser } from './session'
-import { call } from './api'
-import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { getOwner } from './account'
-import {
-  claimPath,
-  draftInHash,
-  draftOfResult,
-  isEmpty,
-  isSavedAs,
-  newDraft,
-  newKey,
-  toNewClaim,
-  type NewDraft,
-} from './claims'
-import { useOffline } from './connection'
-import { dropFromDevice, dropNew, isOnDevice, keepOnDevice, openKept, readDraft } from './drafts'
+import { claimPath, draftInHash, draftOfResult, newDraft, type NewDraft } from './claims'
+import { openKept, readDraft } from './drafts'
 import { ExpectedField, MoreFields, NumbersField } from './fields'
 import { OfflineNote } from './notes'
 import SavedBefore from './SavedBefore'
+import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, Page, TextArea, TextField } from './ui'
 import Unsaved from './Unsaved'
-import { useDraft } from './useDraft'
-import { useIsOpen } from './useIsOpen'
 import { useFitsColumns } from './useMinWidth'
-import { saveOnce, usePrivateAddress } from './usePrivateAddress'
-import { useRequest } from './useRequest'
+import { QUICK, useNewPrediction } from './useNewPrediction'
+import { usePrivateAddress } from './usePrivateAddress'
 
 /**
  * A new claim with the first numbers of the user. In the address can be a result of "How sure are you?",
@@ -41,10 +26,12 @@ export default function NewPage() {
   const { isForeign, key } = usePrivateAddress(result && 'result')
   // A form each: a result does not replace what the user is writing without one
   const [name] = useState(() => {
-    const name = `new${result || draftInHash(hash) ? hash : ''}`
     const owner = getOwner()!
+    const keyIn = (name: string) => readDraft<NewDraft>(name, owner, null)?.key
+    const asked = draftInHash(hash)
+    const name = asked && asked === keyIn(QUICK) ? QUICK : `new${result || asked ? hash : ''}`
     // It can have been changed elsewhere since this tab had it
-    const waiting = draftInHash(hash) ?? readDraft<NewDraft>(name, owner, null)?.key
+    const waiting = asked ?? keyIn(name)
     if (waiting) openKept(waiting, name, owner)
     return name
   })
@@ -58,11 +45,6 @@ export default function NewPage() {
   )
 }
 
-function keep(owner: string, draft: NewDraft): void {
-  if (isEmpty(draft)) dropFromDevice(draft.key)
-  else keepOnDevice(owner, draft)
-}
-
 function NewForm({
   name,
   start,
@@ -72,45 +54,11 @@ function NewForm({
   start: () => NewDraft
   isResult: boolean
 }) {
-  const owner = getOwner()!
-  const { draft, latest, isChanged, change } = useDraft(name, start, () => null)
-  const offline = useOffline()
-  /** Once it was on the device, it stays there, also after a moment without a text */
-  const isForDevice = useRef(false)
-  useEffect(() => {
-    if (!isChanged) return
-    isForDevice.current ||= offline || isOnDevice(draft.key)
-    if (isForDevice.current) keep(owner, draft)
-  }, [offline, isChanged, owner, draft])
-  const { busy, error, run } = useRequest()
-  const isOpen = useIsOpen()
+  const { draft, change, busy, error, earlier, save } = useNewPrediction({ name, start, isResult })
   const fitsColumns = useFitsColumns()
-  /** The claim of an earlier try, whose answer was lost */
-  const [earlier, setEarlier] = useState<string | null>(null)
-  /** `form`: what opens on the page of the claim */
-  const save = (form?: 'bet') =>
-    run(async () => {
-      setEarlier(null)
-      const { key } = draft
-      // For a second try with the same key, also if the user closes the app before the answer is there
-      keep(owner, change({}))
-      const send = () => asUser(call('post', '/claims', { body: toNewClaim(draft) }))
-      const claim = await (isResult ? saveOnce('result', key, send) : send())
-      if (!isOpen()) {
-        // What was typed since then, in the same form or in another tab, stays under the same key. The next
-        // "Save" finds out that this one was saved.
-        dropNew<NewDraft>(key, typed => isSavedAs(claim, typed))
-        return
-      }
-      dropNew(key)
-      // Another state was saved, by a try before this one or while the user went on typing
-      if (!isSavedAs(claim, latest.current)) {
-        keep(owner, change({ key: newKey() }))
-        setEarlier(claim.id)
-        return
-      }
-      redirect(claimPath(claim.id) + (form ? `#${form}` : '')) // "back" must not lead to an empty form
-    })
+  const saveAndOpen = (form = '') =>
+    // "Back" must not lead to an empty form
+    save(claim => redirect(claimPath(claim.id) + form))
   return (
     <Page title="What do you think will happen?" wide>
       {isResult && (
@@ -131,7 +79,7 @@ function NewForm({
         onKeyDown={toNumbersOnEnter}
         onSubmit={event => {
           event.preventDefault()
-          void save()
+          void saveAndOpen()
         }}
         className="mt-6 grid gap-x-12 gap-y-6 max-lg:max-w-2xl lg:grid-cols-[3fr_2fr] lg:grid-rows-[auto_1fr]"
       >
@@ -182,7 +130,7 @@ function NewForm({
             <Button submit look="primary" wide>
               {busy ? 'Saving…' : 'Save'}
             </Button>
-            <Button wide onClick={() => void save('bet')}>
+            <Button wide onClick={() => void saveAndOpen('#bet')}>
               Save and bet
             </Button>
           </div>

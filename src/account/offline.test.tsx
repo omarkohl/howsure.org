@@ -245,10 +245,10 @@ describe('the copies for reading', () => {
     await visit('/')
     await heading('Hello, omar')
     // The other tab has read something already
-    await (await caches.open('howsure.answers.2.key-of-baani')).put('/x', new Response('{}'))
+    await (await caches.open('howsure.answers.3.key-of-baani')).put('/x', new Response('{}'))
     inAnotherTab(BAANI)
     await heading('Hello, baani')
-    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.2.key-of-baani']))
+    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.3.key-of-baani']))
 
     connect(false)
     cleanup()
@@ -695,7 +695,7 @@ describe('writing without a connection', () => {
     connect(true)
     const { answer, arrive } = delayed(OMAR)
     server['GET /api/me'] = answer
-    server['GET /api/tasks'] = delayed({ results: [], hasClaims: true }).answer
+    server['GET /api/tasks'] = delayed({ results: [], latest: [], hasClaims: true }).answer
     await visit('/')
     await heading('Hello, omar')
     expect(screen.queryByText('My secret')).toBeNull()
