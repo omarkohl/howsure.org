@@ -532,6 +532,7 @@ that grows with each person, and choosing "only me" or "people here" first.
 
 ![New form: prediction, question, guests](mockups/new-form.png)
 
+- "Save and bet" leads straight to the third screen, for those who know already that somebody disagrees.
 - The third screen is also what "Make it a wager" opens on an existing prediction. The own numbers
   are only shown there; they can be opened and changed. The unit starts with the last one used, also in
   the calculator.

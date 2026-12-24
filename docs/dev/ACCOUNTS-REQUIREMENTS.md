@@ -45,7 +45,8 @@ default.
   only a footer link, "Calculator without saving".
 - **One "New" button** when logged in: claim and own numbers, save, then the app asks "Does
   somebody disagree?". Without people it stays a personal prediction, with people it becomes a
-  wager. "Make it a wager" on an existing prediction opens the same second step.
+  wager. "Save and bet" skips the question, and "Make it a wager" on an existing prediction opens the same
+  second step.
 - **Nearly as quick as the calculator with guests only**: all guests on one screen, one amount
   for everyone, nothing hidden, the result set with one click. Otherwise users would go back to
   the calculator.

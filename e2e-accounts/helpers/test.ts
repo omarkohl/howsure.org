@@ -135,7 +135,7 @@ export async function signUp(page: Page, address: string): Promise<string> {
   await page.getByRole('textbox', { name: 'Code' }).fill(code)
   await page.getByRole('main').getByRole('button', { name: 'Log in' }).click()
   await page.getByRole('textbox', { name: 'Username' }).fill(username)
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('heading', { name: `Hello, ${username}` })).toBeVisible()
   return username
 }
@@ -153,7 +153,7 @@ export async function predict(page: Page, claim: string, yes: string, note = '')
   await page.keyboard.press('Enter') // to the number
   await page.keyboard.type(yes)
   await page.getByRole('textbox', { name: 'Why? (optional)' }).fill(note)
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await skipTheOthers(page)
   await expect(page.getByRole('heading', { level: 1, name: claim })).toBeFocused()
 }

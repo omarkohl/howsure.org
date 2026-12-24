@@ -17,7 +17,7 @@ test.describe('Login', () => {
     await expect(page.getByRole('heading', { name: 'Choose a username' })).toBeVisible()
     const username = `new-${Date.now() % 1e9}`
     await page.getByRole('textbox', { name: 'Username' }).fill(username)
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('heading', { name: `Hello, ${username}` })).toBeVisible()
 
     const nav = page.getByRole('navigation', { name: 'Main' })
@@ -79,7 +79,7 @@ test.describe('Login', () => {
     const mine = `mine-${Date.now() % 1e9}`
     await expect(page.getByText(`You are logged in as ${address}.`)).toBeVisible()
     await page.getByRole('textbox', { name: 'Username' }).fill(mine)
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText('logged in to another account now')
     await expect(page.getByText(`You are logged in as ${other}.`)).toBeVisible()
 
@@ -87,7 +87,7 @@ test.describe('Login', () => {
     await second.reload()
     await expect(chooseUsername(second)).toBeVisible()
     await second.getByRole('textbox', { name: 'Username' }).fill(mine)
-    await second.getByRole('button', { name: 'Save' }).click()
+    await second.getByRole('button', { name: 'Save', exact: true }).click()
     await second.getByRole('link', { name: 'Account', exact: true }).click()
     await expect(second.getByText(other)).toBeVisible()
   })
@@ -211,7 +211,7 @@ test.describe('Accessibility', () => {
     await expect(page.getByRole('textbox', { name: 'Username' })).toBeVisible()
     await check()
     await page.getByRole('textbox', { name: 'Username' }).fill(`axe${Date.now() % 1e9}`)
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('heading', { name: /^Hello/ })).toBeVisible()
     await check()
     await page.getByRole('link', { name: 'Account', exact: true }).click()

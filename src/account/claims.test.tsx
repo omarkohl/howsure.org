@@ -170,6 +170,19 @@ describe('a new prediction', () => {
     ])
   })
 
+  it('can lead straight to the bet', async () => {
+    saveNewClaims()
+    await visit('/new')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'It rains')
+    await userEvent.click(button('Save and bet'))
+    expect(await heading('What do the others think?')).toBeVisible()
+    expect(window.location.hash).toBe('#bet')
+    await userEvent.click(button('Cancel'))
+    expect(await heading('It rains')).toBeVisible()
+    expect(screen.getByText('Open prediction')).toBeVisible()
+    expect(sent('POST /api/claims')).toHaveLength(1)
+  })
+
   describe('whose first try was saved, although its answer was lost', () => {
     const firstTry = async () => {
       saveNewClaims()

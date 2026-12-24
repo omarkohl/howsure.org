@@ -138,6 +138,7 @@ describe('a bet with people who are here', () => {
     await userEvent.click(await screen.findByRole('button', { name: /people here/ }))
     expect(await heading('What do the others think?')).toBeVisible()
     expect(screen.getByText(/^You say/)).toHaveTextContent('You say Yes 70%.')
+    expect(screen.getByText(/^Your prediction is saved/)).toBeVisible()
 
     expect(names()[0]).toHaveFocus()
     await userEvent.keyboard(' Baani {Enter}')

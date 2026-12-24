@@ -25,7 +25,7 @@ test.describe('Predictions', () => {
     await page
       .getByRole('textbox', { name: 'What has changed? (optional)' })
       .fill('A cold front is coming')
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
     await expect(page.getByRole('tabpanel')).toContainText('31% Yes')
 
@@ -55,7 +55,7 @@ test.describe('Predictions', () => {
     await page.getByRole('button', { name: 'Edit' }).click()
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will snow in Berlin')
     await page.getByLabel('When do you expect the result? (optional)').fill('2027-12-31')
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('It will snow in Berlin')
     await expect(page.getByText('31 Dec 2027')).toBeVisible()
 
@@ -89,10 +89,10 @@ test.describe('Predictions', () => {
     await expect(number('Rain')).toHaveValue('25')
     await number('Rain').fill('30')
     await number('Snow').fill('30')
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('alert')).toHaveText('The numbers must add up to 100%.')
     await number('Snow').fill('20')
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await skipTheOthers(page)
 
     const panel = page.getByRole('tabpanel')
@@ -115,7 +115,7 @@ test.describe('Predictions', () => {
     await page.getByRole('button', { name: 'Remove Rain' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
     await number('Sun').fill('66.67')
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await tab(page, 'Log').click()
     await expect(panel.getByRole('listitem')).toHaveText([/Sun 66\.67%/])
   })
@@ -128,10 +128,10 @@ test.describe('Predictions', () => {
     await page.getByText('Other outcomes, details').click()
     const long = 'Donaudampfschifffahrtsgesellschaftskapitänsmützenhersteller'
     await page.getByPlaceholder('Outcome label').first().fill(long)
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await skipTheOthers(page)
     await page.getByRole('button', { name: 'Update my numbers' }).click()
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await tab(page, 'Log').click()
     await page
       .getByRole('button', { name: /^Delete the entry/ })
@@ -413,7 +413,7 @@ test.describe('Accessibility', () => {
     await page.getByRole('button', { name: 'Add Outcome' }).click()
     await page.getByPlaceholder('Outcome label').nth(2).fill('Perhaps')
     await check(page)
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Does somebody disagree?' })).toBeVisible()
     await check(page)
     await skipTheOthers(page)
@@ -437,7 +437,7 @@ test.describe('Accessibility', () => {
     await check(page)
     await predict(page, `The ${LONG} is found`, '20', LONG)
     await page.getByRole('button', { name: 'Update my numbers' }).click()
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     for (const name of ['Now', 'Details', 'Log']) {
       await tab(page, name).click()
       await check(page)

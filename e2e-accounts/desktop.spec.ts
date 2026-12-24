@@ -26,7 +26,7 @@ test('a day at the desk without a mouse', async ({ page, address }) => {
   await page.keyboard.press('Enter')
   await page.keyboard.type('70')
   await page.getByLabel('When do you expect the result? (optional)').fill('2020-01-01')
-  await expect(page.getByText(/Next, you can make a wager of it/)).toBeVisible()
+  await expect(page.getByText(/you can still make it a wager later/)).toBeVisible()
   await page.keyboard.press('Control+Enter')
   await expect(title(page)).toHaveText('Does somebody disagree?')
   await page.keyboard.press('Tab')

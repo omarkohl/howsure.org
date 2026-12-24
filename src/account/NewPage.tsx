@@ -87,7 +87,8 @@ function NewForm({
   const fitsColumns = useFitsColumns()
   /** The claim of an earlier try, whose answer was lost */
   const [earlier, setEarlier] = useState<string | null>(null)
-  const save = () =>
+  /** Then the user bets on it at once, or is asked whether somebody disagrees */
+  const save = (next: 'bet' | 'who') =>
     run(async () => {
       setEarlier(null)
       const { key } = draft
@@ -108,7 +109,7 @@ function NewForm({
         setEarlier(claim.id)
         return
       }
-      redirect(`${claimPath(claim.id)}#who`) // "back" must not lead to an empty form
+      redirect(`${claimPath(claim.id)}#${next}`) // "back" must not lead to an empty form
     })
   return (
     <Page title="What do you think will happen?" wide>
@@ -130,7 +131,7 @@ function NewForm({
         onKeyDown={toNumbersOnEnter}
         onSubmit={event => {
           event.preventDefault()
-          void save()
+          void save('who')
         }}
         className="mt-6 grid gap-x-12 gap-y-6 max-lg:max-w-2xl lg:grid-cols-[3fr_2fr] lg:grid-rows-[auto_1fr]"
       >
@@ -177,12 +178,17 @@ function NewForm({
               Your first try was saved, without your last changes.
             </SavedBefore>
           )}
-          <Button submit look="primary" wide>
-            {busy ? 'Saving…' : 'Save'}
-          </Button>
+          <div className="flex gap-3">
+            <Button submit look="primary" wide>
+              {busy ? 'Saving…' : 'Save'}
+            </Button>
+            <Button wide onClick={() => void save('bet')}>
+              Save and bet
+            </Button>
+          </div>
           <p className="-mt-3 text-sm text-gray-600">
-            This saves a prediction that only you see. Next, you can make a wager of it with
-            somebody who disagrees.
+            Only you see a prediction. Bet if somebody here disagrees; you can still make it a wager
+            later.
           </p>
         </div>
       </form>

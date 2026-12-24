@@ -84,8 +84,7 @@ test.describe('Wagers with people who are here', () => {
     await button(page, 'Add Outcome').click()
     const labels = page.getByPlaceholder('Outcome label')
     for (const [i, horse] of ['Ann', 'Bo', 'Cy'].entries()) await labels.nth(i).fill(horse)
-    await button(page, 'Save').click() // everybody has a third
-    await button(page, 'Bet with people here with me').click()
+    await button(page, 'Save and bet').click() // everybody has a third
 
     // An own number for the bet, and four others. Two of them say the same, but cannot lose the same:
     // the text of the claim decides who gets the rest

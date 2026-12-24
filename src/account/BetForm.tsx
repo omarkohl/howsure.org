@@ -93,6 +93,9 @@ export function BetForm(props: FormProps) {
       {...props}
     >
       <div>
+        <p className="mb-2 text-sm text-gray-700">
+          Your prediction is saved. It becomes a wager when you start it here.
+        </p>
         <p className="wrap-anywhere text-gray-900">
           You say <strong>{inWords(claim.outcomes, toHundredths(own))}</strong>.
         </p>

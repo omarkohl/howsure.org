@@ -170,6 +170,6 @@ describe('on a wide screen', () => {
     server['POST /api/claims'] = refused(400, 'invalid')
     await visit('/new')
     expect(await screen.findByRole('button', { name: 'Add Outcome' })).toBeVisible()
-    expect(screen.getByText(/Next, you can make a wager of it/)).toBeVisible()
+    expect(screen.getByText(/you can still make it a wager later/)).toBeVisible()
   })
 })
