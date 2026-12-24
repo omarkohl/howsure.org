@@ -17,11 +17,13 @@ import {
   toNewWager,
 } from './calculator'
 import { claimPath, inWords, newKey } from './claims'
+import { OfflineNote } from './notes'
 import SavedBefore from './SavedBefore'
 import { asUser } from './session'
 import { Button, ErrorText, Page } from './ui'
 import { useDraft } from './useDraft'
 import { saveOnce, usePrivateAddress } from './usePrivateAddress'
+import { useIsOpen } from './useIsOpen'
 import { useRequest } from './useRequest'
 
 const TITLE = 'Save to my account'
@@ -46,6 +48,10 @@ export default function SavePage() {
   return (
     <Page title={TITLE}>
       {wager.claim.trim() && <p className="mt-1 wrap-anywhere text-gray-700">{wager.claim}</p>}
+      <OfflineNote checksFirst>
+        Nothing can be saved now. The address of this page holds the whole wager: you can come back
+        later.
+      </OfflineNote>
       {problems.length > 0 ? (
         <div className="mt-6">
           <Problems problems={problems} hash={hash} />
@@ -99,6 +105,7 @@ function SaveForm({
   const [earlier, setEarlier] = useState<string | null>(null)
   const [asked, setAsked] = useState(false)
   const { busy, error, run } = useRequest()
+  const isOpen = useIsOpen()
   const questionId = useId()
   const you = draft.you === null ? undefined : wager.participants[draft.you]
   const account = useAccount()
@@ -117,6 +124,7 @@ function SaveForm({
       const claim = await saveOnce('wager', draft.key, () =>
         asUser(call('post', '/wagers', { body }))
       )
+      if (!isOpen()) return // another wager may be in the form by now
       if (!isWagerSavedAs(claim, body)) {
         change({ key: newKey() })
         setEarlier(claim.id)

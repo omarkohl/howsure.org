@@ -56,6 +56,20 @@ export function formatTime(seconds: number): string {
   })
 }
 
+/** The claim without everything that needs the server. */
+export const readOnly = (claim: Claim): Claim => ({
+  ...claim,
+  entries: claim.entries.map(entry => ({ ...entry, mayDelete: false })),
+  may: {
+    addEntry: false,
+    addRound: false,
+    edit: false,
+    changeOutcomes: false,
+    setResult: false,
+    delete: false,
+  },
+})
+
 /** What the forms for a new and for an existing claim hold. */
 export interface ClaimDraft {
   text: string
@@ -74,6 +88,12 @@ export interface NewDraft extends ClaimDraft {
 
 export const newKey = () => crypto.randomUUID()
 
+const DRAFT = '#draft='
+/** The hash of "New" for a prediction that waits on this device, see `keepOnDevice` */
+export const hashOfDraft = (key: string) => DRAFT + key
+export const draftInHash = (hash: string) =>
+  hash.startsWith(DRAFT) ? hash.slice(DRAFT.length) : null
+
 export function newDraft(): NewDraft {
   const outcomes = ['Yes', 'No'].map(label => ({ id: label, label, touched: true }))
   return {
@@ -85,6 +105,15 @@ export function newDraft(): NewDraft {
     numbers: numbersFor(outcomes, []),
     note: '',
   }
+}
+
+/** Nothing is written yet, though perhaps a number is chosen. */
+export function isEmpty(draft: NewDraft): boolean {
+  const written = ({ text, details, note, outcomes, expectedOn }: NewDraft) =>
+    JSON.stringify(
+      [text, details, note, ...outcomes.map(o => o.label), expectedOn].map(s => s.trim())
+    )
+  return written(draft) === written(newDraft())
 }
 
 /** A result of "How sure are you?" as it is handed over to a wager: the first person is the user. */

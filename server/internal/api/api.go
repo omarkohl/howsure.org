@@ -2,6 +2,7 @@
 package api
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -10,6 +11,9 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
+
+// Version is that of the requests and answers in openapi.yaml, which says when to raise it.
+const Version = "1"
 
 type Config struct {
 	Store  *store.Store
@@ -76,12 +80,19 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) route(w http.ResponseWriter, r *http.Request) {
+	if page := r.Header.Get("X-Api-Version"); page != "" && page != Version {
+		fail(w, r, errOutdatedPage)
+		return
+	}
 	if _, pattern := a.mux.Handler(r); pattern == "" {
 		a.noRoute(w, r)
 		return
 	}
 	a.mux.ServeHTTP(w, r)
 }
+
+// Installed apps start with the version that they have stored, and pages stay open for weeks.
+var errOutdatedPage = errors.New("sent by a page of another version")
 
 // noRoute lets the mux decide between 404 and 405, but answers in JSON.
 func (a *API) noRoute(w http.ResponseWriter, r *http.Request) {

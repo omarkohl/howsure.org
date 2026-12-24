@@ -1,4 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
+export const API_VERSION = '1'
 export interface paths {
   '/health': {
     parameters: {
@@ -1042,6 +1043,7 @@ export interface components {
       | 'not_logged_in'
       | 'other_account'
       | 'outcomes_fixed'
+      | 'outdated_page'
       | 'round_entry'
       | 'too_large'
       | 'too_many_mails'

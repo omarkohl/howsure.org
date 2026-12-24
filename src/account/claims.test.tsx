@@ -121,6 +121,7 @@ const summaryOf = ({ id, text, expectedOn, outcomes, result, stakes }: Claim) =>
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 const field = (name: string | RegExp) => screen.getByRole('textbox', { name })
+const announced = () => screen.getAllByRole('status').map(status => status.textContent)
 const number = (outcome: string) =>
   screen.getByRole('spinbutton', { name: `Your probability for ${outcome}` })
 
@@ -430,7 +431,7 @@ describe('the form', () => {
     await visit('/')
     await userEvent.click(screen.getByRole('link', { name: 'New' }))
     expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveFocus()
-    expect(screen.getAllByRole('status')[0]).toHaveTextContent('What do you think will happen?')
+    expect(announced()).toContain('What do you think will happen?')
   })
 })
 
@@ -462,9 +463,9 @@ describe('the lists', () => {
   })
 
   it('can be asked for again after a failure', async () => {
-    server[list('predictions', 'open')] = 'offline'
+    server[list('predictions', 'open')] = refused(500, 'internal')
     await visit('/claims')
-    expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be reached/)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Message of internal')
     server[list('predictions', 'open')] = ok({ claims: [] })
     await userEvent.click(button('Try again'))
     expect(await screen.findByRole('link', { name: 'New prediction' })).toBeVisible()
@@ -472,8 +473,6 @@ describe('the lists', () => {
 })
 
 describe('the page of a claim', () => {
-  const announced = () => screen.getAllByRole('status').map(status => status.textContent)
-
   it('sends the user to its heading once it is there', async () => {
     server['GET /api/claims?kind=predictions&state=open'] = ok({ claims: [summaryOf(RAIN)] })
     server['GET /api/claims/RAIN'] = ok(RAIN)
@@ -482,7 +481,7 @@ describe('the page of a claim', () => {
     expect(await heading('It rains')).toHaveFocus()
     expect(announced()).toContain('It rains')
 
-    server['GET /api/claims/RAIN'] = 'offline'
+    server['GET /api/claims/RAIN'] = refused(500, 'internal')
     await userEvent.click(screen.getByRole('link', { name: 'Predictions' }))
     await userEvent.click(await screen.findByRole('link', { name: /It rains/ }))
     expect(await heading('This page could not be loaded')).toHaveFocus()

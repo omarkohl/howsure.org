@@ -6,6 +6,7 @@ import { encodeWagerToHash } from '../storage/urlHash'
 import type { paths } from './api-types'
 import type { Claim } from './claims'
 import {
+  delayed,
   heading,
   inAnotherTab,
   logIn,
@@ -260,6 +261,33 @@ describe('the calculator with an account', () => {
     const keys = sent('POST /api/wagers').map(body => (body as { key: string }).key)
     expect(keys[1]).toBe(keys[0])
     expect(keys[2]).not.toBe(keys[0])
+  })
+
+  it.each([
+    ['saves it', SAVED],
+    ['has saved something else before', { ...SAVED, text: 'It hails' }],
+  ])('leaves another wager alone if the server %s late', async (_, claim) => {
+    const { answer, arrive } = delayed(claim)
+    server['POST /api/wagers'] = answer
+    await visit(`/save${hashOf()}`)
+    await userEvent.click(await screen.findByRole('radio', { name: /^Baani/ }))
+    await userEvent.click(button('Save'))
+    const other = `/save${hashOf({ c: 'It snows' })}`
+    act(() => {
+      window.history.pushState(null, '', other)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    await screen.findByText('It snows')
+    await userEvent.click(person(/^Artem/))
+    await arrive()
+    expect(window.location.pathname + window.location.hash).toBe(other)
+    expect(screen.queryByText(/^Your first try was saved/)).toBeNull()
+
+    // As after a reload
+    const { state } = window.history
+    cleanup()
+    await visit(other, state)
+    await waitFor(() => expect(person(/^Artem/)).toBeChecked())
   })
 
   it('says the same if the wager was changed in the calculator in the meantime', async () => {

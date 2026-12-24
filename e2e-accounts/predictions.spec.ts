@@ -1,27 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { askForMail, expect, signUp, test } from './helpers/test'
+import { askForMail, expect, predict, signUp, skipTheOthers, test } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
-
-/** Nobody is there to bet with. */
-async function skipTheOthers(page: Page): Promise<void> {
-  await expect(page.getByRole('heading', { name: 'Does somebody disagree?' })).toBeFocused()
-  await page.getByRole('button', { name: 'Not now' }).click()
-}
-
-/** Fills the form of a new prediction with two outcomes and saves it. */
-async function predict(page: Page, claim: string, yes: string, note = ''): Promise<void> {
-  await page.getByRole('link', { name: 'New', exact: true }).click()
-  await page.getByRole('textbox', { name: 'Claim' }).fill(claim)
-  await page.keyboard.press('Enter') // to the number
-  await page.keyboard.type(yes)
-  await page.getByRole('textbox', { name: 'Why? (optional)' }).fill(note)
-  await page.getByRole('button', { name: 'Save' }).click()
-  await skipTheOthers(page)
-  await expect(page.getByRole('heading', { level: 1, name: claim })).toBeFocused()
-}
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const tab = (page: Page, name: string) => page.getByRole('tab', { name })

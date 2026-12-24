@@ -1,0 +1,262 @@
+import AxeBuilder from '@axe-core/playwright'
+import type { BrowserContext, Page } from '@playwright/test'
+import { readMail } from './helpers/mail'
+import { askForMail, expect, predict, signUp, test } from './helpers/test'
+
+const PHONE = { width: 390, height: 844 }
+const lost = (page: Page) => page.getByText('No connection to the server.')
+
+async function setOffline(context: BrowserContext, offline: boolean): Promise<void> {
+  if (context.browser()!.browserType().name() !== 'firefox') return context.setOffline(offline)
+  // There, Playwright opens no page offline, not even with a service worker. So only the server is away.
+  if (offline) await context.route('**/api/**', route => route.abort())
+  else await context.unroute('**/api/**')
+}
+
+/** Without the service worker, no page opens offline. */
+const isInstalled = (page: Page) =>
+  page.evaluate(() => navigator.serviceWorker.ready.then(() => null))
+
+/** What the browser has kept of the answers, for whoever sits in front of it. */
+const kept = (page: Page) =>
+  page.evaluate(async () => {
+    let text = ''
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name)
+      for (const request of await cache.keys()) {
+        if (!request.url.includes('/assets/')) text += await (await cache.match(request))!.text()
+      }
+    }
+    return text
+  })
+
+async function logOut(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Account', exact: true }).click()
+  await page.getByRole('button', { name: 'Log out', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
+}
+
+test.describe('Offline', () => {
+  test.use({ viewport: PHONE })
+
+  test('what was opened before can be read', async ({ page, context, address }) => {
+    await signUp(page, address)
+    await isInstalled(page)
+    await predict(page, 'It will snow', '30')
+    await page.getByRole('link', { name: 'Predictions' }).click()
+    await expect(page.getByRole('link', { name: /It will snow/ })).toBeVisible()
+
+    await setOffline(context, true)
+    await page.goto('/claims') // as when the app is opened
+    await expect(lost(page)).toContainText(/This is from .* and can be out of date/)
+    await page.getByRole('link', { name: /It will snow/ }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'It will snow' })).toBeVisible()
+    await expect(lost(page)).toContainText('You can read it, but not change it.')
+    await expect(page.getByRole('tabpanel')).toContainText('30% Yes')
+    await expect(page.getByRole('button', { name: 'Update my numbers' })).toHaveCount(0)
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await page.getByRole('tab', { name: 'Chart' }).click()
+    await expect(page.getByRole('img', { name: /^Probability of “Yes” over time/ })).toBeVisible()
+
+    await page.getByRole('link', { name: 'Statistics' }).click()
+    await expect(page.getByRole('alert')).toContainText('This is not on this device yet')
+
+    await setOffline(context, false)
+    // A browser that noticed the loss loads it again on its own
+    await page.reload()
+    await expect(page.getByText('0 of 10')).toBeVisible()
+    await page.goBack()
+    await page.getByRole('button', { name: 'Update my numbers' }).click()
+    await expect(lost(page)).toHaveCount(0)
+  })
+
+  test('a new prediction waits until the user saves it', async ({ page, context, address }) => {
+    await signUp(page, address)
+    await isInstalled(page)
+    await setOffline(context, true)
+    await page.getByRole('link', { name: 'New', exact: true }).click()
+    await expect(lost(page)).toContainText('it stays on this device until you save it')
+    await page.getByRole('textbox', { name: 'Claim' }).fill('The train will be late')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('80')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('alert')).toContainText('The server cannot be reached')
+
+    // The app is closed; later it is opened with a connection
+    await page.close()
+    await setOffline(context, false)
+    const later = await context.newPage()
+    await later.goto('/')
+    const waiting = later.getByRole('region', { name: 'Not saved yet' })
+    await expect(waiting).toBeVisible()
+    expect((await new AxeBuilder({ page: later }).analyze()).violations).toEqual([])
+    await waiting.getByRole('link', { name: 'The train will be late' }).click()
+    await expect(later.getByRole('slider', { name: 'Your probability for Yes' })).toHaveValue('80')
+    await later.getByRole('button', { name: 'Save' }).click()
+    await later.getByRole('button', { name: 'Not now' }).click()
+    await expect(later.getByRole('tabpanel')).toContainText('80% Yes')
+    await later.getByRole('link', { name: 'Home' }).click()
+    await expect(later.getByRole('heading', { name: /^Hello/ })).toBeVisible()
+    await expect(waiting).toHaveCount(0)
+  })
+
+  test('two texts from two tabs both wait', async ({ page, context, address }) => {
+    await signUp(page, address)
+    await isInstalled(page)
+    const other = await context.newPage()
+    await other.goto('/new')
+    const first = page.getByRole('textbox', { name: 'Claim' })
+    const second = other.getByRole('textbox', { name: 'Claim' })
+    await expect(second).toBeVisible()
+    await setOffline(context, true)
+    await page.getByRole('link', { name: 'New', exact: true }).click()
+    await expect(lost(page)).toBeVisible()
+    await first.fill('The train will be late')
+    await second.fill('The bus will be late')
+    await other.getByRole('button', { name: 'Save' }).click()
+    await expect(lost(other)).toBeVisible()
+    await page.close()
+    await other.close()
+
+    const later = await context.newPage()
+    await setOffline(context, false)
+    await later.goto('/new')
+    const claim = later.getByRole('textbox', { name: 'Claim' })
+    await expect(claim).toHaveValue('')
+    const waiting = later.getByRole('region', { name: 'Not saved yet' })
+    await expect(waiting.getByRole('link')).toHaveText([
+      'The bus will be late',
+      'The train will be late',
+    ])
+    await waiting.getByRole('link', { name: 'The train will be late' }).click()
+    await expect(claim).toHaveValue('The train will be late')
+    await expect(waiting.getByRole('link')).toHaveText(['The bus will be late'])
+  })
+
+  test('the next user finds nothing of the last one', async ({ page, context, address }) => {
+    await signUp(page, address)
+    await isInstalled(page)
+    await predict(page, 'My secret', '30')
+    const { pathname } = new URL(page.url())
+    expect(await kept(page)).toContain('My secret')
+    await logOut(page)
+    await expect.poll(() => kept(page)).not.toContain('My secret')
+
+    await signUp(page, `second-${address}`)
+    await setOffline(context, true)
+    await page.goto(pathname)
+    await expect(page.getByRole('heading', { name: 'This page could not be loaded' })).toBeVisible()
+    await expect(page.getByText('My secret')).toHaveCount(0)
+  })
+
+  test('nothing is left after another account has logged in in another tab', async ({
+    page,
+    context,
+    address,
+  }) => {
+    await signUp(page, address)
+    await isInstalled(page)
+    await predict(page, 'My secret', '30')
+    const { pathname } = new URL(page.url())
+
+    const tab = await context.newPage()
+    await tab.goto('/')
+    await logOut(tab)
+    await signUp(tab, `second-${address}`)
+    await predict(tab, 'Another one', '60')
+    const own = new URL(tab.url()).pathname
+    await expect(page.getByText('My secret')).toHaveCount(0)
+
+    await setOffline(context, true)
+    await tab.goto(own)
+    await expect(tab.getByRole('heading', { name: 'Another one' })).toBeVisible()
+    await tab.goto(pathname)
+    await expect(tab.getByRole('heading', { name: 'This page could not be loaded' })).toBeVisible()
+    expect(await kept(tab)).not.toContain('My secret')
+  })
+
+  test('nothing is left once the session was ended elsewhere', async ({
+    page,
+    context,
+    address,
+    openDevice,
+  }) => {
+    await signUp(page, address)
+    await isInstalled(page)
+    await predict(page, 'My secret', '30')
+    const phone = await openDevice()
+    await phone.goto('/login')
+    await askForMail(phone, address)
+    await phone.getByRole('textbox', { name: 'Code' }).fill((await readMail(address, 2)).code)
+    await phone.getByRole('main').getByRole('button', { name: 'Log in' }).click()
+    await phone.getByRole('link', { name: 'Account', exact: true }).click()
+    await phone.getByRole('button', { name: 'Log out on all devices' }).click()
+    await expect(phone.getByRole('link', { name: 'Log in' })).toBeVisible()
+
+    // Until this browser asks the server, it cannot know
+    expect(await kept(page)).toContain('My secret')
+    await page.reload()
+    await expect(page.getByText('Your session has ended.')).toBeVisible()
+    await expect.poll(() => kept(page)).not.toContain('My secret')
+    await setOffline(context, true)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'This page could not be loaded' })).toBeVisible()
+  })
+
+  test('the service worker does not answer for the server', async ({ page, address }) => {
+    await signUp(page, address)
+    await isInstalled(page)
+    await page.reload()
+    await page.goto('/api/health')
+    await expect(page.locator('body')).toContainText('{"status":"ok"}')
+  })
+})
+
+test.describe('A lost answer', () => {
+  // In WebKit, requests of a page with a service worker cannot be held up
+  test.use({ serviceWorkers: 'block' })
+
+  test('loses nothing and saves nothing twice', async ({ page, context, address }) => {
+    await signUp(page, address)
+    await context.route('**/api/claims', async route => void (await route.fetch()))
+    await page.getByRole('link', { name: 'New', exact: true }).click()
+    await page.getByRole('textbox', { name: 'Claim' }).fill('The train will be late')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByText('The server has not answered yet.')).toContainText(
+      'it stays on this device until you save it'
+    )
+    await page.close()
+    await context.unroute('**/api/claims')
+
+    const later = await context.newPage()
+    await later.goto('/')
+    await later.getByRole('link', { name: 'The train will be late' }).click()
+    await later.getByRole('button', { name: 'Save' }).click()
+    await later.getByRole('button', { name: 'Not now' }).click()
+    await later.getByRole('link', { name: 'Predictions' }).click()
+    await expect(later.getByRole('link', { name: /The train will be late/ })).toHaveCount(1)
+  })
+})
+
+test('a page that is older than the server says so and loses nothing', async ({
+  page,
+  address,
+}) => {
+  await signUp(page, address)
+  // Only until the page is loaded again
+  await page.evaluate(() => {
+    const send = window.fetch
+    window.fetch = (url, init) =>
+      send(url, { ...init, headers: { ...init?.headers, 'X-Api-Version': '0' } })
+  })
+  await page.getByRole('link', { name: 'New', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Claim' }).fill('It will snow')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('There is a new version of this app.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Load it' }).click()
+  await expect(page.getByText('There is a new version of this app.')).toHaveCount(0)
+  await expect(page.getByRole('textbox', { name: 'Claim' })).toHaveValue('It will snow')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name: 'Does somebody disagree?' })).toBeVisible()
+})

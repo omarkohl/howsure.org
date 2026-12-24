@@ -13,16 +13,46 @@ export const refused = (status: number, code: string, message = `Message of ${co
 })
 
 /** An answer that arrives only when the test says so. */
-export function delayed(body: unknown): { answer: Answer; arrive: () => Promise<void> } {
+export function delayed(
+  body: unknown,
+  status = 200
+): { answer: Answer; arrive: () => Promise<void> } {
   let arrive = () => {}
   const after = new Promise<void>(resolve => (arrive = resolve))
-  return { answer: { status: 200, body, after }, arrive: () => act(async () => arrive()) }
+  return { answer: { status, body, after }, arrive: () => act(async () => arrive()) }
 }
 
 export const OMAR = { key: 'key-of-omar', username: 'omar', email: 'omar@example.org' }
 export const BAANI = { key: 'key-of-baani', username: 'baani', email: 'baani@example.org' }
 export const NOT_LOGGED_IN = refused(401, 'not_logged_in')
 export const STORED = 'howsure.account'
+
+let connected = true
+
+/** The browser notices that the connection is gone or back. */
+export function connect(on: boolean) {
+  connected = on
+  act(() => void window.dispatchEvent(new Event(on ? 'online' : 'offline')))
+}
+
+/** The part of the Cache API that the app uses, which jsdom does not have. */
+function fakeCaches() {
+  const all = new Map<string, Map<string, Response>>()
+  return {
+    open: async (name: string) => {
+      const entries = all.get(name) ?? new Map<string, Response>()
+      all.set(name, entries)
+      return {
+        put: async (url: string, response: Response) => void entries.set(url, response),
+        match: async (url: string) => entries.get(url)?.clone(),
+        keys: async () => [...entries.keys()].map(url => new Request(new URL(url, location.href))),
+        delete: async ({ url }: Request) => entries.delete(url.replace(location.origin, '')),
+      }
+    },
+    keys: async () => [...all.keys()],
+    delete: async (name: string) => all.delete(name),
+  }
+}
 
 /** Answers for "METHOD /path", also by what was sent; a test changes them as it goes. */
 export let server: Record<string, Answer | ((body: unknown) => Answer)>
@@ -41,9 +71,13 @@ export function startFakeServer() {
   vi.stubGlobal('__ACCOUNTS__', true)
   server = { 'GET /api/me': NOT_LOGGED_IN }
   requests = []
+  connected = true
+  vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => connected)
+  vi.stubGlobal('caches', fakeCaches())
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init: RequestInit) => {
+      if (!connected) throw new TypeError('Failed to fetch')
       const request = `${init.method} ${url}`
       const body = init.body ? JSON.parse(init.body as string) : undefined
       requests.push({
@@ -65,6 +99,8 @@ export function startFakeServer() {
   sessionStorage.clear()
   return () => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    vi.useRealTimers()
   }
 }
 
@@ -81,6 +117,7 @@ export function logIn() {
 export function inAnotherTab(me: typeof OMAR | null, noticed = true) {
   if (me) remember(me)
   else localStorage.removeItem(STORED)
+  server['GET /api/me'] = me ? ok(me) : NOT_LOGGED_IN
   if (noticed) act(() => void window.dispatchEvent(new StorageEvent('storage', { key: STORED })))
 }
 

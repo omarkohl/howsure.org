@@ -4,18 +4,30 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
 import { redirect } from '../navigation'
 import { pathFor } from '../routes'
+import { getOwner } from './account'
 import { asUser } from './session'
 import { ApiError, call } from './api'
+import { dropClaim } from './copies'
 import { EditForm, UpdateForm } from './ClaimForms'
 import { BetForm, WhoDisagrees } from './BetForm'
 import Chart from './Chart'
 import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
-import { formatDay, formatTime, isWager, resultInWords, WAGERS, type Claim } from './claims'
+import {
+  formatDay,
+  formatTime,
+  isWager,
+  readOnly,
+  resultInWords,
+  WAGERS,
+  type Claim,
+} from './claims'
+import { CopyNote, OfflineNote, type Copy } from './notes'
 import ResultPanel from './ResultPanel'
 import { Button, ErrorText, Page } from './ui'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
+import { useIsOpen } from './useIsOpen'
 import { useRequest } from './useRequest'
 
 const TABS = ['now', 'log', 'chart', 'details'] as const
@@ -42,8 +54,12 @@ export default function ClaimPage({
   /** The heading is the final one now */
   onLoaded: () => void
 }) {
-  const { data, setData, error, code, retry } = useLoad(() =>
-    call('get', '/claims/{id}', { path: { id } })
+  const [isWriting, setIsWriting] = useState(false)
+  // An open form is not replaced by a newer state of the claim: the server says it when that matters
+  const { data, setData, copiedAt, busy, error, code, retry } = useLoad(
+    '/claims/{id}',
+    { path: { id } },
+    !isWriting
   )
   const title = data?.text ?? (code === 'not_found' && 'Page not found')
   useEffect(() => {
@@ -55,13 +71,16 @@ export default function ClaimPage({
     }
   }, [title])
 
-  const loaded = data !== null || error !== null
+  const isThere = data !== null || error !== null
   const arrived = useEffectEvent(onLoaded)
   useEffect(() => {
-    if (loaded) arrived()
-  }, [loaded])
+    if (isThere) arrived()
+  }, [isThere])
 
-  if (data) return <ClaimView claim={data} onChange={setData} />
+  if (data) {
+    const copy = { copiedAt, busy, retry }
+    return <ClaimView claim={data} copy={copy} onChange={setData} onWriting={setIsWriting} />
+  }
   if (code === 'not_found') {
     return (
       <Page title="Page not found">
@@ -84,14 +103,31 @@ export default function ClaimPage({
   )
 }
 
-function ClaimView({ claim, onChange }: { claim: Claim; onChange: (claim: Claim) => void }) {
-  const { view, show, open, close } = useHashView(VIEWS, asked => possible(asked, claim))
+function ClaimView({
+  claim: loaded,
+  copy,
+  onChange,
+  onWriting,
+}: {
+  claim: Claim
+  copy: Copy
+  onChange: (claim: Claim) => void
+  onWriting: (isWriting: boolean) => void
+}) {
+  const { view, show, open, close } = useHashView(VIEWS, asked => possible(asked, loaded))
   const [message, setMessage] = useState('')
   const [asksResult, setAsksResult] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
-  // Back from a form, whose buttons are gone
   const inTabs = isTab(view)
+  const isCopy = copy.copiedAt !== null
+  // A form stays, for example after a reload, and says itself that it cannot be saved now
+  const claim = isCopy && inTabs ? readOnly(loaded) : loaded
+
+  const tellWriting = useEffectEvent(onWriting)
+  useEffect(() => tellWriting(!inTabs), [inTabs])
+
+  // Back from a form, whose buttons are gone
   const wasInTabs = useRef(inTabs)
   useEffect(() => {
     if (!wasInTabs.current && inTabs) headingRef.current?.focus()
@@ -102,10 +138,10 @@ function ClaimView({ claim, onChange }: { claim: Claim; onChange: (claim: Claim)
     setMessage('')
     open(form)
   }
-  const onSaved = (saved: Claim) => {
+  const onSaved = (saved: Claim, formIsOpen: boolean) => {
     onChange(saved)
     setMessage(view === 'bet' ? 'The wager has started.' : 'Saved.')
-    close()
+    if (formIsOpen) close()
   }
 
   const onOutdated = (present: Claim, error: ApiError) => {
@@ -159,6 +195,11 @@ function ClaimView({ claim, onChange }: { claim: Claim; onChange: (claim: Claim)
               </span>{' '}
               · Only you see it · Saved in your account
             </p>
+            {isCopy ? (
+              <CopyNote {...copy}>You can read it, but not change it.</CopyNote>
+            ) : (
+              <OfflineNote>Nothing can be saved now.</OfflineNote>
+            )}
             <TabGroup
               selectedIndex={TABS.indexOf(view)}
               onChange={i => {
@@ -199,7 +240,7 @@ function ClaimView({ claim, onChange }: { claim: Claim; onChange: (claim: Claim)
               </TabPanels>
             </TabGroup>
           </div>
-          <div className="sticky bottom-0 border-t border-gray-200 bg-white">
+          <div hidden={isCopy} className="sticky bottom-0 border-t border-gray-200 bg-white">
             <div className="mx-auto max-w-2xl p-4">
               {asksResult ? (
                 <ResultPanel
@@ -277,13 +318,17 @@ function Details({ claim, onEdit }: { claim: Claim; onEdit: () => void }) {
   const kind = isWager(claim) ? 'wager' : 'prediction'
   const [asked, setAsked] = useState(false)
   const { error, run } = useRequest()
+  const isOpen = useIsOpen()
   const remove = () =>
     run(async () => {
       await asUser(call('delete', '/claims/{id}', { path: { id: claim.id } })).catch(error => {
         // Perhaps an earlier try whose answer was lost
         if (!(error instanceof ApiError && error.code === 'not_found')) throw error
       })
-      redirect(pathFor('claims', import.meta.env.BASE_URL) + (isWager(claim) ? WAGERS : ''))
+      await dropClaim(getOwner()!, claim.id) // before the page of the list keeps a new one
+      if (isOpen()) {
+        redirect(pathFor('claims', import.meta.env.BASE_URL) + (isWager(claim) ? WAGERS : ''))
+      }
     })
   const rows = [
     ['Details', claim.details || 'None'],

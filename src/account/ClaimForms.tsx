@@ -16,15 +16,18 @@ import {
 } from './claims'
 import { MoreFields, NumbersField } from './fields'
 import { focusOnMount } from './focusOnMount'
+import { OfflineNote } from './notes'
 import { numbersFor } from './ownNumbers'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, TextArea, TextField } from './ui'
 import { useDraft } from './useDraft'
+import { useIsOpen } from './useIsOpen'
 import { useRequest } from './useRequest'
 
 export interface FormProps {
   claim: Claim
-  onSaved: (claim: Claim) => void
+  /** With whether the form is still there: the answer can take long */
+  onSaved: (claim: Claim, isOpen: boolean) => void
   /** The claim has changed in the meantime, so that nothing could be saved */
   onOutdated: (claim: Claim, error: ApiError) => void
   onCancel: () => void
@@ -151,6 +154,7 @@ export function ClaimForm({
 }) {
   const titleId = useId()
   const { busy, error, run } = useRequest()
+  const isOpen = useIsOpen()
   const save = async () => {
     let saved: Claim
     try {
@@ -164,8 +168,8 @@ export function ClaimForm({
       }
       throw error
     }
-    clear()
-    onSaved(saved)
+    if (isOpen()) clear()
+    onSaved(saved, isOpen())
   }
   const cancel = () => {
     clear()
@@ -193,6 +197,9 @@ export function ClaimForm({
         </h1>
         <p className="mt-1 wrap-anywhere text-gray-700">{claim.text}</p>
       </div>
+      <OfflineNote checksFirst>
+        You can write, but not save it now. What you type stays in this tab until then.
+      </OfflineNote>
       {children}
       {error && <ErrorText>{error}</ErrorText>}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

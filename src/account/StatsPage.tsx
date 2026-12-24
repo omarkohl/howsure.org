@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { call } from './api'
 import type { components } from './api-types'
 import { percent } from './claims'
+import { CopyNote } from './notes'
 import { comparedToGuess, formatScore } from './score'
 import { Button, ErrorText, Page } from './ui'
 import { useLoad } from './useLoad'
@@ -10,9 +10,11 @@ type Group = components['schemas']['CalibrationGroup']
 
 /** How good the predictions of the user are. */
 export default function StatsPage() {
-  const { data, error, retry } = useLoad(() => call('get', '/me/stats'))
+  const loaded = useLoad('/me/stats', undefined)
+  const { data, error, retry } = loaded
   return (
     <Page title="Statistics">
+      <CopyNote {...loaded} />
       {error ? (
         <div className="mt-6 space-y-3">
           <ErrorText>{error}</ErrorText>

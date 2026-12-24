@@ -11,6 +11,11 @@ info:
 
     All tabs of a browser share the session. So a page says in `X-Account` whom it belongs to, and
     gets the error `other_account` if the session is somebody else's.
+
+    A page also says in `X-Api-Version` for which version of this document it was built, and gets the
+    error `outdated_page` if the server has another one. Raise the version if a page and a server, or
+    a page and an answer that it has kept for reading offline, could misunderstand each other: if
+    something is removed or renamed, gets another meaning or is newly required.
 servers:
   - url: /api
 paths:
@@ -854,6 +859,7 @@ components:
         - not_logged_in
         - other_account
         - outcomes_fixed
+        - outdated_page
         - round_entry
         - too_large
         - too_many_mails

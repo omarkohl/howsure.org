@@ -390,16 +390,36 @@ claim answers 404, like one that does not exist.
   then: for another user, or after a change of the claim, it is dropped. New numbers are no such change
   for an edit of the text.
 - If the session has ended, a page that is loaded anew shows none of this text until the same user logs
-  in. It stays where it is being typed, and without a connection, as nobody knows then.
+  in. It stays where it is being typed, and if the server does not answer within 3 seconds, as nobody
+  knows then.
 - All tabs share the session. If another account logs in in one of them, the others start anew for that
   account and say so. A page also sends the key of its account (`X-Account`, from `/me`: no secret, and
   nothing that names a person in the logs of a proxy); the server refuses the request if the session is another one, in case the page has
   not noticed. A page ignores answers that arrive after such a change.
 - Analytics count `/claims/<id>` as `/claims`: the id must never leave the site. The title of the
   tab is not sent either, as it can hold the claim.
-- The service worker leaves `/api/` alone (`navigateFallbackDenylist`), except that it keeps the
-  last answers of `GET` requests for offline reading (`NetworkFirst`; not `/health`, the export and
-  invitations). Logging in or out deletes them.
+- The service worker leaves `/api/` alone (`navigateFallbackDenylist`).
+- Offline reading: the app itself keeps the last answer for each list, claim and the statistics in the
+  Cache API, in a store for each account and version of the API. It shows this copy, with its time, if
+  the server cannot be reached or has not answered after 3 seconds. A copy can only be read. A logout,
+  another account and an answer 401 delete the copies; deleting a claim deletes its copy and those of all
+  lists.
+- An answer that arrives late does not count any more: not for whether the session goes on if a newer
+  request says something else, and not for a copy or a page that has a newer state. If the user has left a form
+  while it was being saved, the answer opens no page. What they have typed since then stays, under the key of
+  the first text: the next "Save" says that this one was saved, and then makes another claim of it.
+- Whether the server is there is known from the last request, as the browser only knows whether there is
+  a network. A form asks for `/me` when it opens, so that it can say at once that nothing can be saved, or
+  that the session has ended. After 3 seconds without an answer the notes say so.
+- Only "New" works offline: the form is also kept in `localStorage` until it is saved or discarded. That
+  begins when the connection is gone, and in any case with "Save", before the request. Each text has its own
+  entry, under the key of its claim: several tabs can have one each, and a second try makes no second claim. A
+  form in which nothing is written leaves no entry.
+  The start page and "New" list what waits; `/new#draft=<key>` opens it. Nothing is sent without the user.
+- A page says in `X-Api-Version` for which version of `openapi.yaml` it was built. The server refuses
+  another version (`outdated_page`); the page then offers to load the new app, and what was typed stays.
+  Installed apps start with the version that they have stored, so this is what each update looks like if
+  it raises the version. `openapi.yaml` says when to do that.
 - Probabilities and money stay `Decimal` in the browser; only `src/account/claims.ts` converts them
   for the API. The forms show whole hundredths of a percent, so what is stored is what was shown.
 - The browser checks no lengths, except for a wager of the calculator: it shows the message of the

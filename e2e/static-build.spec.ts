@@ -33,6 +33,10 @@ test('has no login and asks no server', async ({ page, baseURL }) => {
     'Not saved',
     'howsure.runs',
     'save it',
+    'howsure.answers',
+    'howsure.unsaved',
+    'X-Api-Version',
+    'No connection',
   ]) {
     expect(code.includes(text), `"${text}" in the scripts`).toBe(false)
   }

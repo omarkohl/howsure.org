@@ -6,8 +6,11 @@ import { freshWager } from '../storage/freshWager'
 import { encodeWagerToHash } from '../storage/urlHash'
 import { dismissChange, getAccount, hasAccount, useAccount } from './account'
 import { isWagers, WAGERS } from './claims'
+import { loadNewVersion, useOutdated } from './connection'
+import LogOut from './LogOut'
 import { fromCalculator, fromHere } from './returnAddress'
 import { Button, Page } from './ui'
+import Unsaved from './Unsaved'
 
 /** The links of the navigation. `children` are those without an account. */
 export function AccountNav({ current, children }: { current: RouteId; children: ReactNode }) {
@@ -44,7 +47,16 @@ export function AccountNav({ current, children }: { current: RouteId; children: 
 }
 
 /** For the pages that need an account. Nothing on them stays for the next user. */
-export function MembersOnly({ title, children }: { title: string; children: ReactNode }) {
+export function MembersOnly({
+  title,
+  canLogOut = false,
+  children,
+}: {
+  title: string
+  /** Here one can log out, also after the end of the session: what one has written must not stay */
+  canLogOut?: boolean
+  children: ReactNode
+}) {
   const account = useAccount()
   if (hasAccount(account)) {
     if (!account.unconfirmed) return <Fragment key={account.username}>{children}</Fragment>
@@ -52,6 +64,14 @@ export function MembersOnly({ title, children }: { title: string; children: Reac
     return (
       <Page title={title}>
         <p className="mt-2 text-gray-700">Log in again to see this page.</p>
+        {canLogOut && (
+          <div className="mt-6 space-y-3">
+            <p className="text-gray-700">
+              Logging out deletes what you wrote in this browser and have not saved.
+            </p>
+            <LogOut />
+          </div>
+        )}
       </Page>
     )
   }
@@ -93,6 +113,7 @@ export function StartPage({ children }: { children: ReactNode }) {
   if (!hasAccount(account)) return children
   return (
     <Page title={`Hello, ${account.username}`}>
+      <Unsaved>These are only on this device. Open them to save them.</Unsaved>
       <p className="mt-6">
         <Link to="new">New prediction</Link>
       </p>
@@ -110,9 +131,19 @@ export function StartPage({ children }: { children: ReactNode }) {
   )
 }
 
-/** What has happened to the account without the user doing anything on this page. */
+/** What has happened to the account or the app without the user doing anything on this page. */
 export function SessionBanner({ current }: { current: RouteId }) {
   const account = useAccount()
+  if (useOutdated()) {
+    return (
+      <Banner>
+        There is a new version of this app. What you have typed stays.{' '}
+        <Button look="quiet" onClick={() => void loadNewVersion()}>
+          Load it
+        </Button>
+      </Banner>
+    )
+  }
   if (account.kind === 'in' && account.insteadOf) {
     return (
       <Banner>

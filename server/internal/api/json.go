@@ -90,6 +90,8 @@ var answers = map[error]answer{
 		"You are not logged in."},
 	errOtherAccount: {http.StatusConflict, "other_account",
 		"This browser is logged in to another account now. Nothing was changed."},
+	errOutdatedPage: {http.StatusConflict, "outdated_page",
+		"This page is older than the server. Load it again: what you have typed stays."},
 	auth.ErrInvalidUsername: {http.StatusBadRequest, "invalid_username",
 		"Use 3 to 20 characters: a-z, 0-9, - and _."},
 	auth.ErrUsernameTaken: {http.StatusConflict, "username_taken",

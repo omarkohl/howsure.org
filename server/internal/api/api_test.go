@@ -259,6 +259,18 @@ func TestOtherSitesCannotAct(t *testing.T) {
 	}
 }
 
+func TestPageOfAnotherVersion(t *testing.T) {
+	b := newSite(t).browser()
+	const body = `{"email":"a@example.org"}`
+	b.send("GET", "/api/me", "", "X-Api-Version", "0").wantError(t, 409, "outdated_page")
+	b.send("POST", "/api/login", body, "X-Api-Version", "0").wantError(t, 409, "outdated_page")
+	if len(b.mails) != 0 {
+		t.Error("a request of an old page did something")
+	}
+	b.send("GET", "/api/me", "", "X-Api-Version", Version).wantError(t, 401, "not_logged_in")
+	b.send("GET", "/api/me", "").wantError(t, 401, "not_logged_in")
+}
+
 var errNoServer = errors.New("connection refused")
 
 func TestOnlyRealErrorsAreInTheLog(t *testing.T) {

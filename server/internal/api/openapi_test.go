@@ -39,6 +39,12 @@ func TestSpecHasAllRoutes(t *testing.T) {
 	}
 }
 
+func TestSpecHasTheVersion(t *testing.T) {
+	if !strings.Contains(readSpec(t), "\n  version: '"+Version+"'\n") {
+		t.Errorf("version %s is not the one in openapi.yaml", Version)
+	}
+}
+
 func TestSpecHasAllErrorCodes(t *testing.T) {
 	_, codes, found := strings.Cut(readSpec(t), "    ErrorCode:\n")
 	if !found {

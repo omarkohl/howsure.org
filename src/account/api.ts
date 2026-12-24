@@ -1,5 +1,6 @@
 import { getOwner } from './account'
-import type { components, paths } from './api-types'
+import { API_VERSION, type components, type paths } from './api-types'
+import { noteAnswer, noteDelay, noteOutdated, noteSilence, PATIENCE } from './connection'
 
 export type Me = components['schemas']['Me']
 export type ErrorCode = components['schemas']['ErrorCode']
@@ -24,51 +25,66 @@ type Input<O> = (O extends { parameters: { path: infer T extends object } }
   (O extends { requestBody: infer T } ? { body: Json<T> } : unknown)
 type Result<O> = O extends { responses: { 200: infer R } } ? Json<R> : void
 
+export type InputOf<P extends keyof paths, M extends keyof paths[P]> =
+  unknown extends Input<paths[P][M]> ? undefined : Input<paths[P][M]>
+export type ResultOf<P extends keyof paths, M extends keyof paths[P]> = Result<paths[P][M]>
+/** The paths that can be read */
+export type Readable = {
+  [P in keyof paths]: paths[P]['get'] extends undefined ? never : P
+}[keyof paths]
+
+/** The path with its parts and its query. */
+export function addressOf(path: string, input: unknown): string {
+  const { path: parts, query } = (input ?? {}) as {
+    path?: Record<string, string | number>
+    query?: Record<string, string>
+  }
+  return (
+    path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(parts![name])) +
+    (query ? `?${new URLSearchParams(query)}` : '')
+  )
+}
+
+/** Longer than the server needs for its slowest answer, a mail that is hard to send. In ms */
+const TIMEOUT = 40_000
+
 /** Sends a request to the server. Path, input and result are those of server/openapi.yaml. */
 export async function call<P extends keyof paths, M extends Method & keyof paths[P]>(
   method: M,
   path: P,
-  ...[input]: unknown extends Input<paths[P][M]> ? [] : [input: Input<paths[P][M]>]
-): Promise<Result<paths[P][M]>> {
-  const {
-    path: parts,
-    query,
-    body,
-  } = (input ?? {}) as {
-    path?: Record<string, string | number>
-    query?: Record<string, string>
-    body?: unknown
-  }
-  const url =
-    path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(parts![name])) +
-    (query ? `?${new URLSearchParams(query)}` : '')
+  ...[input]: unknown extends Input<paths[P][M]> ? [] : [input: InputOf<P, M>]
+): Promise<ResultOf<P, M>> {
+  const { body } = (input ?? {}) as { body?: unknown }
   const owner = getOwner()
   let status: number
   let answer: unknown
+  const timer = setTimeout(noteDelay, PATIENCE)
   try {
-    const response = await fetch(`/api${url}`, {
+    const response = await fetch(`/api${addressOf(path, input)}`, {
       method: method.toUpperCase(),
       headers: {
         // All tabs share the session. If another one has logged in as somebody else, the server
         // refuses what was meant for this account.
         ...(owner && { 'X-Account': owner }),
+        // The page may be older than the server
+        'X-Api-Version': API_VERSION,
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
       },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT),
     })
     status = response.status
     answer = status === 204 ? undefined : await response.json()
   } catch {
     // Also an answer that is not from our server, such as the login page of a hotel
+    noteSilence()
     throw new ApiError('offline', 'The server cannot be reached. Check your connection.')
+  } finally {
+    clearTimeout(timer)
   }
-  if (status >= 200 && status < 300) return answer as Result<paths[P][M]>
+  noteAnswer()
+  if (status >= 200 && status < 300) return answer as ResultOf<P, M>
   const { error } = answer as components['schemas']['Error']
+  if (error.code === 'outdated_page') noteOutdated()
   throw new ApiError(error.code, error.message)
-}
-
-/** What to tell the user about a failed request. */
-export function messageOf(error: unknown): string {
-  if (error instanceof ApiError) return error.message
-  throw error
 }

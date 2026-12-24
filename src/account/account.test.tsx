@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -26,6 +26,18 @@ const navLinks = () =>
     .getAllByRole('link')
     .map(link => link.textContent)
 
+const askForMail = async (address = 'omar@example.org') => {
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Email address' }), address)
+  await userEvent.click(screen.getByRole('button', { name: 'Send mail' }))
+}
+
+const enterCode = async (code: string) => {
+  const field = await screen.findByRole('textbox', { name: 'Code' })
+  await userEvent.clear(field)
+  await userEvent.type(field, code)
+  await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+}
+
 describe('with accounts', () => {
   beforeEach(startFakeServer)
 
@@ -46,18 +58,6 @@ describe('with accounts', () => {
   })
 
   describe('login', () => {
-    const askForMail = async (address = 'omar@example.org') => {
-      await userEvent.type(await screen.findByRole('textbox', { name: 'Email address' }), address)
-      await userEvent.click(screen.getByRole('button', { name: 'Send mail' }))
-    }
-
-    const enterCode = async (code: string) => {
-      const field = await screen.findByRole('textbox', { name: 'Code' })
-      await userEvent.clear(field)
-      await userEvent.type(field, code)
-      await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
-    }
-
     it('takes the code from the mail and opens the start page', async () => {
       server['POST /api/login'] = ok({ confirmation: 'ID' })
       server['POST /api/login/confirm'] = ok(OMAR)
@@ -131,6 +131,33 @@ describe('with accounts', () => {
       )
       await visit('/login')
       expect(await heading('Look into your mail')).toBeVisible()
+    })
+
+    it('keeps waiting for the code after a reload also if the session has ended', async () => {
+      logIn()
+      const { answer, arrive } = delayed(
+        { error: { code: 'not_logged_in', message: 'You are not logged in.' } },
+        401
+      )
+      server['GET /api/me'] = answer
+      localStorage.setItem(
+        'howsure.login',
+        JSON.stringify({ confirmation: 'ID', email: 'omar@example.org', sentAt: Date.now() })
+      )
+      await visit('/login')
+      await arrive()
+      expect(await heading('Look into your mail')).toBeVisible()
+      expect(window.location.pathname).toBe('/login')
+    })
+
+    it('does not wait for a server that hangs to lead on who is logged in', async () => {
+      logIn()
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      server['GET /api/me'] = delayed(OMAR).answer
+      await visit('/login')
+      expect(screen.queryByRole('textbox')).toBeNull()
+      await act(() => vi.advanceTimersByTimeAsync(3100))
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Hello, omar')
     })
 
     it('forgets a mail that is too old', async () => {
@@ -324,6 +351,39 @@ describe('with accounts', () => {
       expect(screen.queryByRole('alert')).toBeNull()
     })
 
+    it('does not believe an old answer that the session has ended', async () => {
+      const { answer, arrive } = delayed(
+        { error: { code: 'not_logged_in', message: 'You are not logged in.' } },
+        401
+      )
+      server['GET /api/claims?kind=predictions&state=open'] = answer
+      await visit('/claims')
+      await waitFor(() => expect(sent('GET /api/me')).toHaveLength(1))
+      await arrive()
+      expect(await screen.findByRole('alert')).toHaveTextContent('You are not logged in.')
+      expect(screen.queryByText(/session has ended/)).toBeNull()
+    })
+
+    it('does not end a new session with an answer from before the login', async () => {
+      server['GET /api/me'] = NOT_LOGGED_IN
+      server['POST /api/login'] = ok({ confirmation: 'ID' })
+      server['POST /api/login/confirm'] = ok(OMAR)
+      await visit('/')
+      const again = await screen.findByRole('link', { name: 'Log in again' })
+      const { answer, arrive } = delayed(
+        { error: { code: 'not_logged_in', message: 'You are not logged in.' } },
+        401
+      )
+      server['GET /api/me'] = answer
+      await userEvent.click(again)
+      await askForMail()
+      await enterCode('123456')
+      await waitFor(() => expect(sent('POST /api/login/confirm')).toHaveLength(1))
+      await arrive()
+      expect(await heading('Hello, omar')).toBeVisible()
+      expect(screen.queryByText(/session has ended/)).toBeNull()
+    })
+
     it('goes on without a word when the session is back', async () => {
       server['GET /api/me'] = NOT_LOGGED_IN
       await visit('/')
@@ -356,6 +416,18 @@ describe('with accounts', () => {
       await arrive()
       expect(await heading('Hello, baani')).toBeVisible()
       expect(localStorage.getItem(STORED)).toContain('baani')
+    })
+
+    it('does not believe an old answer that there is a session', async () => {
+      const { answer, arrive } = delayed(OMAR)
+      server['GET /api/me'] = answer
+      server['GET /api/claims?kind=predictions&state=open'] = NOT_LOGGED_IN
+      await visit('/')
+      await waitFor(() => expect(sent('GET /api/me')).toHaveLength(1))
+      await userEvent.click(within(nav()).getByRole('link', { name: 'Predictions' }))
+      expect(await screen.findByText(/session has ended/)).toBeVisible()
+      await arrive()
+      expect(screen.getByText(/session has ended/)).toBeVisible()
     })
 
     it('follows a logout in another tab', async () => {

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Me } from './api'
-import { clearDrafts, hasDrafts } from './drafts'
+import { dropCopies } from './copies'
+import { clearDrafts, dropDraftsOfOthers, hasDrafts } from './drafts'
 import { handRunsTo } from './elicitRuns'
 
 /** Who the page belongs to. session.ts asks the server. */
@@ -58,6 +59,9 @@ function remember({ key, username }: Me): void {
   }
 }
 
+/** Whose browser this is at the moment: another tab may have logged in or out. */
+export const rememberedKey = () => remembered()?.key ?? null
+
 const accountOf = (found: Remembered | null | undefined): Account =>
   found ? { kind: 'in', ...found } : { kind: 'out' }
 
@@ -66,6 +70,8 @@ export function getAccount(): Account {
     current = accountOf(remembered())
     if (current.kind === 'in') current = { ...current, unconfirmed: hasDrafts() }
     handRunsTo(getOwner())
+    dropDraftsOfOthers(getOwner())
+    void dropCopies(getOwner())
   }
   return current
 }
@@ -85,7 +91,10 @@ function change(account: Account): void {
   const before = getOwner()
   current = account
   // What one user has written is not for the next one
-  if (getOwner() !== before) clearDrafts()
+  if (getOwner() !== before) {
+    clearDrafts()
+    void dropCopies(getOwner())
+  }
   // A new account is not remembered yet: after a reload it would seem to be nobody
   if (account.kind !== 'new') handRunsTo(getOwner())
   listeners.forEach(listener => listener())
@@ -140,6 +149,7 @@ export function dismissChange(): void {
 export function endSession(): void {
   const account = getAccount()
   change(hasAccount(account) ? { ...account, kind: 'expired' } : { kind: 'out' })
+  void dropCopies(null)
 }
 
 /** The server has accepted a request of this account. */
@@ -149,7 +159,7 @@ export function confirmSession(): void {
   else trustSession()
 }
 
-/** Without a connection, what is remembered has to do. */
+/** Without an answer of the server, what is remembered has to do. */
 export function trustSession(): void {
   const account = getAccount()
   if (account.kind === 'in' && account.unconfirmed) change({ ...account, unconfirmed: false })

@@ -18,8 +18,9 @@ may well see differently.
   settlement on the same wager.
 - `claims.known_on` stores the day as picked. A timestamp alone shows another day to people in other
   time zones, and near New Year it would count for the wrong year.
-- All `GET` answers can be read offline, not only three of them; else a claim opened from the
-  offline list would be empty.
+- **The app keeps the copies for offline reading, not the service worker.** A copy has to know whose it is
+  and how old, and must be gone after a logout in any tab. Every list, claim and statistic can be read,
+  not only three addresses, but only what was opened before on this device.
 
 ## Release 1
 
@@ -113,6 +114,18 @@ may well see differently.
 - **Logging out deletes the runs of "How sure are you?" in this browser tab**, also those from before the
   login. After "Log out on all devices", they stay on the other devices until another account logs in
   there: the tool works without an account, so there is no login to hide them behind.
+
+- **Pages of an older version are refused by the server, not converted.** After an update that changes the
+  API, everybody sees "There is a new version of this app" once and loads it with one click. This has to
+  be in the first release, as old installed apps cannot be taught it later.
+- **A prediction written offline stays on the device until you save or discard it**, also when the app is
+  closed. The start page and "New" list all that wait, with the time; they never disappear on their own. The
+  same holds for a prediction whose "Save" got no answer or was refused. After "Log out on all devices" the
+  texts are hidden, but still on the device; "Log out" there deletes them.
+- **Other forms can be filled in offline too, but say first that nothing can be saved.** Their text stays
+  only in the tab. Buttons do not disappear from a page that is open when the connection goes.
+- **After 3 seconds without an answer, the page goes on with what the browser has**: the last copy, or the
+  text typed before. Somebody who holds the device could reach the same by switching off the network.
 
 ## Release 2
 

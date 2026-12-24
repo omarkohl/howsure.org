@@ -3,7 +3,7 @@ import { pathFor } from '../routes'
 import { encodeWagerToHash } from '../storage/urlHash'
 import { getOwner } from './account'
 import { encodeWagerToSave } from './calculator'
-import { newKey } from './claims'
+import { draftInHash, newKey } from './claims'
 
 /** Kept in the history entry of the login page: where the user goes on after the login. */
 export interface Return {
@@ -69,9 +69,12 @@ const savePath = () => pathFor('save', import.meta.env.BASE_URL)
 const newPath = () => pathFor('new', import.meta.env.BASE_URL)
 
 /** What is only in an address: the server knows nothing of it. */
-export function contentOf(address: string): 'wager' | 'result' | null {
-  if (address.startsWith(`${savePath()}#`)) return 'wager'
-  return address.startsWith(`${newPath()}#`) ? 'result' : null
+export function contentOf(address: string): 'wager' | 'result' | 'prediction' | null {
+  const [path, hash] = address.split('#')
+  if (hash === undefined) return null
+  if (path === savePath()) return 'wager'
+  if (path !== newPath()) return null
+  return draftInHash(`#${hash}`) ? 'prediction' : 'result'
 }
 
 /** What the calculator shows at the moment, if it is open */

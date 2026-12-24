@@ -3,6 +3,8 @@ import { redirect } from '../navigation'
 import { pathFor } from '../routes'
 import { getAccount, setMe, useAccount } from './account'
 import { ApiError, call } from './api'
+import { PATIENCE } from './connection'
+import { OfflineNote } from './notes'
 import {
   dropLoginToken,
   readPendingLogin,
@@ -20,7 +22,7 @@ import {
   type Owned,
   type Return,
 } from './returnAddress'
-import { asUser, refreshAccount } from './session'
+import { asUser, refreshAccount, startSession } from './session'
 import { Button, ErrorText, Page, TextField } from './ui'
 import { useRequest } from './useRequest'
 
@@ -59,15 +61,26 @@ export default function LoginPage() {
   /** What the user tried is over */
   const [failure, setFailure] = useState<string | null>(null)
 
+  /** The server has said whether the user is logged in, or takes too long */
+  const [isChecked, setIsChecked] = useState(false)
+
   useEffect(() => {
-    // Perhaps logged in already, without this browser remembering it
-    refreshAccount().catch(() => {})
+    // Perhaps logged in already, without this browser remembering it; or not any more
+    const goOn = () => setIsChecked(true)
+    const timer = setTimeout(goOn, PATIENCE)
+    refreshAccount()
+      .catch(() => {})
+      .finally(goOn)
     const onHashChange = () => setToken(takeLoginToken())
     window.addEventListener('hashchange', onHashChange)
-    return () => window.removeEventListener('hashchange', onHashChange)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('hashchange', onHashChange)
+    }
   }, [])
 
-  const done = account.kind === 'in' && !token
+  const isIn = account.kind === 'in' && !token
+  const done = isIn && isChecked
   const goOn = useEffectEvent(async () => {
     const next = plannedReturn()
     const isTheirs = next !== null && (await mayReturn(next))
@@ -99,7 +112,7 @@ export default function LoginPage() {
       if (!plannedReturn() && pending?.next) planReturn(pending.next)
       forgetToken()
       changePending(null)
-      setMe(me)
+      startSession(me)
     } catch (error) {
       if (!(error instanceof ApiError && error.code === 'confirmation_over')) throw error
       retire()
@@ -129,6 +142,7 @@ export default function LoginPage() {
       />
     )
   }
+  if (isIn) return <Page title="Loading…">{null}</Page>
   if (account.kind === 'new') return <UsernameStep email={account.email} />
   if (pending && !sendAgain) {
     const { confirmation } = pending
@@ -175,6 +189,7 @@ function Step({
   }
   return (
     <Page title={title}>
+      <OfflineNote>You cannot log in without it.</OfflineNote>
       <form noValidate onSubmit={submit} className="mt-4 space-y-4">
         {children}
       </form>

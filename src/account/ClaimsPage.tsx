@@ -1,7 +1,8 @@
 import Link from '../Link'
-import { call } from './api'
+import type { components } from './api-types'
 import { payoutInWords } from './bets'
 import { DELETED, formatDay, inWords, resultInWords } from './claims'
+import { CopyNote } from './notes'
 import { Button, ErrorText, Page } from './ui'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
@@ -47,8 +48,15 @@ const EMPTY = {
   },
 }
 
-function List({ kind, state }: { kind: keyof typeof EMPTY; state: (typeof STATES)[number] }) {
-  const { data, error, retry } = useLoad(() => call('get', '/claims', { query: { kind, state } }))
+type Summary = components['schemas']['ClaimSummary']
+interface Shown {
+  kind: keyof typeof EMPTY
+  state: (typeof STATES)[number]
+}
+
+function List({ kind, state }: Shown) {
+  const loaded = useLoad('/claims', { query: { kind, state } })
+  const { data, error, retry } = loaded
   if (error) {
     return (
       <div className="mt-6 space-y-3">
@@ -57,8 +65,20 @@ function List({ kind, state }: { kind: keyof typeof EMPTY; state: (typeof STATES
       </div>
     )
   }
-  if (!data) return <p className="mt-6 text-gray-600">Loading…</p>
-  if (data.claims.length === 0) {
+  return (
+    <>
+      <CopyNote {...loaded} />
+      {data ? (
+        <Claims claims={data.claims} kind={kind} state={state} />
+      ) : (
+        <p className="mt-6 text-gray-600">Loading…</p>
+      )}
+    </>
+  )
+}
+
+function Claims({ claims, kind, state }: { claims: Summary[] } & Shown) {
+  if (claims.length === 0) {
     return (
       <div className="mt-6 space-y-4 text-gray-700">
         <p>{EMPTY[kind][state]}</p>
@@ -68,7 +88,7 @@ function List({ kind, state }: { kind: keyof typeof EMPTY; state: (typeof STATES
   }
   return (
     <ul className="mt-6 space-y-3">
-      {data.claims.map(claim => (
+      {claims.map(claim => (
         <li key={claim.id}>
           <Link
             to="claims"

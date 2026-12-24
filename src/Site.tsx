@@ -219,7 +219,7 @@ function Site() {
       break
     case 'account':
       page = __ACCOUNTS__ && (
-        <MembersOnly title="Account">
+        <MembersOnly title="Account" canLogOut>
           <AccountPage />
         </MembersOnly>
       )

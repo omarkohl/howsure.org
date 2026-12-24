@@ -1,71 +1,111 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Link from '../Link'
 import { redirect } from '../navigation'
-import { decodeWagerFromHash } from '../storage/urlHash'
+import { freshWager } from '../storage/freshWager'
+import { decodeWagerFromHash, encodeWagerToHash } from '../storage/urlHash'
 import { asUser } from './session'
 import { call } from './api'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
+import { getOwner } from './account'
 import {
   claimPath,
+  draftInHash,
   draftOfResult,
+  isEmpty,
   isSavedAs,
   newDraft,
   newKey,
   toNewClaim,
   type NewDraft,
 } from './claims'
+import { useOffline } from './connection'
+import { dropFromDevice, dropNew, isOnDevice, keepOnDevice, openKept, readDraft } from './drafts'
 import { MoreFields, NumbersField } from './fields'
+import { OfflineNote } from './notes'
 import SavedBefore from './SavedBefore'
 import { Button, ErrorText, Page, TextArea, TextField } from './ui'
+import Unsaved from './Unsaved'
 import { useDraft } from './useDraft'
+import { useIsOpen } from './useIsOpen'
 import { saveOnce, usePrivateAddress } from './usePrivateAddress'
 import { useRequest } from './useRequest'
 
-/** A new claim with the first numbers of the user. A result of "How sure are you?" is in the address. */
+/**
+ * A new claim with the first numbers of the user. In the address can be a result of "How sure are you?",
+ * or which of those that wait on this device it is.
+ */
 export default function NewPage() {
   const [hash] = useState(window.location.hash)
   const [result] = useState(() => decodeWagerFromHash(hash))
   const { isForeign, key } = usePrivateAddress(result && 'result')
+  // A form each: a result does not replace what the user is writing without one
+  const [name] = useState(() => {
+    const name = `new${result || draftInHash(hash) ? hash : ''}`
+    const owner = getOwner()!
+    // It can have been changed elsewhere since this tab had it
+    const waiting = draftInHash(hash) ?? readDraft<NewDraft>(name, owner, null)?.key
+    if (waiting) openKept(waiting, name, owner)
+    return name
+  })
   if (isForeign) return null
-  // Two forms: a result does not replace what the user is writing without one
-  return result ? (
+  return (
     <NewForm
-      name="result"
-      start={() => ({ ...draftOfResult(result), key })}
-      basis={hash}
-      isResult
+      name={name}
+      start={result ? () => ({ ...draftOfResult(result), key }) : newDraft}
+      isResult={result !== null}
     />
-  ) : (
-    <NewForm name="new" start={newDraft} basis={null} />
   )
+}
+
+function keep(owner: string, draft: NewDraft): void {
+  if (isEmpty(draft)) dropFromDevice(draft.key)
+  else keepOnDevice(owner, draft)
 }
 
 function NewForm({
   name,
   start,
-  basis,
   isResult,
 }: {
   name: string
   start: () => NewDraft
-  basis: string | null
-  isResult?: boolean
+  isResult: boolean
 }) {
-  const { draft, change, clear } = useDraft(name, start, () => basis)
+  const owner = getOwner()!
+  const { draft, latest, isChanged, change } = useDraft(name, start, () => null)
+  const offline = useOffline()
+  /** Once it was on the device, it stays there, also after a moment without a text */
+  const isForDevice = useRef(false)
+  useEffect(() => {
+    if (!isChanged) return
+    isForDevice.current ||= offline || isOnDevice(draft.key)
+    if (isForDevice.current) keep(owner, draft)
+  }, [offline, isChanged, owner, draft])
   const { busy, error, run } = useRequest()
+  const isOpen = useIsOpen()
   /** The claim of an earlier try, whose answer was lost */
   const [earlier, setEarlier] = useState<string | null>(null)
   const save = () =>
     run(async () => {
       setEarlier(null)
-      change({}) // keeps the key for a second try after a reload, also if nothing was typed
+      const { key } = draft
+      // For a second try with the same key, also if the user closes the app before the answer is there
+      keep(owner, change({}))
       const send = () => asUser(call('post', '/claims', { body: toNewClaim(draft) }))
-      const claim = await (isResult ? saveOnce('result', draft.key, send) : send())
-      if (!isSavedAs(claim, draft)) {
-        change({ key: newKey() })
+      const claim = await (isResult ? saveOnce('result', key, send) : send())
+      if (!isOpen()) {
+        // What was typed since then, in the same form or in another tab, stays under the same key. The next
+        // "Save" finds out that this one was saved.
+        dropNew<NewDraft>(key, typed => isSavedAs(claim, typed))
+        return
+      }
+      dropNew(key)
+      // Another state was saved, by a try before this one or while the user went on typing
+      if (!isSavedAs(claim, latest.current)) {
+        keep(owner, change({ key: newKey() }))
         setEarlier(claim.id)
         return
       }
-      clear()
       redirect(`${claimPath(claim.id)}#who`) // "back" must not lead to an empty form
     })
   return (
@@ -75,6 +115,14 @@ function NewForm({
           Filled in with your result from “How sure are you?”. Not saved yet.
         </p>
       )}
+      <OfflineNote checksFirst>
+        Write it down anyway: it stays on this device until you save it. Or use the{' '}
+        <Link to="wager" suffix={encodeWagerToHash(freshWager())}>
+          calculator
+        </Link>{' '}
+        and save its link later.
+      </OfflineNote>
+      <Unsaved except={draft.key}>These are only on this device. Open them to save them.</Unsaved>
       <form
         noValidate
         onKeyDown={toNumbersOnEnter}

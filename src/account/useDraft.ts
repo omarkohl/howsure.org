@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { getOwner } from './account'
 import { dropDraft, readDraft, writeDraft } from './drafts'
 
@@ -15,13 +15,23 @@ export function useDraft<T extends object>(
     const first = start()
     return { owner: getOwner(), basis: basisOf(first), first }
   })
-  const [draft, setDraft] = useState<T>(() => readDraft(name, owner, basis) ?? first)
+  const [stored] = useState(() => readDraft<T>(name, owner, basis))
+  // With what an older version of the app did not have yet
+  const [draft, setDraft] = useState<T>({ ...first, ...stored })
+  /** Also for what was called before the last change, such as a request that has taken a while */
+  const latest = useRef(draft)
+  const [isChanged, setIsChanged] = useState(stored !== null)
   return {
     draft,
-    change: (change: Partial<T>) => {
-      const next = { ...draft, ...change }
-      setDraft(next)
-      writeDraft(name, owner, basis, next)
+    latest,
+    /** By the user, at some time */
+    isChanged,
+    change: (change: Partial<T>): T => {
+      latest.current = { ...latest.current, ...change }
+      setDraft(latest.current)
+      setIsChanged(true)
+      writeDraft(name, owner, basis, latest.current)
+      return latest.current
     },
     /** After saving or giving up */
     clear: () => dropDraft(name),
