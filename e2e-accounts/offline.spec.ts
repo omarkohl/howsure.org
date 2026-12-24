@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { BrowserContext, Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { askForMail, expect, predict, signUp, test } from './helpers/test'
+import { askForMail, expect, goByMenu, predict, signUp, test } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 const lost = (page: Page) => page.getByText('No connection to the server.')
@@ -58,7 +58,7 @@ test.describe('Offline', () => {
     await page.getByRole('tab', { name: 'Chart' }).click()
     await expect(page.getByRole('img', { name: /^Probability of “Yes” over time/ })).toBeVisible()
 
-    await page.getByRole('link', { name: 'Stats' }).first().click()
+    await goByMenu(page, 'My statistics')
     await expect(page.getByRole('alert')).toContainText('This is not on this device yet')
 
     await setOffline(context, false)
@@ -95,7 +95,7 @@ test.describe('Offline', () => {
     await later.getByRole('button', { name: 'Save', exact: true }).click()
     await later.getByRole('button', { name: 'Not now' }).click()
     await expect(later.getByRole('tabpanel')).toContainText('80% Yes')
-    await later.getByRole('link', { name: 'Home' }).click()
+    await goByMenu(later, 'Home')
     await expect(later.getByRole('heading', { name: /^Hello/ })).toBeVisible()
     await expect(waiting).toHaveCount(0)
   })

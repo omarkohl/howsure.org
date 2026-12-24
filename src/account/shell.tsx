@@ -10,12 +10,15 @@ import { isWagers, WAGERS } from './claims'
 import { loadNewVersion, useOutdated } from './connection'
 import KeyboardShortcuts from './KeyboardShortcuts'
 import LogOut from './LogOut'
+import NavMenu from './NavMenu'
 import { fromCalculator, fromHere } from './returnAddress'
 import { Button, Page } from './ui'
 
 /** The present page stands out from the links. */
 const NAV_LINK =
-  'font-medium text-blue-700 underline aria-[current=page]:text-gray-900 aria-[current=page]:no-underline'
+  'py-2 font-medium text-blue-700 underline aria-[current=page]:text-gray-900 aria-[current=page]:no-underline'
+/** On a phone, these are only in the menu. */
+const ROOMY_LINK = `${NAV_LINK} max-sm:hidden`
 
 /** The navigation. `children` are the links without an account. */
 export function AccountNav({ current, children }: { current: RouteId; children: ReactNode }) {
@@ -31,7 +34,8 @@ export function AccountNav({ current, children }: { current: RouteId; children: 
   }
   return (
     <NavBar wide>
-      <Link to="landing" current={current} className={NAV_LINK}>
+      <NavMenu current={current} />
+      <Link to="landing" current={current} className={ROOMY_LINK}>
         Home
       </Link>
       <Link to="claims" current={isWagers() ? undefined : current} className={NAV_LINK}>
@@ -45,7 +49,7 @@ export function AccountNav({ current, children }: { current: RouteId; children: 
       >
         Wagers
       </Link>
-      <Link to="stats" current={current} className={NAV_LINK}>
+      <Link to="stats" current={current} className={ROOMY_LINK}>
         Stats
       </Link>
       <Link

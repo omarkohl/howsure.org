@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, signUp, skipTheOthers, test } from './helpers/test'
+import { expect, goByMenu, signUp, skipTheOthers, test } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -91,7 +91,7 @@ test.describe('Accessibility', () => {
     await check()
     await expectResult(page, 'Donaudampfschifffahrtsgesellschaftskapitaensmuetzen'.repeat(3), 0)
     await expectResult(page, 'We win the pub quiz', 40)
-    await nav(page).getByRole('link', { name: 'Home' }).click()
+    await goByMenu(page, 'Home')
     await expect(due(page)).toBeVisible()
     await check()
     await page.goto('/reminders#NOT-A-TOKEN')

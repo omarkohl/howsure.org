@@ -305,6 +305,34 @@ describe('with accounts', () => {
       server['GET /api/me'] = ok(OMAR)
     })
 
+    it('has a menu with every page, for narrow screens', async () => {
+      server['GET /api/claims?kind=wagers&state=open'] = ok({ claims: [] })
+      await visit('/')
+      const menu = await screen.findByRole('button', { name: 'Menu' })
+      const inMenu = () => within(screen.getByRole('list', { name: 'All pages' }))
+      await userEvent.click(menu)
+      expect(
+        inMenu()
+          .getAllByRole('link')
+          .map(link => link.textContent)
+      ).toEqual(['Home', 'My predictions', 'My wagers', 'My statistics', 'Account'])
+      expect(inMenu().getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+      await userEvent.keyboard('{Escape}')
+      expect(menu).toHaveFocus()
+      expect(menu).toHaveAttribute('aria-expanded', 'false')
+
+      await userEvent.click(menu)
+      await userEvent.click(inMenu().getByRole('link', { name: 'My wagers' }))
+      expect(await heading('My wagers')).toHaveFocus()
+      expect(screen.queryByRole('list', { name: 'All pages' })).toBeNull()
+
+      // The present page again: only the menu goes
+      await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+      expect(inMenu().getByRole('link', { current: 'page' })).toHaveTextContent('My wagers')
+      await userEvent.click(inMenu().getByRole('link', { name: 'My wagers' }))
+      expect(screen.queryByRole('list', { name: 'All pages' })).toBeNull()
+    })
+
     it('shows the navigation for the account before the server answers', async () => {
       server['GET /api/me'] = 'offline'
       await visit('/')

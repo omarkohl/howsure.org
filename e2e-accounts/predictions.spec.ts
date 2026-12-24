@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { askForMail, expect, predict, signUp, skipTheOthers, test } from './helpers/test'
+import { askForMail, expect, goByMenu, predict, signUp, skipTheOthers, test } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -432,7 +432,11 @@ test.describe('Accessibility', () => {
     test.slow() // axe needs its time in Firefox
     await signUp(page, address)
     await check(page)
-    await nav(page).getByRole('link', { name: 'Wagers' }).click()
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await expect(page.getByRole('list', { name: 'All pages' })).toBeVisible()
+    await check(page)
+    await page.keyboard.press('Escape')
+    await goByMenu(page, 'My wagers')
     await expect(page.getByText('You have no open wagers.')).toBeVisible()
     await check(page)
     await predict(page, `The ${LONG} is found`, '20', LONG)

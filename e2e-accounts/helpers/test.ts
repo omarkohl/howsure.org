@@ -157,3 +157,9 @@ export async function predict(page: Page, claim: string, yes: string, note = '')
   await skipTheOthers(page)
   await expect(page.getByRole('heading', { level: 1, name: claim })).toBeFocused()
 }
+
+/** On a phone, the navigation has room for a few pages only. */
+export async function goByMenu(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await page.getByRole('list', { name: 'All pages' }).getByRole('link', { name }).click()
+}

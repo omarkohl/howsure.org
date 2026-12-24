@@ -446,7 +446,9 @@ claim answers 404, like one that does not exist.
 - Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/stats`,
   `/account`, `/save`, `/reminders`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open, due or finished claims) is in the hash, so it survives a reload and coming back.
-- Navigation when logged in: Home, Predictions, Wagers, Stats and New. Account, Stats, "How sure are
+- Navigation when logged in: Home, Predictions, Wagers, Stats and New. Below 640 px, Home and Stats are only in
+  a menu, which has all pages of the account; the groups of release 3 go there too. No bar at the bottom: the
+  page of a claim has its actions there. Account, Stats, "How sure are
   you?", "Calculator without saving" and "Keyboard shortcuts" are in the footer.
 - The browser searches and sorts the lists, as it has all claims of a list anyway. The search stays
   in memory for coming back; neither the address nor the history has it, and another user does not get it.
