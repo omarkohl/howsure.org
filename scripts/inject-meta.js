@@ -17,13 +17,14 @@ const __dirname = dirname(__filename)
 
 const indexPath = join(__dirname, '..', process.argv[2] ?? 'dist', 'index.html')
 const basePath = normalizeBasePath(process.env.BASE_PATH)
+const accounts = process.env.VITE_ACCOUNTS === 'true'
 // The site URL is the origin; the meta tags need origin + base path (no trailing slash).
 const siteUrl = process.env.VITE_SITE_URL
   ? process.env.VITE_SITE_URL.replace(/\/+$/, '') + basePath.replace(/\/$/, '')
   : ''
 const goatcounterSite = process.env.VITE_GOATCOUNTER_SITE || ''
 
-if (!siteUrl) {
+if (!siteUrl && !accounts) {
   console.warn('Warning: VITE_SITE_URL not set. Meta tags will have empty URLs.')
 }
 
@@ -34,22 +35,22 @@ if (!goatcounterSite) {
 try {
   let html = readFileSync(indexPath, 'utf8')
 
-  // Replace placeholder URLs with actual site URL
-  html = html.replace(/\{\{SITE_URL\}\}/g, siteUrl)
+  // Replace placeholder URLs with actual site URL. With accounts, the server does it: it knows its address.
+  if (!accounts) html = html.replace(/\{\{SITE_URL\}\}/g, siteUrl)
 
   // Inject GoatCounter tracking code if configured
   let trackingCode = ''
   if (goatcounterSite) {
     const goatcounterUrl = `https://${goatcounterSite}.goatcounter.com/count`
     trackingCode = `
-    <script>${trackingScript(basePath, process.env.VITE_ACCOUNTS === 'true')}</script>
+    <script>${trackingScript(basePath, accounts)}</script>
     <script data-goatcounter="${goatcounterUrl}" async src="//gc.zgo.at/count.js"></script>`
   }
   html = html.replace(/\s*<!-- TRACKING_CODE -->/g, trackingCode)
 
   writeFileSync(indexPath, html, 'utf8')
   copyFileSync(indexPath, join(dirname(indexPath), '404.html'))
-  console.log(`✓ Injected VITE_SITE_URL into ${indexPath}`)
+  if (!accounts) console.log(`✓ Injected VITE_SITE_URL into ${indexPath}`)
   if (goatcounterSite) {
     console.log(`✓ Injected GoatCounter tracking code for ${goatcounterSite}`)
   }

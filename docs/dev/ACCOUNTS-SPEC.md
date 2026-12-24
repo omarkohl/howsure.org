@@ -10,7 +10,8 @@ and [release 3](#release-3-groups-and-rankings) add to it. Not built yet.
 - `server/`: Go module. `main.go`, `config.go` (config, start), `internal/store` (SQLite,
   migrations), `internal/web` (the built app), `internal/auth`, `internal/claims` (rules for claims;
   `rightsOf` alone decides who sees one and may do what), `internal/api`, `internal/scoring`,
-  `internal/mail`, `internal/reminders`. `jobs.go` runs what is done every hour.
+  `internal/mail`, `internal/reminders`. `jobs.go` runs what is done every hour, `commands.go` has the
+  commands `health`, `test-mail` and `version`.
 - `server/openapi.yaml` describes the API; the TypeScript types are generated from it.
 - `shared/scoring-cases.json`: test cases that both Vitest and `go test` run.
 - `src/account/`: the screens and API client of the account area.
@@ -31,12 +32,14 @@ from the standard library.
 | ---------------------- | ---------------------------------------------------- | ------------ |
 | `HOWSURE_ADDR`         | Listen address                                       | `:8080`      |
 | `HOWSURE_APP_DIR`      | Folder of the built app; without one, only `/api/`   | `/app`       |
-| `HOWSURE_BASE_URL`     | Public origin, used in mails                         | required     |
+| `HOWSURE_BASE_URL`     | Public origin, used in mails and in the app's page   | required     |
 | `HOWSURE_DB`           | Database file                                        | `/data/db`   |
 | `HOWSURE_SMTP_URL`     | `smtps://user:password@host:465`, or `smtp://` below | -            |
 | `HOWSURE_MAIL_DIR`     | Writes mails to files instead; development and tests | -            |
 | `HOWSURE_MAIL_FROM`    | Sender                                               | required     |
 | `HOWSURE_PROXY_HEADER` | Header with the client address, set by the proxy     | none: ignore |
+
+The log warns if the server has a public address without HTTPS or without `HOWSURE_PROXY_HEADER`.
 
 The server refuses to start without exactly one of the two mail targets. `smtp://...:587` is for mail
 servers that switch to encryption with STARTTLS. If a server does not offer it, no mail is sent, except
@@ -49,6 +52,7 @@ to a mail server on the same machine.
   immutable. If not, installed apps would miss updates.
 - A Content-Security-Policy allows the app itself, Google Fonts and, if the build has it, the
   analytics: the server finds the inline script in `index.html` at the start and allows its hash.
+- The build does not know the domain. The server writes it into the meta tags of `index.html` at the start.
 - `Referrer-Policy: no-referrer`, as the analytics report the referrer, and an address can hold the
   id of a claim.
 - HTTPS and compression are up to the reverse proxy.
@@ -534,11 +538,19 @@ that grows with each person, and choosing "only me" or "people here" first.
 ## Image and release
 
 - Build the app with bun and the server with Go, then copy both into an empty base image with CA
-  certificates. It runs as a normal user, with `/data` as the only writable volume.
-- Publishing a GitHub release starts `release.yml`: it runs the checks, builds for `amd64` and
-  `arm64`, starts the image once to test `/api/health`, and pushes
-  `ghcr.io/omarkohl/howsure.org` with the tags `1.2.3`, `1.2` and `latest`. Pull requests build
-  the image without pushing it.
+  certificates. It runs as a normal user, with `/data` as the only writable volume. SQLite keeps its
+  temporary tables in memory, as there is no folder for them.
+- The image has no shell, so the program checks itself: `howsure health` asks the running server, for the
+  health check of Docker. `howsure test-mail <address>` sends a mail with the present configuration and
+  shows the full answer of the mail server. `howsure version` says the number of the release, which is also in
+  the log at the start and in a label of the image.
+- `make image` builds the image, and `make test-image` tries it out: the app, the commands, a login that
+  survives a restart, and a clean stop. Pull requests do both.
+- Publishing a GitHub release starts `release.yml`: it runs the checks, builds and tries the image for
+  `amd64` and `arm64`, and pushes `ghcr.io/omarkohl/howsure.org`. Release `v1.2.3` gets the tag `1.2.3`,
+  `1.2` if no release of 1.2 has a higher number, and `latest` if none at all has (`scripts/imageTags.ts`). A
+  prerelease gets only its own.
+- The published image has no analytics. An own build can have them.
 
 ## Setup guide
 
@@ -546,7 +558,7 @@ that grows with each person, and choosing "only me" or "people here" first.
 
 - a complete Compose example and all configuration variables
 - what the reverse proxy must do: HTTPS, and the header with the client address
-- mail, with a command that sends a test message
+- mail, with the command that sends a test message
 - updates; backup (stop, copy, start) and restore, both tried out while writing the guide
 - moving from the static site: same domain, so that installed apps, settings and share links keep
   working; the order of the steps; how to go back

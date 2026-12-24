@@ -1,0 +1,279 @@
+# Running your own server
+
+The version of HowSure with accounts runs as one Docker container with one database file. This guide is
+for somebody who knows Docker and has a machine that is always on. You also need:
+
+- a domain or subdomain that leads to the machine
+- a reverse proxy with HTTPS
+- a mail account that can send mails with SMTP: people log in with a code from a mail
+
+You can read everything that people save here. Tell them so.
+
+## Start
+
+Make a folder for the server, and in it one for the data that nobody else can read:
+
+```bash
+mkdir howsure && cd howsure
+mkdir -m 700 data
+```
+
+Save this as `compose.yaml`. The newest version is on the
+[releases page](https://github.com/omarkohl/howsure.org/releases); `1.0` gets the fixes of `1.0`, but no
+new features.
+
+```yaml
+services:
+  howsure:
+    image: ghcr.io/omarkohl/howsure.org:1.0
+    restart: unless-stopped
+    # Whoever owns the folder data: the output of `id -u` and `id -g`
+    user: '1000:1000'
+    # Only the proxy on this machine can reach it
+    ports: ['127.0.0.1:8080:8080']
+    env_file: howsure.env
+    volumes: ['./data:/data']
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+```
+
+Save this as `howsure.env`, with your own values:
+
+```ini
+HOWSURE_BASE_URL=https://howsure.example
+HOWSURE_MAIL_FROM=HowSure <hello@howsure.example>
+HOWSURE_SMTP_URL=smtps://user:password@mail.example:465
+```
+
+It holds a password. Then send yourself a mail, and start the server if it has arrived:
+
+```bash
+chmod 600 howsure.env
+docker compose run --rm howsure test-mail you@example.org
+docker compose up --detach --wait
+curl http://127.0.0.1:8080/api/health
+```
+
+The answer is `{"status":"ok"}`. If not, `docker compose logs` says why; `unable to open database file` means
+that `user` is not the owner of the folder `data`. Now set up the
+[reverse proxy](#reverse-proxy), open the site and log in: the first login with an address creates its
+account.
+
+Run only one container with the same data, and keep the data on a local disk, not on a network drive.
+
+## Configuration
+
+| Variable               | Meaning                                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `HOWSURE_BASE_URL`     | Required. The address that people open, with `https://` and without a path                                     |
+| `HOWSURE_MAIL_FROM`    | Required. The sender of the mails, with or without a name                                                      |
+| `HOWSURE_SMTP_URL`     | Required. The mail server, see [Mail](#mail)                                                                   |
+| `HOWSURE_PROXY_HEADER` | The header with the address of the visitor, see [below](#limit-for-each-visitor)                               |
+| `HOWSURE_ADDR`         | Where the server listens in the container. Default `:8080`                                                     |
+| `HOWSURE_DB`           | The database file in the container. Default `/data/db`                                                         |
+| `HOWSURE_APP_DIR`      | The folder of the app in the container. Default `/app`                                                         |
+| `HOWSURE_MAIL_DIR`     | Writes mails into this folder instead of sending them, to try things out. Not together with `HOWSURE_SMTP_URL` |
+
+After a change, run `docker compose up --detach --wait` again.
+
+## Reverse proxy
+
+Any proxy will do if it does this:
+
+- It offers **HTTPS** at the address in `HOWSURE_BASE_URL`. Without it nobody can log in, as browsers refuse
+  the cookie. The site needs a domain or subdomain of its own, not a path such as `example.org/howsure`.
+- It passes on **all paths** without changing or caching the answers. It waits at least 30 seconds for one,
+  as mail servers can be slow.
+- It tells the server the **address of the visitor** in a header, and lets no visitor write this header:
+  see [below](#limit-for-each-visitor).
+- It **does not log** the bodies of requests, nor the headers `Cookie` and `Set-Cookie`. They hold codes
+  and sessions, with which others can log in.
+- It should compress the answers, which makes the first visit much faster, and send
+  `Strict-Transport-Security`, so that browsers never try it without HTTPS.
+
+For [Caddy](https://caddyserver.com/), which also gets the certificate, this is all:
+
+```caddyfile
+howsure.example {
+	encode
+	header Strict-Transport-Security max-age=31536000
+	reverse_proxy 127.0.0.1:8080
+}
+```
+
+For nginx, this is the part that matters:
+
+```nginx
+location / {
+	proxy_pass http://127.0.0.1:8080;
+	proxy_set_header X-Forwarded-For $remote_addr;
+}
+```
+
+If the proxy runs in a container too, it cannot reach `127.0.0.1` of the machine. Put it into the same
+`compose.yaml`, or into a network of its own with this service, let it use `howsure:8080`, and remove `ports`.
+Never open port 8080 to other machines.
+
+### Limit for each visitor
+
+The server sends 20 login mails an hour, and 50 a day, to one visitor. Without the address of the visitor, it
+takes all of them for one, and nobody can log in after 50 logins on a day. With a proxy as above, add this line
+to `howsure.env`, and run `docker compose up --detach --wait` again:
+
+```ini
+HOWSURE_PROXY_HEADER=X-Forwarded-For
+```
+
+The last address in the header counts. So the proxy has to add the address at the end, or to replace the header.
+A proxy that passes on what the visitor sends, as nginx does without the line above, lets anybody use up the 500
+mails that the server sends on a day.
+
+If there is another proxy or a CDN in front of this one, the last address is not that of the visitor. Use the
+header in which the first one puts it, and let nobody reach the second one directly.
+
+## Mail
+
+- `smtps://user:password@mail.example:465` is for mail servers that encrypt from the start,
+  `smtp://user:password@mail.example:587` for those that begin with STARTTLS. The server sends nothing
+  without encryption.
+- In the user name and the password, write everything except letters, digits and `-._~` as `%` and its code:
+  `p@ss/1` becomes `p%40ss%2F1`.
+- Use a sender that the mail account may use, and set up SPF and DKIM for its domain as your provider
+  describes. Without them many mails end up as spam, and then people cannot log in.
+- The server sends at most 500 mails a day.
+
+This sends a test mail, also while the server is running. If the mail server refuses it, you see its answer:
+
+```bash
+docker compose run --rm howsure test-mail you@example.org
+```
+
+## Backup
+
+Stop the server, copy the folder, start it again. That takes a few seconds; pages that are open say that there
+is no connection, and nothing typed is lost.
+
+```bash
+docker compose stop
+cp -a data "backup-$(date +%Y%m%d-%H%M%S)"
+docker compose start
+```
+
+Do not copy the database while the server is running: the copy could be broken.
+
+- Keep copies on another machine too. They hold mail addresses and private predictions: protect them like
+  the original.
+- Delete copies after some time, for example 30 days. Who deletes their account expects that the data goes
+  away.
+
+## Restore
+
+Put the copy in place of the data. Everything that has happened since is lost, and accounts that were deleted
+since are back.
+
+```bash
+docker compose down
+mv data data-old
+cp -a backup-20270115-030000 data
+docker compose up --detach --wait
+```
+
+`data-old` is the only place that still has what happened since the backup. Delete it only when you do not need
+that any more.
+
+**Try it out before you need it**, but not here: copy a backup into a folder of its own.
+
+```bash
+mkdir ../howsure-test
+cp -a backup-20270115-030000 ../howsure-test/data
+cd ../howsure-test
+```
+
+There, save this as `compose.yaml`, with the same `image` and `user` as in your own. Do not copy the rest: in the
+network of your proxy, the copy would get some of your visitors.
+
+```yaml
+services:
+  howsure-test:
+    image: ghcr.io/omarkohl/howsure.org:1.0
+    user: '1000:1000'
+    ports: ['127.0.0.1:8090:8080']
+    volumes: ['./data:/data']
+    environment:
+      HOWSURE_BASE_URL: http://localhost:8090
+      HOWSURE_MAIL_FROM: test@howsure.example
+      # Not your mail server: the copy would send reminders to people
+      HOWSURE_MAIL_DIR: /data/mails
+```
+
+Run `docker compose up --detach --wait`, open `http://localhost:8090` (from another machine with
+`ssh -L 8090:127.0.0.1:8090 <server>`) and log in with your address. The mail with the code is a file in
+`data/mails`. If your predictions are there, the backup is good. Then remove the copy:
+
+```bash
+docker compose down
+cd ../howsure
+rm -r ../howsure-test
+```
+
+## Update
+
+1. Note the number of the present version, such as `1.0.3`. It is also in the line with `ready` of
+   `docker compose logs`.
+
+   ```bash
+   docker compose exec howsure /howsure version
+   ```
+
+2. Make a [backup](#backup).
+3. Read the notes of the new version on the
+   [releases page](https://github.com/omarkohl/howsure.org/releases) and change the number in
+   `compose.yaml`. For fixes of the same version, it stays.
+4. Get it and start it. The server brings its database up to date by itself.
+
+   ```bash
+   docker compose pull
+   docker compose up --detach --wait
+   ```
+
+Open pages that are too old for the new version say so, and load it with a click.
+
+**To go back**, put the number that you noted into `compose.yaml`, all three parts of it, and
+[restore](#restore) the backup from before the update: a version does not start with a database that a newer one
+has changed.
+
+## Moving from the static site
+
+The site without accounts, such as the one on GitHub Pages, can be replaced by the server **at the same
+address**. Then installed apps, settings and all shared links go on working, as browsers keep them for
+each address.
+
+1. A day before, set the lifetime (TTL) of the DNS record of the domain to a few minutes.
+2. Set up the server as above, with the domain in `HOWSURE_BASE_URL`. Test the mail, and
+   `curl http://127.0.0.1:8080/api/health`. Leave `Strict-Transport-Security` out of the configuration of the
+   proxy until you are sure that you stay: with it, browsers refuse the static site for a year if its certificate
+   is missing or too old.
+3. Let the DNS record lead to the server, and the AAAA record for IPv6 too if there is one. Then restart the proxy: it can
+   get its certificate only now, and waits longer after each failed try. For some minutes the site may not open.
+   Installed apps go on working.
+4. Check it with `curl https://howsure.example/api/health`, then log in.
+5. Leave the static site as it is, with the domain in its settings: it is the way back.
+
+What people notice: whoever has used the site before sees the old one once more, as the browser has
+stored it, and the new one from the next time on. If they open the link of a login mail in such a browser,
+it says "Page not found": loading the page again helps.
+
+**To go back**, let the DNS record lead to the static site again. Browsers show the version with accounts once
+more, which cannot reach its server then, and after that the static one. The accounts stay on your server, and
+work again if you return. GitHub renews the certificate of a domain only while it leads there: after a longer
+time, HTTPS can take a while to work again.
+
+## Your own image
+
+`make image` in a copy of the repository builds the image as `howsure:dev`, and `make test-image` tries it out.
+The published image counts no visits. To count those of your site with [GoatCounter](https://www.goatcounter.com/):
+
+```bash
+make image IMAGE_FLAGS='--load --tag howsure:dev --build-arg VITE_GOATCOUNTER_SITE=yoursite'
+```

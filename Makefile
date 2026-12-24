@@ -1,4 +1,4 @@
-.PHONY: help dev dev-accounts dev-dir dev-server dev-seed build build-accounts preview lint typecheck lint-watch test test-watch test-ui test-coverage test-e2e test-e2e-headed test-e2e-ui test-e2e-accounts format format-check server-test server-lint server-format scoring-cases api-types precommit install install-playwright clean clean-all
+.PHONY: help dev dev-accounts dev-dir dev-server dev-seed build build-accounts image test-image preview lint typecheck lint-watch test test-watch test-ui test-coverage test-e2e test-e2e-headed test-e2e-ui test-e2e-accounts format format-check server-test server-lint server-format scoring-cases api-types precommit install install-playwright clean clean-all
 
 SHELL := /usr/bin/env bash
 
@@ -28,6 +28,8 @@ help:
 	@printf "  %-28s %s\n" "make server-lint"        "Vet, lint and check the format of the Go code"
 	@printf "  %-28s %s\n" "make server-format"      "Format the Go code"
 	@printf "  %-28s %s\n" "make scoring-cases"      "Write the shared test cases from the TypeScript scoring"
+	@printf "  %-28s %s\n" "make image"              "Build the Docker image of app and server as howsure:dev"
+	@printf "  %-28s %s\n" "make test-image"         "Start this image and try it out"
 	@printf "  %-28s %s\n" "make api-types"          "Write the TypeScript types from server/openapi.yaml"
 	@printf "\nLinting & Formatting:\n"
 	@printf "  %-28s %s\n" "make lint"               "Run linter"
@@ -81,6 +83,23 @@ build: install
 
 build-accounts: install
 	bun run build:accounts
+
+VITE_GITHUB_REPO_URL ?= https://github.com/omarkohl/howsure.org
+IMAGE ?= howsure:dev
+# release.yml sets it: 1.2.3
+VERSION ?= dev
+# Also where the image goes to: release.yml pushes it
+IMAGE_FLAGS ?= --load --tag $(IMAGE)
+
+image:
+	docker buildx build $(IMAGE_FLAGS) \
+		--build-arg VERSION="$(VERSION)" \
+		--build-arg COMMIT="$$(git rev-parse HEAD)" \
+		--build-arg COMMIT_DATE="$$(git log -1 --format=%cd --date=format:%Y-%m-%d)" \
+		--build-arg VITE_GITHUB_REPO_URL="$(VITE_GITHUB_REPO_URL)" .
+
+test-image:
+	scripts/test-image.sh "$(IMAGE)"
 
 preview: build
 	bun x vite preview

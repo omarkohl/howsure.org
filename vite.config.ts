@@ -5,6 +5,9 @@ import { execSync } from 'child_process'
 import { normalizeBasePath } from './scripts/basePath.ts'
 
 function getBuildInfo() {
+  // The image is built without the repository
+  const { COMMIT, COMMIT_DATE } = process.env
+  if (COMMIT && COMMIT_DATE) return { commitHash: COMMIT.slice(0, 8), commitDate: COMMIT_DATE }
   try {
     let commitHash = execSync('git rev-parse --short=8 HEAD', {
       encoding: 'utf8',

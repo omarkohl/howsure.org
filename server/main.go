@@ -24,7 +24,13 @@ import (
 )
 
 func main() {
-	if err := start(); err != nil {
+	var err error
+	if args := os.Args[1:]; len(args) > 0 {
+		err = command(context.Background(), args, os.Getenv, os.Stdout)
+	} else {
+		err = start()
+	}
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "howsure: %v\n", err)
 		os.Exit(1)
 	}
@@ -45,7 +51,10 @@ func start() error {
 }
 
 // Docker kills the process 10 seconds after asking it to stop. The database must be closed before.
-const stopTimeout = 8 * time.Second
+var stopTimeout = 8 * time.Second // a test does not wait that long
+
+// Set when the image of a release is built
+var version = "dev"
 
 // run serves until ctx ends, then finishes the running requests.
 func run(ctx context.Context, cfg config, listener net.Listener) error {
@@ -73,7 +82,10 @@ func run(ctx context.Context, cfg config, listener net.Listener) error {
 		defer close(jobsDone)
 		everyHour(ctx, jobs)
 	}()
-	slog.Info("ready", "address", listener.Addr().String(), "public", cfg.baseURL)
+	for _, warning := range cfg.warnings() {
+		slog.Warn(warning)
+	}
+	slog.Info("ready", "version", version, "address", listener.Addr().String(), "public", cfg.baseURL)
 
 	select {
 	case err = <-failed:
@@ -117,7 +129,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, error) {
 		BaseURL:     cfg.baseURL,
 		ProxyHeader: cfg.proxyHeader,
 	}))
-	app, err := web.Load(os.DirFS(cfg.appDir))
+	app, err := web.Load(os.DirFS(cfg.appDir), cfg.baseURL)
 	switch {
 	case err == nil:
 		mux.Handle("/", app)

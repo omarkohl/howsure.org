@@ -97,6 +97,18 @@ jobs:
           path: dist/
           retention-days: 7
 
+  # Published only by release.yml
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Build the image
+        run: make image
+
+      - name: Start it and try it out
+        run: make test-image
+
   deploy:
     if: github.ref == 'refs/heads/main'
     concurrency:

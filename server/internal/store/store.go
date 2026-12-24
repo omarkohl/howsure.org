@@ -43,8 +43,12 @@ func connect(path, foreignKeys string) (*sql.DB, error) {
 		"_busy_timeout": {lockWait},
 		"_journal_mode": {"WAL"},
 		"_synchronous":  {"NORMAL"},
-		// What somebody has deleted must not stay readable in the free space of the file
-		"_pragma": {"secure_delete(on)"},
+		"_pragma": {
+			// What somebody has deleted must not stay readable in the free space of the file
+			"secure_delete(on)",
+			// The container has no folder for temporary files
+			"temp_store(memory)",
+		},
 		// A transaction that reads first and writes later fails at once if another one wrote in
 		// between, without waiting. So those that may write take the lock at their start.
 		"_txlock": {"immediate"},

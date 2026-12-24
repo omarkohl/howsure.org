@@ -1,0 +1,13 @@
+# Only what the image is built from: other files, such as a local database, must not get near it
+*
+!package.json
+!bun.lock
+!index.html
+!postcss.config.js
+!tsconfig*.json
+!vite.config.ts
+!public
+!scripts
+!shared
+!src
+!server

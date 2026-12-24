@@ -45,6 +45,14 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 	return nil
 }
 
+// Try does the same, but its error has the whole answer of the server. It is for a person, not for the log.
+func (s *SMTP) Try(ctx context.Context, m Message) error {
+	if err := s.send(ctx, m); err != nil {
+		return fmt.Errorf("mail server %s: %w", s.server.Host, err)
+	}
+	return nil
+}
+
 var statusCode = regexp.MustCompile(`^\d\.\d+\.\d+`)
 
 // withoutText keeps only the numbers of an answer: servers like to repeat the address of the

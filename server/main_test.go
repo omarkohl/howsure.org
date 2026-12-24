@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
 // serve runs the server until stop is called, which returns the result of run.
@@ -144,6 +146,48 @@ func TestFinishesARunningRequestBeforeItStops(t *testing.T) {
 	}
 }
 
+func TestClosesTheDatabaseIfARequestHangs(t *testing.T) {
+	before := stopTimeout
+	stopTimeout = 200 * time.Millisecond
+	defer func() { stopTimeout = before }()
+	cfg := testConfig(t)
+	url, stop := serve(t, cfg)
+	askForLogin(t, url, "anna@example.org")
+	conn, err := net.Dial("tcp", strings.TrimPrefix(url, "http://"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	// The rest of the body never comes
+	if _, err := io.WriteString(conn, "POST /api/login HTTP/1.1\r\nHost: localhost\r\n"+
+		"Content-Type: application/json\r\nContent-Length: 30\r\n\r\n{"); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(50 * time.Millisecond)
+
+	if err := stop(); err == nil || !strings.Contains(err.Error(), "cut off") {
+		t.Errorf("got %v, want to hear of the request", err)
+	}
+	files, err := os.ReadDir(filepath.Dir(cfg.db))
+	if err != nil || len(files) != 1 {
+		t.Errorf("files after the stop: %v %v, want only the database", files, err)
+	}
+	data, err := store.Open(t.Context(), cfg.db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = data.Close() }()
+	if err := data.Read(t.Context(), func(tx *store.Tx) error {
+		n, err := tx.MailsTo("anna@example.org", time.Now().Add(-time.Hour), time.Now())
+		if n != 1 {
+			t.Errorf("%d mails are noted, want 1", n)
+		}
+		return err
+	}); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestServesTheAPIWithoutAnApp(t *testing.T) {
 	cfg := testConfig(t)
 	cfg.appDir = t.TempDir()
@@ -170,13 +214,21 @@ func TestLoginMailGoesToTheFolder(t *testing.T) {
 	cfg := testConfig(t)
 	url, stop := serve(t, cfg)
 	defer func() { _ = stop() }()
-	res, err := http.Post(url+"/api/login", "application/json", strings.NewReader(`{"email":"omar@example.org"}`))
+	askForLogin(t, url, "anna@example.org")
+	files, err := filepath.Glob(filepath.Join(cfg.mailDir, "*-anna@example.org.eml"))
+	if err != nil || len(files) != 1 {
+		t.Errorf("mails %v, %v", files, err)
+	}
+}
+
+func askForLogin(t *testing.T, url, address string) {
+	t.Helper()
+	res, err := http.Post(url+"/api/login", "application/json", strings.NewReader(`{"email":"`+address+`"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = res.Body.Close() }()
-	files, err := filepath.Glob(filepath.Join(cfg.mailDir, "*-omar@example.org.eml"))
-	if res.StatusCode != 200 || err != nil || len(files) != 1 {
-		t.Errorf("%d, mails %v, %v", res.StatusCode, files, err)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("login: status %d", res.StatusCode)
 	}
 }

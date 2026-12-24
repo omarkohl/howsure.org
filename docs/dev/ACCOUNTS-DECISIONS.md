@@ -154,6 +154,18 @@ may well see differently.
   the mail can do that, but nothing else.
 - **A second migration for the reminders**, so that databases from this development stay usable.
 
+- **(!) The published image counts no visits.** It would count those of everybody who runs a server in your
+  GoatCounter. If howsure.org moves to the server and you want to go on counting, build your own image; the
+  guide has the command.
+- **Tags**: `1.2` follows the fixes of 1.2, `latest` is the highest version, and a prerelease only gets its full
+  number. What you mark as "latest" on GitHub does not count: the numbers decide. The guide uses `1.0`, as a new version can change the database, and the
+  way back needs a backup.
+- **The server writes its address into the page**, so that one image works for every domain.
+- **The guide uses a folder `data` with your own user**, not a Docker volume: a backup is then a plain copy.
+- **Backups need a stop of a few seconds.** A copy while running would need a command of its own.
+- **`release.yml` tests the accounts only in Chromium**, and starts the image for `arm64` in an emulator. All
+  three browsers have already run on the pull request.
+
 ## Release 2
 
 - **(!) One link per person**, usable once, instead of one link for all. The server has to know who is

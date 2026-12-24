@@ -1,0 +1,109 @@
+name: Release
+
+# Publishing a release on GitHub builds the image of that version and pushes it to ghcr.io.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+# One after the other, as each one chooses its tags by the releases that are there
+concurrency:
+  group: release
+  queue: max
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.27'
+          cache-dependency-path: server/go.sum
+
+      - name: Run linter of the server
+        uses: golangci/golangci-lint-action@v9.3.0
+        with:
+          version: v2.16.0
+          working-directory: server
+
+      - name: Run the other checks and the tests
+        run: make format-check lint typecheck test server-test
+
+      - name: Install the browser
+        run: bun x playwright install --with-deps chromium
+
+      - name: Run E2E tests of the accounts
+        run: bun run test:e2e:accounts --project=chromium --project=calculator
+
+  image:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+
+      # First, so that a wrong tag fails before the long part
+      - name: Choose the tags of the image
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | select((.draft or .prerelease) | not) | .tag_name' > published.txt
+          mapfile -t published < published.txt
+          node scripts/imageTags.ts "$GITHUB_REPOSITORY" "$TAG" "$IS_PRERELEASE" "${published[@]}" > names.txt
+          cat names.txt
+          {
+            # The first one has the whole number
+            echo "VERSION=$(head -n 1 names.txt | cut -d : -f 2)"
+            echo "TAG_FLAGS=$(sed 's/^/--tag /' names.txt | tr '\n' ' ')"
+          } >> "$GITHUB_ENV"
+
+      # Only to start the image for the other architecture; building needs no emulation
+      - name: Setup QEMU
+        uses: docker/setup-qemu-action@v4.4.0
+        with:
+          platforms: arm64
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Build the images, start them and try them out
+        run: |
+          for arch in amd64 arm64; do
+            make image IMAGE_FLAGS="--platform linux/$arch --load --tag howsure:$arch"
+            make test-image IMAGE="howsure:$arch"
+          done
+
+      # The same build again, from the cache
+      - name: Publish the image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          make image IMAGE_FLAGS="--platform linux/amd64,linux/arm64 --push $TAG_FLAGS"

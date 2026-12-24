@@ -114,3 +114,30 @@ func TestConfigReportsAllProblemsAtOnce(t *testing.T) {
 		}
 	}
 }
+
+func TestConfigWarnings(t *testing.T) {
+	for _, tt := range []struct {
+		baseURL, proxyHeader string
+		want                 []string
+	}{
+		{"https://howsure.example", "X-Forwarded-For", nil},
+		{"http://howsure.example", "X-Forwarded-For", []string{"HTTPS"}},
+		{"https://howsure.example", "", []string{"HOWSURE_PROXY_HEADER"}},
+		{"http://192.168.0.7:8080", "", []string{"HTTPS", "HOWSURE_PROXY_HEADER"}},
+		// To try things out
+		{"http://localhost:8080", "", nil},
+		{"http://127.0.0.1:8080", "", nil},
+		{"http://[::1]:8080", "", nil},
+	} {
+		warnings := config{baseURL: tt.baseURL, proxyHeader: tt.proxyHeader}.warnings()
+		if len(warnings) != len(tt.want) {
+			t.Errorf("%s: got %q, want %q", tt.baseURL, warnings, tt.want)
+			continue
+		}
+		for i, want := range tt.want {
+			if !strings.Contains(warnings[i], want) {
+				t.Errorf("%s: got %q, want %q in it", tt.baseURL, warnings[i], want)
+			}
+		}
+	}
+}

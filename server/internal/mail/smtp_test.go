@@ -261,6 +261,13 @@ func TestErrorsDoNotShowTheRecipient(t *testing.T) {
 		}
 	}
 
+	// But whoever tests the configuration has to know why
+	address, _ := fakeServer{refuse: "550 5.7.1 sender not allowed"}.start(t)
+	err := NewSMTP(&url.URL{Scheme: "smtp", Host: address}, sender).Try(t.Context(), Message{To: to, Body: "text"})
+	if err == nil || !strings.Contains(err.Error(), address) || !strings.Contains(err.Error(), "sender not allowed") {
+		t.Errorf("got %v", err)
+	}
+
 	folder, err := NewFolder(t.TempDir()+"/mails", sender)
 	if err != nil {
 		t.Fatal(err)

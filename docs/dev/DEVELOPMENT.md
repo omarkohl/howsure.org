@@ -59,6 +59,21 @@ make build-accounts
 HOWSURE_APP_DIR=$PWD/dist-accounts HOWSURE_BASE_URL=http://127.0.0.1:8087 make dev-server
 ```
 
+### Docker image and releases
+
+```bash
+make image        # Builds howsure:dev
+make test-image   # Starts it and tries it out (the CI does both on every PR)
+```
+
+How to run it is in [SELF-HOSTING.md](../SELF-HOSTING.md). To publish a version, create a
+[release on GitHub](https://github.com/omarkohl/howsure.org/releases/new) with a tag such as `v1.2.3` and write
+into its notes what changes for users and for whoever runs a server. `release.yml` then tests the image and
+pushes it to `ghcr.io`. A new number at the end only for fixes, one in the middle for new features and
+changes of the database. To make a release of a prerelease, publish a new one: only publishing starts the
+workflow, not the removal of the mark "pre-release". After the very first release, make the package public in its settings on GitHub:
+until then nobody else can get it.
+
 ## Deployment
 
 ### Environment Variables
@@ -81,7 +96,8 @@ The workflow uses `${{ vars.SITE_URL }}` during builds.
 VITE_SITE_URL=https://yourdomain.com bun run build
 ```
 
-If not set, meta tags will have empty URLs (local development is unaffected).
+If not set, meta tags will have empty URLs (local development is unaffected). The build with accounts does not need
+it: the server puts `HOWSURE_BASE_URL` there.
 
 #### `VITE_ACCOUNTS` (Optional)
 

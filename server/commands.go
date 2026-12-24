@@ -1,0 +1,91 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	netmail "net/mail"
+	"time"
+
+	"github.com/omarkohl/howsure.org/server/internal/mail"
+)
+
+var errUsage = errors.New(`unknown command. There are:
+  howsure                      starts the server
+  howsure version              says which one this is
+  howsure health               asks the running server if it works, for the check of a container
+  howsure test-mail <address>  sends a mail, to try out the configuration`)
+
+// command runs what is not the server itself. The image has no shell, so these help its operator.
+func command(ctx context.Context, args []string, getenv func(string) string, out io.Writer) error {
+	switch {
+	case len(args) == 1 && args[0] == "version":
+		_, err := fmt.Fprintln(out, version)
+		return err
+	case len(args) == 1 && args[0] == "health":
+		return checkHealth(ctx, listenAddress(getenv))
+	case len(args) == 2 && args[0] == "test-mail":
+		if to, err := netmail.ParseAddress(args[1]); err != nil || to.Address != args[1] {
+			return errUsage
+		}
+		cfg, err := readConfig(getenv)
+		if err != nil {
+			return err
+		}
+		return testMail(ctx, cfg, args[1], out)
+	}
+	return errUsage
+}
+
+func checkHealth(ctx context.Context, address string) error {
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		return err
+	}
+	if ip := net.ParseIP(host); host == "" || ip != nil && ip.IsUnspecified() {
+		host = "127.0.0.1" // it listens everywhere
+	}
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+net.JoinHostPort(host, port)+"/api/health", nil)
+	if err != nil {
+		return err
+	}
+	request.Close = true // a stopping server waits for connections that nobody uses
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("the server answers %s", response.Status)
+	}
+	return nil
+}
+
+func testMail(ctx context.Context, cfg config, to string, out io.Writer) error {
+	message := mail.Message{
+		To:      to,
+		Subject: "Test mail from HowSure",
+		Body:    "The mails of " + cfg.baseURL + " reach you.\n",
+	}
+	if cfg.mailDir != "" {
+		folder, err := mail.NewFolder(cfg.mailDir, cfg.mailFrom)
+		if err != nil {
+			return err
+		}
+		if err := folder.Send(ctx, message); err != nil {
+			return err
+		}
+		_, err = fmt.Fprintf(out, "Not sent, but written to the folder %s, as HOWSURE_MAIL_DIR is set.\n", cfg.mailDir)
+		return err
+	}
+	if err := mail.NewSMTP(cfg.smtpURL, cfg.mailFrom).Try(ctx, message); err != nil {
+		return err
+	}
+	_, err := fmt.Fprintf(out, "The mail server %s has taken the mail. If it does not arrive, look in the spam folder.\n", cfg.smtpURL.Host)
+	return err
+}

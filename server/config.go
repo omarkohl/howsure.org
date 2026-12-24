@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"net"
 	"net/mail"
@@ -22,16 +23,10 @@ type config struct {
 
 // readConfig reports all problems at once. Its errors do not repeat values: one is a password.
 func readConfig(getenv func(string) string) (config, error) {
-	withDefault := func(name, value string) string {
-		if set := getenv(name); set != "" {
-			return set
-		}
-		return value
-	}
 	cfg := config{
-		addr:        withDefault("HOWSURE_ADDR", ":8080"),
-		appDir:      withDefault("HOWSURE_APP_DIR", "/app"),
-		db:          withDefault("HOWSURE_DB", "/data/db"),
+		addr:        listenAddress(getenv),
+		appDir:      cmp.Or(getenv("HOWSURE_APP_DIR"), "/app"),
+		db:          cmp.Or(getenv("HOWSURE_DB"), "/data/db"),
 		mailDir:     getenv("HOWSURE_MAIL_DIR"),
 		proxyHeader: getenv("HOWSURE_PROXY_HEADER"),
 	}
@@ -62,6 +57,29 @@ func readConfig(getenv func(string) string) (config, error) {
 		refuse("HOWSURE_PROXY_HEADER must be the name of a header, like X-Forwarded-For")
 	}
 	return cfg, errors.Join(problems...)
+}
+
+// warnings are about what works, but is hardly meant for a site that others can reach.
+func (c config) warnings() []string {
+	u, err := url.Parse(c.baseURL)
+	if err != nil {
+		return nil // checked before
+	}
+	if ip := net.ParseIP(u.Hostname()); u.Hostname() == "localhost" || ip != nil && ip.IsLoopback() {
+		return nil
+	}
+	var warnings []string
+	if u.Scheme == "http" {
+		warnings = append(warnings, "HOWSURE_BASE_URL is without HTTPS: others in the network can read everything and take over sessions")
+	}
+	if c.proxyHeader == "" {
+		warnings = append(warnings, "HOWSURE_PROXY_HEADER is not set: all visitors together share the limit of login mails for one")
+	}
+	return warnings
+}
+
+func listenAddress(getenv func(string) string) string {
+	return cmp.Or(getenv("HOWSURE_ADDR"), ":8080")
 }
 
 var headerName = regexp.MustCompile(`^[A-Za-z0-9-]*$`)

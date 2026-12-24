@@ -15,6 +15,8 @@ import (
 
 const page = `<!doctype html><script type="module" src="/assets/index-1a2b.js"></script><div id="root"></div>`
 
+const origin = "https://howsure.example"
+
 func load(t *testing.T, index string) *App {
 	t.Helper()
 	app, err := Load(fstest.MapFS{
@@ -26,7 +28,7 @@ func load(t *testing.T, index string) *App {
 		"assets/index-3c4d.css":  {Data: []byte("style")},
 		"workbox-835c8c05.js":    {Data: []byte("workbox")},
 		"deeper/folder/file.txt": {Data: []byte("text")},
-	})
+	}, origin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,8 +137,17 @@ func TestAnswersOnlyReading(t *testing.T) {
 	}
 }
 
+// One image is for all sites, so the build cannot know the address for the previews of links.
+func TestThePageKnowsItsAddress(t *testing.T) {
+	app := load(t, `<meta property="og:image" content="{{SITE_URL}}/og-image.png" />`)
+	want := `<meta property="og:image" content="https://howsure.example/og-image.png" />`
+	if got := body(t, request(app, http.MethodGet, "/wager")); got != want {
+		t.Errorf("got %s", got)
+	}
+}
+
 func TestLoadNeedsAPage(t *testing.T) {
-	_, err := Load(fstest.MapFS{"favicon.png": {}})
+	_, err := Load(fstest.MapFS{"favicon.png": {}}, origin)
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("got %v, want fs.ErrNotExist", err)
 	}

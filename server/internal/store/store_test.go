@@ -44,6 +44,7 @@ func TestPragmasHoldOnEveryConnection(t *testing.T) {
 		"busy_timeout": "5000",
 		"journal_mode": "wal",
 		"synchronous":  "1", // NORMAL
+		"temp_store":   "2", // MEMORY
 	}
 	// Held at the same time, so the pool has to open a new connection for each
 	for range 3 {

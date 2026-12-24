@@ -27,8 +27,11 @@ type file struct {
 	etag         string
 }
 
+// siteURL is for the public address of the site in the page. One build is for all sites.
+const siteURL = "{{SITE_URL}}"
+
 // Load reads the built app. Without an index.html the error is fs.ErrNotExist.
-func Load(dir fs.FS) (*App, error) {
+func Load(dir fs.FS, origin string) (*App, error) {
 	// First, so that a wrong folder is not read as a whole
 	index, err := fs.ReadFile(dir, indexName)
 	if err != nil {
@@ -42,6 +45,9 @@ func Load(dir fs.FS) (*App, error) {
 		content, err := fs.ReadFile(dir, name)
 		if err != nil {
 			return err
+		}
+		if name == indexName {
+			content = bytes.ReplaceAll(content, []byte(siteURL), []byte(origin))
 		}
 		app.files[name] = newFile(name, content)
 		return nil
