@@ -262,6 +262,12 @@ may well see differently.
 - **Declining a round is not final.** As long as it waits, one can still answer.
 - **The mail about a new round follows the setting for invitations**, as both ask for numbers. It does not count for the 20
   invitations of a day, only for the 50 mails.
+- **A new round needs a connection**, also with guests only. It does not wait on the device: what one risks in total, and
+  whether another round waits, can have changed by then.
+- **In a new round, the numbers and guests of the last one are filled in, but not the amount.** Whoever bets again should
+  think about how much they risk.
+- **If two people propose a round at the same time, the numbers of the second one go into their answer** to the first one,
+  and are only sent when they say so.
 
 ## Release 3
 

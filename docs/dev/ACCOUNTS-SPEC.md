@@ -1105,8 +1105,7 @@ somebody has joined.
 | `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them            |
 
 Tokens travel in the body, never in a path, so they do not reach server logs. Not built yet: payments,
-copy, leave. The screens of later rounds are not built either: a claim shows one that waits, and one can answer,
-decline, start and withdraw it, but not propose one.
+copy, leave.
 
 ### Screens
 
@@ -1145,7 +1144,26 @@ decline, start and withdraw it, but not propose one.
   more, for a claim that has changed since it was shown (what was typed stays), for whoever takes part already, and
   for the own link. If the answer to a first try was lost and the user has changed the numbers since, "Change my
   numbers" opens with the new ones. What cannot be sent any more is shown until the user leaves the page.
-- **Answering** changes the own numbers, amount and note of a waiting round, and those of the own guests.
+- **Answering** changes the own numbers, amount and note of a waiting round, and those of the own guests
+  (`may.addGuests`). The first answer to a later round starts with the user's last numbers, also private ones, says who
+  asks and who takes part, and the button is "Take part". Without a connection, a new answer replaces
+  the one that still waits on the device, and the form starts from that. An answer that comes after the start is shown as
+  not saved. The owner can add guests from earlier rounds and new ones, or
+  take them out. None of them is in it before the owner says so.
+- **"New round"** at the bottom of the page has the own last numbers, the amount, the note, who is asked, new people by
+  invitation, and for the owner the guests: those of the last round take part with their last numbers, unless the owner
+  changes that, and new ones can join. With guests only, the round starts at once, with the same amount for all and a
+  preview. The amount is always empty at first.
+- Both forms say what the user risks in total: "With this round, you risk at most 15.00 € in total: 10.00 € of it in
+  earlier rounds."
+- A new round needs a connection. If something has changed, nothing is sent again. If another round waits already, the
+  form closes, and what was typed is in the form with the answer to that one. If another round has started, the form stays
+  open, says so, and has the new total. A round from an earlier try whose answer was lost is recognised.
+- **`/join` for a later round** says how many rounds there were, that their numbers are visible after the start, and that the
+  user neither wins nor loses anything in them.
+- **"Now" with several rounds** has the total at risk, a table of what each outcome would pay, all rounds together, and with
+  a result what everybody wins or loses. Cancelled rounds and those that do not count are named. The last numbers of each person
+  say from which round they are. "Rounds" has each round on its own.
 
 - **Start page**: below the short form, the invitations: who invites, until when, "Look at the invitation" and "Block".
   An invitation that has ended goes from the page also in a copy without a connection. "Waiting for others"
@@ -1165,9 +1183,7 @@ decline, start and withdraw it, but not propose one.
   setting for each kind of mail. `/results#<token>` does the same for the mails about proposed results; both say that
   silence can still count as a yes.
 
-In later steps, the bottom of the page shows what waits for the user first (the answer to a round, a vote, a
-payment), then "New round" and "Set result"; "Details" gets old versions, make a copy, leave; answering shows the
-total at risk with the round.
+In later steps, the bottom of the page also shows payments; "Details" gets old versions, make a copy, leave.
 
 ## Release 3: groups and rankings
 

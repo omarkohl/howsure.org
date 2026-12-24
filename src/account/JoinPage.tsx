@@ -9,7 +9,7 @@ import { getOwner, hasAccount, nameOf, useAccount } from './account'
 import { ApiError, call } from './api'
 import BlockButton from './BlockButton'
 import type { components } from './api-types'
-import { amountInWords, answerOf, toAmount } from './bets'
+import { amountInWords, toAmount } from './bets'
 import { problemOfOwn } from './checks'
 import { claimPath, formatDay, fullName, inWords, toEntry, type Claim } from './claims'
 import { dropDraft, readDraft, writeDraft } from './drafts'
@@ -17,6 +17,7 @@ import { AmountField, NumbersField } from './fields'
 import { focusOnMount } from './focusOnMount'
 import { invalid } from './invalid'
 import { draftOf, needsLogin, whichOf } from './invitationLink'
+import { keepForAnswer } from './keepForAnswer'
 import { CARD, NOTE } from './looks'
 import { OfflineNote } from './notes'
 import { numbersFor } from './ownNumbers'
@@ -24,7 +25,7 @@ import { preload } from './preload'
 import { fromHere, ownerOfAddress } from './returnAddress'
 import type { Joined } from './roundActions'
 import { asUser } from './session'
-import { WHEN_IT_STARTS } from './startRule'
+import { whenItStarts } from './startRule'
 import { MembersOnly } from './shell'
 import { toNextOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, Page, TextArea } from './ui'
@@ -356,13 +357,6 @@ function savedOf(claim: Claim) {
   return { probabilities: entry.probabilities, note: entry.note, maxBet: maxBet! }
 }
 
-/** For the form that changes the numbers of a waiting round */
-function keepForAnswer(claim: Claim, { numbers, note, maxBet }: Draft): void {
-  const saved = answerOf(claim)
-  const own = numbers.map((n, i) => ({ ...n, outcomeId: saved.own[i].outcomeId }))
-  writeDraft(`answer.${claim.id}`, getOwner(), saved, { ...saved, own, note, maxBet })
-}
-
 const asOutcomes = (labels: string[]): Outcome[] =>
   labels.map((label, i) => ({ id: String(i), label, touched: true }))
 
@@ -422,7 +416,8 @@ function JoinForm({
           if (why) throw why
           return
         }
-        if (!isSaved) keepForAnswer(joined, { ...draft, numbers })
+        if (!isSaved)
+          keepForAnswer(joined, { own: numbers, note: draft.note, maxBet: draft.maxBet })
         clear()
         if (!isOpen()) return
         redirect(claimPath(joined.id) + (isSaved ? '' : '#answer'), {
@@ -459,6 +454,14 @@ function JoinForm({
           {claim.expectedOn && <Row name="Result expected on">{formatDay(claim.expectedOn)}</Row>}
           <Row name="Bet in">{getStakeName(claim.stakes)}</Row>
         </dl>
+        {claim.earlierRounds > 0 && (
+          <p>
+            There {claim.earlierRounds === 1 ? 'was a round' : `were ${claim.earlierRounds} rounds`}{' '}
+            before, without you. You see {claim.earlierRounds === 1 ? 'its' : 'their'} numbers when
+            the new round starts, and you neither win nor lose anything in{' '}
+            {claim.earlierRounds === 1 ? 'it' : 'them'}.
+          </p>
+        )}
         <div>
           <p id="who" className="text-gray-600">
             Who takes part
@@ -512,9 +515,10 @@ function JoinForm({
           </p>
         </div>
         <p className="text-sm text-gray-700">
-          Nobody sees your numbers, amount and note before the wager starts. Until then you can
-          change them or leave. After that, all who take part see them, and the bet counts.{' '}
-          {WHEN_IT_STARTS}
+          Nobody sees your numbers, amount and note before the{' '}
+          {claim.earlierRounds > 0 ? 'round' : 'wager'} starts. Until then you can change them or
+          leave. After that, all who take part see them, and the bet counts.{' '}
+          {whenItStarts(claim.earlierRounds + 1)}
         </p>
         {hasAccount(account) && (
           <p className="text-sm wrap-anywhere text-gray-700">

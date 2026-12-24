@@ -78,6 +78,7 @@ const WAITING: Claim = {
       addEntry: true,
       addRound: false,
       proposeRound: false,
+      addGuests: true,
       edit: true,
       changeText: false,
       proposeResult: false,
@@ -123,7 +124,7 @@ const OFFER = {
       { kind: 'guest', name: 'Devi', username: null },
     ],
     invited: ['Emil'],
-    terms: 'TERMS1',
+    ...{ terms: 'TERMS1', earlierRounds: 0 },
   },
 }
 
@@ -989,6 +990,16 @@ describe('when a wager starts', () => {
     const form = await screen.findByRole('form', { name: 'Your numbers' })
     expect(form).toHaveTextContent(WHEN_IT_STARTS)
     expect(form).toHaveTextContent('After that, all who take part see them, and the bet counts.')
+  })
+
+  it('says that there were rounds before, without their numbers', async () => {
+    logIn()
+    server[LOOKUP] = ok({ ...OFFER, claim: { ...OFFER.claim, earlierRounds: 2 } })
+    await visit(`/join#${TOKEN}`)
+    expect(await screen.findByText(/There were 2 rounds before, without you/)).toHaveTextContent(
+      'you neither win nor lose anything in them'
+    )
+    expect(screen.getByRole('form')).toHaveTextContent(/whoever has proposed it starts it without/)
   })
 
   it('is said to whoever invites, only if they do', async () => {

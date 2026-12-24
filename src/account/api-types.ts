@@ -2723,6 +2723,8 @@ export interface components {
       addRound: boolean
       /** @description Another round of the wager */
       proposeRound: boolean
+      /** @description Enter numbers for people without an account, in a new round or with an answer */
+      addGuests: boolean
       edit: boolean
       /**
        * @description Text, details and the names of the outcomes. If only `edit` is true, others have agreed to

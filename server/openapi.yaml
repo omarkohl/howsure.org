@@ -2140,6 +2140,7 @@ components:
         - addEntry
         - addRound
         - proposeRound
+        - addGuests
         - edit
         - changeText
         - changeOutcomes
@@ -2156,6 +2157,9 @@ components:
         addEntry: { type: boolean }
         addRound: { type: boolean, description: Make a wager of it }
         proposeRound: { type: boolean, description: Another round of the wager }
+        addGuests:
+          type: boolean
+          description: Enter numbers for people without an account, in a new round or with an answer
         edit: { type: boolean }
         changeText:
           type: boolean

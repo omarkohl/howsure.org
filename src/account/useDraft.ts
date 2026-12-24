@@ -34,9 +34,9 @@ export function useDraft<T extends object>(
       return latest.current
     },
     /** The user has seen what the server has now, and goes on with what is typed. */
-    goOnWith: (first: T) => {
-      setStart({ owner, basis: basisOf(first), first })
-      writeDraft(name, owner, basisOf(first), latest.current)
+    goOnWith: (first: T, basis = basisOf(first)) => {
+      setStart({ owner, basis, first })
+      writeDraft(name, owner, basis, latest.current)
     },
     /** After saving or giving up */
     clear: () => dropDraft(name),

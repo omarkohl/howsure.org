@@ -40,6 +40,10 @@ export const isPrivate = (claim: Claim, entry: Entry) =>
 /** Whether somebody besides the user can speak for themselves. */
 export const hasOthers = (claim: Claim) => claim.participants.some(p => p.kind === 'account')
 
+/** Of those who take part and have an account */
+export const usernamesOf = (claim: Claim) =>
+  claim.participants.flatMap(p => (p.username === null ? [] : [p.username]))
+
 /** The numbers in one line. With two outcomes, the first one says it all. */
 export function inWords(outcomes: Labelled[], probabilities: number[]): string {
   return outcomes

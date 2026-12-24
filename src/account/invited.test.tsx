@@ -39,7 +39,7 @@ const OFFER = {
   joined: null,
   claim: {
     ...{ text: 'It rains', details: '', expectedOn: null, stakes: 'eur', terms: 'TERMS1' },
-    ...{ outcomes: ['Yes', 'No'], people: [], invited: [] },
+    ...{ outcomes: ['Yes', 'No'], people: [], invited: [], earlierRounds: 0 },
   },
 }
 

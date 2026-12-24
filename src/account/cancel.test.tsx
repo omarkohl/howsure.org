@@ -275,9 +275,7 @@ describe('a cancelled round', () => {
   it('is there with its numbers, and nobody pays for it', async () => {
     server[CLAIM] = ok(CANCELLED)
     await visit('/claims/RAIN')
-    expect(await screen.findByText(/round 2 for up to 5.00 € each/)).toHaveTextContent(
-      'Nobody pays'
-    )
+    expect(await screen.findByText(/Round 2 is cancelled: nobody pays/)).toBeVisible()
     // The numbers of the round that counts
     expect(screen.getAllByText(/80%/).length).toBeGreaterThan(0)
     expect(screen.queryByText(/Only you see that/)).toBeNull()

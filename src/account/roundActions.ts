@@ -1,4 +1,5 @@
 import { ApiError, call, type ErrorCode } from './api'
+import { MAX_OTHERS } from './bets'
 import { peopleOf, type Claim, type Person } from './claims'
 import { proposalOf } from './proposals'
 import { asUser } from './session'
@@ -21,11 +22,13 @@ export const HAS_CHANGED = 'The wager has changed in the meantime.'
 const OUT_OF_DATE: (ErrorCode | 'offline')[] = [
   'cancel_proposed',
   'conflict',
+  'has_result',
   'invitation_over',
   'proposal_over',
   'result_proposed',
   'round_held',
   'round_over',
+  'round_waits',
   'too_few',
 ]
 
@@ -101,6 +104,13 @@ export function statesInWords(claim: Claim): string {
   ].join(', ')
 }
 
+/** How many more people can take part */
+export const roomIn = ({ participants, waiting }: Claim) =>
+  MAX_OTHERS +
+  1 -
+  participants.length -
+  (waiting?.invitations.filter(i => i.state === 'waiting').length ?? 0)
+
 export type Next = 'waits' | 'starts' | 'ends'
 
 /**
@@ -117,12 +127,11 @@ const next = (claim: Claim, missing: number, ready: number): Next =>
 export const withoutOne = (claim: Claim) =>
   next(claim, missingOf(claim).length - 1, inRound(claim, 'ready').length)
 
-/** What becomes of the round without the user, and the guests for whom the user speaks */
+/** What becomes of the round without the user, and the guests if the user speaks for them */
 export function withoutMe(claim: Claim): Next {
+  const isGuest = (id: number) => claim.participants.find(p => p.id === id)!.kind === 'guest'
   const others = (state: AnswerState) =>
-    inRound(claim, state).filter(
-      p => !p.isYou && claim.participants.find(({ id }) => id === p.id)!.kind === 'account'
-    ).length
+    inRound(claim, state).filter(p => !p.isYou && !(claim.may.addGuests && isGuest(p.id))).length
   const invited = claim.waiting!.invitations.filter(i => i.state === 'waiting').length
   return next(claim, others('waiting') + invited, others('ready'))
 }

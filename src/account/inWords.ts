@@ -65,11 +65,12 @@ export function linesOf(change: Change): Line[] {
       ].filter(isLine)
     }
     case 'answer': {
-      const { own, guests } = change.body
+      const { own, guests, without = [] } = change.body
       const { participants, stakes } = change.claim
+      const nameOf = (id?: number) => participants.find(p => p.id === id)?.name ?? ''
       const named = guests.map(g => ({
         ...g,
-        name: participants.find(p => p.id === g.participant)?.name ?? '',
+        name: g.name ?? nameOf(g.participant),
       }))
       return [
         [
@@ -77,6 +78,7 @@ export function linesOf(change: Change): Line[] {
           betInWords(labelsOf(change.claim), [{ name: null, ...own }, ...named]),
         ] as Line,
         ['You bet at most', amountInWords(own.maxBet, stakes!)] as Line,
+        ['Not taking part', without.map(nameOf).join(', ')] as Line,
         ['Why', own.note] as Line,
       ].filter(isLine)
     }

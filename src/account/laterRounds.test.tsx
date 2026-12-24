@@ -1,7 +1,18 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { logIn, ok, sent, server, startFakeServer, UNCHANGED, visit } from '../test/fakeServer'
+import {
+  connect,
+  delayed,
+  logIn,
+  ok,
+  refused,
+  sent,
+  server,
+  startFakeServer,
+  UNCHANGED,
+  visit,
+} from '../test/fakeServer'
 import { NO_ROUND_WAITS } from '../test/noRound'
 import type { Claim } from './claims'
 
@@ -91,6 +102,8 @@ beforeEach(() => {
   return stop
 })
 
+const own = { probabilities: [9000, 1000], note: '', maxBet: 500 }
+
 describe('another round that waits', () => {
   it('tells who has answered, who has not, and who does not take part', async () => {
     await visit('/claims/RAIN')
@@ -118,11 +131,95 @@ describe('another round that waits', () => {
     await userEvent.clear(amount)
     await userEvent.type(amount, '5')
     server[ANSWER] = ok(answered(ASKED))
-    await click('Save')
+    await click('Take part')
     expect(await screen.findByRole('button', { name: 'Change my numbers' })).toBeVisible()
     expect(sent(ANSWER)).toMatchObject([
       { version: 4, own: { probabilities: [8000, 2000], maxBet: 500 }, guests: [] },
     ])
+  })
+
+  describe('answered without a connection', () => {
+    const answer = async (open: string, yes: string) => {
+      await click(open)
+      const number = await screen.findByRole('spinbutton', { name: 'Your probability for Yes' })
+      await userEvent.type(number, `{Control>}a{/Control}${yes}`)
+      const amount = screen.getByLabelText('You bet at most')
+      await userEvent.type(amount, '{Control>}a{/Control}5')
+      await click('Take part')
+    }
+    const waiting = () => screen.findByRole('region', { name: 'Waiting to be sent' })
+    const HAS_STARTED: Claim = {
+      ...OVER,
+      ...{ version: 6, rounds: [...OVER.rounds, { ...OVER.rounds[0], number: 2 }] },
+      entries: [...OVER.entries, ...[5, 7, 8].map(p => entry(20 + p, p, 2, 5000))],
+    }
+
+    it('sends only the last answer, which starts from the one before', async () => {
+      await visit('/claims/RAIN')
+      await screen.findByRole('button', { name: 'Take part in this round' })
+      connect(false)
+      await answer('Take part in this round', '90')
+      expect(await waiting()).toHaveTextContent('Yes 90%')
+      await click('Take part in this round')
+      expect(
+        await screen.findByRole('spinbutton', { name: 'Your probability for Yes' })
+      ).toHaveValue(90)
+      expect(screen.getByLabelText('You bet at most')).toHaveValue(5)
+      await click('Cancel')
+      await answer('Take part in this round', '10')
+      expect(await waiting()).toHaveTextContent('Yes 10%')
+      expect(await waiting()).not.toHaveTextContent('Yes 90%')
+      server[ANSWER] = ok(HAS_STARTED)
+      connect(true)
+      await expect
+        .poll(() => screen.queryByRole('region', { name: 'Waiting to be sent' }))
+        .toBeNull()
+      expect(sent(ANSWER)).toMatchObject([{ version: 4, own: { probabilities: [1000, 9000] } }])
+    })
+
+    it('says that an answer is too late if the one on its way has started the round', async () => {
+      const first = delayed(HAS_STARTED)
+      await visit('/claims/RAIN')
+      await screen.findByRole('button', { name: 'Take part in this round' })
+      connect(false)
+      await answer('Take part in this round', '90')
+      server[ANSWER] = first.answer
+      connect(true)
+      await expect.poll(() => sent(ANSWER)).toHaveLength(1)
+      await answer('Take part in this round', '10')
+      server[CLAIM] = ok(HAS_STARTED)
+      await first.arrive()
+      const refusal = await screen.findByRole('region', { name: 'Not saved' })
+      expect(refusal).toHaveTextContent('Yes 10%')
+      expect(refusal).toHaveTextContent('The round has started or ended')
+      expect(sent(ANSWER)).toHaveLength(1)
+    })
+
+    it('does not keep other changes from being sent if one cannot be', async () => {
+      const change = { kind: 'answer', claim: OVER, body: { own, guests: [] } }
+      const stuck = { key: 'k1', owner: 'key-of-omar', madeAt: 1, change }
+      const hail = { kind: 'numbers', claim: { ...OVER, id: 'HAIL' }, body: { note: '' } }
+      const broken = { ...stuck, key: 'k2', madeAt: 2, change: hail }
+      server['POST /api/claims/HAIL/entries'] = { status: 500, body: null } // not from our server
+      const snow = { ...OVER, id: 'SNOW', text: 'It snows' }
+      const body = { probabilities: [5000, 5000], note: '' }
+      const later = {
+        ...stuck,
+        key: 'k3',
+        madeAt: 3,
+        change: { kind: 'numbers', claim: snow, body },
+      }
+      for (const item of [stuck, broken, later]) {
+        localStorage.setItem(`howsure.waiting.${item.key}`, JSON.stringify(item))
+      }
+      server['POST /api/claims/SNOW/entries'] = ok(snow)
+      await visit('/stats')
+      await expect.poll(() => sent('POST /api/claims/SNOW/entries')).toHaveLength(1)
+      const problem = (key: string) =>
+        JSON.parse(localStorage.getItem(`howsure.waiting.${key}`)!).problem
+      expect(problem('k1')).toMatchObject({ code: 'round_over' })
+      expect(problem('k2')).toBeUndefined() // it is tried again
+    })
   })
 
   it('goes on without the user, who stays in the wager', async () => {
@@ -160,6 +257,33 @@ describe('another round that waits', () => {
     await expect.poll(() => screen.queryByText('Not taking part')).toBeNull()
     await click('Do not take part')
     expect(await dialog()).toHaveTextContent('the round starts at once')
+  })
+
+  it('counts the guests of the owner, for whom others do not speak', async () => {
+    const guest = { id: 9, kind: 'guest' as const, name: 'Baani', username: null }
+    const people = [
+      { participant: 5, state: 'waiting' as const, maxBet: null },
+      { participant: 7, state: 'out' as const, maxBet: null },
+      { participant: 9, state: 'ready' as const, maxBet: null },
+      { participant: 8, state: 'ready' as const, maxBet: null },
+    ]
+    server[CLAIM] = ok({
+      ...ASKED,
+      participants: [...ASKED.participants, guest],
+      waiting: { ...ASKED.waiting!, invitations: [], people },
+      may: { ...ASKED.may, addGuests: false },
+    })
+    await visit('/claims/RAIN')
+    await click('Do not take part')
+    expect(await dialog()).toHaveTextContent('the round starts at once')
+  })
+
+  it('says what is at risk with it, also after only one round', async () => {
+    server[CLAIM] = ok({ ...answered(ASKED), atRisk: 1500 })
+    await visit('/claims/RAIN')
+    expect(await screen.findByText(/With the round that waits, it is at most/)).toHaveTextContent(
+      '15.00 €'
+    )
   })
 
   it.each([
@@ -263,4 +387,199 @@ describe('another round that waits', () => {
       'The numbers that you have entered for Baani are deleted'
     )
   })
+})
+
+describe('a new round', () => {
+  const PROPOSE = 'POST /api/claims/RAIN/rounds'
+  const FREE: Claim = {
+    ...OVER,
+    ...{ version: 4, atRisk: 1000 },
+    entries: [...OVER.entries, entry(15, 5, 1, 9000)].map(e =>
+      e.id === 15 ? { ...e, round: null } : e
+    ),
+  }
+  const typeAmount = (amount: string) =>
+    userEvent.type(screen.getByLabelText(/bets? at most$/), `{Control>}a{/Control}${amount}`)
+  const status = () => screen.getAllByRole('status').map(s => s.textContent)
+
+  beforeEach(() => {
+    server[CLAIM] = ok(FREE)
+  })
+
+  it('starts from the last numbers, says who is asked and what is at risk in total', async () => {
+    server[PROPOSE] = ok({ ...ASKED, waiting: { ...ASKED.waiting!, proposer: 5, invitations: [] } })
+    await visit('/claims/RAIN')
+    await click('New round')
+    expect(await screen.findByText(/^Chau and Devi are asked to take part/)).toBeVisible()
+    expect(screen.getByText(/You risk at most.*already, in earlier rounds/)).toHaveTextContent(
+      '10.00 €'
+    )
+    await click('Propose the round')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The amount must be')
+    await typeAmount('5')
+    expect(screen.getByText(/With this round, you risk at most/)).toHaveTextContent('15.00 €')
+    await click('Propose the round')
+    await screen.findByRole('region', { name: /^Waiting for/ })
+    expect(sent(PROPOSE)).toEqual([
+      { version: 4, key: expect.any(String), own, guests: [], invitations: [] },
+    ])
+  })
+
+  it('offers nobody who takes part already, and keeps the new person when somebody is invited', async () => {
+    const people = ['Chau', 'Eve'].map(name => ({ name, username: name.toLowerCase() }))
+    server['GET /api/people'] = ok({ people })
+    await visit('/claims/RAIN#round')
+    await click('+ Another person')
+    await click('+ Invite someone')
+    expect(await screen.findByRole('button', { name: 'Eve (eve)' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Chau (chau)' })).toBeNull()
+    expect(screen.getByLabelText('Name of the new person')).toBeVisible()
+  })
+
+  it('does not call it news that a round was cancelled before the user joined', async () => {
+    const [you, ...others] = ASKED.participants
+    server[CLAIM] = ok(
+      answered({ ...ASKED, entries: [], rounds: [], participants: [you, ...others] })
+    )
+    await visit('/claims/RAIN')
+    await screen.findByRole('region', { name: 'Waiting for Bo' })
+    server[CLAIM] = ok({
+      ...OVER,
+      version: 6,
+      rounds: [
+        { ...OVER.rounds[0], cancelledAt: STARTED + 5 },
+        { ...OVER.rounds[0], number: 2 },
+      ],
+      entries: [...OVER.entries, ...[5, 7, 8].map(p => entry(20 + p, p, 2, 5000))],
+    })
+    comeBack()
+    expect(await screen.findByText('The new round has started.')).toBeVisible()
+  })
+
+  it('goes into the answer if somebody else was faster', async () => {
+    await visit('/claims/RAIN#round')
+    await screen.findByRole('heading', { name: 'New round: round 2' })
+    await typeAmount('5')
+    await userEvent.type(screen.getByLabelText('Why? (optional)'), 'Clouds')
+    server[PROPOSE] = refused(409, 'round_waits')
+    server[CLAIM] = ok({ ...ASKED, version: 5, atRisk: 1000 })
+    await click('Propose the round')
+    expect(await screen.findByText(/There is a round that waits already/)).toBeVisible()
+    expect(sent(PROPOSE)).toHaveLength(1)
+    await click('Take part in this round')
+    expect(await screen.findByText(/^Chau asks you to take part in round 2/)).toBeVisible()
+    expect(screen.getByLabelText('Why? (optional)')).toHaveValue('Clouds')
+    expect(screen.getByLabelText('You bet at most')).toHaveValue(5)
+    expect(screen.getByText(/With this round, you risk at most/)).toHaveTextContent('15.00 €')
+    expect(sent(ANSWER)).toEqual([])
+  })
+
+  it('finds what an earlier try has made, whose answer was lost', async () => {
+    await visit('/claims/RAIN#round')
+    await screen.findByRole('heading', { name: 'New round: round 2' })
+    await typeAmount('5')
+    const mine = answered({ ...ASKED, waiting: { ...ASKED.waiting!, proposer: 5 } })
+    server[PROPOSE] = refused(409, 'conflict')
+    server[CLAIM] = ok({ ...mine, may: { ...mine.may, manageRound: true } })
+    await click('Propose the round')
+    expect(await screen.findByRole('region', { name: 'Waiting for Bo' })).toBeVisible()
+    expect(status().join()).not.toMatch(/not sent/)
+  })
+
+  it('says that another one has started, before the user bets once more', async () => {
+    await visit('/claims/RAIN#round')
+    await screen.findByRole('heading', { name: 'New round: round 2' })
+    await typeAmount('5')
+    server[PROPOSE] = refused(409, 'conflict')
+    server[CLAIM] = ok({
+      ...FREE,
+      ...{ version: 8, atRisk: 1400 },
+      entries: [...FREE.entries, ...[5, 7, 8].map(p => entry(20 + p, p, 2, 5000))],
+      rounds: [...FREE.rounds, { ...FREE.rounds[0], number: 2 }],
+    })
+    await click('Propose the round')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Round 2 has started since/)
+    expect(screen.getByRole('heading', { name: 'New round: round 3' })).toBeVisible()
+    expect(screen.getByText(/With this round, you risk at most/)).toHaveTextContent('19.00 €')
+    expect(sent(PROPOSE)).toHaveLength(1)
+  })
+
+  it('takes the guests who took part last, and new ones, at once', async () => {
+    const guest = (id: number, name: string) => ({
+      id,
+      kind: 'guest' as const,
+      name,
+      username: null,
+    })
+    const guestsOnly: Claim = {
+      ...FREE,
+      participants: [FREE.participants[0], guest(7, 'Baani'), guest(8, 'Devi')],
+      rounds: [{ ...FREE.rounds[0], participants: FREE.rounds[0].participants.slice(0, 2) }],
+    }
+    server[CLAIM] = ok(guestsOnly)
+    await visit('/claims/RAIN#round')
+    expect(await screen.findByText('Devi does not take part.')).toBeVisible()
+    expect(screen.getAllByLabelText('Baani’s probability for Yes')).toHaveLength(2)
+    await click('+ Another person')
+    const name = screen.getByLabelText('Name of the new person')
+    await userEvent.type(name, 'devi')
+    await typeAmount('5')
+    await click('Start the round')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Two people have the same name')
+    await userEvent.type(name, ' B.')
+    server[PROPOSE] = ok({ ...guestsOnly, version: 5 })
+    await click('Start the round')
+    expect(await screen.findByText('The new round has started.')).toBeVisible()
+    const guests = [
+      { participant: 7, probabilities: [3000, 7000], maxBet: 500 },
+      { name: 'devi B.', probabilities: [5000, 5000], maxBet: 500 },
+    ]
+    expect(sent(PROPOSE)).toMatchObject([{ own, guests, invitations: [] }])
+  })
+
+  it('needs somebody else', async () => {
+    server[CLAIM] = ok({
+      ...FREE,
+      participants: [FREE.participants[0], { id: 7, kind: 'guest', name: 'Baani', username: null }],
+      rounds: [{ ...FREE.rounds[0], participants: FREE.rounds[0].participants.slice(0, 2) }],
+      entries: FREE.entries.filter(e => e.participant !== 8),
+    })
+    await visit('/claims/RAIN#round')
+    await click('Baani: does not take part')
+    await typeAmount('5')
+    await click('Start the round')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nobody else takes part')
+    expect(sent(PROPOSE)).toEqual([])
+  })
+})
+
+it('lets only the owner answer for guests, who can stop or begin', async () => {
+  const mine = answered(ASKED)
+  const guests = [9, 10].map(id => ({
+    ...{ id, kind: 'guest' as const, name: id === 9 ? 'Baani' : 'Nora', username: null },
+  }))
+  const waiting = { ...mine.waiting!, people: [...mine.waiting!.people] }
+  waiting.people.push({ participant: 9, state: 'ready', maxBet: 500 })
+  const claim: Claim = {
+    ...mine,
+    participants: [...mine.participants, ...guests],
+    entries: [...mine.entries, entry(14, 10, 1, 7000), entry(21, 9, 2, 1000)],
+    waiting,
+  }
+  server[CLAIM] = ok({ ...claim, may: { ...claim.may, addGuests: false } })
+  const { unmount } = await visit('/claims/RAIN#answer')
+  await screen.findByRole('heading', { name: 'Change my numbers' })
+  expect(screen.queryByRole('group', { name: 'Nora' })).toBeNull()
+  unmount()
+
+  server[CLAIM] = ok(claim)
+  server[ANSWER] = ok({ ...claim, version: 6 })
+  await visit('/claims/RAIN#answer')
+  await click('Baani: does not take part')
+  await click('Nora: takes part')
+  await click('Save')
+  expect(await screen.findByText('Saved.')).toBeVisible()
+  expect(sent(ANSWER)).toMatchObject([
+    { guests: [{ participant: 10, probabilities: [7000, 3000], maxBet: 500 }], without: [9] },
+  ])
 })

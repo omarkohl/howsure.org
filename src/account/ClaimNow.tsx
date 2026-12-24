@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react'
 import PayoutAmount from '../components/PayoutAmount'
 import PayoutPreview from '../components/PayoutPreview'
 import Link from '../Link'
-import { amountInWords, bettersOf, entryIn, rounding, stakeOf, toWager } from './bets'
+import { amountInWords, bettersOf, entryIn, riskBefore, rounding, stakeOf, toWager } from './bets'
 import { Name, Numbers, Times, TooLate } from './claimParts'
 import {
   asOutcomes,
@@ -19,12 +19,13 @@ import {
   type Claim,
 } from './claims'
 import { CARD, NOTE } from './looks'
-import { nameOfRound, proposalOf } from './proposals'
+import { isInRound, nameOfRound, proposalOf, totalsOf } from './proposals'
 import { Payments } from './WhatFollows'
 import { blindGuess, comparedToGuess, formatScore } from './score'
 
 /** What happened, and the last numbers of everybody. `children` is about what waits for somebody. */
 export default function ClaimNow({ claim, children }: { claim: Claim; children?: ReactNode }) {
+  const isSeveral = claim.rounds.length > 1
   return (
     <>
       {children}
@@ -32,9 +33,10 @@ export default function ClaimNow({ claim, children }: { claim: Claim; children?:
       {claim.rounds.map(round => (
         <Fragment key={round.number}>
           <MadeOffline claim={claim} round={round} />
-          <Bets claim={claim} round={round} />
+          {!isSeveral && <Bets claim={claim} round={round} />}
         </Fragment>
       ))}
+      {isSeveral && <AllBets claim={claim} />}
       {claim.rounds.length > 0 && !claim.result && !proposalOf(claim) && hasOthers(claim) && (
         <p className="text-sm text-gray-700">
           Others with an account take part, so nobody can set the result alone. Whoever knows what
@@ -103,12 +105,13 @@ function MadeOffline({ claim, round }: { claim: Claim; round: Claim['rounds'][nu
     >
       {hasOthers(claim) || madeAt === null ? (
         <p>
-          Some numbers of this bet were made without a connection, and the server got them later.
-          “Rounds” shows when.
+          Some numbers of {nameOfRound(claim, round.number)} were made without a connection, and the
+          server got them later. “Rounds” shows when.
         </p>
       ) : (
         <p>
-          This bet was made on {formatTime(madeAt)} without a connection. The server got it on{' '}
+          {claim.rounds.length === 1 ? 'This bet' : `Round ${round.number}`} was made on{' '}
+          {formatTime(madeAt)} without a connection. The server got it on{' '}
           {formatTime(round.createdAt)}.
         </p>
       )}
@@ -118,6 +121,12 @@ function MadeOffline({ claim, round }: { claim: Claim; round: Claim['rounds'][nu
       </p>
     </section>
   )
+}
+
+/** After what is at risk in the rounds that have started */
+function WithWaiting({ claim }: { claim: Claim }) {
+  if (claim.atRisk <= riskBefore(claim)) return null
+  return ` With the round that waits, it is at most ${amountInWords(claim.atRisk, claim.stakes!)}.`
 }
 
 /** What a round is about: before the result what everybody risks, then what they win or lose. */
@@ -138,6 +147,7 @@ function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }
         <p className="text-gray-900">
           You risk at most <strong>{amountInWords(stakeOf(round), stakes)}</strong>.
           {rounding(round.participants.length, stakes)}
+          <WithWaiting claim={claim} />
         </p>
         <PayoutPreview
           {...toWager(bettersOf(claim, round))}
@@ -193,6 +203,103 @@ function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }
   )
 }
 
+/** Several rounds: what they come to together. “Rounds” has each one of them. */
+function AllBets({ claim }: { claim: Claim }) {
+  const stakes = claim.stakes!
+  const { result } = claim
+  const counted = claim.rounds.filter(r => r.counts && r.cancelledAt === null)
+  const people = peopleOf(claim).filter(({ id }) =>
+    counted.some(r => r.participants.some(p => p.participant === id))
+  )
+  const own = counted.filter(r => isInRound(claim, r)).length
+  const left = claim.rounds.filter(r => !counted.includes(r))
+  const won = (id: number) =>
+    counted
+      .flatMap(r => r.participants)
+      .filter(p => p.participant === id)
+      .reduce((sum, p) => sum + (p.payout ?? 0), 0)
+  const columns = result
+    ? [{ id: 0, label: 'Wins or loses', amounts: people.map(p => won(p.id)) }]
+    : claim.outcomes.map(({ id, label }) => {
+        const totals = totalsOf(claim, id)
+        const at = (person: number) => claim.participants.findIndex(p => p.id === person)
+        return { id, label, amounts: people.map(p => totals[at(p.id)]) }
+      })
+  const table = (
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label="All rounds together"
+      className="overflow-x-auto rounded focus:ring-2 focus:ring-blue-500 focus:outline-none"
+    >
+      <table className="w-full text-sm text-gray-900">
+        <caption className="pb-1 text-left text-gray-700">
+          {result
+            ? 'All rounds together'
+            : 'What everybody wins or loses for each outcome, all rounds together'}
+        </caption>
+        <thead>
+          <tr className="border-b border-gray-300 text-gray-600">
+            <th scope="col" className="py-1 text-left font-normal">
+              Who
+            </th>
+            {columns.map(({ id, label }) => (
+              <th key={id} scope="col" className="py-1 pl-3 text-right font-normal wrap-anywhere">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {people.map((person, i) => (
+            <tr key={person.id} className="border-b border-gray-200">
+              <th scope="row" className="min-w-24 py-1.5 text-left font-normal wrap-anywhere">
+                <Name person={person} />
+              </th>
+              {columns.map(({ id, amounts }) => (
+                <td key={id} className="py-1.5 pl-3 text-right font-medium whitespace-nowrap">
+                  <PayoutAmount amount={amounts[i] / 100} stakes={stakes} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+  return (
+    <div className="space-y-2">
+      {!result && (
+        <p className="text-gray-900">
+          You risk at most <strong>{amountInWords(riskBefore(claim), stakes)}</strong>
+          {own > 1 && ` in ${own} rounds together`}.
+          <WithWaiting claim={claim} />
+        </p>
+      )}
+      {left.map(round => (
+        <p key={round.number} className="text-sm text-gray-700">
+          Round {round.number}{' '}
+          {round.cancelledAt !== null
+            ? 'is cancelled: nobody pays anything for it.'
+            : 'does not count: when it started, the result was known already.'}
+        </p>
+      ))}
+      {counted.length > 0 &&
+        result?.outcome !== null &&
+        (result ? (
+          table
+        ) : (
+          <details className="text-sm text-gray-900">
+            <summary className="min-h-11 cursor-pointer py-2 font-medium text-blue-700">
+              What each outcome would pay
+            </summary>
+            {table}
+          </details>
+        ))}
+    </div>
+  )
+}
+
 /** The last numbers of everybody. In a wager those of the bet, as the others are not what counts. */
 function Latest({ claim }: { claim: Claim }) {
   const isCancelled = (number: number | null) =>
@@ -209,8 +316,11 @@ function Latest({ claim }: { claim: Claim }) {
         return (
           entry && (
             <li key={person.id} className={CARD}>
-              <p className="text-sm wrap-anywhere text-gray-700">
+              <p className="flex items-center justify-between gap-4 text-sm wrap-anywhere text-gray-700">
                 <Name person={person} />
+                {claim.rounds.length > 1 && entry.round !== null && (
+                  <span className="shrink-0 text-xs text-gray-600">Round {entry.round}</span>
+                )}
               </p>
               <Numbers claim={claim} probabilities={entry.probabilities} color={person.color} />
               {entry.note && <p className={NOTE}>{entry.note}</p>}

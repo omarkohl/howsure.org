@@ -109,6 +109,7 @@ type Rights struct {
 	AddEntry       bool `json:"addEntry"`
 	AddRound       bool `json:"addRound"`     // the first one
 	ProposeRound   bool `json:"proposeRound"` // another one
+	AddGuests      bool `json:"addGuests"`    // to a round, and speak for them
 	Edit           bool `json:"edit"`
 	ChangeText     bool `json:"changeText"` // and details and labels: what the others have agreed to
 	ChangeOutcomes bool `json:"changeOutcomes"`
@@ -162,6 +163,7 @@ func rightsOf(viewer int64, c claim, now time.Time) (may Rights, visible bool) {
 	}
 	alone := !c.hasOthers()
 	may.AddRound = open && len(c.rounds) == 0
+	may.AddGuests = true
 	may.Edit = true
 	may.ChangeText = alone
 	// Older entries would lose their numbers

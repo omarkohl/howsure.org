@@ -1,26 +1,22 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import PayoutPreview from '../components/PayoutPreview'
 import {
   completed,
   draftBetters,
   MAX_OTHERS,
   newBetDraft,
-  newGuest,
-  newInvitation,
   rounding,
   toRound,
   toWager,
-  type GuestDraft,
-  type NewInvitation,
 } from './bets'
 import { ClaimForm, type FormProps } from './ClaimForms'
 import { inWords } from './claims'
 import { AmountField, NumbersField } from './fields'
-import InviteFields from './InviteFields'
+import NewPeople from './NewPeople'
 import { toHundredths } from './ownNumbers'
 import { WHEN_IT_STARTS } from './startRule'
 import { toNextOnEnter } from './toNumbersOnEnter'
-import { Button, TextArea, TextField } from './ui'
+import { TextArea } from './ui'
 import { useDraft } from './useDraft'
 import { usePresentNumbers } from './useWaiting'
 
@@ -40,31 +36,8 @@ export function BetForm(props: FormProps) {
   const { outcomes, own, guests, invited, stakes } = bet
   const others = guests.length + invited.length
   const invites = invited.length > 0
-  const guestsRef = useRef<HTMLDivElement>(null)
   // Only at first: from then on, the user opens and closes it
   const [startsOpen] = useState(draft.own !== null || draft.note !== '')
-
-  const changeGuest = (id: number, what: Partial<GuestDraft>) =>
-    change({ guests: draft.guests.map(g => (g.id === id ? { ...g, ...what } : g)) })
-  const nextId = Math.max(0, ...[...guests, ...invited].map(p => p.id)) + 1
-  const addGuest = () => change({ guests: [...draft.guests, newGuest(nextId)] })
-  const changeInvited = (id: number, what: Partial<NewInvitation>) =>
-    change({ invited: draft.invited.map(p => (p.id === id ? { ...p, ...what } : p)) })
-  const invite = () => {
-    const [first] = draft.guests
-    const isUntouched = draft.guests.length === 1 && !first.name && first.numbers.length === 0
-    change({
-      guests: isUntouched ? [] : draft.guests,
-      invited: [...draft.invited, { id: nextId, ...newInvitation() }],
-    })
-  }
-  const remove = (id: number) => {
-    guestsRef.current?.focus() // the button is gone
-    change({
-      guests: draft.guests.filter(g => g.id !== id),
-      invited: draft.invited.filter(p => p.id !== id),
-    })
-  }
 
   return (
     <ClaimForm
@@ -99,96 +72,13 @@ export function BetForm(props: FormProps) {
         </details>
       </div>
 
-      <div
-        ref={guestsRef}
-        role="group"
-        aria-label="The others"
-        tabIndex={-1}
-        className="space-y-6 focus:outline-none"
-      >
-        {guests.map((guest, i) => {
-          const name = guest.name.trim() || `Person ${i + 1}`
-          return (
-            <div
-              key={guest.id}
-              role="group"
-              aria-label={name}
-              className="space-y-3 border-t border-gray-200 pt-4"
-            >
-              <div className="flex items-end gap-4">
-                <div className="min-w-0 flex-1">
-                  <TextField
-                    label={
-                      guests.length === 1
-                        ? 'Name of the other person'
-                        : `Name of other person ${i + 1}`
-                    }
-                    autoFocus
-                    autoComplete="off"
-                    enterKeyHint="next"
-                    value={guest.name}
-                    onChange={name => changeGuest(guest.id, { name })}
-                  />
-                </div>
-                {others > 1 && (
-                  <Button look="quiet" name={`Remove ${name}`} onClick={() => remove(guest.id)}>
-                    Remove
-                  </Button>
-                )}
-              </div>
-              <p className="text-sm font-medium wrap-anywhere text-gray-900">
-                {guest.name.trim() ? `How sure is ${name}?` : 'How sure are they?'}
-              </p>
-              <NumbersField
-                whose={`${name}’s`}
-                outcomes={outcomes}
-                numbers={guest.numbers}
-                onChange={numbers => changeGuest(guest.id, { numbers })}
-              />
-            </div>
-          )
-        })}
-        {invited.map((person, i) => {
-          const name = person.text.trim() || `invited person ${i + 1}`
-          return (
-            <div
-              key={person.id}
-              role="group"
-              aria-label={`Invited person ${i + 1}`}
-              className="space-y-3 border-t border-gray-200 pt-4"
-            >
-              <div className="flex items-center justify-between gap-4">
-                <p className="text-sm font-medium text-gray-900">Invite someone</p>
-                {others > 1 && (
-                  <Button look="quiet" name={`Remove ${name}`} onClick={() => remove(person.id)}>
-                    Remove
-                  </Button>
-                )}
-              </div>
-              <InviteFields
-                value={person}
-                taken={invited.map(p => p.text)}
-                onChange={what => changeInvited(person.id, what)}
-              />
-            </div>
-          )
-        })}
-      </div>
-      {others < MAX_OTHERS && (
-        <div className="space-y-2">
-          <div className="flex gap-3">
-            <Button wide onClick={addGuest}>
-              + Another person
-            </Button>
-            <Button wide onClick={invite}>
-              + Invite someone
-            </Button>
-          </div>
-          <p className="text-sm text-gray-600">
-            Whoever is not here now, or wants to type their own numbers, can be invited.
-          </p>
-        </div>
-      )}
+      <NewPeople
+        outcomes={outcomes}
+        guests={draft.guests}
+        invited={draft.invited}
+        room={MAX_OTHERS - others}
+        onChange={change}
+      />
 
       <div>
         <AmountField

@@ -1,6 +1,6 @@
 import { getAccount, hasAccount } from './account'
 import type { NewInvitation } from './bets'
-import { toNewClaim } from './claims'
+import { toNewClaim, type Claim } from './claims'
 import type { Change } from './outbox'
 
 /**
@@ -26,7 +26,7 @@ export function problemOf(change: Change): string | null {
     case 'bet':
       return problemOfBet(change.body)
     case 'answer':
-      return problemOfOwn(change.body.own) ?? problemOfAll(change.body.guests)
+      return problemOfRound(change.claim, change.body)
     case 'wager': {
       const { participants } = change.body
       const own = { note: '', ...participants.find(p => p.name === null)! }
@@ -73,17 +73,35 @@ export function problemOfOwn(own: {
 const problemOfAll = (people: { probabilities: number[] }[]) =>
   people.map(p => problemOfNumbers({ ...p, note: '' })).find(Boolean) ?? null
 
+/** Of another round, or the answer to one */
+export const problemOfRound = (
+  claim: Claim,
+  round: Omit<Parameters<typeof problemOfBet>[0], 'taken'>
+) =>
+  problemOfBet({
+    ...round,
+    taken: claim.participants.flatMap(p => (p.kind === 'you' ? [] : [p.name, p.username])),
+  })
+
 function problemOfBet({
   own,
   guests,
   invitations = [],
-}: Pick<Extract<Change, { kind: 'bet' }>['body'], 'own' | 'guests' | 'invitations'>):
-  string | null {
-  const names = guests.map(g => g.name.toLowerCase())
+  taken = [],
+}: {
+  own: Parameters<typeof problemOfOwn>[0]
+  /** Without a name: who takes part already */
+  guests: { name?: string; probabilities: number[] }[]
+  invitations?: NewInvitation[]
+  /** The names of those who take part already */
+  taken?: (string | null)[]
+}): string | null {
+  const names = guests.flatMap(g => (g.name === undefined ? [] : [g.name.toLowerCase()]))
   const nobody =
-    guests.length === 1 ? 'The other person needs a name.' : 'Each of the others needs a name.'
+    names.length === 1 ? 'The other person needs a name.' : 'Each of the others needs a name.'
   if (names.includes('')) return nobody
-  if (names.some((name, i) => names.indexOf(name) < i)) {
+  const isTaken = (name: string) => taken.some(other => other?.toLowerCase() === name)
+  if (names.some((name, i) => names.indexOf(name) < i || isTaken(name))) {
     return 'Two people have the same name. Nobody could tell who has to pay.'
   }
   if (names.some(name => length(name) > 50)) return 'A name is longer than 50 characters.'

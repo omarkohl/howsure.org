@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { amountInWords, MAX_OTHERS } from './bets'
+import { amountInWords } from './bets'
 import { Name, Numbers } from './claimParts'
 import { formatTime, peopleOf, type Claim } from './claims'
 import InviteLink from './InviteLink'
@@ -9,11 +9,12 @@ import {
   leaveName,
   listed,
   missingOf,
+  roomIn,
   roundName,
   type RoundAction,
 } from './roundActions'
 import { proposalOf } from './proposals'
-import { WHEN_IT_STARTS } from './startRule'
+import { whenItStarts } from './startRule'
 import { Button } from './ui'
 
 type Round = NonNullable<Claim['waiting']>
@@ -38,9 +39,11 @@ export default function WaitingRound({
   const { may } = claim
   const { number, people, invitations, startsAfter } = claim.waiting!
   const isFrozen = proposalOf(claim) !== undefined
+  const proposer = peopleOf(claim).find(p => p.id === claim.waiting!.proposer)
   const missing = missingOf(claim)
   const open = invitations.filter(i => i.state === 'waiting')
-  const room = MAX_OTHERS + 1 - claim.participants.length - open.length
+  const room = roomIn(claim)
+  const isAsked = missingOf(claim).includes('you')
   const cardOf = (invitation: Round['invitations'][number]) => (
     <li key={invitation.id} className={CARD}>
       <p className="text-sm wrap-anywhere text-gray-900">{invitation.label}</p>
@@ -60,8 +63,20 @@ export default function WaitingRound({
       <h2 id={titleId} className="font-semibold wrap-anywhere text-gray-900">
         {missing.length > 0 ? `Waiting for ${listed(missing)}` : 'Nobody is missing'}
       </h2>
+      {number > 1 && claim.rounds.length > 0 && (
+        <p className="text-sm wrap-anywhere text-gray-900">
+          {proposer?.isYou
+            ? 'You have'
+            : `${proposer?.name ?? 'Somebody with a deleted account'} has`}{' '}
+          proposed round {number}. It adds to the earlier ones, which stay as they are.
+          {isAsked &&
+            !isFrozen &&
+            ' If you do not want to take part, you can still change your mind until it starts.'}
+        </p>
+      )}
       <p className="text-sm text-gray-700">
-        Nobody sees the numbers, amounts and notes of the others before the start. {WHEN_IT_STARTS}
+        Nobody sees the numbers, amounts and notes of the others before the start.{' '}
+        {whenItStarts(number, open.length > 0)}
       </p>
       {number > 1 && claim.rounds.length === 0 && (
         <p className="text-sm text-gray-700">
@@ -99,7 +114,7 @@ export default function WaitingRound({
           an invitation, as it would start with the old ones.
         </p>
       )}
-      {may.manageRound && (
+      {may.manageRound && open.length > 0 && (
         <p className="text-sm text-gray-700">
           Whom you have invited by username or email address: if they have an account they will see
           it. Otherwise send them their link. Each one is for one person and works once.

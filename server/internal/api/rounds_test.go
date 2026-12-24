@@ -42,7 +42,7 @@ func TestWagerWithAGuest(t *testing.T) {
 		`{"participant":%d,"maxBet":2000,"brier":null,"payout":null},`+
 		`{"participant":%d,"maxBet":1000,"brier":null,"payout":null}]}],`+
 		`"waiting":null,"result":null,"score":null,"settlements":[],"atRisk":1000,"proposals":[],`+
-		`"may":{"addEntry":true,"addRound":false,"proposeRound":true,"edit":true,"changeText":true,"changeOutcomes":false,"setResult":true,"proposeResult":false,"delete":true,`+
+		`"may":{"addEntry":true,"addRound":false,"proposeRound":true,"addGuests":true,"edit":true,"changeText":true,"changeOutcomes":false,"setResult":true,"proposeResult":false,"delete":true,`+
 		`"answer":false,"leaveRound":false,"manageRound":false,"startRound":false,"withdrawRound":false}}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID, you, guest,
 		c.Entries[0].ID, you, c.Entries[1].ID, you, c.Entries[2].ID, guest, you, guest)
@@ -175,7 +175,7 @@ func TestResultOfAWager(t *testing.T) {
 	if len(b.list("wagers", "open")) != 0 || len(b.list("wagers", "finished")) != 1 {
 		t.Error("not in the list of finished wagers")
 	}
-	if c.May != (claims.Rights{Edit: true, ChangeText: true, SetResult: true, Delete: true}) {
+	if c.May != (claims.Rights{AddGuests: true, Edit: true, ChangeText: true, SetResult: true, Delete: true}) {
 		t.Errorf("rights %+v", c.May)
 	}
 	c = b.setResult(c, 1)

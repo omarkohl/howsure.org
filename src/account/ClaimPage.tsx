@@ -56,6 +56,7 @@ import {
   type Joined,
   type RoundAction,
 } from './roundActions'
+import RoundForm from './RoundForm'
 import RoundDialog, { type AskedAction } from './RoundDialog'
 import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from './ui'
@@ -83,7 +84,7 @@ function messageAfterJoining({ waiting }: Claim): string {
 
 const TABS = ['now', 'log', 'chart', 'details'] as const
 const VIEW_NAMES = { now: 'Now', log: 'Log', chart: 'Chart', details: 'Details' }
-const FORMS = ['update', 'edit', 'bet', 'answer', 'invite', 'propose'] as const
+const FORMS = ['update', 'edit', 'bet', 'answer', 'invite', 'propose', 'round'] as const
 const VIEWS = [...TABS, ...FORMS] as const
 type View = (typeof VIEWS)[number]
 
@@ -98,6 +99,7 @@ function possible(view: View, { may, waiting }: Claim): boolean {
   if (view === 'answer') return may.answer
   if (view === 'invite') return may.manageRound
   if (view === 'propose') return may.proposeResult
+  if (view === 'round') return may.proposeRound
   return true
 }
 
@@ -105,9 +107,10 @@ function possible(view: View, { may, waiting }: Claim): boolean {
 function newsOfRound(before: Claim, now: Claim): string | null {
   if ((before.waiting === null) === (now.waiting === null)) return null
   if (now.waiting) {
-    return now.may.manageRound
+    if (!now.may.manageRound) return 'There is a new round. “Now” has more about it.'
+    return now.waiting.invitations.length > 0
       ? 'The invitations are made. “Now” has a link for each person.'
-      : 'There is a new round. “Now” has more about it.'
+      : 'The new round is proposed. The others are asked for their numbers.'
   }
   const isLater = before.waiting!.number > 1
   if (now.rounds.length > before.rounds.length) {
@@ -212,10 +215,11 @@ function ClaimView({
   const claim = withWaiting(isCopy ? withoutServer(loaded) : loaded, waiting)
   const { view, show, open, close } = useHashView(VIEWS, asked => possible(asked, claim))
   const [message, setMessageOnly] = useState(() => messageAfterJoining(loaded))
-  const [isRefused, setIsRefused] = useState(false)
+  /** Why a form has closed that is not sent */
+  const [refusal, setRefusal] = useState('')
   const setMessage = (text: string) => {
     setMessageOnly(text)
-    setIsRefused(false)
+    setRefusal('')
   }
   const [asksResult, setAsksResult] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -316,6 +320,7 @@ function ClaimView({
   const onSaved = (saved: Claim, formIsOpen: boolean) => {
     onChange(saved)
     if (view === 'invite') setMessage('The invitation is made. “Now” has the link.')
+    else if (view === 'round') setMessage(saved.waiting ? '' : 'The new round has started.')
     else if (view !== 'bet') setMessage('Saved.')
     else if (!saved.waiting) setMessage('The wager has started.')
     if (formIsOpen) close()
@@ -328,10 +333,7 @@ function ClaimView({
     if (formIsOpen) close()
   }
   const isSent = message === WAITS && !waiting.some(w => !w.problem)
-  const shownMessage = [
-    !isSent ? message : waiting.length > 0 ? '' : 'Saved.',
-    isRefused && 'What you have chosen in the form is not sent.',
-  ]
+  const shownMessage = [!isSent ? message : waiting.length > 0 ? '' : 'Saved.', refusal]
     .filter(Boolean)
     .join(' ')
 
@@ -361,6 +363,9 @@ function ClaimView({
       ? [{ keys: 'r', label: proposeName(claim), run: () => openForm('propose') }]
       : []),
     ...(canAct && may.addRound ? [{ keys: 'w', label: TO_WAGER, run: () => openForm('bet') }] : []),
+    ...(canAct && may.proposeRound
+      ? [{ keys: 'w', label: NEW_ROUND, run: () => openForm('round') }]
+      : []),
     ...(canAct && may.edit ? [{ keys: 'e', label: 'Edit', run: () => openForm('edit') }] : []),
   ])
 
@@ -411,8 +416,10 @@ function ClaimView({
     claim.waiting
       ? ' But you need one to invite somebody, or to start, withdraw or leave the wager.'
       : hasOthers(claim)
-        ? ' But you need one to propose something or to answer to a proposal.'
-        : ''
+        ? ' But you need one for a new round, to propose something or to answer to a proposal.'
+        : claim.rounds.length > 0 && !claim.result
+          ? ' But you need one for a new round.'
+          : ''
   }`
   return (
     <div className="flex flex-1 flex-col">
@@ -432,12 +439,21 @@ function ClaimView({
         <AnswerForm {...form} onReload={onChange} />
       ) : view === 'invite' ? (
         <InviteForm {...form} onReload={onChange} />
+      ) : view === 'round' ? (
+        <RoundForm
+          {...form}
+          onReload={now => {
+            onChange(now)
+            if (!now.may.proposeRound) setRefusal(whyNoRound(now))
+          }}
+        />
       ) : view === 'propose' ? (
         <ProposeForm
           {...form}
           onReload={now => {
             onChange(now)
-            setIsRefused(!now.may.proposeResult) // this closes the form, which could have said it
+            // This closes the form, which could have said it
+            if (!now.may.proposeResult) setRefusal('What you have chosen in the form is not sent.')
           }}
         />
       ) : (
@@ -519,9 +535,14 @@ function ClaimView({
               !asksResult &&
               !roundError &&
               !mustVote &&
-              ![may.addEntry, may.setResult, may.proposeResult, may.addRound, may.answer].some(
-                Boolean
-              )
+              ![
+                may.addEntry,
+                may.setResult,
+                may.proposeResult,
+                may.addRound,
+                may.proposeRound,
+                may.answer,
+              ].some(Boolean)
             }
             className="sticky bottom-0 border-t border-gray-200 bg-white"
           >
@@ -564,6 +585,13 @@ function ClaimView({
 const updateName = (claim: Claim) => (isWager(claim) ? 'Add a private entry' : 'Update my numbers')
 const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Set result')
 const TO_WAGER = 'Make it a wager'
+const NEW_ROUND = 'New round'
+
+/** After somebody was faster than the user, whose form for a new round is closed now */
+function whyNoRound(now: Claim): string {
+  if (!now.waiting || !now.may.answer) return 'Your new round is not sent.'
+  return `There is a round that waits already, so yours is not sent. The numbers that you have typed are in “${answerName(now)}”.`
+}
 
 /** What one does next comes first: a prediction gets new numbers, a wager waits for its result. */
 function Actions({
@@ -574,7 +602,7 @@ function Actions({
   onVote,
 }: {
   claim: Claim
-  onOpen: (form: 'update' | 'bet' | 'answer' | 'propose') => void
+  onOpen: (form: 'update' | 'bet' | 'round' | 'answer' | 'propose') => void
   onResult: () => void
   onStart: () => void
   /** Only if the user has not voted yet */
@@ -616,7 +644,11 @@ function Actions({
         {(may.answer || may.startRound) && (
           <div className="flex gap-2">
             {may.answer && (
-              <Button wide onClick={() => onOpen('answer')}>
+              <Button
+                wide
+                look={missing.includes('you') && !votes ? 'primary' : 'secondary'}
+                onClick={() => onOpen('answer')}
+              >
                 {answerName(claim)}
               </Button>
             )}
@@ -646,6 +678,11 @@ function Actions({
       {may.addRound && (
         <Button wide onClick={() => onOpen('bet')}>
           {TO_WAGER}
+        </Button>
+      )}
+      {may.proposeRound && (
+        <Button wide onClick={() => onOpen('round')}>
+          {NEW_ROUND}
         </Button>
       )}
     </div>

@@ -4,7 +4,15 @@ import { formatPayout, isDiscreteStake } from '../domain/stakes'
 import type { Outcome, Participant, Prediction } from '../domain/wager'
 import { getSavedStakes } from '../storage/stakesPreference'
 import type { components } from './api-types'
-import { asOutcomes, lastNumbers, peopleOf, toEntry, type Claim, type Entry } from './claims'
+import {
+  asOutcomes,
+  lastEntryOf,
+  lastNumbers,
+  peopleOf,
+  toEntry,
+  type Claim,
+  type Entry,
+} from './claims'
 import { ME, numbersFor, ownNumber, toHundredths } from './ownNumbers'
 
 /** Bets with people who are all here: one person types everything, with one amount for all. */
@@ -95,44 +103,138 @@ export function toRound({
   }
 }
 
-/**
- * The own numbers in the round that waits, or the last ones for whoever has not answered yet, and those of the
- * guests, which the user has typed too
- */
+/** Somebody without an account who takes part already */
+interface KnownGuest {
+  id: number
+  numbers: Prediction[]
+}
+
+/** The own part in a later round, or in any round that waits, and that of the guests, which the user types too */
 export interface AnswerDraft {
   own: Prediction[]
   note: string
-  guests: { id: number; numbers: Prediction[] }[]
+  guests: KnownGuest[]
+  /** Who take part for the first time */
+  newGuests: GuestDraft[]
   maxBet: Decimal
 }
 
+/** With the numbers in the round that waits, or the last ones for whoever has not answered yet */
 export function answerOf(claim: Claim): AnswerDraft {
   const { number, people } = claim.waiting!
   const said = (participant: number) =>
     claim.entries.find(e => e.round === number && e.participant === participant)
-  const numbers = (participant: number) =>
-    claim.outcomes.map((o, i) => ownNumber(String(o.id), said(participant)?.probabilities[i] ?? 0))
   const me = claim.participants.find(p => p.kind === 'you')!.id
   return {
-    own: said(me) ? numbers(me) : lastNumbers(claim),
+    own: said(me) ? numbersIn(claim, said(me)) : lastNumbers(claim),
     note: said(me)?.note ?? '',
-    guests: claim.participants
-      .filter(p => p.kind === 'guest' && said(p.id))
-      .map(({ id }) => ({ id, numbers: numbers(id) })),
+    guests: guestsOf(claim)
+      .filter(p => said(p.id))
+      .map(({ id }) => ({ id, numbers: numbersIn(claim, said(id)) })),
+    newGuests: [],
     maxBet: new Decimal(people.find(p => p.participant === me)?.maxBet ?? 0).div(100),
   }
 }
 
-export function toAnswer({ own, note, guests, maxBet }: AnswerDraft) {
-  const amount = toAmount(maxBet)
+export const guestsOf = (claim: Claim) => claim.participants.filter(p => p.kind === 'guest')
+
+/** A guest with their last numbers, to start from */
+export const knownGuest = (claim: Claim, id: number): KnownGuest => ({
+  id,
+  numbers: numbersIn(claim, lastEntryOf(claim, id)),
+})
+
+const numbersIn = (claim: Claim, entry: Entry | undefined) =>
+  claim.outcomes.map((o, i) => ownNumber(String(o.id), entry?.probabilities[i] ?? 0))
+
+const guestsForServer = (
+  claim: Claim,
+  { guests, newGuests }: AnswerDraft,
+  maxBet: number
+): components['schemas']['Guest'][] => [
+  ...guests.map(({ id, numbers }) => ({
+    participant: id,
+    probabilities: toHundredths(numbers),
+    maxBet,
+  })),
+  ...newGuests.map(({ name, numbers }) => ({
+    name: cleanName(name),
+    probabilities: toHundredths(numbersFor(asOutcomes(claim), numbers)),
+    maxBet,
+  })),
+]
+
+export function toAnswer(
+  claim: Claim,
+  draft: AnswerDraft
+): {
+  own: components['schemas']['Bet'] & { note: string }
+  guests: components['schemas']['Guest'][]
+  without?: number[]
+} {
+  const maxBet = toAmount(draft.maxBet)
+  const without = answerOf(claim)
+    .guests.map(g => g.id)
+    .filter(id => !draft.guests.some(g => g.id === id))
   return {
-    own: { ...toEntry({ numbers: own, note }), maxBet: amount },
-    guests: guests.map(({ id, numbers }) => ({
-      participant: id,
-      probabilities: toHundredths(numbers),
-      maxBet: amount,
-    })),
+    own: { ...toEntry({ numbers: draft.own, note: draft.note }), maxBet },
+    guests: guestsForServer(claim, draft, maxBet),
+    ...(without.length > 0 && { without }),
   }
+}
+
+/** The other way round, for an answer that is not sent yet */
+export function draftOfAnswer(claim: Claim, body: ReturnType<typeof toAnswer>): AnswerDraft {
+  const numbersOf = (bet: { probabilities: number[] }) =>
+    claim.outcomes.map((o, i) => ownNumber(String(o.id), bet.probabilities[i]))
+  return {
+    own: numbersOf(body.own),
+    note: body.own.note,
+    guests: body.guests.flatMap(g =>
+      g.participant === undefined ? [] : [{ id: g.participant, numbers: numbersOf(g) }]
+    ),
+    newGuests: body.guests.flatMap((g, i) =>
+      g.name === undefined ? [] : [{ id: i + 1, name: g.name, numbers: numbersOf(g) }]
+    ),
+    maxBet: new Decimal(body.own.maxBet).div(100),
+  }
+}
+
+/** A round after the first one */
+export interface LaterRoundDraft extends AnswerDraft {
+  /** Its number. After it was made, the next one is something else */
+  number: number
+  invited: InvitedDraft[]
+}
+
+/** Those who took part last take part again, unless the user changes it. */
+export function newLaterRound(claim: Claim, own: Prediction[]): LaterRoundDraft {
+  const { number, participants } = claim.rounds[claim.rounds.length - 1]
+  const guests = claim.may.addGuests ? guestsOf(claim) : []
+  return {
+    number: number + 1,
+    own,
+    note: '',
+    guests: guests
+      .filter(({ id }) => participants.some(p => p.participant === id))
+      .map(({ id }) => knownGuest(claim, id)),
+    ...{ newGuests: [], invited: [], maxBet: new Decimal(0) },
+  }
+}
+
+export function toLaterRound(claim: Claim, draft: LaterRoundDraft) {
+  const maxBet = toAmount(draft.maxBet)
+  return {
+    own: { ...toEntry({ numbers: draft.own, note: draft.note }), maxBet },
+    guests: guestsForServer(claim, draft, maxBet),
+    invitations: draft.invited.map(({ kind, text }) => ({ kind, text: cleanName(text) })),
+  }
+}
+
+/** What the user risks in the rounds that have started, in hundredths */
+export function riskBefore({ atRisk, participants, waiting }: Claim): number {
+  const me = participants.find(p => p.kind === 'you')!.id
+  return atRisk - (waiting?.people.find(p => p.participant === me)?.maxBet ?? 0)
 }
 
 /** One side of a bet, for the calculation in the browser. */

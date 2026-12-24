@@ -2,6 +2,7 @@ import { call } from './api'
 import { cleanName, newInvitation, type NewInvitation } from './bets'
 import { problemOfInvitation } from './checks'
 import { FormPage, type FormProps } from './ClaimForms'
+import { usernamesOf } from './claims'
 import InviteFields from './InviteFields'
 import { invalid } from './invalid'
 import { toNextOnEnter } from './toNumbersOnEnter'
@@ -60,7 +61,7 @@ export default function InviteForm({
       }}
     >
       <p className="text-sm wrap-anywhere text-gray-700">Who takes part: {statesInWords(claim)}.</p>
-      <InviteFields value={draft} onChange={change} />
+      <InviteFields value={draft} taken={usernamesOf(claim)} onChange={change} />
     </FormPage>
   )
 }

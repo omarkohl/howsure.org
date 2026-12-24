@@ -404,7 +404,7 @@ describe('a proposal of somebody else', () => {
     await visit('/claims/RAIN')
     await card('Chau proposes a result')
     expect(button('Agree')).toBeNull()
-    expect(screen.getByText(/need one to propose something or to answer/)).toBeVisible()
+    expect(screen.getByText(/need one for a new round, to propose something/)).toBeVisible()
   })
 
   it('says why if the connection is gone, and sends nothing later', async () => {

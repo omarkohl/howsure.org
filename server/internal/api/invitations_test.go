@@ -224,7 +224,7 @@ func TestAWaitingRound(t *testing.T) {
 	if len(c.Rounds) != 0 || *c.Stakes != "eur" {
 		t.Errorf("rounds %+v, stakes %v", c.Rounds, c.Stakes)
 	}
-	if c.May != (claims.Rights{AddEntry: true, Edit: true, Answer: true, ManageRound: true, StartRound: true, WithdrawRound: true}) {
+	if c.May != (claims.Rights{AddGuests: true, AddEntry: true, Edit: true, Answer: true, ManageRound: true, StartRound: true, WithdrawRound: true}) {
 		t.Errorf("omar may %+v", c.May)
 	}
 	if may := devi.get(c).May; may != (claims.Rights{AddEntry: true, Answer: true, LeaveRound: true}) {

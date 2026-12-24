@@ -490,6 +490,7 @@ describe('the page of a wager', () => {
           delete: false,
         },
         ...{ answer: true, leaveRound: true, manageRound: false, startRound: false },
+        addGuests: false,
         withdrawRound: false,
       },
     } satisfies Claim)

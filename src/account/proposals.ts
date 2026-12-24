@@ -68,10 +68,15 @@ export const lateRounds = ({ rounds }: Claim, knownAt = Infinity) =>
   rounds.filter(r => r.revealedAt > knownAt && r.cancelledAt === null)
 
 /** Who will pay whom, as the server calculates it: from the payouts of all rounds together. */
-export function settlementsOf(claim: Claim, result: Proposed): Claim['settlements'] {
+export const settlementsOf = (claim: Claim, result: Proposed): Claim['settlements'] =>
+  settle(claim, payoutsOf(claim, result))
+
+type Payout = { participantId: string; amount: Decimal }
+
+function payoutsOf(claim: Claim, result: Proposed): Payout[] {
   if (result.outcome === null) return []
   const late = result.allRounds ? [] : lateRounds(claim, result.knownAt)
-  const payouts = claim.rounds
+  return claim.rounds
     .filter(round => round.cancelledAt === null && !late.includes(round))
     .flatMap(round => {
       const { participants, predictions } = toWager(bettersOf(claim, round))
@@ -79,8 +84,13 @@ export function settlementsOf(claim: Claim, result: Proposed): Claim['settlement
       const happened = String(result.outcome)
       return calculateResults(participants, predictions, outcomes, happened, claim.text).payouts
     })
-  return settle(claim, payouts)
 }
+
+/** What each person would win or lose in all rounds together, in the order of `participants`, in hundredths */
+export const totalsOf = (claim: Claim, outcome: number): number[] =>
+  totals(claim, payoutsOf(claim, { outcome, knownOn: '', allRounds: true })).map(t =>
+    t.amount.times(100).toNumber()
+  )
 
 /** Who will pay whom if a round is cancelled after the result */
 export function settlementsWithout(claim: Claim, { number }: Round): Claim['settlements'] {
@@ -94,17 +104,16 @@ export function settlementsWithout(claim: Claim, { number }: Round): Claim['sett
   return settle(claim, payouts)
 }
 
-function settle(
-  claim: Claim,
-  payouts: { participantId: string; amount: Decimal }[]
-): Claim['settlements'] {
-  const totals = claim.participants.map(({ id }) => ({
+const totals = (claim: Claim, payouts: Payout[]): Payout[] =>
+  claim.participants.map(({ id }) => ({
     participantId: String(id),
     amount: payouts
       .filter(p => p.participantId === String(id))
       .reduce((sum, p) => sum.plus(p.amount), new Decimal(0)),
   }))
-  return calculateSettlements(totals).map(s => ({
+
+function settle(claim: Claim, payouts: Payout[]): Claim['settlements'] {
+  return calculateSettlements(totals(claim, payouts)).map(s => ({
     from: Number(s.fromParticipantId),
     to: Number(s.toParticipantId),
     amount: s.amount.times(100).toNumber(),
