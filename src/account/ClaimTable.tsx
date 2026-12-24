@@ -217,7 +217,7 @@ function Numbers({ claim: { outcomes, probabilities } }: { claim: ClaimSummary }
           style={{ width: percent(probabilities[0]) }}
         />
       </span>
-      <span className="min-w-0 flex-1">{text}</span>
+      <span className="min-w-0 flex-1 xl:min-w-16">{text}</span>
     </span>
   )
 }
