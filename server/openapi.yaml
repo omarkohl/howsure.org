@@ -138,7 +138,7 @@ paths:
     patch:
       parameters:
         - { $ref: '#/components/parameters/Account' }
-      summary: Choose the username, once, or turn reminders on and off
+      summary: Choose or change the username, or turn reminders on and off
       requestBody:
         required: true
         content:
@@ -1281,7 +1281,6 @@ components:
         - too_large
         - too_many_mails
         - unavailable
-        - username_chosen
         - username_missing
         - username_taken
         - wrong_code

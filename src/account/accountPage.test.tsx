@@ -92,6 +92,48 @@ describe('the account page', () => {
     expect(await files[0].text).toBe(JSON.stringify(everything, null, 2))
   })
 
+  describe('a new username', () => {
+    const openForm = async () => {
+      await visit('/account')
+      await userEvent.click(await screen.findByRole('button', { name: 'Change username' }))
+      expect(await heading('Change username')).toBeVisible()
+      expect(await field('Username')).toHaveFocus()
+      expect(await field('Username')).toHaveValue('omar')
+    }
+
+    it('shows everywhere', async () => {
+      server['PATCH /api/me'] = refused(409, 'username_taken', 'Somebody else has this name.')
+      await openForm()
+      await userEvent.clear(await field('Username'))
+      await userEvent.keyboard('Baani{Enter}')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Somebody else has this name.')
+
+      server['PATCH /api/me'] = () => (server['GET /api/me'] = ok({ ...OMAR, username: 'baani2' }))
+      await userEvent.type(await field('Username'), '2{Enter}')
+      expect(await status(/^Your username is baani2 now/)).toBeVisible()
+      expect(await heading('Account')).toHaveFocus()
+      expect(button('Account of baani2')).toBeVisible()
+      expect(sent('PATCH /api/me')).toEqual([{ username: 'baani' }, { username: 'baani2' }])
+      expect(localStorage.getItem('howsure.account')).toContain('baani2')
+    })
+
+    it('can be left as it is', async () => {
+      await openForm()
+      await userEvent.click(button('Cancel'))
+      expect(await heading('Account')).toHaveFocus()
+      expect(sent('PATCH /api/me')).toEqual([])
+    })
+
+    it('reaches the other tabs, which lose nothing', async () => {
+      await openForm()
+      await userEvent.type(await field('Username'), '-typed')
+      inAnotherTab({ ...OMAR, username: 'renamed' })
+      expect(await screen.findByRole('button', { name: 'Account of renamed' })).toBeVisible()
+      expect(await field('Username')).toHaveValue('omar-typed')
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+  })
+
   describe('a new address', () => {
     async function askForCode() {
       server['POST /api/me/email'] = ok({ confirmation: 'ID' })

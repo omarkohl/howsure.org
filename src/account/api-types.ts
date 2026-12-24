@@ -262,7 +262,7 @@ export interface paths {
     delete?: never
     options?: never
     head?: never
-    /** Choose the username, once, or turn reminders on and off */
+    /** Choose or change the username, or turn reminders on and off */
     patch: {
       parameters: {
         query?: never
@@ -1587,7 +1587,6 @@ export interface components {
       | 'too_large'
       | 'too_many_mails'
       | 'unavailable'
-      | 'username_chosen'
       | 'username_missing'
       | 'username_taken'
       | 'wrong_code'

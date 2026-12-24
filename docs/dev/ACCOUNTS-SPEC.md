@@ -232,7 +232,8 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
    for it, and at most 5 times. The link works in any browser, after a click on "Log in as
    anna@example.org".
 4. The first successful login creates the account, then asks for the username: 3-20 characters
-   of `a-z`, `0-9`, `-` and `_`. It cannot be changed in release 1.
+   of `a-z`, `0-9`, `-` and `_`. It can be changed at any time on the account page; the old one is free for
+   others at once. So everything refers to the account, never to the name.
 
 - Codes, tokens and sessions are stored only as hashes. Confirmations are deleted after a day.
 - The mail is sent before the answer, so the user hears of it if that fails. The server does not look
@@ -258,6 +259,9 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 
 ## Account
 
+- The page is in the user menu at the top (on a phone in the menu with all pages), with "Log out" below it.
+  "Log out" there works at once, unless something is only on this device: then the account page opens, which
+  shows what would be lost.
 - A new address is confirmed with a code that is sent to it. Nothing is needed from the old one, as its
   mailbox may be lost. The old address gets a notice after the change, without the new address, and all
   mails that were sent to it before stop working. All devices stay logged in. So the notice says what a
@@ -424,7 +428,7 @@ claim answers 404, like one that does not exist.
 | `POST /login/lookup`                       | Token: whose login it is                           |
 | `POST /login/confirm`                      | Id and code, or token; sets the cookie             |
 | `POST /logout`                             | This device, or all with `{"all": true}`           |
-| `GET /me`, `PATCH /me`                     | Account; username (once), reminder on or off       |
+| `GET /me`, `PATCH /me`                     | Account; username, reminder on or off              |
 | `POST /me/email`, `POST /me/email/confirm` | New address: mail to the new, notice to the old    |
 | `GET /me/export`                           | Everything as one JSON file                        |
 | `POST /me/deletion`, and with `/confirm`   | Sends the code; deletes with the code              |

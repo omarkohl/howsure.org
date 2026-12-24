@@ -103,8 +103,6 @@ var answers = map[error]answer{
 		"Use 3 to 20 characters: a-z, 0-9, - and _."},
 	auth.ErrUsernameTaken: {http.StatusConflict, "username_taken",
 		"Somebody else has this name."},
-	auth.ErrHasUsername: {http.StatusConflict, "username_chosen",
-		"You have a username already. It cannot be changed."},
 	claims.ErrNotFound: {http.StatusNotFound, "not_found",
 		"This does not exist, or it is not shared with you."},
 	claims.ErrNotAllowed: {http.StatusForbidden, "not_allowed",

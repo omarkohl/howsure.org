@@ -51,7 +51,6 @@ var (
 	ErrNoSession       = errors.New("not logged in")
 	ErrInvalidUsername = errors.New("invalid username")
 	ErrUsernameTaken   = errors.New("username taken")
-	ErrHasUsername     = errors.New("username already chosen")
 )
 
 // WrongCodeError says how many tries are left.
@@ -266,14 +265,12 @@ func (a *Auth) CleanUp(ctx context.Context, earlier, later time.Time) error {
 
 var usernamePattern = regexp.MustCompile(`^[a-z0-9_-]{3,20}$`)
 
-// ChooseUsername works once for each user. Asking again for the same name is no error, as the first
-// answer may have got lost.
+// ChooseUsername sets the first username or changes it. Asking again for the same name is no error, as the
+// first answer may have got lost.
 func (a *Auth) ChooseUsername(ctx context.Context, user store.User, name string) (updated store.User, err error) {
 	switch {
 	case user.Username == name && name != "":
 		return user, nil
-	case user.Username != "":
-		return updated, ErrHasUsername
 	case !usernamePattern.MatchString(name):
 		return updated, ErrInvalidUsername
 	}
@@ -289,7 +286,7 @@ func (a *Auth) ChooseUsername(ctx context.Context, user store.User, name string)
 		return err
 	})
 	if errors.Is(err, store.ErrNotFound) {
-		err = ErrHasUsername
+		err = ErrNoSession // the account was deleted in the meantime
 	}
 	return updated, err
 }

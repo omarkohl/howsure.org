@@ -132,12 +132,14 @@ export function checkMe(me: Me): void {
   change(notedHere(accountOfMe(me)))
 }
 
-/** Another tab may have logged in or out. */
+/** Another tab may have logged in or out, or changed the username. */
 export function followOtherTabs(): void {
   const found = remembered()
   const account = getAccount()
   const shown = hasAccount(account) ? account.key : null // a new account is not remembered
   if (found !== undefined && (found?.key ?? null) !== shown) change(notedHere(accountOf(found)))
+  else if (found && hasAccount(account) && found.username !== account.username)
+    change({ ...account, username: found.username })
 }
 
 /** If somebody else has logged in, but not on this page, the user must read that. */

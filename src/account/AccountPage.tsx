@@ -3,6 +3,7 @@ import Link from '../Link'
 import { checkMe, hasAccount, useAccount } from './account'
 import { call } from './api'
 import ChangeAddress from './ChangeAddress'
+import ChangeUsername from './ChangeUsername'
 import DeleteAccount from './DeleteAccount'
 import ExportButton from './ExportButton'
 import LogOut from './LogOut'
@@ -14,7 +15,7 @@ import { useHashView } from './useHashView'
 import { useRequest } from './useRequest'
 import Waiting from './Waiting'
 
-const VIEWS = ['overview', 'email', 'delete'] as const
+const VIEWS = ['overview', 'username', 'email', 'delete'] as const
 
 /** Also for somebody who has no username yet. */
 export default function AccountPage() {
@@ -24,7 +25,8 @@ export default function AccountPage() {
   const [isChecked, setIsChecked] = useState(false)
   const { view, open, close } = useHashView(
     VIEWS,
-    asked => asked !== 'delete' || !!email || !isChecked
+    asked =>
+      (asked !== 'delete' || !!email || !isChecked) && (asked !== 'username' || hasAccount(account))
   )
   const [message, setMessage] = useState('')
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -42,9 +44,21 @@ export default function AccountPage() {
     lastView.current = view
   }, [view])
 
-  const openForm = (form: 'email' | 'delete') => {
+  const openForm = (form: 'username' | 'email' | 'delete') => {
     setMessage('')
     open(form)
+  }
+  if (view === 'username' && hasAccount(account)) {
+    return (
+      <ChangeUsername
+        present={account.username}
+        onChanged={username => {
+          setMessage(`Your username is ${username} now.`)
+          close()
+        }}
+        onCancel={close}
+      />
+    )
   }
   if (view === 'email') {
     return (
@@ -76,13 +90,18 @@ export default function AccountPage() {
       <OfflineNote>You cannot change something here, or log out, without it.</OfflineNote>
       <dl className="mt-4 space-y-3">
         <div>
-          <dt className="text-sm text-gray-600">Username</dt>
-          <dd className="text-gray-900">
+          <dt className="text-sm text-gray-600">Username, how other people know you</dt>
+          <dd className="flex flex-wrap items-center gap-x-4 text-gray-900">
             {hasAccount(account) ? (
-              account.username
+              <>
+                <span className="break-all">{account.username}</span>
+                <Button look="quiet" name="Change username" onClick={() => openForm('username')}>
+                  Change
+                </Button>
+              </>
             ) : (
               <>
-                None yet. <Link to="login">Choose one</Link>
+                <span>None yet.</span> <Link to="login">Choose one</Link>
               </>
             )}
           </dd>

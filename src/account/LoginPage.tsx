@@ -28,6 +28,7 @@ import { asUser, refreshAccount, startSession } from './session'
 import { Button, ErrorText, Form, FormButtons, Page, TextField } from './ui'
 import { requireCode } from './useMailedCode'
 import { useRequest } from './useRequest'
+import UsernameField from './UsernameField'
 
 /**
  * The mail that is on its way. It may have been asked for before there was something to go on with, or before
@@ -360,16 +361,7 @@ function UsernameStep({ email }: { email: string }) {
         You are logged in as {email}. You do not want an account?{' '}
         <Link to="account">Log out or delete the account</Link>
       </p>
-      <TextField
-        label="Username"
-        hint="3 to 20 characters: a-z, 0-9, - and _. Other people know you by it, and you cannot change it later. They never see your email address."
-        autoComplete="username"
-        autoCapitalize="none"
-        spellCheck={false}
-        autoFocus
-        value={username}
-        onChange={value => setUsername(value.trim().toLowerCase())}
-      />
+      <UsernameField value={username} onChange={setUsername} />
       {error && <ErrorText>{error}</ErrorText>}
       <Button submit look="primary">
         {busy ? 'Saving…' : 'Save'}

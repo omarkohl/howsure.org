@@ -38,10 +38,9 @@ func (t *Tx) UsernameTaken(name string) (taken bool, err error) {
 	return taken, err
 }
 
-// SetUsername returns ErrNotFound if the user has one already.
 func (t *Tx) SetUsername(user int64, name string) (User, error) {
 	var u User
-	err := t.one(`UPDATE users SET username = ? WHERE id = ? AND username IS NULL RETURNING `+userColumns,
+	err := t.one(`UPDATE users SET username = ? WHERE id = ? RETURNING `+userColumns,
 		[]any{name, user}, u.fields()...)
 	return u, err
 }

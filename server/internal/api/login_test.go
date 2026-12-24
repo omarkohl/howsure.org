@@ -563,7 +563,6 @@ func TestUsername(t *testing.T) {
 	if res := b.send("PATCH", "/api/me", `{"username":"o_m-4r"}`); res.status != 200 {
 		t.Errorf("%d %s", res.status, res.body)
 	}
-	b.send("PATCH", "/api/me", `{"username":"other"}`).wantError(t, 409, "username_chosen")
 	if res := b.send("PATCH", "/api/me", `{"username":"o_m-4r"}`); res.status != 200 {
 		t.Errorf("the same name again: %d %s", res.status, res.body)
 	}
@@ -572,4 +571,15 @@ func TestUsername(t *testing.T) {
 	bo.logIn("bo@example.org")
 	bo.send("PATCH", "/api/me", `{"username":"o_m-4r"}`).wantError(t, 409, "username_taken")
 	bo.send("PATCH", "/api/me", `{"username":"bo_"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo_","email":"bo@example.org","remindResult":true}`, bo.key()))
+
+	// The name can be changed, and the old one is free for others
+	b.send("PATCH", "/api/me", `{"username":"bo_"}`).wantError(t, 409, "username_taken")
+	b.send("PATCH", "/api/me", `{"username":"O"}`).wantError(t, 400, "invalid_username")
+	b.send("PATCH", "/api/me", `{"username":"other"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"other","email":"omar@example.org","remindResult":true}`, b.key()))
+	if name := b.me().Username; name == nil || *name != "other" {
+		t.Errorf("not changed: %v", name)
+	}
+	if res := bo.send("PATCH", "/api/me", `{"username":"o_m-4r"}`); res.status != 200 {
+		t.Errorf("the name that is free again: %d %s", res.status, res.body)
+	}
 }

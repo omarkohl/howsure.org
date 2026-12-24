@@ -57,6 +57,28 @@ test('another address leads to the same account', async ({ page, address, openDe
   await expect(title(other)).toHaveText(`Hello, ${name}`)
 })
 
+test('the user takes another name and logs out from the menu', async ({ page, address }) => {
+  const name = await signUp(page, address)
+  await button(page, `Account of ${name}`).click()
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Account', exact: true })
+    .click()
+  await expect(title(page)).toHaveText('Account')
+  await button(page, 'Change username').click()
+  const next = `${name}-2`
+  await page.getByRole('textbox', { name: 'Username' }).fill(next)
+  await page.keyboard.press('Enter')
+  await expect(page.getByText(`Your username is ${next} now.`)).toBeVisible()
+  await page.getByRole('link', { name: 'Home' }).click()
+  await expect(title(page)).toHaveText(`Hello, ${next}`)
+
+  await button(page, `Account of ${next}`).click()
+  await button(page, 'Log out').click()
+  await expect(title(page)).toHaveText('Betting is a tax on bullshit')
+  await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
+})
+
 test('an address with an account learns it from the mail, the user does not', async ({
   page,
   address,
@@ -141,6 +163,9 @@ test.describe('Accessibility', () => {
       expect(width).toBeLessThanOrEqual(PHONE.width)
     }
     await check()
+    await button(page, 'Change username').click()
+    await check()
+    await button(page, 'Cancel').click()
     await button(page, 'Change email address').click()
     await check()
     await page.getByRole('textbox', { name: 'New email address' }).fill(`new.${address}`)
