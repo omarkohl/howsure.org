@@ -354,7 +354,7 @@ test.describe('Results', () => {
     })
   }
 
-  test('the statistics appear with ten results', async ({ page, address }) => {
+  test('the statistics grow with each result', async ({ page, address }) => {
     await signUp(page, address)
     // Nine at once, as a person would do over months
     const ids: [string, number][] = []
@@ -371,7 +371,7 @@ test.describe('Results', () => {
       await page.request.put(`/api/claims/${id}/result`, { data: { outcome, knownOn } })
     }
     await nav(page).getByRole('link', { name: 'Stats' }).click()
-    await expect(page.getByText('9 of 10 finished predictions.')).toBeVisible()
+    await expect(page.getByText(/^9 results\. With fewer than 10/)).toBeVisible()
 
     await predict(page, 'It will rain', '70')
     await aMoment(page)
@@ -382,9 +382,16 @@ test.describe('Results', () => {
       .getByRole('link', { name: 'My statistics' })
       .click()
     // Seven times 0.18 and three times 0.98
-    await expect(page.getByText('0.42')).toBeVisible()
+    await expect(page.getByText('10 results', { exact: true })).toBeVisible()
+    await expect(page.getByText('0.42', { exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('img', { name: /^Your scores/ })).toBeVisible()
     await expect(page.getByRole('img', { name: /^What you said against/ })).toBeVisible()
-    await expect(page.getByRole('table').getByRole('row').last()).toHaveText('70–80%70%70%10')
+    await expect(
+      page
+        .getByRole('table', { name: /^What you said/ })
+        .getByRole('row')
+        .last()
+    ).toHaveText('70–80%70%70%10')
   })
 })
 

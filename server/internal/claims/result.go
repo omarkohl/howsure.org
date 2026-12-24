@@ -1,9 +1,9 @@
 package claims
 
 import (
+	"cmp"
 	"context"
 	"errors"
-	"math"
 	"slices"
 	"time"
 
@@ -159,65 +159,63 @@ func historiesOf(tx *store.Tx, user int64) (histories []claimHistory, err error)
 	return histories, err
 }
 
-const (
-	neededClaims  = 10 // with a score, before it says anything
-	neededInGroup = 3  // claims in a group of the calibration
-)
-
-// Stats tell how good the predictions of a user are.
+// Stats are the finished claims of a user with a valid result, those whose result was known first come
+// first. The browser makes the statistics from them, so that it can filter them, also without a connection.
 type Stats struct {
-	Claims      int                `json:"claims"` // with a score
-	Needed      int                `json:"needed"` // claims, for the rest to appear
-	Score       *float64           `json:"score"`
-	Guess       *float64           `json:"guess"` // the score of a blind guess for the same claims
-	Calibration []CalibrationGroup `json:"calibration"`
+	Claims []Finished `json:"claims"`
 }
 
-// CalibrationGroup is about the probabilities from From to To, all in hundredths of a percent.
-type CalibrationGroup struct {
-	From     int64 `json:"from"`
-	To       int64 `json:"to"`
-	Said     int64 `json:"said"`     // on average
-	Happened int64 `json:"happened"` // so often
-	Claims   int   `json:"claims"`
+type Finished struct {
+	ID      string  `json:"id"`
+	Text    string  `json:"text"`
+	Outcome int     `json:"outcome"` // the position of the one that happened
+	KnownOn string  `json:"knownOn"`
+	KnownAt int64   `json:"knownAt"`
+	Stakes  *string `json:"stakes"` // null: not a wager
+	Payout  *int64  `json:"payout"`
+	// Score is null if the result was known before the first number.
+	Score *float64 `json:"score"`
+	// Numbers are those of the user, in the order of time.
+	Numbers []Said `json:"numbers"`
+}
+
+// Said is what the user thought from one second on.
+type Said struct {
+	From          int64   `json:"from"`
+	Probabilities []int64 `json:"probabilities"`
 }
 
 func (c *Claims) Stats(ctx context.Context, user int64) (Stats, error) {
-	var histories []claimHistory
-	err := c.store.Read(ctx, func(tx *store.Tx) (err error) {
-		histories, err = historiesOf(tx, user)
-		return err
+	stats := Stats{Claims: []Finished{}}
+	err := c.store.Read(ctx, func(tx *store.Tx) error {
+		predictions, wagers, err := listsOf(tx, user)
+		if err != nil {
+			return err
+		}
+		histories, err := historiesOf(tx, user)
+		if err != nil {
+			return err
+		}
+		byClaim := map[string]claimHistory{}
+		for _, h := range histories {
+			byClaim[h.claim] = h
+		}
+		for _, s := range slices.Concat(predictions, wagers) {
+			h, ok := byClaim[s.ID]
+			if !ok {
+				continue // open, or without a valid result
+			}
+			numbers := []Said{}
+			for _, e := range h.entries {
+				numbers = append(numbers, Said{e.From, e.Probabilities})
+			}
+			stats.Claims = append(stats.Claims, Finished{
+				ID: s.ID, Text: s.Text, Outcome: h.outcome, KnownOn: s.Result.KnownOn, KnownAt: h.known,
+				Stakes: s.Stakes, Payout: s.Payout, Score: s.Score, Numbers: numbers,
+			})
+		}
+		slices.SortStableFunc(stats.Claims, func(a, b Finished) int { return cmp.Compare(a.KnownAt, b.KnownAt) })
+		return nil
 	})
-	if err != nil {
-		return Stats{}, err
-	}
-	stats := Stats{Needed: neededClaims, Calibration: []CalibrationGroup{}}
-	var sum, guesses float64
-	var calibration scoring.Calibration
-	for _, h := range histories {
-		if score, ok := h.score(); ok {
-			stats.Claims++
-			sum += score
-			guesses += scoring.BlindGuess(len(h.entries[0].Probabilities))
-			calibration.Add(h.entries, h.outcome, h.known)
-		}
-	}
-	if stats.Claims < neededClaims {
-		return stats, nil
-	}
-	average, guess := sum/float64(stats.Claims), guesses/float64(stats.Claims)
-	stats.Score, stats.Guess = &average, &guess
-	for i, group := range calibration {
-		if group.Claims < neededInGroup {
-			continue
-		}
-		stats.Calibration = append(stats.Calibration, CalibrationGroup{
-			From:     int64(i) * 1000,
-			To:       int64(i+1) * 1000,
-			Said:     int64(math.Round(group.Said / group.Weight * certain)),
-			Happened: int64(math.Round(group.Happened / group.Weight * certain)),
-			Claims:   group.Claims,
-		})
-	}
-	return stats, nil
+	return stats, err
 }

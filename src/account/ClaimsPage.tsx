@@ -8,6 +8,7 @@ import { newKey, type ClaimSummary } from './claims'
 import ClaimTable from './ClaimTable'
 import { today } from './days'
 import { CopyNote } from './notes'
+import Pills from './Pills'
 import QuickEntry from './QuickEntry'
 import QuickWager from './QuickWager'
 import { withNumbersInList } from './outbox'
@@ -92,23 +93,12 @@ export default function ClaimsPage({ wagers }: { wagers: boolean }) {
       </p>
       {wagers ? <QuickWager /> : <QuickEntry place="predictions" />}
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div role="group" aria-label="Show" className="flex gap-2">
-          {BUTTONS.map(v => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={v === view}
-              onClick={() => show(v === view ? 'all' : v)}
-              className={`min-h-11 rounded-full border px-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none pointer-fine:min-h-8 pointer-fine:px-3 ${
-                v === view
-                  ? 'border-gray-900 bg-gray-900 text-white'
-                  : 'border-gray-400 bg-white text-gray-700'
-              }`}
-            >
-              {VIEW_NAMES[v]}
-            </button>
-          ))}
-        </div>
+        <Pills
+          label="Show"
+          options={BUTTONS.map(v => ({ value: v, name: VIEW_NAMES[v] }))}
+          value={view}
+          onChange={v => show(v === view ? 'all' : v)}
+        />
         <div className="flex min-w-0 flex-1 gap-2 max-md:basis-full md:justify-end">
           <SearchField
             ref={searchRef}

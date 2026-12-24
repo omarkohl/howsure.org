@@ -71,7 +71,7 @@ test.describe('Offline', () => {
     await setOffline(context, false)
     // A browser that noticed the loss loads it again on its own
     await page.reload()
-    await expect(page.getByText('0 of 10')).toBeVisible()
+    await expect(page.getByText('Nothing is finished yet')).toBeVisible()
     await page.goBack()
     await page.getByRole('button', { name: 'Update my numbers' }).click()
     await expect(lost(page)).toHaveCount(0)

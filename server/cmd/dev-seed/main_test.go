@@ -119,7 +119,7 @@ func TestSeedTwice(t *testing.T) {
 		t.Errorf("%d, %d and %d claims", len(before[0]), len(before[1]), len(before[2]))
 	}
 	stats, err := service.Stats(t.Context(), users[0].ID)
-	if err != nil || stats.Score == nil || len(stats.Calibration) < 4 {
+	if err != nil || len(stats.Claims) < 12 {
 		t.Errorf("not enough for the statistics: %+v, %v", stats, err)
 	}
 

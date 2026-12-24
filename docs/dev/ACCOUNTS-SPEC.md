@@ -362,9 +362,23 @@ For one claim, with the user's entries _e_1 ... e_n_ in order of time and _T_ = 
   the next entry, the last one until _T_. Entries made at or after _T_ are ignored.
 - Score = sum(seconds valid x Brier score) / sum(seconds valid). Without a valid entry, or with
   an invalid result, the claim has no score.
-- The personal score is the plain average over all claims with a score, shown from 10 on.
+- The personal score is the plain average over all claims with a score. With fewer than 10, the page says that
+  this is still mostly luck.
 
 It is computed when read, as a deleted entry changes it.
+
+### Statistics page
+
+The server sends the finished claims with all numbers of the user; the page calculates (`stats.ts`). So the
+filters (kind, and when the result was known) work at once and without a connection, and a new number needs
+no change of the server. Both filters are in the hash. The page shows:
+
+- the average score, and the lead over a blind guess: 1 - score / score of the guess;
+- how often the favorite happened: the most likely outcome of the last valid numbers, if there is one, next to
+  the probability that the user gave it;
+- whether updates helped: the Brier score of the first against that of the last valid numbers;
+- a chart of all scores with the average of the last 10, the best and the worst claims;
+- the calibration chart, what the wagers brought for each kind of stakes, and all results as a table.
 
 ### Calibration chart
 
@@ -372,8 +386,7 @@ It is computed when read, as a deleted entry changes it.
   of its probability, once as "said" and, if the outcome happened, once as "happened".
 - With two outcomes only the more likely one counts (the first at 50%), as the other is its
   mirror image. With more outcomes, each one counts.
-- A group is shown from 3 different claims on, as one claim can have many outcomes in it; the chart
-  from 10 claims with a score.
+- A group is shown from 3 different claims on, as one claim can have many outcomes in it.
 
 ### Payouts
 
@@ -418,7 +431,7 @@ claim answers 404, like one that does not exist.
 | `POST /reminders/off`                      | Token from the link in a reminder; needs no login  |
 | `GET /tasks`                               | What waits for the user, for the start page        |
 | `GET /me/offline`                          | Lists and open claims, to use without a connection |
-| `GET /me/stats`                            | Score, that of a blind guess, calibration groups   |
+| `GET /me/stats`                            | Finished claims with all own numbers               |
 | `GET /claims`, `POST /claims`              | List (of one kind); create with numbers            |
 | `GET`, `PATCH`, `DELETE /claims/{id}`      | One claim with entries, rounds and result          |
 | `POST /claims/{id}/entries`                | New log entry                                      |

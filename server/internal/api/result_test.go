@@ -110,74 +110,40 @@ func (b *browser) stats() claims.Stats {
 	return stats
 }
 
-func TestStats(t *testing.T) {
+func TestStatsHaveTheFinishedClaims(t *testing.T) {
 	s := newSite(t)
 	b := s.user("omar")
-	b.send("GET", "/api/me/stats", "").want(t, 200, `{"claims":0,"needed":10,"score":null,"guess":null,"calibration":[]}`)
+	b.send("GET", "/api/me/stats", "").want(t, 200, `{"claims":[]}`)
 
-	// Said 70% nine times, right in seven of them
-	resolve := func(b *browser, body string, outcome int) {
-		c := b.create(body)
-		s.wait(time.Minute)
-		b.setResult(c, outcome)
-	}
-	for i := range 9 {
-		outcome := 0
-		if i >= 7 {
-			outcome = 1
-		}
-		resolve(b, rain, outcome)
-	}
-	// None of these has a score: open, invalid, and somebody else's
+	first := b.create(rain)               // 70%
+	wager := b.offer(b.create(rain), bet) // 80%, and the guest 40%
+	s.wait(time.Hour)
+	b.send("POST", "/api/claims/"+first.ID+"/entries", `{"probabilities":[9000,1000]}`)
+	s.wait(time.Hour)
+	b.setResult(wager, 1)
+	s.wait(time.Hour)
+	first = b.setResult(first, 0)
+	// None of these is there: open, invalid, and somebody else's
 	b.create(rain)
-	invalid := b.create(rain)
-	b.send("PUT", "/api/claims/"+invalid.ID+"/result", `{"outcome":null,`+today+`}`).claim(t)
+	b.send("PUT", "/api/claims/"+b.create(rain).ID+"/result", `{"outcome":null,`+today+`}`).claim(t)
 	other := s.user("baani")
-	resolve(other, rain, 0)
+	other.setResult(other.create(rain), 0)
 
-	if stats := b.stats(); stats.Claims != 9 || stats.Score != nil || stats.Guess != nil || len(stats.Calibration) != 0 {
-		t.Errorf("9 claims: %+v", stats)
-	}
-	// The tenth: 95% no, and it was no
-	resolve(b, `{"text":"Snow","outcomes":["Yes","No"],"probabilities":[500,9500]}`, 1)
 	stats := b.stats()
-	if stats.Claims != 10 {
-		t.Errorf("%d claims", stats.Claims)
+	if len(stats.Claims) != 2 || stats.Claims[0].ID != wager.ID || stats.Claims[1].ID != first.ID {
+		t.Fatalf("claims %+v", stats.Claims)
 	}
-	wantScore(t, stats.Score, (7*0.18+2*0.98+0.005)/10)
-	wantScore(t, stats.Guess, 0.5)
-	if len(stats.Calibration) != 1 {
-		t.Fatalf("groups %+v", stats.Calibration)
+	if w := stats.Claims[0]; w.Outcome != 1 || *w.Stakes != "eur" || *w.Payout >= 0 ||
+		fmt.Sprint(w.Numbers) != "[{1800000000 [7000 3000]} {1800000000 [8000 2000]}]" {
+		t.Errorf("wager %+v", w)
 	}
-	if g := stats.Calibration[0]; g != (claims.CalibrationGroup{From: 7000, To: 8000, Said: 7000, Happened: 7778, Claims: 9}) {
-		t.Errorf("group %+v", g)
+	p := stats.Claims[1]
+	if p.Text != first.Text || p.Outcome != 0 || p.KnownOn != "2027-01-15" || p.KnownAt != 1_800_000_000+3*3600 ||
+		p.Stakes != nil || p.Payout != nil || fmt.Sprint(p.Numbers) != "[{1800000000 [7000 3000]} {1800003600 [9000 1000]}]" {
+		t.Errorf("prediction %+v", p)
 	}
-	if stats := other.stats(); stats.Claims != 1 {
-		t.Errorf("somebody else has %d", stats.Claims)
+	wantScore(t, p.Score, (0.18+2*0.02)/3)
+	if stats := other.stats(); len(stats.Claims) != 1 {
+		t.Errorf("somebody else has %d", len(stats.Claims))
 	}
-}
-
-// A single claim with many outcomes has as much weight as many, but says little.
-func TestStatsShowAGroupFromThreeClaimsOn(t *testing.T) {
-	s := newSite(t)
-	b := s.user("omar")
-	add := func(n int, labels, probabilities string) {
-		for range n {
-			c := b.create(fmt.Sprintf(`{"text":"x","outcomes":[%s],"probabilities":[%s]}`, labels, probabilities))
-			s.wait(time.Second)
-			b.setResult(c, 0)
-		}
-	}
-	add(2, `"1","2","3","4","5","6","7","8"`, "1250,1250,1250,1250,1250,1250,1250,1250")
-	add(3, `"Yes","No"`, "6500,3500")
-	add(5, `"Yes","No"`, "7500,2500")
-	stats := b.stats()
-	var groups []string
-	for _, g := range stats.Calibration {
-		groups = append(groups, fmt.Sprintf("%d: %d", g.From, g.Claims))
-	}
-	if fmt.Sprint(groups) != "[6000: 3 7000: 5]" {
-		t.Errorf("groups %v", groups)
-	}
-	wantScore(t, stats.Guess, (2*0.875+8*0.5)/10)
 }

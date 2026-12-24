@@ -91,29 +91,18 @@ func TestWagersInTheList(t *testing.T) {
 func TestAllOwnNumbersOfAWagerCountForTheScore(t *testing.T) {
 	s := newSite(t)
 	b := s.user("omar")
-	made := make([]claims.View, 10) // so many are needed for the statistics
-	for i := range made {
-		made[i] = b.create(rain) // 70%: 0.18
-	}
+	c := b.create(rain) // 70%: 0.18
 	s.wait(time.Hour)
-	for i, c := range made {
-		made[i] = b.offer(c, bet) // 80%: 0.08, and the guest 40%: 0.72
-	}
+	c = b.offer(c, bet) // 80%: 0.08, and the guest 40%: 0.72
 	s.wait(time.Hour)
-	for _, c := range made {
-		b.send("POST", "/api/claims/"+c.ID+"/entries", `{"probabilities":[9000,1000]}`).claim(t) // 0.02
-	}
+	b.send("POST", "/api/claims/"+c.ID+"/entries", `{"probabilities":[9000,1000]}`).claim(t) // 0.02
 	s.wait(2 * time.Hour)
 	const want = (0.18 + 0.08 + 2*0.02) / 4
-	for _, c := range made {
-		wantScore(t, b.setResult(c, 0).Score, want)
-	}
-	stats := b.stats()
+	wantScore(t, b.setResult(c, 0).Score, want)
+	stats := b.stats().Claims[0]
 	wantScore(t, stats.Score, want)
-	for _, group := range stats.Calibration {
-		if group.From == 4000 {
-			t.Errorf("the calibration has the number of the guest: %+v", group)
-		}
+	if len(stats.Numbers) != 3 {
+		t.Errorf("the statistics have the number of the guest: %+v", stats.Numbers)
 	}
 }
 

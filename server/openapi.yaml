@@ -565,10 +565,10 @@ paths:
     parameters:
       - { $ref: '#/components/parameters/Account' }
     get:
-      summary: How good the predictions of the user are
+      summary: The finished claims of the user, from which the page makes the statistics
       responses:
         '200':
-          description: All finished claims of the user together
+          description: Those whose result was known first come first
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Stats' }
@@ -896,36 +896,45 @@ components:
 
     Stats:
       type: object
-      required: [claims, needed, score, guess, calibration]
+      required: [claims]
       additionalProperties: false
       properties:
-        claims: { type: integer, description: Finished claims with a score }
-        needed: { type: integer, description: So many are needed for the score and the calibration }
-        score:
-          description: The average over the claims, or null if there are too few
-          oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
-        guess:
-          description: |
-            The score for the same claims if every outcome always had the same probability, or null
-            like the score
-          oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
-        calibration:
-          description: |
-            Whether things happen as often as the user says, by groups of ten percentage points.
-            Groups with fewer than 3 claims are left out. Percentages are in hundredths.
+        claims:
           type: array
-          items: { $ref: '#/components/schemas/CalibrationGroup' }
+          items: { $ref: '#/components/schemas/FinishedClaim' }
 
-    CalibrationGroup:
+    FinishedClaim:
+      description: A claim with a valid result
       type: object
-      required: [from, to, said, happened, claims]
+      required: [id, text, outcome, knownOn, knownAt, stakes, payout, score, numbers]
       additionalProperties: false
       properties:
-        from: { type: integer }
-        to: { type: integer }
-        said: { type: integer, description: The average probability in this group }
-        happened: { type: integer, description: The part of it that came true }
-        claims: { type: integer, description: Claims with a number in this group }
+        id: { type: string }
+        text: { $ref: '#/components/schemas/ClaimText' }
+        outcome: { type: integer, description: 'The position of the outcome that happened, from 0' }
+        knownOn: { $ref: '#/components/schemas/KnownOn' }
+        knownAt: { $ref: '#/components/schemas/Time' }
+        stakes:
+          description: Null for a prediction
+          oneOf: [{ $ref: '#/components/schemas/Stakes' }, { type: 'null' }]
+        payout:
+          description: What the user has won or lost, in hundredths of the unit; null for a prediction
+          type: [integer, 'null']
+        score:
+          description: Null if the result was known before the first number
+          oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
+        numbers:
+          description: |
+            All that the user has said, in the order of time. Each one is valid until the next one, the last
+            one until the result was known
+          type: array
+          items:
+            type: object
+            required: [from, probabilities]
+            additionalProperties: false
+            properties:
+              from: { $ref: '#/components/schemas/Time' }
+              probabilities: { $ref: '#/components/schemas/Probabilities' }
 
     Probabilities:
       description: |

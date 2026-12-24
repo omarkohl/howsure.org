@@ -1149,7 +1149,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** How good the predictions of the user are */
+    /** The finished claims of the user, from which the page makes the statistics */
     get: {
       parameters: {
         query?: never
@@ -1162,7 +1162,7 @@ export interface paths {
       }
       requestBody?: never
       responses: {
-        /** @description All finished claims of the user together */
+        /** @description Those whose result was known first come first */
         200: {
           headers: {
             [name: string]: unknown
@@ -1365,32 +1365,30 @@ export interface components {
     /** @description Brier score: 0 is perfect, 2 the worst. Each number counts for as long as the user kept it. */
     Score: number
     Stats: {
-      /** @description Finished claims with a score */
-      claims: number
-      /** @description So many are needed for the score and the calibration */
-      needed: number
-      /** @description The average over the claims, or null if there are too few */
+      claims: components['schemas']['FinishedClaim'][]
+    }
+    /** @description A claim with a valid result */
+    FinishedClaim: {
+      id: string
+      text: components['schemas']['ClaimText']
+      /** @description The position of the outcome that happened, from 0 */
+      outcome: number
+      knownOn: components['schemas']['KnownOn']
+      knownAt: components['schemas']['Time']
+      /** @description Null for a prediction */
+      stakes: components['schemas']['Stakes'] | null
+      /** @description What the user has won or lost, in hundredths of the unit; null for a prediction */
+      payout: number | null
+      /** @description Null if the result was known before the first number */
       score: components['schemas']['Score'] | null
       /**
-       * @description The score for the same claims if every outcome always had the same probability, or null
-       *     like the score
+       * @description All that the user has said, in the order of time. Each one is valid until the next one, the last
+       *     one until the result was known
        */
-      guess: components['schemas']['Score'] | null
-      /**
-       * @description Whether things happen as often as the user says, by groups of ten percentage points.
-       *     Groups with fewer than 3 claims are left out. Percentages are in hundredths.
-       */
-      calibration: components['schemas']['CalibrationGroup'][]
-    }
-    CalibrationGroup: {
-      from: number
-      to: number
-      /** @description The average probability in this group */
-      said: number
-      /** @description The part of it that came true */
-      happened: number
-      /** @description Claims with a number in this group */
-      claims: number
+      numbers: {
+        from: components['schemas']['Time']
+        probabilities: components['schemas']['Probabilities']
+      }[]
     }
     /** @description In hundredths of a percent, in the order of the outcomes. Their sum is 10000. */
     Probabilities: number[]

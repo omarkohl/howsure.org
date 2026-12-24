@@ -907,56 +907,105 @@ describe('the page of a claim', () => {
 })
 
 describe('the statistics', () => {
-  it('say how many predictions are missing for a score', async () => {
-    server['GET /api/me/stats'] = ok({
-      claims: 3,
-      needed: 10,
-      score: null,
-      guess: null,
-      calibration: [],
-    })
+  const STATS = 'GET /api/me/stats'
+  let count = 0
+  const finished = (change: object) => ({
+    id: `C${++count}`,
+    text: `Claim ${count}`,
+    outcome: 0,
+    knownOn: '2026-12-01',
+    knownAt: 200,
+    stakes: null,
+    payout: null,
+    score: 0.18,
+    numbers: [{ from: 100, probabilities: [7000, 3000] }],
+    ...change,
+  })
+  const tile = (name: string) => screen.getByText(name).closest('div')
+  const pick = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+  const amount = () => screen.getByText(/^\d+ results?/)
+
+  beforeEach(() => {
+    count = 0
+    vi.setSystemTime(new Date(2026, 11, 24, 12))
+  })
+
+  it('say what will be there', async () => {
+    server[STATS] = ok({ claims: [] })
     await visit('/')
     const nav = within(screen.getByRole('navigation', { name: 'Main' }))
     await userEvent.click(nav.getByRole('link', { name: 'Stats' }))
-    expect(await screen.findByText('3 of 10')).toBeVisible()
+    expect(await screen.findByText(/^Nothing is finished yet/)).toBeVisible()
     expect(await heading('My statistics')).toHaveFocus()
     expect(screen.queryByRole('img')).toBeNull()
   })
 
-  it('show the score, and a chart with a table', async () => {
-    const calibration = [
-      { from: 6000, to: 7000, said: 6512, happened: 5000, claims: 4 },
-      { from: 9000, to: 10000, said: 9500, happened: 10000, claims: 3 },
-    ]
-    server['GET /api/me/stats'] = ok({
-      claims: 12,
-      needed: 10,
-      score: 0.2149,
-      guess: 0.5217,
-      calibration,
+  it('show numbers and charts, and the same as tables', async () => {
+    const claims = Array.from({ length: 12 }, (_, i) =>
+      finished(i < 9 ? {} : { outcome: 1, score: 0.98 })
+    )
+    server[STATS] = ok({ claims })
+    await visit('/stats')
+    expect(await screen.findByText('12 results')).toBeVisible()
+    expect(tile('Average score')).toHaveTextContent(
+      '0.38Better than a blind guess, which gets 0.50.'
+    )
+    expect(tile('Lead over a blind guess')).toHaveTextContent('+24%')
+    expect(tile('Your favorite happened')).toHaveTextContent(
+      '75%9 of 12 times. You gave it 70% on average, which fits well.'
+    )
+    expect(tile('Changing your mind')).toHaveTextContent('–')
+    expect(screen.getByRole('img', { name: /^Your scores, one result after/ })).toBeVisible()
+    expect(screen.getByRole('img', { name: /^What you said against what happened/ })).toBeVisible()
+    const rows = within(
+      screen.getByRole('table', { name: 'What you said against what happened' })
+    ).getAllByRole('row')
+    expect([...rows[1].children].map(cell => cell.textContent)).toEqual([
+      '70–80%',
+      '70%',
+      '75%',
+      '12',
+    ])
+
+    await userEvent.click(screen.getByText('All results as a table'))
+    const all = within(screen.getByRole('table', { name: /^All results/ })).getAllByRole('row')
+    expect(all).toHaveLength(13)
+    expect(all[1]).toHaveTextContent('Claim 12 1 Dec 20260.98')
+    expect(within(all[1]).getByRole('link')).toHaveAttribute('href', '/claims/C12')
+  })
+
+  it('can be filtered by kind and time, also with keys, and remember it', async () => {
+    server[STATS] = ok({
+      claims: [
+        finished({ knownOn: '2025-06-01' }),
+        finished({ knownOn: '2026-02-01', stakes: 'eur', payout: 500 }),
+        finished({ stakes: 'eur', payout: -150, score: null }),
+      ],
     })
     await visit('/stats')
-    expect(await screen.findByText('0.21')).toBeVisible()
-    expect(screen.getByText(/of 12 finished predictions/)).toBeVisible()
-    expect(screen.getByText(/Better than a blind guess, which gets 0\.52\./)).toBeVisible()
-    expect(screen.getByText(/“Yes 8%” counts as “No 92%”/)).toBeVisible()
-    expect(screen.getByRole('img', { name: /What you said against what happened/ })).toBeVisible()
-    const rows = within(screen.getByRole('table')).getAllByRole('row')
-    expect(
-      rows.slice(1).map(row => [...row.children].map(cell => cell.textContent).join(' '))
-    ).toEqual(['60–70% 65% 50% 4', '90–100% 95% 100% 3'])
+    expect(await screen.findByText(/^3 results\. With fewer than 10/)).toBeVisible()
+    const money = () => screen.getByRole('table', { name: /^Wins, losses/ })
+    expect(money()).toHaveTextContent('+3.50 €11')
+    await pick('Last 12 months')
+    expect(amount()).toHaveTextContent('2 results')
+    await userEvent.keyboard('p')
+    expect(amount()).toHaveTextContent('0 results')
+    await pick('Show all')
+    await pick('Wagers')
+    await pick('Last 3 months')
+    expect(amount()).toHaveTextContent('1 result')
+    expect(screen.getByText(/^There is no score/)).toBeVisible()
+    expect(money()).toHaveTextContent('−1.50 €01')
+    cleanup()
+    await visit(window.location.pathname + window.location.hash)
+    expect(await screen.findByText(/^1 result\./)).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Wagers', pressed: true })).toBeVisible()
   })
 
   it('say when the numbers are too different for a chart', async () => {
-    server['GET /api/me/stats'] = ok({
-      claims: 10,
-      needed: 10,
-      score: 0.5,
-      guess: 0.5,
-      calibration: [],
-    })
+    server[STATS] = ok({ claims: [finished({})] })
     await visit('/stats')
     expect(await screen.findByText(/spread out too much/)).toBeVisible()
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('img')).toBeNull()
   })
 })

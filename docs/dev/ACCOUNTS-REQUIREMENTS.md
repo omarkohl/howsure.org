@@ -160,7 +160,8 @@ Two per group, members only, for "this year" and "all time":
 A personal Brier score is weighted by time: each log entry counts for as long as it was valid,
 until the date the result became known. A plain average would reward many late updates.
 
-Private statistics also show a calibration chart with the same weighting.
+Private statistics also show a calibration chart with the same weighting. They can be filtered by kind and time, and
+show all numbers from the first result on, with a note while there are fewer than 10.
 
 ### Notifications
 

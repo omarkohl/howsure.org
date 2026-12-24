@@ -16,6 +16,14 @@ export function endOfDay(day: string): number {
   return new Date(year, month - 1, date + 1).getTime() / 1000
 }
 
+/** The same day of an earlier month, or the first one after it if that month is too short. */
+export function monthsAgo(months: number): string {
+  const date = new Date()
+  return dayOf(
+    new Date(date.getFullYear(), date.getMonth() - months, date.getDate()).getTime() / 1000
+  )
+}
+
 /** For a moment in a chart: the middle of the day. */
 export const noonOf = (day: string) => new Date(`${day}T12:00`).getTime() / 1000
 
