@@ -3,7 +3,7 @@
 # Both are built on the machine at hand, also for another architecture: no emulation is needed
 FROM --platform=$BUILDPLATFORM oven/bun:1.5-slim AS bun
 
-FROM --platform=$BUILDPLATFORM node:24-slim AS app
+FROM --platform=$BUILDPLATFORM node:25-slim AS app
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /src
 COPY package.json bun.lock ./
