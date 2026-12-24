@@ -104,11 +104,7 @@ function NewForm({
             draft={draft}
             onChange={change}
           />
-          <TextArea
-            label="Why? (optional)"
-            value={draft.note}
-            onChange={note => change({ note })}
-          />
+          <TextArea label="Why?" optional value={draft.note} onChange={note => change({ note })} />
         </div>
         {/* Beside the rest if there is room, and then open: the user can still close it */}
         <details open={fitsColumns} className="min-w-0 lg:row-span-2">

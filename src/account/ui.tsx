@@ -73,10 +73,27 @@ export function ErrorText({ children }: { children: ReactNode }) {
 }
 
 const FIELD =
-  'mt-1 min-h-11 w-full rounded-md border border-gray-400 bg-white px-3 text-base text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none'
+  'mt-1 min-h-11 w-full rounded-md border px-3 text-base focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none'
+
+/** What can stay empty stands back until something is in it. */
+const fieldLook = (stepsBack: boolean) =>
+  `${FIELD} ${stepsBack ? 'border-gray-300 bg-gray-50 text-gray-500 focus:bg-white focus:text-gray-900' : 'border-gray-400 bg-white text-gray-900'}`
+
+function Label({ id, optional, children }: { id: string; optional: boolean; children: string }) {
+  return (
+    <label
+      htmlFor={id}
+      className={`block text-sm font-medium ${optional ? 'text-gray-600' : 'text-gray-900'}`}
+    >
+      {children}
+      {optional && ' (optional)'}
+    </label>
+  )
+}
 
 type TextFieldProps = {
   label: string
+  optional?: boolean
   hint?: ReactNode
   value: string
   onChange: (value: string) => void
@@ -84,13 +101,21 @@ type TextFieldProps = {
   wide?: boolean
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'id' | 'className'>
 
-export function TextField({ label, hint, value, onChange, wide, ...input }: TextFieldProps) {
+export function TextField({
+  label,
+  optional = false,
+  hint,
+  value,
+  onChange,
+  wide,
+  ...input
+}: TextFieldProps) {
   const id = useId()
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-gray-900">
+      <Label id={id} optional={optional}>
         {label}
-      </label>
+      </Label>
       {hint && (
         <p id={`${id}-hint`} className="text-sm text-gray-600">
           {hint}
@@ -102,7 +127,7 @@ export function TextField({ label, hint, value, onChange, wide, ...input }: Text
         aria-describedby={hint ? `${id}-hint` : undefined}
         value={value}
         onChange={event => onChange(event.target.value)}
-        className={`${FIELD} ${wide ? '' : 'max-w-sm'}`}
+        className={`${fieldLook(optional && !value)} ${wide ? '' : 'max-w-sm'}`}
       />
     </div>
   )
@@ -110,25 +135,27 @@ export function TextField({ label, hint, value, onChange, wide, ...input }: Text
 
 export function TextArea({
   label,
+  optional = false,
   value,
   onChange,
 }: {
   label: string
+  optional?: boolean
   value: string
   onChange: (value: string) => void
 }) {
   const id = useId()
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-gray-900">
+      <Label id={id} optional={optional}>
         {label}
-      </label>
+      </Label>
       <textarea
         id={id}
         rows={2}
         value={value}
         onChange={event => onChange(event.target.value)}
-        className={`${FIELD} block field-sizing-content py-2`}
+        className={`${fieldLook(optional && !value)} block field-sizing-content py-2`}
       />
     </div>
   )

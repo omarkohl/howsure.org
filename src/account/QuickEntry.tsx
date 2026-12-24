@@ -1,11 +1,11 @@
-import Decimal from 'decimal.js'
+import type Decimal from 'decimal.js'
 import { useState } from 'react'
-import NumberInput from '../components/NumberInput'
 import Link from '../Link'
 import { getOwner } from './account'
 import { fitsQuickForm, hashOfDraft, isEmpty, newDraft, type Claim, type NewDraft } from './claims'
 import { useOffline } from './connection'
 import { dropDraft, openKept, readDraft } from './drafts'
+import { PercentInput, Slider } from './fields'
 import { setFirstOfTwo } from './ownNumbers'
 import SavedBefore from './SavedBefore'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
@@ -96,32 +96,20 @@ function QuickForm({
                   How likely is it?
                 </span>
                 <div className="mt-1 flex items-center gap-3 text-sm text-gray-900">
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="1"
-                    value={probability.toNumber()}
-                    onChange={event => setNumber(new Decimal(event.target.value))}
-                    aria-label={numberName}
-                    className="h-11 min-w-0 flex-1 cursor-pointer"
+                  <Slider
+                    value={probability}
+                    onChange={setNumber}
+                    name={numberName}
+                    className="min-w-0 flex-1"
                   />
                   <span className="flex shrink-0 items-center gap-1">
-                    <NumberInput
-                      value={probability}
-                      onChange={setNumber}
-                      min={0}
-                      max={100}
-                      step={1}
-                      aria-label={numberName}
-                      className="min-h-11 w-20 rounded-md border border-gray-400 bg-white px-2 text-base font-semibold focus:outline-none data-[focus]:border-blue-500 data-[focus]:ring-2 data-[focus]:ring-blue-500"
-                    />
-                    %
+                    <PercentInput value={probability} onChange={setNumber} name={numberName} />
                   </span>
                 </div>
               </div>
               <TextField
-                label="Result expected (optional)"
+                label="Result expected"
+                optional
                 type="date"
                 value={draft.expectedOn}
                 onChange={expectedOn => change({ expectedOn })}

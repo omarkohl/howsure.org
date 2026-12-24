@@ -8,6 +8,47 @@ import type { ClaimDraft } from './claims'
 import { ME, numbersFor, setFirstOfTwo } from './ownNumbers'
 import { TextArea, TextField } from './ui'
 
+interface PercentProps {
+  /** For screen readers */
+  name: string
+  value: Decimal
+  onChange: (value: Decimal) => void
+}
+
+/** Beside a field for the same number, so Tab leaves it out. */
+export function Slider({ name, value, onChange, className }: PercentProps & { className: string }) {
+  return (
+    <input
+      type="range"
+      min="0"
+      max="100"
+      step="1"
+      tabIndex={-1}
+      value={value.toNumber()}
+      onChange={event => onChange(new Decimal(event.target.value))}
+      aria-label={name}
+      className={`h-11 cursor-pointer ${className}`}
+    />
+  )
+}
+
+export function PercentInput({ name, value, onChange }: PercentProps) {
+  return (
+    <>
+      <NumberInput
+        value={value}
+        onChange={onChange}
+        min={0}
+        max={100}
+        step={1}
+        aria-label={name}
+        className="min-h-11 w-20 rounded-md border border-gray-400 bg-white px-2 text-base font-semibold focus:outline-none data-[focus]:border-blue-500 data-[focus]:ring-2 data-[focus]:ring-blue-500"
+      />
+      %
+    </>
+  )
+}
+
 /** The numbers of the user, or of somebody else. With two outcomes one slider is enough. */
 export function NumbersField({
   whose = 'Your',
@@ -38,30 +79,12 @@ export function NumbersField({
   const set = (value: Decimal) => onChange(setFirstOfTwo(numbers, value))
   return (
     <div>
-      <input
-        type="range"
-        min="0"
-        max="100"
-        step="1"
-        value={numbers[0].probability.toNumber()}
-        onChange={event => set(new Decimal(event.target.value))}
-        aria-label={name}
-        className="h-11 w-full cursor-pointer"
-      />
+      <Slider value={numbers[0].probability} onChange={set} name={name} className="w-full" />
       <div className="flex items-center justify-between gap-6 text-sm text-gray-900">
         <span className="flex min-w-0 items-center gap-2">
           <span className="wrap-anywhere">{first.label}</span>
           <span className="flex shrink-0 items-center gap-1">
-            <NumberInput
-              value={numbers[0].probability}
-              onChange={set}
-              min={0}
-              max={100}
-              step={1}
-              aria-label={name}
-              className="min-h-11 w-20 rounded-md border border-gray-400 bg-white px-2 text-base font-semibold focus:outline-none data-[focus]:border-blue-500 data-[focus]:ring-2 data-[focus]:ring-blue-500"
-            />
-            %
+            <PercentInput value={numbers[0].probability} onChange={set} name={name} />
           </span>
         </span>
         <span className="min-w-0 text-right wrap-anywhere">
@@ -103,7 +126,8 @@ export function MoreFields({
         )}
       </fieldset>
       <TextArea
-        label="Details (optional)"
+        label="Details"
+        optional
         value={draft.details}
         onChange={details => onChange({ details })}
       />
@@ -123,7 +147,8 @@ export function ExpectedField({
 }) {
   return (
     <TextField
-      label="When do you expect the result? (optional)"
+      label="When do you expect the result?"
+      optional
       hint={hint}
       type="date"
       value={draft.expectedOn}

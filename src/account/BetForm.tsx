@@ -68,7 +68,8 @@ export function BetForm(props: FormProps) {
           <div className="mt-2 space-y-6">
             <NumbersField outcomes={outcomes} numbers={own} onChange={own => change({ own })} />
             <TextArea
-              label="Why? (optional)"
+              label="Why?"
+              optional
               value={draft.note}
               onChange={note => change({ note })}
             />

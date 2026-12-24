@@ -26,7 +26,8 @@ const isMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent)
 const inForms = () => [
   { keys: 'Enter', label: 'Next field' },
   { keys: `${isMac() ? '⌘' : 'Ctrl'} Enter`, label: 'Save, from any field' },
-  { keys: '← →', label: 'Change the number, on the slider' },
+  { keys: '↑ ↓', label: 'Change the number' },
+  { keys: 'Esc', label: 'Leave the field, for the other shortcuts' },
 ]
 
 /** Listens to the keys on every page of somebody with an account. Shows a button for the help. */

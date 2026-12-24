@@ -66,7 +66,8 @@ export function UpdateForm(props: FormProps) {
         onChange={numbers => change({ numbers })}
       />
       <TextArea
-        label="What has changed? (optional)"
+        label="What has changed?"
+        optional
         value={draft.note}
         onChange={note => change({ note })}
       />
@@ -115,11 +116,7 @@ export function EditForm(props: FormProps) {
             numbers={draft.numbers}
             onChange={numbers => change({ numbers })}
           />
-          <TextArea
-            label="Why? (optional)"
-            value={draft.note}
-            onChange={note => change({ note })}
-          />
+          <TextArea label="Why?" optional value={draft.note} onChange={note => change({ note })} />
         </section>
       )}
     </ClaimForm>

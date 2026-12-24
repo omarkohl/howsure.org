@@ -277,6 +277,27 @@ describe('the form on the start page', () => {
     )
   })
 
+  it('goes from field to field with Tab, and out of them with Escape', async () => {
+    setWidth(1280)
+    await visit('/')
+    await userEvent.click(claimField())
+    const fields = [number(), screen.getByLabelText('Result expected (optional)')]
+    for (const field of fields) {
+      await userEvent.tab()
+      expect(field).toHaveFocus() // not the slider, which says the same as the number
+    }
+    for (const field of [claimField(), ...fields]) {
+      await userEvent.click(field)
+      await userEvent.keyboard('{Escape}')
+      expect(document.body).toHaveFocus()
+      await userEvent.keyboard('?')
+      expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible()
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    }
+    expect(claimField()).toHaveValue('')
+  })
+
   it('keeps what was typed if it cannot be saved', async () => {
     server[POST] = refused(400, 'invalid_input', 'The claim is missing.')
     await visit('/')
