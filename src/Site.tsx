@@ -7,6 +7,7 @@ import ClaimPage from './account/ClaimPage'
 import { isWagers } from './account/claims'
 import ClaimsPage from './account/ClaimsPage'
 import NewPage from './account/NewPage'
+import PrivacyPage from './account/PrivacyPage'
 import RemindersPage from './account/RemindersPage'
 import ResultsWithAccount from './account/ResultsWithAccount'
 import { watchAccount } from './account/session'
@@ -89,6 +90,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'stats') return `Statistics – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'save') return `Save to my account – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'reminders') return `Reminders – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'privacy') return `Accounts and privacy – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'claims')
     return `${isWagers() ? 'Wagers' : 'Predictions'} – ${SITE_NAME}`
   switch (route) {
@@ -215,6 +217,9 @@ function Site() {
       break
     case 'reminders':
       page = __ACCOUNTS__ && <RemindersPage key={address} />
+      break
+    case 'privacy':
+      page = __ACCOUNTS__ && <PrivacyPage />
       break
     case 'account':
       page = __ACCOUNTS__ && (

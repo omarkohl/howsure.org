@@ -34,10 +34,21 @@ Wagers can easily be shared via the URL. [Here](https://howsure.org/wager#v=2&c=
 - Share wagers via URL — all data stays in your browser, nothing stored on servers
 - Put a number on a belief first, then bet on it (see below)
 - PWA: installable, works offline
+- On your own server: [accounts](#accounts) that keep predictions and wagers
 
 ## How sure are you?
 
 A second tool, **How sure are you?**, helps you put a number on how likely you think something is: by choosing, again and again, between a prize if your claim holds and the same prize if a spinner (or, for small chances, a ball drawn at random) wins. It works for yes/no claims, claims with several outcomes and numbers, ends with a range and a best single number, and can open a wager with your numbers ("Bet on this"). Links to invite a friend to rate the same outcomes, or to share a result, carry everything in the URL. See [docs/dev/HOWSURE-SPEC.md](docs/dev/HOWSURE-SPEC.md).
+
+## Accounts
+
+[howsure.org](https://howsure.org) has no accounts. If you run the site on [your own server](docs/SELF-HOSTING.md), a Docker image, people can also log in with a code from a mail and
+
+- save predictions, change their mind as often as they like, and see later how good they were
+- save wagers with friends, with the result and who pays whom
+- get a mail when a result is expected
+
+Wagers in which everybody has an account, groups and rankings are not built yet, see the [specification](docs/dev/ACCOUNTS-SPEC.md).
 
 ## Progressive Web App (PWA)
 
@@ -75,7 +86,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security & Privacy
 
-All calculations are client-side. No data collection. See [SECURITY.md](SECURITY.md).
+Without an account, all calculations are client-side, and there is no data collection. What a server with accounts stores is on its page "Accounts and privacy". See [SECURITY.md](SECURITY.md).
 
 ## License
 

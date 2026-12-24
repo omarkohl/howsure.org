@@ -31,6 +31,21 @@ test.describe('Login', () => {
     await expect(page.getByText(address)).toBeVisible()
   })
 
+  test('one can read about accounts and privacy before the login', async ({ page, address }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Log in' }).click()
+    await page.getByRole('link', { name: 'who can read it' }).click()
+    await expect(page.getByRole('heading', { name: 'Accounts and privacy' })).toBeFocused()
+    await expect(page.getByRole('heading', { name: 'What stays on my device?' })).toBeVisible()
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+    ).toBe(true)
+
+    await page.goBack()
+    await askForMail(page, address)
+  })
+
   test('two new accounts in one browser are not mixed up', async ({
     page,
     context,
@@ -67,7 +82,7 @@ test.describe('Login', () => {
     await expect(chooseUsername(second)).toBeVisible()
     await second.getByRole('textbox', { name: 'Username' }).fill(mine)
     await second.getByRole('button', { name: 'Save' }).click()
-    await second.getByRole('link', { name: 'Account' }).click()
+    await second.getByRole('link', { name: 'Account', exact: true }).click()
     await expect(second.getByText(other)).toBeVisible()
   })
 
@@ -133,7 +148,7 @@ test.describe('Login', () => {
     await phone.getByRole('button', { name: `Log in as ${address}` }).click()
     await expect(phone.getByRole('heading', { name: `Hello, ${username}` })).toBeVisible()
 
-    await page.getByRole('link', { name: 'Account' }).click()
+    await page.getByRole('link', { name: 'Account', exact: true }).click()
     await page.getByRole('button', { name: 'Log out', exact: true }).click()
     await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
     await phone.reload()
@@ -143,7 +158,7 @@ test.describe('Login', () => {
     await askForMail(page, address)
     await page.getByRole('textbox', { name: 'Code' }).fill((await readMail(address, 3)).code)
     await page.getByRole('main').getByRole('button', { name: 'Log in' }).click()
-    await page.getByRole('link', { name: 'Account' }).click()
+    await page.getByRole('link', { name: 'Account', exact: true }).click()
     await page.getByRole('button', { name: 'Log out on all devices' }).click()
     await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
 
@@ -175,6 +190,8 @@ test.describe('Accessibility', () => {
   test('the pages of the login have no detectable problems', async ({ page, address }) => {
     const check = async () =>
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await page.goto('/privacy')
+    await check()
     await page.goto('/login')
     await check()
     await askForMail(page, address)
@@ -191,7 +208,7 @@ test.describe('Accessibility', () => {
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByRole('heading', { name: /^Hello/ })).toBeVisible()
     await check()
-    await page.getByRole('link', { name: 'Account' }).click()
+    await page.getByRole('link', { name: 'Account', exact: true }).click()
     await expect(page.getByText(address)).toBeVisible()
     await check()
   })

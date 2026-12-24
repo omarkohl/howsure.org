@@ -7,7 +7,8 @@ for somebody who knows Docker and has a machine that is always on. You also need
 - a reverse proxy with HTTPS
 - a mail account that can send mails with SMTP: people log in with a code from a mail
 
-You can read everything that people save here. Tell them so.
+You can read everything that people save here. The page "Accounts and privacy" of the site tells them so, and what
+is stored. It does not know what your proxy logs about visits, or how long you keep backups.
 
 ## Start
 

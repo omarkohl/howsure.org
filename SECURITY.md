@@ -34,17 +34,17 @@ If you discover a security vulnerability in HowSure Tools, please report it resp
 
 ## Security Considerations
 
-### Data Privacy
+### Without accounts, as on howsure.org
 
 - No personal information is collected
 - No bet data is stored or transmitted
 - No cookies or tracking mechanisms
+- No server-side components to secure: all code runs in the user's browser
 
-### Client-Side Security
+### With accounts, on your own server
 
-- No server-side components to secure
-- All code runs in the user's browser
-- No authentication or user accounts
+- The server stores mail addresses, predictions and wagers, readable for whoever runs it. The page "Accounts and privacy" of the site says what, and for how long
+- How login, sessions and limits work: [ACCOUNTS-SPEC.md](docs/dev/ACCOUNTS-SPEC.md#login)
 
 ### Dependency Security
 
@@ -63,10 +63,9 @@ If you discover a security vulnerability in HowSure Tools, please report it resp
 
 ### When Self-Hosting:
 
-1. Serve over HTTPS only
-2. Use Content Security Policy headers
-3. Keep dependencies updated
-4. Regular security audits
+1. With accounts: follow [the guide](docs/SELF-HOSTING.md), above all for HTTPS, the proxy and the backups
+2. Without: serve over HTTPS only, and use Content Security Policy headers
+3. Install new versions
 
 ## Disclosure Policy
 

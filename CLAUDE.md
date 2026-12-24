@@ -17,8 +17,9 @@ Brier scoring calculator for friendly wagers. PWA with React + TypeScript + Tail
 - [Specification](docs/dev/SPECIFICATION.md) - Full requirements
 - [howsure requirements](docs/dev/HOWSURE-REQUIREMENTS.md) - Scope extension: site shell, belief elicitation (tool 2)
 - [howsure spec](docs/dev/HOWSURE-SPEC.md) - What tool 2 does in the code, and the values the requirements left open
-- [Accounts requirements](docs/dev/ACCOUNTS-REQUIREMENTS.md) - Scope extension, not built yet: accounts, stored predictions and wagers, groups
-- [Accounts spec](docs/dev/ACCOUNTS-SPEC.md) - How it works, by release: data model, API, login, rounds, votes, groups, scoring rules
+- [Accounts requirements](docs/dev/ACCOUNTS-REQUIREMENTS.md) - Scope extension: accounts, stored predictions and wagers, groups. Release 1 is built, 2 and 3 are not yet
+- [Accounts spec](docs/dev/ACCOUNTS-SPEC.md) - How it works, by release (1 is built, 2 and 3 are not yet): data model, API, login, rounds, votes, groups, scoring rules
+- [Self-hosting](docs/SELF-HOSTING.md) - Guide for whoever runs the server: start, proxy, mail, backup, update
 - [Historical calculations](docs/dev/historical-calculations/) - How the expected outputs were derived (not used by any test)
 
 ## Architecture
@@ -29,6 +30,10 @@ Brier scoring calculator for friendly wagers. PWA with React + TypeScript + Tail
 - `src/components/` - React UI components; FAQ content lives in `components/faq.tsx`; the screens of tool 2 are in `components/elicit/` (FAQ in `elicit/faq.tsx`)
 - `src/Site.tsx`, `src/routes.ts`, `src/routeTable.ts` - The site shell: path routes (landing page, wager calculator, tool 2); route names live only in `routeTable.ts`
 - `src/App.tsx` - Holds the single `Wager` state and wires components to it
+- `src/account/` - Screens and API client of the accounts, only in the build with `VITE_ACCOUNTS=true`
+- `server/` - Go server for the accounts: serves the app and its API, stores in SQLite, sends mails, scores (packages: see the accounts spec). `make dev-accounts` starts it with the app, `make dev-seed` adds demo accounts with data
+- `shared/scoring-cases.json` - Test cases for the scoring in TypeScript and in Go
+- `playwright.accounts.config.ts`, `e2e-accounts/` - Browser tests of the build with accounts against the Go server
 - Headless UI for accessible primitives
 - decimal.js for all probability and money arithmetic
 - lz-string only to read legacy (v1) share URLs

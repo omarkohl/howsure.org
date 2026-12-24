@@ -315,6 +315,7 @@ describe('with accounts', () => {
         '/stats',
         '/elicit',
         expect.stringMatching(/^\/wager#v=2&/), // without the hash, it would lead to "New"
+        '/privacy',
       ])
       expect(await heading('Hello, omar')).toBeVisible()
       expect(screen.queryByRole('alert')).toBeNull()
@@ -324,7 +325,7 @@ describe('with accounts', () => {
       await visit('/account')
       expect(await screen.findByText('omar@example.org')).toBeVisible()
       expect(screen.getByText('omar')).toBeVisible()
-      expect(document.title).toBe('Account – HowSure Tools')
+      await waitFor(() => expect(document.title).toBe('Account – HowSure Tools'))
     })
 
     it.each([

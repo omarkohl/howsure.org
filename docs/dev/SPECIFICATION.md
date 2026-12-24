@@ -2,7 +2,7 @@
 
 ## Overview
 
-> The site also holds a second tool, "How sure are you?" (belief elicitation, at `/elicit`), specified in [HOWSURE-SPEC.md](HOWSURE-SPEC.md). This document specifies the wager calculator.
+> The site also holds a second tool, "How sure are you?" (belief elicitation, at `/elicit`), specified in [HOWSURE-SPEC.md](HOWSURE-SPEC.md). This document specifies the wager calculator. The build for a server with accounts, which can also save wagers, is specified in [ACCOUNTS-SPEC.md](ACCOUNTS-SPEC.md).
 
 A client-side Progressive Web App (PWA) that calculates fair betting odds for friendly wagers using Brier scoring rules. The application functions as a calculator without user accounts or data storage, focusing on binary and multi-categorical betting scenarios.
 
@@ -91,7 +91,7 @@ Bets can have up to 8 outcomes with the default being 2, Yes and No.
 - **Arithmetic**: decimal.js for high-precision decimal arithmetic to avoid floating-point errors
 - **URL Encoding**: lz-string for JSON compression in shareable URLs
 - **No Backend**: Entirely client-side application
-- **No Data Storage**: No user accounts, history, or persistent client-side data (future: optional encrypted server-side storage)
+- **No Data Storage**: No user accounts, history, or persistent client-side data, except in the build with accounts
 
 #### Browser Compatibility
 
@@ -156,7 +156,6 @@ Bets can have up to 8 outcomes with the default being 2, Yes and No.
 - Integration with calendar apps for bet deadlines
 - Multi-language support
 - Native mobile app
-- Optional encrypted server-side storage to track past wagers
 
 #### Scalability
 
@@ -240,6 +239,8 @@ Bets can have up to 8 outcomes with the default being 2, Yes and No.
   - PWA installability works on GitHub Pages with proper manifest and HTTPS
 
 ### Recommended Project Structure
+
+Without the parts for accounts, which are in [ACCOUNTS-SPEC.md](ACCOUNTS-SPEC.md#layout).
 
 ```
 howsure.org/

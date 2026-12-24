@@ -39,6 +39,8 @@ test('has no login and asks no server', async ({ page, baseURL }) => {
     'No connection',
     'Reminders are off',
     'Do you know the result',
+    'Accounts and privacy',
+    'in an account',
   ]) {
     expect(code.includes(text), `"${text}" in the scripts`).toBe(false)
   }

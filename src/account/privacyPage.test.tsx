@@ -1,0 +1,75 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { heading, logIn, startFakeServer, visit } from '../test/fakeServer'
+
+let stop: () => void
+beforeEach(() => {
+  stop = startFakeServer()
+})
+afterEach(() => {
+  stop()
+  vi.unstubAllEnvs()
+})
+
+const TITLE = 'Accounts and privacy'
+const footer = () => within(screen.getByRole('contentinfo'))
+
+it('is one click away before the login, and in the footer of every page', async () => {
+  await visit('/login')
+  await userEvent.click(
+    within(screen.getByRole('main')).getByRole('link', { name: 'who can read it' })
+  )
+  await heading(TITLE)
+  await waitFor(() => expect(document.title).toBe(`${TITLE} – HowSure Tools`))
+  expect(footer().getByRole('link', { name: TITLE })).toHaveAttribute('aria-current', 'page')
+})
+
+it('can be read with an account too', async () => {
+  logIn()
+  await visit('/')
+  await userEvent.click(footer().getByRole('link', { name: TITLE }))
+  await heading(TITLE)
+})
+
+it('says that whoever runs the site can read everything', async () => {
+  await visit('/privacy')
+  await heading(TITLE)
+  expect(screen.getByText(/whoever runs this site can read all of it/)).toBeInTheDocument()
+})
+
+it('names all places that hold something after a deletion or a logout elsewhere', async () => {
+  await visit('/privacy')
+  await heading(TITLE)
+  const about = (name: string) =>
+    within(screen.getByRole('heading', { name }).closest('section')!)
+      .getAllByText(/./)
+      .map(part => part.textContent)
+      .join(' ')
+  const deletion = about('Can I take my data with me, or delete it?')
+  expect(deletion).toMatch(/backups/)
+  expect(deletion).toMatch(/other devices/)
+  expect(about('What stays on my device?')).toMatch(/Your username .* until you log out there/)
+  expect(about('Which mails do I get?')).toMatch(/somebody else types your address/)
+})
+
+it('names the analytics only if the build has them', async () => {
+  const { unmount } = await visit('/privacy')
+  await heading(TITLE)
+  expect(screen.getByText(/does not count its visits/)).toBeInTheDocument()
+  expect(screen.queryByText(/GoatCounter/)).not.toBeInTheDocument()
+  unmount()
+
+  vi.stubEnv('VITE_GOATCOUNTER_SITE', 'howsure')
+  await visit('/privacy')
+  await heading(TITLE)
+  expect(screen.getByRole('link', { name: /GoatCounter/ })).toBeInTheDocument()
+  expect(screen.queryByText(/does not count its visits/)).not.toBeInTheDocument()
+})
+
+it('answers in the FAQ of the calculator what the server stores', async () => {
+  await visit('/wager#faq=data-storage')
+  const faq = within(await screen.findByRole('dialog'))
+  expect(faq.getByText(/Only what you save in an account/)).toBeInTheDocument()
+  expect(faq.getByRole('link', { name: TITLE })).toHaveAttribute('href', '/privacy')
+})

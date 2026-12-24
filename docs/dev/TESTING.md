@@ -8,6 +8,7 @@
 bun run test          # Run all unit tests once
 bun run test:ui       # Open Vitest UI
 bun run test:coverage # Generate coverage report
+make server-test      # Go tests of server/, with the race detector
 ```
 
 ### E2E Tests
@@ -152,6 +153,13 @@ Test these scenarios in each browser:
 - [ ] Test on tablet viewport (768px width)
 - [ ] Test on desktop viewport (1920px width)
 - [ ] Rotate device (portrait ↔ landscape)
+
+#### Accounts (on a real phone, with a real mail)
+
+- [ ] Ask for a code, read it in the mail app, come back and enter it
+- [ ] Open the link of the mail, also if the mail app has a browser of its own
+- [ ] Open the installed app without a connection: what was opened before can be read
+- [ ] Write a prediction without a connection, close the app, save it later
 
 #### Edge Cases
 

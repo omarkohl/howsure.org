@@ -11,7 +11,7 @@ const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const code = (page: Page) => page.getByRole('textbox', { name: 'Code' })
 
 async function openAccount(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Account' }).click()
+  await page.getByRole('link', { name: 'Account', exact: true }).click()
   await expect(title(page)).toHaveText('Account')
 }
 

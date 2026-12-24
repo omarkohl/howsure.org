@@ -21,6 +21,7 @@ test('the Content-Security-Policy allows the app and nothing else', async ({
     '/claims',
     '/stats',
     '/reminders',
+    '/privacy',
   ]) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

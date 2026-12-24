@@ -163,11 +163,23 @@ function Banner({ children }: { children: ReactNode }) {
   )
 }
 
-/** With an account, there is no room for these in the navigation. */
+/** The links in the footer. With an account, there is no room for them in the navigation. */
 export function MoreLinks({ current }: { current: RouteId }) {
-  if (!hasAccount(useAccount())) return null
+  const privacy = (
+    <Link to="privacy" current={current}>
+      Accounts and privacy
+    </Link>
+  )
+  const look = 'flex flex-wrap justify-center gap-x-6 gap-y-2'
+  if (!hasAccount(useAccount())) {
+    return (
+      <nav aria-label="More" className={look}>
+        {privacy}
+      </nav>
+    )
+  }
   return (
-    <nav aria-label="More" className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+    <nav aria-label="More" className={look}>
       <Link to="account" current={current}>
         Account
       </Link>
@@ -180,6 +192,7 @@ export function MoreLinks({ current }: { current: RouteId }) {
       <Link to="wager" suffix={encodeWagerToHash(freshWager())} current={current}>
         Calculator without saving
       </Link>
+      {privacy}
     </nav>
   )
 }

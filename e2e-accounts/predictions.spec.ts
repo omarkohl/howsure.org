@@ -208,7 +208,7 @@ test.describe('Predictions', () => {
     const phone = await openDevice()
     await phone.goto('/login')
     await logIn(phone, 2)
-    await phone.getByRole('link', { name: 'Account' }).click()
+    await phone.getByRole('link', { name: 'Account', exact: true }).click()
     await phone.getByRole('button', { name: 'Log out on all devices' }).click()
     await expect(phone.getByRole('link', { name: 'Log in' })).toBeVisible()
 

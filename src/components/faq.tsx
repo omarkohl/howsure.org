@@ -360,8 +360,16 @@ export const FAQ_ENTRIES = [
   },
   {
     id: 'data-storage',
-    question: 'Is my data stored on the server? No.',
-    answer: (
+    question: __ACCOUNTS__
+      ? 'Is my data stored on the server?'
+      : 'Is my data stored on the server? No.',
+    answer: __ACCOUNTS__ ? (
+      <>
+        Only what you save in an account, see {link('/privacy', 'Accounts and privacy')}. Everything
+        else stays in your browser. When you share a wager, all the data is encoded in the URL
+        itself.
+      </>
+    ) : (
       <>
         No data is stored on any server. All calculations happen in your browser. When you share a
         wager, all the data is encoded in the URL itself.
@@ -376,7 +384,8 @@ export const FAQ_ENTRIES = [
         All data is compressed and stored in the URL anchor (the part after #), which never leaves
         your browser or gets sent to any server. When you share the URL (e.g. via a messenger app),
         others see exactly what you see. If they make changes, they'll have a new URL to share back
-        with you—nothing is synced automatically since there's no server storage.
+        with you—nothing is synced automatically
+        {__ACCOUNTS__ ? ', also not with an account.' : " since there's no server storage."}
       </>
     ),
   },

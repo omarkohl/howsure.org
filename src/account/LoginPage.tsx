@@ -222,7 +222,7 @@ function AddressStep({
     <Step title="Log in" onSubmit={send}>
       <p className="text-gray-700">
         We send you a mail with a code. You need no password. If you have no account yet, this
-        creates one.
+        creates one: see what it stores and <Link to="privacy">who can read it</Link>.
       </p>
       <TextField
         label="Email address"

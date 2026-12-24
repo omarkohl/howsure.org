@@ -20,6 +20,7 @@ export const ACCOUNT_SEGMENTS = {
   save: 'save',
   /** The link in a reminder, which has a token in the hash */
   reminders: 'reminders',
+  privacy: 'privacy',
 } as const
 
 /** `/claims/<id>`, also only with accounts. The id must never leave the site. */

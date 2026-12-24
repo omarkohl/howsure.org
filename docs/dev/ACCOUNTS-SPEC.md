@@ -2,8 +2,8 @@
 
 How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements win on intent;
 this document fixes the values they left open. The first part is release 1 (accounts, personal
-predictions, wagers with guests) and what all releases share; [release 2](#release-2-shared-wagers)
-and [release 3](#release-3-groups-and-rankings) add to it. Not built yet.
+predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
+and [release 3](#release-3-groups-and-rankings) add to it and are not built yet.
 
 ## Layout
 
@@ -443,10 +443,13 @@ claim answers 404, like one that does not exist.
 ## Browser
 
 - Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/stats`,
-  `/account`, `/save`, `/reminders`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
+  `/account`, `/save`, `/reminders`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open or finished claims) is in the hash, so it survives a reload and coming back.
 - Navigation when logged in: Home, Predictions, Wagers and New. Account, Statistics, "How sure are
   you?" and "Calculator without saving" are in the footer.
+- "Accounts and privacy" (`/privacy`) says for users what an account is for, who can read what, and what is
+  stored, mailed and deleted. It is in every footer and on the login page, and has to change with the code. If the
+  build has analytics, it says so. The FAQ of the calculator links to it.
 - Pages that need an account say so when nobody is logged in; after the login the user comes back to
   them, but nobody else does.
 - What the user has typed into a form is kept in `sessionStorage` until it is saved or cancelled, as
