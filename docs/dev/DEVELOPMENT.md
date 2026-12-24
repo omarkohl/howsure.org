@@ -26,6 +26,7 @@ The account features exist only in a build with `VITE_ACCOUNTS=true`, which need
 
 ```bash
 make dev-accounts   # App with the account features, and the server
+make mailpit        # Mails of the server on http://localhost:8025 (dev-accounts starts it too)
 make dev-seed       # Demo accounts with data, and links to log in
 make server-test    # Go tests (included in make precommit)
 make server-lint    # Go linter (included too)
@@ -35,18 +36,21 @@ make test-e2e-accounts  # Browser tests with app and server (included too)
 ```
 
 You need [Go](https://go.dev/dl/) 1.27, [golangci-lint](https://golangci-lint.run/) 2 for the linter
-and a C compiler for the race detector in the tests.
+and a C compiler for the race detector in the tests. The mails need [Docker](https://docs.docker.com/engine/install/).
 
 `make dev-accounts` starts Vite on `http://localhost:5173`, the address to open, and the server on
-`127.0.0.1:8087`; Vite hands `/api/` over to it. Everything is stored in `tmp/dev/`: the database in
-`db`, and each mail as a file in `mails/` instead of being sent. Delete the folder to start from
-zero. `make dev-server` starts only the server, for example to restart it after a change in Go.
+`127.0.0.1:8087`; Vite hands `/api/` over to it. The database is
+`tmp/dev/db`. Delete the folder to start from zero. `make dev-server` starts only the server, for example to restart it after a change in Go.
+
+The server sends its mails to [Mailpit](https://mailpit.axllent.org/), which delivers nothing: they are all on
+`http://localhost:8025`. `make mailpit` starts it in the background; `make mailpit-stop` ends it and forgets the
+mails. `scripts/mailpit.sh` has the version.
 
 `make dev-seed` fills the database with demo accounts, with or without the server running: one with
 predictions and wagers of 18 months, one with a few predictions, and a new one. It prints a login link
 for each. Running it again replaces their claims with the same ones as of today and leaves other
 accounts alone. One prediction is expected today, so after noon (UTC) the server
-writes a reminder into `mails/`, at its start or within an hour. The data is in
+sends a reminder, at its start or within an hour. The data is in
 `server/cmd/dev-seed/data.go`. It follows the rules of the server, so a
 change of the rules can make it fail.
 

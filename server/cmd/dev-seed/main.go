@@ -48,6 +48,9 @@ func main() {
 	fmt.Print(report)
 }
 
+// mailpitURL is where the mails of the development server are, see scripts/mailpit.sh.
+const mailpitURL = "http://localhost:8025"
+
 // linkLife is for people who come back to the printed links later.
 const linkLife = 7 * 24 * time.Hour
 
@@ -125,11 +128,10 @@ Then open a link. Each works once, until %s. To use two accounts at the same tim
 the second one in a private window.
 
 To log in again, enter the address on %s/login
-The code is in the newest mail:
-  grep -h '^Subject: [0-9]' '%s'/*.eml | tail -n 1
+The code is in the newest mail on %s
 Or run this command again: new data, new links.
 `, s.cfg.db(), replaced, lines.String(), s.cfg.make, s.today.Add(linkLife).Format("2 January"), s.cfg.baseURL,
-		filepath.Join(s.cfg.dir, "mails")), nil
+		mailpitURL), nil
 }
 
 // user returns the account and creates it if it is missing. An existing one stays with its name, so that

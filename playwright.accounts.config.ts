@@ -1,12 +1,17 @@
 import { mkdirSync, rmSync } from 'fs'
 import { defineConfig, devices } from '@playwright/test'
-import { DATA_DIR, MAIL_DIR } from './e2e-accounts/helpers/paths'
+import {
+  DATA_DIR,
+  MAILPIT_PORT,
+  MAILPIT_URL,
+  PORT,
+  SMTP_PORT,
+} from './e2e-accounts/helpers/addresses'
 
 /**
- * The build with accounts, served by the Go server. Runs beside playwright.config.ts: its own port
- * and folders.
+ * The build with accounts, served by the Go server, with Mailpit for its mails (needs Docker). Runs beside
+ * playwright.config.ts: its own ports and folders.
  */
-const PORT = 4174
 const BASE_URL = `http://localhost:${PORT}`
 
 // Only once, not again in the workers
@@ -47,22 +52,32 @@ export default defineConfig({
     },
   ],
 
-  webServer: {
-    command: 'bun run build:accounts && go -C server run .',
-    url: `${BASE_URL}/api/health`,
-    reuseExistingServer: false,
-    timeout: 180_000,
-    env: {
-      // With analytics, so that the tests see what it sends. They never reach the real address.
-      VITE_GOATCOUNTER_SITE: 'e2e',
-      HOWSURE_ADDR: `127.0.0.1:${PORT}`,
-      HOWSURE_APP_DIR: '../dist-accounts',
-      HOWSURE_BASE_URL: BASE_URL,
-      HOWSURE_DB: `${DATA_DIR}/db`,
-      HOWSURE_MAIL_DIR: MAIL_DIR,
-      HOWSURE_MAIL_FROM: 'howsure@localhost',
-      // Each test is another client, because of the limits for each
-      HOWSURE_PROXY_HEADER: 'X-Forwarded-For',
+  webServer: [
+    {
+      command: `scripts/mailpit.sh test ${MAILPIT_PORT} ${SMTP_PORT}`,
+      url: `${MAILPIT_URL}/readyz`,
+      reuseExistingServer: false,
+      timeout: 120_000, // the first time, Docker loads the image
+      // Otherwise only the command ends, not the container
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
     },
-  },
+    {
+      command: 'bun run build:accounts && go -C server run .',
+      url: `${BASE_URL}/api/health`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: {
+        // With analytics, so that the tests see what it sends. They never reach the real address.
+        VITE_GOATCOUNTER_SITE: 'e2e',
+        HOWSURE_ADDR: `127.0.0.1:${PORT}`,
+        HOWSURE_APP_DIR: '../dist-accounts',
+        HOWSURE_BASE_URL: BASE_URL,
+        HOWSURE_DB: `${DATA_DIR}/db`,
+        HOWSURE_SMTP_URL: `smtp://localhost:${SMTP_PORT}`,
+        HOWSURE_MAIL_FROM: 'howsure@localhost',
+        // Each test is another client, because of the limits for each
+        HOWSURE_PROXY_HEADER: 'X-Forwarded-For',
+      },
+    },
+  ],
 })

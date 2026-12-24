@@ -35,7 +35,7 @@ from the standard library.
 | `HOWSURE_BASE_URL`     | Public origin, used in mails and in the app's page   | required     |
 | `HOWSURE_DB`           | Database file                                        | `/data/db`   |
 | `HOWSURE_SMTP_URL`     | `smtps://user:password@host:465`, or `smtp://` below | -            |
-| `HOWSURE_MAIL_DIR`     | Writes mails to files instead; development and tests | -            |
+| `HOWSURE_MAIL_DIR`     | Writes mails to files instead; to try things out     | -            |
 | `HOWSURE_MAIL_FROM`    | Sender                                               | required     |
 | `HOWSURE_PROXY_HEADER` | Header with the client address, set by the proxy     | none: ignore |
 
@@ -531,8 +531,8 @@ that grows with each person, and choosing "only me" or "people here" first.
 - Go: unit tests, and API tests against a real server with a temporary database.
 - Playwright keeps testing the static build with the existing tests, in all browsers.
 - A second Playwright configuration starts the Go server with the account build, a temporary
-  database and `HOWSURE_MAIL_DIR`. It runs the account tests in all browsers and the existing
-  tests in Chromium. The tests read their login mail in that folder, like a person would. Each
+  database and a Mailpit container of its own. It runs the account tests in all browsers and the existing
+  tests in Chromium. The tests read their login mail there, like a person would. Each
   test uses its own email address and client address.
 - Every answer that the browser tests see is compared with `openapi.yaml`, and every violation of
   the Content-Security-Policy fails a test. A unit test fails if the generated types are old.

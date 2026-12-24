@@ -102,6 +102,5 @@ jobs:
           path: |
             playwright-report-accounts/
             test-results-accounts/
-            tmp/e2e-accounts/mails/
           retention-days: 14
           if-no-files-found: ignore

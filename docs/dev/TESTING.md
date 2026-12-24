@@ -23,7 +23,8 @@ bun x playwright show-report             # View HTML report
 ```
 
 The account features have a second configuration. It builds the app with them, starts the Go server
-with an empty database, and reads the mails from `tmp/e2e-accounts/mails`. Both configurations can
+with an empty database, and reads the mails from a Mailpit container that lives as long as the run (needs
+Docker; it is not the one of `make mailpit`). Both configurations can
 run at the same time.
 
 ```bash
