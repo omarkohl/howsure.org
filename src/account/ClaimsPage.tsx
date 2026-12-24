@@ -92,7 +92,7 @@ export default function ClaimsPage({ wagers }: { wagers: boolean }) {
               type="button"
               aria-pressed={v === view}
               onClick={() => show(v)}
-              className={`min-h-11 rounded-full border px-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none ${
+              className={`min-h-11 rounded-full border px-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none pointer-fine:min-h-8 pointer-fine:px-3 ${
                 v === view
                   ? 'border-gray-900 bg-gray-900 text-white'
                   : 'border-gray-400 bg-white text-gray-700'
@@ -113,7 +113,7 @@ export default function ClaimsPage({ wagers }: { wagers: boolean }) {
             aria-label="Sort by"
             value={order}
             onChange={event => change({ order: event.target.value as Order })}
-            className="min-h-11 max-w-40 rounded-md border border-gray-400 bg-white px-2 text-sm text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none md:max-w-none"
+            className="min-h-11 max-w-40 rounded-md border border-gray-400 bg-white px-2 text-sm text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none md:max-w-none pointer-fine:min-h-9"
           >
             {orders.map(o => (
               <option key={o} value={o}>
@@ -166,7 +166,7 @@ function SearchField({
       value={value}
       onChange={event => onChange(event.target.value)}
       onKeyDown={onKeyDown}
-      className="min-h-11 w-full min-w-0 rounded-md border border-gray-400 bg-white px-3 text-base text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none md:max-w-72 md:text-sm"
+      className="min-h-11 w-full min-w-0 rounded-md border border-gray-400 bg-white px-3 text-base text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none md:max-w-72 md:text-sm pointer-fine:min-h-9"
     />
   )
 }
