@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HowSure
-  version: '4'
+  version: '5'
   description: |
     The API of the server with accounts. All bodies are JSON. The length of a text is its number of
     Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
@@ -319,6 +319,7 @@ paths:
               additionalProperties: false
               properties:
                 key: { $ref: '#/components/schemas/Key' }
+                waited: { $ref: '#/components/schemas/Waited' }
                 text: { $ref: '#/components/schemas/ClaimText' }
                 details: { $ref: '#/components/schemas/Details' }
                 expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
@@ -356,6 +357,9 @@ paths:
               type: object
               additionalProperties: false
               properties:
+                key: { $ref: '#/components/schemas/ChangeKey' }
+                version: { $ref: '#/components/schemas/Version' }
+                waited: { $ref: '#/components/schemas/Waited' }
                 text: { $ref: '#/components/schemas/ClaimText' }
                 details: { $ref: '#/components/schemas/Details' }
                 expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
@@ -399,7 +403,16 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/Numbers' }
+            schema:
+              type: object
+              required: [probabilities]
+              additionalProperties: false
+              properties:
+                key: { $ref: '#/components/schemas/ChangeKey' }
+                version: { $ref: '#/components/schemas/Version' }
+                waited: { $ref: '#/components/schemas/Waited' }
+                probabilities: { $ref: '#/components/schemas/Probabilities' }
+                note: { $ref: '#/components/schemas/Note' }
       responses:
         '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
@@ -436,6 +449,9 @@ paths:
               required: [stakes, own, guests]
               additionalProperties: false
               properties:
+                key: { $ref: '#/components/schemas/ChangeKey' }
+                version: { $ref: '#/components/schemas/Version' }
+                waited: { $ref: '#/components/schemas/Waited' }
                 stakes: { $ref: '#/components/schemas/Stakes' }
                 own: { $ref: '#/components/schemas/Bet' }
                 guests:
@@ -465,8 +481,10 @@ paths:
               additionalProperties: false
               properties:
                 key: { $ref: '#/components/schemas/Key' }
+                waited: { $ref: '#/components/schemas/Waited' }
                 text: { $ref: '#/components/schemas/ClaimText' }
                 details: { $ref: '#/components/schemas/Details' }
+                expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
                 outcomes:
                   type: array
                   minItems: 2
@@ -507,6 +525,9 @@ paths:
               required: [outcome, knownOn]
               additionalProperties: false
               properties:
+                key: { $ref: '#/components/schemas/ChangeKey' }
+                version: { $ref: '#/components/schemas/Version' }
+                waited: { $ref: '#/components/schemas/Waited' }
                 outcome:
                   description: The id of the outcome, or null for "no valid result"
                   type: [integer, 'null']
@@ -514,7 +535,7 @@ paths:
                 knownAt:
                   description: |
                     For a day that is over: its end in the time zone of the user. Left out if the
-                    result became known today; then it is the present moment.
+                    result became known today; then it is the moment at which the user said so.
                   $ref: '#/components/schemas/Time'
       responses:
         '200': { $ref: '#/components/responses/Claim' }
@@ -610,6 +631,8 @@ components:
 
     Moment: { type: string, format: date-time }
 
+    MomentOrNull: { type: [string, 'null'], format: date-time }
+
     Export:
       description: |
         Amounts are in whole units of the stakes and probabilities in percent, not in hundredths as
@@ -673,6 +696,8 @@ components:
         - text
         - details
         - createdAt
+        - editedAt
+        - editedMadeAt
         - expectedOn
         - outcomes
         - participants
@@ -688,6 +713,8 @@ components:
         text: { type: string }
         details: { type: string }
         createdAt: { $ref: '#/components/schemas/Moment' }
+        editedAt: { $ref: '#/components/schemas/MomentOrNull' }
+        editedMadeAt: { $ref: '#/components/schemas/MomentOrNull' }
         expectedOn: { type: [string, 'null'], format: date }
         outcomes: { type: array, items: { type: string } }
         participants:
@@ -703,12 +730,13 @@ components:
           type: array
           items:
             type: object
-            required: [participant, round, createdAt, probabilities, note]
+            required: [participant, round, createdAt, madeAt, probabilities, note]
             additionalProperties: false
             properties:
               participant: { type: [string, 'null'] }
               round: { type: [integer, 'null'] }
               createdAt: { $ref: '#/components/schemas/Moment' }
+              madeAt: { $ref: '#/components/schemas/MomentOrNull' }
               probabilities:
                 description: Percent for each outcome
                 type: object
@@ -739,7 +767,7 @@ components:
           oneOf:
             - type: 'null'
             - type: object
-              required: [outcome, knownOn, knownAt, setAt]
+              required: [outcome, knownOn, knownAt, setAt, madeAt]
               additionalProperties: false
               properties:
                 outcome:
@@ -748,6 +776,7 @@ components:
                 knownOn: { type: string, format: date }
                 knownAt: { $ref: '#/components/schemas/Moment' }
                 setAt: { $ref: '#/components/schemas/Moment' }
+                madeAt: { $ref: '#/components/schemas/MomentOrNull' }
         score:
           description: The own Brier score over time
           type: [number, 'null']
@@ -768,6 +797,32 @@ components:
         A random text, made once for each thing to save. A second request with it gets the claim that
         the first one has made, as it is now: the answer may have been lost. Without it, each request
         makes a claim.
+
+    ChangeKey:
+      type: string
+      description: |
+        A random text, made once for each change of a claim. A second request with it changes nothing and
+        gets the claim as it is now: the answer to the first one may have been lost.
+
+    Version:
+      type: integer
+      description: |
+        Raised by each change of the claim. In a request, it is the version that the user has seen: if
+        the claim has another one by now, nothing is changed (`conflict`). Without it, the change is made
+        in any case.
+
+    Waited:
+      type: integer
+      minimum: 0
+      description: |
+        How many seconds ago the user made this, if it had to wait in the browser for a connection. Only
+        shown to people (`madeAt`), as nobody can check it: what counts is when the server got it.
+
+    MadeAt:
+      description: |
+        When the user made it, as the browser says, if it had to wait for a connection. Null if it came
+        at once.
+      oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
 
     ClaimText:
       type: string
@@ -801,7 +856,7 @@ components:
 
     Result:
       type: object
-      required: [outcome, knownOn, knownAt]
+      required: [outcome, knownOn, knownAt, setAt, madeAt]
       additionalProperties: false
       properties:
         outcome:
@@ -811,6 +866,10 @@ components:
         knownAt:
           description: Numbers entered from then on do not count
           $ref: '#/components/schemas/Time'
+        setAt:
+          description: When the server got the result
+          $ref: '#/components/schemas/Time'
+        madeAt: { $ref: '#/components/schemas/MadeAt' }
 
     Score:
       description: |
@@ -995,10 +1054,13 @@ components:
       type: object
       required:
         - id
+        - version
         - text
         - details
         - expectedOn
         - createdAt
+        - editedAt
+        - editedMadeAt
         - stakes
         - outcomes
         - participants
@@ -1011,10 +1073,16 @@ components:
       additionalProperties: false
       properties:
         id: { type: string }
+        version: { $ref: '#/components/schemas/Version' }
         text: { $ref: '#/components/schemas/ClaimText' }
         details: { $ref: '#/components/schemas/Details' }
         expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
         createdAt: { $ref: '#/components/schemas/Time' }
+        editedAt:
+          description: |
+            When text, details, date or outcomes were changed for the last time; null for never
+          oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
+        editedMadeAt: { $ref: '#/components/schemas/MadeAt' }
         stakes:
           description: The same for all rounds; null for a prediction
           oneOf: [{ $ref: '#/components/schemas/Stakes' }, { type: 'null' }]
@@ -1062,7 +1130,7 @@ components:
 
     Entry:
       type: object
-      required: [id, participant, round, createdAt, probabilities, note, mayDelete]
+      required: [id, participant, round, createdAt, madeAt, probabilities, note, mayDelete]
       additionalProperties: false
       properties:
         id: { type: integer }
@@ -1071,6 +1139,7 @@ components:
           type: [integer, 'null']
           description: The number of the round it belongs to; null for an entry that only the user sees
         createdAt: { $ref: '#/components/schemas/Time' }
+        madeAt: { $ref: '#/components/schemas/MadeAt' }
         probabilities: { $ref: '#/components/schemas/Probabilities' }
         note: { $ref: '#/components/schemas/Note' }
         mayDelete: { type: boolean }
@@ -1148,6 +1217,7 @@ components:
       enum:
         - address_taken
         - confirmation_over
+        - conflict
         - cross_origin
         - has_result
         - has_round

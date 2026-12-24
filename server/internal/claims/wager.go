@@ -2,6 +2,7 @@ package claims
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/omarkohl/howsure.org/server/internal/store"
@@ -10,10 +11,12 @@ import (
 // Wager is one that was made in the calculator of the browser: everything at once.
 type Wager struct {
 	Key
-	Text     string   `json:"text"`
-	Details  string   `json:"details"`
-	Outcomes []string `json:"outcomes"`
-	Stakes   string   `json:"stakes"`
+	Waited
+	Text       string   `json:"text"`
+	Details    string   `json:"details"`
+	ExpectedOn *string  `json:"expectedOn"`
+	Outcomes   []string `json:"outcomes"`
+	Stakes     string   `json:"stakes"`
 	// In the order of the calculator, which decides who gets the rest of a payout
 	Participants []Better       `json:"participants"`
 	Result       *DecidedBefore `json:"result"`
@@ -55,7 +58,10 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 	now := c.now()
 	c = &Claims{c.store, func() time.Time { return now }}
 	created := store.Claim{ID: w.claimID(user.ID), OwnerID: user.ID, Text: w.Text, Details: w.Details, CreatedAt: now}
-	if err := checkClaim(created); err != nil {
+	if w.ExpectedOn != nil {
+		created.ExpectedOn = *w.ExpectedOn
+	}
+	if err := errors.Join(w.check(), checkClaim(created)); err != nil {
 		return View{}, err
 	}
 	if err := checkLabels(w.Outcomes); err != nil {
@@ -68,7 +74,7 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 	if err := checkRound(checked, len(w.Outcomes), user.Username); err != nil {
 		return View{}, err
 	}
-	var result store.Result
+	result := store.Result{SetAt: now, MadeAt: w.madeAt(now)}
 	if w.Result != nil {
 		result.KnownOn = w.Result.KnownOn
 		if result.KnownAt, err = (NewResult{KnownOn: w.Result.KnownOn}).knownAt(now); err != nil {
@@ -103,7 +109,7 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 			if err != nil {
 				return err
 			}
-			if err := c.addBet(tx, round, participant, p.Bet, outcomes); err != nil {
+			if err := c.addBet(tx, round, participant, p.Bet, w.Waited, outcomes); err != nil {
 				return err
 			}
 		}
@@ -111,7 +117,7 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 			return nil
 		}
 		result.OutcomeID = outcomes[w.Result.Outcome].ID
-		if err := tx.SetResult(created.ID, result, now); err != nil {
+		if err := tx.SetResult(created.ID, result); err != nil {
 			return err
 		}
 		saved, _, err := load(tx, user.ID, created.ID)

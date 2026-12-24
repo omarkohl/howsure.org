@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import Link from '../Link'
 import { redirect } from '../navigation'
-import { freshWager } from '../storage/freshWager'
-import { decodeWagerFromHash, encodeWagerToHash } from '../storage/urlHash'
+import { pathFor } from '../routes'
+import { decodeWagerFromHash } from '../storage/urlHash'
 import { getOwner } from './account'
 import { claimPath, draftInHash, draftOfResult, newDraft, type NewDraft } from './claims'
-import { openKept, readDraft } from './drafts'
+import { openKept, readDraft, writeDraft } from './drafts'
 import { ExpectedField, MoreFields, NumbersField } from './fields'
 import { OfflineNote } from './notes'
+import { findWaiting } from './outbox'
 import SavedBefore from './SavedBefore'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, Page, TextArea, TextField } from './ui'
@@ -15,6 +15,8 @@ import Unsaved from './Unsaved'
 import { useFitsColumns } from './useMinWidth'
 import { QUICK, useNewPrediction } from './useNewPrediction'
 import { usePrivateAddress } from './usePrivateAddress'
+import { useWaiting } from './useWaiting'
+import Waiting from './Waiting'
 
 /**
  * A new claim with the first numbers of the user. In the address can be a result of "How sure are you?",
@@ -31,8 +33,12 @@ export default function NewPage() {
     const asked = draftInHash(hash)
     const name = asked && asked === keyIn(QUICK) ? QUICK : `new${result || asked ? hash : ''}`
     // It can have been changed elsewhere since this tab had it
-    const waiting = asked ?? keyIn(name)
-    if (waiting) openKept(waiting, name, owner)
+    const kept = asked ?? keyIn(name)
+    if (kept) openKept(kept, name, owner)
+    const waiting = asked ? findWaiting(asked) : null
+    if (waiting?.owner === owner && waiting.change.kind === 'new') {
+      writeDraft(name, owner, null, waiting.change.draft)
+    }
     return name
   })
   if (isForeign) return null
@@ -58,7 +64,14 @@ function NewForm({
   const fitsColumns = useFitsColumns()
   const saveAndOpen = (form = '') =>
     // "Back" must not lead to an empty form
-    save(claim => redirect(claimPath(claim.id) + form))
+    save(result =>
+      redirect(
+        result.kind === 'saved'
+          ? claimPath(result.claim.id) + form
+          : pathFor('landing', import.meta.env.BASE_URL) // it is in the list there
+      )
+    )
+  const waits = useWaiting().some(({ key }) => key === draft.key)
   return (
     <Page title="What do you think will happen?" wide>
       {isResult && (
@@ -67,12 +80,15 @@ function NewForm({
         </p>
       )}
       <OfflineNote checksFirst>
-        Write it down anyway: it stays on this device until you save it. Or use the{' '}
-        <Link to="wager" suffix={encodeWagerToHash(freshWager())}>
-          calculator
-        </Link>{' '}
-        and save its link later.
+        Save it anyway: it waits on this device and is sent when there is a connection.
       </OfflineNote>
+      {waits && (
+        <p className="mt-4 text-sm text-gray-900">
+          This is saved on this device and waits for a connection. If you change something, save it
+          again.
+        </p>
+      )}
+      <Waiting except={draft.key} />
       <Unsaved except={draft.key}>These are only on this device. Open them to save them.</Unsaved>
       <form
         noValidate

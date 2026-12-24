@@ -30,6 +30,14 @@ const kept = (page: Page) =>
     return text
   })
 
+const waiting = (page: Page) => page.getByRole('region', { name: 'Waiting to be sent' })
+
+async function update(page: Page, percent: string): Promise<void> {
+  await page.getByRole('button', { name: 'Update my numbers' }).click()
+  await page.getByRole('spinbutton', { name: 'Your probability for Yes' }).fill(percent)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+}
+
 async function logOut(page: Page): Promise<void> {
   await page.getByRole('link', { name: 'Account', exact: true }).click()
   await page.getByRole('button', { name: 'Log out', exact: true }).click()
@@ -51,9 +59,8 @@ test.describe('Offline', () => {
     await expect(lost(page)).toContainText(/This is from .* and can be out of date/)
     await page.getByRole('link', { name: /It will snow/ }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'It will snow' })).toBeVisible()
-    await expect(lost(page)).toContainText('You can read it, but not change it.')
+    await expect(lost(page)).toContainText('What you change is sent when there is a connection.')
     await expect(page.getByRole('tabpanel')).toContainText('30% Yes')
-    await expect(page.getByRole('button', { name: 'Update my numbers' })).toHaveCount(0)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.getByRole('tab', { name: 'Chart' }).click()
     await expect(page.getByRole('img', { name: /^Probability of “Yes” over time/ })).toBeVisible()
@@ -70,50 +77,99 @@ test.describe('Offline', () => {
     await expect(lost(page)).toHaveCount(0)
   })
 
-  test('a new prediction waits until the user saves it', async ({ page, context, address }) => {
+  test('a quick prediction is saved and sent on its own', async ({ page, context, address }) => {
     await signUp(page, address)
     await isInstalled(page)
     await setOffline(context, true)
-    await page.getByRole('link', { name: 'New', exact: true }).click()
-    await expect(lost(page)).toContainText('it stays on this device until you save it')
-    await page.getByRole('textbox', { name: 'Claim' }).fill('The train will be late')
+    await page.goto('/')
+    await page.getByRole('textbox', { name: 'What do you think will happen?' }).click()
+    await page.keyboard.type('The train will be late')
     await page.keyboard.press('Enter')
     await page.keyboard.type('80')
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByRole('alert')).toContainText('The server cannot be reached')
+    await page.keyboard.press('Enter')
+    await expect(waiting(page)).toContainText('New prediction: Yes 80%')
+    await expect(page.getByText(/is saved on this device\. It is sent when/)).toBeVisible()
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
     // The app is closed; later it is opened with a connection
     await page.close()
     await setOffline(context, false)
     const later = await context.newPage()
     await later.goto('/')
-    const waiting = later.getByRole('region', { name: 'Not saved yet' })
-    await expect(waiting).toBeVisible()
-    expect((await new AxeBuilder({ page: later }).analyze()).violations).toEqual([])
-    await waiting.getByRole('link', { name: 'The train will be late' }).click()
-    await expect(later.getByRole('slider', { name: 'Your probability for Yes' })).toHaveValue('80')
-    await later.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(later.getByRole('heading', { name: 'Latest' })).toBeVisible()
+    await expect(waiting(later)).toHaveCount(0)
+    await later.getByRole('link', { name: /The train will be late/ }).click()
     await expect(later.getByRole('tabpanel')).toContainText('80% Yes')
-    await goByMenu(later, 'Home')
-    await expect(later.getByRole('heading', { name: /^Hello/ })).toBeVisible()
-    await expect(waiting).toHaveCount(0)
+  })
+
+  test('new numbers wait on the page of the claim', async ({ page, context, address }) => {
+    await signUp(page, address)
+    await isInstalled(page)
+    await predict(page, 'It will snow', '30')
+    const { pathname } = new URL(page.url())
+    await setOffline(context, true)
+    await page.goto(pathname)
+    await update(page, '60')
+    await expect(waiting(page)).toContainText('New numbers: Yes 60%')
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await setOffline(context, false)
+    await page.reload()
+    await expect(page.getByRole('tabpanel')).toContainText('60% Yes')
+    await expect(waiting(page)).toHaveCount(0)
+  })
+
+  test('a change that does not fit to one from another device can be copied', async ({
+    page,
+    context,
+    address,
+    openDevice,
+  }) => {
+    await signUp(page, address)
+    await isInstalled(page)
+    await predict(page, 'It will snow', '30')
+    const { pathname } = new URL(page.url())
+    await setOffline(context, true)
+    await page.goto(pathname)
+    await update(page, '60')
+    await expect(waiting(page)).toBeVisible()
+
+    const laptop = await openDevice()
+    await laptop.goto('/login')
+    await askForMail(laptop, address)
+    await laptop.getByRole('textbox', { name: 'Code' }).fill((await readMail(address, 2)).code)
+    await laptop.getByRole('main').getByRole('button', { name: 'Log in' }).click()
+    await laptop.getByRole('link', { name: /It will snow/ }).click()
+    await update(laptop, '10')
+    await expect(laptop.getByText('Saved.', { exact: true })).toBeVisible()
+
+    await setOffline(context, false)
+    await page.reload()
+    const conflict = page.getByRole('region', { name: 'Not saved' })
+    await expect(conflict).toContainText('Changed on the server in the meantime')
+    await expect(conflict).toContainText('New numbers: Yes 60%')
+    await expect(page.getByRole('tabpanel')).toContainText('10% Yes')
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await conflict.getByRole('button', { name: 'Load the version of the server' }).click()
+    await expect(conflict).toHaveCount(0)
+    await update(page, '20')
+    await expect(page.getByRole('tabpanel')).toContainText('20% Yes')
   })
 
   test('two texts from two tabs both wait', async ({ page, context, address }) => {
     await signUp(page, address)
     await isInstalled(page)
     const other = await context.newPage()
-    await other.goto('/new')
+    await other.goto('/')
     const first = page.getByRole('textbox', { name: 'Claim' })
     const second = other.getByRole('textbox', { name: 'Claim' })
-    await expect(second).toBeVisible()
+    await expect(other.getByRole('heading', { name: /^Hello/ })).toBeVisible()
     await setOffline(context, true)
-    await page.getByRole('link', { name: 'New', exact: true }).click()
-    await expect(lost(page)).toBeVisible()
+    for (const tab of [page, other]) {
+      await tab.getByRole('link', { name: 'New', exact: true }).click()
+      await expect(lost(tab)).toBeVisible()
+    }
     await first.fill('The train will be late')
     await second.fill('The bus will be late')
-    await other.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(lost(other)).toBeVisible()
     await page.close()
     await other.close()
 
@@ -122,14 +178,14 @@ test.describe('Offline', () => {
     await later.goto('/new')
     const claim = later.getByRole('textbox', { name: 'Claim' })
     await expect(claim).toHaveValue('')
-    const waiting = later.getByRole('region', { name: 'Not saved yet' })
-    await expect(waiting.getByRole('link')).toHaveText([
+    const unsaved = later.getByRole('region', { name: 'Not saved yet' })
+    await expect(unsaved.getByRole('link')).toHaveText([
       'The bus will be late',
       'The train will be late',
     ])
-    await waiting.getByRole('link', { name: 'The train will be late' }).click()
+    await unsaved.getByRole('link', { name: 'The train will be late' }).click()
     await expect(claim).toHaveValue('The train will be late')
-    await expect(waiting.getByRole('link')).toHaveText(['The bus will be late'])
+    await expect(unsaved.getByRole('link')).toHaveText(['The bus will be late'])
   })
 
   test('the next user finds nothing of the last one', async ({ page, context, address }) => {
@@ -221,18 +277,14 @@ test.describe('A lost answer', () => {
     await page.getByRole('link', { name: 'New', exact: true }).click()
     await page.getByRole('textbox', { name: 'Claim' }).fill('The train will be late')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByText('The server has not answered yet.')).toContainText(
-      'it stays on this device until you save it'
-    )
+    await expect(waiting(page)).toContainText('The train will be late') // after 3 seconds
     await page.close()
     await context.unroute('**/api/claims')
 
     const later = await context.newPage()
     await later.goto('/')
-    // It is among the saved ones too: only the answer was lost
-    const waiting = later.getByRole('region', { name: 'Not saved yet' })
-    await waiting.getByRole('link', { name: 'The train will be late' }).click()
-    await later.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(later.getByRole('heading', { name: 'Latest' })).toBeVisible()
+    await expect(waiting(later)).toHaveCount(0)
     await later.getByRole('link', { name: 'Predictions', exact: true }).click()
     await expect(later.getByRole('link', { name: /The train will be late/ })).toHaveCount(1)
   })

@@ -3,6 +3,7 @@ import { getOwner, rememberedKey } from './account'
 import { addressOf, ApiError, call, type InputOf, type Readable, type ResultOf } from './api'
 import { PATIENCE, useOffline } from './connection'
 import { dropCopies, readCopy, writeCopy } from './copies'
+import { useDeliveries } from './delivery'
 import { asUser } from './session'
 
 interface Loaded<T> {
@@ -69,8 +70,8 @@ function explained(error: ApiError): ApiError {
 }
 
 /**
- * Loads something of the user when the component appears, and again when the connection is back and
- * `isFree`.
+ * Loads something of the user when the component appears, and again when `isFree` and the connection is back
+ * or something was saved that had waited.
  */
 export function useLoad<P extends Readable>(path: P, input: InputOf<P, 'get'>, isFree = true) {
   type T = ResultOf<P, 'get'>
@@ -115,6 +116,14 @@ export function useLoad<P extends Readable>(path: P, input: InputOf<P, 'get'>, i
       goOn()
     }
   }, [offline, isBehind, isFree])
+
+  const deliveries = useDeliveries()
+  const shown = useRef(deliveries)
+  useEffect(() => {
+    if (shown.current === deliveries || !isFree) return
+    shown.current = deliveries
+    goOn()
+  }, [deliveries, isFree])
 
   return {
     data: loaded.data,

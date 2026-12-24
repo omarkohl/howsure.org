@@ -21,7 +21,9 @@ const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
   updatedAt: 1,
   ...rest,
 })
-const known = (knownOn: string) => ({ result: { outcome: 1, knownOn, knownAt: 0 } })
+const known = (knownOn: string) => ({
+  result: { outcome: 1, knownOn, knownAt: 0, setAt: 1, madeAt: null },
+})
 
 const ALL = { view: 'open', search: '', order: 'newest', today: '2026-12-24' } as const
 const names = (claims: ClaimSummary[], how: Partial<Parameters<typeof arrange>[1]>) =>

@@ -1,0 +1,73 @@
+package claims
+
+import (
+	"context"
+	"time"
+
+	"github.com/omarkohl/howsure.org/server/internal/store"
+)
+
+// Stamp comes with each change of a claim, which may have had to wait in the browser for a connection.
+type Stamp struct {
+	// Key is made by the browser for this change. If it was made already, nothing happens a second time:
+	// the answer to the first request may have been lost.
+	Key
+	// Version is that of the claim that the user has seen. Nil: any.
+	Version *int64 `json:"version"`
+	Waited
+}
+
+// Waited is how long ago the user made something, in seconds, as the browser says; 0 if it came at once.
+// It is no time of day, as the clock of a phone can be wrong. Nobody can check it, so it is only shown: what
+// counts is when the server got it.
+type Waited struct {
+	Seconds int64 `json:"waited"`
+}
+
+const longestWait = 10 * 365 * 24 * 60 * 60
+
+func (w Waited) check() error {
+	switch {
+	case w.Seconds < 0:
+		return invalid("This was made in the future.")
+	case w.Seconds > longestWait:
+		return invalid("This has waited for too long.")
+	}
+	return nil
+}
+
+// madeAt is zero if it came at once.
+func (w Waited) madeAt(now time.Time) time.Time {
+	if w.Seconds == 0 {
+		return time.Time{}
+	}
+	return now.Add(-time.Duration(w.Seconds) * time.Second)
+}
+
+// update runs fn for a claim that the viewer may see, unless the change was made already or the viewer has
+// seen another version. It returns the claim as it is afterwards.
+func (c *Claims) update(ctx context.Context, viewer int64, id string, s Stamp,
+	fn func(*store.Tx, claim, Rights) error,
+) (View, error) {
+	if err := s.check(); err != nil {
+		return View{}, err
+	}
+	return c.change(ctx, viewer, id, func(tx *store.Tx) error {
+		found, may, err := load(tx, viewer, id)
+		if err != nil {
+			return err
+		}
+		if s.Key.Key != "" {
+			if isNew, err := tx.AddChange(id, s.Key.Key); err != nil || !isNew {
+				return err
+			}
+		}
+		if s.Version != nil && *s.Version != found.Version {
+			return ErrConflict
+		}
+		if err := tx.RaiseVersion(id); err != nil {
+			return err
+		}
+		return fn(tx, found, may)
+	})
+}

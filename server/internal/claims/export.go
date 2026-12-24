@@ -14,6 +14,8 @@ type Exported struct {
 	Text         string               `json:"text"`
 	Details      string               `json:"details"`
 	CreatedAt    time.Time            `json:"createdAt"`
+	EditedAt     *time.Time           `json:"editedAt"`
+	EditedMadeAt *time.Time           `json:"editedMadeAt"`
 	ExpectedOn   *string              `json:"expectedOn"`
 	Outcomes     []string             `json:"outcomes"`
 	Participants []ExportedPerson     `json:"participants"`
@@ -34,6 +36,7 @@ type ExportedEntry struct {
 	Participant   *string            `json:"participant"`
 	Round         *int64             `json:"round"`
 	CreatedAt     time.Time          `json:"createdAt"`
+	MadeAt        *time.Time         `json:"madeAt"`
 	Probabilities map[string]float64 `json:"probabilities"` // percent by outcome
 	Note          string             `json:"note"`
 }
@@ -52,10 +55,11 @@ type ExportedBet struct {
 }
 
 type ExportedResult struct {
-	Outcome *string   `json:"outcome"` // null: no valid result
-	KnownOn string    `json:"knownOn"`
-	KnownAt time.Time `json:"knownAt"`
-	SetAt   time.Time `json:"setAt"`
+	Outcome *string    `json:"outcome"` // null: no valid result
+	KnownOn string     `json:"knownOn"`
+	KnownAt time.Time  `json:"knownAt"`
+	SetAt   time.Time  `json:"setAt"`
+	MadeAt  *time.Time `json:"madeAt"`
 }
 
 type ExportedSettlement struct {
@@ -77,11 +81,7 @@ func (c *Claims) Export(ctx context.Context, user int64) ([]Exported, error) {
 			if err != nil {
 				return err
 			}
-			exported := exportOf(found.view(user, may))
-			if found.Result != nil {
-				exported.Result.SetAt = found.Result.SetAt.UTC()
-			}
-			all = append(all, exported)
+			all = append(all, exportOf(found.view(user, may)))
 		}
 		return nil
 	})
@@ -92,6 +92,7 @@ func (c *Claims) Export(ctx context.Context, user int64) ([]Exported, error) {
 func exportOf(v View) Exported {
 	e := Exported{
 		ID: v.ID, Text: v.Text, Details: v.Details, CreatedAt: moment(v.CreatedAt), ExpectedOn: v.ExpectedOn,
+		EditedAt: momentOrNull(v.EditedAt), EditedMadeAt: momentOrNull(v.EditedMadeAt),
 		Stakes: v.Stakes, Score: v.Score, Rounds: []ExportedRound{}, Settlements: []ExportedSettlement{},
 	}
 	for _, o := range v.Outcomes {
@@ -109,6 +110,7 @@ func exportOf(v View) Exported {
 		}
 		e.Entries = append(e.Entries, ExportedEntry{
 			Participant: names[entry.Participant], Round: entry.Round, CreatedAt: moment(entry.CreatedAt),
+			MadeAt:        momentOrNull(entry.MadeAt),
 			Probabilities: probabilities, Note: entry.Note,
 		})
 	}
@@ -125,7 +127,8 @@ func exportOf(v View) Exported {
 		e.Rounds = append(e.Rounds, round)
 	}
 	if v.Result != nil {
-		e.Result = &ExportedResult{KnownOn: v.Result.KnownOn, KnownAt: moment(v.Result.KnownAt)}
+		e.Result = &ExportedResult{KnownOn: v.Result.KnownOn, KnownAt: moment(v.Result.KnownAt),
+			SetAt: moment(v.Result.SetAt), MadeAt: momentOrNull(v.Result.MadeAt)}
 		for _, o := range v.Outcomes {
 			if v.Result.Outcome != nil && *v.Result.Outcome == o.ID {
 				e.Result.Outcome = &o.Label
@@ -139,6 +142,14 @@ func exportOf(v View) Exported {
 }
 
 func moment(seconds int64) time.Time { return time.Unix(seconds, 0).UTC() }
+
+func momentOrNull(seconds *int64) *time.Time {
+	if seconds == nil {
+		return nil
+	}
+	m := moment(*seconds)
+	return &m
+}
 
 // whole turns hundredths into the number that people know. As it is the nearest one to a number with two
 // decimals, it is also written like that.

@@ -18,6 +18,7 @@ import {
   setWidth,
   startFakeServer,
   visit,
+  UNCHANGED,
 } from '../test/fakeServer'
 import type { Claim, ClaimSummary } from './claims'
 import { dayOf } from './days'
@@ -221,7 +222,15 @@ describe('the form on the start page', () => {
         note: string
       }
       const saved: Claim = {
-        ...{ id: text.replace(/ /g, '-'), text, details, expectedOn, createdAt: 1, stakes: null },
+        ...{
+          id: text.replace(/ /g, '-'),
+          text,
+          details,
+          expectedOn,
+          createdAt: 1,
+          stakes: null,
+          ...UNCHANGED,
+        },
         outcomes: outcomes.map((label, i) => ({ id: i + 1, label })),
         participants: [{ id: 5, kind: 'you', name: 'omar' }],
         entries: [
@@ -232,6 +241,7 @@ describe('the form on the start page', () => {
             createdAt: 1,
             probabilities,
             note,
+            madeAt: null,
             mayDelete: false,
           },
         ],
@@ -342,11 +352,11 @@ describe('the form on the start page', () => {
     expect(screen.queryByRole('region', { name: 'Not saved yet' })).toBeNull()
   })
 
-  it('stays on the device without a connection', async () => {
+  it('keeps what is not saved on the device without a connection', async () => {
     connect(false)
     await visit('/')
     await userEvent.type(claimField(), 'It snows')
-    expect(screen.getByText(/stays on this device until you save it/)).toBeVisible()
+    expect(screen.getByText(/^No connection: save it anyway/)).toBeVisible()
     expect(screen.queryByRole('region', { name: 'Not saved yet' })).toBeNull() // it is right here
     sessionStorage.clear() // the tab is closed
     cleanup()

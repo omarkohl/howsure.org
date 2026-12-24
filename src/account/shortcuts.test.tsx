@@ -11,11 +11,20 @@ import {
   setWidth,
   startFakeServer,
   visit,
+  UNCHANGED,
 } from '../test/fakeServer'
 import type { Claim, ClaimSummary } from './claims'
 
 const claim = (id: string): Claim => ({
-  ...{ id, text: `It is ${id}`, details: '', expectedOn: null, createdAt: 1, stakes: null },
+  ...{
+    id,
+    text: `It is ${id}`,
+    details: '',
+    expectedOn: null,
+    createdAt: 1,
+    stakes: null,
+    ...UNCHANGED,
+  },
   outcomes: [
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
@@ -23,7 +32,15 @@ const claim = (id: string): Claim => ({
   participants: [{ id: 5, kind: 'you', name: 'omar' }],
   entries: [
     {
-      ...{ id: 11, participant: 5, round: null, createdAt: 1, note: '', mayDelete: false },
+      ...{
+        id: 11,
+        participant: 5,
+        round: null,
+        createdAt: 1,
+        note: '',
+        madeAt: null,
+        mayDelete: false,
+      },
       probabilities: [7000, 3000],
     },
   ],

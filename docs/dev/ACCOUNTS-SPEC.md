@@ -187,6 +187,20 @@ CREATE TABLE settlements (
 
 CREATE INDEX claims_owner ON claims (owner_id);
 CREATE INDEX participants_user ON participants (user_id);
+-- 0003: Raised by every change. Whoever sends a change says which version they have seen.
+ALTER TABLE claims ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
+-- When the user made a change that had to wait for a connection, as the browser says. Null: it came at once
+ALTER TABLE entries ADD COLUMN made_at INTEGER;
+ALTER TABLE claims ADD COLUMN resolved_made_at INTEGER;
+ALTER TABLE claims ADD COLUMN edited_at INTEGER;  -- the last change of text, details, date or outcomes
+ALTER TABLE claims ADD COLUMN edited_made_at INTEGER;
+-- The keys of the changes that were made: a second request with one changes nothing
+CREATE TABLE changes (
+  claim_id TEXT NOT NULL REFERENCES claims ON DELETE CASCADE,
+  key TEXT NOT NULL,
+  PRIMARY KEY (claim_id, key)
+) STRICT, WITHOUT ROWID;
+
 CREATE INDEX entries_participant ON entries (participant_id, created_at);
 CREATE INDEX confirmations_email ON confirmations (email, created_at);
 CREATE INDEX settlements_claim ON settlements (claim_id);
@@ -409,6 +423,8 @@ claim answers 404, like one that does not exist.
 | `PUT`, `DELETE /claims/{id}/result`        | Set or clear                                       |
 | `POST /wagers`                             | A wager of the calculator, all of it or nothing    |
 
+Each change of a claim can carry `key`, `version` and `waited` (seconds), see "Saving without a connection".
+
 ## Calculator and account
 
 - The calculator says "Not saved, only in this link", with "Save to my account" or, without an account,
@@ -480,7 +496,7 @@ claim answers 404, like one that does not exist.
 - The service worker leaves `/api/` alone (`navigateFallbackDenylist`).
 - Offline reading: the app itself keeps the last answer for each list, claim and the statistics in the
   Cache API, in a store for each account and version of the API. It shows this copy, with its time, if
-  the server cannot be reached or has not answered after 3 seconds. A copy can only be read. A logout,
+  the server cannot be reached or has not answered after 3 seconds. A logout,
   another account and an answer 401 delete the copies; deleting a claim deletes its copy and those of all
   lists.
 - An answer that arrives late does not count any more: not for whether the session goes on if a newer
@@ -488,21 +504,38 @@ claim answers 404, like one that does not exist.
   while it was being saved, the answer opens no page. What they have typed since then stays, under the key of
   the first text: the next "Save" says that this one was saved, and then makes another claim of it.
 - Whether the server is there is known from the last request, as the browser only knows whether there is
-  a network. A form asks for `/me` when it opens, so that it can say at once that nothing can be saved, or
+  a network. A form asks for `/me` when it opens, so that it can say at once that there is no connection, or
   that the session has ended. After 3 seconds without an answer the notes say so.
-- Only "New" works offline: the form is also kept in `localStorage` until it is saved or discarded. That
+- Saving without a connection: "Save" first writes the change into the outbox in `localStorage`
+  (`outbox.ts`), then sends it (`delivery.ts`). If the server is not there or does not answer within 3 seconds,
+  the form closes and the change waits. It is sent when the connection is back, when the app is opened or
+  looked at, and every 30 seconds; only while the app is open, as not all browsers have background sync.
+  The changes of one claim are sent one after the other. Deleting something, and removing a result, does not wait.
+  Pages list what waits, and offer nothing that does not fit to it. What the server would refuse is checked
+  before (`checks.ts`, the rules of `valid.go`).
+- Each change has a random key, so that a lost answer does not make it happen twice, and the version of the claim
+  that the user has seen. If the claim has another version by then, the server refuses it (`conflict`), and the
+  browser loads the claim. If both changes are about different things (`rebase.ts`), it sends the change again
+  for the new version. If not, the page shows what the user wrote, to copy it, and a button that drops it and
+  loads the version of the server. A change that the server refuses for another reason looks the same.
+- Two times: `createdAt` is when the server got something, `madeAt` when the user made it, if it has waited for
+  a minute or more. The browser sends how long that was, not a time of day, as the clock of a device can be
+  wrong. Nobody can check it, so it is only shown, for wagers and predictions, and in the export. For scores only
+  the first one counts. One exception: a result "known since today" was known when the user said it.
+- What is not saved yet in "New" is also kept in `localStorage` until it is saved or discarded. That
   begins when the connection is gone, and in any case with "Save", before the request. Each text has its own
   entry, under the key of its claim: several tabs can have one each, and a second try makes no second claim. A
   form in which nothing is written leaves no entry.
-  The start page and "New" list what waits; `/new#draft=<key>` opens it. Nothing is sent without the user.
+  The start page and "New" list it as "Not saved yet"; `/new#draft=<key>` opens it, also a prediction in the
+  outbox. A change takes that one out until the user saves it again. Nothing is sent that the user has not saved.
 - A page says in `X-Api-Version` for which version of `openapi.yaml` it was built. The server refuses
   another version (`outdated_page`); the page then offers to load the new app, and what was typed stays.
   Installed apps start with the version that they have stored, so this is what each update looks like if
   it raises the version. `openapi.yaml` says when to do that.
 - Probabilities and money stay `Decimal` in the browser; only `src/account/claims.ts` converts them
   for the API. The forms show whole hundredths of a percent, so what is stored is what was shown.
-- The browser checks no lengths, except for a wager of the calculator: it shows the message of the
-  server beside the form.
+- The browser checks the limits before it saves, as it may be hours until the server can. The server checks
+  all of them again.
 
 ## Layouts
 
@@ -615,7 +648,6 @@ Out of scope: running a server, choosing a proxy or mail provider, scheduled bac
 ```sql
 ALTER TABLE users ADD COLUMN mail_invitation INTEGER NOT NULL DEFAULT 1;
 ALTER TABLE users ADD COLUMN mail_result INTEGER NOT NULL DEFAULT 1;
-ALTER TABLE claims ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
 ALTER TABLE participants ADD COLUMN joined_at INTEGER;
 ALTER TABLE participants ADD COLUMN left_at INTEGER;
 ALTER TABLE participants ADD COLUMN log_moved_to TEXT REFERENCES claims ON DELETE SET NULL;
@@ -706,7 +738,7 @@ CREATE TABLE sent_mails (                       -- for the daily limits; deleted
   token during the login.
 - Whoever opens the link first takes the place, also with another account than the invited one.
 - Joining and submitting are one step: numbers, max bet, optional note. The request names the
-  version of the claim, and fails if the text changed in the meantime.
+  version of the claim (since release 1), and fails if the text changed in the meantime.
 
 ### Rounds
 

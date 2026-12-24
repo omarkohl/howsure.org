@@ -109,10 +109,10 @@ function change(account: Account): void {
 }
 
 export function useAccount(): Account {
-  return useSyncExternalStore(subscribe, getAccount)
+  return useSyncExternalStore(subscribeToAccount, getAccount)
 }
 
-function subscribe(listener: () => void): () => void {
+export function subscribeToAccount(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }

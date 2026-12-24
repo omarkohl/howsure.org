@@ -17,9 +17,11 @@ const PREFIX = 'howsure.draft.'
 
 const revive = (key: string, value: unknown) =>
   // Decimals become strings in JSON
-  key === 'probability' || key === 'maxBet' ? new Decimal(value as string) : value
+  (key === 'probability' || key === 'maxBet') && typeof value === 'string'
+    ? new Decimal(value)
+    : value
 
-const parse = <T>(stored: string | null) => JSON.parse(stored ?? 'null', revive) as T | null
+export const parse = <T>(stored: string | null) => JSON.parse(stored ?? 'null', revive) as T | null
 
 export function readDraft<T>(name: string, owner: string | null, basis: unknown): T | null {
   try {
@@ -54,6 +56,10 @@ export function dropDraft(name: string): void {
  * or discarded, also without the tab. Each one is under the key of its claim, as several tabs can have one.
  */
 const DEVICE_PREFIX = 'howsure.unsaved.'
+/** What outbox.ts keeps */
+export const WAITING_PREFIX = 'howsure.waiting.'
+const ON_DEVICE = [DEVICE_PREFIX, WAITING_PREFIX]
+const namesOnDevice = () => ON_DEVICE.flatMap(prefix => keysOf(localStorage, prefix))
 
 interface Kept<T> {
   owner: string
@@ -72,7 +78,7 @@ export function subscribeToDevice(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
-function changeDevice(change: () => void): void {
+export function changeDevice(change: () => void): void {
   change()
   version++
   listeners.forEach(listener => listener())
@@ -158,8 +164,8 @@ export function unsavedDrafts(owner: string): UnsavedDraft[] {
 /** If somebody else has logged in while the app was closed. */
 export function dropDraftsOfOthers(owner: string | null): void {
   try {
-    for (const name of keysOf(localStorage, DEVICE_PREFIX)) {
-      const found = parse<Kept<unknown>>(localStorage.getItem(name))
+    for (const name of namesOnDevice()) {
+      const found = parse<{ owner: string }>(localStorage.getItem(name))
       if (found?.owner !== owner) localStorage.removeItem(name)
     }
   } catch {
@@ -169,7 +175,7 @@ export function dropDraftsOfOthers(owner: string | null): void {
 
 export function hasDrafts(): boolean {
   try {
-    return keysOf(sessionStorage, PREFIX).length + keysOf(localStorage, DEVICE_PREFIX).length > 0
+    return keysOf(sessionStorage, PREFIX).length + namesOnDevice().length > 0
   } catch {
     return false // Private mode
   }
@@ -178,7 +184,7 @@ export function hasDrafts(): boolean {
 export function clearDrafts(): void {
   try {
     keysOf(sessionStorage, PREFIX).forEach(key => sessionStorage.removeItem(key))
-    keysOf(localStorage, DEVICE_PREFIX).forEach(key => localStorage.removeItem(key))
+    namesOnDevice().forEach(key => localStorage.removeItem(key))
   } catch {
     // Private mode: nothing was stored
   }

@@ -6,13 +6,15 @@ import { pathFor, type RouteId } from '../routes'
 import { freshWager } from '../storage/freshWager'
 import { encodeWagerToHash } from '../storage/urlHash'
 import { dismissNotice, getAccount, hasAccount, useAccount } from './account'
-import { isWagers, WAGERS } from './claims'
+import { claimPath, isWagers, WAGERS } from './claims'
 import { loadNewVersion, useOutdated } from './connection'
 import KeyboardShortcuts from './KeyboardShortcuts'
 import LogOut from './LogOut'
 import NavMenu from './NavMenu'
+import { claimIdOf, type Waiting } from './outbox'
 import { fromCalculator, fromHere } from './returnAddress'
 import { Button, Page } from './ui'
+import { useWaiting } from './useWaiting'
 
 /** The present page stands out from the links. */
 const NAV_LINK =
@@ -131,6 +133,7 @@ export function CalculatorOrNew({ children }: { children: ReactNode }) {
 /** What has happened to the account or the app without the user doing anything on this page. */
 export function SessionBanner({ current }: { current: RouteId }) {
   const account = useAccount()
+  const isRefused = useWaiting().some(w => w.problem && !isShown(w, current))
   if (useOutdated()) {
     return (
       <Banner>
@@ -170,7 +173,23 @@ export function SessionBanner({ current }: { current: RouteId }) {
       </Banner>
     )
   }
+  if (isRefused) {
+    return (
+      <Banner>
+        Something could not be saved. <Link to="landing">Look at it</Link>
+      </Banner>
+    )
+  }
   return null
+}
+
+/** Whether the page shows it itself, see Waiting.tsx. */
+function isShown(waiting: Waiting, current: RouteId): boolean {
+  const id = claimIdOf(waiting)
+  return (
+    ['landing', 'claims', 'new', 'account'].includes(current) ||
+    (id !== undefined && window.location.pathname === claimPath(id))
+  )
 }
 
 function Banner({ children }: { children: ReactNode }) {

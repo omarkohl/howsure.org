@@ -12,6 +12,7 @@ import { Button, ErrorText, Page } from './ui'
 import Unsaved from './Unsaved'
 import { useHashView } from './useHashView'
 import { useRequest } from './useRequest'
+import Waiting from './Waiting'
 
 const VIEWS = ['overview', 'email', 'delete'] as const
 
@@ -104,6 +105,7 @@ export default function AccountPage() {
         </Section>
       )}
       <Section title="Log out">
+        <Waiting>Logging out deletes this.</Waiting>
         <Unsaved>Logging out deletes this.</Unsaved>
         <LogOut />
       </Section>

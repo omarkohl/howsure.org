@@ -15,14 +15,15 @@ import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
 import {
   formatDay,
-  formatTime,
+  inTimes,
   isWager,
-  readOnly,
   resultInWords,
+  withoutServer,
   WAGERS,
   type Claim,
 } from './claims'
 import { CopyNote, OfflineNote, type Copy } from './notes'
+import { dropWaitingFor, withWaiting } from './outbox'
 import KindBadge from './KindBadge'
 import ResultPanel from './ResultPanel'
 import { useShortcuts } from './shortcuts'
@@ -30,6 +31,8 @@ import { Button, ErrorText, Page } from './ui'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
 import { useIsOpen } from './useIsOpen'
+import { useWaiting } from './useWaiting'
+import Waiting from './Waiting'
 import { useFitsColumns } from './useMinWidth'
 import { useRequest } from './useRequest'
 
@@ -46,8 +49,12 @@ const isForm = (view: View) => (FORMS as readonly View[]).includes(view)
 function possible(view: View, { may }: Claim): boolean {
   if (view === 'update') return may.addEntry
   if (view === 'bet') return may.addRound
+  if (view === 'edit') return may.edit
   return true
 }
+
+/** Until it is sent */
+const WAITS = 'Saved on this device. It is sent when there is a connection.'
 
 export default function ClaimPage({
   id,
@@ -117,15 +124,15 @@ function ClaimView({
   onChange: (claim: Claim) => void
   onWriting: (isWriting: boolean) => void
 }) {
-  const { view, show, open, close } = useHashView(VIEWS, asked => possible(asked, loaded))
+  const waiting = useWaiting(loaded.id)
+  const isCopy = copy.copiedAt !== null
+  const claim = withWaiting(isCopy ? withoutServer(loaded) : loaded, waiting)
+  const { view, show, open, close } = useHashView(VIEWS, asked => possible(asked, claim))
   const [message, setMessage] = useState('')
   const [asksResult, setAsksResult] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   const inTabs = isTab(view)
-  const isCopy = copy.copiedAt !== null
-  // A form stays, for example after a reload, and says itself that it cannot be saved now
-  const claim = isCopy && inTabs ? readOnly(loaded) : loaded
 
   const tellWriting = useEffectEvent(onWriting)
   useEffect(() => tellWriting(!inTabs), [inTabs])
@@ -147,16 +154,14 @@ function ClaimView({
     if (formIsOpen) close()
   }
 
-  const onOutdated = (present: Claim, error: ApiError) => {
-    onChange(present)
-    // An open form says it itself
-    if (possible(view, present)) return
-    setMessage(
-      error.code === 'has_round'
-        ? 'The wager had started already, perhaps with your first try. Its numbers can differ from the ones that you have just typed.'
-        : `Nothing was saved. ${error.message}`
-    )
+  /** A conflict has its own place on the page */
+  const textFor = (why: 'waiting' | 'conflict') => (why === 'waiting' ? WAITS : '')
+  const onNotSaved = (why: 'waiting' | 'conflict', formIsOpen: boolean) => {
+    setMessage(textFor(why))
+    if (formIsOpen) close()
   }
+  const isSent = message === WAITS && !waiting.some(w => !w.problem)
+  const shownMessage = !isSent ? message : waiting.length > 0 ? '' : 'Saved.'
 
   const closeResult = (text: string) => {
     setMessage(text)
@@ -199,14 +204,14 @@ function ClaimView({
     details: <Details claim={claim} onEdit={() => openForm('edit')} />,
   }
 
-  const form = { claim, onSaved, onOutdated, onCancel: close }
+  const form = { claim, onSaved, onNotSaved, onCancel: close }
   return (
     <div className="flex flex-1 flex-col">
       <div
         role="status"
         className={`mx-auto w-full px-4 text-sm text-gray-900 ${inTabs ? width : 'max-w-2xl'}`}
       >
-        {message && <p className="pt-4">{message}</p>}
+        {shownMessage && <p className="pt-4">{shownMessage}</p>}
       </div>
       {view === 'update' ? (
         <UpdateForm {...form} />
@@ -240,10 +245,11 @@ function ClaimView({
               · Only you see it · Saved in your account
             </p>
             {isCopy ? (
-              <CopyNote {...copy}>You can read it, but not change it.</CopyNote>
+              <CopyNote {...copy}>What you change is sent when there is a connection.</CopyNote>
             ) : (
-              <OfflineNote>Nothing can be saved now.</OfflineNote>
+              <OfflineNote>What you change is sent when there is a connection.</OfflineNote>
             )}
+            <Waiting claimId={claim.id} />
             {fitsColumns ? (
               <div className="mt-6 grid grid-cols-2 gap-x-12">
                 <div className="min-w-0 space-y-8">
@@ -281,7 +287,10 @@ function ClaimView({
               </TabGroup>
             )}
           </div>
-          <div hidden={isCopy} className="sticky bottom-0 border-t border-gray-200 bg-white">
+          <div
+            hidden={!asksResult && !may.addEntry && !may.setResult && !may.addRound}
+            className="sticky bottom-0 border-t border-gray-200 bg-white"
+          >
             <div className={`mx-auto p-4 ${width}`}>
               {asksResult ? (
                 <ResultPanel
@@ -290,6 +299,7 @@ function ClaimView({
                     onChange(saved)
                     closeResult(text)
                   }}
+                  onNotSaved={why => closeResult(textFor(why))}
                   onCancel={() => closeResult('')}
                 />
               ) : (
@@ -376,6 +386,7 @@ function Details({ claim, onEdit }: { claim: Claim; onEdit: () => void }) {
         // Perhaps an earlier try whose answer was lost
         if (!(error instanceof ApiError && error.code === 'not_found')) throw error
       })
+      dropWaitingFor(getOwner()!, claim.id)
       await dropClaim(getOwner()!, claim.id) // before the page of the list keeps a new one
       if (isOpen()) {
         redirect(pathFor('claims', import.meta.env.BASE_URL) + (isWager(claim) ? WAGERS : ''))
@@ -385,7 +396,16 @@ function Details({ claim, onEdit }: { claim: Claim; onEdit: () => void }) {
     ['Details', claim.details || 'None'],
     ['Outcomes', claim.outcomes.map(o => o.label).join(', ')],
     ['Result expected on', claim.expectedOn ? formatDay(claim.expectedOn) : 'Not set'],
-    ['Created', formatTime(claim.createdAt)],
+    [
+      'Created',
+      inTimes(
+        claim.createdAt,
+        claim.entries[0]?.createdAt === claim.createdAt ? claim.entries[0].madeAt : null
+      ),
+    ],
+    ...(claim.editedAt === null
+      ? []
+      : [['Last edited', inTimes(claim.editedAt, claim.editedMadeAt)]]),
   ]
   return (
     <>

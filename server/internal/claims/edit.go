@@ -10,6 +10,7 @@ import (
 
 // Change holds what is to be different; the rest stays as it is.
 type Change struct {
+	Stamp
 	Text       *string          `json:"text"`
 	Details    *string          `json:"details"`
 	ExpectedOn Nullable[string] `json:"expectedOn"`
@@ -37,11 +38,7 @@ func (n *Nullable[T]) UnmarshalJSON(b []byte) error {
 }
 
 func (c *Claims) Update(ctx context.Context, viewer int64, id string, change Change) (View, error) {
-	return c.change(ctx, viewer, id, func(tx *store.Tx) error {
-		found, may, err := load(tx, viewer, id)
-		if err != nil {
-			return err
-		}
+	return c.update(ctx, viewer, id, change.Stamp, func(tx *store.Tx, found claim, may Rights) error {
 		if !may.Edit {
 			return ErrNotAllowed
 		}
@@ -58,6 +55,8 @@ func (c *Claims) Update(ctx context.Context, viewer int64, id string, change Cha
 		if err := checkClaim(found.Claim); err != nil {
 			return err
 		}
+		found.EditedAt = c.now()
+		found.EditedMadeAt = change.madeAt(found.EditedAt)
 		if err := tx.UpdateClaim(found.Claim); err != nil {
 			return err
 		}
@@ -130,7 +129,7 @@ func (c *Claims) updateOutcomes(tx *store.Tx, viewer int64, found claim, may Rig
 	if err := tx.DeleteEntry(found.entries[0].ID); err != nil {
 		return err
 	}
-	return c.addEntry(tx, found.participant(viewer), *change.Entry, outcomes)
+	return c.addEntry(tx, found.participant(viewer), *change.Entry, change.Waited, outcomes)
 }
 
 // keptOutcomes counts the outcomes that stay. They must come first and in the same order as before.

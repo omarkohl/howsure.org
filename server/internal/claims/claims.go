@@ -23,6 +23,7 @@ var (
 	ErrRoundEntry    = errors.New("the entry belongs to a round")
 	ErrLastEntry     = errors.New("the only entry")
 	ErrOutcomesFixed = errors.New("the outcomes cannot change any more")
+	ErrConflict      = errors.New("the user has seen another version of the claim")
 )
 
 type Claims struct {
@@ -37,10 +38,13 @@ func New(s *store.Store, now func() time.Time) *Claims {
 // View is a claim as one person sees it.
 type View struct {
 	ID           string          `json:"id"`
+	Version      int64           `json:"version"`
 	Text         string          `json:"text"`
 	Details      string          `json:"details"`
 	ExpectedOn   *string         `json:"expectedOn"`
 	CreatedAt    int64           `json:"createdAt"`
+	EditedAt     *int64          `json:"editedAt"`
+	EditedMadeAt *int64          `json:"editedMadeAt"`
 	Stakes       *string         `json:"stakes"`
 	Outcomes     []store.Outcome `json:"outcomes"`
 	Participants []Participant   `json:"participants"`
@@ -63,6 +67,7 @@ type Entry struct {
 	Participant   int64   `json:"participant"`
 	Round         *int64  `json:"round"` // null: outside of a round, only for its author
 	CreatedAt     int64   `json:"createdAt"`
+	MadeAt        *int64  `json:"madeAt"` // null: at once
 	Probabilities []int64 `json:"probabilities"`
 	Note          string  `json:"note"`
 	MayDelete     bool    `json:"mayDelete"`
@@ -158,18 +163,21 @@ func (c claim) mayDeleteEntry(viewer int64, e store.Entry) bool {
 
 func (c claim) view(viewer int64, may Rights) View {
 	v := View{
-		ID:          c.ID,
-		Text:        c.Text,
-		Details:     c.Details,
-		ExpectedOn:  orNull(c.ExpectedOn),
-		CreatedAt:   c.CreatedAt.Unix(),
-		Stakes:      orNull(c.Stakes),
-		Outcomes:    c.outcomes,
-		Rounds:      []Round{},
-		Result:      viewOf(c.Result),
-		Score:       c.score(viewer),
-		Settlements: []Settlement{},
-		May:         may,
+		ID:           c.ID,
+		Version:      c.Version,
+		Text:         c.Text,
+		Details:      c.Details,
+		ExpectedOn:   orNull(c.ExpectedOn),
+		CreatedAt:    c.CreatedAt.Unix(),
+		EditedAt:     secondsOf(c.EditedAt),
+		EditedMadeAt: secondsOf(c.EditedMadeAt),
+		Stakes:       orNull(c.Stakes),
+		Outcomes:     c.outcomes,
+		Rounds:       []Round{},
+		Result:       viewOf(c.Result),
+		Score:        c.score(viewer),
+		Settlements:  []Settlement{},
+		May:          may,
 	}
 	numbers := map[int64]*int64{0: nil} // of the rounds by id
 	for _, r := range c.rounds {
@@ -197,6 +205,7 @@ func (c claim) view(viewer int64, may Rights) View {
 			Participant:   e.ParticipantID,
 			Round:         numbers[e.RoundID],
 			CreatedAt:     e.CreatedAt.Unix(),
+			MadeAt:        secondsOf(e.MadeAt),
 			Probabilities: e.Probabilities,
 			Note:          e.Note,
 			MayDelete:     c.mayDeleteEntry(viewer, e),
@@ -210,6 +219,14 @@ func orNull(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+func secondsOf(t time.Time) *int64 {
+	if t.IsZero() {
+		return nil
+	}
+	seconds := t.Unix()
+	return &seconds
 }
 
 // Numbers are what one person thinks at one moment, in hundredths of a percent.
@@ -235,6 +252,7 @@ func (k Key) claimID(user int64) string {
 // Draft is a claim that does not exist yet.
 type Draft struct {
 	Key
+	Waited
 	Text       string   `json:"text"`
 	Details    string   `json:"details"`
 	ExpectedOn *string  `json:"expectedOn"`
@@ -253,7 +271,7 @@ func (c *Claims) Create(ctx context.Context, user int64, d Draft) (View, error) 
 	if d.ExpectedOn != nil {
 		created.ExpectedOn = *d.ExpectedOn
 	}
-	if err := errors.Join(checkClaim(created), checkLabels(d.Outcomes), checkNumbers(d.Numbers, len(d.Outcomes))); err != nil {
+	if err := errors.Join(d.check(), checkClaim(created), checkLabels(d.Outcomes), checkNumbers(d.Numbers, len(d.Outcomes))); err != nil {
 		return View{}, err
 	}
 	return c.createOnce(ctx, user, created.ID, func(tx *store.Tx) error {
@@ -265,7 +283,7 @@ func (c *Claims) Create(ctx context.Context, user int64, d Draft) (View, error) 
 		if err != nil {
 			return err
 		}
-		return c.addEntry(tx, participant, d.Numbers, outcomes)
+		return c.addEntry(tx, participant, d.Numbers, d.Waited, outcomes)
 	})
 }
 
@@ -309,12 +327,14 @@ func (c *Claims) change(ctx context.Context, viewer int64, id string, fn func(*s
 	return view, nil
 }
 
-func (c *Claims) addEntry(tx *store.Tx, participant int64, n Numbers, outcomes []store.Outcome) error {
+func (c *Claims) addEntry(tx *store.Tx, participant int64, n Numbers, w Waited, outcomes []store.Outcome) error {
+	now := c.now()
 	return tx.AddEntry(store.Entry{
 		ParticipantID: participant,
 		Probabilities: n.Probabilities,
 		Note:          n.Note,
-		CreatedAt:     c.now(),
+		CreatedAt:     now,
+		MadeAt:        w.madeAt(now),
 	}, outcomes)
 }
 
@@ -389,31 +409,29 @@ func listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, error) {
 	return list, nil
 }
 
-func (c *Claims) AddEntry(ctx context.Context, viewer int64, id string, n Numbers) (View, error) {
-	return c.change(ctx, viewer, id, func(tx *store.Tx) error {
-		found, may, err := load(tx, viewer, id)
-		if err != nil {
-			return err
-		}
+// NewEntry are the numbers that the user has now.
+type NewEntry struct {
+	Stamp
+	Numbers
+}
+
+func (c *Claims) AddEntry(ctx context.Context, viewer int64, id string, e NewEntry) (View, error) {
+	return c.update(ctx, viewer, id, e.Stamp, func(tx *store.Tx, found claim, may Rights) error {
 		if found.Result != nil {
 			return ErrHasResult
 		}
 		if !may.AddEntry {
 			return ErrNotAllowed
 		}
-		if err := checkNumbers(n, len(found.outcomes)); err != nil {
+		if err := checkNumbers(e.Numbers, len(found.outcomes)); err != nil {
 			return err
 		}
-		return c.addEntry(tx, found.participant(viewer), n, found.outcomes)
+		return c.addEntry(tx, found.participant(viewer), e.Numbers, e.Waited, found.outcomes)
 	})
 }
 
 func (c *Claims) DeleteEntry(ctx context.Context, viewer int64, id string, entry int64) (View, error) {
-	return c.change(ctx, viewer, id, func(tx *store.Tx) error {
-		found, _, err := load(tx, viewer, id)
-		if err != nil {
-			return err
-		}
+	return c.update(ctx, viewer, id, Stamp{}, func(tx *store.Tx, found claim, _ Rights) error {
 		i := slices.IndexFunc(found.entries, func(e store.Entry) bool { return e.ID == entry })
 		if i < 0 {
 			return ErrNotFound

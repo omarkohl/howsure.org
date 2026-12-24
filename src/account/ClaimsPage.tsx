@@ -13,6 +13,7 @@ import { Button, ErrorText, Page } from './ui'
 import { useFitsTable } from './useMinWidth'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
+import Waiting from './Waiting'
 
 const VIEW_NAMES: Record<ListView, string> = {
   open: 'Open',
@@ -125,6 +126,7 @@ export default function ClaimsPage({ wagers }: { wagers: boolean }) {
           </select>
         </div>
       </div>
+      <Waiting />
       <ClaimKeys>
         <List
           {...{ wagers, view, order }}

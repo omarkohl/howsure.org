@@ -17,6 +17,7 @@ import {
   server,
   startFakeServer,
   visit,
+  UNCHANGED,
 } from '../test/fakeServer'
 import { freshWager } from '../storage/freshWager'
 import { encodeWagerToHash } from '../storage/urlHash'
@@ -28,6 +29,7 @@ const RAIN: Claim = {
   details: '',
   expectedOn: null,
   createdAt: 1_790_000_000,
+  ...UNCHANGED,
   stakes: null,
   outcomes: [
     { id: 1, label: 'Yes' },
@@ -41,6 +43,7 @@ const RAIN: Claim = {
     createdAt: 1_790_000_000 + id,
     probabilities: [7000, 3000],
     note: '',
+    madeAt: null,
     mayDelete: true,
   })),
   rounds: [],
@@ -129,19 +132,18 @@ describe('reading without a connection', () => {
     await note('24 Dec 2026, 14:03')
   })
 
-  it('offers nothing that needs the server', async () => {
+  it('offers only what can wait for a connection', async () => {
     await readOnline()
     connect(false)
     await visit('/claims/RAIN')
     await heading('It rains')
-    await note('You can read it, but not change it.')
-    for (const name of ['Update my numbers', 'Set result', 'Make it a wager']) {
-      expect(screen.queryByRole('button', { name })).toBeNull()
-    }
+    await note('What you change is sent when there is a connection.')
+    for (const name of ['Update my numbers', 'Set result', 'Make it a wager']) button(name)
     await userEvent.click(screen.getByRole('tab', { name: 'Log' }))
     expect(screen.queryByRole('button', { name: /Delete/ })).toBeNull()
     await userEvent.click(screen.getByRole('tab', { name: 'Details' }))
-    expect(screen.queryByRole('button', { name: /Edit|Delete/ })).toBeNull()
+    button('Edit')
+    expect(screen.queryByRole('button', { name: /Delete/ })).toBeNull()
   })
 
   it('says so for a page that was never opened here', async () => {
@@ -244,10 +246,10 @@ describe('the copies for reading', () => {
     await visit('/')
     await heading('Hello, omar')
     // The other tab has read something already
-    await (await caches.open('howsure.answers.4.key-of-baani')).put('/x', new Response('{}'))
+    await (await caches.open('howsure.answers.5.key-of-baani')).put('/x', new Response('{}'))
     inAnotherTab(BAANI)
     await heading('Hello, baani')
-    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.4.key-of-baani']))
+    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.5.key-of-baani']))
 
     connect(false)
     cleanup()
@@ -304,7 +306,6 @@ describe('a slow server', () => {
     await wait(200)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('It rains')
     expect(screen.getByText(/has not answered yet/)).toHaveTextContent('can be out of date')
-    expect(screen.queryByRole('button', { name: 'Update my numbers' })).toBeNull()
     await arrive()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('It pours')
     expect(screen.queryByText(/has not answered yet/)).toBeNull()
@@ -358,7 +359,7 @@ describe('a slow server', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('It pours')
   })
 
-  it('is mentioned while saving, and the text is on the device before that', async () => {
+  it('does not hold up who saves, and the text is on the device before that', async () => {
     await visit('/new')
     await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'It snows')
     slowly()
@@ -366,9 +367,10 @@ describe('a slow server', () => {
     fireEvent.click(button('Save'))
     expect(onDevice()).toContain('It snows')
     await wait(2900)
-    expect(screen.queryByText(/has not answered/)).toBeNull()
+    expect(window.location.pathname).toBe('/new')
     await wait(200)
-    expect(screen.getByText(/has not answered/)).toHaveTextContent('it stays on this device')
+    expect(window.location.pathname).toBe('/')
+    screen.getByRole('region', { name: 'Waiting to be sent' })
 
     // The app is closed, although the server saves it later
     vi.useRealTimers()
@@ -376,9 +378,6 @@ describe('a slow server', () => {
     sessionStorage.clear()
     server['POST /api/claims'] = ok({ ...RAIN, text: 'It snows', entries: [] })
     await visit('/')
-    await userEvent.click(await screen.findByRole('link', { name: 'It snows' }))
-    await screen.findByRole('textbox', { name: 'Claim' })
-    await userEvent.click(button('Save'))
     await waitFor(() => expect(sent('POST /api/claims')).toHaveLength(2))
     const [first, second] = sent('POST /api/claims') as { key: string }[]
     expect(second.key).toBe(first.key)
@@ -497,15 +496,11 @@ describe('a slow server', () => {
 describe('writing without a connection', () => {
   const claim = () => screen.findByRole('textbox', { name: 'Claim' })
 
-  it('works in "New": the text stays on the device until the user saves it', async () => {
+  it('keeps on the device what is not saved, and sends it only when the user saves it', async () => {
     connect(false)
     await visit('/new')
-    const said = await note(NO_CONNECTION)
-    expect(said).toHaveTextContent('it stays on this device until you save it')
-    within(said).getByRole('link', { name: 'calculator' })
+    expect(await note(NO_CONNECTION)).toHaveTextContent('Save it anyway')
     await userEvent.type(await claim(), 'It snows')
-    await userEvent.click(button('Save'))
-    expect(await screen.findByRole('alert')).toHaveTextContent('The server cannot be reached')
 
     // The app is closed and opened again
     cleanup()
@@ -539,16 +534,15 @@ describe('writing without a connection', () => {
     }
   )
 
-  it('keeps on the device what the connection was lost for while saving', async () => {
+  it('keeps on the device what the server could not save', async () => {
     await visit('/new')
     await userEvent.type(await claim(), 'It snows')
     expect(onDevice()).not.toContain('It snows')
-    server['POST /api/claims'] = 'offline'
+    server['POST /api/claims'] = refused(500, 'internal')
     await userEvent.click(button('Save'))
-    await note(NO_CONNECTION)
+    await screen.findByRole('alert')
     expect(onDevice()).toContain('It snows')
     // Also what is typed from then on
-    connect(true)
     await userEvent.type(await claim(), ' a lot')
     expect(onDevice()).toContain('It snows a lot')
   })
@@ -745,7 +739,7 @@ describe('writing without a connection', () => {
     expect(onDevice()).not.toContain('It snows')
   })
 
-  it('says in the other forms, before one types, that nothing can be saved', async () => {
+  it('says in the other forms, before one types, that there is none', async () => {
     await readOnline()
     connect(false)
     for (const url of ['/claims/RAIN#update', '/claims/RAIN#bet', `/save${WAGER}`, '/account']) {
@@ -759,7 +753,7 @@ describe('writing without a connection', () => {
     await visit('/claims/RAIN')
     await heading('It rains')
     connect(false)
-    await note('Nothing can be saved now.')
+    await note('What you change is sent when there is a connection.')
     await userEvent.click(button('Update my numbers'))
     await heading('Update my numbers')
     await note(NO_CONNECTION)

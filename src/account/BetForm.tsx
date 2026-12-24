@@ -3,7 +3,6 @@ import NumberInput from '../components/NumberInput'
 import PayoutPreview from '../components/PayoutPreview'
 import StakesSelector from '../components/StakesSelector'
 import { saveStakes } from '../storage/stakesPreference'
-import { call } from './api'
 import {
   completed,
   draftBetters,
@@ -22,12 +21,13 @@ import { toHundredths } from './ownNumbers'
 import { toNextOnEnter } from './toNumbersOnEnter'
 import { Button, TextArea, TextField } from './ui'
 import { useDraft } from './useDraft'
+import { usePresentNumbers } from './useWaiting'
 
 /** Makes a wager of a prediction, with people who need no account: the user types their numbers. */
 export function BetForm(props: FormProps) {
   const { claim } = props
   const { draft, change, clear } = useDraft(`bet.${claim.id}`, newBetDraft)
-  const bet = completed(claim, draft)
+  const bet = completed(claim, draft, usePresentNumbers(claim))
   const { outcomes, own, guests, stakes } = bet
   const guestsRef = useRef<HTMLDivElement>(null)
   // Only at first: from then on, the user opens and closes it
@@ -42,15 +42,13 @@ export function BetForm(props: FormProps) {
     change({ guests: draft.guests.filter(g => g.id !== id) })
   }
 
-  const send = () =>
-    call('post', '/claims/{id}/rounds', { path: { id: claim.id }, body: toRound(bet) })
   return (
     <ClaimForm
       title="What do the others think?"
       submitLabel="Start wager"
       onEnter={toNextOnEnter}
       startsInField
-      send={send}
+      change={{ kind: 'bet', claim, body: toRound(bet) }}
       clear={clear}
       {...props}
     >

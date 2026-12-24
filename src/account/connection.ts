@@ -25,17 +25,22 @@ export const noteDelay = () => change({ slow: true })
 /** The server does not take requests of this page any more. */
 export const noteOutdated = () => change({ outdated: true })
 
-function subscribe(listener: () => void): () => void {
+export function subscribeToConnection(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
 
 /** Whether the server cannot be reached, as far as is known, or lets the user wait */
 export const useOffline = () =>
-  useSyncExternalStore(subscribe, () => state.slow || (state.offline ?? !navigator.onLine))
+  useSyncExternalStore(
+    subscribeToConnection,
+    () => state.slow || (state.offline ?? !navigator.onLine)
+  )
+/** The last request had an answer, and the server takes more of them. */
+export const isServerThere = () => state.offline === false && !state.slow && !state.outdated
 /** Whether an answer may still come */
-export const useSlow = () => useSyncExternalStore(subscribe, () => state.slow)
-export const useOutdated = () => useSyncExternalStore(subscribe, () => state.outdated)
+export const useSlow = () => useSyncExternalStore(subscribeToConnection, () => state.slow)
+export const useOutdated = () => useSyncExternalStore(subscribeToConnection, () => state.outdated)
 
 /** How long the user waits before the page goes on with what the browser has, in ms */
 export const PATIENCE = 3000

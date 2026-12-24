@@ -135,10 +135,10 @@ func TestCreateAndReadAClaim(t *testing.T) {
 	outcomes := fmt.Sprintf(`[{"id":%d,"label":"Yes"},{"id":%d,"label":"No"},{"id":%d,"label":"A little"}]`,
 		c.Outcomes[0].ID, c.Outcomes[1].ID, c.Outcomes[2].ID)
 	person, entry := c.Participants[0].ID, c.Entries[0].ID
-	want := fmt.Sprintf(`{"id":%q,"text":" It rains\ttomorrow 🌧️ ","details":"In Berlin",`+
-		`"expectedOn":"2027-02-28","createdAt":1800000000,"stakes":null,"outcomes":%s,`+
+	want := fmt.Sprintf(`{"id":%q,"version":1,"text":" It rains\ttomorrow 🌧️ ","details":"In Berlin",`+
+		`"expectedOn":"2027-02-28","createdAt":1800000000,"editedAt":null,"editedMadeAt":null,"stakes":null,"outcomes":%s,`+
 		`"participants":[{"id":%d,"kind":"you","name":"omar"}],`+
-		`"entries":[{"id":%d,"participant":%d,"round":null,"createdAt":1800000000,"probabilities":[3334,3333,3333],`+
+		`"entries":[{"id":%d,"participant":%d,"round":null,"createdAt":1800000000,"madeAt":null,"probabilities":[3334,3333,3333],`+
 		`"note":"Clouds","mayDelete":false}],"rounds":[],"result":null,"score":null,"settlements":[],`+
 		`"may":{"addEntry":true,"addRound":true,"edit":true,"changeOutcomes":true,"setResult":true,"delete":true}}`,
 		c.ID, outcomes, person, entry, person)

@@ -1,3 +1,4 @@
+import { UNCHANGED } from '../test/fakeServer'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,6 +14,7 @@ const claim = (change: Partial<Claim> = {}): Claim => ({
   details: '',
   expectedOn: '2026-12-31',
   createdAt: time('2026-12-01'),
+  ...UNCHANGED,
   stakes: null,
   outcomes: [
     { id: 1, label: 'Yes' },
@@ -42,6 +44,7 @@ const entry = (id: number, participant: number, day: string, yes: number) => ({
   createdAt: time(day),
   probabilities: [yes, 10_000 - yes],
   note: '',
+  madeAt: null,
   mayDelete: true,
 })
 
@@ -87,13 +90,25 @@ describe('Chart', () => {
   })
 
   it('ends when the result was known, without the numbers after that', () => {
-    const result = { outcome: 1, knownOn: '2026-12-06', knownAt: time('2026-12-06') + DAY / 2 }
+    const result = {
+      outcome: 1,
+      knownOn: '2026-12-06',
+      knownAt: time('2026-12-06') + DAY / 2,
+      setAt: 1,
+      madeAt: null,
+    }
     const { rerender } = render(<Chart claim={claim({ result })} />)
     expect(lines()).toEqual(['M34 104H346'])
     expect(texts().slice(3)).toEqual(['1 Dec', '6 Dec']) // not the 7th, where the day ends
     expect(screen.getAllByRole('cell', { hidden: true })).toHaveLength(2)
 
-    const before = { ...result, knownOn: '2026-11-30', knownAt: time('2026-11-30') + DAY / 2 }
+    const before = {
+      ...result,
+      knownOn: '2026-11-30',
+      knownAt: time('2026-11-30') + DAY / 2,
+      setAt: 1,
+      madeAt: null,
+    }
     rerender(<Chart claim={claim({ result: before })} />)
     expect(screen.getByText('The result was known before the first number.')).toBeVisible()
   })
@@ -101,7 +116,7 @@ describe('Chart', () => {
   it('ends at 24:00 if the result was known on the day of the first number', () => {
     const at = (hour: number) => new Date(2026, 11, 1, hour).getTime() / 1000
     const entries = [{ ...entry(1, 1, '2026-12-01', 4000), createdAt: at(15) }]
-    const result = { outcome: 1, knownOn: '2026-12-01', knownAt: at(24) }
+    const result = { outcome: 1, knownOn: '2026-12-01', knownAt: at(24), setAt: 1, madeAt: null }
     const { rerender } = render(<Chart claim={claim({ entries, result })} />)
     expect(texts().slice(3)).toEqual(['15:00', '24:00'])
     // The same day, before it was over
@@ -179,7 +194,13 @@ describe('Chart', () => {
             { ...entry(3, 2, '2026-12-11', 2000), round: 1 },
           ],
           rounds: [{ number: 1, createdAt: time('2026-12-11'), participants: [] }],
-          result: { outcome: 1, knownOn: '2026-12-05', knownAt: time('2026-12-05') },
+          result: {
+            outcome: 1,
+            knownOn: '2026-12-05',
+            knownAt: time('2026-12-05'),
+            setAt: 1,
+            madeAt: null,
+          },
         })}
       />
     )

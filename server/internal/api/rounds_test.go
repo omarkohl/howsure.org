@@ -30,13 +30,14 @@ func TestWagerWithAGuest(t *testing.T) {
 	c = res.claim(t)
 
 	you, guest := c.Participants[0].ID, c.Participants[1].ID
-	want := fmt.Sprintf(`{"id":%q,"text":"It rains tomorrow","details":"","expectedOn":null,"createdAt":1800000000,`+
+	want := fmt.Sprintf(`{"id":%q,"version":2,"text":"It rains tomorrow","details":"","expectedOn":null,"createdAt":1800000000,`+
+		`"editedAt":null,"editedMadeAt":null,`+
 		`"stakes":"eur","outcomes":[{"id":%d,"label":"Yes"},{"id":%d,"label":"No"}],`+
 		`"participants":[{"id":%d,"kind":"you","name":"omar"},{"id":%d,"kind":"guest","name":"Baani"}],`+
 		`"entries":[`+
-		`{"id":%d,"participant":%d,"round":null,"createdAt":1800000000,"probabilities":[7000,3000],"note":"","mayDelete":true},`+
-		`{"id":%d,"participant":%d,"round":1,"createdAt":1800003600,"probabilities":[8000,2000],"note":"Clouds","mayDelete":false},`+
-		`{"id":%d,"participant":%d,"round":1,"createdAt":1800003600,"probabilities":[4000,6000],"note":"","mayDelete":false}],`+
+		`{"id":%d,"participant":%d,"round":null,"createdAt":1800000000,"madeAt":null,"probabilities":[7000,3000],"note":"","mayDelete":true},`+
+		`{"id":%d,"participant":%d,"round":1,"createdAt":1800003600,"madeAt":null,"probabilities":[8000,2000],"note":"Clouds","mayDelete":false},`+
+		`{"id":%d,"participant":%d,"round":1,"createdAt":1800003600,"madeAt":null,"probabilities":[4000,6000],"note":"","mayDelete":false}],`+
 		`"rounds":[{"number":1,"createdAt":1800003600,"participants":[`+
 		`{"participant":%d,"maxBet":2000,"brier":null,"payout":null},`+
 		`{"participant":%d,"maxBet":1000,"brier":null,"payout":null}]}],`+

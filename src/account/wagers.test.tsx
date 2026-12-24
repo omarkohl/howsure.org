@@ -12,6 +12,7 @@ import {
   server,
   startFakeServer,
   visit,
+  UNCHANGED,
 } from '../test/fakeServer'
 
 const PREDICTION: Claim = {
@@ -20,6 +21,7 @@ const PREDICTION: Claim = {
   details: '',
   expectedOn: null,
   createdAt: 1_790_000_000,
+  ...UNCHANGED,
   stakes: null,
   outcomes: [
     { id: 1, label: 'Yes' },
@@ -34,6 +36,7 @@ const PREDICTION: Claim = {
       createdAt: 1_790_000_000,
       probabilities: [7000, 3000],
       note: 'Clouds',
+      madeAt: null,
       mayDelete: false,
     },
   ],
@@ -58,6 +61,7 @@ const inRound = (id: number, participant: number, yes: number, note = '') => ({
   createdAt: 1_790_000_100,
   probabilities: [yes, 10_000 - yes],
   note,
+  madeAt: null,
   mayDelete: false,
 })
 
@@ -92,7 +96,7 @@ const WAGER: Claim = {
 
 const FINISHED: Claim = {
   ...WAGER,
-  result: { outcome: 1, knownOn: '2026-10-01', knownAt: 1_790_900_000 },
+  result: { outcome: 1, knownOn: '2026-10-01', knownAt: 1_790_900_000, setAt: 1, madeAt: null },
   score: 0.08,
   rounds: [
     {
@@ -154,6 +158,8 @@ describe('a bet with people who are here', () => {
     expect(await heading('It rains')).toHaveFocus()
     expect(sent(ROUNDS)).toEqual([
       {
+        key: expect.any(String),
+        version: 1,
         stakes: 'usd',
         own: { probabilities: [7000, 3000], note: '', maxBet: 1050 },
         guests: [{ name: 'Baani', probabilities: [4000, 6000], maxBet: 1050 }],
@@ -186,6 +192,8 @@ describe('a bet with people who are here', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Each guest needs a name.')
     expect(sent(ROUNDS)).toEqual([
       {
+        key: expect.any(String),
+        version: 1,
         stakes: 'usd',
         own: { probabilities: [8000, 2000], note: 'Dark', maxBet: 500 },
         guests: [
@@ -297,26 +305,6 @@ describe('a bet with people who are here', () => {
     const why = within(section).getByRole('textbox', { name: 'Why? (optional)' })
     await userEvent.type(why, 'a{Backspace}')
     expect(section).toHaveAttribute('open')
-  })
-
-  it('shows the wager if the first try was saved, although its answer was lost', async () => {
-    server[ROUNDS] = 'offline'
-    await visit('/claims/RAIN#bet')
-    await userEvent.type((await screen.findAllByRole('textbox', { name: /^Name of/ }))[0], 'Baani')
-    await enter(amount(), '10')
-    await userEvent.click(button('Start wager'))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be reached/)
-
-    server[ROUNDS] = refused(409, 'has_round')
-    server['GET /api/claims/RAIN'] = ok(WAGER)
-    await userEvent.click(button('Start wager'))
-    expect(await screen.findByText(/^The wager had started already/)).toHaveTextContent(
-      'Its numbers can differ from the ones that you have just typed.'
-    )
-    expect(await heading('It rains')).toHaveFocus()
-    expect(screen.getByText('Open wager')).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Make it a wager' })).toBeNull()
-    expect(JSON.stringify(sessionStorage)).not.toContain('Baani')
   })
 
   it('sends the letters of a name in one form', async () => {

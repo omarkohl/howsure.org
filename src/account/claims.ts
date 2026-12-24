@@ -56,19 +56,18 @@ export function formatTime(seconds: number): string {
   })
 }
 
-/** The claim without everything that needs the server. */
-export const readOnly = (claim: Claim): Claim => ({
+/** The claim without what cannot wait for a connection: whatever deletes something. */
+export const withoutServer = (claim: Claim): Claim => ({
   ...claim,
   entries: claim.entries.map(entry => ({ ...entry, mayDelete: false })),
-  may: {
-    addEntry: false,
-    addRound: false,
-    edit: false,
-    changeOutcomes: false,
-    setResult: false,
-    delete: false,
-  },
+  may: { ...claim.may, delete: false },
 })
+
+/** When the server got something, and when the user made it if that was before: nobody can check that. */
+export const inTimes = (receivedAt: number, madeAt: number | null) =>
+  madeAt === null
+    ? formatTime(receivedAt)
+    : `Made ${formatTime(madeAt)} without a connection, received ${formatTime(receivedAt)}`
 
 /** What the forms for a new and for an existing claim hold. */
 export interface ClaimDraft {
@@ -171,7 +170,7 @@ export function lastNumbers(claim: Claim): Prediction[] {
     : numbersFor(asOutcomes(claim), [])
 }
 
-function ownEntry(claim: Claim): Entry | undefined {
+export function ownEntry(claim: Claim): Entry | undefined {
   const me = claim.participants.find(p => p.kind === 'you')
   return me && lastEntryOf(claim, me.id)
 }

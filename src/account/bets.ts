@@ -38,12 +38,12 @@ export const newBetDraft = (): BetDraft => ({
 })
 
 /** The draft as the form shows it: with all numbers, for the outcomes that the claim has now. */
-export function completed(claim: Claim, draft: BetDraft) {
+export function completed(claim: Claim, draft: BetDraft, start = lastNumbers(claim)) {
   const outcomes = asOutcomes(claim)
   return {
     ...draft,
     outcomes,
-    own: numbersFor(outcomes, draft.own ?? lastNumbers(claim)),
+    own: numbersFor(outcomes, draft.own ?? start),
     guests: draft.guests.map(g => ({ ...g, numbers: numbersFor(outcomes, g.numbers) })),
     stakes: draft.stakes ?? getSavedStakes() ?? DEFAULT_STAKES,
   }

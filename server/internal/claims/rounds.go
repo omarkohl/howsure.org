@@ -46,6 +46,7 @@ func viewOfRound(r store.Round) Round {
 
 // NewRound is a round with people who are all here, so nothing is hidden from anybody.
 type NewRound struct {
+	Stamp
 	Stakes string  `json:"stakes"`
 	Own    Bet     `json:"own"`
 	Guests []Guest `json:"guests"`
@@ -64,11 +65,7 @@ type Guest struct {
 
 // AddRound makes a wager of a prediction.
 func (c *Claims) AddRound(ctx context.Context, viewer int64, id string, r NewRound) (View, error) {
-	return c.change(ctx, viewer, id, func(tx *store.Tx) error {
-		found, may, err := load(tx, viewer, id)
-		if err != nil {
-			return err
-		}
+	return c.update(ctx, viewer, id, r.Stamp, func(tx *store.Tx, found claim, may Rights) error {
 		switch {
 		case found.Result != nil:
 			return ErrHasResult
@@ -87,7 +84,7 @@ func (c *Claims) AddRound(ctx context.Context, viewer int64, id string, r NewRou
 		if err != nil {
 			return err
 		}
-		if err := c.addBet(tx, round, found.participant(viewer), r.Own, found.outcomes); err != nil {
+		if err := c.addBet(tx, round, found.participant(viewer), r.Own, r.Waited, found.outcomes); err != nil {
 			return err
 		}
 		for _, guest := range r.Guests {
@@ -95,7 +92,7 @@ func (c *Claims) AddRound(ctx context.Context, viewer int64, id string, r NewRou
 			if err != nil {
 				return err
 			}
-			if err := c.addBet(tx, round, participant, guest.Bet, found.outcomes); err != nil {
+			if err := c.addBet(tx, round, participant, guest.Bet, r.Waited, found.outcomes); err != nil {
 				return err
 			}
 		}
@@ -103,7 +100,8 @@ func (c *Claims) AddRound(ctx context.Context, viewer int64, id string, r NewRou
 	})
 }
 
-func (c *Claims) addBet(tx *store.Tx, round, participant int64, b Bet, outcomes []store.Outcome) error {
+func (c *Claims) addBet(tx *store.Tx, round, participant int64, b Bet, w Waited, outcomes []store.Outcome) error {
+	now := c.now()
 	return errors.Join(
 		tx.AddBet(round, store.Bet{ParticipantID: participant, MaxBet: b.MaxBet}),
 		tx.AddEntry(store.Entry{
@@ -111,7 +109,8 @@ func (c *Claims) addBet(tx *store.Tx, round, participant int64, b Bet, outcomes 
 			RoundID:       round,
 			Probabilities: b.Probabilities,
 			Note:          b.Note,
-			CreatedAt:     c.now(),
+			CreatedAt:     now,
+			MadeAt:        w.madeAt(now),
 		}, outcomes))
 }
 

@@ -6,6 +6,7 @@ import { Name, TooLate } from './claimParts'
 import {
   countsFor,
   formatTime,
+  inTimes,
   inWords,
   isPrivate,
   peopleOf,
@@ -82,7 +83,7 @@ function EntryCard({
     <>
       <div className="flex items-center justify-between gap-4">
         <p className="text-xs text-gray-600">
-          {formatTime(entry.createdAt)}
+          {inTimes(entry.createdAt, entry.madeAt)}
           {isPrivate(claim, entry) && ' · only you see it'}
         </p>
         {entry.mayDelete && (
@@ -108,7 +109,9 @@ function RoundCard({ claim, round }: { claim: Claim; round: Claim['rounds'][numb
   const people = peopleOf(claim)
   return (
     <>
-      <p className="text-xs text-gray-600">{formatTime(round.createdAt)}</p>
+      <p className="text-xs text-gray-600">
+        {inTimes(round.createdAt, entryIn(claim, round, round.participants[0].participant).madeAt)}
+      </p>
       <h2 className="mt-1 text-sm font-semibold text-gray-900">
         Round {round.number} · up to {amountInWords(stakeOf(round), claim.stakes!)} each
       </h2>

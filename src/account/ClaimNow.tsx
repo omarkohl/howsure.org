@@ -7,6 +7,7 @@ import {
   asOutcomes,
   formatDay,
   formatTime,
+  inTimes,
   inWords,
   isWager,
   lastEntryOf,
@@ -39,6 +40,7 @@ function ResultCard({ claim, result }: { claim: Claim; result: NonNullable<Claim
         {resultInWords(claim.outcomes, result)}
       </p>
       <p>Known since {formatDay(result.knownOn)}</p>
+      {result.madeAt !== null && <p>{inTimes(result.setAt, result.madeAt)}</p>}
       {isWager(claim) && <Settlements claim={claim} />}
       {claim.score !== null ? (
         <>

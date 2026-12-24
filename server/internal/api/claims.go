@@ -78,11 +78,11 @@ func (a *API) deleteClaim(w http.ResponseWriter, r *http.Request, user store.Use
 }
 
 func (a *API) addEntry(w http.ResponseWriter, r *http.Request, user store.User) {
-	var numbers claims.Numbers
-	if !readJSON(w, r, &numbers) {
+	var entry claims.NewEntry
+	if !readJSON(w, r, &entry) {
 		return
 	}
-	claim, err := a.Claims.AddEntry(r.Context(), user.ID, r.PathValue("id"), numbers)
+	claim, err := a.Claims.AddEntry(r.Context(), user.ID, r.PathValue("id"), entry)
 	answerClaim(w, r, claim, err)
 }
 

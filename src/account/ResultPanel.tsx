@@ -3,6 +3,7 @@ import { asUser } from './session'
 import { call } from './api'
 import { isWager, type Claim } from './claims'
 import { today, whenKnown } from './days'
+import { save as saveChange } from './delivery'
 import { focusOnMount } from './focusOnMount'
 import { Button, ErrorText, TextField } from './ui'
 import { useRequest } from './useRequest'
@@ -11,10 +12,12 @@ import { useRequest } from './useRequest'
 export default function ResultPanel({
   claim,
   onSaved,
+  onNotSaved,
   onCancel,
 }: {
   claim: Claim
   onSaved: (claim: Claim, message: string) => void
+  onNotSaved: (why: 'waiting' | 'conflict') => void
   onCancel: () => void
 }) {
   /** Null: today, whenever the user clicks */
@@ -24,10 +27,9 @@ export default function ResultPanel({
   const save = (outcome: number | null) =>
     run(async () => {
       const body = { outcome, ...whenKnown(day ?? today()) }
-      onSaved(
-        await asUser(call('put', '/claims/{id}/result', { path, body })),
-        'The result is saved.'
-      )
+      const result = await saveChange({ kind: 'result', claim, body })
+      if (result.kind === 'saved') onSaved(result.claim, 'The result is saved.')
+      else onNotSaved(result.kind)
     })
   const clear = () =>
     run(async () => {

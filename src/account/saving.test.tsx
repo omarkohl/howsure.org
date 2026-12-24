@@ -21,6 +21,7 @@ import {
   BAANI,
   remember,
   type Answer,
+  UNCHANGED,
 } from '../test/fakeServer'
 
 const hashOf = (params: Record<string, string> = {}) =>
@@ -42,6 +43,7 @@ const SAVED: Claim = {
   details: '',
   expectedOn: null,
   createdAt: 1_790_000_000,
+  ...UNCHANGED,
   stakes: 'eur',
   outcomes: [
     { id: 1, label: 'Yes' },
@@ -58,6 +60,7 @@ const SAVED: Claim = {
     createdAt: 1_790_000_000,
     probabilities: [7000, 3000],
     note: '',
+    madeAt: null,
     mayDelete: false,
   })),
   rounds: [
@@ -324,7 +327,7 @@ describe('the calculator with an account', () => {
       for (const claim of Object.values(saved)) {
         claim.participants = claim.participants.map(p => ({ ...p, name: 'Baani Li' })) // cleaned
         if (!('r' in params)) continue
-        claim.result = { outcome: 2, knownOn: '2026-12-24', knownAt: 0 }
+        claim.result = { outcome: 2, knownOn: '2026-12-24', knownAt: 0, setAt: 1, madeAt: null }
         for (const p of claim.rounds[0].participants) Object.assign(p, { brier: 0.5, payout: 0 })
       }
       return result

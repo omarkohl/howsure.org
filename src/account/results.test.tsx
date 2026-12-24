@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Decimal from 'decimal.js'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -14,11 +14,13 @@ import {
   NOT_LOGGED_IN,
   ok,
   OMAR,
+  refused,
   remember,
   sent,
   server,
   startFakeServer,
   visit,
+  UNCHANGED,
 } from '../test/fakeServer'
 import type { paths } from './api-types'
 import { draftOfResult, toNewClaim, type Claim } from './claims'
@@ -32,7 +34,15 @@ function saveNewClaims() {
     const { key, text, details, outcomes, probabilities } = body as NewClaim
     const participants: Claim['participants'] = [{ id: 1, kind: 'you', name: 'omar' }]
     saved[key!] ??= {
-      ...{ id: 'BRIDGE', text, details: details!, expectedOn: null, createdAt: 1, stakes: null },
+      ...{
+        id: 'BRIDGE',
+        text,
+        details: details!,
+        expectedOn: null,
+        createdAt: 1,
+        stakes: null,
+        ...UNCHANGED,
+      },
       outcomes: outcomes.map((label, i) => ({ id: i + 1, label })),
       participants,
       entries: [
@@ -43,6 +53,7 @@ function saveNewClaims() {
           createdAt: 1,
           probabilities,
           note: '',
+          madeAt: null,
           mayDelete: false,
         },
       ],
@@ -56,16 +67,6 @@ function saveNewClaims() {
     return ok(saved[key!])
   }
   return saved
-}
-
-/** The next request arrives, but its answer does not. */
-function loseAnswerTo(request: string) {
-  const answer = server[request]
-  server[request] = body => {
-    if (typeof answer === 'function') answer(body)
-    server[request] = answer
-    return 'offline'
-  }
 }
 
 /** A finished run of "How sure are you?". The user has set 55.25% afterwards. */
@@ -107,9 +108,9 @@ describe('a result of "How sure are you?" with an account', () => {
     expect(screen.getByText(/^Filled in with your result/)).toHaveTextContent('Not saved yet.')
     expect(screen.getByRole('spinbutton', { name: 'Your probability for Yes' })).toHaveValue(55.25)
 
-    server['POST /api/claims'] = 'offline'
+    server['POST /api/claims'] = refused(500, 'internal')
     await userEvent.click(button('Save'))
-    expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached')
+    await screen.findByRole('alert')
     cleanup()
     await visit(window.location.pathname + window.location.hash, window.history.state)
     await claim()
@@ -124,26 +125,6 @@ describe('a result of "How sure are you?" with an account', () => {
     })
     // The first try may have been saved, although nothing was changed before it
     expect(second).toEqual(first)
-  })
-
-  it('is not saved twice without a word if the answer was lost and it has changed since', async () => {
-    const saved = saveNewClaims()
-    loseAnswerTo('POST /api/claims')
-    await visit('/elicit')
-    await userEvent.click(button('Save or bet on this'))
-    await claim()
-    await userEvent.click(button('Save'))
-    expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached')
-    cleanup()
-    finish({ adjusted: '60' })
-    await visit('/elicit')
-    await userEvent.click(button('Save or bet on this'))
-    await claim()
-    await userEvent.click(button('Save'))
-    expect(await screen.findByText(/^Your first try was saved/)).toBeVisible()
-    expect(Object.keys(saved)).toHaveLength(1)
-    await userEvent.click(button('Save'))
-    await waitFor(() => expect(Object.keys(saved)).toHaveLength(2))
   })
 
   it('leaves alone what the user is writing in "New"', async () => {

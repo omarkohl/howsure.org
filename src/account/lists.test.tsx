@@ -27,7 +27,7 @@ const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
   updatedAt: 1_790_000_000,
   ...rest,
 })
-const YES = { result: { outcome: 1, knownOn: '2026-07-01', knownAt: 1 } }
+const YES = { result: { outcome: 1, knownOn: '2026-07-01', knownAt: 1, setAt: 1, madeAt: null } }
 const list = (kind: string) => `GET /api/claims?kind=${kind}`
 
 const button = (name: string) => screen.getByRole('button', { name })

@@ -37,9 +37,21 @@ export function usePrivateAddress(content: Content | null): { isForeign: boolean
   return { isForeign, key }
 }
 
+/** The key of a try stays until the answer is there. */
+export const noteTry = (content: Content, key: string) =>
+  writeDraft(lastTry(content), getOwner(), null, { key })
+
+/** The answer to the try with this key is there. */
+export function forgetTry(key: string): void {
+  for (const content of ['wager', 'result'] as const) {
+    const tried = readDraft<{ key: string }>(lastTry(content), getOwner(), null)
+    if (tried?.key === key) dropDraft(lastTry(content))
+  }
+}
+
 /** Remembers the key until the answer is there. */
 export async function saveOnce<T>(content: Content, key: string, send: () => Promise<T>) {
-  writeDraft(lastTry(content), getOwner(), null, { key })
+  noteTry(content, key)
   const answer = await send()
   dropDraft(lastTry(content))
   return answer

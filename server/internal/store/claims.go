@@ -9,20 +9,25 @@ import (
 
 type Claim struct {
 	ID         string
+	Version    int64 // not in lists, like the times of the last edit
 	OwnerID    int64 // 0 if the owner is gone
 	Text       string
 	Details    string
 	Stakes     string // empty without a round
 	ExpectedOn string // YYYY-MM-DD or empty
 	CreatedAt  time.Time
-	Result     *Result
+	EditedAt   time.Time // zero: never
+	// EditedMadeAt is when the user made the edit, zero if it came at once. The same for all fields called MadeAt.
+	EditedMadeAt time.Time
+	Result       *Result
 }
 
 type Result struct {
 	OutcomeID int64     // 0: no valid result
 	KnownOn   string    // the day as the user picked it, YYYY-MM-DD
 	KnownAt   time.Time // numbers count until then
-	SetAt     time.Time // when the user said so; not in lists
+	SetAt     time.Time // when the server got it
+	MadeAt    time.Time
 }
 
 type Outcome struct {
@@ -46,6 +51,7 @@ type Entry struct {
 	Probabilities []int64
 	Note          string
 	CreatedAt     time.Time
+	MadeAt        time.Time
 }
 
 // Summary is a claim in a list, with the last numbers of the user whose list it is: those of the last
@@ -67,48 +73,81 @@ func (t *Tx) AddClaim(c Claim) error {
 
 func (t *Tx) Claim(id string) (Claim, error) {
 	c := Claim{ID: id}
-	var created, set int64
+	var created int64
+	var edited, editMade sql.NullInt64
 	var result resultColumns
-	err := t.one(`SELECT ifnull(owner_id, 0), text, details, ifnull(stakes, ''), ifnull(expected_on, ''),
-			created_at, result_outcome_id, known_on, known_at, ifnull(resolved_at, 0)
-		FROM claims WHERE id = ?`, []any{id}, &c.OwnerID, &c.Text, &c.Details, &c.Stakes, &c.ExpectedOn, &created,
-		&result.outcome, &result.knownOn, &result.knownAt, &set)
+	err := t.one(`SELECT version, ifnull(owner_id, 0), text, details, ifnull(stakes, ''), ifnull(expected_on, ''),
+			created_at, edited_at, edited_made_at, result_outcome_id, known_on, known_at, resolved_at, resolved_made_at
+		FROM claims WHERE id = ?`, []any{id}, &c.Version, &c.OwnerID, &c.Text, &c.Details, &c.Stakes, &c.ExpectedOn,
+		&created, &edited, &editMade, &result.outcome, &result.knownOn, &result.knownAt, &result.set, &result.made)
 	c.CreatedAt, c.Result = time.Unix(created, 0), result.result()
-	if c.Result != nil {
-		c.Result.SetAt = time.Unix(set, 0)
-	}
+	c.EditedAt, c.EditedMadeAt = timeOrZero(edited), timeOrZero(editMade)
 	return c, err
+}
+
+// timeOrZero reads what orNull has written.
+func timeOrZero(seconds sql.NullInt64) time.Time {
+	if !seconds.Valid {
+		return time.Time{}
+	}
+	return time.Unix(seconds.Int64, 0)
+}
+
+func orNull(t time.Time) any {
+	if t.IsZero() {
+		return nil
+	}
+	return t.Unix()
+}
+
+// RaiseVersion must come with each change of a claim.
+func (t *Tx) RaiseVersion(claim string) error {
+	return t.exec(`UPDATE claims SET version = version + 1 WHERE id = ?`, claim)
+}
+
+// AddChange notes the key of a change, and returns false if it was noted before.
+func (t *Tx) AddChange(claim, key string) (isNew bool, err error) {
+	if err := t.one(`SELECT NOT EXISTS (SELECT 1 FROM changes WHERE claim_id = ? AND key = ?)`,
+		[]any{claim, key}, &isNew); err != nil || !isNew {
+		return false, err
+	}
+	return true, t.exec(`INSERT INTO changes (claim_id, key) VALUES (?, ?)`, claim, key)
 }
 
 type resultColumns struct {
 	outcome sql.NullInt64
 	knownOn sql.NullString
 	knownAt sql.NullInt64
+	set     sql.NullInt64
+	made    sql.NullInt64
 }
 
 func (c resultColumns) result() *Result {
 	if !c.knownAt.Valid {
 		return nil
 	}
-	return &Result{OutcomeID: c.outcome.Int64, KnownOn: c.knownOn.String, KnownAt: time.Unix(c.knownAt.Int64, 0)}
+	return &Result{
+		OutcomeID: c.outcome.Int64, KnownOn: c.knownOn.String, KnownAt: timeOrZero(c.knownAt),
+		SetAt: timeOrZero(c.set), MadeAt: timeOrZero(c.made),
+	}
 }
 
 // SetResult also replaces an earlier result.
-func (t *Tx) SetResult(claim string, r Result, now time.Time) error {
+func (t *Tx) SetResult(claim string, r Result) error {
 	return t.exec(`UPDATE claims SET result = iif(?1 = 0, 'invalid', 'outcome'), result_outcome_id = nullif(?1, 0),
-		known_on = ?2, known_at = ?3, resolved_at = ?4 WHERE id = ?5`,
-		r.OutcomeID, r.KnownOn, r.KnownAt.Unix(), now.Unix(), claim)
+		known_on = ?2, known_at = ?3, resolved_at = ?4, resolved_made_at = ?5 WHERE id = ?6`,
+		r.OutcomeID, r.KnownOn, r.KnownAt.Unix(), r.SetAt.Unix(), orNull(r.MadeAt), claim)
 }
 
 func (t *Tx) ClearResult(claim string) error {
 	return t.exec(`UPDATE claims SET result = NULL, result_outcome_id = NULL, known_on = NULL, known_at = NULL,
-		resolved_at = NULL WHERE id = ?`, claim)
+		resolved_at = NULL, resolved_made_at = NULL WHERE id = ?`, claim)
 }
 
-// UpdateClaim writes what can be edited: text, details and expected date.
+// UpdateClaim writes what can be edited, text, details and expected date, and when that was.
 func (t *Tx) UpdateClaim(c Claim) error {
-	return t.exec(`UPDATE claims SET text = ?, details = ?, expected_on = nullif(?, '') WHERE id = ?`,
-		c.Text, c.Details, c.ExpectedOn, c.ID)
+	return t.exec(`UPDATE claims SET text = ?, details = ?, expected_on = nullif(?, ''), edited_at = ?, edited_made_at = ?
+		WHERE id = ?`, c.Text, c.Details, c.ExpectedOn, orNull(c.EditedAt), orNull(c.EditedMadeAt), c.ID)
 }
 
 // DeleteClaim deletes everything in it too.
@@ -156,9 +195,9 @@ func (t *Tx) Participants(claim string) ([]Participant, error) {
 // AddEntry stores the probabilities for the outcomes at the same positions.
 func (t *Tx) AddEntry(e Entry, outcomes []Outcome) error {
 	var id int64
-	if err := t.one(`INSERT INTO entries (participant_id, round_id, note, created_at)
-		VALUES (?, nullif(?, 0), ?, ?) RETURNING id`,
-		[]any{e.ParticipantID, e.RoundID, e.Note, e.CreatedAt.Unix()}, &id); err != nil {
+	if err := t.one(`INSERT INTO entries (participant_id, round_id, note, created_at, made_at)
+		VALUES (?, nullif(?, 0), ?, ?, ?) RETURNING id`,
+		[]any{e.ParticipantID, e.RoundID, e.Note, e.CreatedAt.Unix(), orNull(e.MadeAt)}, &id); err != nil {
 		return err
 	}
 	for i, o := range outcomes {
@@ -176,18 +215,19 @@ func (t *Tx) DeleteEntry(id int64) error {
 
 // Entries returns all entries of a claim, the oldest first.
 func (t *Tx) Entries(claim string) ([]Entry, error) {
-	return many(t, `SELECT entries.id, participant_id, ifnull(round_id, 0), note, created_at, (
+	return many(t, `SELECT entries.id, participant_id, ifnull(round_id, 0), note, created_at, made_at, (
 			SELECT json_group_array(probability ORDER BY position)
 			FROM entry_values JOIN outcomes ON outcomes.id = outcome_id WHERE entry_id = entries.id)
 		FROM entries JOIN participants ON participants.id = participant_id
 		WHERE claim_id = ? ORDER BY created_at, entries.id`, []any{claim},
 		func(rows *sql.Rows) (e Entry, err error) {
 			var created int64
+			var made sql.NullInt64
 			var probabilities []byte
-			if err := rows.Scan(&e.ID, &e.ParticipantID, &e.RoundID, &e.Note, &created, &probabilities); err != nil {
+			if err := rows.Scan(&e.ID, &e.ParticipantID, &e.RoundID, &e.Note, &created, &made, &probabilities); err != nil {
 				return e, err
 			}
-			e.CreatedAt = time.Unix(created, 0)
+			e.CreatedAt, e.MadeAt = time.Unix(created, 0), timeOrZero(made)
 			return e, json.Unmarshal(probabilities, &e.Probabilities)
 		})
 }
@@ -196,7 +236,8 @@ func (t *Tx) Entries(claim string) ([]Entry, error) {
 // predictions have none.
 func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 	return many(t, `SELECT claims.id, ifnull(owner_id, 0), text, details, ifnull(expected_on, ''),
-			ifnull(stakes, ''), claims.created_at, result_outcome_id, known_on, known_at, entries.created_at, (
+			ifnull(stakes, ''), claims.created_at, result_outcome_id, known_on, known_at,
+			resolved_at, resolved_made_at, entries.created_at, (
 				SELECT sum(payout) FROM round_participants WHERE participant_id = participants.id), (
 				SELECT json_group_array(ifnull(username, guest_name) ORDER BY others.id)
 				FROM participants AS others LEFT JOIN users ON users.id = others.user_id
@@ -217,7 +258,7 @@ func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 			var result resultColumns
 			var others, outcomes, probabilities []byte
 			if err := rows.Scan(&s.ID, &s.OwnerID, &s.Text, &s.Details, &s.ExpectedOn, &s.Stakes, &created,
-				&result.outcome, &result.knownOn, &result.knownAt, &updated, &s.Payout, &others, &outcomes,
+				&result.outcome, &result.knownOn, &result.knownAt, &result.set, &result.made, &updated, &s.Payout, &others, &outcomes,
 				&probabilities); err != nil {
 				return s, err
 			}

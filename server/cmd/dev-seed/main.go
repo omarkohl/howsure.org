@@ -192,7 +192,7 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, user int6
 	addNumbers := func(list []numbers) error {
 		for _, n := range list {
 			at(n.ago)
-			if _, err := service.AddEntry(ctx, user, view.ID, n.toAPI()); err != nil {
+			if _, err := service.AddEntry(ctx, user, view.ID, claims.NewEntry{Numbers: n.toAPI()}); err != nil {
 				return err
 			}
 		}

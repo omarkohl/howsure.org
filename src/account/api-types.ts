@@ -1,5 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
-export const API_VERSION = '4'
+export const API_VERSION = '5'
 export interface paths {
   '/health': {
     parameters: {
@@ -681,6 +681,7 @@ export interface paths {
         content: {
           'application/json': {
             key?: components['schemas']['Key']
+            waited?: components['schemas']['Waited']
             text: components['schemas']['ClaimText']
             details?: components['schemas']['Details']
             expectedOn?: components['schemas']['ExpectedOn']
@@ -784,6 +785,9 @@ export interface paths {
       requestBody: {
         content: {
           'application/json': {
+            key?: components['schemas']['ChangeKey']
+            version?: components['schemas']['Version']
+            waited?: components['schemas']['Waited']
             text?: components['schemas']['ClaimText']
             details?: components['schemas']['Details']
             expectedOn?: components['schemas']['ExpectedOn']
@@ -840,7 +844,13 @@ export interface paths {
       }
       requestBody: {
         content: {
-          'application/json': components['schemas']['Numbers']
+          'application/json': {
+            key?: components['schemas']['ChangeKey']
+            version?: components['schemas']['Version']
+            waited?: components['schemas']['Waited']
+            probabilities: components['schemas']['Probabilities']
+            note?: components['schemas']['Note']
+          }
         }
       }
       responses: {
@@ -929,6 +939,9 @@ export interface paths {
       requestBody: {
         content: {
           'application/json': {
+            key?: components['schemas']['ChangeKey']
+            version?: components['schemas']['Version']
+            waited?: components['schemas']['Waited']
             stakes: components['schemas']['Stakes']
             own: components['schemas']['Bet']
             guests: components['schemas']['Guest'][]
@@ -977,8 +990,10 @@ export interface paths {
         content: {
           'application/json': {
             key?: components['schemas']['Key']
+            waited?: components['schemas']['Waited']
             text: components['schemas']['ClaimText']
             details?: components['schemas']['Details']
+            expectedOn?: components['schemas']['ExpectedOn']
             outcomes: components['schemas']['Label'][]
             stakes: components['schemas']['Stakes']
             participants: components['schemas']['Better'][]
@@ -1034,12 +1049,15 @@ export interface paths {
       requestBody: {
         content: {
           'application/json': {
+            key?: components['schemas']['ChangeKey']
+            version?: components['schemas']['Version']
+            waited?: components['schemas']['Waited']
             /** @description The id of the outcome, or null for "no valid result" */
             outcome: number | null
             knownOn: components['schemas']['KnownOn']
             /**
              * @description For a day that is over: its end in the time zone of the user. Left out if the
-             *     result became known today; then it is the present moment.
+             *     result became known today; then it is the moment at which the user said so.
              */
             knownAt?: components['schemas']['Time']
           }
@@ -1147,6 +1165,8 @@ export interface components {
     }
     /** Format: date-time */
     Moment: string
+    /** Format: date-time */
+    MomentOrNull: string | null
     /**
      * @description Amounts are in whole units of the stakes and probabilities in percent, not in hundredths as
      *     elsewhere. People and outcomes have their names instead of ids.
@@ -1188,6 +1208,8 @@ export interface components {
       text: string
       details: string
       createdAt: components['schemas']['Moment']
+      editedAt: components['schemas']['MomentOrNull']
+      editedMadeAt: components['schemas']['MomentOrNull']
       /** Format: date */
       expectedOn: string | null
       outcomes: string[]
@@ -1200,6 +1222,7 @@ export interface components {
         participant: string | null
         round: number | null
         createdAt: components['schemas']['Moment']
+        madeAt: components['schemas']['MomentOrNull']
         /** @description Percent for each outcome */
         probabilities: {
           [key: string]: number
@@ -1224,6 +1247,7 @@ export interface components {
         knownOn: string
         knownAt: components['schemas']['Moment']
         setAt: components['schemas']['Moment']
+        madeAt: components['schemas']['MomentOrNull']
       }
       /** @description The own Brier score over time */
       score: number | null
@@ -1239,6 +1263,27 @@ export interface components {
      *     makes a claim.
      */
     Key: string
+    /**
+     * @description A random text, made once for each change of a claim. A second request with it changes nothing and
+     *     gets the claim as it is now: the answer to the first one may have been lost.
+     */
+    ChangeKey: string
+    /**
+     * @description Raised by each change of the claim. In a request, it is the version that the user has seen: if
+     *     the claim has another one by now, nothing is changed (`conflict`). Without it, the change is made
+     *     in any case.
+     */
+    Version: number
+    /**
+     * @description How many seconds ago the user made this, if it had to wait in the browser for a connection. Only
+     *     shown to people (`madeAt`), as nobody can check it: what counts is when the server got it.
+     */
+    Waited: number
+    /**
+     * @description When the user made it, as the browser says, if it had to wait for a connection. Null if it came
+     *     at once.
+     */
+    MadeAt: components['schemas']['Time'] | null
     /**
      * @description Not only spaces. The server stores it as it is, because the text decides who gets the rest of
      *     a payout. The forms of the browser remove spaces around it before sending.
@@ -1266,6 +1311,9 @@ export interface components {
       knownOn: components['schemas']['KnownOn']
       /** @description Numbers entered from then on do not count */
       knownAt: components['schemas']['Time']
+      /** @description When the server got the result */
+      setAt: components['schemas']['Time']
+      madeAt: components['schemas']['MadeAt']
     }
     /** @description Brier score: 0 is perfect, 2 the worst. Each number counts for as long as the user kept it. */
     Score: number
@@ -1368,10 +1416,14 @@ export interface components {
     }
     Claim: {
       id: string
+      version: components['schemas']['Version']
       text: components['schemas']['ClaimText']
       details: components['schemas']['Details']
       expectedOn: components['schemas']['ExpectedOn']
       createdAt: components['schemas']['Time']
+      /** @description When text, details, date or outcomes were changed for the last time; null for never */
+      editedAt: components['schemas']['Time'] | null
+      editedMadeAt: components['schemas']['MadeAt']
       /** @description The same for all rounds; null for a prediction */
       stakes: components['schemas']['Stakes'] | null
       outcomes: components['schemas']['Outcome'][]
@@ -1408,6 +1460,7 @@ export interface components {
       /** @description The number of the round it belongs to; null for an entry that only the user sees */
       round: number | null
       createdAt: components['schemas']['Time']
+      madeAt: components['schemas']['MadeAt']
       probabilities: components['schemas']['Probabilities']
       note: components['schemas']['Note']
       mayDelete: boolean
@@ -1460,6 +1513,7 @@ export interface components {
     ErrorCode:
       | 'address_taken'
       | 'confirmation_over'
+      | 'conflict'
       | 'cross_origin'
       | 'has_result'
       | 'has_round'

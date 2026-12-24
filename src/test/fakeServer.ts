@@ -22,6 +22,9 @@ export function delayed(
   return { answer: { status, body, after }, arrive: () => act(async () => arrive()) }
 }
 
+/** For a claim that is as it was created */
+export const UNCHANGED = { version: 1, editedAt: null, editedMadeAt: null }
+
 export const OMAR = {
   key: 'key-of-omar',
   username: 'omar',

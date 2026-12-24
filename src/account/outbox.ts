@@ -1,0 +1,98 @@
+import type { toRound } from './bets'
+import type { ErrorCode } from './api'
+import type { Claim, NewDraft, toChange, toEntry } from './claims'
+import { changeDevice, keysOf, parse, WAITING_PREFIX } from './drafts'
+
+/**
+ * What the user has saved and the server does not have yet, in localStorage, until it is sent (delivery.ts)
+ * or discarded. If one of these types changes, what waits on a device already must still be sent.
+ */
+export interface Waiting {
+  /** A second request with it saves nothing twice. Of a new prediction it is the one of its draft. */
+  key: string
+  owner: string
+  /** In ms, by the clock of the device */
+  madeAt: number
+  change: Change
+  /** Why the server does not take it. It is not sent again: the user has to decide. */
+  problem?: Problem
+}
+
+export interface Problem {
+  code: ErrorCode | 'offline'
+  message: string
+}
+
+export type Change = { kind: 'new'; draft: NewDraft } | ClaimChange
+
+/** `claim` is what the user has seen while making the change. */
+export type ClaimChange = { claim: Claim } & (
+  | { kind: 'numbers'; body: ReturnType<typeof toEntry> }
+  | { kind: 'edit'; body: ReturnType<typeof toChange> }
+  | { kind: 'bet'; body: ReturnType<typeof toRound> }
+  | { kind: 'result'; body: { outcome: number | null; knownOn: string; knownAt?: number } }
+)
+
+/** Undefined for something that is no claim yet */
+export const claimIdOf = ({ change }: Waiting) =>
+  change.kind === 'new' ? undefined : change.claim.id
+
+/** What the user wants first, the oldest first. */
+export function waitingOf(owner: string): Waiting[] {
+  try {
+    return keysOf(localStorage, WAITING_PREFIX)
+      .map(name => parse<Waiting>(localStorage.getItem(name))!)
+      .filter(found => found.owner === owner)
+      .sort((a, b) => a.madeAt - b.madeAt)
+  } catch {
+    return [] // Private mode
+  }
+}
+
+export function findWaiting(key: string): Waiting | null {
+  try {
+    return parse<Waiting>(localStorage.getItem(WAITING_PREFIX + key))
+  } catch {
+    return null // Private mode
+  }
+}
+
+/** Returns false if the browser does not store it. */
+export function putWaiting(waiting: Waiting): boolean {
+  try {
+    changeDevice(() => localStorage.setItem(WAITING_PREFIX + waiting.key, JSON.stringify(waiting)))
+    return true
+  } catch {
+    return false // Private mode or full
+  }
+}
+
+export function dropWaiting(key: string): void {
+  if (findWaiting(key)) changeDevice(() => localStorage.removeItem(WAITING_PREFIX + key))
+}
+
+/** After a claim is deleted */
+export function dropWaitingFor(owner: string, claimId: string): void {
+  waitingOf(owner)
+    .filter(w => claimIdOf(w) === claimId)
+    .forEach(w => dropWaiting(w.key))
+}
+
+/** The claim without what cannot follow on a change that still waits. */
+export function withWaiting(claim: Claim, waiting: Waiting[]): Claim {
+  const kinds = waiting.map(w => w.change.kind)
+  const otherOutcomes = waiting.some(w => w.change.kind === 'edit' && 'entry' in w.change.body)
+  const isOver = kinds.includes('result') || otherOutcomes || waiting.some(w => w.problem)
+  const { may } = claim
+  return {
+    ...claim,
+    may: {
+      ...may,
+      addEntry: may.addEntry && !isOver,
+      addRound: may.addRound && !isOver && !kinds.includes('bet'),
+      setResult: may.setResult && !isOver,
+      edit: may.edit && !kinds.includes('edit') && !waiting.some(w => w.problem),
+      changeOutcomes: may.changeOutcomes && kinds.length === 0,
+    },
+  }
+}

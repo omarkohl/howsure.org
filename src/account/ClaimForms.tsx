@@ -1,12 +1,9 @@
 import { useId, type KeyboardEvent, type ReactNode } from 'react'
-import { asUser } from './session'
-import { ApiError, call } from './api'
 import {
   basisOfEdit,
   draftOf,
   hasOtherOutcomes,
   isWager,
-  lastNumbers,
   asOutcomes,
   toChange,
   toEntry,
@@ -14,44 +11,43 @@ import {
   type Claim,
   type ClaimDraft,
 } from './claims'
+import { save } from './delivery'
 import { ExpectedField, MoreFields, NumbersField } from './fields'
 import { focusOnMount } from './focusOnMount'
 import { OfflineNote } from './notes'
+import type { ClaimChange } from './outbox'
 import { numbersFor } from './ownNumbers'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, TextArea, TextField } from './ui'
 import { useDraft } from './useDraft'
 import { useIsOpen } from './useIsOpen'
 import { useRequest } from './useRequest'
+import { usePresentNumbers } from './useWaiting'
 
 export interface FormProps {
   claim: Claim
   /** With whether the form is still there: the answer can take long */
   onSaved: (claim: Claim, isOpen: boolean) => void
-  /** The claim has changed in the meantime, so that nothing could be saved */
-  onOutdated: (claim: Claim, error: ApiError) => void
+  /** It waits for a connection, or the claim has changed elsewhere in the meantime */
+  onNotSaved: (why: 'waiting' | 'conflict', isOpen: boolean) => void
   onCancel: () => void
 }
 
 /** New numbers of the user, in a wager only for the log. They start with the last ones. */
 export function UpdateForm(props: FormProps) {
   const { claim } = props
+  const present = usePresentNumbers(claim)
   const { draft, change, clear } = useDraft(`update.${claim.id}`, () => ({
-    numbers: lastNumbers(claim),
+    numbers: present,
     note: '',
   }))
   const outcomes = asOutcomes(claim)
   // The outcomes may have changed since the draft was written
   const numbers = numbersFor(outcomes, draft.numbers)
-  const send = () =>
-    call('post', '/claims/{id}/entries', {
-      path: { id: claim.id },
-      body: toEntry({ ...draft, numbers }),
-    })
   return (
     <ClaimForm
       title={isWager(claim) ? 'Add a private entry' : 'Update my numbers'}
-      send={send}
+      change={{ kind: 'numbers', claim, body: toEntry({ ...draft, numbers }) }}
       clear={clear}
       {...props}
     >
@@ -81,10 +77,13 @@ export function EditForm(props: FormProps) {
   const edit = useDraft(`edit.${claim.id}`, () => draftOf(claim), basisOfEdit)
   const draft = upToDate(claim, edit.draft)
   const change = (what: Partial<ClaimDraft>) => edit.change({ ...draft, ...what })
-  const send = () =>
-    call('patch', '/claims/{id}', { path: { id: claim.id }, body: toChange(claim, draft) })
   return (
-    <ClaimForm title="Edit" send={send} clear={edit.clear} {...props}>
+    <ClaimForm
+      title="Edit"
+      change={{ kind: 'edit', claim, body: toChange(claim, draft) }}
+      clear={edit.clear}
+      {...props}
+    >
       <TextField
         label="Claim"
         autoComplete="off"
@@ -123,19 +122,16 @@ export function EditForm(props: FormProps) {
   )
 }
 
-/** Something else was saved before, on another device or by an earlier try whose answer was lost. */
-const OUTDATED: ApiError['code'][] = ['has_round', 'has_result', 'outcomes_fixed']
-
 export function ClaimForm({
   title,
   submitLabel = 'Save',
   onEnter = toNumbersOnEnter,
   startsInField = false,
   claim,
-  send,
+  change,
   clear,
   onSaved,
-  onOutdated,
+  onNotSaved,
   onCancel,
   children,
 }: FormProps & {
@@ -145,7 +141,8 @@ export function ClaimForm({
   onEnter?: (event: KeyboardEvent<HTMLFormElement>) => void
   /** One of the fields takes the focus, not the title */
   startsInField?: boolean
-  send: () => Promise<Claim>
+  /** What is saved */
+  change: ClaimChange
   /** Forgets the draft */
   clear: () => void
   children: ReactNode
@@ -153,21 +150,11 @@ export function ClaimForm({
   const titleId = useId()
   const { busy, error, run } = useRequest()
   const isOpen = useIsOpen()
-  const save = async () => {
-    let saved: Claim
-    try {
-      saved = await asUser(send())
-    } catch (error) {
-      if (error instanceof ApiError && OUTDATED.includes(error.code)) {
-        const path = { id: claim.id }
-        const present = await asUser(call('get', '/claims/{id}', { path }))
-        if (error.code === 'has_round') clear() // it cannot be typed into this form any more
-        onOutdated(present, error)
-      }
-      throw error
-    }
+  const send = async () => {
+    const result = await save(change)
     if (isOpen()) clear()
-    onSaved(saved, isOpen())
+    if (result.kind === 'saved') onSaved(result.claim, isOpen())
+    else onNotSaved(result.kind, isOpen())
   }
   const cancel = () => {
     clear()
@@ -180,7 +167,7 @@ export function ClaimForm({
       onKeyDownCapture={onEnter}
       onSubmit={event => {
         event.preventDefault()
-        void run(save)
+        void run(send)
       }}
       className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6"
     >
@@ -196,7 +183,7 @@ export function ClaimForm({
         <p className="mt-1 wrap-anywhere text-gray-700">{claim.text}</p>
       </div>
       <OfflineNote checksFirst>
-        You can write, but not save it now. What you type stays in this tab until then.
+        Save it anyway: it waits on this device and is sent when there is a connection.
       </OfflineNote>
       {children}
       {error && <ErrorText>{error}</ErrorText>}

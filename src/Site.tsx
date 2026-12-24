@@ -7,6 +7,7 @@ import LoginPage from './account/LoginPage'
 import ClaimPage from './account/ClaimPage'
 import { isWagers } from './account/claims'
 import ClaimsPage from './account/ClaimsPage'
+import { watchOutbox } from './account/delivery'
 import NewPage from './account/NewPage'
 import PrivacyPage from './account/PrivacyPage'
 import RemindersPage from './account/RemindersPage'
@@ -148,7 +149,9 @@ function Site() {
   const address = useSyncExternalStore(onRouteChange, currentAddress)
 
   useEffect(() => {
-    if (__ACCOUNTS__) return watchAccount()
+    if (!__ACCOUNTS__) return
+    const stops = [watchAccount(), watchOutbox()]
+    return () => stops.forEach(stop => stop())
   }, [])
 
   const mainRef = useRef<HTMLElement>(null)

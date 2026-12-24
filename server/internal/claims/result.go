@@ -16,13 +16,15 @@ type Result struct {
 	Outcome *int64 `json:"outcome"` // null: no valid result
 	KnownOn string `json:"knownOn"`
 	KnownAt int64  `json:"knownAt"`
+	SetAt   int64  `json:"setAt"`
+	MadeAt  *int64 `json:"madeAt"` // null: at once
 }
 
 func viewOf(r *store.Result) *Result {
 	if r == nil {
 		return nil
 	}
-	view := Result{KnownOn: r.KnownOn, KnownAt: r.KnownAt.Unix()}
+	view := Result{KnownOn: r.KnownOn, KnownAt: r.KnownAt.Unix(), SetAt: r.SetAt.Unix(), MadeAt: secondsOf(r.MadeAt)}
 	if r.OutcomeID != 0 {
 		view.Outcome = &r.OutcomeID
 	}
@@ -30,8 +32,9 @@ func viewOf(r *store.Result) *Result {
 }
 
 // NewResult is what the user says. KnownAt is the end of the day KnownOn where the user is, or missing
-// if that day is not over.
+// if that day was not over when the user said it.
 type NewResult struct {
+	Stamp
 	Outcome Nullable[int64] `json:"outcome"` // null: no valid result
 	KnownOn string          `json:"knownOn"`
 	KnownAt *int64          `json:"knownAt"`
@@ -52,6 +55,7 @@ func (r NewResult) knownAt(now time.Time) (time.Time, error) {
 	}
 	end := day.AddDate(0, 0, 1)
 	if r.KnownAt == nil {
+		now = now.Add(-time.Duration(r.Seconds) * time.Second) // when the user said it
 		if now.After(end.Add(farthestZone)) {
 			return time.Time{}, invalid("The day of the result is over, but its end is missing.")
 		}
@@ -68,11 +72,7 @@ func (r NewResult) knownAt(now time.Time) (time.Time, error) {
 }
 
 func (c *Claims) SetResult(ctx context.Context, viewer int64, id string, r NewResult) (View, error) {
-	return c.change(ctx, viewer, id, func(tx *store.Tx) error {
-		found, may, err := load(tx, viewer, id)
-		if err != nil {
-			return err
-		}
+	return c.update(ctx, viewer, id, r.Stamp, func(tx *store.Tx, found claim, may Rights) error {
 		if !may.SetResult {
 			return ErrNotAllowed
 		}
@@ -86,7 +86,9 @@ func (c *Claims) SetResult(ctx context.Context, viewer int64, id string, r NewRe
 		if !r.Outcome.Given || outcome != 0 && position < 0 {
 			return invalid("This outcome does not belong to the claim.")
 		}
-		if err := tx.SetResult(id, store.Result{OutcomeID: outcome, KnownOn: r.KnownOn, KnownAt: known}, now); err != nil {
+		if err := tx.SetResult(id, store.Result{
+			OutcomeID: outcome, KnownOn: r.KnownOn, KnownAt: known, SetAt: now, MadeAt: r.madeAt(now),
+		}); err != nil {
 			return err
 		}
 		return settle(tx, found, position)
@@ -94,11 +96,7 @@ func (c *Claims) SetResult(ctx context.Context, viewer int64, id string, r NewRe
 }
 
 func (c *Claims) ClearResult(ctx context.Context, viewer int64, id string) (View, error) {
-	return c.change(ctx, viewer, id, func(tx *store.Tx) error {
-		found, may, err := load(tx, viewer, id)
-		if err != nil {
-			return err
-		}
+	return c.update(ctx, viewer, id, Stamp{}, func(tx *store.Tx, found claim, may Rights) error {
 		if !may.SetResult {
 			return ErrNotAllowed
 		}

@@ -117,6 +117,8 @@ var answers = map[error]answer{
 		"This is part of the bet. It cannot be deleted."},
 	claims.ErrLastEntry: {http.StatusConflict, "last_entry",
 		"This is the only entry. Delete the whole prediction instead."},
+	claims.ErrConflict: {http.StatusConflict, "conflict",
+		"This was changed in the meantime. Nothing was saved."},
 	claims.ErrOutcomesFixed: {http.StatusConflict, "outcomes_fixed",
 		"Outcomes can only be added or removed before there is a second entry or a bet."},
 }

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useEffectEvent, useId, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useEffectEvent, useId, type ReactNode } from 'react'
 import { hasAccount, useAccount } from './account'
 import ClaimKeys from './ClaimKeys'
 import ClaimRows from './ClaimRows'
@@ -11,26 +11,25 @@ import { Button, ErrorText, Page } from './ui'
 import { useLoad } from './useLoad'
 import { useFitsTable } from './useMinWidth'
 import { useUnsaved } from './useUnsaved'
+import { useWaiting } from './useWaiting'
 
 /** The start page. `children` is the one without an account. */
 export default function StartPage({ children }: { children: ReactNode }) {
   const account = useAccount()
-  /** How many predictions were saved here: the list below has to follow */
-  const [saves, setSaves] = useState(0)
   if (!hasAccount(account)) return children
   return (
     <Page title={`Hello, ${account.username}`} wide>
       <Fragment key={account.key}>
-        {!account.unconfirmed && <QuickEntry onSaved={() => setSaves(saves => saves + 1)} />}
+        {!account.unconfirmed && <QuickEntry />}
         {/* After the end of a session, a banner says so */}
-        {account.kind === 'in' && <Tasks saves={saves} />}
+        {account.kind === 'in' && <Tasks />}
       </Fragment>
     </Page>
   )
 }
 
 /** What waits for the user, and what they have thought about lately. */
-function Tasks({ saves }: { saves: number }) {
+function Tasks() {
   const loaded = useLoad('/tasks', undefined)
   const { data, error, retry } = loaded
   // An app on a phone stays open for days
@@ -42,10 +41,6 @@ function Tasks({ saves }: { saves: number }) {
     document.addEventListener('visibilitychange', listener)
     return () => document.removeEventListener('visibilitychange', listener)
   }, [])
-  const loadAgain = useEffectEvent(retry)
-  useEffect(() => {
-    if (saves > 0) loadAgain()
-  }, [saves])
   if (error) {
     return (
       <div className="mt-6 space-y-3">
@@ -81,8 +76,9 @@ function Claims({ results, latest }: { results: ClaimSummary[]; latest: ClaimSum
   const isDue = (claim: ClaimSummary) => claim.expectedOn! <= today()
   const due = results.filter(isDue)
   const next = results.filter(claim => !isDue(claim)).slice(0, 3)
+  const isAllSent = useUnsaved().length + useWaiting().length === 0
   const nothing = [
-    useUnsaved().length === 0 && 'Nothing waits for you now.',
+    isAllSent && 'Nothing waits for you now.',
     next.length === 0 &&
       'A prediction or wager appears here on the day on which you expect its result.',
   ].filter(Boolean)

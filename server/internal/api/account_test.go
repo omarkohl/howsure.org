@@ -473,6 +473,9 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		secret   = "a hash of something secret"
 	)
 	known := map[string]string{
+		"changes.claim_id": number, "changes.key": "random",
+		"claims.edited_at": exported, "claims.edited_made_at": exported,
+		"claims.resolved_made_at": exported, "claims.version": "only a count of the changes",
 		"claims.created_at": exported, "claims.details": exported, "claims.expected_on": exported,
 		"claims.id": exported, "claims.known_at": exported, "claims.known_on": exported,
 		"claims.owner_id":                   number,
@@ -492,6 +495,7 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"confirmations.user_id":             number,
 		"entries.created_at":                exported,
 		"entries.id":                        number,
+		"entries.made_at":                   exported,
 		"entries.note":                      exported,
 		"entries.participant_id":            number,
 		"entries.round_id":                  number,

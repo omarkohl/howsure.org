@@ -20,6 +20,8 @@ import {
   visit,
   BAANI,
   remember,
+  UNCHANGED,
+  type Answer,
 } from '../test/fakeServer'
 
 type NewClaim = paths['/claims']['post']['requestBody']['content']['application/json']
@@ -30,6 +32,7 @@ const RAIN: Claim = {
   details: 'In Berlin',
   expectedOn: '2026-12-31',
   createdAt: 1_790_000_000,
+  ...UNCHANGED,
   stakes: null,
   outcomes: [
     { id: 1, label: 'Yes' },
@@ -44,6 +47,7 @@ const RAIN: Claim = {
       createdAt: 1_790_000_000,
       probabilities: [7000, 3000],
       note: 'Clouds',
+      madeAt: null,
       mayDelete: true,
     },
     {
@@ -53,6 +57,7 @@ const RAIN: Claim = {
       createdAt: 1_790_100_000,
       probabilities: [4250, 5750],
       note: '',
+      madeAt: null,
       mayDelete: true,
     },
   ],
@@ -185,20 +190,30 @@ describe('a new prediction', () => {
   describe('whose first try was saved, although its answer was lost', () => {
     const firstTry = async () => {
       saveNewClaims()
-      loseAnswerTo('POST /api/claims')
+      const answer = server['POST /api/claims'] as (body: unknown) => Answer
+      server['POST /api/claims'] = body => {
+        answer(body)
+        server['POST /api/claims'] = 'offline'
+        return 'offline'
+      }
       await visit('/new')
       await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'It rains')
       await userEvent.click(button('Save'))
-      expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be reached/)
+      await heading('Hello, omar')
+      // On its own it is tried again only later
+      const waiting = within(await screen.findByRole('region', { name: 'Waiting to be sent' }))
+      await userEvent.click(waiting.getByRole('link', { name: 'It rains' }))
+      expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveValue('It rains')
+      server['POST /api/claims'] = answer
     }
     const keys = () => sent('POST /api/claims').map(body => (body as NewClaim).key)
 
     it('is not saved twice, also after a reload', async () => {
       await firstTry()
       cleanup()
-      await visit('/new')
-      await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
-      expect(await screen.findByText('Open prediction')).toBeVisible()
+      await visit('/')
+      await waitFor(() => expect(JSON.stringify({ ...localStorage })).not.toContain('It rains'))
+      expect(keys().length).toBeGreaterThan(1)
       expect(new Set(keys()).size).toBe(1)
 
       await visit('/new')
@@ -221,7 +236,7 @@ describe('a new prediction', () => {
   })
 
   it('can have other outcomes, whose numbers must add up', async () => {
-    server['POST /api/claims'] = refused(400, 'invalid_input', 'The numbers must add up to 100%.')
+    server['POST /api/claims'] = refused(400, 'invalid_input')
     await visit('/new')
     await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'Weather')
     await userEvent.click(screen.getByText('Other outcomes, details'))
@@ -242,8 +257,8 @@ describe('a new prediction', () => {
     expect(number('Yes')).toHaveValue(41.67)
     expect(screen.queryByText('Probabilities must sum to 100%')).toBeNull()
     await userEvent.click(button('Save'))
-    await waitFor(() => expect(sent('POST /api/claims')).toHaveLength(2))
-    expect(sent('POST /api/claims')[1]).toMatchObject({
+    await waitFor(() => expect(sent('POST /api/claims')).toHaveLength(1))
+    expect(sent('POST /api/claims')[0]).toMatchObject({
       outcomes: ['Yes', 'No', 'Maybe'],
       probabilities: [4167, 2500, 3333],
     })
@@ -252,7 +267,8 @@ describe('a new prediction', () => {
   it('is created once, however often one clicks', async () => {
     saveNewClaims()
     await visit('/new')
-    const save = await screen.findByRole('button', { name: 'Save' })
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'It rains')
+    const save = button('Save')
     fireEvent.click(save)
     fireEvent.click(save)
     expect(await screen.findByText('Open prediction')).toBeVisible()
@@ -613,9 +629,9 @@ describe('the page of a claim', () => {
     await enter(number('Yes'), '10')
     await userEvent.type(field('What has changed? (optional)'), 'Sun')
 
-    server['POST /api/claims/RAIN/entries'] = 'offline'
+    server['POST /api/claims/RAIN/entries'] = refused(500, 'internal', 'Something went wrong.')
     await userEvent.click(button('Save'))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be reached/)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong.')
     expect(number('Yes')).toHaveValue(10)
 
     const added = { ...RAIN.entries[1], id: 13, probabilities: [1000, 9000], note: 'Sun' }
@@ -625,8 +641,8 @@ describe('the page of a claim', () => {
     expect(screen.getByText('Saved.')).toBeVisible()
     expect(screen.getByRole('tabpanel')).toHaveTextContent('10% Yes')
     expect(sent('POST /api/claims/RAIN/entries')).toEqual([
-      { probabilities: [1000, 9000], note: 'Sun' },
-      { probabilities: [1000, 9000], note: 'Sun' },
+      { key: expect.any(String), version: 1, probabilities: [1000, 9000], note: 'Sun' },
+      { key: expect.any(String), version: 1, probabilities: [1000, 9000], note: 'Sun' },
     ])
   })
 
@@ -639,38 +655,6 @@ describe('the page of a claim', () => {
     expect(await screen.findByText('Saved.')).toBeVisible()
     await userEvent.click(button('Update my numbers'))
     expect(field(/What has changed/)).toHaveValue('')
-  })
-
-  it('shows a result that was set elsewhere instead of saving new numbers', async () => {
-    server['GET /api/claims/RAIN'] = ok(RAIN)
-    await visit('/claims/RAIN#update')
-    await enter(await screen.findByRole('spinbutton', { name: /for Yes/ }), '10')
-    server['POST /api/claims/RAIN/entries'] = refused(409, 'has_result', 'There is a result.')
-    server['GET /api/claims/RAIN'] = ok({
-      ...RAIN,
-      result: { outcome: 1, knownOn: '2026-11-15', knownAt: 1_794_700_000 },
-      may: { ...RAIN.may, addEntry: false },
-    })
-    await userEvent.click(button('Save'))
-    expect(await screen.findByText('Nothing was saved. There is a result.')).toBeVisible()
-    expect(await heading('It rains')).toHaveFocus()
-    expect(screen.getByText('Finished prediction: Yes')).toBeVisible()
-  })
-
-  it('keeps an edit open if only its outcomes are not possible any more', async () => {
-    server['GET /api/claims/RAIN'] = ok(FRESH)
-    await visit('/claims/RAIN#edit')
-    await enter(await screen.findByRole('textbox', { name: 'Claim' }), 'It pours')
-    await userEvent.click(button('Add Outcome'))
-    server['PATCH /api/claims/RAIN'] = refused(409, 'outcomes_fixed', 'Too late for outcomes.')
-    server['GET /api/claims/RAIN'] = ok(RAIN)
-    await userEvent.click(button('Save'))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Too late for outcomes.')
-    expect(screen.getByText(/there are older numbers for them/)).toBeVisible()
-    expect(field('Claim')).toHaveValue('It pours')
-    server['PATCH /api/claims/RAIN'] = ok({ ...RAIN, text: 'It pours' })
-    await userEvent.click(button('Save'))
-    expect(await heading('It pours')).toBeVisible()
   })
 
   it('deletes an entry after a question', async () => {
@@ -699,6 +683,8 @@ describe('the page of a claim', () => {
     expect(await heading('It pours')).toBeVisible()
     expect(sent('PATCH /api/claims/RAIN')).toEqual([
       {
+        key: expect.any(String),
+        version: 1,
         text: 'It pours',
         details: 'In Berlin',
         expectedOn: null,
@@ -751,7 +737,13 @@ describe('the page of a claim', () => {
   })
 
   describe('result', () => {
-    const YES = { outcome: 1, knownOn: '2026-11-15', knownAt: 1_794_700_000 }
+    const YES = {
+      outcome: 1,
+      knownOn: '2026-11-15',
+      knownAt: 1_794_700_000,
+      setAt: 1,
+      madeAt: null,
+    }
     const TOO_LATE = 'Does not count: the result was known already.'
     const FINISHED: Claim = {
       ...RAIN,
@@ -779,7 +771,9 @@ describe('the page of a claim', () => {
       await userEvent.click(button('Yes'))
 
       expect(await screen.findByText('The result is saved.')).toBeVisible()
-      expect(sent('PUT /api/claims/RAIN/result')).toEqual([{ outcome: 1, knownOn: '2026-11-15' }])
+      expect(sent('PUT /api/claims/RAIN/result')).toEqual([
+        { key: expect.any(String), version: 1, outcome: 1, knownOn: '2026-11-15' },
+      ])
       expect(await heading('It rains')).toHaveFocus()
       expect(screen.getByText('Finished prediction: Yes')).toBeVisible()
       const card = within(screen.getByRole('region', { name: 'Result' }))
@@ -809,6 +803,8 @@ describe('the page of a claim', () => {
       expect(await screen.findByText('Finished prediction: no valid result')).toBeVisible()
       expect(screen.getByText('Without a valid result there is no score.')).toBeVisible()
       expect(sent('PUT /api/claims/RAIN/result')[1]).toEqual({
+        key: expect.any(String),
+        version: 1,
         outcome: null,
         knownOn: '2026-10-25',
         knownAt: Date.parse('2026-10-26T00:00:00+01:00') / 1000,

@@ -2,7 +2,7 @@ import type Decimal from 'decimal.js'
 import { useState } from 'react'
 import Link from '../Link'
 import { getOwner } from './account'
-import { fitsQuickForm, hashOfDraft, isEmpty, newDraft, type Claim, type NewDraft } from './claims'
+import { fitsQuickForm, hashOfDraft, isEmpty, newDraft, type NewDraft } from './claims'
 import { useOffline } from './connection'
 import { dropDraft, openKept, readDraft } from './drafts'
 import { PercentInput, Slider } from './fields'
@@ -13,22 +13,30 @@ import { Button, ErrorText, TextField } from './ui'
 import Unsaved from './Unsaved'
 import { useFitsColumns } from './useMinWidth'
 import { QUICK, useNewPrediction } from './useNewPrediction'
+import { useWaiting } from './useWaiting'
+import Waiting from './Waiting'
 
 /** One prediction after the other, without leaving the page. For yes or no; "New" has all fields. */
-export default function QuickEntry({ onSaved }: { onSaved: () => void }) {
-  const [saved, setSaved] = useState<{ claim: Claim; count: number } | null>(null)
+export default function QuickEntry() {
+  const [saved, setSaved] = useState<Last | null>(null)
   const count = saved?.count ?? 0
   return (
     <QuickForm
       key={count}
       isNext={count > 0}
-      saved={saved?.claim ?? null}
-      onSaved={claim => {
-        setSaved({ claim, count: count + 1 })
-        onSaved()
-      }}
+      saved={saved}
+      onSaved={last => setSaved({ ...last, count: count + 1 })}
     />
   )
+}
+
+/** What was saved last */
+interface Last {
+  key: string
+  text: string
+  /** Undefined if it had to wait for a connection */
+  id?: string
+  count: number
 }
 
 /** Goes on with what was typed here before, unless "New" has added something that has no field here. */
@@ -47,8 +55,8 @@ function QuickForm({
 }: {
   /** After another one: the user goes on typing */
   isNext: boolean
-  saved: Claim | null
-  onSaved: (claim: Claim) => void
+  saved: Last | null
+  onSaved: (last: Omit<Last, 'count'>) => void
 }) {
   useState(openDraft)
   const { draft, change, busy, error, earlier, save } = useNewPrediction({
@@ -56,6 +64,7 @@ function QuickForm({
     start: newDraft,
   })
   const offline = useOffline()
+  const waits = useWaiting().some(({ key }) => key === saved?.key)
   const fitsColumns = useFitsColumns()
   // On a phone, one field leaves room for what waits below
   const [wasUsed, setWasUsed] = useState(!isEmpty(draft))
@@ -72,7 +81,13 @@ function QuickForm({
         onFocus={() => setWasUsed(true)}
         onSubmit={event => {
           event.preventDefault()
-          void save(onSaved)
+          void save(result =>
+            onSaved({
+              key: draft.key,
+              text: draft.text.trim(),
+              id: result.kind === 'saved' ? result.claim.id : undefined,
+            })
+          )
         }}
         className="mt-6 space-y-4 rounded-lg border border-gray-200 bg-white p-4"
       >
@@ -129,7 +144,7 @@ function QuickForm({
         {isOpen && (
           <p className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
             {offline && (
-              <span>Without a connection, it stays on this device until you save it.</span>
+              <span>No connection: save it anyway. It is sent when the connection is back.</span>
             )}
             <Link to="new" suffix={isEmpty(draft) ? '' : hashOfDraft(draft.key)}>
               More fields
@@ -139,9 +154,10 @@ function QuickForm({
         )}
       </form>
       <p role="status" className="mt-2 text-sm wrap-anywhere text-gray-900">
-        {saved && (
+        {saved &&
+          `“${saved.text}” is saved${waits ? ' on this device. It is sent when there is a connection.' : '. Only you see it.'} `}
+        {saved?.id && (
           <>
-            “{saved.text}” is saved. Only you see it.{' '}
             <Link to="claims" suffix={`/${saved.id}`}>
               Open it
             </Link>{' '}
@@ -152,6 +168,7 @@ function QuickForm({
           </>
         )}
       </p>
+      <Waiting />
       <Unsaved except={draft.key}>These are only on this device. Open them to save them.</Unsaved>
     </>
   )

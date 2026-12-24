@@ -63,8 +63,8 @@ default.
   afterwards.
 - **Expired session**: ask to log in again and keep the input; never fall back to the
   calculator silently.
-- **Offline while logged in**: "New" says that saving needs a connection and offers the
-  calculator; its link can be saved later.
+- **Offline while logged in**: "Save" works as always. The prediction waits on the device and is sent
+  when there is a connection and the app is open.
 
 ### Login
 
@@ -194,7 +194,11 @@ same items.
 - **Abuse limits**: 3 login mails per hour and address, a limit per IP address, 20 invitations
   per day and user, blocking of users. Invitation mails name the sender but never contain the
   claim, which a stranger could use to send any text.
-- **Offline with an account**: the last loaded data is readable; saving needs a connection.
+- **Offline with an account**: the last loaded data is readable. New predictions, numbers, bets, results and
+  edits are saved on the device and sent later; deleting needs a connection. The server stores and shows both
+  times: when the user made a change, as the device says, and when the server got it. The second one counts.
+- **Changes on two devices**: they are joined if they are about different things. If not, nothing is
+  overwritten: the user can copy what they wrote, and then loads the version of the server.
 
 ## Technical decisions
 
@@ -230,7 +234,6 @@ same items.
 - Public wagers, profiles or groups
 - A friends list (groups replace it)
 - Several people predicting on one claim without a bet
-- Offline changes with later synchronization
 - Moving money, payment reminders, offsetting wagers against each other
 - Judges or administrators who decide results
 
