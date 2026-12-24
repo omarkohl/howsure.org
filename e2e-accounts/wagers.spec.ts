@@ -188,6 +188,30 @@ test.describe('Wagers with people who are here', () => {
   })
 })
 
+test('a wager can start above the list, with only the keyboard', async ({ page, address }) => {
+  await signUp(page, address)
+  await nav(page).getByRole('link', { name: 'Wagers' }).click()
+  await page.getByRole('textbox', { name: 'What do you bet on?' }).click()
+  await page.keyboard.type('It will snow')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('70')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Baani')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('20')
+  await page.keyboard.press('Enter') // to the day, which may stay empty
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('5')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText(/^“It will snow” is saved/)).toBeVisible()
+  await page
+    .getByRole('table')
+    .getByRole('link', { name: /It will snow/ })
+    .click()
+  await expect(page.getByText('Open wager')).toBeVisible()
+  await expect(page.getByText('You risk at most 5.00')).toBeVisible()
+})
+
 test.describe('A lost answer', () => {
   // In WebKit, requests of a page with a service worker cannot be held up
   test.use({ serviceWorkers: 'block' })

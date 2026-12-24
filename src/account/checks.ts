@@ -22,37 +22,48 @@ export function problemOf(change: Change): string | null {
         (body.entry ? problemOfNumbers(body.entry) : null)
       )
     }
-    case 'bet': {
-      const { own, guests } = change.body
-      const names = guests.map(g => g.name.toLowerCase())
-      const nobody =
-        guests.length === 1 ? 'The other person needs a name.' : 'Each of the others needs a name.'
-      if (names.includes('')) return nobody
-      if (names.some((name, i) => names.indexOf(name) < i)) {
-        return 'Two people have the same name. Nobody could tell who has to pay.'
-      }
-      if (names.some(name => length(name) > 50)) return 'A name is longer than 50 characters.'
-      const account = getAccount()
-      const username = hasAccount(account) ? account.username.toLowerCase() : ''
-      if (names.some(name => name === 'you' || name === username)) {
-        return 'Another person cannot have your name.'
-      }
-      if (own.maxBet < 1 || own.maxBet > MOST) {
-        return 'The amount must be between 0.01 and 99,999,999.99.'
-      }
-      return (
-        [own, ...guests.map(g => ({ ...g, note: '' }))].map(problemOfNumbers).find(Boolean) ?? null
+    case 'bet':
+      return problemOfBet(change.body)
+    case 'wager': {
+      const { participants } = change.body
+      const own = { note: '', ...participants.find(p => p.name === null)! }
+      const guests = participants.flatMap(({ name, ...bet }) =>
+        name === null ? [] : { name, ...bet }
       )
+      return problemOfText(change.body) ?? problemOfBet({ own, guests })
     }
     case 'result':
       return null
   }
 }
 
+function problemOfBet({
+  own,
+  guests,
+}: Pick<Extract<Change, { kind: 'bet' }>['body'], 'own' | 'guests'>): string | null {
+  const names = guests.map(g => g.name.toLowerCase())
+  const nobody =
+    guests.length === 1 ? 'The other person needs a name.' : 'Each of the others needs a name.'
+  if (names.includes('')) return nobody
+  if (names.some((name, i) => names.indexOf(name) < i)) {
+    return 'Two people have the same name. Nobody could tell who has to pay.'
+  }
+  if (names.some(name => length(name) > 50)) return 'A name is longer than 50 characters.'
+  const account = getAccount()
+  const username = hasAccount(account) ? account.username.toLowerCase() : ''
+  if (names.some(name => name === 'you' || name === username)) {
+    return 'Another person cannot have your name.'
+  }
+  if (own.maxBet < 1 || own.maxBet > MOST) {
+    return 'The amount must be between 0.01 and 99,999,999.99.'
+  }
+  return [own, ...guests.map(g => ({ ...g, note: '' }))].map(problemOfNumbers).find(Boolean) ?? null
+}
+
 const MOST = 99_999_999_99
 const length = (text: string) => [...text].length
 
-function problemOfText({ text, details }: { text: string; details: string }): string | null {
+function problemOfText({ text, details = '' }: { text: string; details?: string }): string | null {
   if (!text.trim()) return 'The claim is empty.'
   if (length(text) > 500) return 'The claim is longer than 500 characters.'
   if (length(details) > 5000) return 'The details are longer than 5000 characters.'

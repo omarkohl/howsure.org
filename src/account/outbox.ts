@@ -1,5 +1,6 @@
 import type { toRound } from './bets'
 import type { ErrorCode } from './api'
+import type { NewWager } from './calculator'
 import type { Claim, NewDraft, toChange, toEntry } from './claims'
 import { changeDevice, keysOf, parse, WAITING_PREFIX } from './drafts'
 
@@ -23,7 +24,14 @@ export interface Problem {
   message: string
 }
 
-export type Change = { kind: 'new'; draft: NewDraft } | ClaimChange
+export type Change = NewChange | ClaimChange
+
+/** Something that is no claim yet. Only a prediction can go back into a form. */
+type NewChange =
+  { kind: 'new'; draft: NewDraft } | { kind: 'wager'; body: NewWager & { key: string } }
+
+export const isNew = (change: Change): change is NewChange =>
+  change.kind === 'new' || change.kind === 'wager'
 
 /** `claim` is what the user has seen while making the change. */
 export type ClaimChange = { claim: Claim } & (
@@ -34,8 +42,7 @@ export type ClaimChange = { claim: Claim } & (
 )
 
 /** Undefined for something that is no claim yet */
-export const claimIdOf = ({ change }: Waiting) =>
-  change.kind === 'new' ? undefined : change.claim.id
+export const claimIdOf = ({ change }: Waiting) => (isNew(change) ? undefined : change.claim.id)
 
 /** What the user wants first, the oldest first. */
 export function waitingOf(owner: string): Waiting[] {

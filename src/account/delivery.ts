@@ -9,6 +9,7 @@ import {
   claimIdOf,
   dropWaiting,
   findWaiting,
+  isNew,
   putWaiting,
   waitingOf,
   type Change,
@@ -69,6 +70,10 @@ async function send(waiting: Waiting): Promise<{ claim: Claim; isMerged: boolean
     const body = { ...toNewClaim(change.draft), ...stampOf(waiting) }
     return { claim: await asUser(call('post', '/claims', { body })), isMerged: false }
   }
+  if (change.kind === 'wager') {
+    const body = { ...change.body, ...stampOf(waiting) }
+    return { claim: await asUser(call('post', '/wagers', { body })), isMerged: false }
+  }
   let next: ClaimChange = change
   for (let tries = 1; ; tries++) {
     try {
@@ -119,10 +124,10 @@ export const useDeliveries = () => useSyncExternalStore(subscribe, () => deliver
 /** It is out of the outbox, unless the user has saved something else under the same key since then. */
 function settle({ key, madeAt, change }: Waiting, { claim, isMerged }: Result & { kind: 'saved' }) {
   if (findWaiting(key)?.madeAt === madeAt) dropWaiting(key)
-  if (change.kind === 'new' || isMerged) return
+  if (isNew(change) || isMerged) return
   // The user has made the later changes of this claim after this one, so they know about it
   for (const later of waitingOf(getOwner()!)) {
-    if (later.change.kind === 'new' || claimIdOf(later) !== claim.id) continue
+    if (isNew(later.change) || claimIdOf(later) !== claim.id) continue
     if (later.change.claim.version === change.claim.version) {
       putWaiting({ ...later, change: { ...later.change, claim } })
     }
@@ -163,7 +168,8 @@ export type Saved =
 export async function save(change: Change): Promise<Saved> {
   const message = problemOf(change)
   if (message) throw new ApiError('invalid_input', message)
-  const key = change.kind === 'new' ? change.draft.key : newKey()
+  const key =
+    change.kind === 'new' ? change.draft.key : change.kind === 'wager' ? change.body.key : newKey()
   const waiting: Waiting = { key, owner: getOwner()!, madeAt: Date.now(), change }
   const id = claimIdOf(waiting)
   const isNext = !waitingOf(waiting.owner).some(
@@ -199,7 +205,7 @@ export async function save(change: Change): Promise<Saved> {
     if (result === null) return { kind: 'waiting' }
     if (result.kind === 'saved') {
       settle(waiting, result)
-      if (change.kind === 'new') noteDelivery()
+      if (isNew(change)) noteDelivery()
       return { kind: 'saved', claim: result.claim }
     }
     if (isStored && result.kind === 'offline') return { kind: 'waiting' }

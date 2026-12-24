@@ -96,6 +96,7 @@ export default function Waiting({
 
 function Title({ item }: { item: Item }) {
   const id = claimIdOf(item)
+  if (item.change.kind === 'wager') return titleOf(item.change)
   return id === undefined ? (
     <Link to="new" suffix={hashOfDraft(item.key)}>
       {titleOf(item.change)}

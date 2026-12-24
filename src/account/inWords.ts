@@ -8,8 +8,11 @@ const isLine = (line: Line | false): line is Line => line !== false && line[1] !
 
 /** Which claim a change is about */
 export const titleOf = (change: Change) =>
-  (change.kind === 'new' ? change.draft.text.trim() : change.claim.text) ||
-  'A prediction without a text'
+  (change.kind === 'new'
+    ? change.draft.text.trim()
+    : change.kind === 'wager'
+      ? change.body.text
+      : change.claim.text) || 'A prediction without a text'
 
 /** What the user has saved, what matters most first. */
 export function linesOf(change: Change): Line[] {
@@ -51,14 +54,17 @@ export function linesOf(change: Change): Line[] {
       const { own, guests, stakes } = change.body
       const labels = labelsOf(change.claim)
       return [
-        [
-          'Wager',
-          [{ name: 'You', probabilities: own.probabilities }, ...guests]
-            .map(p => `${p.name}: ${numbersInWords(labels, p.probabilities)}`)
-            .join('; '),
-        ] as Line,
+        ['Wager', betInWords(labels, [{ name: null, ...own }, ...guests])] as Line,
         ['Everyone bets at most', amountInWords(own.maxBet, stakes)] as Line,
         ['Why', own.note] as Line,
+      ].filter(isLine)
+    }
+    case 'wager': {
+      const { outcomes, participants, stakes, expectedOn } = change.body
+      return [
+        ['New wager', betInWords(outcomes, participants)] as Line,
+        ['Everyone bets at most', amountInWords(participants[0].maxBet, stakes)] as Line,
+        ['Result expected on', expectedOn ? formatDay(expectedOn) : ''] as Line,
       ].filter(isLine)
     }
     case 'result': {
@@ -68,6 +74,9 @@ export function linesOf(change: Change): Line[] {
     }
   }
 }
+
+const betInWords = (labels: string[], people: { name: string | null; probabilities: number[] }[]) =>
+  people.map(p => `${p.name ?? 'You'}: ${numbersInWords(labels, p.probabilities)}`).join('; ')
 
 const labelsOf = (claim: Claim) => claim.outcomes.map(o => o.label)
 

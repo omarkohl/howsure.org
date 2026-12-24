@@ -5,15 +5,15 @@ import { getOwner } from './account'
 import { fitsQuickForm, hashOfDraft, isEmpty, newDraft, type NewDraft } from './claims'
 import { useOffline } from './connection'
 import { dropDraft, openKept, readDraft } from './drafts'
-import { PercentInput, Slider } from './fields'
+import { QuickPercent } from './fields'
 import { setFirstOfTwo } from './ownNumbers'
 import SavedBefore from './SavedBefore'
+import SavedHere, { type Last } from './SavedHere'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, TextField } from './ui'
 import Unsaved from './Unsaved'
 import { useFitsColumns } from './useMinWidth'
 import { QUICK, useNewPrediction } from './useNewPrediction'
-import { useWaiting } from './useWaiting'
 import Waiting from './Waiting'
 
 /** One prediction after the other, without leaving the page. For yes or no; "New" has all fields. */
@@ -28,15 +28,6 @@ export default function QuickEntry() {
       onSaved={last => setSaved({ ...last, count: count + 1 })}
     />
   )
-}
-
-/** What was saved last */
-interface Last {
-  key: string
-  text: string
-  /** Undefined if it had to wait for a connection */
-  id?: string
-  count: number
 }
 
 /** Goes on with what was typed here before, unless "New" has added something that has no field here. */
@@ -64,14 +55,11 @@ function QuickForm({
     start: newDraft,
   })
   const offline = useOffline()
-  const waits = useWaiting().some(({ key }) => key === saved?.key)
   const fitsColumns = useFitsColumns()
   // On a phone, one field leaves room for what waits below
   const [wasUsed, setWasUsed] = useState(!isEmpty(draft))
   const isOpen = fitsColumns || wasUsed
   const setNumber = (value: Decimal) => change({ numbers: setFirstOfTwo(draft.numbers, value) })
-  const probability = draft.numbers[0].probability
-  const numberName = 'How likely is it, in percent?'
   return (
     <>
       <form
@@ -106,22 +94,12 @@ function QuickForm({
           </div>
           {isOpen && (
             <>
-              <div>
-                <span aria-hidden="true" className="block text-sm font-medium text-gray-900">
-                  How likely is it?
-                </span>
-                <div className="mt-1 flex items-center gap-3 text-sm text-gray-900">
-                  <Slider
-                    value={probability}
-                    onChange={setNumber}
-                    name={numberName}
-                    className="min-w-0 flex-1"
-                  />
-                  <span className="flex shrink-0 items-center gap-1">
-                    <PercentInput value={probability} onChange={setNumber} name={numberName} />
-                  </span>
-                </div>
-              </div>
+              <QuickPercent
+                label="How likely is it?"
+                name="How likely is it, in percent?"
+                value={draft.numbers[0].probability}
+                onChange={setNumber}
+              />
               <TextField
                 label="Result expected"
                 optional
@@ -153,21 +131,7 @@ function QuickForm({
           </p>
         )}
       </form>
-      <p role="status" className="mt-2 text-sm wrap-anywhere text-gray-900">
-        {saved &&
-          `“${saved.text}” is saved${waits ? ' on this device. It is sent when there is a connection.' : '. Only you see it.'} `}
-        {saved?.id && (
-          <>
-            <Link to="claims" suffix={`/${saved.id}`}>
-              Open it
-            </Link>{' '}
-            or{' '}
-            <Link to="claims" suffix={`/${saved.id}#bet`}>
-              bet on it
-            </Link>
-          </>
-        )}
-      </p>
+      <SavedHere saved={saved} canBet />
       <Waiting />
       <Unsaved except={draft.key}>These are only on this device. Open them to save them.</Unsaved>
     </>

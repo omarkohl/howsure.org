@@ -2,8 +2,10 @@ import Decimal from 'decimal.js'
 import NumberInput from '../components/NumberInput'
 import OutcomesList from '../components/OutcomesList'
 import ProbabilityRows from '../components/ProbabilityRows'
+import StakesSelector from '../components/StakesSelector'
 import { roundToHundredths } from '../domain/predictions'
 import type { Outcome, Prediction } from '../domain/wager'
+import { saveStakes } from '../storage/stakesPreference'
 import type { ClaimDraft } from './claims'
 import { ME, numbersFor, setFirstOfTwo } from './ownNumbers'
 import { TextArea, TextField } from './ui'
@@ -46,6 +48,68 @@ export function PercentInput({ name, value, onChange }: PercentProps) {
       />
       %
     </>
+  )
+}
+
+/** How much is at stake for everybody, and in which unit. The unit is remembered for the next time. */
+export function AmountField({
+  maxBet,
+  stakes,
+  onChange,
+}: {
+  maxBet: Decimal
+  stakes: string
+  onChange: (change: { maxBet: Decimal } | { stakes: string }) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <label className="text-sm font-medium text-gray-900">
+        Everyone bets at most
+        <NumberInput
+          value={maxBet}
+          onChange={maxBet => onChange({ maxBet: maxBet.toDecimalPlaces(2) })}
+          min={0}
+          aria-label="Everyone bets at most"
+          className="mt-1 block min-h-11 w-40 rounded-md border border-gray-400 bg-white px-3 text-base focus:outline-none data-[focus]:border-blue-500 data-[focus]:ring-2 data-[focus]:ring-blue-500"
+        />
+      </label>
+      <div className="w-44">
+        <StakesSelector
+          asField
+          value={stakes}
+          onChange={next => {
+            if (!next) return
+            saveStakes(next)
+            onChange({ stakes: next })
+          }}
+        />
+      </div>
+    </div>
+  )
+}
+
+/** One number for yes or no, in one line. */
+export function QuickPercent({
+  label,
+  name,
+  value,
+  onChange,
+}: PercentProps & {
+  /** What one sees, shorter than the name */
+  label: string
+}) {
+  return (
+    <div>
+      <span aria-hidden="true" className="block text-sm font-medium wrap-anywhere text-gray-900">
+        {label}
+      </span>
+      <div className="mt-1 flex items-center gap-3 text-sm text-gray-900">
+        <Slider value={value} onChange={onChange} name={name} className="min-w-0 flex-1" />
+        <span className="flex shrink-0 items-center gap-1">
+          <PercentInput value={value} onChange={onChange} name={name} />
+        </span>
+      </div>
+    </div>
   )
 }
 

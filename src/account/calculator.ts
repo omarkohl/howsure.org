@@ -176,7 +176,7 @@ export function problemsOfGuests(wager: Wager, you: Participant, username: strin
   return problems
 }
 
-type NewWager = paths['/wagers']['post']['requestBody']['content']['application/json']
+export type NewWager = paths['/wagers']['post']['requestBody']['content']['application/json']
 
 /** What the server gets. The claim keeps spaces around it, as it decides who gets a rest. */
 export function toNewWager(wager: Wager, you: Participant): NewWager {

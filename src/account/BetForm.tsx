@@ -1,8 +1,5 @@
 import { useRef, useState } from 'react'
-import NumberInput from '../components/NumberInput'
 import PayoutPreview from '../components/PayoutPreview'
-import StakesSelector from '../components/StakesSelector'
-import { saveStakes } from '../storage/stakesPreference'
 import {
   completed,
   draftBetters,
@@ -16,7 +13,7 @@ import {
 } from './bets'
 import { ClaimForm, type FormProps } from './ClaimForms'
 import { inWords } from './claims'
-import { NumbersField } from './fields'
+import { AmountField, NumbersField } from './fields'
 import { toHundredths } from './ownNumbers'
 import { toNextOnEnter } from './toNumbersOnEnter'
 import { Button, TextArea, TextField } from './ui'
@@ -136,29 +133,7 @@ export function BetForm(props: FormProps) {
       )}
 
       <div>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="text-sm font-medium text-gray-900">
-            Everyone bets at most
-            <NumberInput
-              value={draft.maxBet}
-              onChange={maxBet => change({ maxBet: maxBet.toDecimalPlaces(2) })}
-              min={0}
-              aria-label="Everyone bets at most"
-              className="mt-1 block min-h-11 w-40 rounded-md border border-gray-400 bg-white px-3 text-base focus:outline-none data-[focus]:border-blue-500 data-[focus]:ring-2 data-[focus]:ring-blue-500"
-            />
-          </label>
-          <div className="w-44">
-            <StakesSelector
-              asField
-              value={stakes}
-              onChange={next => {
-                if (!next) return
-                saveStakes(next)
-                change({ stakes: next })
-              }}
-            />
-          </div>
-        </div>
+        <AmountField maxBet={draft.maxBet} stakes={stakes} onChange={change} />
         <p className="mt-2 text-sm text-gray-600">
           Whoever is further off pays the others, up to this amount.
           {rounding(1 + guests.length, stakes)}

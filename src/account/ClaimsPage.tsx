@@ -8,12 +8,13 @@ import { newKey, type ClaimSummary } from './claims'
 import ClaimTable from './ClaimTable'
 import { today } from './days'
 import { CopyNote } from './notes'
+import QuickEntry from './QuickEntry'
+import QuickWager from './QuickWager'
 import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from './ui'
 import { useFitsTable } from './useMinWidth'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
-import Waiting from './Waiting'
 
 const VIEW_NAMES: Record<ListView, string> = {
   open: 'Open',
@@ -87,7 +88,8 @@ export default function ClaimsPage({ wagers }: { wagers: boolean }) {
           ? 'Predictions with something at stake: you and others have bet on them.'
           : 'What you think will happen, without a bet. Once people bet on one, it moves to your wagers.'}
       </p>
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+      {wagers ? <QuickWager /> : <QuickEntry />}
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div role="group" aria-label="Show" className="flex gap-2">
           {BUTTONS.map(v => (
             <button
@@ -126,7 +128,6 @@ export default function ClaimsPage({ wagers }: { wagers: boolean }) {
           </select>
         </div>
       </div>
-      <Waiting />
       <ClaimKeys>
         <List
           {...{ wagers, view, order }}
