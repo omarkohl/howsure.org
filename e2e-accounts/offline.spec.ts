@@ -102,6 +102,35 @@ test.describe('Offline', () => {
     await expect(later.getByRole('tabpanel')).toContainText('80% Yes')
   })
 
+  test('a bet that was made offline says so, and that the time could be faked', async ({
+    page,
+    context,
+    address,
+  }) => {
+    await page.clock.install()
+    await signUp(page, address)
+    await isInstalled(page)
+    await page.goto('/claims?kind=wagers')
+    await setOffline(context, true)
+    await page.getByRole('textbox', { name: 'What do you bet on?' }).fill('The train will be late')
+    await page.getByRole('textbox', { name: 'Name of the other person' }).fill('Baani')
+    await page.getByRole('spinbutton', { name: 'Everyone bets at most' }).fill('5')
+    await page.getByRole('button', { name: 'Start wager' }).click()
+    await expect(waiting(page)).toContainText('The train will be late')
+    await expect(waiting(page)).toContainText('The time at which you saved it counts')
+
+    await page.clock.fastForward('02:00:00')
+    await setOffline(context, false)
+    await page.reload()
+    await page.getByRole('link', { name: /The train will be late/ }).click()
+    const note = page.getByRole('region', { name: 'Made without a connection' })
+    await expect(note).toContainText('could be faked')
+    await expect(note).toContainText('you can agree to cancel the bet')
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await page.getByRole('tab', { name: 'Rounds' }).click()
+    await expect(page.getByRole('tabpanel')).toContainText(/Made .* without a connection, received/)
+  })
+
   test('new numbers wait on the page of the claim', async ({ page, context, address }) => {
     await signUp(page, address)
     await isInstalled(page)

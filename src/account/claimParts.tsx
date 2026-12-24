@@ -1,4 +1,4 @@
-import { countsFor, percent, type Claim, type Entry, type Person } from './claims'
+import { countsFor, inTimes, percent, type Claim, type Entry, type Person } from './claims'
 
 /** Circle, square, triangle and diamond, all around 0,0 and about as large as a circle of radius 1. */
 const SHAPES = [
@@ -83,6 +83,17 @@ export function Numbers({
         </li>
       ))}
     </ul>
+  )
+}
+
+/** When something was made whose time counts. Nobody can check what a device says, so people have to know it. */
+export function Times({ receivedAt, madeAt }: { receivedAt: number; madeAt: number | null }) {
+  return (
+    <>
+      {inTimes(receivedAt, madeAt)}
+      {madeAt !== null &&
+        '. The first time counts. It comes from the device, so it could be faked.'}
+    </>
   )
 }
 

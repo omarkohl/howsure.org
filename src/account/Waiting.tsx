@@ -52,8 +52,8 @@ export default function Waiting({
           <h2 className="font-semibold">Waiting to be sent</h2>
           <p>
             Saved on this device. It is sent on its own when there is a connection and this app is
-            open. For your score, a number counts from the moment at which the server gets it.{' '}
-            {children}
+            open. The time at which you saved it counts, but the time at which the server gets it is
+            shown too. {children}
           </p>
           <ul>
             {waiting.map(item => (

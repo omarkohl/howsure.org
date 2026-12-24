@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HowSure
-  version: '5'
+  version: '6'
   description: |
     The API of the server with accounts. All bodies are JSON. The length of a text is its number of
     Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
@@ -815,13 +815,14 @@ components:
       type: integer
       minimum: 0
       description: |
-        How many seconds ago the user made this, if it had to wait in the browser for a connection. Only
-        shown to people (`madeAt`), as nobody can check it: what counts is when the server got it.
+        How many seconds ago the user made this, if it had to wait in the browser for a connection. The
+        moment that follows from it (`madeAt`) is the one that counts. Nobody can check it, so people should
+        see it together with the time at which the server got it.
 
     MadeAt:
       description: |
-        When the user made it, as the browser says, if it had to wait for a connection. Null if it came
-        at once.
+        When the user made it, as the browser says, if it had to wait for a connection: then this time
+        counts, not that of the server. Null if it came at once.
       oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
 
     ClaimText:

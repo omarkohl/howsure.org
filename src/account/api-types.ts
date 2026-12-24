@@ -1,5 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
-export const API_VERSION = '5'
+export const API_VERSION = '6'
 export interface paths {
   '/health': {
     parameters: {
@@ -1275,13 +1275,14 @@ export interface components {
      */
     Version: number
     /**
-     * @description How many seconds ago the user made this, if it had to wait in the browser for a connection. Only
-     *     shown to people (`madeAt`), as nobody can check it: what counts is when the server got it.
+     * @description How many seconds ago the user made this, if it had to wait in the browser for a connection. The
+     *     moment that follows from it (`madeAt`) is the one that counts. Nobody can check it, so people should
+     *     see it together with the time at which the server got it.
      */
     Waited: number
     /**
-     * @description When the user made it, as the browser says, if it had to wait for a connection. Null if it came
-     *     at once.
+     * @description When the user made it, as the browser says, if it had to wait for a connection: then this time
+     *     counts, not that of the server. Null if it came at once.
      */
     MadeAt: components['schemas']['Time'] | null
     /**

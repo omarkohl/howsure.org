@@ -414,7 +414,9 @@ describe('the two times of what has waited', () => {
     expect(await screen.findByRole('region', { name: 'Result' })).toHaveTextContent(BOTH)
     await userEvent.click(screen.getByRole('tab', { name: 'Log' }))
     const [last, first] = within(screen.getByRole('tabpanel')).getAllByRole('listitem')
-    expect(last).toHaveTextContent(BOTH)
+    expect(last).toHaveTextContent(
+      `${BOTH}. The first time counts. It comes from the device, so it could be faked.`
+    )
     expect(first).not.toHaveTextContent('without a connection')
     await userEvent.click(screen.getByRole('tab', { name: 'Details' }))
     expect(screen.getByRole('tabpanel')).toHaveTextContent(`Last edited${BOTH}`)
@@ -446,7 +448,15 @@ describe('the two times of what has waited', () => {
         },
       ],
     })
-    await visit('/claims/RAIN#log')
-    expect(await screen.findByText(BOTH)).toBeVisible()
+    await visit('/claims/RAIN')
+    const note = await screen.findByRole('region', { name: 'Made without a connection' })
+    expect(note).toHaveTextContent(
+      'made on 24 Dec 2026, 14:00 without a connection. The server got it on 24 Dec 2026, 16:00.'
+    )
+    expect(note).toHaveTextContent(
+      'could be faked. If you do not trust it, you can agree to cancel the bet'
+    )
+    await userEvent.click(screen.getByRole('tab', { name: 'Rounds' }))
+    expect(screen.getByText(new RegExp(BOTH))).toBeVisible()
   })
 })

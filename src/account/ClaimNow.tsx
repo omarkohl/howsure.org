@@ -1,10 +1,12 @@
+import { Fragment } from 'react'
 import PayoutAmount from '../components/PayoutAmount'
 import PayoutPreview from '../components/PayoutPreview'
 import Link from '../Link'
-import { amountInWords, bettersOf, rounding, stakeOf, toWager } from './bets'
-import { Name, Numbers, TooLate } from './claimParts'
+import { amountInWords, bettersOf, entryIn, rounding, stakeOf, toWager } from './bets'
+import { Name, Numbers, Times, TooLate } from './claimParts'
 import {
   asOutcomes,
+  countsFrom,
   formatDay,
   formatTime,
   inTimes,
@@ -24,7 +26,10 @@ export default function ClaimNow({ claim }: { claim: Claim }) {
     <>
       {claim.result && <ResultCard claim={claim} result={claim.result} />}
       {claim.rounds.map(round => (
-        <Bets key={round.number} claim={claim} round={round} />
+        <Fragment key={round.number}>
+          <MadeOffline claim={claim} round={round} />
+          <Bets claim={claim} round={round} />
+        </Fragment>
       ))}
       <Latest claim={claim} />
     </>
@@ -40,7 +45,15 @@ function ResultCard({ claim, result }: { claim: Claim; result: NonNullable<Claim
         {resultInWords(claim.outcomes, result)}
       </p>
       <p>Known since {formatDay(result.knownOn)}</p>
-      {result.madeAt !== null && <p>{inTimes(result.setAt, result.madeAt)}</p>}
+      {result.madeAt !== null && (
+        <p>
+          {result.madeAt === result.knownAt ? (
+            <Times receivedAt={result.setAt} madeAt={result.madeAt} />
+          ) : (
+            inTimes(result.setAt, result.madeAt)
+          )}
+        </p>
+      )}
       {isWager(claim) && <Settlements claim={claim} />}
       {claim.score !== null ? (
         <>
@@ -84,6 +97,27 @@ function Settlements({ claim }: { claim: Claim }) {
         )
       })}
     </ul>
+  )
+}
+
+/** For the others in a bet: they may doubt when it was made, and what they can do then. */
+function MadeOffline({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }) {
+  const { madeAt } = entryIn(claim, round, round.participants[0].participant)
+  if (madeAt === null || claim.result?.outcome === null) return null
+  return (
+    <section
+      aria-label="Made without a connection"
+      className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-gray-900"
+    >
+      <p>
+        This bet was made on {formatTime(madeAt)} without a connection. The server got it on{' '}
+        {formatTime(round.createdAt)}.
+      </p>
+      <p className="mt-2">
+        The first time counts. It comes from the device, so it could be faked. If you do not trust
+        it, you can agree to cancel the bet: with the result “No valid result” nobody pays.
+      </p>
+    </section>
   )
 }
 
@@ -164,7 +198,7 @@ function Latest({ claim }: { claim: Claim }) {
               <TooLate claim={claim} entry={entry} />
               {last && last !== entry && (
                 <p className="mt-2 text-sm wrap-anywhere text-gray-700">
-                  Since {formatTime(last.createdAt)} you say{' '}
+                  Since {formatTime(countsFrom(last))} you say{' '}
                   <strong>{inWords(claim.outcomes, last.probabilities)}</strong>. Only you see that:
                   the bet stays as it is.
                 </p>

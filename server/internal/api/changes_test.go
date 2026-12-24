@@ -2,6 +2,8 @@ package api
 
 import (
 	"fmt"
+	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -106,7 +108,7 @@ func TestAChangeThatHasWaitedHasTwoTimes(t *testing.T) {
 	}
 	is("edit", c.EditedAt, c.EditedMadeAt)
 	is("result", &c.Result.SetAt, c.Result.MadeAt)
-	// They had not come by then, so they do not count
+	// The result was known at the same moment, so no number counts
 	if c.Result.KnownAt != made || c.Score != nil {
 		t.Errorf("known at %d, score %v", c.Result.KnownAt, c.Score)
 	}
@@ -123,6 +125,50 @@ func TestAChangeThatHasWaitedHasTwoTimes(t *testing.T) {
 	}
 	b.send("POST", "/api/claims", with(rain, `"waited":-1`)).wantInvalid(t, "in the future")
 	b.send("POST", "/api/claims", with(rain, `"waited":99999999999999`)).wantInvalid(t, "too long")
+}
+
+// What counts is when the user made the numbers, not when the server got them.
+func TestNumbersThatHaveWaitedCountFromWhenTheyWereMade(t *testing.T) {
+	s := newSite(t)
+	b := s.user("omar")
+	c := b.create(rain) // 70%
+	path := "/api/claims/" + c.ID
+	s.wait(3 * time.Hour)
+	b.send("POST", path+"/entries", `{"probabilities":[9000,1000]}`)
+	s.wait(time.Hour)
+	c = b.send("POST", path+"/entries", `{"probabilities":[6000,4000],"waited":7200}`).claim(t)
+	var said []int64
+	for _, e := range c.Entries {
+		said = append(said, e.Probabilities[0])
+	}
+	if !slices.Equal(said, []int64{7000, 6000, 9000}) {
+		t.Errorf("order %v", said)
+	}
+	list := b.send("GET", "/api/claims?kind=predictions", "").body
+	if !strings.Contains(list, `"probabilities":[9000,1000]`) || !strings.Contains(list, `"updatedAt":1800010800`) {
+		t.Errorf("the last numbers are not those that were made last: %s", list)
+	}
+
+	b.setResult(c, 0)
+	c = b.send("GET", path, "").claim(t)
+	// 2 hours with 70%, then 1 hour with 60% and 1 hour with 90%
+	const want = (2*0.18 + 0.32 + 0.02) / 4
+	if c.Score == nil || math.Abs(*c.Score-want) > 1e-9 {
+		t.Errorf("score %v, want %v", c.Score, want)
+	}
+	if list := b.send("GET", "/api/claims?kind=predictions", "").body; !strings.Contains(list, `"score":0.175`) {
+		t.Errorf("another score in the list: %s", list)
+	}
+}
+
+func TestAWagerWithAResultThatHasWaitedGivesNoScore(t *testing.T) {
+	s := newSite(t)
+	b := s.user("omar")
+	body := with(calculated, `"waited":7200,"result":{"outcome":0,"knownOn":"2027-01-15"}`)
+	c := b.send("POST", "/api/wagers", body).claim(t)
+	if c.Result == nil || c.Result.KnownAt != 1_800_000_000-7200 || c.Score != nil {
+		t.Errorf("%+v, score %v", c.Result, c.Score)
+	}
 }
 
 // A result that was set offline yesterday, "known since today".

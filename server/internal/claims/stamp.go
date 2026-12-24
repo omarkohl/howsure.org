@@ -18,8 +18,8 @@ type Stamp struct {
 }
 
 // Waited is how long ago the user made something, in seconds, as the browser says; 0 if it came at once.
-// It is no time of day, as the clock of a phone can be wrong. Nobody can check it, so it is only shown: what
-// counts is when the server got it.
+// It is no time of day, as the clock of a phone can be wrong. This is the time that counts. Nobody can check
+// it, so people see it together with the time at which the server got it.
 type Waited struct {
 	Seconds int64 `json:"waited"`
 }

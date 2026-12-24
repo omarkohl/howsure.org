@@ -321,7 +321,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 - The owner can always edit text, details, date and labels in this release: nobody else can see
   the claim. The set of outcomes is fixed once the claim has a second entry, a round or a result.
   Before that, adding or removing an outcome needs new numbers: they replace the only entry and count
-  from then on, as an entry is never changed or backdated.
+  from then on, as an entry is never changed.
 - There are no new entries while the claim has a result, as they would not count.
 - A wager with guests has one round, revealed at once. One amount is asked for all: one person
   types everything and only the lowest max bet counts. It is stored as everyone's max bet. Two guests
@@ -357,8 +357,8 @@ Dates are shown, and years counted, by `known_on`, so everybody sees the same da
 
 For one claim, with the user's entries _e_1 ... e_n_ in order of time and _T_ = `known_at`:
 
-- Entry _i_ is valid from its creation until the next entry, the last one until _T_. Entries
-  created at or after _T_ are ignored.
+- Entry _i_ is valid from when the user made it (`made_at`, or `created_at` if it came at once) until
+  the next entry, the last one until _T_. Entries made at or after _T_ are ignored.
 - Score = sum(seconds valid x Brier score) / sum(seconds valid). Without a valid entry, or with
   an invalid result, the claim has no score.
 - The personal score is the plain average over all claims with a score, shown from 10 on.
@@ -522,8 +522,10 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   loads the version of the server. A change that the server refuses for another reason looks the same.
 - Two times: `createdAt` is when the server got something, `madeAt` when the user made it, if it has waited for
   a minute or more. The browser sends how long that was, not a time of day, as the clock of a device can be
-  wrong. Nobody can check it, so it is only shown, for wagers and predictions, and in the export. For scores only
-  the first one counts. One exception: a result "known since today" was known when the user said it.
+  wrong. `madeAt` counts if there is one: for the order of the entries, the personal score, the chart, and for a
+  result "known since today". Nobody can check it, so both times are shown, with a note that the first one could
+  be faked. A bet says it next to its numbers, and that the people can agree to cancel it ("No valid result").
+  Among honest people it is the better time. Both are in the export.
 - What is not saved yet in "New" is also kept in `localStorage` until it is saved or discarded. That
   begins when the connection is gone, and in any case with "Save", before the request. Each text has its own
   entry, under the key of its claim: several tabs can have one each, and a second try makes no second claim. A

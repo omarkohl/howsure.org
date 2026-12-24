@@ -2,11 +2,11 @@ import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { call } from './api'
 import { amountInWords, entryIn, stakeOf } from './bets'
-import { Name, TooLate } from './claimParts'
+import { Name, Times, TooLate } from './claimParts'
 import {
   countsFor,
+  countsFrom,
   formatTime,
-  inTimes,
   inWords,
   isPrivate,
   peopleOf,
@@ -61,7 +61,7 @@ export default function ClaimLog({
         title="Delete this entry?"
         message={
           asked
-            ? `“${inWords(claim.outcomes, asked.probabilities)}” of ${formatTime(asked.createdAt)} will be gone. You cannot undo this.${claim.score !== null && countsFor(claim, asked) ? ' Your score changes with it.' : ''}`
+            ? `“${inWords(claim.outcomes, asked.probabilities)}” of ${formatTime(countsFrom(asked))} will be gone. You cannot undo this.${claim.score !== null && countsFor(claim, asked) ? ' Your score changes with it.' : ''}`
             : ''
         }
         confirmLabel="Delete"
@@ -83,13 +83,13 @@ function EntryCard({
     <>
       <div className="flex items-center justify-between gap-4">
         <p className="text-xs text-gray-600">
-          {inTimes(entry.createdAt, entry.madeAt)}
+          <Times receivedAt={entry.createdAt} madeAt={entry.madeAt} />
           {isPrivate(claim, entry) && ' · only you see it'}
         </p>
         {entry.mayDelete && (
           <Button
             look="quiet"
-            name={`Delete the entry of ${formatTime(entry.createdAt)}`}
+            name={`Delete the entry of ${formatTime(countsFrom(entry))}`}
             onClick={onDelete}
           >
             Delete
@@ -110,7 +110,10 @@ function RoundCard({ claim, round }: { claim: Claim; round: Claim['rounds'][numb
   return (
     <>
       <p className="text-xs text-gray-600">
-        {inTimes(round.createdAt, entryIn(claim, round, round.participants[0].participant).madeAt)}
+        <Times
+          receivedAt={round.createdAt}
+          madeAt={entryIn(claim, round, round.participants[0].participant).madeAt}
+        />
       </p>
       <h2 className="mt-1 text-sm font-semibold text-gray-900">
         Round {round.number} · up to {amountInWords(stakeOf(round), claim.stakes!)} each

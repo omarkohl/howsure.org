@@ -192,6 +192,14 @@ func (t *Tx) Participants(claim string) ([]Participant, error) {
 		})
 }
 
+// CountsFrom is when the user made it, as their device says, even if the server got it later.
+func (e Entry) CountsFrom() time.Time {
+	if e.MadeAt.IsZero() {
+		return e.CreatedAt
+	}
+	return e.MadeAt
+}
+
 // AddEntry stores the probabilities for the outcomes at the same positions.
 func (t *Tx) AddEntry(e Entry, outcomes []Outcome) error {
 	var id int64
@@ -213,13 +221,13 @@ func (t *Tx) DeleteEntry(id int64) error {
 	return t.exec(`DELETE FROM entries WHERE id = ?`, id)
 }
 
-// Entries returns all entries of a claim, the oldest first.
+// Entries returns all entries of a claim, in the order in which they were made.
 func (t *Tx) Entries(claim string) ([]Entry, error) {
 	return many(t, `SELECT entries.id, participant_id, ifnull(round_id, 0), note, created_at, made_at, (
 			SELECT json_group_array(probability ORDER BY position)
 			FROM entry_values JOIN outcomes ON outcomes.id = outcome_id WHERE entry_id = entries.id)
 		FROM entries JOIN participants ON participants.id = participant_id
-		WHERE claim_id = ? ORDER BY created_at, entries.id`, []any{claim},
+		WHERE claim_id = ? ORDER BY ifnull(made_at, created_at), entries.id`, []any{claim},
 		func(rows *sql.Rows) (e Entry, err error) {
 			var created int64
 			var made sql.NullInt64
@@ -237,7 +245,7 @@ func (t *Tx) Entries(claim string) ([]Entry, error) {
 func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 	return many(t, `SELECT claims.id, ifnull(owner_id, 0), text, details, ifnull(expected_on, ''),
 			ifnull(stakes, ''), claims.created_at, result_outcome_id, known_on, known_at,
-			resolved_at, resolved_made_at, entries.created_at, (
+			resolved_at, resolved_made_at, ifnull(entries.made_at, entries.created_at), (
 				SELECT sum(payout) FROM round_participants WHERE participant_id = participants.id), (
 				SELECT json_group_array(ifnull(username, guest_name) ORDER BY others.id)
 				FROM participants AS others LEFT JOIN users ON users.id = others.user_id
@@ -250,7 +258,7 @@ func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 		JOIN participants ON participants.claim_id = claims.id AND user_id = ?
 		JOIN entries ON entries.id = (
 			SELECT id FROM entries WHERE participant_id = participants.id
-			ORDER BY round_id IS NULL, created_at DESC, id DESC LIMIT 1)
+			ORDER BY round_id IS NULL, ifnull(made_at, created_at) DESC, id DESC LIMIT 1)
 		WHERE EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id) = ?
 		ORDER BY claims.created_at DESC, claims.id`, []any{user, wagers},
 		func(rows *sql.Rows) (s Summary, err error) {
@@ -290,23 +298,24 @@ type ResolvedEntry struct {
 	Entry
 }
 
-// ResolvedEntriesOf returns the entries for one claim after the other, each in the order of time.
+// ResolvedEntriesOf returns the entries for one claim after the other, each in the order in which they were made.
 func (t *Tx) ResolvedEntriesOf(user int64) ([]ResolvedEntry, error) {
-	return many(t, `SELECT claims.id, position, known_at, entries.id, entries.created_at, (
+	return many(t, `SELECT claims.id, position, known_at, entries.id, entries.created_at, entries.made_at, (
 			SELECT json_group_array(probability ORDER BY position)
 			FROM entry_values JOIN outcomes ON outcomes.id = outcome_id WHERE entry_id = entries.id)
 		FROM participants
 		JOIN claims ON claims.id = participants.claim_id
 		JOIN outcomes ON outcomes.id = result_outcome_id
 		JOIN entries ON participant_id = participants.id
-		WHERE user_id = ? ORDER BY claims.id, entries.created_at, entries.id`, []any{user},
+		WHERE user_id = ? ORDER BY claims.id, ifnull(entries.made_at, entries.created_at), entries.id`, []any{user},
 		func(rows *sql.Rows) (e ResolvedEntry, err error) {
 			var known, created int64
+			var made sql.NullInt64
 			var probabilities []byte
-			if err := rows.Scan(&e.ClaimID, &e.Outcome, &known, &e.ID, &created, &probabilities); err != nil {
+			if err := rows.Scan(&e.ClaimID, &e.Outcome, &known, &e.ID, &created, &made, &probabilities); err != nil {
 				return e, err
 			}
-			e.KnownAt, e.CreatedAt = time.Unix(known, 0), time.Unix(created, 0)
+			e.KnownAt, e.CreatedAt, e.MadeAt = time.Unix(known, 0), time.Unix(created, 0), timeOrZero(made)
 			return e, json.Unmarshal(probabilities, &e.Probabilities)
 		})
 }

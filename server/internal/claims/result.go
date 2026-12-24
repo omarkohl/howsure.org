@@ -131,7 +131,7 @@ func (c claim) score(user int64) *float64 {
 }
 
 func history(e store.Entry) scoring.Entry {
-	return scoring.Entry{From: e.CreatedAt.Unix(), Probabilities: e.Probabilities}
+	return scoring.Entry{From: e.CountsFrom().Unix(), Probabilities: e.Probabilities}
 }
 
 // claimHistory is all that a user thought about a claim with a valid result.

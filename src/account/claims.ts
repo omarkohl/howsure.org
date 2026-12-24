@@ -23,9 +23,12 @@ export const percent = (hundredths: number) => `${hundredths / 100}%`
 export const resultInWords = (outcomes: Labelled[], result: Result) =>
   outcomes.find(o => o.id === result.outcome)?.label ?? 'no valid result'
 
-/** Numbers entered after the result was known do not count. */
+/** When the user made it, as their device says, even if the server got it later. */
+export const countsFrom = ({ createdAt, madeAt }: Entry) => madeAt ?? createdAt
+
+/** Numbers made after the result was known do not count. */
 export const countsFor = (claim: Claim, entry: Entry) =>
-  !claim.result || entry.createdAt < claim.result.knownAt
+  !claim.result || countsFrom(entry) < claim.result.knownAt
 
 /** A claim on which people have bet. */
 export const isWager = (claim: Claim) => claim.rounds.length > 0
@@ -63,7 +66,7 @@ export const withoutServer = (claim: Claim): Claim => ({
   may: { ...claim.may, delete: false },
 })
 
-/** When the server got something, and when the user made it if that was before: nobody can check that. */
+/** When the server got something, and when the user made it if that was before. If it counts, see `Times`. */
 export const inTimes = (receivedAt: number, madeAt: number | null) =>
   madeAt === null
     ? formatTime(receivedAt)

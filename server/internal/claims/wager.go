@@ -77,7 +77,7 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 	result := store.Result{SetAt: now, MadeAt: w.madeAt(now)}
 	if w.Result != nil {
 		result.KnownOn = w.Result.KnownOn
-		if result.KnownAt, err = (NewResult{KnownOn: w.Result.KnownOn}).knownAt(now); err != nil {
+		if result.KnownAt, err = (NewResult{Stamp: Stamp{Waited: w.Waited}, KnownOn: w.Result.KnownOn}).knownAt(now); err != nil {
 			return View{}, err
 		}
 		if w.Result.Outcome < 0 || w.Result.Outcome >= len(w.Outcomes) {

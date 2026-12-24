@@ -35,8 +35,8 @@ export default function PrivacyPage() {
           <li>
             Your email address, your username, and what you save: predictions with all their numbers
             and notes, wagers with names and bets, and the results, with the time of each. If it had
-            to wait for a connection, that is also when you made it, as your device says. It stays
-            until you delete it.
+            to wait for a connection, that is also when you made it, as your device says. That time
+            counts, and both are shown. It stays until you delete it.
           </li>
           <li>
             When each device that is logged in was last here. After 90 days without a visit it is

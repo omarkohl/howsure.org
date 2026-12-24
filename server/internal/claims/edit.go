@@ -122,7 +122,7 @@ func (c *Claims) updateOutcomes(tx *store.Tx, viewer int64, found claim, may Rig
 	if !otherSet {
 		return nil
 	}
-	// The new numbers count from now on: an entry is never changed or backdated
+	// The new numbers count from when the user made them: an entry is never changed
 	if err := checkNumbers(*change.Entry, len(outcomes)); err != nil {
 		return err
 	}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Mark, Name } from './claimParts'
 import {
   countsFor,
+  countsFrom,
   formatTime,
   isPrivate,
   peopleOf,
@@ -44,7 +45,7 @@ export default function Chart({ claim }: { claim: Claim }) {
   }
   const inChart = people.filter(p => entries.some(e => e.participant === p.id))
   const hidden = entries.find(e => isPrivate(claim, e))
-  const times = [...new Set(entries.map(e => e.createdAt))]
+  const times = [...new Set(entries.map(countsFrom))]
   const start = times[0]
   const end = endOf(claim, entries, now)
   const x = (time: number) => LEFT + ((time - start) / (end - start)) * (W - LEFT - RIGHT)
@@ -113,7 +114,7 @@ export default function Chart({ claim }: { claim: Claim }) {
           {people.map(person => {
             const points = entries
               .filter(e => e.participant === person.id)
-              .map(e => ({ ...e, x: x(e.createdAt), y: y(e.probabilities[outcome]) }))
+              .map(e => ({ ...e, x: x(countsFrom(e)), y: y(e.probabilities[outcome]) }))
             if (points.length === 0) return null
             const steps = points.map((p, i) => (i ? `H${p.x}V${p.y}` : `M${p.x} ${p.y}`)).join('')
             return (
@@ -131,7 +132,7 @@ export default function Chart({ claim }: { claim: Claim }) {
                     person={person}
                     x={p.x}
                     y={p.y}
-                    r={p.createdAt === active ? 6 : 4.5}
+                    r={countsFrom(p) === active ? 6 : 4.5}
                     hollow={isPrivate(claim, p)}
                   />
                 ))}
@@ -144,7 +145,7 @@ export default function Chart({ claim }: { claim: Claim }) {
           {(inChart.length > 1 || active !== null) &&
             inChart.map(person => {
               const last = entries
-                .filter(e => e.participant === person.id && e.createdAt <= (active ?? end))
+                .filter(e => e.participant === person.id && countsFrom(e) <= (active ?? end))
                 .pop()
               return (
                 <span key={person.id} className="inline-flex items-center gap-1">
@@ -194,7 +195,7 @@ export default function Chart({ claim }: { claim: Claim }) {
           <tbody>
             {entries.map(entry => (
               <tr key={entry.id} className="border-b border-gray-200">
-                <td className="py-1">{formatTime(entry.createdAt)}</td>
+                <td className="py-1">{formatTime(countsFrom(entry))}</td>
                 {people.length > 1 && (
                   <td className="py-1 wrap-anywhere">
                     {people.find(p => p.id === entry.participant)!.name}
@@ -220,9 +221,9 @@ export default function Chart({ claim }: { claim: Claim }) {
  */
 function endOf(claim: Claim, entries: Entry[], now: number): number {
   if (claim.result) return claim.result.knownAt
-  const start = entries[0].createdAt
+  const start = countsFrom(entries[0])
   // The clock of the server may be ahead; and there must be something to divide by
-  const present = Math.max(now, entries[entries.length - 1].createdAt, start + 1)
+  const present = Math.max(now, countsFrom(entries[entries.length - 1]), start + 1)
   if (!claim.expectedOn) return present
   const expected = noonOf(claim.expectedOn)
   const squeezed = entries.length > 1 && (present - start) * 4 < expected - start

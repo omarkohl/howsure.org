@@ -124,6 +124,21 @@ describe('Chart', () => {
     expect(texts().slice(3)).toEqual(['15:00', '17:00'])
   })
 
+  it('shows a number from when it was made, not from when the server got it', async () => {
+    const late = { ...entry(1, 1, '2026-12-11', 4000), madeAt: time('2026-12-01') }
+    const result = {
+      outcome: 1,
+      knownOn: '2026-12-10',
+      knownAt: time('2026-12-10'),
+      setAt: 1,
+      madeAt: null,
+    }
+    render(<Chart claim={claim({ entries: [late], result })} />)
+    expect(texts().slice(3)).toEqual(['1 Dec', '10 Dec'])
+    await userEvent.click(screen.getByText('The numbers as a table'))
+    expect(screen.getByRole('cell', { name: '1 Dec 2026, 12:00' })).toBeVisible()
+  })
+
   it('has a table with the same numbers, for the outcome that is picked', async () => {
     const outcomes = ['Sun', 'Rain', 'Snow'].map((label, id) => ({ id, label }))
     const entries = [{ ...entry(1, 1, '2026-12-01', 0), probabilities: [5000, 3333, 1667] }]

@@ -83,8 +83,9 @@ default.
   never required.
 - Private by default; can be shared with groups. A shared prediction shows its log and notes
   immediately.
-- An entry can be deleted, not changed or backdated. If the prediction is shared, the group sees
-  that an entry was deleted. Round predictions cannot be deleted.
+- An entry can be deleted, not changed. Its time is earlier only if it was made offline (see below).
+  If the prediction is shared, the group sees that an entry was deleted. Round predictions cannot be
+  deleted.
 - The creator sets the result, with the date it became known.
 - A result of tool 2 can be saved as a personal prediction.
 - "Make it a wager" turns the prediction into a wager on the same claim. If it was shared
@@ -196,7 +197,9 @@ same items.
   claim, which a stranger could use to send any text.
 - **Offline with an account**: the last loaded data is readable. New predictions, numbers, bets, results and
   edits are saved on the device and sent later; deleting needs a connection. The server stores and shows both
-  times: when the user made a change, as the device says, and when the server got it. The second one counts.
+  times: when the user made a change, as the device says, and when the server got it. The first one
+  counts, as it is the better one among honest people. The page says that it could be faked: that can be a reason
+  for the group to cancel a bet.
 - **Changes on two devices**: they are joined if they are about different things. If not, nothing is
   overwritten: the user can copy what they wrote, and then loads the version of the server.
 
