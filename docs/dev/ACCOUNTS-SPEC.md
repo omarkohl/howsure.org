@@ -321,7 +321,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 - The main action of such a wager is "Set result"; further rounds come with release 2. The owner
   can still add private log entries. The result is set with one click and can
   be cleared again; both rewrite scores, payouts and settlements in one transaction.
-- "Offer as a wager" adds the round to an existing prediction. The owner's numbers in the round
+- "Make it a wager" adds the round to an existing prediction. The owner's numbers in the round
   start with the last log entry.
 - Deleting a claim deletes everything in it.
 
@@ -532,7 +532,7 @@ that grows with each person, and choosing "only me" or "people here" first.
 
 ![New form: prediction, question, guests](mockups/new-form.png)
 
-- The third screen is also what "Offer as a wager" opens on an existing prediction. The own numbers
+- The third screen is also what "Make it a wager" opens on an existing prediction. The own numbers
   are only shown there; they can be opened and changed. The unit starts with the last one used, also in
   the calculator.
 - With two outcomes one slider is enough.

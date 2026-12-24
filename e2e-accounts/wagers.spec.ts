@@ -129,7 +129,7 @@ test.describe('Wagers with people who are here', () => {
     await page.getByRole('textbox', { name: 'Why? (optional)' }).fill('Do not tell Baani')
     await button(page, 'Save').click()
     await button(page, 'Not now').click()
-    await button(page, 'Offer as a wager').click()
+    await button(page, 'Make it a wager').click()
 
     // Without a name, and with somebody who leaves again
     await button(page, '+ Another person').click()
@@ -152,7 +152,7 @@ test.describe('Wagers with people who are here', () => {
     await expect(page.getByRole('tabpanel').getByRole('heading')).toHaveText(
       'Round 1 · up to 5 cookies each'
     )
-    await expect(button(page, 'Offer as a wager')).toHaveCount(0)
+    await expect(button(page, 'Make it a wager')).toHaveCount(0)
     await tab(page, 'Chart').click()
     await expect(page.getByText('only you see it', { exact: true })).toBeVisible()
 

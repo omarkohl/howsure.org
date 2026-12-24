@@ -161,7 +161,7 @@ describe('a bet with people who are here', () => {
   it('takes other own numbers, and people that come and go', async () => {
     server[ROUNDS] = refused(400, 'invalid_input', 'Each guest needs a name.')
     await visit('/claims/RAIN')
-    await userEvent.click(await screen.findByRole('button', { name: 'Offer as a wager' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Make it a wager' }))
     await userEvent.click(screen.getByText('Change my numbers, or say why'))
     await enter(number('Your'), '80')
     await userEvent.type(screen.getByRole('textbox', { name: 'Why? (optional)' }), 'Dark')
@@ -269,7 +269,7 @@ describe('a bet with people who are here', () => {
     server['GET /api/claims/RAIN'] = ok(WAGER)
     await visit(`/claims/RAIN#${hash}`)
     expect(await heading('It rains')).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Offer as a wager' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Make it a wager' })).toBeNull()
     expect(window.location.hash).toBe('')
   })
 
@@ -311,7 +311,7 @@ describe('a bet with people who are here', () => {
     )
     expect(await heading('It rains')).toHaveFocus()
     expect(screen.getByText('Open wager')).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Offer as a wager' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Make it a wager' })).toBeNull()
     expect(JSON.stringify(sessionStorage)).not.toContain('Baani')
   })
 

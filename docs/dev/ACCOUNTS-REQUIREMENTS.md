@@ -45,7 +45,7 @@ default.
   only a footer link, "Calculator without saving".
 - **One "New" button** when logged in: claim and own numbers, save, then the app asks "Does
   somebody disagree?". Without people it stays a personal prediction, with people it becomes a
-  wager. "Offer as a wager" on an existing prediction opens the same second step.
+  wager. "Make it a wager" on an existing prediction opens the same second step.
 - **Nearly as quick as the calculator with guests only**: all guests on one screen, one amount
   for everyone, nothing hidden, the result set with one click. Otherwise users would go back to
   the calculator.
@@ -87,7 +87,7 @@ default.
   that an entry was deleted. Round predictions cannot be deleted.
 - The creator sets the result, with the date it became known.
 - A result of tool 2 can be saved as a personal prediction.
-- "Offer as a wager" turns the prediction into a wager on the same claim. If it was shared
+- "Make it a wager" turns the prediction into a wager on the same claim. If it was shared
   before, the opponent may have seen the numbers; that is accepted.
 
 ### Wagers

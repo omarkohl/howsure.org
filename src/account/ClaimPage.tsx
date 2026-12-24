@@ -176,7 +176,7 @@ function ClaimView({
       ? [{ keys: 'u', label: updateName(claim), run: () => openForm('update') }]
       : []),
     ...(canAct && may.setResult ? [{ keys: 'r', label: resultName(claim), run: askResult }] : []),
-    ...(canAct && may.addRound ? [{ keys: 'w', label: OFFER, run: () => openForm('bet') }] : []),
+    ...(canAct && may.addRound ? [{ keys: 'w', label: TO_WAGER, run: () => openForm('bet') }] : []),
     ...(canAct && may.edit ? [{ keys: 'e', label: 'Edit', run: () => openForm('edit') }] : []),
   ])
 
@@ -307,7 +307,7 @@ function ClaimView({
 
 const updateName = (claim: Claim) => (isWager(claim) ? 'Add a private entry' : 'Update my numbers')
 const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Set result')
-const OFFER = 'Offer as a wager'
+const TO_WAGER = 'Make it a wager'
 
 /** What one does next comes first: a prediction gets new numbers, a wager waits for its result. */
 function Actions({
@@ -339,7 +339,7 @@ function Actions({
       </div>
       {may.addRound && (
         <Button wide onClick={() => onOpen('bet')}>
-          {OFFER}
+          {TO_WAGER}
         </Button>
       )}
     </div>

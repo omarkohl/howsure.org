@@ -118,7 +118,7 @@ describe('the keyboard', () => {
     expect(here.getAllByRole('definition').map(d => d.textContent)).toEqual([
       'Update my numbers',
       'Set result',
-      'Offer as a wager',
+      'Make it a wager',
       'Edit',
     ])
     await keyboard('n') // behind the help, nothing happens
