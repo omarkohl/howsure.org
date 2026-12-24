@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import PayoutAmount from '../components/PayoutAmount'
 import PayoutPreview from '../components/PayoutPreview'
 import Link from '../Link'
@@ -9,6 +9,7 @@ import {
   countsFrom,
   formatDay,
   formatTime,
+  hasOthers,
   inTimes,
   inWords,
   isWager,
@@ -20,10 +21,11 @@ import {
 import { CARD, NOTE } from './looks'
 import { blindGuess, comparedToGuess, formatScore } from './score'
 
-/** What happened, and the last numbers of everybody. */
-export default function ClaimNow({ claim }: { claim: Claim }) {
+/** What happened, and the last numbers of everybody. `children` is about a round that waits. */
+export default function ClaimNow({ claim, children }: { claim: Claim; children?: ReactNode }) {
   return (
     <>
+      {children}
       {claim.result && <ResultCard claim={claim} result={claim.result} />}
       {claim.rounds.map(round => (
         <Fragment key={round.number}>
@@ -31,7 +33,13 @@ export default function ClaimNow({ claim }: { claim: Claim }) {
           <Bets claim={claim} round={round} />
         </Fragment>
       ))}
-      <Latest claim={claim} />
+      {claim.rounds.length > 0 && !claim.result && hasOthers(claim) && (
+        <p className="text-sm text-gray-700">
+          Others with an account take part, so nobody can set the result alone. Soon you can agree
+          on it here.
+        </p>
+      )}
+      {!claim.waiting && <Latest claim={claim} />}
     </>
   )
 }
@@ -102,17 +110,26 @@ function Settlements({ claim }: { claim: Claim }) {
 
 /** For the others in a bet: they may doubt when it was made, and what they can do then. */
 function MadeOffline({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }) {
-  const { madeAt } = entryIn(claim, round, round.participants[0].participant)
-  if (madeAt === null || claim.result?.outcome === null) return null
+  const entries = round.participants.map(p => entryIn(claim, round, p.participant))
+  const { madeAt } = entries[0]
+  const isLate = entries.some(e => e.madeAt !== null)
+  if (!isLate || claim.result?.outcome === null) return null
   return (
     <section
       aria-label="Made without a connection"
       className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-gray-900"
     >
-      <p>
-        This bet was made on {formatTime(madeAt)} without a connection. The server got it on{' '}
-        {formatTime(round.createdAt)}.
-      </p>
+      {hasOthers(claim) || madeAt === null ? (
+        <p>
+          Some numbers of this bet were made without a connection, and the server got them later.
+          “Rounds” shows when.
+        </p>
+      ) : (
+        <p>
+          This bet was made on {formatTime(madeAt)} without a connection. The server got it on{' '}
+          {formatTime(round.createdAt)}.
+        </p>
+      )}
       <p className="mt-2">
         The first time counts. It comes from the device, so it could be faked. If you do not trust
         it, you can agree to cancel the bet: with the result “No valid result” nobody pays.

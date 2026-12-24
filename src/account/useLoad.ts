@@ -71,26 +71,71 @@ export function useLoad<P extends Readable>(path: P, input: InputOf<P, 'get'>, i
   const start = useEffectEvent((show: (loaded: Loaded<T>) => void) =>
     load(() => asUser(request('get', path, input)), address, show)
   )
+  /** What has arrived while a form was open: whoever saves there must have seen what they answer to */
+  const held = useRef<Loaded<T> | null>(null)
+  const free = useRef(isFree)
+  useEffect(() => {
+    free.current = isFree
+    if (!isFree || !held.current) return
+    setLoaded(held.current)
+    held.current = null
+  }, [isFree])
+  const show = (next: Loaded<T>) => {
+    if (free.current) setLoaded(next)
+    else held.current = next
+  }
+
   /** Ends the wait for the answer to the last attempt, if there is one. */
   const giveUp = useRef(() => {})
+  const showLast = useEffectEvent(show)
   useEffect(() => {
     let isLast = true
     const ifLast = (action: () => void) => {
       if (isLast) action()
     }
-    void start(next => ifLast(() => setLoaded(next))).finally(() => ifLast(() => setBusy(false)))
+    void start(next => ifLast(() => showLast(next))).finally(() => ifLast(() => setBusy(false)))
     giveUp.current = () => {
       isLast = false
     }
     return giveUp.current
   }, [attempt])
 
+  /** The number of the last look, 0 for none that still counts */
+  const looking = useRef(0)
+  /** What was asked for before is out of date now. */
+  const forget = () => {
+    looking.current = 0
+    held.current = null
+  }
+
   const retry = () => {
+    forget()
     setBusy(true)
     setLoaded(before => (before.failure ? NOTHING : before))
     setAttempt(n => n + 1)
   }
 
+  /**
+   * Asks again without the user, who does something else in the meantime: nothing on the page changes if there
+   * is no answer. Only a claim that is gone counts as one.
+   */
+  const look = async () => {
+    if (busy || looking.current) return
+    const askedAt = tick()
+    looking.current = askedAt
+    let next: Loaded<T> | null = null
+    try {
+      const data = await asUser(request('get', path, input))
+      next = { data, copiedAt: null, failure: null }
+      void keepCopy(address, data, askedAt)
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error
+      if (error.code === 'not_found') next = { ...NOTHING, failure: error }
+    }
+    if (looking.current !== askedAt) return
+    looking.current = 0
+    if (next) show(next)
+  }
   const offline = useOffline()
   const isBehind = !busy && (loaded.copiedAt !== null || loaded.failure?.code === 'offline')
   const wasOffline = useRef(false)
@@ -118,9 +163,11 @@ export function useLoad<P extends Readable>(path: P, input: InputOf<P, 'get'>, i
     code: loaded.failure?.code ?? null,
     busy,
     retry,
+    look: () => void look(),
     /** After a change, whose answer has the present state */
     setData: (data: T) => {
       giveUp.current() // what comes now is from before the change
+      forget()
       setBusy(false)
       setLoaded({ data, copiedAt: null, failure: null })
       void keepCopy(address, data, tick())

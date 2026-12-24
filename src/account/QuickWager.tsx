@@ -186,7 +186,7 @@ function QuickForm({
                   if (text) keepForNew()
                 }}
               >
-                More people or outcomes
+                Invite somebody, more people or outcomes
               </Link>
             </p>
           </>

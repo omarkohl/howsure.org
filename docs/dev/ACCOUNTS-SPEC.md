@@ -4,8 +4,8 @@ How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements
 this document fixes the values they left open. The first part is release 1 (accounts, personal
 predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
 and [release 3](#release-3-groups-and-rankings) add to it. Of release 2, the server has the invitations
-and the hidden first round, with their mails and limits, and blocking, but there are no screens for them yet;
-the rest is not built.
+and the hidden first round, with their mails and limits, and blocking. The browser has the screens of one such
+wager ([Screens](#screens)); the rest is not built.
 
 ## Layout
 
@@ -490,7 +490,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 ## Browser
 
 - Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/stats`,
-  `/account`, `/save`, `/reminders`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
+  `/account`, `/save`, `/reminders`, `/join`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open, due or finished claims) is in the hash, so it survives a reload and coming back.
 - Navigation when logged in: Home, Predictions, Wagers, Stats and New. Below 640 px, Home and Stats are only in
   a menu, which has all pages of the account; the groups of release 3 go there too. No bar at the bottom: the
@@ -540,13 +540,17 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   the form closes and the change waits. It is sent when the connection is back, when the app is opened or
   looked at, and every 30 seconds; only while the app is open, as not all browsers have background sync.
   The changes of one claim are sent one after the other. Deleting something, and removing a result, does not wait.
+  Nor does what others see at once or what has to be true at that moment: to invite one more person, renew or
+  withdraw an invitation, join, decline, start, leave or withdraw a round. Without a connection these say so, and what
+  was typed stays in the form. A new wager with invitations, and other own numbers for a round that waits, do wait.
   Pages show new numbers at once, list what waits, and offer nothing that does not fit to it. What the server would refuse is checked
   before (`checks.ts`, the rules of `valid.go`).
 - Each change has a random key, so that a lost answer does not make it happen twice, and the version of the claim
   that the user has seen. If the claim has another version by then, the server refuses it (`conflict`), and the
   browser loads the claim. If both changes are about different things (`rebase.ts`), it sends the change again
-  for the new version. If not, the page shows what the user wrote, to copy it, and a button that drops it and
-  loads the version of the server. A change that the server refuses for another reason looks the same.
+  for the new version. If not (always with the numbers for a round that waits), the page shows what the user wrote, to copy it, and a button that drops it and
+  loads the version of the server. While the form with the numbers for a waiting round is open, it stays open and
+  shows who takes part now, and the own numbers of the server if these are others too. A change that the server refuses for another reason looks the same.
 - Two times: `createdAt` is when the server got something, `madeAt` when the user made it, if it has waited for
   a minute or more. The browser sends how long that was, not a time of day, as the clock of a device can be
   wrong. `madeAt` counts if there is one: for the order of the entries, the personal score, the chart, and for a
@@ -565,6 +569,11 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   it raises the version. `openapi.yaml` says when to do that.
 - Probabilities and money stay `Decimal` in the browser; only `src/account/claims.ts` converts them
   for the API. The forms show whole hundredths of a percent, so what is stored is what was shown.
+- The token of an invitation is only in the address of `/join`, as with `/reminders`, and in the page of the claim.
+  It is in no offline copy and not in the outbox; the draft of the numbers has only its first six characters in its name.
+  Only while a login is on its way, it is also in `localStorage`, as part of the address to come back to: until the
+  login, or for 15 minutes (see [Login](#login)).
+  Once somebody has logged in on `/join`, the page belongs to that account, also after a logout.
 - The browser checks the limits before it saves, as it may be hours until the server can. The server checks
   all of them again.
 
@@ -838,6 +847,10 @@ CREATE TABLE claim_versions (                   -- the texts before a change
 - Before that, everybody can replace their numbers or withdraw. After that, nothing changes. The owner
   cannot leave the first round, only withdraw it. Numbers that had to wait for a connection were made at the
   earliest when the round was created.
+- What a participant asks for and what can start or end the round names the version they have seen (start, withdraw
+  the round or an invitation, leave), or the `terms` (join). Only declining does not: whoever does it has no numbers in it.
+  To withdraw an invitation, the browser also says what the user expects of the round (`then`): another one can have
+  expired since, which changes no version. If something else would happen, nothing does.
 - It is revealed as soon as nobody is missing and at least two take part. The proposer (first round:
   the owner) can start it earlier with those who are ready, at least two. If nobody is missing but
   fewer than two take part, or if the proposer withdraws it, the round ends: it is deleted, and the
@@ -984,15 +997,33 @@ payments, copy, leave, and later rounds.
 
 ### Screens
 
-- **The form of a wager** gets "Invite someone": one row per person with the kind (username, email, link)
-  and the text, "+ Another person", "+ Somebody here without an account", own max bet, own note.
-  Then a page with the message and each person's link.
-- **Page of a claim**, "Now": of a waiting round, each person with "Ready, numbers hidden" or "No
-  numbers yet". The bottom shows what waits for the user first: the answer to a round, a vote, a
-  payment; then "New round" and "Set result". The rest is in "Details": change the text, old
-  versions, make a copy, leave, delete.
-- **Answering** shows the claim, who takes part, the numbers (first the user's last entry), max bet,
-  note, and the total at risk with this round.
+- **The form of a wager** has "+ Another person" (here, without an account, as before) and "+ Invite someone": for
+  each one the kind (username, email address, only a link) as separate choices, the text, and the people of earlier
+  wagers to pick from. The first row for a guest goes away if it is empty, so a wager with guests only needs no more
+  steps. The amount is the user's own and that of the guests.
+- **Page of a claim**, "Now", of a waiting round: first those who are missing, with "No numbers yet", then the
+  others with "Ready, numbers hidden", "Not taking part" or their numbers if the user may see them. For whoever manages the round, each
+  missing person has the link (copy, or share where the browser can), until when it works, "New link" and
+  "Withdraw". Below: "Invite someone else", "Withdraw the wager", or for the others "Do not take part any more".
+  At the bottom: "Change my numbers" and "Start without ...". No private entry while a round waits, as it would be
+  easy to take one for the answer; the page says so. The server takes one all the same: it harms nobody, and one that was
+  made on a device before the round must not be lost. While own numbers still wait on the device, one can neither
+  start nor withdraw an invitation, as the round would start with the old ones. The status line says "Participants see it".
+- That page looks for answers of the others every 20 seconds, and when it is looked at again. If no answer comes,
+  nothing changes on it. What arrives while a form is open is only shown after it. A question ("Start without Chau?") keeps the state that it was asked for: if that has changed, nothing
+  happens, and the page shows the new state. The user decides again.
+- **A wager with others who have an account** has no "Set result", and says why.
+- **`/join`** shows who invites and, after the login, the claim, who takes part, and the unit; then numbers, amount
+  and note in one step. "Do not take part" works without a login. It has texts for a link that does not work any
+  more, for a claim that has changed since it was shown (what was typed stays), for whoever takes part already, and
+  for the own link. If the answer to a first try was lost and the user has changed the numbers since, "Change my
+  numbers" opens with the new ones. What cannot be sent any more is shown until the user leaves the page.
+- **Answering** changes the own numbers, amount and note of a waiting round, and those of the own guests.
+
+Not built yet: invitations on the start page and in the lists, `/invitations`, the setting for the mails, blocked
+people. In later steps, the bottom of the page shows what waits for the user first (the answer to a round, a vote, a
+payment), then "New round" and "Set result"; "Details" gets old versions, make a copy, leave; answering shows the
+total at risk with the round.
 
 ## Release 3: groups and rankings
 

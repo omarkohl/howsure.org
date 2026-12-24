@@ -71,8 +71,9 @@ describe('trackingScript', () => {
     open('/claims?kind=wagers')
     open('/stats')
     open('/reminders')
+    open('/join')
     expect(counted()).toEqual([
-      ...['/', '/login', '/account', '/new', '/claims', '/stats', '/reminders'],
+      ...['/', '/login', '/account', '/new', '/claims', '/stats', '/reminders', '/join'],
     ])
   })
 
@@ -83,6 +84,7 @@ describe('trackingScript', () => {
       `/wager#v=2&c=${encodeURIComponent(CLAIM)}`,
       `/login#${TOKEN}`,
       `/reminders#${TOKEN}`,
+      `/join#${TOKEN}`,
       `/claims/${CLAIM_ID}`,
       `/claims/${CLAIM_ID}/`,
       `/claims/${CLAIM_ID}/rounds`,
@@ -95,7 +97,9 @@ describe('trackingScript', () => {
     for (const [data] of count.mock.calls) {
       // The path and title are all that is given: without the title, GoatCounter takes the tab's
       expect(data).toEqual({ path: data.path, title: data.path })
-      expect(['/', '/wager', '/login', '/reminders', '/claims', '/not-found']).toContain(data.path)
+      expect([
+        ...['/', '/wager', '/login', '/reminders', '/join', '/claims', '/not-found'],
+      ]).toContain(data.path)
     }
   })
 })

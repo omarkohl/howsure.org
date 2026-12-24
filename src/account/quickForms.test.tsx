@@ -195,7 +195,9 @@ describe('the short form above the wagers', () => {
   it('goes on in "New" for more people or outcomes', async () => {
     await visit('/claims?kind=wagers')
     await type()
-    await userEvent.click(screen.getByRole('link', { name: 'More people or outcomes' }))
+    await userEvent.click(
+      screen.getByRole('link', { name: 'Invite somebody, more people or outcomes' })
+    )
     await heading('What do you think will happen?')
     expect(screen.getByRole('textbox', { name: 'Claim' })).toHaveValue('It rains')
     expect(screen.getByRole('spinbutton', { name: 'Your probability for Yes' })).toHaveValue(70)

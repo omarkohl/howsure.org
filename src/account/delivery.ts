@@ -2,12 +2,13 @@ import { useSyncExternalStore } from 'react'
 import { getAccount, getOwner, subscribeToAccount } from './account'
 import { ApiError, call } from './api'
 import { problemOf } from './checks'
-import { isSavedAs, newKey, toNewClaim, type Claim, type NewDraft } from './claims'
+import { isSavedAs, newKey, toNewClaim, withoutLinks, type Claim, type NewDraft } from './claims'
 import { isServerThere, PATIENCE, subscribeToConnection } from './connection'
 import { changeDevice, dropNew, keepOnDevice, WAITING_PREFIX } from './drafts'
 import {
   claimIdOf,
   dropWaiting,
+  earlierAnswers,
   findWaiting,
   isNew,
   putWaiting,
@@ -49,6 +50,9 @@ const stampOf = ({ key, madeAt }: Waiting) => {
   return { key, ...(waited >= LEAST_WAIT && { waited }) }
 }
 
+const roundIsOver = () =>
+  new ApiError('round_over', 'The round has started or ended in the meantime.')
+
 function request(stamp: ReturnType<typeof stampOf>, change: ClaimChange): Promise<Claim> {
   const path = { id: change.claim.id }
   const seen = { ...stamp, version: change.claim.version }
@@ -59,6 +63,12 @@ function request(stamp: ReturnType<typeof stampOf>, change: ClaimChange): Promis
       return call('patch', '/claims/{id}', { path, body: { ...seen, ...change.body } })
     case 'bet':
       return call('post', '/claims/{id}/rounds', { path, body: { ...seen, ...change.body } })
+    case 'answer':
+      if (!change.claim.waiting) return Promise.reject(roundIsOver())
+      return call('put', '/claims/{id}/rounds/{round}/answer', {
+        path: { ...path, round: change.claim.waiting.number },
+        body: { ...seen, ...change.body },
+      })
     case 'result':
       return call('put', '/claims/{id}/result', { path, body: { ...seen, ...change.body } })
   }
@@ -89,7 +99,11 @@ async function send(waiting: Waiting): Promise<{ claim: Claim; isMerged: boolean
   }
 }
 
+/** On their way to the server. The same key in another tab does no harm. */
+const sending = new Set<string>()
+
 async function attempt(waiting: Waiting): Promise<Result> {
+  sending.add(waiting.key)
   try {
     return { kind: 'saved', ...(await send(waiting)) }
   } catch (error) {
@@ -97,6 +111,8 @@ async function attempt(waiting: Waiting): Promise<Result> {
     const { code } = error
     if (code === 'offline' || code === 'conflict') return { kind: code, error }
     return { kind: LATER.includes(code) ? 'later' : 'refused', error }
+  } finally {
+    sending.delete(waiting.key)
   }
 }
 
@@ -136,8 +152,14 @@ function settle({ key, madeAt, change }: Waiting, { claim, isMerged }: Result & 
   // The user has made the later changes of this claim after this one, so they know about it
   for (const later of waitingOf(getOwner()!)) {
     if (isNew(later.change) || claimIdOf(later) !== claim.id) continue
-    if (later.change.claim.version === change.claim.version) {
-      putWaiting({ ...later, change: { ...later.change, claim } })
+    if (
+      later.change.kind === 'answer' &&
+      later.change.claim.waiting?.number !== claim.waiting?.number
+    ) {
+      const { code, message } = roundIsOver()
+      putWaiting({ ...later, problem: { code, message } })
+    } else if (later.change.claim.version === change.claim.version) {
+      putWaiting({ ...later, change: { ...later.change, claim: withoutLinks(claim) } })
     }
   }
 }
@@ -172,19 +194,30 @@ export type Saved =
 /**
  * Saves a change of the user. If the server is not there or lets the user wait, the change stays on the
  * device and is sent later. If the server refuses it, it is an error, and only the form still has it.
+ * `onConflict` can deal with a conflict in the form: until it is done, the change is in no list.
  */
-export async function save(change: Change): Promise<Saved> {
+export async function save(
+  made: Change,
+  onConflict?: (key: string) => Promise<void>
+): Promise<Saved> {
+  const change = isNew(made) ? made : { ...made, claim: withoutLinks(made.claim) }
   const message = problemOf(change)
   if (message) throw new ApiError('invalid_input', message)
   const key =
     change.kind === 'new' ? change.draft.key : change.kind === 'wager' ? change.body.key : newKey()
   const waiting: Waiting = { key, owner: getOwner()!, madeAt: Date.now(), change }
   const id = claimIdOf(waiting)
-  const isNext = !waitingOf(waiting.owner).some(
-    w => id !== undefined && claimIdOf(w) === id && !w.problem
-  )
   held.add(key)
   const isStored = putWaiting(waiting) // before the request: the app can be closed before the answer comes
+  // Only the last answer to a round counts, and an earlier one could start it
+  if (isStored) {
+    earlierAnswers(waiting)
+      .filter(earlier => !sending.has(earlier.key))
+      .forEach(earlier => dropWaiting(earlier.key))
+  }
+  const isNext = !waitingOf(waiting.owner).some(
+    w => w.key !== key && id !== undefined && claimIdOf(w) === id && !w.problem
+  )
   if (!isNext && isStored) {
     afterForm(() => {
       release(key)
@@ -219,6 +252,7 @@ export async function save(change: Change): Promise<Saved> {
     if (isStored && result.kind === 'offline') return { kind: 'waiting' }
     if (isStored && result.kind === 'conflict') {
       finish(waiting, result)
+      await onConflict?.(key)
       return { kind: 'conflict' }
     }
     dropWaiting(key)
@@ -255,7 +289,14 @@ export async function deliverAll(): Promise<void> {
         stuck.add(id)
         continue
       }
-      const result = await attempt(waiting)
+      let result: Result
+      try {
+        result = await attempt(waiting)
+      } catch (error) {
+        console.error(error)
+        stuck.add(id) // it is tried again, and must not keep the others from being sent
+        continue
+      }
       if (getOwner() !== account.key) return
       finish(waiting, result)
       if (result.kind === 'offline' || getAccount().kind !== 'in') return

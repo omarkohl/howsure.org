@@ -4,6 +4,7 @@ import OutcomesList from '../components/OutcomesList'
 import ProbabilityRows from '../components/ProbabilityRows'
 import StakesSelector from '../components/StakesSelector'
 import { roundToHundredths } from '../domain/predictions'
+import { getStakeName } from '../domain/stakes'
 import type { Outcome, Prediction } from '../domain/wager'
 import { saveStakes } from '../storage/stakesPreference'
 import type { ClaimDraft } from './claims'
@@ -51,39 +52,52 @@ export function PercentInput({ name, value, onChange }: PercentProps) {
   )
 }
 
-/** How much is at stake for everybody, and in which unit. The unit is remembered for the next time. */
+/**
+ * How much is at stake, and in which unit. The unit is remembered for the next time. In a wager of somebody
+ * else it is given.
+ */
 export function AmountField({
+  label = 'Everyone bets at most',
   maxBet,
   stakes,
+  isUnitFixed = false,
   onChange,
 }: {
+  label?: string
   maxBet: Decimal
   stakes: string
-  onChange: (change: { maxBet: Decimal } | { stakes: string }) => void
+  isUnitFixed?: boolean
+  onChange: (change: { maxBet?: Decimal; stakes?: string }) => void
 }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
       <label className="text-sm font-medium text-gray-900">
-        Everyone bets at most
+        {label}
         <NumberInput
           value={maxBet}
           onChange={maxBet => onChange({ maxBet: maxBet.toDecimalPlaces(2) })}
           min={0}
-          aria-label="Everyone bets at most"
+          aria-label={label}
           className="mt-1 block min-h-11 w-40 rounded-md border border-gray-400 bg-white px-3 text-base focus:outline-none data-[focus]:border-blue-500 data-[focus]:ring-2 data-[focus]:ring-blue-500"
         />
       </label>
-      <div className="w-44">
-        <StakesSelector
-          asField
-          value={stakes}
-          onChange={next => {
-            if (!next) return
-            saveStakes(next)
-            onChange({ stakes: next })
-          }}
-        />
-      </div>
+      {isUnitFixed ? (
+        <span className="flex min-h-11 items-center text-sm text-gray-900">
+          {getStakeName(stakes)}
+        </span>
+      ) : (
+        <div className="w-44">
+          <StakesSelector
+            asField
+            value={stakes}
+            onChange={next => {
+              if (!next) return
+              saveStakes(next)
+              onChange({ stakes: next })
+            }}
+          />
+        </div>
+      )}
     </div>
   )
 }

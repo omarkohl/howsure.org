@@ -37,11 +37,13 @@ export type Readable = {
 export function addressOf(path: string, input: unknown): string {
   const { path: parts, query } = (input ?? {}) as {
     path?: Record<string, string | number>
-    query?: Record<string, string>
+    query?: Record<string, string | number>
   }
   return (
     path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(parts![name])) +
-    (query ? `?${new URLSearchParams(query)}` : '')
+    (query
+      ? `?${new URLSearchParams(Object.entries(query).map(([name, value]) => [name, String(value)]))}`
+      : '')
   )
 }
 

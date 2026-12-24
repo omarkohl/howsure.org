@@ -193,6 +193,10 @@ may well see differently.
   can renew it.
 - **The start page does not show the text of an invitation**, only who invites: anybody who knows a username could
   otherwise put any text on it.
+- **After a change by others, nothing is sent again by itself** for a waiting round: starting it with other people, or
+  giving numbers for them, is a new decision.
+- **No new private numbers while a round waits**, in the app: beside "Change my numbers" they would be taken for the
+  answer. They are possible again after the start.
 - **A round that never starts** gives its numbers back to each person's private log.
 - **Guests in later rounds** only if the owner enters new numbers for them.
 - **(!) Silence does not count for somebody who disputed before**, also for later proposals. The

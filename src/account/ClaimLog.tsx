@@ -7,11 +7,13 @@ import {
   countsFor,
   countsFrom,
   formatTime,
+  hasOthers,
   inWords,
   isPrivate,
   peopleOf,
   type Claim,
   type Entry,
+  type Person,
 } from './claims'
 import { CARD, NOTE } from './looks'
 import { isUnsent } from './outbox'
@@ -48,6 +50,8 @@ export default function ClaimLog({
             <li key={entry.id} className={CARD}>
               {round ? (
                 <RoundCard claim={claim} round={round} />
+              ) : entry.round !== null ? (
+                <WaitingCard claim={claim} round={entry.round} />
               ) : (
                 <EntryCard claim={claim} entry={entry} onDelete={() => setAsked(entry)} />
               )}
@@ -107,31 +111,90 @@ function EntryCard({
   )
 }
 
-function RoundCard({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }) {
+/** What the user has typed for the round that waits. */
+function WaitingCard({ claim, round }: { claim: Claim; round: number }) {
   const people = peopleOf(claim)
   return (
     <>
       <p className="text-xs text-gray-600">
-        <Times
-          receivedAt={round.createdAt}
-          madeAt={entryIn(claim, round, round.participants[0].participant).madeAt}
-        />
+        {formatTime(claim.waiting!.createdAt)} · only you see these numbers
+      </p>
+      <h2 className="mt-1 text-sm font-semibold text-gray-900">
+        Round {round} · waiting for answers
+      </h2>
+      <ul className="mt-2 space-y-2 text-sm text-gray-900">
+        {claim.entries
+          .filter(entry => entry.round === round)
+          .map(entry => (
+            <Said
+              key={entry.id}
+              claim={claim}
+              person={people.find(p => p.id === entry.participant)!}
+              entry={entry}
+              withTime={entry.madeAt !== null}
+            />
+          ))}
+      </ul>
+    </>
+  )
+}
+
+/** The numbers of a person in a round. */
+function Said({
+  claim,
+  person,
+  entry,
+  withTime,
+}: {
+  claim: Claim
+  person: Person
+  entry: Entry
+  withTime: boolean
+}) {
+  return (
+    <li className="wrap-anywhere">
+      <Name person={person} />{' '}
+      <strong className="align-middle">{inWords(claim.outcomes, entry.probabilities)}</strong>
+      {withTime && (
+        <p className="text-xs text-gray-600">
+          <Times receivedAt={entry.createdAt} madeAt={entry.madeAt} />
+        </p>
+      )}
+      {entry.note && <p className={NOTE}>{entry.note}</p>}
+      <TooLate claim={claim} entry={entry} />
+    </li>
+  )
+}
+
+function RoundCard({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }) {
+  const people = peopleOf(claim)
+  // Without others, the user has typed everything at once
+  const together = !hasOthers(claim)
+  return (
+    <>
+      <p className="text-xs text-gray-600">
+        {together ? (
+          <Times
+            receivedAt={round.createdAt}
+            madeAt={entryIn(claim, round, round.participants[0].participant).madeAt}
+          />
+        ) : (
+          `Started ${formatTime(round.revealedAt)}`
+        )}
       </p>
       <h2 className="mt-1 text-sm font-semibold text-gray-900">
         Round {round.number} · up to {amountInWords(stakeOf(round), claim.stakes!)} each
       </h2>
       <ul className="mt-2 space-y-2 text-sm text-gray-900">
         {round.participants.map(p => {
-          const entry = entryIn(claim, round, p.participant)
           return (
-            <li key={p.participant} className="wrap-anywhere">
-              <Name person={people.find(person => person.id === p.participant)!} />{' '}
-              <strong className="align-middle">
-                {inWords(claim.outcomes, entry.probabilities)}
-              </strong>
-              {entry.note && <p className={NOTE}>{entry.note}</p>}
-              <TooLate claim={claim} entry={entry} />
-            </li>
+            <Said
+              key={p.participant}
+              claim={claim}
+              person={people.find(person => person.id === p.participant)!}
+              entry={entryIn(claim, round, p.participant)}
+              withTime={!together}
+            />
           )
         })}
       </ul>

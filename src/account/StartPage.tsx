@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useEffectEvent, useId, type ReactNode } from 'react'
+import { Fragment, useId, type ReactNode } from 'react'
 import { hasAccount, nameOf, useAccount } from './account'
 import ClaimKeys from './ClaimKeys'
 import ClaimRows from './ClaimRows'
@@ -13,6 +13,7 @@ import { useLoad } from './useLoad'
 import { useFitsTable } from './useMinWidth'
 import { useUnsaved } from './useUnsaved'
 import { useWaiting } from './useWaiting'
+import { useWhenVisible } from './useWhenVisible'
 
 /** The start page. `children` is the one without an account. */
 export default function StartPage({ children }: { children: ReactNode }) {
@@ -33,15 +34,7 @@ export default function StartPage({ children }: { children: ReactNode }) {
 function Tasks() {
   const loaded = useLoad('/tasks', undefined)
   const { data, error, retry } = loaded
-  // An app on a phone stays open for days
-  const onVisible = useEffectEvent(() => {
-    if (document.visibilityState === 'visible') retry()
-  })
-  useEffect(() => {
-    const listener = () => onVisible()
-    document.addEventListener('visibilitychange', listener)
-    return () => document.removeEventListener('visibilitychange', listener)
-  }, [])
+  useWhenVisible(retry) // an app on a phone stays open for days
   if (error) {
     return (
       <div className="mt-6 space-y-3">

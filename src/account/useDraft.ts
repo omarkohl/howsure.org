@@ -11,7 +11,7 @@ export function useDraft<T extends object>(
   start: () => T,
   basisOf: (first: T) => unknown = first => first
 ) {
-  const [{ owner, basis, first }] = useState(() => {
+  const [{ owner, basis, first }, setStart] = useState(() => {
     const first = start()
     return { owner: getOwner(), basis: basisOf(first), first }
   })
@@ -32,6 +32,11 @@ export function useDraft<T extends object>(
       setIsChanged(true)
       writeDraft(name, owner, basis, latest.current)
       return latest.current
+    },
+    /** The user has seen what the server has now, and goes on with what is typed. */
+    goOnWith: (first: T) => {
+      setStart({ owner, basis: basisOf(first), first })
+      writeDraft(name, owner, basisOf(first), latest.current)
     },
     /** After saving or giving up */
     clear: () => dropDraft(name),

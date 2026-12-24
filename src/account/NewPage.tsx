@@ -147,7 +147,7 @@ function NewForm({
             </Button>
           </div>
           <p className="-mt-3 text-sm text-gray-600">
-            Only you see a prediction. Bet if somebody here disagrees; you can still make it a wager
+            Only you see a prediction. Bet if somebody disagrees; you can still make it a wager
             later.
           </p>
         </div>

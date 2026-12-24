@@ -20,6 +20,9 @@ export function rebased(change: ClaimChange, now: Claim): ClaimChange | null {
       return now.may.addRound && sameOutcomes && sameNumbers && seen.text === now.text
         ? { ...change, claim: now }
         : null
+    case 'answer':
+      // Others can have joined, left or started: the user has to see that before anything is sent again
+      return null
     case 'result':
       return now.may.setResult && sameOutcomes && same(whatOf(seen), whatOf(now))
         ? { ...change, claim: now }

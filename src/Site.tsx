@@ -3,6 +3,7 @@ import App from './App'
 import Link from './Link'
 import NavBar from './NavBar'
 import AccountPage from './account/AccountPage'
+import JoinPage from './account/JoinPage'
 import LoginPage from './account/LoginPage'
 import ClaimPage from './account/ClaimPage'
 import { isWagers } from './account/claims'
@@ -32,7 +33,7 @@ function currentRoute(): RouteId {
 /** Tells apart the pages of one route: two claims, two wagers to save, two links, or the two lists. */
 function currentAddress(): string {
   const route = currentRoute()
-  if (route === 'save' || route === 'new' || route === 'reminders') return window.location.hash
+  if (['save', 'new', 'reminders', 'join'].includes(route)) return window.location.hash
   return route === 'claim' || route === 'claims'
     ? window.location.pathname + window.location.search
     : ''
@@ -93,6 +94,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'stats') return `My statistics – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'save') return `Save to my account – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'reminders') return `Reminders – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'join') return `Invitation – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'privacy') return `Accounts and privacy – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'claims')
     return `${isWagers() ? 'My wagers' : 'My predictions'} – ${SITE_NAME}`
@@ -217,6 +219,9 @@ function Site() {
       break
     case 'reminders':
       page = __ACCOUNTS__ && <RemindersPage key={address} />
+      break
+    case 'join':
+      page = __ACCOUNTS__ && <JoinPage key={address} onLoaded={announceLate} />
       break
     case 'privacy':
       page = __ACCOUNTS__ && <PrivacyPage />

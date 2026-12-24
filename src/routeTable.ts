@@ -20,6 +20,8 @@ export const ACCOUNT_SEGMENTS = {
   save: 'save',
   /** The link in a reminder, which has a token in the hash */
   reminders: 'reminders',
+  /** The link of an invitation, also with a token in the hash */
+  join: 'join',
   privacy: 'privacy',
 } as const
 

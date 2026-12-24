@@ -84,26 +84,34 @@ export function EditForm(props: FormProps) {
       clear={edit.clear}
       {...props}
     >
-      <TextField
-        label="Claim"
-        autoComplete="off"
-        wide
-        value={draft.text}
-        onChange={text => change({ text })}
-      />
-      <MoreFields
-        draft={draft}
-        onChange={change}
-        outcomesFixedBy={
-          claim.may.changeOutcomes
-            ? undefined
-            : claim.result
-              ? 'there is a result'
-              : isWager(claim)
-                ? 'people have bet on them'
-                : 'there are older numbers for them'
-        }
-      />
+      {claim.may.changeText ? (
+        <>
+          <TextField
+            label="Claim"
+            autoComplete="off"
+            wide
+            value={draft.text}
+            onChange={text => change({ text })}
+          />
+          <MoreFields
+            draft={draft}
+            onChange={change}
+            outcomesFixedBy={
+              claim.may.changeOutcomes
+                ? undefined
+                : claim.result
+                  ? 'there is a result'
+                  : isWager(claim)
+                    ? 'people have bet on them'
+                    : 'there are older numbers for them'
+            }
+          />
+        </>
+      ) : (
+        <p className="text-sm text-gray-700">
+          Others have agreed to the text and the outcomes, so only the day can change.
+        </p>
+      )}
       <ExpectedField draft={draft} onChange={change} />
       {hasOtherOutcomes(claim, draft) && (
         <section aria-label="Your numbers for the new outcomes" className="space-y-6">
@@ -122,44 +130,81 @@ export function EditForm(props: FormProps) {
   )
 }
 
-export function ClaimForm({
-  title,
-  submitLabel = 'Save',
-  onEnter = toNumbersOnEnter,
-  startsInField = false,
-  claim,
-  change,
-  clear,
-  onSaved,
-  onNotSaved,
-  onCancel,
-  children,
-}: FormProps & {
+interface PageProps {
   title: string
   submitLabel?: string
   /** Where Enter leads, as it must not save what the user has not looked at */
   onEnter?: (event: KeyboardEvent<HTMLFormElement>) => void
   /** One of the fields takes the focus, not the title */
   startsInField?: boolean
-  /** What is saved */
-  change: ClaimChange
-  /** Forgets the draft */
-  clear: () => void
+  claim: Claim
   children: ReactNode
-}) {
-  const titleId = useId()
+}
+
+/** A form that waits on the device if there is no connection. */
+export function ClaimForm({
+  change,
+  clear,
+  onSaved,
+  onNotSaved,
+  onCancel,
+  onConflict,
+  ...page
+}: FormProps &
+  PageProps & {
+    /** What is saved */
+    change: ClaimChange
+    /** Forgets the draft */
+    clear: () => void
+    /** Can keep the form open: then it throws what the user has to read */
+    onConflict?: (key: string) => Promise<void>
+  }) {
   const { busy, error, run } = useRequest()
   const isOpen = useIsOpen()
   const send = async () => {
-    const result = await save(change)
+    const result = await save(change, async key => {
+      if (isOpen()) await onConflict?.(key)
+    })
     if (isOpen()) clear()
     if (result.kind === 'saved') onSaved(result.claim, isOpen())
     else onNotSaved(result.kind, isOpen())
   }
-  const cancel = () => {
-    clear()
-    onCancel()
-  }
+  return (
+    <FormPage
+      {...page}
+      withoutConnection="Save it anyway: it waits on this device and is sent when there is a connection."
+      busy={busy}
+      error={error}
+      onSubmit={() => void run(send)}
+      onCancel={() => {
+        clear()
+        onCancel()
+      }}
+    />
+  )
+}
+
+export function FormPage({
+  title,
+  submitLabel = 'Save',
+  onEnter = toNumbersOnEnter,
+  startsInField = false,
+  claim,
+  withoutConnection,
+  busy,
+  error,
+  onSubmit,
+  onCancel,
+  children,
+}: PageProps & {
+  /** What one can do then */
+  withoutConnection: string
+  busy: boolean
+  error: string | null
+  onSubmit: () => void
+  onCancel: () => void
+}) {
+  const titleId = useId()
   return (
     <form
       noValidate
@@ -167,7 +212,7 @@ export function ClaimForm({
       onKeyDownCapture={onEnter}
       onSubmit={event => {
         event.preventDefault()
-        void run(send)
+        onSubmit()
       }}
       className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6"
     >
@@ -182,16 +227,14 @@ export function ClaimForm({
         </h1>
         <p className="mt-1 wrap-anywhere text-gray-700">{claim.text}</p>
       </div>
-      <OfflineNote checksFirst>
-        Save it anyway: it waits on this device and is sent when there is a connection.
-      </OfflineNote>
+      <OfflineNote checksFirst>{withoutConnection}</OfflineNote>
       {children}
       {error && <ErrorText>{error}</ErrorText>}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <Button submit look="primary">
           {busy ? 'Saving…' : submitLabel}
         </Button>
-        <Button look="quiet" onClick={cancel}>
+        <Button look="quiet" onClick={onCancel}>
           Cancel
         </Button>
       </div>

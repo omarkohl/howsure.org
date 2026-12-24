@@ -33,8 +33,12 @@ export const countsFor = (claim: Claim, entry: Entry) =>
 /** A claim on which people have bet, or will once everybody has answered. */
 export const isWager = (claim: Claim) => claim.rounds.length > 0 || claim.waiting !== null
 
-/** In a wager, an entry outside of its rounds: it is only for the user. */
-export const isPrivate = (claim: Claim, entry: Entry) => isWager(claim) && entry.round === null
+/** In a wager, what only the user sees: an entry outside of its rounds, or in the one that waits. */
+export const isPrivate = (claim: Claim, entry: Entry) =>
+  isWager(claim) && (entry.round === null || entry.round === claim.waiting?.number)
+
+/** Whether somebody besides the user can speak for themselves. */
+export const hasOthers = (claim: Claim) => claim.participants.some(p => p.kind === 'account')
 
 /** The numbers in one line. With two outcomes, the first one says it all. */
 export function inWords(outcomes: Labelled[], probabilities: number[]): string {
@@ -59,12 +63,27 @@ export function formatTime(seconds: number): string {
   })
 }
 
-/** The claim without what cannot wait for a connection: whatever deletes something. */
+/**
+ * The claim without what cannot wait for a connection: whatever deletes something, or decides about a round
+ * that others can change too.
+ */
 export const withoutServer = (claim: Claim): Claim => ({
   ...claim,
   entries: claim.entries.map(entry => ({ ...entry, mayDelete: false })),
-  may: { ...claim.may, delete: false },
+  may: { ...claim.may, delete: false, leaveRound: false, manageRound: false, startRound: false },
 })
+
+/** For whatever stays on the device: the links of invitations must not. */
+export const withoutLinks = (claim: Claim): Claim =>
+  claim.waiting
+    ? {
+        ...claim,
+        waiting: {
+          ...claim.waiting,
+          invitations: claim.waiting.invitations.map(i => ({ ...i, token: null })),
+        },
+      }
+    : claim
 
 /** When the server got something, and when the user made it if that was before. If it counts, see `Times`. */
 export const inTimes = (receivedAt: number, madeAt: number | null) =>
@@ -156,10 +175,19 @@ export interface Person {
 /** Instead of the name of somebody who has deleted the account */
 export const DELETED = 'Deleted account'
 
+/** Several people can have the same name, but not the same username. */
+export const fullName = ({ name, username }: { name: string | null; username: string | null }) =>
+  username && name !== username ? `${name} (${username})` : (name ?? DELETED)
+
 export const peopleOf = (claim: Claim): Person[] =>
   claim.participants.map((p, i) => ({
     id: p.id,
-    name: p.kind === 'you' ? 'You' : (p.name ?? DELETED),
+    name:
+      p.kind === 'you'
+        ? 'You'
+        : claim.participants.some(other => other !== p && other.name === p.name)
+          ? fullName(p)
+          : (p.name ?? DELETED),
     isYou: p.kind === 'you',
     color: COLORS[i % COLORS.length],
     shape: i,

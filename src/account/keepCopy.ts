@@ -1,4 +1,5 @@
 import { getOwner, rememberedKey } from './account'
+import { withoutLinks, type Claim } from './claims'
 import { dropClaim, dropCopies, writeCopy } from './copies'
 
 let clock = 0
@@ -16,7 +17,8 @@ export async function keepCopy(address: string, data: unknown, askedAt: number):
   const id = `${owner} ${address}`
   if (!owner || askedAt < oldest || askedAt < (newest.get(id) ?? 0)) return
   newest.set(id, askedAt)
-  await writeCopy(owner, address, data)
+  const isClaim = typeof data === 'object' && data !== null && 'waiting' in data
+  await writeCopy(owner, address, isClaim ? withoutLinks(data as Claim) : data)
   // Somebody may have logged out in another tab in the meantime
   const present = rememberedKey()
   if (present !== owner) await dropCopies(present)

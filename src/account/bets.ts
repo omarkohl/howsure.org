@@ -3,6 +3,7 @@ import { DEFAULT_STAKES } from '../domain/defaults'
 import { formatPayout, isDiscreteStake } from '../domain/stakes'
 import type { Outcome, Participant, Prediction } from '../domain/wager'
 import { getSavedStakes } from '../storage/stakesPreference'
+import type { components } from './api-types'
 import { asOutcomes, lastNumbers, peopleOf, toEntry, type Claim, type Entry } from './claims'
 import { ME, numbersFor, ownNumber, toHundredths } from './ownNumbers'
 
@@ -12,6 +13,7 @@ export interface BetDraft {
   own: Prediction[] | null
   note: string
   guests: GuestDraft[]
+  invited: InvitedDraft[]
   maxBet: Decimal
   /** Null: the same as last time, in the calculator too */
   stakes: string | null
@@ -24,15 +26,24 @@ export interface GuestDraft {
   numbers: Prediction[]
 }
 
+/** Somebody who types their own numbers, on their own device */
+export interface InvitedDraft extends NewInvitation {
+  id: number
+}
+
+export type NewInvitation = components['schemas']['NewInvitation']
+
 /** With the user there are at most 8 people. */
-export const MAX_GUESTS = 7
+export const MAX_OTHERS = 7
 
 export const newGuest = (id: number): GuestDraft => ({ id, name: '', numbers: [] })
+export const newInvitation = (): NewInvitation => ({ kind: 'username', text: '' })
 
 export const newBetDraft = (): BetDraft => ({
   own: null,
   note: '',
   guests: [newGuest(1)],
+  invited: [],
   maxBet: new Decimal(0),
   stakes: null,
 })
@@ -52,16 +63,70 @@ export function completed(claim: Claim, draft: BetDraft, start = lastNumbers(cla
 /** The same letters in the same form, so that equal names are equal for the server too. */
 export const cleanName = (name: string) => name.normalize('NFC').trim()
 
+/** Far beyond the limit, it would not be a whole number any more, and the server could not say why. */
+export const toAmount = (maxBet: Decimal) => Math.min(maxBet.times(100).round().toNumber(), 1e12)
+
 /** What the server gets. */
-export function toRound({ own, note, guests, maxBet, stakes }: ReturnType<typeof completed>) {
-  // Far beyond the limit, it would not be a whole number any more, and the server could not say why
-  const amount = Math.min(maxBet.times(100).round().toNumber(), 1e12)
+export function toRound({
+  own,
+  note,
+  guests,
+  invited,
+  maxBet,
+  stakes,
+}: ReturnType<typeof completed>): {
+  stakes: string
+  own: components['schemas']['Bet'] & { note: string }
+  guests: components['schemas']['Guest'][]
+  invitations?: NewInvitation[]
+} {
+  const amount = toAmount(maxBet)
   return {
     stakes,
     own: { ...toEntry({ numbers: own, note }), maxBet: amount },
     guests: guests.map(g => ({
       name: cleanName(g.name),
       probabilities: toHundredths(g.numbers),
+      maxBet: amount,
+    })),
+    ...(invited.length > 0 && {
+      invitations: invited.map(({ kind, text }) => ({ kind, text: cleanName(text) })),
+    }),
+  }
+}
+
+/** The own numbers in the round that waits, and those of the guests, which the user has typed too */
+export interface AnswerDraft {
+  own: Prediction[]
+  note: string
+  guests: { id: number; numbers: Prediction[] }[]
+  maxBet: Decimal
+}
+
+export function answerOf(claim: Claim): AnswerDraft {
+  const { number, people } = claim.waiting!
+  const said = (participant: number) =>
+    claim.entries.find(e => e.round === number && e.participant === participant)
+  const numbers = (participant: number) =>
+    claim.outcomes.map((o, i) => ownNumber(String(o.id), said(participant)?.probabilities[i] ?? 0))
+  const me = claim.participants.find(p => p.kind === 'you')!.id
+  return {
+    own: numbers(me),
+    note: said(me)?.note ?? '',
+    guests: claim.participants
+      .filter(p => p.kind === 'guest' && said(p.id))
+      .map(({ id }) => ({ id, numbers: numbers(id) })),
+    maxBet: new Decimal(people.find(p => p.participant === me)?.maxBet ?? 0).div(100),
+  }
+}
+
+export function toAnswer({ own, note, guests, maxBet }: AnswerDraft) {
+  const amount = toAmount(maxBet)
+  return {
+    own: { ...toEntry({ numbers: own, note }), maxBet: amount },
+    guests: guests.map(({ id, numbers }) => ({
+      participant: id,
+      probabilities: toHundredths(numbers),
       maxBet: amount,
     })),
   }

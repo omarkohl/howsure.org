@@ -51,11 +51,32 @@ export function linesOf(change: Change): Line[] {
       return changed.length > 0 ? changed : [['Edit', 'Nothing is different']]
     }
     case 'bet': {
-      const { own, guests, stakes } = change.body
+      const { own, guests, invitations = [], stakes } = change.body
       const labels = labelsOf(change.claim)
+      const bet = betInWords(labels, [{ name: null, ...own }, ...guests])
+      const invited = invitations.map(i => i.text).join(', ')
       return [
-        ['Wager', betInWords(labels, [{ name: null, ...own }, ...guests])] as Line,
-        ['Everyone bets at most', amountInWords(own.maxBet, stakes)] as Line,
+        ['Wager', invited ? `${bet}; invited: ${invited}` : bet] as Line,
+        [
+          invited ? 'You bet at most' : 'Everyone bets at most',
+          amountInWords(own.maxBet, stakes),
+        ] as Line,
+        ['Why', own.note] as Line,
+      ].filter(isLine)
+    }
+    case 'answer': {
+      const { own, guests } = change.body
+      const { participants, stakes } = change.claim
+      const named = guests.map(g => ({
+        ...g,
+        name: participants.find(p => p.id === g.participant)?.name ?? '',
+      }))
+      return [
+        [
+          'Numbers for the wager',
+          betInWords(labelsOf(change.claim), [{ name: null, ...own }, ...named]),
+        ] as Line,
+        ['You bet at most', amountInWords(own.maxBet, stakes!)] as Line,
         ['Why', own.note] as Line,
       ].filter(isLine)
     }

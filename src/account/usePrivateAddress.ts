@@ -7,7 +7,7 @@ import { dropDraft, readDraft, writeDraft } from './drafts'
 import { ownedAddress, type Owned } from './returnAddress'
 
 /** What a page saves from its address */
-type Content = 'wager' | 'result'
+type Content = 'wager' | 'result' | 'invitation'
 const lastTry = (content: Content) => `${content}.try`
 
 /**

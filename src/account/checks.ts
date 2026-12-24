@@ -1,4 +1,5 @@
 import { getAccount, hasAccount } from './account'
+import type { NewInvitation } from './bets'
 import { toNewClaim } from './claims'
 import type { Change } from './outbox'
 
@@ -24,6 +25,8 @@ export function problemOf(change: Change): string | null {
     }
     case 'bet':
       return problemOfBet(change.body)
+    case 'answer':
+      return problemOfOwn(change.body.own) ?? problemOfAll(change.body.guests)
     case 'wager': {
       const { participants } = change.body
       const own = { note: '', ...participants.find(p => p.name === null)! }
@@ -37,10 +40,45 @@ export function problemOf(change: Change): string | null {
   }
 }
 
+/** Of somebody whom the user invites. */
+export function problemOfInvitation({ kind, text }: NewInvitation): string | null {
+  const account = getAccount()
+  const typed = text.trim().toLowerCase()
+  if (!typed) return 'Say whom you want to invite.'
+  switch (kind) {
+    case 'username':
+      if (hasAccount(account) && typed === account.username) return 'You cannot invite yourself.'
+      return /^[a-z0-9_-]{3,20}$/.test(typed)
+        ? null
+        : `${typed} is not a username. If you do not know it, use the email address or only a link.`
+    case 'email':
+      return /^[^\s@]+@[^\s@]+$/.test(typed) ? null : `${typed} is not an email address.`
+    case 'link':
+      return length(typed) > 50 ? 'A name is longer than 50 characters.' : null
+  }
+}
+
+/** What the user says and risks themselves. */
+export function problemOfOwn(own: {
+  maxBet: number
+  probabilities: number[]
+  note: string
+}): string | null {
+  if (own.maxBet < 1 || own.maxBet > MOST) {
+    return 'The amount must be between 0.01 and 99,999,999.99.'
+  }
+  return problemOfNumbers(own)
+}
+
+const problemOfAll = (people: { probabilities: number[] }[]) =>
+  people.map(p => problemOfNumbers({ ...p, note: '' })).find(Boolean) ?? null
+
 function problemOfBet({
   own,
   guests,
-}: Pick<Extract<Change, { kind: 'bet' }>['body'], 'own' | 'guests'>): string | null {
+  invitations = [],
+}: Pick<Extract<Change, { kind: 'bet' }>['body'], 'own' | 'guests' | 'invitations'>):
+  string | null {
   const names = guests.map(g => g.name.toLowerCase())
   const nobody =
     guests.length === 1 ? 'The other person needs a name.' : 'Each of the others needs a name.'
@@ -54,10 +92,15 @@ function problemOfBet({
   if (names.some(name => name === 'you' || name === username)) {
     return 'Another person cannot have your name.'
   }
-  if (own.maxBet < 1 || own.maxBet > MOST) {
-    return 'The amount must be between 0.01 and 99,999,999.99.'
-  }
-  return [own, ...guests.map(g => ({ ...g, note: '' }))].map(problemOfNumbers).find(Boolean) ?? null
+  const invited = invitations.map(i => i.text.toLowerCase())
+  return (
+    invitations.map(problemOfInvitation).find(Boolean) ??
+    (invited.some((name, i) => names.includes(name) || invited.indexOf(name) < i)
+      ? 'You have the same person twice.'
+      : null) ??
+    problemOfOwn(own) ??
+    problemOfAll(guests)
+  )
 }
 
 const MOST = 99_999_999_99

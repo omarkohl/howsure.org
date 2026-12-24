@@ -8,12 +8,14 @@ import { getOwner } from './account'
 import { asUser } from './session'
 import { ApiError, call } from './api'
 import { EditForm, UpdateForm } from './ClaimForms'
+import AnswerForm from './AnswerForm'
 import { BetForm } from './BetForm'
 import Chart from './Chart'
 import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
 import {
   formatDay,
+  hasOthers,
   inTimes,
   isWager,
   resultInWords,
@@ -24,22 +26,37 @@ import {
 import { CopyNote, OfflineNote, type Copy } from './notes'
 import { dropWaitingFor, withNumbers, withWaiting } from './outbox'
 import { forgetClaim } from './keepCopy'
+import InviteForm from './InviteForm'
 import KindBadge from './KindBadge'
 import { preload } from './preload'
 import ResultPanel from './ResultPanel'
+import { missingOf, orPresentState, request, type Joined, type RoundAction } from './roundActions'
+import RoundDialog, { type AskedAction } from './RoundDialog'
 import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from './ui'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
 import { useIsOpen } from './useIsOpen'
 import { useWaiting } from './useWaiting'
+import { useWhenVisible } from './useWhenVisible'
 import Waiting from './Waiting'
+import WaitingRound from './WaitingRound'
 import { useFitsColumns } from './useMinWidth'
 import { useRequest } from './useRequest'
 
+/** The page of an invitation has led here. A reload does not say it again. */
+function messageAfterJoining({ waiting }: Claim): string {
+  const joined = (window.history.state as Joined | null)?.joined
+  if (!joined) return ''
+  window.history.replaceState(null, '', window.location.href)
+  return joined === 'earlier'
+    ? 'You take part already, with the numbers of your first try. What you have typed since is in this form: “Save” replaces the first numbers.'
+    : `You take part.${waiting ? '' : ' Everybody has answered, so the wager has started.'}`
+}
+
 const TABS = ['now', 'log', 'chart', 'details'] as const
 const VIEW_NAMES = { now: 'Now', log: 'Log', chart: 'Chart', details: 'Details' }
-const FORMS = ['update', 'edit', 'bet'] as const
+const FORMS = ['update', 'edit', 'bet', 'answer', 'invite'] as const
 const VIEWS = [...TABS, ...FORMS] as const
 type View = (typeof VIEWS)[number]
 
@@ -47,12 +64,17 @@ const isTab = (view: View): view is (typeof TABS)[number] => !isForm(view)
 const isForm = (view: View) => (FORMS as readonly View[]).includes(view)
 
 /** The address can be older than the claim. */
-function possible(view: View, { may }: Claim): boolean {
-  if (view === 'update') return may.addEntry
+function possible(view: View, { may, waiting }: Claim): boolean {
+  if (view === 'update') return may.addEntry && !waiting
   if (view === 'bet') return may.addRound
   if (view === 'edit') return may.edit
+  if (view === 'answer') return may.answer
+  if (view === 'invite') return may.manageRound
   return true
 }
+
+/** How often a page that waits for others looks for their answers, in ms */
+const LOOK_AGAIN = 20_000
 
 /** Until it is sent */
 const WAITS = 'Saved on this device. It is sent when there is a connection.'
@@ -67,7 +89,7 @@ export default function ClaimPage({
 }) {
   const [isWriting, setIsWriting] = useState(false)
   // An open form is not replaced by a newer state of the claim: the server says it when that matters
-  const { data, setData, copiedAt, busy, error, code, retry } = useLoad(
+  const { data, setData, copiedAt, busy, error, code, retry, look } = useLoad(
     '/claims/{id}',
     { path: { id } },
     !isWriting
@@ -82,6 +104,10 @@ export default function ClaimPage({
     }
   }, [title])
 
+  useEffect(() => {
+    if (code === 'not_found') void forgetClaim(id)
+  }, [code, id])
+
   const isThere = data !== null || error !== null
   const arrived = useEffectEvent(onLoaded)
   useEffect(() => {
@@ -90,14 +116,22 @@ export default function ClaimPage({
 
   if (data) {
     const copy = { copiedAt, busy, retry }
-    return <ClaimView claim={data} copy={copy} onChange={setData} onWriting={setIsWriting} />
+    return (
+      <ClaimView
+        claim={data}
+        copy={copy}
+        onLook={look}
+        onChange={setData}
+        onWriting={setIsWriting}
+      />
+    )
   }
   if (code === 'not_found') {
     return (
       <Page title="Page not found">
         <p className="mt-2 text-gray-700">
-          This page does not exist, or it is not shared with you.{' '}
-          <Link to="claims">Go to your predictions</Link>.
+          This page does not exist, or it is not shared with you. A wager that has not started can
+          be withdrawn by whoever has made it. <Link to="claims">Go to your predictions</Link>.
         </p>
       </Page>
     )
@@ -117,11 +151,14 @@ export default function ClaimPage({
 function ClaimView({
   claim: loaded,
   copy,
+  onLook,
   onChange,
   onWriting,
 }: {
   claim: Claim
   copy: Copy
+  /** Loads the present state, without the user */
+  onLook: () => void
   onChange: (claim: Claim) => void
   onWriting: (isWriting: boolean) => void
 }) {
@@ -129,7 +166,7 @@ function ClaimView({
   const isCopy = copy.copiedAt !== null
   const claim = withWaiting(isCopy ? withoutServer(loaded) : loaded, waiting)
   const { view, show, open, close } = useHashView(VIEWS, asked => possible(asked, claim))
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(() => messageAfterJoining(loaded))
   const [asksResult, setAsksResult] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
@@ -145,13 +182,62 @@ function ClaimView({
     wasInTabs.current = inTabs
   }, [inTabs])
 
+  // Others can start or end a round, or be the last ones to answer, while the page is open
+  const isWaiting = loaded.waiting !== null
+  useWhenVisible(
+    () => {
+      if (isWaiting && inTabs) onLook()
+    },
+    isWaiting ? LOOK_AGAIN : undefined
+  )
+  const [wasWaiting, setWasWaiting] = useState(isWaiting)
+  if (wasWaiting !== isWaiting) {
+    setWasWaiting(isWaiting)
+    setMessage(
+      isWaiting
+        ? 'The invitations are made. “Now” has a link for each person.'
+        : loaded.rounds.length > 0
+          ? 'The wager has started.'
+          : 'The wager has not started. It is a prediction again.'
+    )
+  }
+
+  const [asked, setAsked] = useState<AskedAction | null>(null)
+  const { error: roundError, run } = useRequest()
+  const isOpen = useIsOpen()
+  const decide = ({ claim: seen, action }: AskedAction) =>
+    run(async () => {
+      const next = await orPresentState(seen, request(seen, action), onChange)
+      if (next === null) {
+        dropWaitingFor(getOwner()!, seen.id)
+        await forgetClaim(seen.id) // before the page of the list keeps a new one
+        void preload()
+        if (isOpen()) redirect(pathFor('claims', import.meta.env.BASE_URL) + WAGERS)
+        return
+      }
+      onChange(next)
+      void preload()
+      if (action.kind === 'renew') setMessage(`${action.invitation.label} has a new link.`)
+      if (action.kind === 'uninvite') setMessage('The invitation is withdrawn.')
+      headingRef.current?.focus() // the button is gone
+    })
+  const ask = (action: RoundAction) => {
+    setMessage('')
+    // Without a link that works, there is nothing to lose
+    if (action.kind === 'renew' && action.invitation.state !== 'waiting')
+      void decide({ claim, action })
+    else setAsked({ claim, action })
+  }
+
   const openForm = (form: (typeof FORMS)[number]) => {
     setMessage('')
     open(form)
   }
   const onSaved = (saved: Claim, formIsOpen: boolean) => {
     onChange(saved)
-    setMessage(view === 'bet' ? 'The wager has started.' : 'Saved.')
+    if (view === 'invite') setMessage('The invitation is made. “Now” has the link.')
+    else if (view !== 'bet') setMessage('Saved.')
+    else if (!saved.waiting) setMessage('The wager has started.')
     if (formIsOpen) close()
   }
 
@@ -178,8 +264,11 @@ function ClaimView({
   const { may } = claim
   const canAct = inTabs && !asksResult
   useShortcuts([
-    ...(canAct && may.addEntry
+    ...(canAct && may.addEntry && !claim.waiting
       ? [{ keys: 'u', label: updateName(claim), run: () => openForm('update') }]
+      : []),
+    ...(canAct && may.answer
+      ? [{ keys: 'u', label: CHANGE_ANSWER, run: () => openForm('answer') }]
       : []),
     ...(canAct && may.setResult ? [{ keys: 'r', label: resultName(claim), run: askResult }] : []),
     ...(canAct && may.addRound ? [{ keys: 'w', label: TO_WAGER, run: () => openForm('bet') }] : []),
@@ -191,7 +280,19 @@ function ClaimView({
   const logName = isWager(claim) ? 'Rounds' : VIEW_NAMES.log
   const shown = withNumbers(claim, waiting)
   const content = {
-    now: <ClaimNow claim={shown} />,
+    now: (
+      <ClaimNow claim={shown}>
+        {shown.waiting && (
+          <WaitingRound
+            claim={shown}
+            isCopy={isCopy}
+            hasUnsent={waiting.some(w => w.change.kind === 'answer')}
+            onInvite={() => openForm('invite')}
+            onAction={ask}
+          />
+        )}
+      </ClaimNow>
+    ),
     log: (
       <ClaimLog
         claim={shown}
@@ -207,6 +308,11 @@ function ClaimView({
   }
 
   const form = { claim, onSaved, onNotSaved, onCancel: close }
+  const withoutConnection = `What you change is sent when there is a connection.${
+    claim.waiting
+      ? ' But you need one to invite somebody, or to start, withdraw or leave the wager.'
+      : ''
+  }`
   return (
     <div className="flex flex-1 flex-col">
       <div
@@ -221,6 +327,10 @@ function ClaimView({
         <EditForm {...form} />
       ) : view === 'bet' ? (
         <BetForm {...form} />
+      ) : view === 'answer' ? (
+        <AnswerForm {...form} onReload={onChange} />
+      ) : view === 'invite' ? (
+        <InviteForm {...form} onReload={onChange} />
       ) : (
         <>
           <div className={`mx-auto w-full flex-1 px-4 py-4 ${width}`}>
@@ -244,12 +354,13 @@ function ClaimView({
                 {claim.result ? 'Finished' : 'Open'} {isWager(claim) ? 'wager' : 'prediction'}
                 {claim.result && `: ${resultInWords(claim.outcomes, claim.result)}`}
               </KindBadge>{' '}
-              · Only you see it · Saved in your account
+              · {hasOthers(claim) || claim.waiting ? 'Participants see it' : 'Only you see it'} ·
+              Saved in your account
             </p>
             {isCopy ? (
-              <CopyNote {...copy}>What you change is sent when there is a connection.</CopyNote>
+              <CopyNote {...copy}>{withoutConnection}</CopyNote>
             ) : (
-              <OfflineNote>What you change is sent when there is a connection.</OfflineNote>
+              <OfflineNote>{withoutConnection}</OfflineNote>
             )}
             <Waiting claimId={claim.id} />
             {fitsColumns ? (
@@ -290,7 +401,7 @@ function ClaimView({
             )}
           </div>
           <div
-            hidden={!asksResult && !may.addEntry && !may.setResult && !may.addRound}
+            hidden={!asksResult && !may.addEntry && !may.setResult && !may.addRound && !may.answer}
             className="sticky bottom-0 border-t border-gray-200 bg-white"
           >
             <div className={`mx-auto p-4 ${width}`}>
@@ -305,10 +416,17 @@ function ClaimView({
                   onCancel={() => closeResult('')}
                 />
               ) : (
-                <Actions claim={claim} onOpen={openForm} onResult={askResult} />
+                <Actions
+                  claim={claim}
+                  onOpen={openForm}
+                  onResult={askResult}
+                  onStart={() => ask({ kind: 'start' })}
+                />
               )}
+              {roundError && <ErrorText>{roundError}</ErrorText>}
             </div>
           </div>
+          <RoundDialog asked={asked} onClose={() => setAsked(null)} onConfirm={decide} />
         </>
       )}
     </div>
@@ -318,18 +436,38 @@ function ClaimView({
 const updateName = (claim: Claim) => (isWager(claim) ? 'Add a private entry' : 'Update my numbers')
 const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Set result')
 const TO_WAGER = 'Make it a wager'
+const CHANGE_ANSWER = 'Change my numbers'
 
 /** What one does next comes first: a prediction gets new numbers, a wager waits for its result. */
 function Actions({
   claim,
   onOpen,
   onResult,
+  onStart,
 }: {
   claim: Claim
-  onOpen: (form: 'update' | 'bet') => void
+  onOpen: (form: 'update' | 'bet' | 'answer') => void
   onResult: () => void
+  onStart: () => void
 }) {
   const { may, result } = claim
+  if (claim.waiting) {
+    const missing = missingOf(claim)
+    return (
+      <div className="flex gap-2 lg:[&_button]:w-auto">
+        {may.answer && (
+          <Button wide onClick={() => onOpen('answer')}>
+            {CHANGE_ANSWER}
+          </Button>
+        )}
+        {may.startRound && (
+          <Button wide onClick={onStart}>
+            Start without {missing.length === 1 ? missing[0] : 'them'}
+          </Button>
+        )}
+      </div>
+    )
+  }
   const wager = isWager(claim)
   const setResult = may.setResult && (
     <Button wide look={wager && !result ? 'primary' : 'secondary'} onClick={onResult}>
@@ -432,7 +570,7 @@ function Details({ claim, onEdit }: { claim: Claim; onEdit: () => void }) {
         title={`Delete this ${kind}?`}
         message={
           isWager(claim)
-            ? 'The claim, the numbers of everybody and who pays whom will be gone. You cannot undo this.'
+            ? `The claim, the numbers of everybody and who pays whom will be gone${claim.waiting ? ', and all links stop working' : ''}. You cannot undo this.`
             : 'The claim and all your numbers and notes for it will be gone. You cannot undo this.'
         }
         confirmLabel="Delete"

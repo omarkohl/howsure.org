@@ -1,4 +1,4 @@
-import type { toRound } from './bets'
+import type { toAnswer, toRound } from './bets'
 import type { ErrorCode } from './api'
 import type { NewWager } from './calculator'
 import type { Claim, ClaimSummary, Entry, NewDraft, toChange, toEntry } from './claims'
@@ -38,6 +38,8 @@ export type ClaimChange = { claim: Claim } & (
   | { kind: 'numbers'; body: ReturnType<typeof toEntry> }
   | { kind: 'edit'; body: ReturnType<typeof toChange> }
   | { kind: 'bet'; body: ReturnType<typeof toRound> }
+  /** Other numbers for a round that waits */
+  | { kind: 'answer'; body: ReturnType<typeof toAnswer> }
   | { kind: 'result'; body: { outcome: number | null; knownOn: string; knownAt?: number } }
 )
 
@@ -77,6 +79,17 @@ export function putWaiting(waiting: Waiting): boolean {
 export function dropWaiting(key: string): void {
   if (findWaiting(key)) changeDevice(() => localStorage.removeItem(WAITING_PREFIX + key))
 }
+
+/** Own answers to the same round that still wait */
+export function earlierAnswers({ key, owner, change }: Waiting): Waiting[] {
+  if (change.kind !== 'answer') return []
+  return waitingOf(owner).filter(w => w.key !== key && !w.problem && isAnswerTo(w, change.claim))
+}
+
+export const isAnswerTo = ({ change }: Waiting, { id, waiting }: Claim) =>
+  change.kind === 'answer' &&
+  change.claim.id === id &&
+  change.claim.waiting?.number === waiting?.number
 
 /** After a claim is deleted */
 export function dropWaitingFor(owner: string, claimId: string): void {
@@ -135,6 +148,9 @@ export function withWaiting(claim: Claim, waiting: Waiting[]): Claim {
       setResult: may.setResult && !isOver,
       edit: may.edit && !kinds.includes('edit') && !waiting.some(w => w.problem),
       changeOutcomes: may.changeOutcomes && kinds.length === 0,
+      answer: may.answer && !isOver,
+      // With the numbers that the server has, not with those that wait
+      startRound: may.startRound && !kinds.includes('answer'),
     },
   }
 }
