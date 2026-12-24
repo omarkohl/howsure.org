@@ -68,6 +68,7 @@ const LIST = {
       stakes: null,
       others: [],
       payout: null,
+      score: null,
       probabilities: [7000, 3000],
       updatedAt: 1_790_000_012,
     },
@@ -244,10 +245,10 @@ describe('the copies for reading', () => {
     await visit('/')
     await heading('Hello, omar')
     // The other tab has read something already
-    await (await caches.open('howsure.answers.1.key-of-baani')).put('/x', new Response('{}'))
+    await (await caches.open('howsure.answers.2.key-of-baani')).put('/x', new Response('{}'))
     inAnotherTab(BAANI)
     await heading('Hello, baani')
-    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.1.key-of-baani']))
+    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.2.key-of-baani']))
 
     connect(false)
     cleanup()

@@ -5,11 +5,15 @@ export const formatScore = (score: number) => score.toFixed(2)
 /** The score of somebody who gives every outcome the same probability. */
 export const blindGuess = (outcomes: number) => 1 - 1 / outcomes
 
+/** Negative if the score is better than a blind guess, as far as the user can see. */
+export const againstGuess = (score: number, blind: number) =>
+  Number(formatScore(score)) - Number(formatScore(blind))
+
 export function comparedToGuess(score: number, blind: number): string {
   const guess = formatScore(blind)
-  const own = formatScore(score)
-  if (own === guess) return `The same as a blind guess.`
-  return own < guess
+  const difference = againstGuess(score, blind)
+  if (difference === 0) return `The same as a blind guess.`
+  return difference < 0
     ? `Better than a blind guess, which gets ${guess}.`
     : `Worse than a blind guess, which gets ${guess}.`
 }

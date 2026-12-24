@@ -1,5 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
-export const API_VERSION = '1'
+export const API_VERSION = '2'
 export interface paths {
   '/health': {
     parameters: {
@@ -1363,6 +1363,8 @@ export interface components {
       stakes: components['schemas']['Stakes'] | null
       /** @description What the user wins or loses, in hundredths of the unit; null without a bet or a valid result */
       payout: number | null
+      /** @description As in the claim; null also while it is open */
+      score: components['schemas']['Score'] | null
     }
     Claim: {
       id: string

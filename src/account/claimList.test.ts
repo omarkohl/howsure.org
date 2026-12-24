@@ -3,7 +3,16 @@ import { arrange, ordersFor } from './claimList'
 import type { ClaimSummary } from './claims'
 
 const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => ({
-  ...{ id: text, text, expectedOn: null, others: [], result: null, stakes: null, payout: null },
+  ...{
+    id: text,
+    text,
+    expectedOn: null,
+    others: [],
+    result: null,
+    stakes: null,
+    payout: null,
+    score: null,
+  },
   outcomes: [
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
@@ -60,5 +69,5 @@ describe('arrange', () => {
 it('offers only orders that change something', () => {
   expect(ordersFor('open', false)).toContain('updated')
   expect(ordersFor('due', true)).toEqual(['newest', 'expected'])
-  expect(ordersFor('finished', false)).toEqual(['newest', 'known'])
+  expect(ordersFor('finished', false)).toEqual(['newest', 'known', 'best', 'worst'])
 })

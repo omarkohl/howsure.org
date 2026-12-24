@@ -30,7 +30,16 @@ const day = (away: number) => {
 }
 
 const claim = (text: string, expectedOn: string): ClaimSummary => ({
-  ...{ id: text, text, expectedOn, others: [], result: null, stakes: null, payout: null },
+  ...{
+    id: text,
+    text,
+    expectedOn,
+    others: [],
+    result: null,
+    stakes: null,
+    payout: null,
+    score: null,
+  },
   outcomes: [
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },

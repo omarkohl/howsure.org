@@ -9,12 +9,14 @@ export const ORDERS = {
   expected: 'Result expected soonest',
   updated: 'Last changed',
   known: 'Latest result',
+  best: 'Best score first',
+  worst: 'Worst score first',
 }
 export type Order = keyof typeof ORDERS
 
 /** The orders that make sense in a list; the first one is the order of the server. */
 export function ordersFor(view: ListView, wagers: boolean): Order[] {
-  if (view === 'finished') return ['newest', 'known']
+  if (view === 'finished') return ['newest', 'known', 'best', 'worst']
   // The numbers of a bet do not change
   return wagers ? ['newest', 'expected'] : ['newest', 'expected', 'updated']
 }
@@ -42,6 +44,9 @@ const COMPARE: Record<Order, (a: ClaimSummary, b: ClaimSummary) => number> = {
   expected: (a, b) => descending(b.expectedOn ?? NEVER, a.expectedOn ?? NEVER),
   updated: (a, b) => descending(a.updatedAt, b.updatedAt),
   known: (a, b) => descending(a.result?.knownOn ?? '', b.result?.knownOn ?? ''),
+  // Those without a score are the last ones in both
+  best: (a, b) => descending(b.score ?? Infinity, a.score ?? Infinity),
+  worst: (a, b) => descending(a.score ?? -1, b.score ?? -1),
 }
 
 /** What a list shows of the claims that the server has sent, the newest first. */

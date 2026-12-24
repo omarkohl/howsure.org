@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HowSure
-  version: '1'
+  version: '2'
   description: |
     The API of the server with accounts. All bodies are JSON. The length of a text is its number of
     Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
@@ -959,6 +959,7 @@ components:
         - result
         - stakes
         - payout
+        - score
       additionalProperties: false
       properties:
         id: { type: string }
@@ -986,6 +987,9 @@ components:
           description: |
             What the user wins or loses, in hundredths of the unit; null without a bet or a valid result
           type: [integer, 'null']
+        score:
+          description: As in the claim; null also while it is open
+          oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
 
     Claim:
       type: object

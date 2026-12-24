@@ -239,6 +239,12 @@ function Claims({
       </p>
       {claims.length > 0 ? (
         <div className="mt-2">
+          {claims.some(c => c.score !== null) && (
+            <p className="mb-2 text-sm text-gray-600">
+              Scores: 0 is perfect, 2 is the worst. A blind guess between two outcomes gets 0.50.
+              Your earlier numbers count too, for as long as you kept them.
+            </p>
+          )}
           {fitsTable ? (
             <ClaimTable {...{ claims, wagers, finished }} />
           ) : (

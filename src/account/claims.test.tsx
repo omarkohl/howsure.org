@@ -115,6 +115,7 @@ const summaryOf = ({ id, text, expectedOn, outcomes, result, stakes }: Claim) =>
   stakes,
   others: [],
   payout: null,
+  score: null,
   probabilities: [4250, 5750],
   updatedAt: 1_790_100_000,
 })

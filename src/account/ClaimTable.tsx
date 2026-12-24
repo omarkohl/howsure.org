@@ -5,6 +5,7 @@ import { isDue } from './claimList'
 import { DELETED, formatDay, inWords, percent, resultInWords, type ClaimSummary } from './claims'
 import { dayOf, today } from './days'
 import DueBadge from './DueBadge'
+import { againstGuess, blindGuess, comparedToGuess, formatScore } from './score'
 
 interface Column {
   name: string
@@ -44,22 +45,39 @@ const KNOWN: Column = {
   short: true,
   cell: ({ result }) => result && formatDay(result.knownOn),
 }
+/** Above zero is good. The number itself says the same. */
+const colorOf = (n: number) => (n > 0 ? 'text-green-800' : n < 0 ? 'text-red-800' : '')
+const SCORE: Column = {
+  name: 'My score',
+  short: true,
+  cell: ({ outcomes, score }) => {
+    if (score === null) return null
+    const guess = blindGuess(outcomes.length)
+    return (
+      <span
+        title={comparedToGuess(score, guess)}
+        className={`font-medium ${colorOf(-againstGuess(score, guess))}`}
+      >
+        {formatScore(score)}
+      </span>
+    )
+  },
+}
 const PAYOUT: Column = {
   name: 'I win or lose',
   short: true,
   cell: ({ payout, stakes }) =>
     payout !== null && (
-      <span
-        className={`font-medium ${payout > 0 ? 'text-green-800' : payout < 0 ? 'text-red-800' : ''}`}
-      >
+      <span className={`font-medium ${colorOf(payout)}`}>
         <PayoutAmount amount={payout / 100} stakes={stakes!} />
       </span>
     ),
 }
 
 function columnsFor(wagers: boolean, finished: boolean): Column[] {
-  if (wagers) return finished ? [WITH, NUMBERS, RESULT, PAYOUT, KNOWN] : [WITH, NUMBERS, EXPECTED]
-  return finished ? [NUMBERS, RESULT, KNOWN] : [NUMBERS, EXPECTED, CHANGED]
+  if (wagers)
+    return finished ? [WITH, NUMBERS, RESULT, SCORE, PAYOUT, KNOWN] : [WITH, NUMBERS, EXPECTED]
+  return finished ? [NUMBERS, RESULT, SCORE, KNOWN] : [NUMBERS, EXPECTED, CHANGED]
 }
 
 /** One of the lists, where there is room for columns. `ClaimRows` shows the same on a phone. */
@@ -74,7 +92,7 @@ export default function ClaimTable({
 }) {
   const columns = columnsFor(wagers, finished)
   return (
-    <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
       <table className="w-full text-left text-sm text-gray-700">
         <caption className="sr-only">
           {finished ? 'Finished' : 'Open'} {wagers ? 'wagers' : 'predictions'}

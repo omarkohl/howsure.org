@@ -48,9 +48,11 @@ func TestResult(t *testing.T) {
 	if len(b.list("predictions", "open")) != 0 {
 		t.Error("still open")
 	}
-	if list := b.list("predictions", "finished"); len(list) != 1 || *list[0].Result.Outcome != c.Outcomes[0].ID {
-		t.Errorf("finished: %+v", list)
+	list := b.list("predictions", "finished")
+	if len(list) != 1 || *list[0].Result.Outcome != c.Outcomes[0].ID {
+		t.Fatalf("finished: %+v", list)
 	}
+	wantScore(t, list[0].Score, 0.18/2)
 
 	// Another day later on: the end of the day before, which is before all numbers
 	c = b.send("PUT", path+"/result", fmt.Sprintf(`{"outcome":%d,"knownOn":"2027-01-14","knownAt":1799971200}`,
@@ -61,6 +63,9 @@ func TestResult(t *testing.T) {
 	c = b.send("PUT", path+"/result", `{"outcome":null,`+today+`}`).claim(t)
 	if c.Result == nil || c.Result.Outcome != nil || c.Score != nil {
 		t.Errorf("invalid: %+v, score %v", c.Result, c.Score)
+	}
+	if list := b.list("predictions", "finished"); len(list) != 1 || list[0].Score != nil {
+		t.Errorf("invalid in the list: %+v", list)
 	}
 
 	// Without the second entry, the first one counts all the time

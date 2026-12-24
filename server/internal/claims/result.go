@@ -136,6 +136,31 @@ func history(e store.Entry) scoring.Entry {
 	return scoring.Entry{From: e.CreatedAt.Unix(), Probabilities: e.Probabilities}
 }
 
+// claimHistory is all that a user thought about a claim with a valid result.
+type claimHistory struct {
+	claim   string
+	entries []scoring.Entry
+	outcome int   // the position of the one that happened
+	known   int64 // since when
+}
+
+// score is false if the result was known before the first entry.
+func (h claimHistory) score() (float64, bool) {
+	return scoring.TimeWeightedBrier(h.entries, h.outcome, h.known)
+}
+
+func historiesOf(tx *store.Tx, user int64) (histories []claimHistory, err error) {
+	entries, err := tx.ResolvedEntriesOf(user)
+	for _, e := range entries { // those for one claim are together
+		if n := len(histories); n == 0 || histories[n-1].claim != e.ClaimID {
+			histories = append(histories, claimHistory{claim: e.ClaimID, outcome: e.Outcome, known: e.KnownAt.Unix()})
+		}
+		last := &histories[len(histories)-1]
+		last.entries = append(last.entries, history(e.Entry))
+	}
+	return histories, err
+}
+
 const (
 	neededClaims  = 10 // with a score, before it says anything
 	neededInGroup = 3  // claims in a group of the calibration
@@ -160,9 +185,9 @@ type CalibrationGroup struct {
 }
 
 func (c *Claims) Stats(ctx context.Context, user int64) (Stats, error) {
-	var entries []store.ResolvedEntry
+	var histories []claimHistory
 	err := c.store.Read(ctx, func(tx *store.Tx) (err error) {
-		entries, err = tx.ResolvedEntriesOf(user)
+		histories, err = historiesOf(tx, user)
 		return err
 	})
 	if err != nil {
@@ -171,18 +196,12 @@ func (c *Claims) Stats(ctx context.Context, user int64) (Stats, error) {
 	stats := Stats{Needed: neededClaims, Calibration: []CalibrationGroup{}}
 	var sum, guesses float64
 	var calibration scoring.Calibration
-	for len(entries) > 0 {
-		first := entries[0]
-		var one []scoring.Entry
-		for len(entries) > 0 && entries[0].ClaimID == first.ClaimID {
-			one = append(one, history(entries[0].Entry))
-			entries = entries[1:]
-		}
-		if score, ok := scoring.TimeWeightedBrier(one, first.Outcome, first.KnownAt.Unix()); ok {
+	for _, h := range histories {
+		if score, ok := h.score(); ok {
 			stats.Claims++
 			sum += score
-			guesses += scoring.BlindGuess(len(first.Probabilities))
-			calibration.Add(one, first.Outcome, first.KnownAt.Unix())
+			guesses += scoring.BlindGuess(len(h.entries[0].Probabilities))
+			calibration.Add(h.entries, h.outcome, h.known)
 		}
 	}
 	if stats.Claims < neededClaims {

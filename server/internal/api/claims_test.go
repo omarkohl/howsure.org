@@ -144,7 +144,7 @@ func TestCreateAndReadAClaim(t *testing.T) {
 	b.send("GET", "/api/claims?kind=predictions&state=open", "").want(t, 200, fmt.Sprintf(
 		`{"claims":[{"id":%q,"text":" It rains\ttomorrow 🌧️ ","expectedOn":"2027-02-28","outcomes":%s,`+
 			`"others":[],"probabilities":[3334,3333,3333],"updatedAt":1800000000,"result":null,"stakes":null,`+
-			`"payout":null}]}`, c.ID, outcomes))
+			`"payout":null,"score":null}]}`, c.ID, outcomes))
 	if len(c.ID) != 26 {
 		t.Errorf("id %q", c.ID)
 	}

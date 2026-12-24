@@ -67,7 +67,7 @@ func TestSaveAWagerThatIsDecided(t *testing.T) {
 	if c.Score != nil {
 		t.Errorf("a score of %v for numbers that came with the result", *c.Score)
 	}
-	if list := b.list("wagers", "finished"); len(list) != 1 {
+	if list := b.list("wagers", "finished"); len(list) != 1 || list[0].Score != nil {
 		t.Errorf("finished wagers %+v", list)
 	}
 }

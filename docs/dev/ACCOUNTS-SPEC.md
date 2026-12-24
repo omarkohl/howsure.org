@@ -313,7 +313,8 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 - If a wager was started or a result set in the meantime, or an earlier try was saved and its answer was
   lost, the form shows the claim as it is now and says that nothing was saved, or that the numbers can
   differ from the ones just typed.
-- The list of wagers shows the own number in the bet, the names of the others and the own payout.
+- The list of wagers shows the own number in the bet, the names of the others and the own payout. Both lists
+  show the own score of what is finished, and can be sorted by it.
 - With guests only, a round counts also if the result was known before it: the payouts are for the people
   in it to agree on. For the own score, numbers from after that moment do not count, as always.
 - The payouts are calculated with the text as it is when the result is set. Editing the text later does not

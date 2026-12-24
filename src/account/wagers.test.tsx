@@ -465,6 +465,7 @@ describe('the page of a wager', () => {
     const { id, text, expectedOn, outcomes, stakes } = WAGER
     const open = {
       ...{ id, text, expectedOn, outcomes, stakes, updatedAt: 1, result: null, payout: null },
+      score: null,
       others: ['Baani', null],
       probabilities: [8000, 2000],
     }
@@ -476,7 +477,7 @@ describe('the page of a wager', () => {
     const done = { ...open, result: FINISHED.result }
     server['GET /api/claims?kind=wagers&state=finished'] = ok({
       claims: [
-        { ...done, id: 'A', payout: 543 },
+        { ...done, id: 'A', payout: 543, score: 0.08 },
         { ...done, id: 'B', payout: -270, stakes: 'cookies' },
         { ...done, id: 'C', payout: 0 },
         { ...done, id: 'D', result: { ...done.result, outcome: null } },
@@ -485,7 +486,7 @@ describe('the page of a wager', () => {
     await userEvent.click(button('Finished'))
     const links = await screen.findAllByRole('link', { name: /It rains/ })
     expect(links.map(link => link.textContent!.replace(/^.*Result: /, ''))).toEqual([
-      'Yes. You win 5.43 €.',
+      'Yes. You win 5.43 €.Your score: 0.08',
       'Yes. You lose 3 cookies (from 2.70).',
       'Yes. You win and lose nothing.',
       'no valid result',

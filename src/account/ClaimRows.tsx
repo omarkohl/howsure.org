@@ -5,6 +5,7 @@ import { DELETED, formatDay, inWords, resultInWords, type ClaimSummary } from '.
 import { today } from './days'
 import DueBadge from './DueBadge'
 import KindBadge from './KindBadge'
+import { formatScore } from './score'
 
 /** Predictions and wagers as cards, each a link to its page. */
 export default function ClaimRows({
@@ -65,6 +66,11 @@ function Row({ claim, mixed }: { claim: ClaimSummary; mixed: boolean }) {
             {!mixed && isDue(claim, today()) && <DueBadge />}
           </span>
         )
+      )}
+      {claim.score !== null && (
+        <span className="mt-1 block text-sm text-gray-700">
+          Your score: {formatScore(claim.score)}
+        </span>
       )}
     </>
   )

@@ -35,7 +35,13 @@ const claim = (id: string): Claim => ({
 })
 const summary = (id: string): ClaimSummary => ({
   ...{ id, text: `It is ${id}`, expectedOn: null, others: [], result: null, stakes: null },
-  ...{ payout: null, outcomes: claim(id).outcomes, probabilities: [7000, 3000], updatedAt: 1 },
+  ...{
+    payout: null,
+    score: null,
+    outcomes: claim(id).outcomes,
+    probabilities: [7000, 3000],
+    updatedAt: 1,
+  },
 })
 
 const { keyboard } = userEvent

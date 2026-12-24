@@ -343,6 +343,7 @@ type Summary struct {
 	Result        *Result         `json:"result"`
 	Stakes        *string         `json:"stakes"`
 	Payout        *int64          `json:"payout"` // of the viewer
+	Score         *float64        `json:"score"`  // of the viewer
 }
 
 // List returns the claims in which the viewer takes part, the newest first.
@@ -357,6 +358,21 @@ func (c *Claims) List(ctx context.Context, viewer int64, wagers, finished bool) 
 func listOf(tx *store.Tx, viewer int64, wagers, finished bool) ([]Summary, error) {
 	list := []Summary{}
 	found, err := tx.ClaimsOf(viewer, wagers, finished)
+	if err != nil {
+		return nil, err
+	}
+	scores := map[string]*float64{}
+	if finished {
+		histories, err := historiesOf(tx, viewer)
+		if err != nil {
+			return nil, err
+		}
+		for _, h := range histories {
+			if score, ok := h.score(); ok {
+				scores[h.claim] = &score
+			}
+		}
+	}
 	for _, s := range found {
 		list = append(list, Summary{
 			ID:            s.ID,
@@ -369,9 +385,10 @@ func listOf(tx *store.Tx, viewer int64, wagers, finished bool) ([]Summary, error
 			Result:        viewOf(s.Result),
 			Stakes:        orNull(s.Stakes),
 			Payout:        s.Payout,
+			Score:         scores[s.ID],
 		})
 	}
-	return list, err
+	return list, nil
 }
 
 func (c *Claims) AddEntry(ctx context.Context, viewer int64, id string, n Numbers) (View, error) {

@@ -18,7 +18,7 @@ import type { ClaimSummary } from './claims'
 
 const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => ({
   ...{ id: text.replace(/ /g, '-'), text, expectedOn: null, others: [] },
-  ...{ result: null, stakes: null, payout: null },
+  ...{ result: null, stakes: null, payout: null, score: null },
   outcomes: [
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
@@ -110,6 +110,27 @@ describe('a list', () => {
     expect(search()).toHaveValue('')
   })
 
+  it('shows the scores of what is finished, and sorts by them', async () => {
+    server[list('predictions', 'finished')] = ok({
+      claims: [
+        claim('Too late', YES),
+        claim('Bad', { ...YES, score: 0.98 }),
+        claim('Good', { ...YES, score: 0.08 }),
+      ],
+    })
+    await visit('/claims')
+    await screen.findByText('3 predictions')
+    expect(screen.queryByText(/^Scores/)).toBeNull() // there is none yet
+    await userEvent.click(button('Finished'))
+    expect(await screen.findByRole('link', { name: /^Good/ })).toHaveTextContent('Your score: 0.08')
+    expect(screen.getByRole('link', { name: /^Too late/ })).not.toHaveTextContent('score')
+    const order = screen.getByRole('combobox', { name: 'Sort by' })
+    await userEvent.selectOptions(order, 'Best score first')
+    expect(names()).toEqual(['Good', 'Bad', 'Too-late'])
+    await userEvent.selectOptions(order, 'Worst score first')
+    expect(names()).toEqual(['Bad', 'Good', 'Too-late'])
+  })
+
   it('says when nothing is due', async () => {
     server[list('predictions', 'open')] = ok({ claims: [PREDICTIONS[0]] })
     await visit('/claims#due')
@@ -126,7 +147,7 @@ describe('on a wide screen, a list', () => {
     server[list('wagers', 'open')] = ok({ claims: [] })
     server[list('wagers', 'finished')] = ok({
       claims: [
-        claim('A', { ...YES, stakes: 'eur', others: ['Tom', null], payout: -270 }),
+        claim('A', { ...YES, stakes: 'eur', others: ['Tom', null], payout: -270, score: 0.18 }),
         claim('B', { ...YES, stakes: 'eur', others: ['Tom'], payout: null }),
       ],
     })
@@ -143,10 +164,14 @@ describe('on a wide screen, a list', () => {
     await userEvent.click(button('Finished'))
     await screen.findByRole('table', { name: 'Finished wagers' })
     expect(rows()).toEqual([
-      ['Claim', 'With', 'My numbers', 'Result', 'I win or lose', 'Known since'],
-      ['A', 'Tom, Deleted account', 'Yes 70%', 'Yes', '-2.70 €', '1 Jul 2026'],
-      ['B', 'Tom', 'Yes 70%', 'Yes', '–', '1 Jul 2026'],
+      ['Claim', 'With', 'My numbers', 'Result', 'My score', 'I win or lose', 'Known since'],
+      ['A', 'Tom, Deleted account', 'Yes 70%', 'Yes', '0.18', '-2.70 €', '1 Jul 2026'],
+      ['B', 'Tom', 'Yes 70%', 'Yes', '–', '–', '1 Jul 2026'],
     ])
+    expect(screen.getByText('0.18')).toHaveAccessibleDescription(
+      'Better than a blind guess, which gets 0.50.'
+    )
+    expect(screen.getByText(/^Scores: 0 is perfect, 2 is the worst/)).toBeVisible()
   })
 
   it('opens a claim with a click anywhere in its row', async () => {
