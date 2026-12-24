@@ -1,6 +1,6 @@
 import { amountInWords } from './bets'
 import { formatTime, peopleOf, type Claim } from './claims'
-import { lateRounds, settlementsOf, type Proposed } from './proposals'
+import { lateRounds, settlementsOf, type Proposed, type Transfer } from './proposals'
 
 /** Who pays whom, in words. */
 export function Payments({
@@ -9,7 +9,7 @@ export function Payments({
   label,
 }: {
   claim: Claim
-  settlements: Claim['settlements']
+  settlements: Transfer[]
   label: string
 }) {
   const person = (id: number) => peopleOf(claim).find(p => p.id === id)!

@@ -161,6 +161,26 @@ func (a *API) withdrawProposal(w http.ResponseWriter, r *http.Request, user stor
 	a.RoundMails.Wake()
 }
 
+func (a *API) setReceived(received bool) func(http.ResponseWriter, *http.Request, store.User) {
+	return func(w http.ResponseWriter, r *http.Request, user store.User) {
+		settlement, ok := number(w, r, "settlement")
+		if !ok {
+			return
+		}
+		claim, err := a.Claims.SetReceived(r.Context(), user.ID, r.PathValue("id"), settlement, received)
+		answerClaim(w, r, claim, err)
+	}
+}
+
+func (a *API) getPayments(w http.ResponseWriter, r *http.Request, user store.User) {
+	list, err := a.Claims.Payments(r.Context(), user.ID)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
 func (a *API) getOffline(w http.ResponseWriter, r *http.Request, user store.User) {
 	all, err := a.Claims.Offline(r.Context(), user.ID)
 	if err != nil {

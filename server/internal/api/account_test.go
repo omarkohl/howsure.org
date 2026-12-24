@@ -580,7 +580,7 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"settlements.claim_id":              number,
 		"settlements.from_participant_id":   exported,
 		"settlements.id":                    number,
-		"settlements.received_at":           "release 2",
+		"settlements.received_at":           exported,
 		"settlements.to_participant_id":     exported,
 		"users.created_at":                  exported,
 		"users.display_name":                exported,

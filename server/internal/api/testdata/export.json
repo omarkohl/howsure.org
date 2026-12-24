@@ -163,7 +163,8 @@
         {
           "from": "Baani",
           "to": "omar",
-          "amount": 3.2
+          "amount": 3.2,
+          "receivedAt": null
         }
       ],
       "proposals": []

@@ -137,6 +137,8 @@ var answers = map[error]answer{
 		"It is proposed to cancel another round. First that has to be decided."},
 	claims.ErrProposalOver: {http.StatusGone, "proposal_over",
 		"This was decided, withdrawn or replaced in the meantime. Nothing was changed."},
+	claims.ErrPaymentOver: {http.StatusGone, "payment_over",
+		"The payments of this wager have changed in the meantime. This change was not saved."},
 	claims.ErrTooManyInvitations: {http.StatusTooManyRequests, "too_many_invitations",
 		"You can give 20 invitations a day, renewed ones included. Try again tomorrow."},
 	claims.ErrNobody: {http.StatusNotFound, "not_found",

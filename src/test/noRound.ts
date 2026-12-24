@@ -10,3 +10,6 @@ export const NO_ROUND_WAITS = {
   withdrawRound: false,
   startRound: false,
 }
+
+/** For a payment that nobody has marked as received */
+export const OPEN = { receivedAt: null, mayMark: false }

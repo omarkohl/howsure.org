@@ -1899,6 +1899,112 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/claims/{id}/settlements/{settlement}/received': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+        settlement: number
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Mark a payment as received
+     * @description Only with `mayMark`. A second time changes nothing. `payment_over` if a correction has replaced it.
+     */
+    put: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+          settlement: number
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    post?: never
+    /** Say that a payment is not received after all */
+    delete: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+          settlement: number
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/payments': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    /** The open payments of the user, and those of others that only the user can mark */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description One for each payment; the page puts them together by person and unit */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['PaymentList']
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/claims/{id}/proposals/{proposal}/vote': {
     parameters: {
       query?: never
@@ -2252,6 +2358,8 @@ export interface components {
         from: string | null
         to: string | null
         amount: number
+        /** Format: date-time */
+        receivedAt: string | null
       }[]
       /** @description What waits for the consent of somebody */
       proposals: {
@@ -2408,6 +2516,7 @@ export interface components {
       predictions: components['schemas']['ClaimSummary'][]
       wagers: components['schemas']['ClaimSummary'][]
       tasks: components['schemas']['Tasks']
+      payments: components['schemas']['PaymentList']
     }
     Tasks: {
       /**
@@ -2438,6 +2547,12 @@ export interface components {
       results: components['schemas']['ClaimSummary'][]
       /** @description The other open claims for which the user has entered numbers last, the latest first. Only a few. */
       latest: components['schemas']['ClaimSummary'][]
+      /** @description How many payments are open, see `/payments` */
+      payments: {
+        toGet: number
+        toPay: number
+        forOthers: number
+      }
       /** @description False for a new account */
       hasClaims: boolean
     }
@@ -2712,13 +2827,73 @@ export interface components {
         payout: number | null
       }[]
     }
+    /**
+     * @description Those that are received stay as they are when the result is corrected or a round is cancelled. The open ones
+     *     are what is still to pay then, perhaps in the other direction.
+     */
     Settlement: {
+      id: number
       /** @description The id of the participant who pays */
       from: number
       /** @description The id of the participant who gets it */
       to: number
       /** @description In hundredths of the unit */
       amount: number
+      /** @description Null until somebody has said that it is received */
+      receivedAt: number | null
+      /**
+       * @description The user can mark it as received, or take that back. That is whoever gets it, or the owner for a guest. If
+       *     the account is deleted, it is whoever pays, or the owner.
+       */
+      mayMark: boolean
+    }
+    /** @description An open payment that the user makes or gets */
+    Payment: {
+      /** @description Of the settlement */
+      id: number
+      claim: string
+      text: string
+      stakes: string
+      /** @description False if the user has to pay */
+      toGet: boolean
+      /**
+       * @description Of the other person
+       * @enum {string}
+       */
+      kind: 'account' | 'guest' | 'deleted'
+      name: string | null
+      username: string | null
+      /** @description In hundredths of the unit */
+      amount: number
+      /** @description As in Settlement */
+      mayMark: boolean
+    }
+    /**
+     * @description An open payment that only the user can mark as received, because they have made the wager and it goes to
+     *     somebody without an account. They neither make nor get it.
+     */
+    PaymentOfOthers: {
+      /** @description Of the settlement */
+      id: number
+      claim: string
+      text: string
+      stakes: string
+      from: components['schemas']['Party']
+      to: components['schemas']['Party']
+      /** @description In hundredths of the unit */
+      amount: number
+    }
+    /** @description Who makes or gets a payment */
+    Party: {
+      /** @enum {string} */
+      kind: 'account' | 'guest' | 'deleted'
+      name: string | null
+      username: string | null
+    }
+    /** @description In both lists, those of the newest results first */
+    PaymentList: {
+      payments: components['schemas']['Payment'][]
+      forOthers: components['schemas']['PaymentOfOthers'][]
     }
     /** @description What the user may do with the claim */
     Rights: {
@@ -2786,6 +2961,7 @@ export interface components {
       | 'other_account'
       | 'outcomes_fixed'
       | 'outdated_page'
+      | 'payment_over'
       | 'proposal_over'
       | 'result_proposed'
       | 'round_entry'

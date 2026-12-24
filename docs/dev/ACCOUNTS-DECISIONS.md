@@ -269,6 +269,14 @@ may well see differently.
 - **If two people propose a round at the same time, the numbers of the second one go into their answer** to the first one,
   and are only sent when they say so.
 - **The numbers of a cancelled round stay in the chart.** They count for the own score, so a gap would be wrong.
+- **The payment to a deleted account can be marked by whoever pays**, or by the owner. Nobody else could, and it would stay
+  open for good.
+- **The owner sees payments between others in the open payments only if nobody else can mark them** (user, 2026-12-25). One
+  to a deleted account is there only if a guest or another deleted account pays it: otherwise whoever pays has it in
+  their own list.
+- **To say that a payment is not received after all needs nobody's consent**, also after a correction. What is still to
+  pay is then calculated again.
+- **A payment is marked only with a connection.** One that waits on the device could be out of date after a correction.
 
 ## Release 3
 

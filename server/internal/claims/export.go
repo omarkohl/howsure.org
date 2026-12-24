@@ -97,9 +97,10 @@ type ExportedResult struct {
 }
 
 type ExportedSettlement struct {
-	From   *string `json:"from"`
-	To     *string `json:"to"`
-	Amount float64 `json:"amount"`
+	From       *string    `json:"from"`
+	To         *string    `json:"to"`
+	Amount     float64    `json:"amount"`
+	ReceivedAt *time.Time `json:"receivedAt"`
 }
 
 // ExportedProposal waits for somebody's consent.
@@ -224,7 +225,8 @@ func exportOf(v View) Exported {
 		e.Result.Outcome = v.label(v.Result.Outcome)
 	}
 	for _, s := range v.Settlements {
-		e.Settlements = append(e.Settlements, ExportedSettlement{names[s.From], names[s.To], whole(s.Amount)})
+		e.Settlements = append(e.Settlements,
+			ExportedSettlement{names[s.From], names[s.To], whole(s.Amount), momentOrNull(s.ReceivedAt)})
 	}
 	for _, p := range v.Proposals {
 		proposal := ExportedProposal{

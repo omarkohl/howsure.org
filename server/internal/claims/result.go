@@ -114,6 +114,7 @@ func (c *Claims) ClearResult(ctx context.Context, viewer int64, id string) (View
 				return err
 			}
 		}
+		found.Result = nil
 		return settle(tx, found, -1)
 	})
 }

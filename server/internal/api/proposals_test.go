@@ -298,7 +298,7 @@ func TestACorrectionNeedsAYesOfAll(t *testing.T) {
 	s.pass(10 * day)
 	// Until all agree, the first one counts, also if somebody disputes the correction
 	devi.vote(c, c.Proposals[0].ID, false).claim(t)
-	if c = omar.get(c); c.Result == nil || *c.Result.Outcome != c.Outcomes[0].ID || c.Settlements[0] != before || len(c.Proposals) != 1 {
+	if c = omar.get(c); c.Result == nil || *c.Result.Outcome != c.Outcomes[0].ID || c.Settlements[0].ID != before.ID || len(c.Proposals) != 1 {
 		t.Errorf("before all agree: %+v", c)
 	}
 	if tasks := omar.tasks(); len(tasks.Proposals) != 1 {

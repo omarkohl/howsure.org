@@ -31,13 +31,6 @@ type RoundParticipant struct {
 	Payout      *int64   `json:"payout"`
 }
 
-// Settlement is a payment from one participant to another.
-type Settlement struct {
-	From   int64 `json:"from"`
-	To     int64 `json:"to"`
-	Amount int64 `json:"amount"`
-}
-
 func (c claim) viewOfRound(viewer int64, r store.Round) Round {
 	view := Round{
 		Number: r.Number, CreatedAt: r.CreatedAt.Unix(), RevealedAt: r.RevealedAt.Unix(),
@@ -260,26 +253,6 @@ func settle(tx *store.Tx, c claim, outcome int) error {
 		}
 	}
 	return c.pay(tx)
-}
-
-// pay says who pays whom, from what all have won and lost in all rounds together.
-func (c claim) pay(tx *store.Tx) error {
-	totals := make([]int64, len(c.participants))
-	for _, r := range c.rounds {
-		for _, b := range r.Bets {
-			if b.Score != nil {
-				person := slices.IndexFunc(c.participants, func(p store.Participant) bool { return p.ID == b.ParticipantID })
-				totals[person] += b.Score.Payout
-			}
-		}
-	}
-	var settlements []store.Settlement
-	for _, s := range scoring.Settlements(totals) {
-		settlements = append(settlements, store.Settlement{
-			FromID: c.participants[s.From].ID, ToID: c.participants[s.To].ID, Amount: s.Amount,
-		})
-	}
-	return tx.ReplaceSettlements(c.ID, settlements)
 }
 
 // scores has one for each bet of a round.

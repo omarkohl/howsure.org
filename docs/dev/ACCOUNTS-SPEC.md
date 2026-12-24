@@ -179,12 +179,12 @@ CREATE TABLE entry_values (
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE settlements (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,         -- 0009: never used again: an old page must not mark another payment
   claim_id TEXT NOT NULL REFERENCES claims ON DELETE CASCADE,
   from_participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
   to_participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
   amount INTEGER NOT NULL CHECK (amount > 0),
-  received_at INTEGER                           -- release 2
+  received_at INTEGER                           -- null: not yet. Such rows are replaced when the result changes
 ) STRICT;
 
 CREATE INDEX claims_owner ON claims (owner_id);
@@ -1007,13 +1007,21 @@ somebody has joined.
 
 ### Correction and payments
 
-- Settlements are calculated from everyone's payouts over all counted rounds. A correction first
-  adds the payments already marked as received to the payouts, then calculates the rest. So nothing
-  is paid twice, and a payment that was too high comes back.
-- The receiver marks a settlement as received and can undo it. The owner does it if the receiver is a
-  guest.
-- "Open payments" (`/payments`) groups by person and unit, separately for "you owe" and "you get".
-  Guests are grouped by name.
+- Settlements are calculated from everyone's payouts over all counted rounds. When the result is corrected, declared
+  invalid or cleared, or a round is cancelled, those that are received stay as they are. They are added to the payouts,
+  and the rest is what is still to pay. So nothing is paid twice, and a payment that was too high comes back. Without a
+  result, nothing is still to pay.
+- Whoever gets the money marks a settlement as received, and can undo it. The owner does it if that is a guest. If the
+  account is deleted, whoever pays can do it, or the owner. Nobody has to confirm anything.
+- Undoing makes it open again and leaves the payments of the others alone, unless two open ones could be one then, after
+  a correction: in that case all open ones are calculated anew.
+- If a correction has replaced a settlement in the meantime, marking it fails (`payment_over`). Marking needs a connection.
+- Whoever is only in a later round that waits does not see the payments, as these tell of the earlier rounds.
+- "Open payments" (`/payments`) groups by person and unit, separately for "you owe" and "you get". It never offsets one
+  against the other. Guests are grouped by name.
+- `GET /payments` has in a list of its own (`forOthers`) the open payments between others that only the owner can mark: to
+  a guest, or to a deleted account if whoever pays has no account either. `GET /tasks` counts them apart from what the
+  owner owes and gets.
 
 ### Copy, leave, delete
 
@@ -1078,7 +1086,7 @@ somebody has joined.
 - To block an unknown username is an error (404). That tells who exists, but so does choosing a username. With
   the same answer in all cases, nobody would notice a typing error.
 - The start page lists what waits for the user: invitations, all proposals, disputes, results
-  that are due, and payments to mark as received. It also lists the wagers whose round waits, for the user too (`asked`) or
+  that are due, and how many payments are open. It also lists the wagers whose round waits, for the user too (`asked`) or
   only for others. Among the results that are due are those with an earlier round, but only for people with a bet in
   one, and no claims with a proposal. The reminder of the expected date goes to the same people.
 
@@ -1108,8 +1116,7 @@ somebody has joined.
 | `GET /people`                                         | People of earlier wagers                           |
 | `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them            |
 
-Tokens travel in the body, never in a path, so they do not reach server logs. Not built yet: payments,
-copy, leave.
+Tokens travel in the body, never in a path, so they do not reach server logs. Not built yet: copy, leave.
 
 ### Screens
 

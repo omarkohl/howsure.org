@@ -306,7 +306,7 @@ func (c claim) view(viewer int64, may Rights, now time.Time) View {
 		Waiting:      c.viewOfWaiting(viewer, now),
 		Result:       viewOf(c.Result),
 		Score:        c.score(viewer),
-		Settlements:  []Settlement{},
+		Settlements:  c.viewOfSettlements(viewer),
 		AtRisk:       c.atRisk(viewer),
 		Proposals:    c.viewOfProposals(viewer, now),
 		May:          may,
@@ -317,9 +317,6 @@ func (c claim) view(viewer int64, may Rights, now time.Time) View {
 		if !r.RevealedAt.IsZero() && !c.isNew(viewer) {
 			v.Rounds = append(v.Rounds, c.viewOfRound(viewer, r))
 		}
-	}
-	for _, s := range c.settlements {
-		v.Settlements = append(v.Settlements, Settlement{s.FromID, s.ToID, s.Amount})
 	}
 	authors := map[int64]store.Participant{}
 	for _, p := range c.participants {

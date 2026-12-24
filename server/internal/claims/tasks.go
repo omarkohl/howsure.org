@@ -31,6 +31,8 @@ type Tasks struct {
 	Results []Summary `json:"results"`
 	// Latest are the open claims for which the user entered numbers last, without those in Results.
 	Latest []Summary `json:"latest"`
+	// Payments are those that nobody has marked as received.
+	Payments Unpaid `json:"payments"`
 	// HasClaims tells a new account from one in which there is nothing to do.
 	HasClaims bool `json:"hasClaims"`
 }
@@ -59,6 +61,11 @@ func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary
 	if tasks.Invitations, err = c.openInvitationsTo(tx, user); err != nil {
 		return tasks, err
 	}
+	payments, err := paymentsOf(tx, user)
+	if err != nil {
+		return tasks, err
+	}
+	tasks.Payments = unpaid(payments)
 	lastDay := c.now().Add(farthestZone).UTC().Format(time.DateOnly) // where it is the next day already
 	all := append(append([]Summary{}, predictions...), wagers...)    // [] and not null, if there is nothing
 	tasks.HasClaims = len(all) > 0
@@ -96,10 +103,11 @@ func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary
 // Offline is what the browser keeps for the time without a connection, also of claims that the user has
 // not opened there.
 type Offline struct {
-	Open        []View    `json:"open"` // the claims without a result, or with a proposal
-	Predictions []Summary `json:"predictions"`
-	Wagers      []Summary `json:"wagers"`
-	Tasks       Tasks     `json:"tasks"`
+	Open        []View       `json:"open"` // the claims without a result, or with a proposal
+	Predictions []Summary    `json:"predictions"`
+	Wagers      []Summary    `json:"wagers"`
+	Tasks       Tasks        `json:"tasks"`
+	Payments    OpenPayments `json:"payments"`
 }
 
 func (c *Claims) Offline(ctx context.Context, user int64) (Offline, error) {
@@ -109,6 +117,9 @@ func (c *Claims) Offline(ctx context.Context, user int64) (Offline, error) {
 			return err
 		}
 		if all.Tasks, err = c.tasksOf(tx, user, all.Predictions, all.Wagers); err != nil {
+			return err
+		}
+		if all.Payments, err = paymentsOf(tx, user); err != nil {
 			return err
 		}
 		for _, s := range slices.Concat(all.Predictions, all.Wagers) {

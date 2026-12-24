@@ -42,8 +42,18 @@ type Score struct {
 }
 
 type Settlement struct {
+	ID           int64
 	FromID, ToID int64
 	Amount       int64
+	ReceivedAt   time.Time // zero: not yet
+}
+
+// OpenPayment is a settlement that is not received, with what one has to know about it without its claim.
+type OpenPayment struct {
+	Settlement
+	ClaimID, Text, Stakes string
+	OwnerID               int64
+	From, To              Participant
 }
 
 // SetStakes is for a claim with a round. Without one there are none: the empty string.
@@ -181,15 +191,40 @@ func (t *Tx) SetScore(round, participant int64, s *Score) error {
 
 // Settlements returns who pays whom, in the order in which they were stored.
 func (t *Tx) Settlements(claim string) ([]Settlement, error) {
-	return many(t, `SELECT from_participant_id, to_participant_id, amount FROM settlements
+	return many(t, `SELECT id, from_participant_id, to_participant_id, amount, received_at FROM settlements
 		WHERE claim_id = ? ORDER BY id`, []any{claim},
 		func(rows *sql.Rows) (s Settlement, err error) {
-			return s, rows.Scan(&s.FromID, &s.ToID, &s.Amount)
+			var received sql.NullInt64
+			err = rows.Scan(&s.ID, &s.FromID, &s.ToID, &s.Amount, &received)
+			s.ReceivedAt = timeOrZero(received)
+			return s, err
 		})
 }
 
-func (t *Tx) ReplaceSettlements(claim string, settlements []Settlement) error {
-	if err := t.exec(`DELETE FROM settlements WHERE claim_id = ?`, claim); err != nil {
+// OpenPaymentsOf returns what a user has to pay or to get, and all of the wagers that they own, for the newest results first.
+func (t *Tx) OpenPaymentsOf(user int64) ([]OpenPayment, error) {
+	return many(t, `SELECT settlements.id, amount, claims.id, text, ifnull(stakes, ''), ifnull(owner_id, 0),
+			payer.id, ifnull(payer.user_id, 0), ifnull(payer_user.username, ''), ifnull(payer_user.display_name, ''), ifnull(payer.guest_name, ''),
+			payee.id, ifnull(payee.user_id, 0), ifnull(payee_user.username, ''), ifnull(payee_user.display_name, ''), ifnull(payee.guest_name, '')
+		FROM participants AS own
+		JOIN settlements ON settlements.claim_id = own.claim_id
+		JOIN claims ON claims.id = settlements.claim_id
+		JOIN participants AS payer ON payer.id = from_participant_id LEFT JOIN users AS payer_user ON payer_user.id = payer.user_id
+		JOIN participants AS payee ON payee.id = to_participant_id LEFT JOIN users AS payee_user ON payee_user.id = payee.user_id
+		WHERE own.user_id = ? AND (own.id IN (from_participant_id, to_participant_id) OR own.user_id = owner_id) AND received_at IS NULL
+		ORDER BY resolved_at DESC, settlements.id`, []any{user},
+		func(rows *sql.Rows) (p OpenPayment, err error) {
+			err = rows.Scan(&p.ID, &p.Amount, &p.ClaimID, &p.Text, &p.Stakes, &p.OwnerID,
+				&p.From.ID, &p.From.UserID, &p.From.Username, &p.From.DisplayName, &p.From.GuestName,
+				&p.To.ID, &p.To.UserID, &p.To.Username, &p.To.DisplayName, &p.To.GuestName)
+			p.FromID, p.ToID = p.From.ID, p.To.ID
+			return p, err
+		})
+}
+
+// ReplaceOpenSettlements keeps what is received.
+func (t *Tx) ReplaceOpenSettlements(claim string, settlements []Settlement) error {
+	if err := t.exec(`DELETE FROM settlements WHERE claim_id = ? AND received_at IS NULL`, claim); err != nil {
 		return err
 	}
 	for _, s := range settlements {
@@ -199,4 +234,9 @@ func (t *Tx) ReplaceSettlements(claim string, settlements []Settlement) error {
 		}
 	}
 	return nil
+}
+
+// SetReceived marks a settlement, or takes that back with a zero time.
+func (t *Tx) SetReceived(settlement int64, at time.Time) error {
+	return t.exec(`UPDATE settlements SET received_at = ? WHERE id = ?`, orNull(at), settlement)
 }

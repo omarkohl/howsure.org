@@ -13,7 +13,7 @@ import {
   UNCHANGED,
   visit,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, OPEN } from '../test/noRound'
 import type { Claim } from './claims'
 import { newsOf, settlementsOf } from './proposals'
 
@@ -106,7 +106,7 @@ const FINISHED: Claim = {
     },
   ],
   result: { ...{ outcome: 1, knownOn: '2026-12-01', knownAt: LATER, setAt: LATER }, madeAt: null },
-  settlements: [{ from: 7, to: 5, amount: 450 }],
+  settlements: [{ ...OPEN, id: 1, from: 7, to: 5, amount: 450 }],
 }
 
 const CLAIM = 'GET /api/claims/RAIN'

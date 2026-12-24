@@ -913,6 +913,37 @@ paths:
         '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
 
+  /claims/{id}/settlements/{settlement}/received:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { name: settlement, in: path, required: true, schema: { type: integer } }
+      - { $ref: '#/components/parameters/Account' }
+    put:
+      summary: Mark a payment as received
+      description: |
+        Only with `mayMark`. A second time changes nothing. `payment_over` if a correction has replaced it.
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Say that a payment is not received after all
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /payments:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: The open payments of the user, and those of others that only the user can mark
+      responses:
+        '200':
+          description: One for each payment; the page puts them together by person and unit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentList' }
+        default: { $ref: '#/components/responses/Error' }
+
   /claims/{id}/proposals/{proposal}/vote:
     parameters:
       - { $ref: '#/components/parameters/ClaimId' }
@@ -1358,12 +1389,13 @@ components:
           type: array
           items:
             type: object
-            required: [from, to, amount]
+            required: [from, to, amount, receivedAt]
             additionalProperties: false
             properties:
               from: { type: [string, 'null'] }
               to: { type: [string, 'null'] }
               amount: { type: number }
+              receivedAt: { type: [string, 'null'], format: date-time }
         proposals:
           description: What waits for the consent of somebody
           type: array
@@ -1614,7 +1646,7 @@ components:
 
     Offline:
       type: object
-      required: [open, predictions, wagers, tasks]
+      required: [open, predictions, wagers, tasks, payments]
       additionalProperties: false
       properties:
         open:
@@ -1627,10 +1659,11 @@ components:
           type: array
           items: { $ref: '#/components/schemas/ClaimSummary' }
         tasks: { $ref: '#/components/schemas/Tasks' }
+        payments: { $ref: '#/components/schemas/PaymentList' }
 
     Tasks:
       type: object
-      required: [invitations, rounds, proposals, results, latest, hasClaims]
+      required: [invitations, rounds, proposals, results, latest, payments, hasClaims]
       additionalProperties: false
       properties:
         invitations:
@@ -1671,6 +1704,15 @@ components:
             The other open claims for which the user has entered numbers last, the latest first. Only a few.
           type: array
           items: { $ref: '#/components/schemas/ClaimSummary' }
+        payments:
+          description: How many payments are open, see `/payments`
+          type: object
+          required: [toGet, toPay, forOthers]
+          additionalProperties: false
+          properties:
+            toGet: { type: integer }
+            toPay: { type: integer }
+            forOthers: { type: integer }
         hasClaims:
           type: boolean
           description: False for a new account
@@ -2134,12 +2176,83 @@ components:
 
     Settlement:
       type: object
-      required: [from, to, amount]
+      description: |
+        Those that are received stay as they are when the result is corrected or a round is cancelled. The open ones
+        are what is still to pay then, perhaps in the other direction.
+      required: [id, from, to, amount, receivedAt, mayMark]
       additionalProperties: false
       properties:
+        id: { type: integer }
         from: { type: integer, description: The id of the participant who pays }
         to: { type: integer, description: The id of the participant who gets it }
         amount: { type: integer, minimum: 1, description: In hundredths of the unit }
+        receivedAt:
+          description: Null until somebody has said that it is received
+          type: [integer, 'null']
+        mayMark:
+          type: boolean
+          description: |
+            The user can mark it as received, or take that back. That is whoever gets it, or the owner for a guest. If
+            the account is deleted, it is whoever pays, or the owner.
+
+    Payment:
+      type: object
+      description: An open payment that the user makes or gets
+      required: [id, claim, text, stakes, toGet, kind, name, username, amount, mayMark]
+      additionalProperties: false
+      properties:
+        id: { type: integer, description: Of the settlement }
+        claim: { type: string }
+        text: { type: string }
+        stakes: { type: string }
+        toGet: { type: boolean, description: False if the user has to pay }
+        kind:
+          description: Of the other person
+          type: string
+          enum: [account, guest, deleted]
+        name: { type: [string, 'null'] }
+        username: { type: [string, 'null'] }
+        amount: { type: integer, minimum: 1, description: In hundredths of the unit }
+        mayMark: { type: boolean, description: As in Settlement }
+
+    PaymentOfOthers:
+      type: object
+      description: |
+        An open payment that only the user can mark as received, because they have made the wager and it goes to
+        somebody without an account. They neither make nor get it.
+      required: [id, claim, text, stakes, from, to, amount]
+      additionalProperties: false
+      properties:
+        id: { type: integer, description: Of the settlement }
+        claim: { type: string }
+        text: { type: string }
+        stakes: { type: string }
+        from: { $ref: '#/components/schemas/Party' }
+        to: { $ref: '#/components/schemas/Party' }
+        amount: { type: integer, minimum: 1, description: In hundredths of the unit }
+
+    Party:
+      type: object
+      description: Who makes or gets a payment
+      required: [kind, name, username]
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [account, guest, deleted] }
+        name: { type: [string, 'null'] }
+        username: { type: [string, 'null'] }
+
+    PaymentList:
+      type: object
+      description: In both lists, those of the newest results first
+      required: [payments, forOthers]
+      additionalProperties: false
+      properties:
+        payments:
+          type: array
+          items: { $ref: '#/components/schemas/Payment' }
+        forOthers:
+          type: array
+          items: { $ref: '#/components/schemas/PaymentOfOthers' }
 
     Rights:
       description: What the user may do with the claim
@@ -2236,6 +2349,7 @@ components:
         - other_account
         - outcomes_fixed
         - outdated_page
+        - payment_over
         - proposal_over
         - result_proposed
         - round_entry

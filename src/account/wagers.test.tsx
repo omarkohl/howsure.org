@@ -14,7 +14,7 @@ import {
   visit,
   UNCHANGED,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, OPEN } from '../test/noRound'
 
 const PREDICTION: Claim = {
   id: 'RAIN',
@@ -117,8 +117,8 @@ const FINISHED: Claim = {
     },
   ],
   settlements: [
-    { from: 7, to: 5, amount: 543 },
-    { from: 7, to: 6, amount: 63 },
+    { ...OPEN, id: 1, from: 7, to: 5, amount: 543 },
+    { ...OPEN, id: 2, from: 7, to: 6, amount: 63 },
   ],
   may: { ...WAGER.may, addEntry: false },
 }
@@ -411,7 +411,7 @@ describe('the page of a wager', () => {
     server['GET /api/claims/RAIN'] = ok({
       ...FINISHED,
       stakes: 'cookies',
-      settlements: [{ from: 5, to: 6, amount: 270 }],
+      settlements: [{ ...OPEN, id: 3, from: 5, to: 6, amount: 270 }],
     })
     await visit('/claims/RAIN')
     expect(await screen.findByText(/^You pay Baani/)).toHaveTextContent(
@@ -543,7 +543,7 @@ describe('the page of a wager', () => {
       ...FINISHED,
       participants: [WAGER.participants[0], { id: 6, kind: 'guest', name: 'You', username: null }],
       entries: WAGER.entries.slice(0, 3),
-      settlements: [{ from: 6, to: 5, amount: 270 }],
+      settlements: [{ ...OPEN, id: 4, from: 6, to: 5, amount: 270 }],
       rounds: [
         { ...FINISHED.rounds[0], participants: FINISHED.rounds[0].participants.slice(0, 2) },
       ],

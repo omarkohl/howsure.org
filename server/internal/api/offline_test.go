@@ -11,16 +11,17 @@ func TestOfflineHasTheAnswersOfTheSinglePages(t *testing.T) {
 	s := newSite(t)
 	b := s.user("omar")
 	b.send("GET", "/api/me/offline", "").want(t, 200,
-		`{"open":[],"predictions":[],"wagers":[],"tasks":{"invitations":[],"rounds":[],"proposals":[],"results":[],"latest":[],"hasClaims":false}}`)
+		`{"open":[],"predictions":[],"wagers":[],"tasks":{"invitations":[],"rounds":[],"proposals":[],"results":[],"latest":[],"payments":{"toGet":0,"toPay":0,"forOthers":0},"hasClaims":false},"payments":{"payments":[],"forOthers":[]}}`)
 
 	open := b.create(rain)
 	wager := b.send("POST", "/api/wagers", calculated).claim(t)
 	b.setResult(b.create(rain), 0)
 	s.user("baani").create(rain)
+	b.setResult(b.offer(b.create(rain), bet), 0)
 
 	var all struct {
-		Open                       []json.RawMessage
-		Predictions, Wagers, Tasks json.RawMessage
+		Open                                 []json.RawMessage
+		Predictions, Wagers, Tasks, Payments json.RawMessage
 	}
 	if err := json.Unmarshal([]byte(b.send("GET", "/api/me/offline", "").body), &all); err != nil {
 		t.Fatal(err)
@@ -33,4 +34,5 @@ func TestOfflineHasTheAnswersOfTheSinglePages(t *testing.T) {
 	b.send("GET", "/api/claims?kind=predictions", "").want(t, 200, fmt.Sprintf(`{"claims":%s}`, all.Predictions))
 	b.send("GET", "/api/claims?kind=wagers", "").want(t, 200, fmt.Sprintf(`{"claims":%s}`, all.Wagers))
 	b.send("GET", "/api/tasks", "").want(t, 200, string(all.Tasks))
+	b.send("GET", "/api/payments", "").want(t, 200, string(all.Payments))
 }

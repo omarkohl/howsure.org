@@ -43,6 +43,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/reminders/off', { token: 'unknown' })
   await send('POST', '/invitations/off', { token: 'unknown' })
   await send('POST', '/results/off', { token: 'unknown' })
+  await send('GET', '/payments')
   await send('GET', '/people')
   await send('GET', '/blocks')
   await send('PUT', '/blocks/nobody')
@@ -252,6 +253,18 @@ test('the server answers every request as in openapi.yaml', async ({
   }
   await send('POST', '/wagers', { ...calculated, participants: [guest] })
   await send('POST', '/wagers', calculated)
+
+  // Only the user can say that a payment to them or to a guest has arrived
+  const lost = { ...guest, name: 'Dana' }
+  const won = { ...bet, name: null, probabilities: [9000, 1000] }
+  const paid = await send('POST', '/wagers', { ...calculated, participants: [lost, won] })
+  const { id: decided, settlements } = await paid.json()
+  const received = `/claims/${decided}/settlements/${settlements[0].id}/received`
+  await send('GET', '/payments')
+  await send('GET', '/me/offline')
+  for (const method of ['PUT', 'DELETE']) {
+    for (const browser of [request, others]) await send(method, received, undefined, browser)
+  }
 
   await send('PATCH', '/me', { remindResult: false, mailInvitation: false, mailResult: false })
   await send('PATCH', '/me', { displayName: 'Bob' })

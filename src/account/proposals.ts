@@ -67,8 +67,11 @@ export const isLastVote = (claim: Claim, proposal: Proposal) =>
 export const lateRounds = ({ rounds }: Claim, knownAt = Infinity) =>
   rounds.filter(r => r.revealedAt > knownAt && r.cancelledAt === null)
 
+/** Who pays whom, also if it is only a preview */
+export type Transfer = Pick<Claim['settlements'][number], 'from' | 'to' | 'amount'>
+
 /** Who will pay whom, as the server calculates it: from the payouts of all rounds together. */
-export const settlementsOf = (claim: Claim, result: Proposed): Claim['settlements'] =>
+export const settlementsOf = (claim: Claim, result: Proposed): Transfer[] =>
   settle(claim, payoutsOf(claim, result))
 
 type Payout = { participantId: string; amount: Decimal }
@@ -93,7 +96,7 @@ export const totalsOf = (claim: Claim, outcome: number): number[] =>
   )
 
 /** Who will pay whom if a round is cancelled after the result */
-export function settlementsWithout(claim: Claim, { number }: Round): Claim['settlements'] {
+export function settlementsWithout(claim: Claim, { number }: Round): Transfer[] {
   const others = claim.rounds.filter(round => round.counts && round.number !== number)
   const payouts = others.flatMap(round =>
     round.participants.map(({ participant, payout }) => ({
@@ -112,7 +115,7 @@ const totals = (claim: Claim, payouts: Payout[]): Payout[] =>
       .reduce((sum, p) => sum.plus(p.amount), new Decimal(0)),
   }))
 
-function settle(claim: Claim, payouts: Payout[]): Claim['settlements'] {
+function settle(claim: Claim, payouts: Payout[]): Transfer[] {
   return calculateSettlements(totals(claim, payouts)).map(s => ({
     from: Number(s.fromParticipantId),
     to: Number(s.toParticipantId),

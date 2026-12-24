@@ -12,7 +12,7 @@ import {
   UNCHANGED,
   visit,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, OPEN } from '../test/noRound'
 import type { Claim } from './claims'
 import { newsOf, settlementsOf, settlementsWithout } from './proposals'
 
@@ -173,8 +173,8 @@ describe('proposing to cancel a round', () => {
         },
       ],
       settlements: [
-        { from: 7, to: 5, amount: 700 },
-        { from: 8, to: 5, amount: 100 },
+        { ...OPEN, id: 1, from: 7, to: 5, amount: 700 },
+        { ...OPEN, id: 2, from: 8, to: 5, amount: 100 },
       ],
     }
     server[CLAIM] = ok(finished)
