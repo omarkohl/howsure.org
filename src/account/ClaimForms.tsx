@@ -14,7 +14,7 @@ import {
   type Claim,
   type ClaimDraft,
 } from './claims'
-import { MoreFields, NumbersField } from './fields'
+import { ExpectedField, MoreFields, NumbersField } from './fields'
 import { focusOnMount } from './focusOnMount'
 import { OfflineNote } from './notes'
 import { numbersFor } from './ownNumbers'
@@ -104,6 +104,7 @@ export function EditForm(props: FormProps) {
                 : 'there are older numbers for them'
         }
       />
+      <ExpectedField draft={draft} onChange={change} />
       {hasOtherOutcomes(claim, draft) && (
         <section aria-label="Your numbers for the new outcomes" className="space-y-6">
           <p className="text-sm text-gray-900">

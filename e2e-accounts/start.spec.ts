@@ -23,7 +23,6 @@ const inDays = (page: Page, days: number) =>
 async function expectResult(page: Page, text: string, days: number): Promise<void> {
   await nav(page).getByRole('link', { name: 'New' }).click()
   await page.getByRole('textbox', { name: 'Claim' }).fill(text)
-  await page.getByText('Other outcomes, details, expected date').click()
   await day(page).fill(await inDays(page, days))
   await button(page, 'Save').click()
   await skipTheOthers(page)

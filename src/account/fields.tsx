@@ -107,12 +107,27 @@ export function MoreFields({
         value={draft.details}
         onChange={details => onChange({ details })}
       />
-      <TextField
-        label="When do you expect the result? (optional)"
-        type="date"
-        value={draft.expectedOn}
-        onChange={expectedOn => onChange({ expectedOn })}
-      />
     </>
+  )
+}
+
+/** Without this day, nothing reminds the user of the claim. */
+export function ExpectedField({
+  hint,
+  draft,
+  onChange,
+}: {
+  hint?: string
+  draft: ClaimDraft
+  onChange: (change: Partial<ClaimDraft>) => void
+}) {
+  return (
+    <TextField
+      label="When do you expect the result? (optional)"
+      hint={hint}
+      type="date"
+      value={draft.expectedOn}
+      onChange={expectedOn => onChange({ expectedOn })}
+    />
   )
 }

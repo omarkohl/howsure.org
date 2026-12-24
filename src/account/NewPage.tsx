@@ -20,7 +20,7 @@ import {
 } from './claims'
 import { useOffline } from './connection'
 import { dropFromDevice, dropNew, isOnDevice, keepOnDevice, openKept, readDraft } from './drafts'
-import { MoreFields, NumbersField } from './fields'
+import { ExpectedField, MoreFields, NumbersField } from './fields'
 import { OfflineNote } from './notes'
 import SavedBefore from './SavedBefore'
 import { Button, ErrorText, Page, TextArea, TextField } from './ui'
@@ -150,6 +150,11 @@ function NewForm({
             numbers={draft.numbers}
             onChange={numbers => change({ numbers })}
           />
+          <ExpectedField
+            hint="You are reminded then to say what happened."
+            draft={draft}
+            onChange={change}
+          />
           <TextArea
             label="Why? (optional)"
             value={draft.note}
@@ -159,7 +164,7 @@ function NewForm({
         {/* Beside the rest if there is room, and then open: the user can still close it */}
         <details open={fitsColumns} className="min-w-0 lg:row-span-2">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-blue-700">
-            Other outcomes, details, expected date
+            Other outcomes, details
           </summary>
           <div className="mt-2 space-y-6">
             <MoreFields draft={draft} onChange={change} />

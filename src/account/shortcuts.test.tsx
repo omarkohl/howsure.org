@@ -169,7 +169,7 @@ describe('on a wide screen', () => {
   it('a new prediction shows all of its fields, and says that a wager can follow', async () => {
     server['POST /api/claims'] = refused(400, 'invalid')
     await visit('/new')
-    expect(await screen.findByLabelText(/^When do you expect/)).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Add Outcome' })).toBeVisible()
     expect(screen.getByText(/Next, you can make a wager of it/)).toBeVisible()
   })
 })

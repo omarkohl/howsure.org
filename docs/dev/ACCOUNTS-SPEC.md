@@ -536,6 +536,8 @@ that grows with each person, and choosing "only me" or "people here" first.
   are only shown there; they can be opened and changed. The unit starts with the last one used, also in
   the calculator.
 - With two outcomes one slider is enough.
+- The expected day is among the first fields: without it, the claim never becomes due and there is no
+  reminder. Other outcomes and details are behind a line that opens them.
 - Enter goes to the next field and saves in the last one. That way, a bet needs as many steps as in the
   calculator.
 

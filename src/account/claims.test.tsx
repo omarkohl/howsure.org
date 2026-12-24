@@ -145,6 +145,9 @@ describe('a new prediction', () => {
     await userEvent.type(field('Claim'), '  It rains ')
     await enter(number('Yes'), '70.5')
     expect(screen.getByText('29.5%')).toBeVisible()
+    const day = screen.getByLabelText('When do you expect the result? (optional)')
+    expect(day).toHaveAccessibleDescription(/reminded/)
+    fireEvent.change(day, { target: { value: '2199-01-01' } })
     await userEvent.type(field('Why? (optional)'), 'Clouds ')
     await userEvent.click(button('Save'))
 
@@ -159,7 +162,7 @@ describe('a new prediction', () => {
         key: expect.stringMatching(/^[\da-f-]{36}$/),
         text: 'It rains',
         details: '',
-        expectedOn: null,
+        expectedOn: '2199-01-01',
         outcomes: ['Yes', 'No'],
         probabilities: [7050, 2950],
         note: 'Clouds',
@@ -209,7 +212,7 @@ describe('a new prediction', () => {
     server['POST /api/claims'] = refused(400, 'invalid_input', 'The numbers must add up to 100%.')
     await visit('/new')
     await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'Weather')
-    await userEvent.click(screen.getByText('Other outcomes, details, expected date'))
+    await userEvent.click(screen.getByText('Other outcomes, details'))
     await userEvent.click(button('Add Outcome'))
     const labels = () => screen.getAllByPlaceholderText('Outcome label')
     await enter(labels()[2], 'Maybe')
