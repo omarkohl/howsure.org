@@ -90,7 +90,7 @@ export default function ClaimsPage({ wagers }: { wagers: boolean }) {
           ? 'Predictions with something at stake: you and others have bet on them.'
           : 'What you think will happen, without a bet. Once people bet on one, it moves to your wagers.'}
       </p>
-      {wagers ? <QuickWager /> : <QuickEntry />}
+      {wagers ? <QuickWager /> : <QuickEntry place="predictions" />}
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div role="group" aria-label="Show" className="flex gap-2">
           {BUTTONS.map(v => (

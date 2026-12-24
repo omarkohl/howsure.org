@@ -293,6 +293,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 - The start page begins with a short form for yes or no: claim, number, day. Enter saves, and the next one can
   follow at once. On a phone, only the claim shows until somebody uses it. "More fields" goes on in "New" with
   the same draft. What does not fit the short form any more is kept on the device and listed as not saved.
+  Each short form (start page, predictions, wagers) can be closed; `localStorage` remembers it for each of them.
 - The list of predictions has the same form at the top. The list of wagers has one for the usual wager: yes or no,
   with one other person, and one amount for both. It creates claim and bet at once (`POST /wagers`).
 - Below are the claims whose day has come where the user is, then the next three, then the last five others for

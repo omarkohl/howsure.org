@@ -11,6 +11,7 @@ import { hashOfDraft, newDraft, newKey, type NewDraft } from './claims'
 import { save } from './delivery'
 import { keepOnDevice } from './drafts'
 import { AmountField, QuickPercent } from './fields'
+import FormCard from './FormCard'
 import { setFirstOfTwo, toHundredths } from './ownNumbers'
 import SavedHere, { type Last } from './SavedHere'
 import { toNextOnEnter } from './toNumbersOnEnter'
@@ -112,83 +113,85 @@ function QuickForm({
       onSaved({ key, text, id: result.kind === 'saved' ? result.claim.id : undefined })
     })
   return (
-    <form
-      noValidate
-      aria-label="New wager"
-      onKeyDownCapture={toNextOnEnter}
-      onFocus={() => setWasUsed(true)}
-      onSubmit={event => {
-        event.preventDefault()
-        void send()
-      }}
-      className="mt-6 space-y-4 rounded-lg border border-gray-200 bg-white p-4"
-    >
-      <div className="grid gap-4 lg:grid-cols-[1fr_15rem] lg:items-end">
-        <TextField
-          label="What do you bet on?"
-          placeholder="It will snow on New Year’s Eve"
-          autoFocus={isNext}
-          autoComplete="off"
-          enterKeyHint="next"
-          wide
-          value={draft.text}
-          onChange={text => change({ text })}
-        />
-        {isOpen && (
-          <QuickPercent
-            label="How likely is it?"
-            name="How likely is it, in percent?"
-            value={draft.own[0].probability}
-            onChange={value => change({ own: setFirstOfTwo(draft.own, value) })}
+    <FormCard title="New wager" place="wagers">
+      <form
+        noValidate
+        aria-label="New wager"
+        onKeyDownCapture={toNextOnEnter}
+        onFocus={() => setWasUsed(true)}
+        onSubmit={event => {
+          event.preventDefault()
+          void send()
+        }}
+        className="space-y-4"
+      >
+        <div className="grid gap-4 lg:grid-cols-[1fr_15rem] lg:items-end">
+          <TextField
+            label="What do you bet on?"
+            placeholder="It will snow on New Year’s Eve"
+            autoFocus={isNext}
+            autoComplete="off"
+            enterKeyHint="next"
+            wide
+            value={draft.text}
+            onChange={text => change({ text })}
           />
-        )}
-      </div>
-      {isOpen && (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 sm:items-end lg:grid-cols-[1fr_15rem_11rem]">
-            <TextField
-              label="Name of the other person"
-              autoComplete="off"
-              enterKeyHint="next"
-              wide
-              value={draft.name}
-              onChange={name => change({ name })}
-            />
+          {isOpen && (
             <QuickPercent
-              label={name ? `What does ${name} say?` : 'What do they say?'}
-              name={`How likely is it for ${name || 'the other person'}, in percent?`}
-              value={draft.theirs[0].probability}
-              onChange={value => change({ theirs: setFirstOfTwo(draft.theirs, value) })}
+              label="How likely is it?"
+              name="How likely is it, in percent?"
+              value={draft.own[0].probability}
+              onChange={value => change({ own: setFirstOfTwo(draft.own, value) })}
             />
-            <TextField
-              label="Result expected"
-              optional
-              type="date"
-              value={draft.expectedOn}
-              onChange={expectedOn => change({ expectedOn })}
-            />
-          </div>
-          <div className="flex flex-wrap items-end gap-4">
-            <AmountField maxBet={draft.maxBet} stakes={stakes} onChange={change} />
-            <Button submit look="primary">
-              {busy ? 'Saving…' : 'Start wager'}
-            </Button>
-          </div>
-          {error && <ErrorText>{error}</ErrorText>}
-          <p className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
-            <span>Whoever is further off pays the other, up to this amount.</span>
-            <Link
-              to="new"
-              suffix={text ? hashOfDraft(key) : ''}
-              state={() => {
-                if (text) keepForNew()
-              }}
-            >
-              More people or outcomes
-            </Link>
-          </p>
-        </>
-      )}
-    </form>
+          )}
+        </div>
+        {isOpen && (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 sm:items-end lg:grid-cols-[1fr_15rem_11rem]">
+              <TextField
+                label="Name of the other person"
+                autoComplete="off"
+                enterKeyHint="next"
+                wide
+                value={draft.name}
+                onChange={name => change({ name })}
+              />
+              <QuickPercent
+                label={name ? `What does ${name} say?` : 'What do they say?'}
+                name={`How likely is it for ${name || 'the other person'}, in percent?`}
+                value={draft.theirs[0].probability}
+                onChange={value => change({ theirs: setFirstOfTwo(draft.theirs, value) })}
+              />
+              <TextField
+                label="Result expected"
+                optional
+                type="date"
+                value={draft.expectedOn}
+                onChange={expectedOn => change({ expectedOn })}
+              />
+            </div>
+            <div className="flex flex-wrap items-end gap-4">
+              <AmountField maxBet={draft.maxBet} stakes={stakes} onChange={change} />
+              <Button submit look="primary">
+                {busy ? 'Saving…' : 'Start wager'}
+              </Button>
+            </div>
+            {error && <ErrorText>{error}</ErrorText>}
+            <p className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
+              <span>Whoever is further off pays the other, up to this amount.</span>
+              <Link
+                to="new"
+                suffix={text ? hashOfDraft(key) : ''}
+                state={() => {
+                  if (text) keepForNew()
+                }}
+              >
+                More people or outcomes
+              </Link>
+            </p>
+          </>
+        )}
+      </form>
+    </FormCard>
   )
 }

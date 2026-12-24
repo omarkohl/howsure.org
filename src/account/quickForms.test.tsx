@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -65,6 +65,42 @@ beforeEach(() => {
   server[WAGERS] = ok({ claims: [] })
   setWidth(1280)
   return stop
+})
+
+describe('a short form', () => {
+  const toggle = (name: string) => screen.findByRole('button', { name })
+
+  it('stays closed on its own page, until the user opens it again', async () => {
+    await visit('/claims')
+    expect(await toggle('New prediction')).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'What do you think will happen?' }),
+      'It snows'
+    )
+    await userEvent.click(await toggle('New prediction'))
+    expect(screen.queryByRole('form')).toBeNull()
+
+    for (const [url, name] of [
+      ['/', 'New prediction'],
+      ['/claims?kind=wagers', 'New wager'],
+    ]) {
+      cleanup()
+      await visit(url)
+      expect(await form(name)).toBeVisible()
+    }
+
+    cleanup()
+    await visit('/claims')
+    expect(await toggle('New prediction')).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('form')).toBeNull()
+    await userEvent.keyboard('c')
+    expect(screen.getByRole('textbox', { name: 'What do you think will happen?' })).toHaveValue(
+      'It snows'
+    )
+    cleanup()
+    await visit('/claims')
+    expect(await form('New prediction')).toBeVisible()
+  })
 })
 
 describe('the short form above the predictions', () => {

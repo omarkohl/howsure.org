@@ -21,7 +21,7 @@ export default function StartPage({ children }: { children: ReactNode }) {
   return (
     <Page title={`Hello, ${account.username}`} wide>
       <Fragment key={account.key}>
-        {!account.unconfirmed && <QuickEntry />}
+        {!account.unconfirmed && <QuickEntry place="start" />}
         {/* After the end of a session, a banner says so */}
         {account.kind === 'in' && <Tasks />}
       </Fragment>
