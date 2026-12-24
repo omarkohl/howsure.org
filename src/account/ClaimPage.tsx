@@ -7,7 +7,6 @@ import { pathFor } from '../routes'
 import { getOwner } from './account'
 import { asUser } from './session'
 import { ApiError, call } from './api'
-import { dropClaim } from './copies'
 import { EditForm, UpdateForm } from './ClaimForms'
 import { BetForm } from './BetForm'
 import Chart from './Chart'
@@ -23,8 +22,10 @@ import {
   type Claim,
 } from './claims'
 import { CopyNote, OfflineNote, type Copy } from './notes'
-import { dropWaitingFor, withWaiting } from './outbox'
+import { dropWaitingFor, withNumbers, withWaiting } from './outbox'
+import { forgetClaim } from './keepCopy'
 import KindBadge from './KindBadge'
+import { preload } from './preload'
 import ResultPanel from './ResultPanel'
 import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from './ui'
@@ -188,11 +189,12 @@ function ClaimView({
   const fitsColumns = useFitsColumns()
   const width = 'max-w-2xl lg:max-w-6xl lg:px-8'
   const logName = isWager(claim) ? 'Rounds' : VIEW_NAMES.log
+  const shown = withNumbers(claim, waiting)
   const content = {
-    now: <ClaimNow claim={claim} />,
+    now: <ClaimNow claim={shown} />,
     log: (
       <ClaimLog
-        claim={claim}
+        claim={shown}
         onDeleted={next => {
           onChange(next)
           setMessage('The entry is deleted.')
@@ -200,7 +202,7 @@ function ClaimView({
         }}
       />
     ),
-    chart: <Chart claim={claim} />,
+    chart: <Chart claim={shown} />,
     details: <Details claim={claim} onEdit={() => openForm('edit')} />,
   }
 
@@ -387,7 +389,8 @@ function Details({ claim, onEdit }: { claim: Claim; onEdit: () => void }) {
         if (!(error instanceof ApiError && error.code === 'not_found')) throw error
       })
       dropWaitingFor(getOwner()!, claim.id)
-      await dropClaim(getOwner()!, claim.id) // before the page of the list keeps a new one
+      await forgetClaim(claim.id) // before the page of the list keeps a new one
+      void preload()
       if (isOpen()) {
         redirect(pathFor('claims', import.meta.env.BASE_URL) + (isWager(claim) ? WAGERS : ''))
       }

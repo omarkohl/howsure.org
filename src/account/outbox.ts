@@ -1,7 +1,7 @@
 import type { toRound } from './bets'
 import type { ErrorCode } from './api'
 import type { NewWager } from './calculator'
-import type { Claim, NewDraft, toChange, toEntry } from './claims'
+import type { Claim, ClaimSummary, Entry, NewDraft, toChange, toEntry } from './claims'
 import { changeDevice, keysOf, parse, WAITING_PREFIX } from './drafts'
 
 /**
@@ -83,6 +83,41 @@ export function dropWaitingFor(owner: string, claimId: string): void {
   waitingOf(owner)
     .filter(w => claimIdOf(w) === claimId)
     .forEach(w => dropWaiting(w.key))
+}
+
+/** Whether it is only on this device, see `withNumbers` */
+export const isUnsent = (entry: Entry) => entry.id < 0
+
+/** The claim with the numbers that still wait: to the user, they are the present ones. Only to be shown. */
+export function withNumbers(claim: Claim, waiting: Waiting[]): Claim {
+  const me = claim.participants.find(p => p.kind === 'you')
+  if (!me) return claim
+  const entries = waiting.flatMap(({ change, madeAt, problem }, i): Entry[] =>
+    change.kind !== 'numbers' || problem
+      ? []
+      : [
+          {
+            ...change.body,
+            id: -1 - i,
+            participant: me.id,
+            round: null,
+            createdAt: Math.floor(madeAt / 1000),
+            madeAt: null,
+            mayDelete: false,
+          },
+        ]
+  )
+  return { ...claim, entries: [...claim.entries, ...entries] }
+}
+
+/** The same for a list, whose wagers show the numbers of the bet. */
+export function withNumbersInList(claims: ClaimSummary[], waiting: Waiting[]): ClaimSummary[] {
+  return claims.map(claim => {
+    const last = waiting.filter(w => claimIdOf(w) === claim.id && w.change.kind === 'numbers').pop()
+    if (claim.stakes !== null || last?.change.kind !== 'numbers' || last.problem) return claim
+    const { probabilities } = last.change.body
+    return { ...claim, probabilities, updatedAt: Math.floor(last.madeAt / 1000) }
+  })
 }
 
 /** The claim without what cannot follow on a change that still waits. */

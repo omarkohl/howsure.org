@@ -131,6 +131,32 @@ test.describe('Offline', () => {
     await expect(page.getByRole('tabpanel')).toContainText(/Made .* without a connection, received/)
   })
 
+  test('a prediction that was never opened can be updated', async ({ page, context, address }) => {
+    await signUp(page, address)
+    await isInstalled(page)
+    await page.getByRole('textbox', { name: 'What do you think will happen?' }).click()
+    await page.keyboard.type('The train will be late')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('80')
+    await page.keyboard.press('Enter')
+    await expect(page.getByText(/is saved\. Only you see it/)).toBeVisible()
+    await expect.poll(() => kept(page)).toContain('"entries"') // of the claim, not of a list
+
+    await setOffline(context, true)
+    await page.goto('/claims')
+    await page.getByRole('link', { name: /The train will be late/ }).click()
+    await update(page, '60')
+    await expect(waiting(page)).toContainText('New numbers: Yes 60%')
+    await expect(page.getByRole('tabpanel')).toContainText('60% Yes')
+    await page.getByRole('link', { name: 'My predictions' }).click()
+    await expect(page.getByRole('link', { name: /The train will be late.*Yes 60%/ })).toBeVisible()
+
+    await setOffline(context, false)
+    await page.reload()
+    await expect(waiting(page)).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /The train will be late.*Yes 60%/ })).toBeVisible()
+  })
+
   test('new numbers wait on the page of the claim', async ({ page, context, address }) => {
     await signUp(page, address)
     await isInstalled(page)

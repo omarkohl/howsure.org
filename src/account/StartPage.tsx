@@ -6,6 +6,7 @@ import { MixedTable } from './ClaimTable'
 import type { ClaimSummary } from './claims'
 import { today } from './days'
 import { CopyNote } from './notes'
+import { withNumbersInList } from './outbox'
 import QuickEntry from './QuickEntry'
 import { Button, ErrorText, Page } from './ui'
 import { useLoad } from './useLoad'
@@ -72,11 +73,14 @@ function Welcome() {
   )
 }
 
-function Claims({ results, latest }: { results: ClaimSummary[]; latest: ClaimSummary[] }) {
+function Claims(tasks: { results: ClaimSummary[]; latest: ClaimSummary[] }) {
+  const waiting = useWaiting()
+  const results = withNumbersInList(tasks.results, waiting)
+  const latest = withNumbersInList(tasks.latest, waiting)
   const isDue = (claim: ClaimSummary) => claim.expectedOn! <= today()
   const due = results.filter(isDue)
   const next = results.filter(claim => !isDue(claim)).slice(0, 3)
-  const isAllSent = useUnsaved().length + useWaiting().length === 0
+  const isAllSent = useUnsaved().length + waiting.length === 0
   const nothing = [
     isAllSent && 'Nothing waits for you now.',
     next.length === 0 &&

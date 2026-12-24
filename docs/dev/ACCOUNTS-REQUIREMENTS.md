@@ -195,7 +195,7 @@ same items.
 - **Abuse limits**: 3 login mails per hour and address, a limit per IP address, 20 invitations
   per day and user, blocking of users. Invitation mails name the sender but never contain the
   claim, which a stranger could use to send any text.
-- **Offline with an account**: the last loaded data is readable. New predictions, numbers, bets, results and
+- **Offline with an account**: all open predictions and wagers, and what was opened before, are readable. New predictions, numbers, bets, results and
   edits are saved on the device and sent later; deleting needs a connection. The server stores and shows both
   times: when the user made a change, as the device says, and when the server got it. The first one
   counts, as it is the better one among honest people. The page says that it could be faked: that can be a reason

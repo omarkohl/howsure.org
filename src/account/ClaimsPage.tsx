@@ -10,11 +10,13 @@ import { today } from './days'
 import { CopyNote } from './notes'
 import QuickEntry from './QuickEntry'
 import QuickWager from './QuickWager'
+import { withNumbersInList } from './outbox'
 import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from './ui'
 import { useFitsTable } from './useMinWidth'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
+import { useWaiting } from './useWaiting'
 
 const VIEW_NAMES: Record<ListView, string> = {
   open: 'Open',
@@ -233,7 +235,8 @@ function Claims({
   onClear,
 }: Shown & { all: ClaimSummary[] }) {
   const fitsTable = useFitsTable()
-  const claims = arrange(all, { view, search, order, today: today() })
+  const waiting = useWaiting()
+  const claims = arrange(withNumbersInList(all, waiting), { view, search, order, today: today() })
   const kind = wagers ? 'wager' : 'prediction'
   const count = `${claims.length} ${kind}${claims.length === 1 ? '' : 's'}`
   return (

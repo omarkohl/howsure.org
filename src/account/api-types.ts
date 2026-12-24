@@ -1,5 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
-export const API_VERSION = '6'
+export const API_VERSION = '7'
 export interface paths {
   '/health': {
     parameters: {
@@ -1093,6 +1093,52 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/me/offline': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    /** What the browser keeps for the time without a connection */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /**
+         * @description The answers to `/claims` for both kinds and to `/tasks`, and all claims without a result, so
+         *     that the user can change them without having opened them before
+         */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['Offline']
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/me/stats': {
     parameters: {
       query?: never
@@ -1384,6 +1430,12 @@ export interface components {
     Outcome: {
       id: number
       label: components['schemas']['Label']
+    }
+    Offline: {
+      open: components['schemas']['Claim'][]
+      predictions: components['schemas']['ClaimSummary'][]
+      wagers: components['schemas']['ClaimSummary'][]
+      tasks: components['schemas']['Tasks']
     }
     Tasks: {
       /**

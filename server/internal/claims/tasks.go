@@ -28,31 +28,69 @@ type Tasks struct {
 }
 
 func (c *Claims) Tasks(ctx context.Context, user int64) (tasks Tasks, err error) {
-	lastDay := c.now().Add(farthestZone).UTC().Format(time.DateOnly) // where it is the next day already
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
-		predictions, err := listOf(tx, user, false)
-		if err != nil {
-			return err
-		}
-		wagers, err := listOf(tx, user, true)
-		if err != nil {
-			return err
-		}
-		open := slices.DeleteFunc(append(predictions, wagers...), func(s Summary) bool { return s.Result != nil })
-		expected := slices.DeleteFunc(slices.Clone(open), func(s Summary) bool { return s.ExpectedOn == nil })
-		slices.SortStableFunc(expected, func(a, b Summary) int { return strings.Compare(*a.ExpectedOn, *b.ExpectedOn) })
-		due := 0
-		for due < len(expected) && *expected[due].ExpectedOn <= lastDay {
-			due++
-		}
-		tasks.Results = expected[:min(due+next, len(expected))]
-		others := slices.DeleteFunc(open, func(s Summary) bool {
-			return slices.ContainsFunc(tasks.Results, func(r Summary) bool { return r.ID == s.ID })
-		})
-		slices.SortStableFunc(others, func(a, b Summary) int { return cmp.Compare(b.UpdatedAt, a.UpdatedAt) })
-		tasks.Latest = others[:min(latest, len(others))]
-		tasks.HasClaims, err = tx.HasClaims(user)
+		predictions, wagers, err := listsOf(tx, user)
+		tasks = c.tasksOf(predictions, wagers)
 		return err
 	})
 	return tasks, err
+}
+
+func listsOf(tx *store.Tx, user int64) (predictions, wagers []Summary, err error) {
+	if predictions, err = listOf(tx, user, false); err != nil {
+		return nil, nil, err
+	}
+	wagers, err = listOf(tx, user, true)
+	return predictions, wagers, err
+}
+
+func (c *Claims) tasksOf(predictions, wagers []Summary) (tasks Tasks) {
+	lastDay := c.now().Add(farthestZone).UTC().Format(time.DateOnly) // where it is the next day already
+	all := append(append([]Summary{}, predictions...), wagers...)    // [] and not null, if there is nothing
+	tasks.HasClaims = len(all) > 0
+	open := slices.DeleteFunc(all, func(s Summary) bool { return s.Result != nil })
+	expected := slices.DeleteFunc(slices.Clone(open), func(s Summary) bool { return s.ExpectedOn == nil })
+	slices.SortStableFunc(expected, func(a, b Summary) int { return strings.Compare(*a.ExpectedOn, *b.ExpectedOn) })
+	due := 0
+	for due < len(expected) && *expected[due].ExpectedOn <= lastDay {
+		due++
+	}
+	tasks.Results = expected[:min(due+next, len(expected))]
+	others := slices.DeleteFunc(open, func(s Summary) bool {
+		return slices.ContainsFunc(tasks.Results, func(r Summary) bool { return r.ID == s.ID })
+	})
+	slices.SortStableFunc(others, func(a, b Summary) int { return cmp.Compare(b.UpdatedAt, a.UpdatedAt) })
+	tasks.Latest = others[:min(latest, len(others))]
+	return tasks
+}
+
+// Offline is what the browser keeps for the time without a connection, also of claims that the user has
+// not opened there.
+type Offline struct {
+	Open        []View    `json:"open"` // the claims without a result
+	Predictions []Summary `json:"predictions"`
+	Wagers      []Summary `json:"wagers"`
+	Tasks       Tasks     `json:"tasks"`
+}
+
+func (c *Claims) Offline(ctx context.Context, user int64) (Offline, error) {
+	all := Offline{Open: []View{}}
+	err := c.store.Read(ctx, func(tx *store.Tx) (err error) {
+		if all.Predictions, all.Wagers, err = listsOf(tx, user); err != nil {
+			return err
+		}
+		all.Tasks = c.tasksOf(all.Predictions, all.Wagers)
+		for _, s := range slices.Concat(all.Predictions, all.Wagers) {
+			if s.Result != nil {
+				continue
+			}
+			found, may, err := load(tx, user, s.ID)
+			if err != nil {
+				return err
+			}
+			all.Open = append(all.Open, found.view(user, may))
+		}
+		return nil
+	})
+	return all, err
 }

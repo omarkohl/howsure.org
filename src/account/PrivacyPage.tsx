@@ -72,10 +72,10 @@ export default function PrivacyPage() {
       </Question>
       <Question title="What stays on my device?">
         <p>
-          While you are logged in, the browser keeps your username, a copy of everything that you
-          have opened, to read it without a connection, and what you have typed but not saved, or
-          saved without a connection. Whoever can use this browser can read it, also long after your
-          last visit.
+          While you are logged in, the browser keeps your username, a copy of what is open and of
+          everything that you have opened, to use it without a connection, and what you have typed
+          but not saved, or saved without a connection. Whoever can use this browser can read it,
+          also long after your last visit.
         </p>
         <ul className="list-disc space-y-1 pl-5">
           <li>

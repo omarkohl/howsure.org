@@ -14,6 +14,7 @@ import {
   type Entry,
 } from './claims'
 import { CARD, NOTE } from './looks'
+import { isUnsent } from './outbox'
 import { asUser } from './session'
 import { Button, ErrorText } from './ui'
 import { useRequest } from './useRequest'
@@ -85,6 +86,7 @@ function EntryCard({
         <p className="text-xs text-gray-600">
           <Times receivedAt={entry.createdAt} madeAt={entry.madeAt} />
           {isPrivate(claim, entry) && ' · only you see it'}
+          {isUnsent(entry) && ' · waiting to be sent'}
         </p>
         {entry.mayDelete && (
           <Button

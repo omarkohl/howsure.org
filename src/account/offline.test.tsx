@@ -132,6 +132,80 @@ describe('reading without a connection', () => {
     await note('24 Dec 2026, 14:03')
   })
 
+  describe('what was never opened here', () => {
+    const ALL = 'GET /api/me/offline'
+    const tasks = { results: [], latest: LIST.claims, hasClaims: true }
+    const everything = { open: [RAIN], predictions: LIST.claims, wagers: [], tasks }
+    const isKept = (address: string) =>
+      waitFor(async () => {
+        const [name] = await kept()
+        expect(name).toBeDefined()
+        expect(await (await caches.open(name)).match(address)).toBeDefined()
+      })
+
+    it('can be read and changed too, and shows the new number at once', async () => {
+      server[ALL] = ok(everything)
+      await visit('/stats') // any page
+      await isKept('/claims/RAIN')
+      cleanup()
+      connect(false)
+
+      await visit('/claims')
+      await userEvent.click(await screen.findByRole('link', { name: /It rains/ }))
+      await heading('It rains')
+      await userEvent.click(button('Update my numbers'))
+      const field = await screen.findByRole('spinbutton')
+      await userEvent.clear(field)
+      await userEvent.type(field, '45')
+      await userEvent.click(button('Save'))
+      await waitFor(() => expect(screen.getByRole('tabpanel')).toHaveTextContent('45% Yes'))
+      await userEvent.click(screen.getByRole('tab', { name: 'Log' }))
+      const [last, before] = within(screen.getByRole('tabpanel')).getAllByRole('listitem')
+      expect(last).toHaveTextContent(/waiting to be sent.*Yes 45%/)
+      expect(within(last).queryByRole('button')).toBeNull()
+      expect(before).toHaveTextContent('Yes 70%')
+
+      await userEvent.click(screen.getByRole('link', { name: 'My predictions' }))
+      expect(await screen.findByRole('link', { name: /It rains.*Yes 45%/ })).toBeVisible()
+      cleanup()
+      await visit('/')
+      expect(await screen.findByRole('link', { name: /It rains.*Yes 45%/ })).toBeVisible()
+    })
+
+    it('is loaded again after something was saved, but not for every page', async () => {
+      server[ALL] = ok(everything)
+      server['GET /api/me/stats'] = refused(500, 'internal')
+      server['POST /api/claims'] = ok(RAIN)
+      await visit('/')
+      await isKept('/claims/RAIN')
+      await userEvent.click(await screen.findByRole('link', { name: 'Predictions' }))
+      await screen.findByRole('link', { name: /It rains/ })
+      expect(sent(ALL)).toHaveLength(1)
+      await userEvent.type(
+        screen.getByRole('textbox', { name: 'What do you think will happen?' }),
+        'It rains'
+      )
+      await userEvent.click(button('Save'))
+      await waitFor(() => expect(sent(ALL)).toHaveLength(2))
+    })
+
+    it('does not come back after it was deleted in the meantime', async () => {
+      const late = delayed(everything)
+      server[ALL] = late.answer
+      server['DELETE /api/claims/RAIN'] = { status: 204 }
+      await visit('/claims/RAIN#details')
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete prediction' }))
+      await userEvent.click(
+        within(await screen.findByRole('dialog')).getByRole('button', { name: /^Delete/ })
+      )
+      await heading('My predictions')
+      server[ALL] = refused(500, 'internal')
+      await late.arrive()
+      const [name] = await kept()
+      expect(await (await caches.open(name)).match('/claims/RAIN')).toBeUndefined()
+    })
+  })
+
   it('offers only what can wait for a connection', async () => {
     await readOnline()
     connect(false)
@@ -246,10 +320,10 @@ describe('the copies for reading', () => {
     await visit('/')
     await heading('Hello, omar')
     // The other tab has read something already
-    await (await caches.open('howsure.answers.6.key-of-baani')).put('/x', new Response('{}'))
+    await (await caches.open('howsure.answers.7.key-of-baani')).put('/x', new Response('{}'))
     inAnotherTab(BAANI)
     await heading('Hello, baani')
-    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.6.key-of-baani']))
+    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.7.key-of-baani']))
 
     connect(false)
     cleanup()

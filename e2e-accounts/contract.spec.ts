@@ -45,6 +45,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', '/me')
   await send('POST', '/claims', {}) // no username yet
   await send('GET', '/me/stats')
+  await send('GET', '/me/offline')
   await send('PATCH', '/me', { username: `api${Date.now() % 1e9}` })
 
   await send('POST', '/claims', {}) // not valid
@@ -85,6 +86,7 @@ test('the server answers every request as in openapi.yaml', async ({
   })
   await send('POST', `${path}/rounds`, { stakes: 'eur', own: bet, guests: [guest] })
   await send('GET', path)
+  await send('GET', '/me/offline')
   await send('PUT', `${path}/result`, { outcome: claim.outcomes[1].id, knownOn: today })
   await send('GET', '/claims?kind=wagers')
   await send('DELETE', path)

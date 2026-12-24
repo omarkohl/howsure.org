@@ -92,6 +92,8 @@ export function startFakeServer() {
   vi.stubGlobal('__ACCOUNTS__', true)
   server = {
     'GET /api/me': NOT_LOGGED_IN,
+    // Whatever a test has not opened is not there without a connection, unless it says so
+    'GET /api/me/offline': refused(500, 'internal'),
     'GET /api/tasks': ok({ results: [], latest: [], hasClaims: true }),
   }
   requests = []

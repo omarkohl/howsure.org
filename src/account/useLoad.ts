@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { getOwner, rememberedKey } from './account'
+import { getOwner } from './account'
 import { addressOf, ApiError, call, type InputOf, type Readable, type ResultOf } from './api'
 import { PATIENCE, useOffline } from './connection'
-import { dropCopies, readCopy, writeCopy } from './copies'
+import { readCopy } from './copies'
 import { useDeliveries } from './delivery'
+import { keepCopy, tick } from './keepCopy'
 import { asUser } from './session'
 
 interface Loaded<T> {
@@ -15,28 +16,13 @@ interface Loaded<T> {
 
 const NOTHING = { data: null, copiedAt: null, failure: null }
 
-let clock = 0
-/** When the state was asked for that the browser has of an address: an older one must not replace it */
-const newest = new Map<string, number>()
-
-async function keepCopy(address: string, data: unknown, askedAt: number): Promise<void> {
-  const owner = getOwner()
-  const id = `${owner} ${address}`
-  if (!owner || askedAt < (newest.get(id) ?? 0)) return
-  newest.set(id, askedAt)
-  await writeCopy(owner, address, data)
-  // Somebody may have logged out in another tab in the meantime
-  const present = rememberedKey()
-  if (present !== owner) await dropCopies(present)
-}
-
 /** Shows the answer of the server. If it takes long or does not come, the last copy has to do. */
 async function load<T>(
   request: () => Promise<T>,
   address: string,
   show: (loaded: Loaded<T>) => void
 ): Promise<void> {
-  const askedAt = ++clock
+  const askedAt = tick()
   const owner = getOwner()
   const findCopy = async (): Promise<Loaded<T> | null> => {
     const copy = owner && (await readCopy<T>(owner, address))
@@ -65,7 +51,7 @@ function explained(error: ApiError): ApiError {
   if (error.code !== 'offline') return error
   return new ApiError(
     'offline',
-    `${error.message} This is not on this device yet: only what you have opened before can be read without a connection.`
+    `${error.message} This is not on this device yet: without a connection you can read what is open, and what you have opened before.`
   )
 }
 
@@ -137,7 +123,7 @@ export function useLoad<P extends Readable>(path: P, input: InputOf<P, 'get'>, i
       giveUp.current() // what comes now is from before the change
       setBusy(false)
       setLoaded({ data, copiedAt: null, failure: null })
-      void keepCopy(address, data, ++clock)
+      void keepCopy(address, data, tick())
     },
   }
 }

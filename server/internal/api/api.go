@@ -14,7 +14,7 @@ import (
 )
 
 // Version is that of the requests and answers in openapi.yaml, which says when to raise it.
-const Version = "6"
+const Version = "7"
 
 type Config struct {
 	Store     *store.Store
@@ -80,6 +80,7 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"PUT /api/claims/{id}/result":             a.member(a.setResult),
 		"DELETE /api/claims/{id}/result":          a.member(a.clearResult),
 		"POST /api/wagers":                        a.member(a.createWager),
+		"GET /api/me/offline":                     a.member(a.getOffline),
 		"GET /api/me/stats":                       a.member(a.getStats),
 	}
 }

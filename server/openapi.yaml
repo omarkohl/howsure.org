@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HowSure
-  version: '6'
+  version: '7'
   description: |
     The API of the server with accounts. All bodies are JSON. The length of a text is its number of
     Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
@@ -546,6 +546,21 @@ paths:
         '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
 
+  /me/offline:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: What the browser keeps for the time without a connection
+      responses:
+        '200':
+          description: |
+            The answers to `/claims` for both kinds and to `/tasks`, and all claims without a result, so
+            that the user can change them without having opened them before
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Offline' }
+        default: { $ref: '#/components/responses/Error' }
+
   /me/stats:
     parameters:
       - { $ref: '#/components/parameters/Account' }
@@ -985,6 +1000,22 @@ components:
       properties:
         id: { type: integer }
         label: { $ref: '#/components/schemas/Label' }
+
+    Offline:
+      type: object
+      required: [open, predictions, wagers, tasks]
+      additionalProperties: false
+      properties:
+        open:
+          type: array
+          items: { $ref: '#/components/schemas/Claim' }
+        predictions:
+          type: array
+          items: { $ref: '#/components/schemas/ClaimSummary' }
+        wagers:
+          type: array
+          items: { $ref: '#/components/schemas/ClaimSummary' }
+        tasks: { $ref: '#/components/schemas/Tasks' }
 
     Tasks:
       type: object

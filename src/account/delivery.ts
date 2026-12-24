@@ -121,9 +121,17 @@ function subscribe(listener: () => void): () => void {
 }
 export const useDeliveries = () => useSyncExternalStore(subscribe, () => deliveries)
 
+const savedListeners = /* @__PURE__ */ new Set<() => void>()
+/** For what has to be up to date with the server, but is not on the page. */
+export function subscribeToSaved(listener: () => void): () => void {
+  savedListeners.add(listener)
+  return () => savedListeners.delete(listener)
+}
+
 /** It is out of the outbox, unless the user has saved something else under the same key since then. */
 function settle({ key, madeAt, change }: Waiting, { claim, isMerged }: Result & { kind: 'saved' }) {
   if (findWaiting(key)?.madeAt === madeAt) dropWaiting(key)
+  savedListeners.forEach(listener => listener())
   if (isNew(change) || isMerged) return
   // The user has made the later changes of this claim after this one, so they know about it
   for (const later of waitingOf(getOwner()!)) {

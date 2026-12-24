@@ -128,6 +128,15 @@ func (a *API) clearResult(w http.ResponseWriter, r *http.Request, user store.Use
 	answerClaim(w, r, claim, err)
 }
 
+func (a *API) getOffline(w http.ResponseWriter, r *http.Request, user store.User) {
+	all, err := a.Claims.Offline(r.Context(), user.ID)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, all)
+}
+
 func (a *API) getStats(w http.ResponseWriter, r *http.Request, user store.User) {
 	stats, err := a.Claims.Stats(r.Context(), user.ID)
 	if err != nil {

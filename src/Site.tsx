@@ -9,6 +9,7 @@ import { isWagers } from './account/claims'
 import ClaimsPage from './account/ClaimsPage'
 import { watchOutbox } from './account/delivery'
 import NewPage from './account/NewPage'
+import { watchCopies } from './account/preload'
 import PrivacyPage from './account/PrivacyPage'
 import RemindersPage from './account/RemindersPage'
 import ResultsWithAccount from './account/ResultsWithAccount'
@@ -150,7 +151,7 @@ function Site() {
 
   useEffect(() => {
     if (!__ACCOUNTS__) return
-    const stops = [watchAccount(), watchOutbox()]
+    const stops = [watchAccount(), watchOutbox(), watchCopies()]
     return () => stops.forEach(stop => stop())
   }, [])
 

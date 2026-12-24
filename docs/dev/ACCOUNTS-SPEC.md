@@ -416,6 +416,7 @@ claim answers 404, like one that does not exist.
 | `POST /me/deletion`, and with `/confirm`   | Sends the code; deletes with the code              |
 | `POST /reminders/off`                      | Token from the link in a reminder; needs no login  |
 | `GET /tasks`                               | What waits for the user, for the start page        |
+| `GET /me/offline`                          | Lists and open claims, to use without a connection |
 | `GET /me/stats`                            | Score, that of a blind guess, calibration groups   |
 | `GET /claims`, `POST /claims`              | List (of one kind); create with numbers            |
 | `GET`, `PATCH`, `DELETE /claims/{id}`      | One claim with entries, rounds and result          |
@@ -497,7 +498,9 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   tab is not sent either, as it can hold the claim.
 - The service worker leaves `/api/` alone (`navigateFallbackDenylist`).
 - Offline reading: the app itself keeps the last answer for each list, claim and the statistics in the
-  Cache API, in a store for each account and version of the API. It shows this copy, with its time, if
+  Cache API. So that nothing has to be opened first, it also loads all open claims and the lists with one
+  request (`GET /me/offline`, `preload.ts`): when it is opened or looked at, at most every 5 minutes, and after
+  each change. The copies are in a store for each account and version of the API. It shows this copy, with its time, if
   the server cannot be reached or has not answered after 3 seconds. A logout,
   another account and an answer 401 delete the copies; deleting a claim deletes its copy and those of all
   lists.
@@ -513,7 +516,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   the form closes and the change waits. It is sent when the connection is back, when the app is opened or
   looked at, and every 30 seconds; only while the app is open, as not all browsers have background sync.
   The changes of one claim are sent one after the other. Deleting something, and removing a result, does not wait.
-  Pages list what waits, and offer nothing that does not fit to it. What the server would refuse is checked
+  Pages show new numbers at once, list what waits, and offer nothing that does not fit to it. What the server would refuse is checked
   before (`checks.ts`, the rules of `valid.go`).
 - Each change has a random key, so that a lost answer does not make it happen twice, and the version of the claim
   that the user has seen. If the claim has another version by then, the server refuses it (`conflict`), and the
