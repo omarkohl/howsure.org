@@ -9,6 +9,7 @@ type account struct {
 	email, username, name string // no username: a new account, on each run
 	about                 string
 	claims                []claim
+	blocks                string // the address of another demo account
 }
 
 type claim struct {
@@ -32,6 +33,14 @@ type bet struct {
 	most   float64
 	own    numbers
 	guests []guest
+	places []place
+}
+
+// place is an invitation, a few days old at most: they work for a week.
+type place struct {
+	email string   // of another demo account; empty: only a link
+	name  string   // of the link
+	says  *numbers // when they joined, and with what; nil: no answer yet
 }
 
 type guest struct {
@@ -70,15 +79,26 @@ var accounts = []account{
 		email:    "mia@demo.example",
 		username: "mia-demo",
 		name:     "Mia",
-		about:    "18 months of predictions and wagers: lists, charts, statistics",
+		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a blocked person",
 		claims:   miasClaims,
+		blocks:   "zoe@demo.example",
 	},
 	{
 		email:    "ben@demo.example",
 		username: "ben-demo",
 		name:     "Ben",
-		about:    "a few predictions of his own: nobody sees those of somebody else",
+		about:    "a few predictions of his own, and wagers with Mia: the same rounds from the other side",
 		claims: []claim{
+			{
+				text:    "The chess club finds a new room before the winter",
+				details: "With a contract, not only for one evening.",
+				due:     in(80),
+				numbers: []numbers{yes(6, 40, "")},
+				bet: &bet{
+					stakes: "eur", most: 5, own: yes(2, 35, "The library has said no"),
+					places: []place{{email: "mia@demo.example"}},
+				},
+			},
 			{
 				text:    "I finish my thesis on time",
 				numbers: []numbers{yes(290, 85, ""), yes(232, 60, "Chapter 3 is a mess")},
@@ -101,10 +121,46 @@ var accounts = []account{
 		email: "new@demo.example",
 		about: "the first login: choose a username, empty lists",
 	},
+	{
+		email:    "zoe@demo.example",
+		username: "zoe-demo",
+		name:     "Zoe",
+		about:    "Mia has blocked her: her invitation waits, and she does not notice",
+		claims: []claim{{
+			text:    "The film festival sells out on the first day",
+			numbers: []numbers{yes(4, 60, "")},
+			bet: &bet{
+				stakes: "cookies", most: 3, own: yes(3, 70, ""), places: []place{{email: "mia@demo.example"}},
+			},
+		}},
+	},
 }
 
+func joined(email string, n numbers) place { return place{email: email, says: &n} }
+
 var miasClaims = []claim{
-	// Wagers
+	// Wagers with other accounts: one that waits, one that has started
+	{
+		text:    "The new tram line opens this year",
+		details: "With passengers, not only a test ride.",
+		due:     in(48),
+		numbers: []numbers{yes(15, 45, "")},
+		bet: &bet{
+			stakes: "eur", most: 10, own: yes(4, 55, "They have put up the signs"),
+			guests: []guest{says("Nora", 30)},
+			places: []place{joined("ben@demo.example", yes(3, 20, "They said so last year too")), {name: "Tom"}},
+		},
+	},
+	{
+		text:    "Ben and I finish the puzzle with 2000 pieces this month",
+		due:     in(14),
+		numbers: []numbers{yes(7, 50, "")},
+		bet: &bet{
+			stakes: "hugs", most: 4, own: yes(6, 60, "All of the edge is there"),
+			places: []place{joined("ben@demo.example", yes(5, 85, "I take a day off for it"))},
+		},
+	},
+	// Wagers with guests
 	{
 		text:    "Tom runs the city marathon in less than four hours",
 		details: "The official net time counts.",

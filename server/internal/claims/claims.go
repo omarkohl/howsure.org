@@ -457,6 +457,7 @@ type Summary struct {
 	Payout        *int64          `json:"payout"`  // of the viewer
 	Score         *float64        `json:"score"`   // of the viewer
 	Waiting       bool            `json:"waiting"` // a round waits for people
+	Shared        bool            `json:"shared"`  // somebody else with an account takes part
 }
 
 // List returns the claims in which the viewer takes part, the newest first.
@@ -498,6 +499,7 @@ func listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, error) {
 			Payout:        s.Payout,
 			Score:         scores[s.ID],
 			Waiting:       s.Waits,
+			Shared:        s.Shared,
 		})
 	}
 	return list, nil

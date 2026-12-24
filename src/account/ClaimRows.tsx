@@ -1,7 +1,7 @@
 import Link from '../Link'
 import { payoutInWords } from './bets'
 import { isDue } from './claimList'
-import { DELETED, formatDay, inWords, resultInWords, type ClaimSummary } from './claims'
+import { WAITS, DELETED, formatDay, inWords, resultInWords, type ClaimSummary } from './claims'
 import { today } from './days'
 import DueBadge from './DueBadge'
 import KindBadge from './KindBadge'
@@ -49,7 +49,10 @@ function Row({ claim, mixed }: { claim: ClaimSummary; mixed: boolean }) {
         {isWager && 'You say '}
         {inWords(claim.outcomes, claim.probabilities)}
       </span>
-      {isWager && (
+      {claim.waiting && (
+        <span className="mt-1 block text-sm font-medium text-gray-900">{WAITS}</span>
+      )}
+      {claim.others.length > 0 && (
         <span className="mt-1 block text-sm text-gray-700">
           With {claim.others.map(name => name ?? DELETED).join(', ')}
         </span>

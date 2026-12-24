@@ -3,9 +3,8 @@
 How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements win on intent;
 this document fixes the values they left open. The first part is release 1 (accounts, personal
 predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
-and [release 3](#release-3-groups-and-rankings) add to it. Of release 2, the server has the invitations
-and the hidden first round, with their mails and limits, and blocking. The browser has the screens of one such
-wager ([Screens](#screens)); the rest is not built.
+and [release 3](#release-3-groups-and-rankings) add to it. Of release 2, there are the invitations
+and the hidden first round, with their mails and limits, and blocking; the rest is not built.
 
 ## Layout
 
@@ -490,7 +489,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 ## Browser
 
 - Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/stats`,
-  `/account`, `/save`, `/reminders`, `/join`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
+  `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open, due or finished claims) is in the hash, so it survives a reload and coming back.
 - Navigation when logged in: Home, Predictions, Wagers, Stats and New. Below 640 px, Home and Stats are only in
   a menu, which has all pages of the account; the groups of release 3 go there too. No bar at the bottom: the
@@ -569,7 +568,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   it raises the version. `openapi.yaml` says when to do that.
 - Probabilities and money stay `Decimal` in the browser; only `src/account/claims.ts` converts them
   for the API. The forms show whole hundredths of a percent, so what is stored is what was shown.
-- The token of an invitation is only in the address of `/join`, as with `/reminders`, and in the page of the claim.
+- The token of an invitation is only in the address of `/join`, as with `/reminders` and `/invitations`, and in the page of the claim.
   It is in no offline copy and not in the outbox; the draft of the numbers has only its first six characters in its name.
   Only while a login is on its way, it is also in `localStorage`, as part of the address to come back to: until the
   login, or for 15 minutes (see [Login](#login)).
@@ -963,14 +962,15 @@ somebody has joined.
   common wager goes on, but without mails caused by the blocked person.
 - To block an unknown username is an error (404). That tells who exists, but so does choosing a username. With
   the same answer in all cases, nobody would notice a typing error.
-- The start page lists what waits for the user: invitations, rounds, all proposals, disputes, results
-  that are due, and payments to mark as received.
+- The start page lists what waits for the user: invitations, all proposals, disputes, results
+  that are due, and payments to mark as received. It also lists the wagers whose round waits for others; these
+  are not among the results that are due, as they cannot have one yet.
 
 ### API
 
 | Request                                               | Does                                               |
 | ----------------------------------------------------- | -------------------------------------------------- |
-| `GET /tasks`                                          | Also invitations, rounds, votes and payments       |
+| `GET /tasks`                                          | Also invitations, waiting rounds, votes, payments  |
 | `POST /claims/{id}/rounds`                            | Also with invitations; or a later round            |
 | `PUT /claims/{id}/rounds/{n}/answer`                  | Submit or replace own numbers (owner: and guests)  |
 | `DELETE /claims/{id}/rounds/{n}/answer?version=`      | Decline or withdraw; first round: leaves the claim |
@@ -1020,8 +1020,20 @@ payments, copy, leave, and later rounds.
   numbers" opens with the new ones. What cannot be sent any more is shown until the user leaves the page.
 - **Answering** changes the own numbers, amount and note of a waiting round, and those of the own guests.
 
-Not built yet: invitations on the start page and in the lists, `/invitations`, the setting for the mails, blocked
-people. In later steps, the bottom of the page shows what waits for the user first (the answer to a round, a vote, a
+- **Start page**: below the short form, the invitations: who invites, until when, "Look at the invitation" and "Block".
+  An invitation that has ended goes from the page also in a copy without a connection. "Waiting for others"
+  lists the rounds that wait. Nobody takes part in a first round without numbers, so none of them waits for
+  the user.
+- `/join#invitation=<id>` is where the start page leads. It has the same page as a link, but only for the invited
+  account, so it always needs the login.
+- **Lists**: a waiting round says "Waiting for others to answer", and has "With" only if somebody has joined. It is
+  never "Result due".
+- **Blocking** from an invitation asks first and says what it does. The account page lists whom the user has blocked,
+  with "Unblock", and a field to block by username.
+- **`/invitations#<token>`** turns the mails about invitations off, like `/reminders`. The account page has a
+  setting for each kind of mail.
+
+In later steps, the bottom of the page shows what waits for the user first (the answer to a round, a vote, a
 payment), then "New round" and "Set result"; "Details" gets old versions, make a copy, leave; answering shows the
 total at risk with the round.
 

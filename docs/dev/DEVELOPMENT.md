@@ -47,10 +47,10 @@ The server sends its mails to [Mailpit](https://mailpit.axllent.org/), which del
 mails. `scripts/mailpit.sh` has the version.
 
 `make dev-seed` fills the database with demo accounts, with or without the server running: one with
-predictions and wagers of 18 months, one with a few predictions, and a new one. It prints a login link
-for each. Running it again replaces their claims with the same ones as of today and leaves other
-accounts alone. One prediction is expected today, so after noon (UTC) the server
-sends a reminder, at its start or within an hour. The data is in
+predictions and wagers of 18 months, one that has common wagers with it, a new one, and one that the first has
+blocked. It prints a login link for each. Running it again replaces their claims, also those with other people, with
+the same ones as of today and leaves other accounts alone. One prediction is expected today, so after noon (UTC) the
+server sends a reminder, at its start or within an hour. It also sends a mail about an invitation. The data is in
 `server/cmd/dev-seed/data.go`. It follows the rules of the server, so a
 change of the rules can make it fail.
 

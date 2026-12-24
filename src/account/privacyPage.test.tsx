@@ -38,6 +38,23 @@ it('says that whoever runs the site can read everything', async () => {
   expect(screen.getByText(/whoever runs this site can read all of it/)).toBeInTheDocument()
 })
 
+it('says what others in a wager see, and what stays of invitations and blocks', async () => {
+  await visit('/privacy')
+  await heading(TITLE)
+  const about = (name: string) =>
+    screen.getByRole('heading', { name }).closest('section')!.textContent
+  const others = about('What do the others in a wager see?')
+  expect(others).toMatch(/Until a wager starts, the others see only whether you have answered/)
+  expect(others).toMatch(/Nobody sees the numbers and notes that you saved for yourself/)
+  const stored = about('What does the server store?')
+  expect(stored).toMatch(/An email address that you type there is not stored/)
+  expect(stored).toMatch(/Whom you have blocked/)
+  expect(about('Which mails do I get?')).toMatch(/invites you to a wager.*works for 90 days/)
+  const deletion = about('Can I take my data with me, or delete it?')
+  expect(deletion).toMatch(/for a day after that/)
+  expect(deletion).toMatch(/They keep it with your numbers/)
+})
+
 it('names all places that hold something after a deletion or a logout elsewhere', async () => {
   await visit('/privacy')
   await heading(TITLE)

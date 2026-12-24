@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -90,19 +91,34 @@ func (s *seeder) run(ctx context.Context) (report string, err error) {
 		}
 		users = append(users, user)
 	}
-	service := claims.New(s.Store, s.now)
 	deleted := 0
+	for _, user := range users {
+		n, err := s.deleteClaims(ctx, user.ID)
+		if err != nil {
+			return "", fmt.Errorf("%s: %w", user.Email, err)
+		}
+		deleted += n
+		if err := s.Write(ctx, func(tx *store.Tx) (err error) {
+			for _, other := range users {
+				err = errors.Join(err, tx.Unblock(user.ID, other.ID))
+			}
+			return err
+		}); err != nil {
+			return "", fmt.Errorf("%s: %w", user.Email, err)
+		}
+	}
+	service := claims.New(s.Store, s.now)
 	var lines strings.Builder
 	for i, a := range accounts {
 		user := users[i]
-		n, err := deleteClaims(ctx, service, user.ID)
-		if err != nil {
-			return "", fmt.Errorf("%s: %w", a.email, err)
-		}
-		deleted += n
 		for i, c := range a.claims {
-			if err := s.addClaim(ctx, service, user.ID, i, c); err != nil {
+			if err := s.addClaim(ctx, service, users, user.ID, i, c); err != nil {
 				return "", fmt.Errorf("%s, %q: %w", a.email, c.text, err)
+			}
+		}
+		if a.blocks != "" {
+			if _, err := service.Block(ctx, user.ID, find(users, a.blocks).Username); err != nil {
+				return "", fmt.Errorf("%s: %w", a.email, err)
 			}
 		}
 		link, err := s.link(ctx, a.email)
@@ -117,7 +133,8 @@ func (s *seeder) run(ctx context.Context) (report string, err error) {
 	}
 	replaced := ""
 	if deleted > 0 {
-		replaced = fmt.Sprintf("It replaced the %d claims that the demo accounts had, also those you added to them.\n"+
+		replaced = fmt.Sprintf("It replaced the %d claims that the demo accounts had, also those you added to them"+
+			" and those with other people.\n"+
 			"Other accounts are as before.\n", deleted)
 	}
 	return fmt.Sprintf(`Demo data is in %s
@@ -154,23 +171,37 @@ func (s *seeder) user(ctx context.Context, a account) (user store.User, err erro
 	return named, err
 }
 
-func deleteClaims(ctx context.Context, service *claims.Claims, user int64) (deleted int, err error) {
-	for _, wagers := range []bool{false, true} {
-		list, err := service.List(ctx, user, wagers)
+// deleteClaims takes the claims of the user away, also from others who take part. The server lets nobody do that.
+// What belongs to somebody else stays.
+func (s *seeder) deleteClaims(ctx context.Context, user int64) (deleted int, err error) {
+	err = s.Write(ctx, func(tx *store.Tx) error {
+		ids, err := tx.ClaimIDsOf(user)
 		if err != nil {
-			return deleted, err
+			return err
 		}
-		for _, c := range list {
-			if err := service.Delete(ctx, user, c.ID); err != nil {
-				return deleted, err
+		for _, id := range ids {
+			c, err := tx.Claim(id)
+			if err != nil {
+				return err
+			}
+			if c.OwnerID != user {
+				continue
+			}
+			if err := tx.DeleteClaim(id); err != nil {
+				return err
 			}
 			deleted++
 		}
-	}
-	return deleted, nil
+		return nil
+	})
+	return deleted, err
 }
 
-func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, user int64, index int, c claim) error {
+func find(users []store.User, email string) store.User {
+	return users[slices.IndexFunc(users, func(u store.User) bool { return u.Email == email })]
+}
+
+func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []store.User, user int64, index int, c claim) error {
 	// Not everything at the same time of the day, but always the same and never in the future
 	timeOfDay := time.Duration(index*47%600+1) * time.Minute
 	at := func(ago int) { s.clock = s.today.AddDate(0, 0, -ago).Add(-timeOfDay) }
@@ -209,8 +240,24 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, user int6
 		}
 		later = later[before:]
 		at(c.bet.own.ago)
-		if _, err := service.AddRound(ctx, user, view.ID, c.bet.toAPI()); err != nil {
+		view, err := service.AddRound(ctx, user, view.ID, c.bet.toAPI(users))
+		if err != nil {
 			return err
+		}
+		for i, p := range c.bet.places {
+			if p.says == nil {
+				continue
+			}
+			at(p.says.ago)
+			which, joins := claims.Invited{Token: view.Waiting.Invitations[i].Token}, find(users, p.email).ID
+			offer, err := service.LookUp(ctx, joins, which)
+			if err != nil {
+				return err
+			}
+			said := claims.Bet{Numbers: p.says.toAPI(), MaxBet: hundredths(c.bet.most)}
+			if _, err := service.Join(ctx, joins, claims.Joining{Invited: which, Terms: offer.Claim.Terms, Bet: said}); err != nil {
+				return err
+			}
 		}
 	}
 	if err := addNumbers(later); err != nil || c.result == nil {
@@ -240,12 +287,19 @@ func (n numbers) toAPI() claims.Numbers {
 	return said
 }
 
-func (b bet) toAPI() claims.NewRound {
+func (b bet) toAPI(users []store.User) claims.NewRound {
 	most := hundredths(b.most)
 	round := claims.NewRound{Stakes: b.stakes, Own: claims.Bet{Numbers: b.own.toAPI(), MaxBet: most}}
 	for _, g := range b.guests {
 		said := numbers{say: g.say}.toAPI()
 		round.Guests = append(round.Guests, claims.Guest{Name: g.name, Bet: claims.Bet{Numbers: said, MaxBet: most}})
+	}
+	for _, p := range b.places {
+		if p.email == "" {
+			round.Invitations = append(round.Invitations, claims.NewInvitation{Kind: "link", Text: p.name})
+		} else {
+			round.Invitations = append(round.Invitations, claims.NewInvitation{Kind: "username", Text: find(users, p.email).Username})
+		}
 	}
 	return round
 }

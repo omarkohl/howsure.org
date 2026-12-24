@@ -54,7 +54,7 @@ func TestWagerWithAGuest(t *testing.T) {
 	}
 	b.send("GET", "/api/claims?kind=wagers", "").want(t, 200, fmt.Sprintf(`{"claims":[`+
 		`{"id":%q,"text":"It rains tomorrow","expectedOn":null,"outcomes":[{"id":%d,"label":"Yes"},{"id":%d,"label":"No"}],`+
-		`"others":["Baani"],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null,"waiting":false}]}`,
+		`"others":["Baani"],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null,"waiting":false,"shared":false}]}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID))
 }
 

@@ -1,13 +1,19 @@
-import { Fragment, useId, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import Link from '../Link'
 import { hasAccount, nameOf, useAccount } from './account'
 import ClaimKeys from './ClaimKeys'
 import ClaimRows from './ClaimRows'
 import { MixedTable } from './ClaimTable'
-import type { ClaimSummary } from './claims'
+import type { ResultOf } from './api'
+import BlockButton from './BlockButton'
+import { formatTime, fullName, type ClaimSummary } from './claims'
+import { invitationHash } from './invitationLink'
+import { CARD } from './looks'
 import { today } from './days'
 import { CopyNote } from './notes'
 import { withNumbersInList } from './outbox'
 import QuickEntry from './QuickEntry'
+import { WHEN_IT_STARTS } from './startRule'
 import { Button, ErrorText, Page } from './ui'
 import { useLoad } from './useLoad'
 import { useFitsTable } from './useMinWidth'
@@ -33,7 +39,7 @@ export default function StartPage({ children }: { children: ReactNode }) {
 /** What waits for the user, and what they have thought about lately. */
 function Tasks() {
   const loaded = useLoad('/tasks', undefined)
-  const { data, error, retry } = loaded
+  const { data, error, retry, setData } = loaded
   useWhenVisible(retry) // an app on a phone stays open for days
   if (error) {
     return (
@@ -48,10 +54,90 @@ function Tasks() {
       <CopyNote {...loaded} />
       {!data ? (
         <p className="mt-6 text-gray-600">Loading…</p>
-      ) : data.hasClaims ? (
-        <Claims results={data.results} latest={data.latest} />
       ) : (
-        <Welcome />
+        <>
+          <Invitations
+            invitations={data.invitations}
+            onBlocked={username =>
+              setData({
+                ...data,
+                invitations: data.invitations.filter(i => i.inviter.username !== username),
+              })
+            }
+          />
+          {data.hasClaims ? (
+            <Claims {...data} hasInvitations={data.invitations.some(isOpen)} />
+          ) : (
+            <Welcome />
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
+type Invitation = ResultOf<'/tasks', 'get'>['invitations'][number]
+
+/** Also for a copy that is some days old */
+const isOpen = ({ expiresAt }: Invitation) => expiresAt * 1000 > Date.now()
+
+/** Who invites, but not to what: anybody who knows a username could put any text here. */
+function Invitations({
+  invitations,
+  onBlocked,
+}: {
+  invitations: Invitation[]
+  onBlocked: (username: string) => void
+}) {
+  const titleId = useId()
+  const [blocked, setBlocked] = useState<string | null>(null)
+  const messageRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (blocked) messageRef.current?.focus() // the button is gone
+  }, [blocked])
+  const open = invitations.filter(isOpen)
+  return (
+    <>
+      <p
+        ref={messageRef}
+        role="status"
+        tabIndex={-1}
+        className="mt-6 text-sm wrap-anywhere text-gray-900 empty:hidden focus:outline-none"
+      >
+        {blocked && `${blocked} is blocked.`}
+      </p>
+      {open.length > 0 && (
+        <section aria-labelledby={titleId} className="mt-8 space-y-3">
+          <h2 id={titleId} className="text-lg font-semibold text-gray-900">
+            Invitations
+          </h2>
+          <ul className="max-w-2xl space-y-3">
+            {open.map(({ id, inviter, expiresAt }) => (
+              <li key={id} className={`${CARD} space-y-1`}>
+                <p className="wrap-anywhere text-gray-900">
+                  <strong>{fullName(inviter)}</strong> invites you to a wager
+                </p>
+                <p className="text-sm text-gray-700">Until {formatTime(expiresAt)}</p>
+                <div className="flex flex-wrap items-center gap-x-6">
+                  <Link
+                    to="join"
+                    suffix={`#${invitationHash(id)}`}
+                    className="flex min-h-11 items-center text-sm font-medium text-blue-700 underline"
+                  >
+                    Look at the invitation <span className="sr-only">of {inviter.username}</span>
+                  </Link>
+                  <BlockButton
+                    person={{ ...inviter, username: inviter.username! }}
+                    onBlocked={() => {
+                      setBlocked(inviter.username)
+                      onBlocked(inviter.username!)
+                    }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </>
   )
@@ -66,8 +152,14 @@ function Welcome() {
   )
 }
 
-function Claims(tasks: { results: ClaimSummary[]; latest: ClaimSummary[] }) {
+function Claims(tasks: {
+  rounds: ClaimSummary[]
+  results: ClaimSummary[]
+  latest: ClaimSummary[]
+  hasInvitations: boolean
+}) {
   const waiting = useWaiting()
+  const rounds = withNumbersInList(tasks.rounds, waiting)
   const results = withNumbersInList(tasks.results, waiting)
   const latest = withNumbersInList(tasks.latest, waiting)
   const isDue = (claim: ClaimSummary) => claim.expectedOn! <= today()
@@ -75,7 +167,7 @@ function Claims(tasks: { results: ClaimSummary[]; latest: ClaimSummary[] }) {
   const next = results.filter(claim => !isDue(claim)).slice(0, 3)
   const isAllSent = useUnsaved().length + waiting.length === 0
   const nothing = [
-    isAllSent && 'Nothing waits for you now.',
+    isAllSent && !tasks.hasInvitations && 'Nothing waits for you now.',
     next.length === 0 &&
       'A prediction or wager appears here on the day on which you expect its result.',
   ].filter(Boolean)
@@ -86,8 +178,17 @@ function Claims(tasks: { results: ClaimSummary[]; latest: ClaimSummary[] }) {
       )}
       <Section
         title="Do you know the result?"
-        hint="You expected to know it by now. Say what happened, or choose a later day."
+        hint={
+          due.some(claim => claim.shared)
+            ? 'You expected to know it by now. A wager with others who have an account cannot get a result yet: soon you can agree on one.'
+            : 'You expected to know it by now. Say what happened, or choose a later day.'
+        }
         claims={due}
+      />
+      <Section
+        title="Waiting for others"
+        hint={`Nobody sees the numbers of the others before the start. ${WHEN_IT_STARTS}`}
+        claims={rounds}
       />
       <Section title="Expected next" claims={next} />
       <Section title="Latest" claims={latest} />

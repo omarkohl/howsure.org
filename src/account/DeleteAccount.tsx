@@ -53,9 +53,10 @@ export default function DeleteAccount({
       <div className="mt-2 space-y-3 text-gray-700">
         <p>
           This deletes your username, your email address, and all your predictions and wagers, also
-          those with guests. It happens at once, and nobody can bring them back. Backups of this
-          site can hold them for some time longer. So can your other devices, until you log out
-          there.
+          those with guests. It happens at once, and nobody can bring them back. A wager that others
+          with an account take part in stays for them, without your name and notes. Your numbers
+          stay in it if it has started. Backups of this site can hold them for some time longer. So
+          can your other devices, until you log out there.
         </p>
         <Unsaved>This goes too.</Unsaved>
         <p>Do you want to keep a copy? Download it first.</p>

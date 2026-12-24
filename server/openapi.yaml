@@ -1440,7 +1440,7 @@ components:
 
     Tasks:
       type: object
-      required: [invitations, results, latest, hasClaims]
+      required: [invitations, rounds, results, latest, hasClaims]
       additionalProperties: false
       properties:
         invitations:
@@ -1457,6 +1457,11 @@ components:
               inviter: { $ref: '#/components/schemas/Person' }
               createdAt: { $ref: '#/components/schemas/Time' }
               expiresAt: { $ref: '#/components/schemas/Time' }
+        rounds:
+          description: |
+            Wagers in which a round waits for others, the newest first. They are in none of the lists below.
+          type: array
+          items: { $ref: '#/components/schemas/ClaimSummary' }
         results:
           description: |
             Open claims whose result is expected, the soonest first: all of today and before, and the
@@ -1487,6 +1492,7 @@ components:
         - payout
         - score
         - waiting
+        - shared
       additionalProperties: false
       properties:
         id: { type: string }
@@ -1520,6 +1526,9 @@ components:
         waiting:
           type: boolean
           description: A round waits for people. Then it is a wager, although nothing counts yet.
+        shared:
+          type: boolean
+          description: Somebody else with an account takes part, so nobody can set the result alone.
 
     Claim:
       type: object

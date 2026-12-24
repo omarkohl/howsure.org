@@ -20,6 +20,9 @@ const latest = 5
 type Tasks struct {
 	// Invitations are those that the user has not answered yet, the oldest first.
 	Invitations []Received `json:"invitations"`
+	// Rounds are the wagers in which a round waits for others, the newest first. The user has answered: nobody
+	// takes part without numbers. They are in no other list, as they cannot have a result yet.
+	Rounds []Summary `json:"rounds"`
 	// Results are the open claims whose result is expected, the soonest first: those of today and before,
 	// and the next few. Only the browser knows which day it is where the user is.
 	Results []Summary `json:"results"`
@@ -57,6 +60,8 @@ func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary
 	all := append(append([]Summary{}, predictions...), wagers...)    // [] and not null, if there is nothing
 	tasks.HasClaims = len(all) > 0
 	open := slices.DeleteFunc(all, func(s Summary) bool { return s.Result != nil })
+	tasks.Rounds = slices.DeleteFunc(slices.Clone(open), func(s Summary) bool { return !s.Waiting })
+	open = slices.DeleteFunc(open, func(s Summary) bool { return s.Waiting })
 	expected := slices.DeleteFunc(slices.Clone(open), func(s Summary) bool { return s.ExpectedOn == nil })
 	slices.SortStableFunc(expected, func(a, b Summary) int { return strings.Compare(*a.ExpectedOn, *b.ExpectedOn) })
 	due := 0

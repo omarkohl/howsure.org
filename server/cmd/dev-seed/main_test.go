@@ -96,7 +96,7 @@ func TestSeedTwice(t *testing.T) {
 
 	first := d.seed()
 	links := tokens(first)
-	if len(links) != 3 {
+	if len(links) != 4 {
 		t.Fatalf("links %v in:\n%s", links, first)
 	}
 	var users []store.User
@@ -127,6 +127,11 @@ func TestSeedTwice(t *testing.T) {
 	if _, err := service.Create(t.Context(), users[0].ID, draft); err != nil {
 		t.Fatal(err)
 	}
+	for _, username := range []string{"ben-demo", "zoe-demo"} { // zoe is there already
+		if _, err := service.Block(t.Context(), users[0].ID, username); err != nil {
+			t.Fatal(err)
+		}
+	}
 	newbie := "newbie"
 	if _, err := logins.SetNames(t.Context(), users[2], &newbie, nil); err != nil {
 		t.Fatal(err)
@@ -148,7 +153,11 @@ func TestSeedTwice(t *testing.T) {
 	if own := d.texts(service, stranger.ID); !slices.Equal(own, []string{"My own"}) {
 		t.Errorf("claims of the stranger: %q", own)
 	}
-	if want := fmt.Sprintf("%d claims", len(before[0])+len(before[1])+2); !strings.Contains(second, want) {
+	own := 2 // of the tester
+	for _, a := range accounts {
+		own += len(a.claims)
+	}
+	if want := fmt.Sprintf("%d claims", own); !strings.Contains(second, want) {
 		t.Errorf("does not say that it replaced %s:\n%s", want, second)
 	}
 }
@@ -178,8 +187,56 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 		}
 	}
 	slices.Sort(openStakes)
-	if !slices.Equal(openStakes, []string{"cookies", "eur"}) || paid == 0 {
+	if !slices.Equal(openStakes, []string{"cookies", "eur", "eur", "hugs"}) || paid == 0 {
 		t.Errorf("open wagers for %q, %d with several settlements", openStakes, paid)
+	}
+}
+
+// What Mia and Ben see of their common wagers, and of whom Mia has blocked
+func TestWagersBetweenAccounts(t *testing.T) {
+	d := newDevSite(t)
+	d.seed()
+	for range 2 { // the second run finds the block and the common wagers
+		_, logins, service := d.open()
+		links := tokens(d.seed())
+		tasks := map[int]claims.Tasks{}
+		var mia store.User
+		for i := range 2 {
+			_, user, err := logins.LoginWithToken(t.Context(), links[i])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tasks[i], err = service.Tasks(t.Context(), user.ID); err != nil {
+				t.Fatal(err)
+			}
+			if i == 0 {
+				mia = user
+			}
+		}
+		for i, want := range [][2]int{{1, 1}, {0, 2}} {
+			if got := [2]int{len(tasks[i].Invitations), len(tasks[i].Rounds)}; got != want {
+				t.Errorf("%s has %v invitations and waiting rounds, want %v", accounts[i].email, got, want)
+			}
+		}
+		if got := tasks[0].Invitations[0].Inviter.Username; got == nil || *got != "ben-demo" {
+			t.Errorf("invited by %v", got)
+		}
+		if blocked, err := service.Blocked(t.Context(), mia.ID); err != nil || len(blocked) != 1 || *blocked[0].Username != "zoe-demo" {
+			t.Errorf("blocked %+v, %v", blocked, err)
+		}
+	}
+}
+
+func TestTheServerSendsOneInvitation(t *testing.T) {
+	d := newDevSite(t)
+	d.seed()
+	s, _, _ := d.open()
+	var inbox mailbox
+	if err := reminders.NewInvitations(s, &inbox, d.cfg.baseURL, func() time.Time { return d.now }).SendDue(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if inbox.count != 1 || !strings.Contains(inbox.body, "ben-demo invites you") {
+		t.Errorf("%d mails, the last one: %s", inbox.count, inbox.body)
 	}
 }
 
@@ -211,7 +268,7 @@ func TestTheNextRunRepairsOneThatStopped(t *testing.T) {
 	d.sql("DROP TRIGGER stop")
 
 	links := tokens(d.seed())
-	if len(links) != 3 {
+	if len(links) != 4 {
 		t.Fatalf("links %v", links)
 	}
 	for i, link := range links {
@@ -220,8 +277,15 @@ func TestTheNextRunRepairsOneThatStopped(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := []string{}
-		for _, c := range accounts[i].claims {
-			want = append(want, c.text)
+		for j, a := range accounts {
+			for _, c := range a.claims {
+				takesPart := c.bet != nil && slices.ContainsFunc(c.bet.places, func(p place) bool {
+					return p.email == user.Email && p.says != nil
+				})
+				if i == j || takesPart {
+					want = append(want, c.text)
+				}
+			}
 		}
 		slices.Sort(want)
 		if got := d.texts(service, user.ID); !slices.Equal(got, want) {

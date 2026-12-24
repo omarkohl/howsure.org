@@ -21,6 +21,8 @@ test('the Content-Security-Policy allows the app and nothing else', async ({
     '/claims',
     '/stats',
     '/reminders',
+    '/invitations',
+    '/join',
     '/privacy',
   ]) {
     await page.goto(path)

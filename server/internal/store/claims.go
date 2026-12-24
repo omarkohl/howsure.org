@@ -71,6 +71,7 @@ type Summary struct {
 	UpdatedAt     time.Time
 	Payout        *int64 // of all rounds; nil without a bet or a valid result
 	Waits         bool   // a round waits for people
+	Shared        bool   // somebody else with an account takes part
 }
 
 func (t *Tx) AddClaim(c Claim) error {
@@ -287,7 +288,9 @@ func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 				FROM outcomes WHERE claim_id = claims.id), (
 				SELECT json_group_array(probability ORDER BY position)
 				FROM entry_values JOIN outcomes ON outcomes.id = outcome_id WHERE entry_id = entries.id),
-			EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id AND revealed_at IS NULL)
+			EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id AND revealed_at IS NULL),
+			EXISTS (SELECT 1 FROM participants AS others WHERE others.claim_id = claims.id
+				AND others.user_id <> participants.user_id)
 		FROM claims
 		JOIN participants ON participants.claim_id = claims.id AND user_id = ?
 		JOIN entries ON entries.id = (
@@ -301,7 +304,7 @@ func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 			var others, outcomes, probabilities []byte
 			if err := rows.Scan(&s.ID, &s.OwnerID, &s.Text, &s.Details, &s.ExpectedOn, &s.Stakes, &created,
 				&result.outcome, &result.knownOn, &result.knownAt, &result.set, &result.made, &updated, &s.Payout, &others, &outcomes,
-				&probabilities, &s.Waits); err != nil {
+				&probabilities, &s.Waits, &s.Shared); err != nil {
 				return s, err
 			}
 			s.CreatedAt, s.UpdatedAt, s.Result = time.Unix(created, 0), time.Unix(updated, 0), result.result()

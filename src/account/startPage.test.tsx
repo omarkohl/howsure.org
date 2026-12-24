@@ -43,6 +43,7 @@ const claim = (text: string, expectedOn: string): ClaimSummary => ({
     payout: null,
     score: null,
     waiting: false,
+    shared: false,
   },
   outcomes: [
     { id: 1, label: 'Yes' },
@@ -52,7 +53,8 @@ const claim = (text: string, expectedOn: string): ClaimSummary => ({
   updatedAt: 1_790_000_000,
 })
 
-const tasks = (...results: ClaimSummary[]) => ok({ results, latest: [], hasClaims: true })
+const tasks = (...results: ClaimSummary[]) =>
+  ok({ invitations: [], rounds: [], results, latest: [], hasClaims: true })
 const TASKS = 'GET /api/tasks'
 
 const claimField = () => screen.getByRole('textbox', { name: 'What do you think will happen?' })
@@ -119,7 +121,7 @@ describe('the start page', () => {
   })
 
   it('explains itself to a new account', async () => {
-    server[TASKS] = ok({ results: [], latest: [], hasClaims: false })
+    server[TASKS] = ok({ invitations: [], rounds: [], results: [], latest: [], hasClaims: false })
     await visit('/')
     expect(await screen.findByText(/you see how good your prediction was/)).toBeVisible()
     expect(screen.queryByText(/Nothing waits/)).toBeNull()
@@ -170,6 +172,7 @@ describe('the start page', () => {
     await visit('/')
     await section('Do you know the result?')
     const { answer, arrive } = delayed({
+      ...{ invitations: [], rounds: [] },
       results: [claim('Of Baani', day(0))],
       latest: [],
       hasClaims: true,
@@ -255,7 +258,13 @@ describe('the form on the start page', () => {
         },
       }
       server[`GET /api/claims/${saved.id}`] = ok(saved)
-      server[TASKS] = ok({ results: [], latest: [claim(text, '')], hasClaims: true })
+      server[TASKS] = ok({
+        invitations: [],
+        rounds: [],
+        results: [],
+        latest: [claim(text, '')],
+        hasClaims: true,
+      })
       return ok(saved)
     }
   }
@@ -379,6 +388,7 @@ describe('the form on the start page', () => {
 it('has a table for each group on a wide screen', async () => {
   setWidth(1280)
   server[TASKS] = ok({
+    ...{ invitations: [], rounds: [] },
     results: [
       { ...claim('Today', day(0)), stakes: 'eur', others: ['Tom'] },
       claim('Tomorrow', day(1)),

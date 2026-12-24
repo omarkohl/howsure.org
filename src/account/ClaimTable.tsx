@@ -2,7 +2,15 @@ import type { MouseEvent, ReactNode } from 'react'
 import PayoutAmount from '../components/PayoutAmount'
 import Link from '../Link'
 import { isDue, type ListView } from './claimList'
-import { DELETED, formatDay, inWords, percent, resultInWords, type ClaimSummary } from './claims'
+import {
+  WAITS,
+  DELETED,
+  formatDay,
+  inWords,
+  percent,
+  resultInWords,
+  type ClaimSummary,
+} from './claims'
 import { dayOf, today } from './days'
 import DueBadge from './DueBadge'
 import KindBadge from './KindBadge'
@@ -23,7 +31,16 @@ const KIND: Column = {
 const NUMBERS: Column = { name: 'My numbers', cell: claim => <Numbers claim={claim} /> }
 const WITH: Column = {
   name: 'With',
-  cell: ({ others }) => others.map(name => name ?? DELETED).join(', '),
+  cell: ({ others, waiting }) => {
+    const names = others.map(name => name ?? DELETED).join(', ')
+    if (!waiting) return names
+    return (
+      <>
+        {names && <p>{names}</p>}
+        <p className="font-medium text-gray-900">{WAITS}</p>
+      </>
+    )
+  },
 }
 const EXPECTED: Column = {
   name: 'Result expected',

@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from '../Link'
+import BlockedPeople from './BlockedPeople'
 import { checkMe, hasAccount, useAccount } from './account'
 import { call } from './api'
 import ChangeAddress from './ChangeAddress'
@@ -11,6 +12,7 @@ import { OfflineNote } from './notes'
 import { asUser, refreshAccount } from './session'
 import { Button, ErrorText, Page } from './ui'
 import Unsaved from './Unsaved'
+import { Section } from './Section'
 import { useHashView } from './useHashView'
 import { useRequest } from './useRequest'
 import Waiting from './Waiting'
@@ -154,9 +156,15 @@ export default function AccountPage() {
       </dl>
       {account.kind === 'in' && account.remindResult !== undefined && (
         <Section title="Mails">
-          <Reminder isOn={account.remindResult} onMessage={setMessage} />
+          <MailSetting kind="remindResult" isOn={account.remindResult} onMessage={setMessage} />
+          <MailSetting
+            kind="mailInvitation"
+            isOn={account.mailInvitation!}
+            onMessage={setMessage}
+          />
         </Section>
       )}
+      {account.kind === 'in' && <BlockedPeople />}
       <Section title="Log out">
         <Waiting>Logging out deletes this.</Waiting>
         <Unsaved>Logging out deletes this.</Unsaved>
@@ -173,37 +181,43 @@ export default function AccountPage() {
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId()
-  return (
-    <section aria-labelledby={id} className="mt-8 space-y-3">
-      <h2 id={id} className="font-semibold text-gray-900">
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
+const MAILS = {
+  remindResult: {
+    label:
+      'Send me a mail when the day has come on which I expect a result, one for each prediction or wager',
+    on: 'You get a mail when a result is expected.',
+    off: 'You get no mails about expected results any more.',
+  },
+  mailInvitation: {
+    label: 'Send me a mail when somebody invites me to a wager',
+    on: 'You get a mail when somebody invites you.',
+    off: 'You get no mails about invitations any more. Your start page still shows them.',
+  },
 }
 
-function Reminder({ isOn, onMessage }: { isOn: boolean; onMessage: (text: string) => void }) {
+function MailSetting({
+  kind,
+  isOn,
+  onMessage,
+}: {
+  kind: keyof typeof MAILS
+  isOn: boolean
+  onMessage: (text: string) => void
+}) {
   const { error, run } = useRequest()
   /** What the user has just chosen, until the server has answered */
   const [chosen, setChosen] = useState<boolean | null>(null)
+  const { label, on, off } = MAILS[kind]
   const change = () =>
     run(async () => {
       onMessage('')
-      const remindResult = !isOn
-      setChosen(remindResult)
+      setChosen(!isOn)
       try {
-        checkMe(await asUser(call('patch', '/me', { body: { remindResult } })))
+        checkMe(await asUser(call('patch', '/me', { body: { [kind]: !isOn } })))
       } finally {
         setChosen(null)
       }
-      onMessage(
-        remindResult
-          ? 'You get a mail when a result is expected.'
-          : 'You get no mails about expected results any more.'
-      )
+      onMessage(isOn ? off : on)
     })
   return (
     <>
@@ -214,10 +228,7 @@ function Reminder({ isOn, onMessage }: { isOn: boolean; onMessage: (text: string
           onChange={change}
           className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
         />
-        <span>
-          Send me a mail when the day has come on which I expect a result, one for each prediction
-          or wager
-        </span>
+        <span>{label}</span>
       </label>
       {error && <ErrorText>{error}</ErrorText>}
     </>

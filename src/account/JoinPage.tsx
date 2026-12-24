@@ -7,6 +7,7 @@ import Link from '../Link'
 import { redirect } from '../navigation'
 import { getOwner, hasAccount, nameOf, useAccount } from './account'
 import { ApiError, call } from './api'
+import BlockButton from './BlockButton'
 import type { components } from './api-types'
 import { amountInWords, answerOf, toAmount } from './bets'
 import { problemOfOwn } from './checks'
@@ -15,6 +16,7 @@ import { dropDraft, readDraft, writeDraft } from './drafts'
 import { AmountField, NumbersField } from './fields'
 import { focusOnMount } from './focusOnMount'
 import { invalid } from './invalid'
+import { draftOf, needsLogin, whichOf } from './invitationLink'
 import { CARD, NOTE } from './looks'
 import { OfflineNote } from './notes'
 import { numbersFor } from './ownNumbers'
@@ -44,22 +46,22 @@ interface Draft {
   about: Pick<Offered, 'outcomes' | 'stakes'>
 }
 
-/** Enough to tell invitations apart, and useless without the rest: the token must not stay on the device. */
-const draftOf = (token: string) => `join.${token.slice(0, 6)}`
-
-/** The link of an invitation. Whoever has it sees who invites; what it is about is only shown after a login. */
+/**
+ * An invitation. Whoever has its link sees who invites; what it is about is only shown after a login. The start
+ * page leads here too, without the token: see `needsLogin`.
+ */
 export default function JoinPage({ onLoaded }: { onLoaded: () => void }) {
-  const [token] = useState(() => window.location.hash.slice(1))
+  const [link] = useState(() => window.location.hash.slice(1))
   const account = useAccount()
   // After a logout, the page still belongs to whoever has left it open
-  if (hasAccount(account) || ownerOfAddress() !== null) {
+  if (hasAccount(account) || ownerOfAddress() !== null || needsLogin(link)) {
     return (
       <MembersOnly title="Invitation">
-        <ForMember token={token} onLoaded={onLoaded} />
+        <ForMember link={link} onLoaded={onLoaded} />
       </MembersOnly>
     )
   }
-  return <ForVisitor token={token} isNew={account.kind === 'new'} onLoaded={onLoaded} />
+  return <ForVisitor link={link} isNew={account.kind === 'new'} onLoaded={onLoaded} />
 }
 
 interface Found {
@@ -68,11 +70,11 @@ interface Found {
 }
 
 /** Asks the server about the invitation, and again on `look`. */
-function useOffer(token: string, asks: (request: Promise<Offer>) => Promise<Offer>) {
+function useOffer(link: string, asks: (request: Promise<Offer>) => Promise<Offer>) {
   const [found, setFound] = useState<Found>({ offer: null, failure: null })
   const isOpen = useIsOpen()
   const ask = () =>
-    asks(call('post', '/invitations/lookup', { body: { token } })).then(
+    asks(call('post', '/invitations/lookup', { body: whichOf(link) })).then(
       (offer): Found => ({ offer, failure: null }),
       (failure: unknown): Found => {
         if (!(failure instanceof ApiError)) throw failure
@@ -99,15 +101,15 @@ const isOver = (error: ApiError) => ['invitation_over', 'invalid_request'].inclu
 
 function Failed({
   failure,
-  token,
+  link,
   onRetry,
 }: {
   failure: ApiError
   /** For a user who can have typed something */
-  token?: string
+  link?: string
   onRetry: () => void
 }) {
-  if (isOver(failure)) return <Over token={token} />
+  if (isOver(failure)) return <Over link={link} />
   return (
     <Page title="This invitation could not be loaded">
       <div className="mt-6 space-y-3">
@@ -118,32 +120,40 @@ function Failed({
   )
 }
 
-function Over({ token }: { token?: string }) {
+function Over({ link }: { link?: string }) {
   return (
     <Page title="This invitation does not work any more" headingRef={focusOnMount}>
       <div className="mt-2 space-y-4 text-gray-700">
-        <p>
-          Each link is for one person, works once and for 7 days. This one was used, is too old, or
-          was withdrawn. Perhaps the wager has started already, or a part of the link is missing.
-        </p>
+        {link && needsLogin(link) ? (
+          <p>
+            You have answered it, or it was withdrawn or is older than 7 days, or you have blocked
+            whoever has sent it. Perhaps the wager has started already.
+          </p>
+        ) : (
+          <p>
+            Each link is for one person, works once and for 7 days. This one was used, is too old,
+            or was withdrawn. Perhaps the wager has started already, or a part of the link is
+            missing.
+          </p>
+        )}
         <p>Ask for a new link if you want to take part.</p>
-        {token && <Typed token={token}>Your numbers are not saved. You had typed:</Typed>}
+        {link && <Typed link={link}>Your numbers are not saved. You had typed:</Typed>}
       </div>
     </Page>
   )
 }
 
 /** What the user has typed for this invitation and cannot send any more. It stays until they leave the page. */
-function Typed({ token, children }: { token: string; children: ReactNode }) {
+function Typed({ link, children }: { link: string; children: ReactNode }) {
   const [{ owner, draft }] = useState(() => {
     const owner = getOwner()
-    return { owner, draft: readDraft<Draft>(draftOf(token), owner, null) }
+    return { owner, draft: readDraft<Draft>(draftOf(link), owner, null) }
   })
   useEffect(() => {
     if (!draft) return
-    writeDraft(draftOf(token), owner, null, draft) // for a reload
-    return () => dropDraft(draftOf(token))
-  }, [token, owner, draft])
+    writeDraft(draftOf(link), owner, null, draft) // for a reload
+    return () => dropDraft(draftOf(link))
+  }, [link, owner, draft])
   if (!draft) return null
   return (
     <>
@@ -171,15 +181,15 @@ function useArrival(isThere: boolean, onLoaded: () => void) {
 const justAsk = <T,>(request: Promise<T>) => request
 
 function ForVisitor({
-  token,
+  link,
   isNew,
   onLoaded,
 }: {
-  token: string
+  link: string
   isNew: boolean
   onLoaded: () => void
 }) {
-  const { offer, failure, look } = useOffer(token, justAsk)
+  const { offer, failure, look } = useOffer(link, justAsk)
   const [hasDeclined, setHasDeclined] = useState(false)
   useArrival(offer !== null || failure !== null, onLoaded)
   if (hasDeclined) return <Declined />
@@ -205,7 +215,7 @@ function ForVisitor({
             {isNew ? 'Choose a username' : 'Log in or create an account'}
           </Link>
         </p>
-        <Decline offer={offer} token={token} onDeclined={() => setHasDeclined(true)} />
+        <Decline offer={offer} link={link} onDeclined={() => setHasDeclined(true)} />
       </div>
     </Page>
   )
@@ -213,11 +223,11 @@ function ForVisitor({
 
 function Decline({
   offer,
-  token,
+  link,
   onDeclined,
 }: {
   offer: Offer
-  token: string
+  link: string
   onDeclined: () => void
 }) {
   const [isAsked, setIsAsked] = useState(false)
@@ -225,8 +235,10 @@ function Decline({
   const isOpen = useIsOpen()
   const decline = () =>
     run(async () => {
-      await call('post', '/invitations/decline', { body: { token } })
-      dropDraft(draftOf(token))
+      const request = call('post', '/invitations/decline', { body: whichOf(link) })
+      await (needsLogin(link) ? asUser(request) : request)
+      dropDraft(draftOf(link))
+      void preload() // the start page must not show it any more
       if (isOpen()) onDeclined()
     })
   return (
@@ -238,7 +250,7 @@ function Decline({
         onClose={() => setIsAsked(false)}
         onConfirm={() => void decline()}
         title="Do not take part?"
-        message={`${offer.inviter.name ?? 'Whoever has invited you'} sees that you do not take part. This link stops working.`}
+        message={`${offer.inviter.name ?? 'Whoever has invited you'} sees that you do not take part. ${needsLogin(link) ? 'The invitation ends.' : 'This link stops working.'}`}
         confirmLabel="Do not take part"
       />
     </>
@@ -255,19 +267,33 @@ function Declined() {
   )
 }
 
-function ForMember({ token, onLoaded }: { token: string; onLoaded: () => void }) {
-  const { isForeign } = usePrivateAddress('invitation')
-  if (isForeign) return null
-  return <Invitation token={token} onLoaded={onLoaded} />
+function Blocked({ username }: { username: string }) {
+  return (
+    <Page title={`${username} is blocked`} headingRef={focusOnMount}>
+      <p className="mt-2 text-gray-700">
+        You do not take part. {username} does not notice that you have blocked them. You can undo it
+        on your <Link to="account">account page</Link>.{' '}
+        <Link to="landing">Go to the home page</Link>
+      </p>
+    </Page>
+  )
 }
 
-function Invitation({ token, onLoaded }: { token: string; onLoaded: () => void }) {
+function ForMember({ link, onLoaded }: { link: string; onLoaded: () => void }) {
+  const { isForeign } = usePrivateAddress('invitation')
+  if (isForeign) return null
+  return <Invitation link={link} onLoaded={onLoaded} />
+}
+
+function Invitation({ link, onLoaded }: { link: string; onLoaded: () => void }) {
   const account = useAccount()
-  const { offer, failure, look, end } = useOffer(token, asUser)
+  const { offer, failure, look, end } = useOffer(link, asUser)
   const [hasDeclined, setHasDeclined] = useState(false)
+  const [blocked, setBlocked] = useState<string | null>(null)
   useArrival(offer !== null || failure !== null, onLoaded)
   if (hasDeclined) return <Declined />
-  if (failure) return <Failed failure={failure} token={token} onRetry={() => void look()} />
+  if (blocked) return <Blocked username={blocked} />
+  if (failure) return <Failed failure={failure} link={link} onRetry={() => void look()} />
   if (!offer?.claim) return <Page title="Loading…">{null}</Page>
   if (offer.joined) {
     const isOwn = hasAccount(account) && offer.inviter.username === account.username
@@ -285,7 +311,7 @@ function Invitation({ token, onLoaded }: { token: string; onLoaded: () => void }
           </Link>
         </p>
         <div className="mt-4 space-y-4 text-gray-700">
-          <Typed token={token}>
+          <Typed link={link}>
             This is what you typed here last. Compare it with your numbers in the wager:
           </Typed>
         </div>
@@ -294,12 +320,13 @@ function Invitation({ token, onLoaded }: { token: string; onLoaded: () => void }
   }
   return (
     <JoinForm
-      token={token}
+      link={link}
       offer={offer}
       claim={offer.claim}
       onChanged={look}
       onOver={end}
       onDeclined={() => setHasDeclined(true)}
+      onBlocked={setBlocked}
     />
   )
 }
@@ -340,24 +367,27 @@ const asOutcomes = (labels: string[]): Outcome[] =>
   labels.map((label, i) => ({ id: String(i), label, touched: true }))
 
 function JoinForm({
-  token,
+  link,
   offer,
   claim,
   onChanged,
   onOver,
   onDeclined,
+  onBlocked,
 }: {
-  token: string
+  link: string
   offer: Offer
   claim: Offered
   /** Loads the present state */
   onChanged: () => Promise<ApiError | null>
   onOver: (why: ApiError) => void
   onDeclined: () => void
+  onBlocked: (username: string) => void
 }) {
   const account = useAccount()
+  const { username } = offer.inviter
   const outcomes = asOutcomes(claim.outcomes)
-  const name = draftOf(token)
+  const name = draftOf(link)
   const { draft, change, clear } = useDraft<Draft>(
     name,
     () => ({
@@ -381,7 +411,7 @@ function JoinForm({
       change({ terms, about: { outcomes: claim.outcomes, stakes: claim.stakes } })
       try {
         const joined = await asUser(
-          call('post', '/invitations/join', { body: { token, terms, ...own } })
+          call('post', '/invitations/join', { body: { ...whichOf(link), terms, ...own } })
         )
         void preload()
         const saved = savedOf(joined)
@@ -497,7 +527,16 @@ function JoinForm({
           <Button submit look="primary">
             {busy ? 'Sending…' : 'Take part'}
           </Button>
-          <Decline offer={offer} token={token} onDeclined={onDeclined} />
+          <Decline offer={offer} link={link} onDeclined={onDeclined} />
+          {username && (
+            <BlockButton
+              person={{ ...offer.inviter, username }}
+              onBlocked={() => {
+                clear()
+                onBlocked(username)
+              }}
+            />
+          )}
         </div>
       </form>
     </Page>

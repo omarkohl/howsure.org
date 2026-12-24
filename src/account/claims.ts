@@ -175,6 +175,9 @@ export interface Person {
 /** Instead of the name of somebody who has deleted the account */
 export const DELETED = 'Deleted account'
 
+/** In a list, for a wager whose round waits */
+export const WAITS = 'Waiting for others to answer'
+
 /** Several people can have the same name, but not the same username. */
 export const fullName = ({ name, username }: { name: string | null; username: string | null }) =>
   username && name !== username ? `${name} (${username})` : (name ?? DELETED)

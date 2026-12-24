@@ -5,6 +5,7 @@ import { formatTime, peopleOf, type Claim } from './claims'
 import InviteLink from './InviteLink'
 import { CARD, NOTE } from './looks'
 import { listed, missingOf, type RoundAction } from './roundActions'
+import { WHEN_IT_STARTS } from './startRule'
 import { Button } from './ui'
 
 type Round = NonNullable<Claim['waiting']>
@@ -49,8 +50,7 @@ export default function WaitingRound({
         Waiting for {missing.length > 0 ? listed(missing) : 'the server'}
       </h2>
       <p className="text-sm text-gray-700">
-        The wager starts on its own when everybody has answered. Until then, nobody sees the
-        numbers, amounts and notes of the others.
+        Nobody sees the numbers, amounts and notes of the others before the start. {WHEN_IT_STARTS}
       </p>
       <p className="text-sm text-gray-700">
         You can change your own numbers until then. New private numbers are possible again after the
@@ -64,8 +64,8 @@ export default function WaitingRound({
       )}
       {may.manageRound && (
         <p className="text-sm text-gray-700">
-          Whoever has an account finds the invitation there. Send everybody else their link: each
-          one is for one person and works once.
+          Whom you have invited by username or email address: if they have an account they will see
+          it. Otherwise send them their link. Each one is for one person and works once.
         </p>
       )}
       <ul className="space-y-3">

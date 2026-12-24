@@ -58,6 +58,7 @@ const summary = (id: string): ClaimSummary => ({
     payout: null,
     score: null,
     waiting: false,
+    shared: false,
     outcomes: claim(id).outcomes,
     probabilities: [7000, 3000],
     updatedAt: 1,

@@ -32,6 +32,8 @@ interface Named extends Remembered {
   email?: string
   /** Wants a mail when the day of an expected result has come */
   remindResult?: boolean
+  /** Wants a mail when somebody invites them */
+  mailInvitation?: boolean
   /** Who was logged in on this page before somebody else logged in in another tab, until the user has read it */
   insteadOf?: string
   /**
@@ -122,9 +124,16 @@ export function subscribeToAccount(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-const accountOfMe = ({ key, username, displayName, email, remindResult }: Me): Account =>
+const accountOfMe = ({
+  key,
+  username,
+  displayName,
+  email,
+  remindResult,
+  mailInvitation,
+}: Me): Account =>
   username
-    ? { kind: 'in', key, username, displayName, email, remindResult }
+    ? { kind: 'in', key, username, displayName, email, remindResult, mailInvitation }
     : { kind: 'new', key, email }
 
 /** After a login on this page */

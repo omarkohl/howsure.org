@@ -146,7 +146,7 @@ test('a deleted account leaves nothing behind', async ({ page, address, openDevi
 test('the reminder can be turned off', async ({ page, address }) => {
   await signUp(page, address)
   await openAccount(page)
-  const reminder = page.getByRole('checkbox', { name: /^Send me a mail/ })
+  const reminder = page.getByRole('checkbox', { name: /^Send me a mail when the day/ })
   await expect(reminder).toBeChecked()
   await reminder.uncheck()
   await expect(page.getByText('You get no mails about expected results any more.')).toBeVisible()

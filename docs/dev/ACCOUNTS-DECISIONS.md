@@ -217,6 +217,10 @@ may well see differently.
 - **Blocking does not end common wagers**, it only stops invitations and mails.
 - **A link from a blocked person still works.** The user has opened it on purpose, and a link that fails would
   tell the sender about the block.
+- **The start page has an invitation without its claim, and one click leads to it.** The text of a stranger must not
+  appear on the page that everybody opens first.
+- **`make dev-seed` deletes the wagers of the demo accounts also for others who take part.** The server lets nobody do
+  that, but otherwise a second run would double them.
 - **Blocking an unknown username is an error.** It tells whether a username exists, as choosing a username does
   too. Otherwise a typing error would go unnoticed.
 - **Invitation mails can be turned off with a link in them**, without a login, like reminders. For this the

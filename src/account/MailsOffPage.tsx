@@ -4,11 +4,31 @@ import { call } from './api'
 import { Button, ErrorText, Page } from './ui'
 import { useRequest } from './useRequest'
 
+const TEXTS = {
+  reminders: {
+    path: '/reminders/off',
+    question: 'Turn off reminders?',
+    about:
+      'You get a mail when the day has come on which you expect a result. Without these mails, your start page still shows what waits for you.',
+    done: 'Reminders are off',
+    after: 'You get no more mails about expected results.',
+  },
+  invitations: {
+    path: '/invitations/off',
+    question: 'Turn off mails about invitations?',
+    about:
+      'You get a mail when somebody invites you to a wager. Without these mails, your start page still shows the invitations.',
+    done: 'Mails about invitations are off',
+    after: 'You get no more mails about invitations. Your start page still shows them.',
+  },
+} as const
+
 /**
- * For the link in a reminder. It works without a login, as the mail may be read on another device. The
+ * For the link in a mail that turns such mails off. It works without a login, as the mail may be read on another device. The
  * button is there because programs that check mails open the links in them.
  */
-export default function RemindersPage() {
+export default function MailsOffPage({ mails }: { mails: keyof typeof TEXTS }) {
+  const { path, question, about, done, after } = TEXTS[mails]
   const [token] = useState(() => window.location.hash.slice(1))
   const [isOff, setIsOff] = useState(false)
   const { busy, error, run } = useRequest()
@@ -19,27 +39,23 @@ export default function RemindersPage() {
 
   const turnOff = () =>
     run(async () => {
-      await call('post', '/reminders/off', { body: { token } })
+      await call('post', path, { body: { token } })
       setIsOff(true)
     })
   const accountPage = <Link to="account">account page</Link>
   if (isOff) {
     return (
-      <Page title="Reminders are off" headingRef={headingRef}>
+      <Page title={done} headingRef={headingRef}>
         <p className="mt-2 text-gray-700">
-          You get no more mails about expected results. You can turn them on again on your{' '}
-          {accountPage}.
+          {after} You can turn the mails on again on your {accountPage}.
         </p>
       </Page>
     )
   }
   return (
-    <Page title="Turn off reminders?">
+    <Page title={question}>
       <div className="mt-2 space-y-4 text-gray-700">
-        <p>
-          You get a mail when the day has come on which you expect a result. Without these mails,
-          your start page still shows what waits for you.
-        </p>
+        <p>{about}</p>
         {error && <ErrorText>{error}</ErrorText>}
         {token && (
           <Button look="primary" onClick={turnOff}>

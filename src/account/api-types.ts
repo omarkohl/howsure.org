@@ -2162,6 +2162,8 @@ export interface components {
         createdAt: components['schemas']['Time']
         expiresAt: components['schemas']['Time']
       }[]
+      /** @description Wagers in which a round waits for others, the newest first. They are in none of the lists below. */
+      rounds: components['schemas']['ClaimSummary'][]
       /**
        * @description Open claims whose result is expected, the soonest first: all of today and before, and the
        *     next few. The server does not know the time zone, so the page decides which ones are due.
@@ -2192,6 +2194,8 @@ export interface components {
       score: components['schemas']['Score'] | null
       /** @description A round waits for people. Then it is a wager, although nothing counts yet. */
       waiting: boolean
+      /** @description Somebody else with an account takes part, so nobody can set the result alone. */
+      shared: boolean
     }
     Claim: {
       id: string

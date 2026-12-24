@@ -72,8 +72,10 @@ describe('trackingScript', () => {
     open('/stats')
     open('/reminders')
     open('/join')
+    open('/invitations')
     expect(counted()).toEqual([
       ...['/', '/login', '/account', '/new', '/claims', '/stats', '/reminders', '/join'],
+      '/invitations',
     ])
   })
 
@@ -85,6 +87,7 @@ describe('trackingScript', () => {
       `/login#${TOKEN}`,
       `/reminders#${TOKEN}`,
       `/join#${TOKEN}`,
+      `/invitations#${TOKEN}`,
       `/claims/${CLAIM_ID}`,
       `/claims/${CLAIM_ID}/`,
       `/claims/${CLAIM_ID}/rounds`,
@@ -99,6 +102,7 @@ describe('trackingScript', () => {
       expect(data).toEqual({ path: data.path, title: data.path })
       expect([
         ...['/', '/wager', '/login', '/reminders', '/join', '/claims', '/not-found'],
+        '/invitations',
       ]).toContain(data.path)
     }
   })

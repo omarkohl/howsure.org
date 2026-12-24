@@ -40,7 +40,7 @@ describe('the account page', () => {
       return ok(me)
     }
     await visit('/account')
-    const reminder = await screen.findByRole('checkbox', { name: /^Send me a mail when/ })
+    const reminder = await screen.findByRole('checkbox', { name: /^Send me a mail when the day/ })
     expect(reminder).toBeChecked()
     await userEvent.click(reminder)
     expect(await status(/^You get no mails about expected results any more/)).toBeVisible()

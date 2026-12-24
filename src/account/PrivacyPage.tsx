@@ -22,13 +22,36 @@ export default function PrivacyPage() {
       </Question>
       <Question title="Who can read what I save?">
         <p>
-          Only you, with one exception: whoever runs this site can read all of it. So do not write
-          down what they must not know.
+          Predictions: only you. Wagers with people who have an account: they too, as the next
+          answer says. And whoever runs this site can read all of it. So do not write down what they
+          must not know.
         </p>
-        <p>
-          The other people in a wager are only names that you type. They get no mail and see
-          nothing.
-        </p>
+      </Question>
+      <Question title="What do the others in a wager see?">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Somebody whose name you only type gets no mail and sees nothing.</li>
+          <li>
+            Whoever opens the link of an invitation sees your name and username. After a login they
+            see what the wager is about, who takes part and who else is invited, but no numbers and
+            amounts.
+          </li>
+          <li>
+            All who take part see whom you have invited, by the username or name that you have
+            typed, and who does not want to take part.
+          </li>
+          <li>
+            Until a wager starts, the others see only whether you have answered. After that, all who
+            take part see the numbers, the amount and the note of your answer, and that stays so.
+          </li>
+          <li>
+            Nobody sees the numbers and notes that you saved for yourself, before or after it.
+          </li>
+          <li>Nobody sees your email address.</li>
+          <li>
+            If you invite somebody by email address or username, the site does not tell you whether
+            they have an account. Nor does it tell people that you have blocked them.
+          </li>
+        </ul>
       </Question>
       <Question title="What does the server store?">
         <ul className="list-disc space-y-1 pl-5">
@@ -37,17 +60,25 @@ export default function PrivacyPage() {
             predictions with all their numbers and notes, wagers with names and bets, and the
             results, with the time of each. If it had to wait for a connection, that is also when
             you made it, as your device says. That time counts, and both are shown. It stays until
-            you delete it.
+            you delete it. A wager that others with an account have joined can only go with all of
+            the accounts.
           </li>
+          <li>
+            Whom you invite: the username or the name that you type, with the link, and which
+            account it was if there is one. An email address that you type there is not stored. This
+            goes with the wager.
+          </li>
+          <li>Whom you have blocked, until you undo it or one of the two accounts is deleted.</li>
           <li>
             When each device that is logged in was last here. After 90 days without a visit it is
             logged out, and this is deleted.
           </li>
           <li>
             That it sent you a mail, and when: for a day if the mail had a code, for 90 days if it
-            was a reminder. If you ask for a mail but never log in, your address is deleted after a
-            day.
+            was a reminder or about an invitation. Whose invitation it was, and how many people you
+            have invited, for a day.
           </li>
+          <li>If you ask for a mail but never log in, your address is deleted after a day.</li>
         </ul>
         <p>
           To limit the number of mails, the server also counts by IP address, but never stores that.
@@ -62,14 +93,21 @@ export default function PrivacyPage() {
           </li>
           <li>
             A reminder on the day on which you expect a result. It says the day, but not what you
-            predicted. You can turn reminders off under “Account” or with the link in the mail.
+            predicted.
+          </li>
+          <li>
+            When somebody invites you to a wager. It has their username, but not what it is about.
           </li>
           <li>
             If somebody else types your address, perhaps by mistake: their code, or a notice that
             your address has an account already. Nothing happens without the code from your mailbox.
           </li>
         </ul>
-        <p>Nothing else. Mail providers can read these mails.</p>
+        <p>
+          Nothing else. You can turn reminders and mails about invitations off under “Account” or
+          with the link in each of them, which works for 90 days. Mail providers can read these
+          mails.
+        </p>
       </Question>
       <Question title="What stays on my device?">
         <p>
@@ -102,14 +140,28 @@ export default function PrivacyPage() {
       <Question title="Can I take my data with me, or delete it?">
         <p>
           Both, under “Account”. You can download one file with everything. If you delete the
-          account, the server deletes everything in it at once, and nobody can bring it back. It can
-          stay for longer only in two places:
+          account, the server deletes everything in it at once, and nobody can bring it back. Only
+          this stays for longer:
         </p>
         <ul className="list-disc space-y-1 pl-5">
-          <li>In the backups of this site, until whoever runs it deletes them.</li>
           <li>
-            On your other devices, as after “Log out on all devices”. To delete it there too, log
-            out on each of them.
+            A wager that others with an account take part in belongs to them too. They keep it with
+            your numbers and amount, but without your name and notes. If it has not started, your
+            numbers go.
+          </li>
+          <li>
+            If somebody has typed your username to invite you, and you have not joined, they see
+            what they have typed until the wager starts or ends.
+          </li>
+          <li>
+            If you have invited somebody in the last day, a code that is made from your address, for
+            a day after that. It limits how many people one address can invite. Your address cannot
+            be read from it.
+          </li>
+          <li>The backups of this site, until whoever runs it deletes them.</li>
+          <li>
+            What is on your other devices, as after “Log out on all devices”. To delete it there
+            too, log out on each of them.
           </li>
         </ul>
       </Question>

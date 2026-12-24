@@ -137,7 +137,7 @@ describe('reading without a connection', () => {
 
   describe('what was never opened here', () => {
     const ALL = 'GET /api/me/offline'
-    const tasks = { results: [], latest: LIST.claims, hasClaims: true }
+    const tasks = { invitations: [], rounds: [], results: [], latest: LIST.claims, hasClaims: true }
     const everything = { open: [RAIN], predictions: LIST.claims, wagers: [], tasks }
     const isKept = (address: string) =>
       waitFor(async () => {
@@ -274,7 +274,13 @@ describe('reading without a connection', () => {
 
   it('has no claim that was deleted, in no list either', async () => {
     await readOnline()
-    server['GET /api/tasks'] = ok({ results: [], latest: LIST.claims, hasClaims: true })
+    server['GET /api/tasks'] = ok({
+      invitations: [],
+      rounds: [],
+      results: [],
+      latest: LIST.claims,
+      hasClaims: true,
+    })
     await visit('/')
     await screen.findByRole('link', { name: /It rains/ })
     cleanup()
@@ -765,7 +771,13 @@ describe('writing without a connection', () => {
     connect(true)
     const { answer, arrive } = delayed(OMAR)
     server['GET /api/me'] = answer
-    server['GET /api/tasks'] = delayed({ results: [], latest: [], hasClaims: true }).answer
+    server['GET /api/tasks'] = delayed({
+      invitations: [],
+      rounds: [],
+      results: [],
+      latest: [],
+      hasClaims: true,
+    }).answer
     await visit('/')
     await heading('Hello, omar')
     expect(screen.queryByText('My secret')).toBeNull()

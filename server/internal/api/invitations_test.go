@@ -846,6 +846,26 @@ func TestInvitationsOnTheStartPage(t *testing.T) {
 	}
 }
 
+func TestWaitingRoundsOnTheStartPage(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	today := with(rain, `"expectedOn":"2027-01-15"`)
+	c := omar.offer(omar.create(today), roundWith(baani, byLink("Devi"), byLink("Eve")))
+	devi.join(token(c, 0), devisBet).claim(t)
+	for name, b := range map[string]*browser{"omar": omar, "devi": devi} {
+		got := b.tasks()
+		if len(got.Rounds) != 1 || !got.Rounds[0].Shared || len(got.Results) != 0 || len(got.Latest) != 0 || !got.HasClaims {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+	text := devi.send("GET", "/api/tasks", "").body
+	wantHidden(t, "tasks of devi", text, "omar", "Baani")
+	omar.start(c).claim(t)
+	if got := devi.tasks(); len(got.Rounds) != 0 || len(got.Results) != 1 {
+		t.Errorf("%+v", got)
+	}
+}
+
 func TestAtMostEightPeople(t *testing.T) {
 	s := newSite(t)
 	omar := s.user("omar")
