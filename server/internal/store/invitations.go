@@ -34,8 +34,9 @@ func readInvitation(scan func(...any) error) (i Invitation, err error) {
 }
 
 func (t *Tx) AddInvitation(i Invitation) error {
-	return t.exec(`INSERT INTO invitations (round_id, label, token, inviter_id, user_id, created_at, expires_at)
-		VALUES (?, ?, ?, ?, nullif(?, 0), ?, ?)`,
+	return t.exec(`INSERT INTO invitations
+		(round_id, label, token, inviter_id, user_id, created_at, expires_at, mail_waits)
+		VALUES (?, ?, ?, ?, nullif(?, 0), ?, ?, 1)`,
 		i.RoundID, i.Label, i.Token, i.InviterID, i.UserID, i.CreatedAt.Unix(), i.ExpiresAt.Unix())
 }
 
@@ -45,9 +46,12 @@ func (t *Tx) Invitations(claim string) ([]Invitation, error) {
 		func(rows *sql.Rows) (Invitation, error) { return readInvitation(rows.Scan) })
 }
 
-// InvitationsTo returns those to a user who has not joined with them, the oldest first.
+// InvitationsTo returns those to a user who has not joined with them, the oldest first. The user does not hear of
+// those from people whom they have blocked.
 func (t *Tx) InvitationsTo(user int64) ([]Invitation, error) {
-	return many(t, `SELECT `+invitationColumns+` WHERE user_id = ? AND participant_id IS NULL
+	return many(t, `SELECT `+invitationColumns+`
+		WHERE user_id = ? AND participant_id IS NULL
+			AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocks.user_id = invitations.user_id AND blocked_id = inviter_id)
 		ORDER BY invitations.id`, []any{user},
 		func(rows *sql.Rows) (Invitation, error) { return readInvitation(rows.Scan) })
 }
@@ -86,10 +90,10 @@ func (t *Tx) ForgetInvitation(participant int64) error {
 	return t.exec(`DELETE FROM invitations WHERE participant_id = ?`, participant)
 }
 
-// RenewInvitation ends the old link.
+// RenewInvitation ends the old link, and there can be another mail.
 func (t *Tx) RenewInvitation(id, inviter int64, token string, expires time.Time) error {
-	return t.exec(`UPDATE invitations SET inviter_id = ?, token = ?, expires_at = ?, declined_at = NULL WHERE id = ?`,
-		inviter, token, expires.Unix(), id)
+	return t.exec(`UPDATE invitations SET inviter_id = ?, token = ?, expires_at = ?, declined_at = NULL, mail_waits = 1
+		WHERE id = ?`, inviter, token, expires.Unix(), id)
 }
 
 func (t *Tx) DeleteInvitation(id int64) error {

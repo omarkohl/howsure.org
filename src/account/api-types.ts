@@ -262,7 +262,7 @@ export interface paths {
     delete?: never
     options?: never
     head?: never
-    /** Choose or change the names, or turn reminders on and off */
+    /** Choose or change the names, or turn mails on and off */
     patch: {
       parameters: {
         query?: never
@@ -280,6 +280,7 @@ export interface paths {
             /** @description At most 50 characters. An empty one takes the name away. */
             displayName?: string
             remindResult?: boolean
+            mailInvitation?: boolean
           }
         }
       }
@@ -1452,6 +1453,189 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/invitations/off': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Turn the mails about invitations off with the link in one of them
+     * @description Without a login, as the mail may be read on another device. The link works for 90 days, also
+     *     more than once, and turns nothing on. Invitations are still on the start page.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            token: string
+          }
+        }
+      }
+      responses: {
+        /** @description No more mails about invitations for the person who got the mail */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/people': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    /**
+     * With whom the user has had a wager, the latest first, to invite them again
+     * @description Only people with an account, after a round was revealed, and nobody whom the user has blocked.
+     */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['People']
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/blocks': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    /** Whom the user has blocked */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['People']
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/blocks/{username}': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        username: string
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Block somebody
+     * @description The user does not hear of their invitations any more, neither on the start page nor by mail. They do
+     *     not notice. A link of them still works, and so do common wagers. Returns everybody who is blocked.
+     */
+    put: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          username: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['People']
+        default: components['responses']['Error']
+      }
+    }
+    post?: never
+    /**
+     * Do not block somebody any more
+     * @description Their open invitations are there again. No error if they were not blocked. Returns everybody who is
+     *     still blocked.
+     */
+    delete: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          username: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['People']
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/wagers': {
     parameters: {
       query?: never
@@ -1703,6 +1887,8 @@ export interface components {
       email: string
       /** @description Wants a mail when the day of an expected result has come */
       remindResult: boolean
+      /** @description Wants a mail when somebody invites them */
+      mailInvitation: boolean
     }
     /** Format: date-time */
     Moment: string
@@ -1719,6 +1905,7 @@ export interface components {
         displayName: string | null
         email: string
         remindResult: boolean
+        mailInvitation: boolean
         createdAt: components['schemas']['Moment']
         /** @description One for each device that is logged in */
         sessions: {
@@ -1741,6 +1928,14 @@ export interface components {
           /** Format: date */
           expectedOn: string
           sentAt: components['schemas']['Moment']
+        }[]
+        /** @description The mails about invitations in the last 90 days */
+        invitationMails: {
+          sentAt: components['schemas']['Moment']
+        }[]
+        blocked: {
+          username: string
+          since: components['schemas']['Moment']
         }[]
       }
       claims: components['schemas']['ExportedClaim'][]
@@ -2234,6 +2429,7 @@ export interface components {
       | 'takes_part'
       | 'too_few'
       | 'too_large'
+      | 'too_many_invitations'
       | 'too_many_mails'
       | 'unavailable'
       | 'username_missing'
@@ -2241,6 +2437,17 @@ export interface components {
       | 'wrong_code'
   }
   responses: {
+    /** @description People with an account */
+    People: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/json': {
+          people: components['schemas']['Person'][]
+        }
+      }
+    }
     /** @description The claim as the user sees it, after the change */
     Claim: {
       headers: {

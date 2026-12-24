@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -9,15 +10,16 @@ import (
 )
 
 type me struct {
-	Key          string  `json:"key"`
-	Username     *string `json:"username"`
-	DisplayName  *string `json:"displayName"`
-	Email        string  `json:"email"`
-	RemindResult bool    `json:"remindResult"`
+	Key            string  `json:"key"`
+	Username       *string `json:"username"`
+	DisplayName    *string `json:"displayName"`
+	Email          string  `json:"email"`
+	RemindResult   bool    `json:"remindResult"`
+	MailInvitation bool    `json:"mailInvitation"`
 }
 
 func meOf(user store.User) me {
-	m := me{Key: user.Key, Email: user.Email, RemindResult: user.RemindResult}
+	m := me{Key: user.Key, Email: user.Email, RemindResult: user.RemindResult, MailInvitation: user.MailInvitation}
 	if user.Username != "" {
 		m.Username = &user.Username
 	}
@@ -33,15 +35,17 @@ func (a *API) getMe(w http.ResponseWriter, _ *http.Request, user store.User) {
 
 func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 	var body struct {
-		Username     *string `json:"username"`
-		DisplayName  *string `json:"displayName"`
-		RemindResult *bool   `json:"remindResult"`
+		Username       *string `json:"username"`
+		DisplayName    *string `json:"displayName"`
+		RemindResult   *bool   `json:"remindResult"`
+		MailInvitation *bool   `json:"mailInvitation"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
 	hasNames := body.Username != nil || body.DisplayName != nil
-	if !hasNames && body.RemindResult == nil {
+	hasMails := body.RemindResult != nil || body.MailInvitation != nil
+	if !hasNames && !hasMails {
 		writeInvalidBody(w)
 		return
 	}
@@ -49,8 +53,8 @@ func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 	if hasNames {
 		user, err = a.Auth.SetNames(r.Context(), user, body.Username, body.DisplayName)
 	}
-	if err == nil && body.RemindResult != nil {
-		user, err = a.Auth.SetRemindResult(r.Context(), user, *body.RemindResult)
+	if err == nil && hasMails {
+		user, err = a.Auth.SetMails(r.Context(), user, body.RemindResult, body.MailInvitation)
 	}
 	if err != nil {
 		fail(w, r, err)
@@ -59,19 +63,23 @@ func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 	writeJSON(w, http.StatusOK, meOf(user))
 }
 
-// turnRemindersOff is for the link in a mail, on any device. The token says whose reminders they are.
+// These two are for the links in mails, on any device. The token says who has got the mail.
+
 func (a *API) turnRemindersOff(w http.ResponseWriter, r *http.Request) {
+	turnOff(w, r, a.Reminders.TurnOff)
+}
+
+func (a *API) turnInvitationMailsOff(w http.ResponseWriter, r *http.Request) {
+	turnOff(w, r, a.InvitationMails.TurnOff)
+}
+
+func turnOff(w http.ResponseWriter, r *http.Request, off func(context.Context, string) error) {
 	var body struct {
 		Token string `json:"token"`
 	}
-	if !readJSON(w, r, &body) {
-		return
+	if readJSON(w, r, &body) {
+		answerDone(w, r, off(r.Context(), body.Token))
 	}
-	if err := a.Reminders.TurnOff(r.Context(), body.Token); err != nil {
-		fail(w, r, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
 }
 
 func (a *API) startEmailChange(w http.ResponseWriter, r *http.Request, user store.User) {
@@ -142,6 +150,9 @@ type exportedAccount struct {
 	Sessions  []exportedSession  `json:"sessions"`
 	Mails     []exportedMail     `json:"mails"`
 	Reminders []exportedReminder `json:"reminders"`
+	// InvitationMails are those about invitations.
+	InvitationMails []exportedInvitationMail `json:"invitationMails"`
+	Blocked         []exportedBlock          `json:"blocked"`
 }
 
 type exportedSession struct {
@@ -160,6 +171,15 @@ type exportedReminder struct {
 	SentAt     time.Time `json:"sentAt"`
 }
 
+type exportedInvitationMail struct {
+	SentAt time.Time `json:"sentAt"`
+}
+
+type exportedBlock struct {
+	Username string    `json:"username"`
+	Since    time.Time `json:"since"`
+}
+
 func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 	records, err := a.Auth.Records(r.Context(), user)
 	if err != nil {
@@ -174,6 +194,7 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 	account := exportedAccount{
 		me: meOf(user), CreatedAt: records.CreatedAt.UTC(),
 		Sessions: []exportedSession{}, Mails: []exportedMail{}, Reminders: []exportedReminder{},
+		InvitationMails: []exportedInvitationMail{}, Blocked: []exportedBlock{},
 	}
 	for _, seen := range records.Sessions {
 		account.Sessions = append(account.Sessions, exportedSession{seen.UTC()})
@@ -188,6 +209,12 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 	}
 	for _, m := range records.Reminders {
 		account.Reminders = append(account.Reminders, exportedReminder{m.ExpectedOn, m.SentAt.UTC()})
+	}
+	for _, sent := range records.InvitationMails {
+		account.InvitationMails = append(account.InvitationMails, exportedInvitationMail{sent.UTC()})
+	}
+	for _, b := range records.Blocked {
+		account.Blocked = append(account.Blocked, exportedBlock{b.Username, b.Since.UTC()})
 	}
 	writeJSON(w, http.StatusOK, export{account, all, received})
 }

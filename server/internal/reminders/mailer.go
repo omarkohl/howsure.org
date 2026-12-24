@@ -1,0 +1,113 @@
+// Package reminders sends the mails for which the person who gets them has not asked: that the day has come on
+// which they expect a result, and that somebody invites them.
+package reminders
+
+import (
+	"context"
+	"crypto/sha256"
+	"errors"
+	"log/slog"
+	"time"
+
+	"github.com/omarkohl/howsure.org/server/internal/auth"
+	"github.com/omarkohl/howsure.org/server/internal/mail"
+	"github.com/omarkohl/howsure.org/server/internal/store"
+)
+
+const (
+	// keptForLogins are the mails of a day that these leave to people who want to log in.
+	keptForLogins = 200
+	// failures end a run: if the mail server does not answer, each try takes long.
+	failures = 3
+	// keep is how long the link in a mail works that turns such mails off.
+	keep = 90 * 24 * time.Hour
+)
+
+// finishTime is how long a mail that is being sent can still take after the server was asked to stop. It closes the
+// database 8 seconds after that. A test does not wait that long.
+var finishTime = 5 * time.Second
+
+// ErrOver says that a link is unknown or too old.
+var ErrOver = errors.New("unknown link")
+
+type mailer struct {
+	store   *store.Store
+	mail    mail.Sender
+	baseURL string
+	now     func() time.Time
+}
+
+// outgoing is a mail that is noted as sent already.
+type outgoing struct {
+	message mail.Message
+	// skip goes into without if the mail could not be sent
+	skip int64
+	// undo is for a mail that was not sent, so that the next run tries it again
+	undo func(*store.Tx) error
+}
+
+// sendAll sends all mails that take returns, until it returns ErrNotFound. take notes a mail as sent before it
+// is: after a crash in between there is none, but never a second one.
+func (r *mailer) sendAll(ctx context.Context, kind string, take func(ctx context.Context, without []int64) (outgoing, error)) error {
+	sent := 0
+	defer func() {
+		if sent > 0 {
+			slog.Info(kind+" sent", "count", sent)
+		}
+	}()
+	var failed []error
+	var without []int64
+	for ctx.Err() == nil {
+		next, err := take(ctx, without)
+		if errors.Is(err, store.ErrNotFound) {
+			break
+		} else if err != nil {
+			return errors.Join(append(failed, err)...)
+		}
+		err = r.send(ctx, next.message)
+		if err == nil {
+			sent++
+			continue
+		}
+		without = append(without, next.skip)
+		switch {
+		case errors.Is(err, mail.ErrNoMailbox):
+			slog.Warn(kind+" refused", "error", err)
+			continue // not a problem of the mail server, and it would be the same in an hour
+		case !errors.Is(err, mail.ErrMaybeSent):
+			err = errors.Join(err, r.store.Write(context.WithoutCancel(ctx), next.undo))
+		}
+		if failed = append(failed, err); len(failed) == failures {
+			break
+		}
+	}
+	return errors.Join(failed...)
+}
+
+// send goes on for a while during a stop: if it was cut off, nobody could tell whether the mail has arrived.
+func (r *mailer) send(ctx context.Context, m mail.Message) error {
+	finishing, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	defer cancel()
+	defer context.AfterFunc(ctx, func() { time.AfterFunc(finishTime, cancel) })()
+	return r.mail.Send(finishing, m)
+}
+
+// hasRoom says whether the site can send one more mail today.
+func (r *mailer) hasRoom(tx *store.Tx) (bool, error) {
+	now := r.now()
+	mails, err := tx.Mails(now.Add(-24*time.Hour), now)
+	return mails < auth.MailsPerDay-keptForLogins, err
+}
+
+func (r *mailer) turnOff(ctx context.Context, fn func(*store.Tx) error) error {
+	err := r.store.Write(ctx, fn)
+	if errors.Is(err, store.ErrNotFound) {
+		err = ErrOver
+	}
+	return err
+}
+
+func hash(token string) []byte {
+	sum := sha256.Sum256([]byte(token))
+	return sum[:]
+}

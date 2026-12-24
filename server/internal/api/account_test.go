@@ -101,7 +101,7 @@ func TestChangeTheAddress(t *testing.T) {
 	}
 	key := b.key()
 	b.confirm("email", id, s.codeFor("new@example.org")).want(t, 200, fmt.Sprintf(
-		`{"key":%q,"username":"omar","displayName":null,"email":"new@example.org","remindResult":true}`, key))
+		`{"key":%q,"username":"omar","displayName":null,"email":"new@example.org","remindResult":true,"mailInvitation":true}`, key))
 	b.confirm("email", id, s.codeFor("new@example.org")).wantError(t, 410, "confirmation_over")
 	if notice := s.lastText("omar@example.org"); !strings.Contains(notice, "was changed") ||
 		strings.Contains(notice, "new@") {
@@ -473,6 +473,7 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		secret   = "a hash of something secret"
 	)
 	known := map[string]string{
+		"blocks.blocked_id": exported, "blocks.created_at": exported, "blocks.user_id": number,
 		"changes.claim_id": number, "changes.key": "random",
 		"claims.edited_at": exported, "claims.edited_made_at": exported,
 		"claims.resolved_made_at": exported, "claims.version": "only a count of the changes",
@@ -502,12 +503,15 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"entry_values.entry_id":             number,
 		"entry_values.outcome_id":           number,
 		"entry_values.probability":          exported,
+		"given_invitations.address_hash":    "only counted, for a day",
+		"given_invitations.created_at":      "only counted, for a day",
 		"invitations.created_at":            exported,
 		"invitations.declined_at":           exported,
 		"invitations.expires_at":            exported,
 		"invitations.id":                    number,
 		"invitations.inviter_id":            exported,
 		"invitations.label":                 exported,
+		"invitations.mail_waits":            "says only what the server still has to do",
 		"invitations.participant_id":        number,
 		"invitations.round_id":              number,
 		"invitations.token":                 "whoever has it can join",
@@ -537,6 +541,10 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"rounds.id":                         number,
 		"rounds.number":                     exported,
 		"rounds.revealed_at":                exported,
+		"sent_mails.sender_hash":            "only counted, for a day; the sender must not know who has got one",
+		"sent_mails.sent_at":                exported,
+		"sent_mails.token_hash":             secret,
+		"sent_mails.user_id":                number,
 		"sessions.last_seen_at":             exported,
 		"sessions.token_hash":               secret,
 		"sessions.user_id":                  number,
@@ -551,6 +559,7 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"users.email":                       exported,
 		"users.id":                          number,
 		"users.key":                         exported,
+		"users.mail_invitation":             exported,
 		"users.remind_result":               exported,
 		"users.username":                    exported,
 	}

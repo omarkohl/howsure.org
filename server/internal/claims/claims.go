@@ -32,6 +32,9 @@ var (
 	// ErrInvitationOver does not say why, nor whether there was one.
 	ErrInvitationOver = errors.New("no such invitation, or not any more")
 	ErrTakesPart      = errors.New("the user takes part already")
+	ErrNobody         = errors.New("no such username")
+
+	ErrTooManyInvitations = errors.New("too many invitations today")
 )
 
 type Claims struct {

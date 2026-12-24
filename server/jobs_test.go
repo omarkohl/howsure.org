@@ -157,7 +157,7 @@ func TestTheHourlyJobsCleanUp(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, jobs, err := connect(cfg, data)
+	_, jobs, _, err := connect(cfg, data)
 	if err != nil {
 		t.Fatal(err)
 	}

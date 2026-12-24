@@ -3,6 +3,7 @@ package store
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -14,6 +15,9 @@ import (
 
 type Store struct {
 	db *sql.DB
+	// addressKey is for hashes of addresses that outlast an account for a day. It is new at each start and never
+	// written down: with it, somebody who has the file could try out addresses.
+	addressKey []byte
 }
 
 // Open opens the database file, creates it if it is missing, and brings its tables up to date.
@@ -25,7 +29,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("database %s: %w", path, err)
 	}
-	return &Store{db: db}, nil
+	return &Store{db, []byte(rand.Text())}, nil
 }
 
 // lockWait is how long a connection waits for another one that writes, in ms.
@@ -89,8 +93,9 @@ var ErrNotFound = errors.New("not found")
 
 // Tx is a transaction. Its methods are single steps; the rules are up to the caller.
 type Tx struct {
-	ctx context.Context
-	tx  *sql.Tx
+	ctx        context.Context
+	tx         *sql.Tx
+	addressKey []byte
 }
 
 // Write runs fn in a transaction that no other one can write beside. An error of fn undoes everything.
@@ -111,7 +116,7 @@ func (s *Store) transact(ctx context.Context, options *sql.TxOptions, fn func(*T
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if err := fn(&Tx{ctx, tx}); err != nil {
+	if err := fn(&Tx{ctx, tx, s.addressKey}); err != nil {
 		return err
 	}
 	return tx.Commit()

@@ -4,7 +4,8 @@ How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements
 this document fixes the values they left open. The first part is release 1 (accounts, personal
 predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
 and [release 3](#release-3-groups-and-rankings) add to it. Of release 2, the server has the invitations
-and the hidden first round, but there are no screens for them yet; the rest is not built.
+and the hidden first round, with their mails and limits, and blocking, but there are no screens for them yet;
+the rest is not built.
 
 ## Layout
 
@@ -295,7 +296,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   is sent any more, so a long stop causes no flood. If the mail server does not know the mailbox (5xx for the
   recipient, unless the status code is about something else), the mail counts as sent. When the server stops, a
   mail that is being sent gets 5 more seconds, and otherwise goes out after the next start.
-- At most 10 a day for one person. Reminders and logins share the 500 mails of a day, but reminders stop at 300.
+- At most 10 a day for one person. All kinds of mails share the 500 mails of a day, but reminders and invitations stop at 300.
 - The mail does not say what the claim is, as phones show mails while they are locked. It has a link to
   the claim, and one that turns reminders off without a login, for 90 days (`/reminders#<token>`, after a
   click there: programs that check mails open links). A change of the address ends the links in older mails.
@@ -697,12 +698,42 @@ CREATE TABLE invitations (
 
 -- Counts the changes that only this person sees
 ALTER TABLE participants ADD COLUMN version INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE users ADD COLUMN mail_invitation INTEGER NOT NULL DEFAULT 1;
+
+-- 1 until the server has decided whether a mail goes out, also for a link or an unknown address
+ALTER TABLE invitations ADD COLUMN mail_waits INTEGER NOT NULL DEFAULT 0;
+
+-- Invitations and renewals of the last day, for the limit. Deleting a claim gives none back, nor does deleting
+-- the account: the next one with the same address has the same hash.
+CREATE TABLE given_invitations (
+  address_hash BLOB NOT NULL,                             -- of whoever has given it
+  created_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX given_invitations_address ON given_invitations (address_hash, created_at);
+
+-- Mails that one user has caused to another. They count for the limits also after an account is deleted.
+CREATE TABLE sent_mails (
+  sender_hash BLOB,                                       -- like address_hash; only for a day
+  user_id INTEGER REFERENCES users ON DELETE SET NULL,    -- who has got it
+  token_hash BLOB NOT NULL UNIQUE,                        -- of the link that turns such mails off
+  sent_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX sent_mails_sender ON sent_mails (sender_hash, sent_at);
+CREATE INDEX sent_mails_user ON sent_mails (user_id, sent_at);
+
+CREATE TABLE blocks (
+  user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  blocked_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, blocked_id)
+) STRICT, WITHOUT ROWID;
+CREATE INDEX blocks_blocked ON blocks (blocked_id);
 ```
 
 Not built yet:
 
 ```sql
-ALTER TABLE users ADD COLUMN mail_invitation INTEGER NOT NULL DEFAULT 1;
 ALTER TABLE users ADD COLUMN mail_result INTEGER NOT NULL DEFAULT 1;
 ALTER TABLE participants ADD COLUMN left_at INTEGER;
 ALTER TABLE participants ADD COLUMN log_moved_to TEXT REFERENCES claims ON DELETE SET NULL;
@@ -748,18 +779,6 @@ CREATE TABLE claim_versions (                   -- the texts before a change
   replaced_at INTEGER NOT NULL,
   PRIMARY KEY (claim_id, version)
 ) STRICT, WITHOUT ROWID;
-
-CREATE TABLE blocks (
-  user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
-  blocked_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
-  created_at INTEGER NOT NULL,
-  PRIMARY KEY (user_id, blocked_id)
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE sent_mails (                       -- for the daily limits; deleted after a day
-  sender_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
-  created_at INTEGER NOT NULL
-) STRICT;
 ```
 
 - Participants join in the order of their ids.
@@ -782,11 +801,14 @@ CREATE TABLE sent_mails (                       -- for the daily limits; deleted
 - People with whom the user has had a wager can be picked from a list, by display name: "Bob (bob778)". The
   username must be there too, wherever somebody chooses or accepts a person: a display name is not unique,
   so anybody can call themselves Bob. In a wager the display name is enough, unless two people have the same.
-  Only a username finds somebody new, so nobody can look for strangers by their name.
+  Only a username finds somebody new, so nobody can look for strangers by their name. The list has those with
+  whom the user was in a revealed round, the latest first, and nobody whom the user has blocked. It does not
+  show who has blocked the user.
 - The answer is the same in all cases: "If they have an account they will see it. Otherwise send
   them this link." The label is the username or name as typed; for an address it is "Invited by
   email", as the address is not stored.
-- Mails are sent after the answer, so its duration says nothing about the address.
+- Mails are sent after the answer, so its duration says nothing about the address. Each invitation waits in the
+  database for the decision about a mail, also a link or one to an unknown address, which gets none.
 - The link shows who invites. The claim is visible after logging in, together with the
   participants, the unit, the groups and the number of earlier rounds, but without numbers and max
   bets. The browser keeps the
@@ -894,18 +916,40 @@ somebody has joined.
   nobody else has typed their numbers or may see them. The invitation with which the person had joined is
   deleted, as it can have the username. One that they have not used stays until the round starts or ends: the
   inviter has typed the name, and must not find out that there was an account.
-  The open invitations that the person has made go from the start pages, as nobody can say whom they are from.
+  The open invitations that the person has made go from the start pages and cause no mail, as nobody can say whom
+  they are from.
   Their links still work, without a name, and the new owner can renew them: then they come from the new owner.
 
 ### Mails and limits
 
 - Invitation to a wager or a round; result proposed, and its reminder; expected date. Each of the
-  three kinds can be turned off. Mails contain the sender's username and a link, never the claim.
-- 20 invitations per day and user, links included. All mails that one user causes to others: 50 per
-  day; beyond that the item is only on the start page.
+  three kinds can be turned off. Mails contain the sender's username and a link, never the claim or a display
+  name: anybody could use them to write something to a stranger.
+- The mail about an invitation has the link `/join#<token>`, and one that turns such mails off without a login,
+  for 90 days (`/invitations#<token>`, after a click there, as with reminders). A change of the address ends the
+  second one, but not the first: it is the link that the inviter has too.
+- 20 invitations per day and user, links and renewed ones included, whatever becomes of them. All mails that one
+  user causes to others: 50 per day. All mails that one person gets because of others: 10 per day, from however
+  many accounts. Beyond that, or if the site has no more mails for the day, the item is only on the start page.
+  The inviter hears only of the first limit: the others would tell who has an account.
+- Both limits of the sender belong to the address, or somebody could delete the account and start again. So a
+  hash of the address stays for a day after a deletion, with the times. Its key is only in the memory of the
+  server: with the database alone, nobody can try out addresses. After a restart, the limits start again. A block
+  ends with the account, as nothing about a person may stay for longer; the limit of 10 mails helps then.
+- A mail is noted as sent before it is sent, as with reminders: after a crash there is none rather than two. If
+  the mail server fails, the next run tries again, at the latest after an hour, until the invitation ends. Each
+  run takes them in another order, so that a few that always fail do not hold up the others. For a stop, the same
+  holds as with reminders.
+- The mail names the time at which the link ends, as it can be a late one.
+- The hash of who has caused a mail is deleted after a day, and the rest of its row after 90 days.
 - Whoever joins after noon UTC of the expected day gets no reminder for it.
-- Blocking: invitations from a blocked user arrive nowhere, and the sender sees no difference. A
+- Blocking: invitations from a blocked user arrive nowhere, and the sender sees no difference: they wait for
+  7 days, like all that nobody answers. That is also so for those that are open already; if the user stops
+  blocking, they are there again. A link that the user opens works in any case. If it did not, the sender
+  could find out by asking, and the user has opened it on purpose. A
   common wager goes on, but without mails caused by the blocked person.
+- To block an unknown username is an error (404). That tells who exists, but so does choosing a username. With
+  the same answer in all cases, nobody would notice a typing error.
 - The start page lists what waits for the user: invitations, rounds, all proposals, disputes, results
   that are due, and payments to mark as received.
 
@@ -931,10 +975,12 @@ somebody has joined.
 | `POST /claims/{id}/copy`                              | Returns the new id                                 |
 | `POST`, `DELETE /claims/{id}/leave`                   | Leave; come back                                   |
 | `GET /payments`                                       | Open payments                                      |
-| `GET`, `PUT`, `DELETE /blocks/{username}`             | Blocked users                                      |
+| `POST /invitations/off`                               | Token from the link in a mail; needs no login      |
+| `GET /people`                                         | People of earlier wagers                           |
+| `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them            |
 
 Tokens travel in the body, never in a path, so they do not reach server logs. Not built yet: proposals,
-payments, copy, leave, blocks, and later rounds.
+payments, copy, leave, and later rounds.
 
 ### Screens
 

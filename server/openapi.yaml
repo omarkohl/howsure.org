@@ -138,7 +138,7 @@ paths:
     patch:
       parameters:
         - { $ref: '#/components/parameters/Account' }
-      summary: Choose or change the names, or turn reminders on and off
+      summary: Choose or change the names, or turn mails on and off
       requestBody:
         required: true
         content:
@@ -153,6 +153,7 @@ paths:
                   type: string
                   description: At most 50 characters. An empty one takes the name away.
                 remindResult: { type: boolean }
+                mailInvitation: { type: boolean }
       responses:
         '200':
           description: The changed account
@@ -685,6 +686,71 @@ paths:
           description: Done
         default: { $ref: '#/components/responses/Error' }
 
+  /invitations/off:
+    post:
+      summary: Turn the mails about invitations off with the link in one of them
+      description: |
+        Without a login, as the mail may be read on another device. The link works for 90 days, also
+        more than once, and turns nothing on. Invitations are still on the start page.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              additionalProperties: false
+              properties:
+                token: { type: string }
+      responses:
+        '204':
+          description: No more mails about invitations for the person who got the mail
+        default: { $ref: '#/components/responses/Error' }
+
+  /people:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: With whom the user has had a wager, the latest first, to invite them again
+      description: |
+        Only people with an account, after a round was revealed, and nobody whom the user has blocked.
+      responses:
+        '200': { $ref: '#/components/responses/People' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /blocks:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: Whom the user has blocked
+      responses:
+        '200': { $ref: '#/components/responses/People' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /blocks/{username}:
+    parameters:
+      - name: username
+        in: path
+        required: true
+        schema: { type: string }
+      - { $ref: '#/components/parameters/Account' }
+    put:
+      summary: Block somebody
+      description: |
+        The user does not hear of their invitations any more, neither on the start page nor by mail. They do
+        not notice. A link of them still works, and so do common wagers. Returns everybody who is blocked.
+      responses:
+        '200': { $ref: '#/components/responses/People' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Do not block somebody any more
+      description: |
+        Their open invitations are there again. No error if they were not blocked. Returns everybody who is
+        still blocked.
+      responses:
+        '200': { $ref: '#/components/responses/People' }
+        default: { $ref: '#/components/responses/Error' }
+
   /wagers:
     parameters:
       - { $ref: '#/components/parameters/Account' }
@@ -837,6 +903,18 @@ components:
               version: { $ref: '#/components/schemas/Version' }
 
   responses:
+    People:
+      description: People with an account
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [people]
+            additionalProperties: false
+            properties:
+              people:
+                type: array
+                items: { $ref: '#/components/schemas/Person' }
     Claim:
       description: The claim as the user sees it, after the change
       content:
@@ -878,7 +956,7 @@ components:
 
     Me:
       type: object
-      required: [key, username, displayName, email, remindResult]
+      required: [key, username, displayName, email, remindResult, mailInvitation]
       additionalProperties: false
       properties:
         key:
@@ -895,6 +973,9 @@ components:
         remindResult:
           type: boolean
           description: Wants a mail when the day of an expected result has come
+        mailInvitation:
+          type: boolean
+          description: Wants a mail when somebody invites them
 
     Moment: { type: string, format: date-time }
 
@@ -911,7 +992,18 @@ components:
         account:
           type: object
           required:
-            [key, username, displayName, email, remindResult, createdAt, sessions, mails, reminders]
+            - key
+            - username
+            - displayName
+            - email
+            - remindResult
+            - mailInvitation
+            - createdAt
+            - sessions
+            - mails
+            - reminders
+            - invitationMails
+            - blocked
           additionalProperties: false
           properties:
             key: { type: string }
@@ -919,6 +1011,7 @@ components:
             displayName: { type: [string, 'null'] }
             email: { type: string }
             remindResult: { type: boolean }
+            mailInvitation: { type: boolean }
             createdAt: { $ref: '#/components/schemas/Moment' }
             sessions:
               description: One for each device that is logged in
@@ -954,6 +1047,24 @@ components:
                 properties:
                   expectedOn: { type: string, format: date }
                   sentAt: { $ref: '#/components/schemas/Moment' }
+            invitationMails:
+              description: The mails about invitations in the last 90 days
+              type: array
+              items:
+                type: object
+                required: [sentAt]
+                additionalProperties: false
+                properties:
+                  sentAt: { $ref: '#/components/schemas/Moment' }
+            blocked:
+              type: array
+              items:
+                type: object
+                required: [username, since]
+                additionalProperties: false
+                properties:
+                  username: { type: string }
+                  since: { $ref: '#/components/schemas/Moment' }
         claims:
           type: array
           items: { $ref: '#/components/schemas/ExportedClaim' }
@@ -1784,6 +1895,7 @@ components:
         - takes_part
         - too_few
         - too_large
+        - too_many_invitations
         - too_many_mails
         - unavailable
         - username_missing

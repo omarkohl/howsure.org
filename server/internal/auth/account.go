@@ -73,7 +73,9 @@ func (a *Auth) ConfirmEmailChange(ctx context.Context, user store.User, id, code
 		}
 		old = before.Email
 		// Whoever reads the old mailbox must not get in, or change anything, with a mail from before
-		if err := errors.Join(tx.EndConfirmations(before, a.now()), tx.EndReminderLinks(user.ID)); err != nil {
+		if err := errors.Join(
+			tx.EndConfirmations(before, a.now()), tx.EndReminderLinks(user.ID), tx.EndSentMailLinks(user.ID),
+		); err != nil {
 			return err
 		}
 		if err := tx.SetEmail(user.ID, c.Email); err != nil {
@@ -149,11 +151,18 @@ func (a *Auth) Delete(ctx context.Context, user store.User, id, code string, lea
 	return nil
 }
 
-// SetRemindResult turns the mail about expected results on or off.
-func (a *Auth) SetRemindResult(ctx context.Context, user store.User, on bool) (updated store.User, err error) {
+// SetMails turns the mails about expected results and about invitations on or off. Nil changes nothing.
+func (a *Auth) SetMails(ctx context.Context, user store.User, remindResult, mailInvitation *bool) (updated store.User, err error) {
 	err = a.store.Write(ctx, func(tx *store.Tx) error {
-		if err := tx.SetRemindResult(user.ID, on); err != nil {
-			return err
+		if remindResult != nil {
+			if err := tx.SetRemindResult(user.ID, *remindResult); err != nil {
+				return err
+			}
+		}
+		if mailInvitation != nil {
+			if err := tx.SetMailInvitation(user.ID, *mailInvitation); err != nil {
+				return err
+			}
 		}
 		updated, err = tx.User(user.ID)
 		return err

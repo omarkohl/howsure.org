@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -95,8 +96,12 @@ func (b *browser) everything(c claims.View) string {
 	return strings.Join(all, "\n")
 }
 
+// Random digits that could look like a number of somebody
+var versions = regexp.MustCompile(`"version":\d+`)
+
 func wantHidden(t *testing.T, where, text string, people ...string) {
 	t.Helper()
+	text = versions.ReplaceAllString(text, "")
 	for _, person := range people {
 		for _, secret := range secrets[person] {
 			if at := strings.Index(text, secret); at >= 0 {
@@ -1120,6 +1125,7 @@ func TestInvitationsOfADeletedAccount(t *testing.T) {
 		t.Errorf("%d invitations", n)
 	}
 	omar.deleteAccount("omar")
+	s.wantPosted() // it would not say who invites
 	if got := chau.tasks().Invitations; len(got) != 0 {
 		t.Errorf("chau hears of %+v", got)
 	}
@@ -1133,6 +1139,9 @@ func TestInvitationsOfADeletedAccount(t *testing.T) {
 	renewed := devi.send("POST", path, `{}`).claim(t)
 	if got := chau.tasks().Invitations; len(got) != 1 || *got[0].Inviter.Username != "devi" {
 		t.Errorf("chau hears of %+v", got)
+	}
+	if mails := s.wantPosted("chau"); !strings.HasPrefix(mails[0].Subject, "devi invites") {
+		t.Errorf("mail: %+v", mails[0])
 	}
 	chau.join(token(renewed, 0), chausBet).claim(t)
 }

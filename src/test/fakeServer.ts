@@ -31,6 +31,7 @@ export const OMAR = {
   displayName: null as string | null,
   email: 'omar@example.org',
   remindResult: true,
+  mailInvitation: true,
 }
 export const BAANI = { ...OMAR, key: 'key-of-baani', username: 'baani', email: 'baani@example.org' }
 export const NOT_LOGGED_IN = refused(401, 'not_logged_in')

@@ -31,6 +31,8 @@ type site struct {
 	db    string
 	store *store.Store
 	auth  *auth.Auth
+	// invitationMails sends only when a test says so
+	invitationMails *reminders.Invitations
 
 	mu    sync.Mutex
 	now   time.Time
@@ -58,6 +60,8 @@ func newSite(t *testing.T, change ...func(*Config)) *site {
 	cfg.Auth = s.auth
 	cfg.Claims = claims.New(s.store, s.time)
 	cfg.Reminders = reminders.New(s.store, s, cfg.BaseURL, s.time)
+	s.invitationMails = reminders.NewInvitations(s.store, s, cfg.BaseURL, s.time)
+	cfg.InvitationMails = s.invitationMails
 	server.Config.Handler = New(cfg)
 	server.Start()
 	t.Cleanup(server.Close)

@@ -72,7 +72,7 @@ func TestLogin(t *testing.T) {
 	code, _ := s.lastMail("omar@example.org")
 	entered := b.enterCode(id, code)
 	me := func(username string) string {
-		return fmt.Sprintf(`{"key":%q,"username":%s,"displayName":null,"email":"omar@example.org","remindResult":true}`, b.key(), username)
+		return fmt.Sprintf(`{"key":%q,"username":%s,"displayName":null,"email":"omar@example.org","remindResult":true,"mailInvitation":true}`, b.key(), username)
 	}
 	entered.want(t, 200, me("null"))
 	b.send("GET", "/api/me", "").want(t, 200, me("null"))
@@ -570,12 +570,12 @@ func TestUsername(t *testing.T) {
 	bo := s.browser()
 	bo.logIn("bo@example.org")
 	bo.send("PATCH", "/api/me", `{"username":"o_m-4r"}`).wantError(t, 409, "username_taken")
-	bo.send("PATCH", "/api/me", `{"username":"bo_"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo_","displayName":null,"email":"bo@example.org","remindResult":true}`, bo.key()))
+	bo.send("PATCH", "/api/me", `{"username":"bo_"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo_","displayName":null,"email":"bo@example.org","remindResult":true,"mailInvitation":true}`, bo.key()))
 
 	// The name can be changed, and the old one is free for others
 	b.send("PATCH", "/api/me", `{"username":"bo_"}`).wantError(t, 409, "username_taken")
 	b.send("PATCH", "/api/me", `{"username":"O"}`).wantError(t, 400, "invalid_username")
-	b.send("PATCH", "/api/me", `{"username":"other"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"other","displayName":null,"email":"omar@example.org","remindResult":true}`, b.key()))
+	b.send("PATCH", "/api/me", `{"username":"other"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"other","displayName":null,"email":"omar@example.org","remindResult":true,"mailInvitation":true}`, b.key()))
 	if name := b.me().Username; name == nil || *name != "other" {
 		t.Errorf("not changed: %v", name)
 	}

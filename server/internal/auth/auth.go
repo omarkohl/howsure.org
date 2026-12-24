@@ -28,7 +28,7 @@ const (
 	mailsPerClient  = 20 // an hour
 	clientMailsADay = 50 // so that one client cannot use up what is left for all others
 
-	// MailsPerDay is for the whole site, to protect the mail account. Reminders count too.
+	// MailsPerDay is for the whole site, to protect the mail account. It counts all kinds.
 	MailsPerDay = 500
 
 	// SessionLife is how long a session lasts after the last visit.

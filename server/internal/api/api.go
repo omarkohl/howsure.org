@@ -21,6 +21,8 @@ type Config struct {
 	Auth      *auth.Auth
 	Claims    *claims.Claims
 	Reminders *reminders.Reminders
+	// InvitationMails has to run, or nothing is sent.
+	InvitationMails *reminders.Invitations
 	// BaseURL is the public origin.
 	BaseURL string
 	// ProxyHeader is the header with the client address that the reverse proxy sets; empty without one.
@@ -87,6 +89,11 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"POST /api/invitations/lookup":                     a.memberOrNobody(a.lookUpInvitation),
 		"POST /api/invitations/join":                       a.member(a.join),
 		"POST /api/invitations/decline":                    a.memberOrNobody(a.decline),
+		"POST /api/invitations/off":                        a.turnInvitationMailsOff,
+		"GET /api/people":                                  a.member(a.getPeople),
+		"GET /api/blocks":                                  a.member(a.getBlocks),
+		"PUT /api/blocks/{username}":                       a.member(a.block),
+		"DELETE /api/blocks/{username}":                    a.member(a.unblock),
 		"PUT /api/claims/{id}/result":                      a.member(a.setResult),
 		"DELETE /api/claims/{id}/result":                   a.member(a.clearResult),
 		"POST /api/wagers":                                 a.member(a.createWager),

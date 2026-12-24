@@ -16,13 +16,15 @@ type User struct {
 	DisplayName string
 	// RemindResult: wants a mail when the result of a claim is expected
 	RemindResult bool
+	// MailInvitation: wants a mail when somebody invites them
+	MailInvitation bool
 }
 
 const userColumns = `users.id, users.key, users.email, ifnull(users.username, ''), ifnull(users.display_name, ''),
-	users.remind_result`
+	users.remind_result, users.mail_invitation`
 
 func (u *User) fields() []any {
-	return []any{&u.ID, &u.Key, &u.Email, &u.Username, &u.DisplayName, &u.RemindResult}
+	return []any{&u.ID, &u.Key, &u.Email, &u.Username, &u.DisplayName, &u.RemindResult, &u.MailInvitation}
 }
 
 // EnsureUser returns the account of an address, and creates it first if there is none.
@@ -74,6 +76,10 @@ func (t *Tx) SetRemindResult(user int64, on bool) error {
 	return t.exec(`UPDATE users SET remind_result = ? WHERE id = ?`, on, user)
 }
 
+func (t *Tx) SetMailInvitation(user int64, on bool) error {
+	return t.exec(`UPDATE users SET mail_invitation = ? WHERE id = ?`, on, user)
+}
+
 // DeleteUser also deletes the sessions, all mails to the address, and the claims that the user owns. Those
 // with other people need another owner before.
 func (t *Tx) DeleteUser(u User) error {
@@ -90,6 +96,9 @@ type Records struct {
 	Sessions  []time.Time // when each was seen last
 	Mails     []SentMail
 	Reminders []SentReminder
+	// InvitationMails is when the mails about invitations went out.
+	InvitationMails []time.Time
+	Blocked         []Known
 }
 
 type SentMail struct {
@@ -144,5 +153,18 @@ func (t *Tx) RecordsOf(u User) (r Records, err error) {
 			m.SentAt = time.Unix(sent, 0)
 			return m, err
 		})
+	if err != nil {
+		return r, err
+	}
+	r.InvitationMails, err = many(t, `SELECT sent_at FROM sent_mails WHERE user_id = ? ORDER BY rowid`,
+		[]any{u.ID}, func(rows *sql.Rows) (time.Time, error) {
+			var sent int64
+			err := rows.Scan(&sent)
+			return time.Unix(sent, 0), err
+		})
+	if err != nil {
+		return r, err
+	}
+	r.Blocked, err = t.BlockedBy(u.ID)
 	return r, err
 }

@@ -20,6 +20,9 @@ import (
 // invitationLife is how long a link works.
 const invitationLife = 7 * 24 * time.Hour
 
+// invitationsPerDay is for one user, whatever becomes of them.
+const invitationsPerDay = 20
+
 // Invitation is a place in a waiting round for somebody who has not joined.
 type Invitation struct {
 	ID    int64  `json:"id"`
@@ -104,6 +107,9 @@ func (c *Claims) invite(tx *store.Tx, viewer int64, id string, list []NewInvitat
 			return invalid("%s is there already.", typed)
 		}
 		taken[strings.ToLower(typed)] = true
+		if err := c.count(tx, viewer); err != nil {
+			return err
+		}
 		if err := tx.AddInvitation(store.Invitation{
 			RoundID: found.waiting().ID, Label: label, Token: rand.Text(), InviterID: viewer,
 			UserID: user, CreatedAt: now, ExpiresAt: now.Add(invitationLife),
@@ -112,6 +118,19 @@ func (c *Claims) invite(tx *store.Tx, viewer int64, id string, list []NewInvitat
 		}
 	}
 	return nil
+}
+
+// count is for one more invitation of a user, or a renewed one.
+func (c *Claims) count(tx *store.Tx, user int64) error {
+	now := c.now()
+	given, err := tx.InvitationsGivenBy(user, now.Add(-24*time.Hour), now)
+	if err != nil {
+		return err
+	}
+	if given >= invitationsPerDay {
+		return ErrTooManyInvitations
+	}
+	return tx.CountInvitation(user, now)
 }
 
 var tooMany = invalid("A wager is a bet with %d to %d people, open invitations included.", minPeople, maxPeople)
@@ -173,6 +192,9 @@ func (c *Claims) Renew(ctx context.Context, viewer int64, id string, invitation 
 		now := c.now()
 		if !isOpen(i, now) && found.people(now) >= maxPeople {
 			return tooMany
+		}
+		if err := c.count(tx, viewer); err != nil {
+			return err
 		}
 		return tx.RenewInvitation(i.ID, viewer, rand.Text(), now.Add(invitationLife))
 	})
@@ -260,6 +282,14 @@ func (n Invited) find(tx *store.Tx, user int64, now time.Time) (i store.Invitati
 		return i, found, err
 	}
 	joined := i.ParticipantID != 0 && user != 0 && i.ParticipantID == found.participant(user)
+	if n.Token == nil && !joined {
+		// Whoever has the link uses it on purpose, also from somebody they have blocked
+		if blocked, err := tx.HasBlocked(user, i.InviterID); err != nil {
+			return i, found, err
+		} else if blocked {
+			return i, found, ErrInvitationOver
+		}
+	}
 	if !joined && (!isOpen(i, now) || found.waiting() == nil) {
 		return i, found, ErrInvitationOver
 	}

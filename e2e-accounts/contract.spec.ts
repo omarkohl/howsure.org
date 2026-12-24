@@ -41,6 +41,11 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/claims', {})
   await send('GET', '/tasks')
   await send('POST', '/reminders/off', { token: 'unknown' })
+  await send('POST', '/invitations/off', { token: 'unknown' })
+  await send('GET', '/people')
+  await send('GET', '/blocks')
+  await send('PUT', '/blocks/nobody')
+  await send('DELETE', '/blocks/nobody')
   await send('GET', '/me/export')
   await send('POST', '/me/email', { email: address })
   await send('POST', '/me/deletion')
@@ -129,6 +134,10 @@ test('the server answers every request as in openapi.yaml', async ({
   })
   await send('GET', '/tasks', undefined, others)
   await send('GET', '/me/export', undefined, others)
+  const invitation = await readMail(friend, 2)
+  expect(invitation.subject).toMatch(/^api\d+ invites you to a wager$/)
+  const off = /\/invitations#(\S+)/.exec(invitation.text)![1]
+  await send('POST', '/invitations/off', { token: off })
   await send('POST', `${wager}/invitations`, { kind: 'email', text: 'nobody@example.org' })
   const { waiting } = await (await send('GET', wager)).json()
   const [toFriend, toChau, toNobody] = waiting.invitations
@@ -155,6 +164,11 @@ test('the server answers every request as in openapi.yaml', async ({
   const ready = await (await send('GET', wager)).json()
   await send('POST', `${wager}/rounds/1/start`, { version: ready.version })
   await send('GET', wager)
+  await send('GET', '/people')
+  await send('PUT', `/blocks/${username}`)
+  await send('GET', '/blocks')
+  await send('GET', '/me/export')
+  await send('DELETE', `/blocks/${username}`)
   const second = `/claims/${(await (await send('POST', '/claims', draft)).json()).id}`
   const round = { stakes: 'eur', own: bet, invitations: [chau, { ...chau, text: 'Devi' }] }
   const [toDecline] = (await (await send('POST', `${second}/rounds`, round)).json()).waiting
@@ -173,7 +187,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/wagers', { ...calculated, participants: [guest] })
   await send('POST', '/wagers', calculated)
 
-  await send('PATCH', '/me', { remindResult: false })
+  await send('PATCH', '/me', { remindResult: false, mailInvitation: false })
   await send('PATCH', '/me', { displayName: 'Bob' })
   await send('GET', '/me/export')
   const next = `new.${address}`

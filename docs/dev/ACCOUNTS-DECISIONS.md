@@ -206,7 +206,18 @@ may well see differently.
 - **The owner's role passes on** to the person who joined first when the owner deletes the account.
 - **50 mails per day** that one user causes to others, besides the 20 invitations: proposing and
   withdrawing rounds would otherwise send any number of mails.
+- **One person gets at most 10 such mails per day**, from however many accounts. The rest is on the start page.
+  Whoever wants to can use up the 10 mails, so that you get none about the invitations of your friends.
+- **After an account is deleted, a hash of the address stays for a day**, for these limits. Otherwise somebody
+  could delete the account and start again after each 20 invitations. Nobody can get the address back from it.
 - **Blocking does not end common wagers**, it only stops invitations and mails.
+- **A link from a blocked person still works.** The user has opened it on purpose, and a link that fails would
+  tell the sender about the block.
+- **Blocking an unknown username is an error.** It tells whether a username exists, as choosing a username does
+  too. Otherwise a typing error would go unnoticed.
+- **Invitation mails can be turned off with a link in them**, without a login, like reminders. For this the
+  server keeps for 90 days who has got a mail and when, but only for a day who caused it.
+- **Reminders and invitations share 300 of the 500 mails of a day**, so that 200 are left to log in.
 
 ## Release 3
 

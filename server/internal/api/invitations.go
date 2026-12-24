@@ -83,6 +83,7 @@ func (a *API) invite(w http.ResponseWriter, r *http.Request, user store.User) {
 	}
 	claim, err := a.Claims.Invite(r.Context(), user.ID, r.PathValue("id"), place)
 	answerClaim(w, r, claim, err)
+	a.InvitationMails.Wake()
 }
 
 func (a *API) renewInvitation(w http.ResponseWriter, r *http.Request, user store.User) {
@@ -93,6 +94,7 @@ func (a *API) renewInvitation(w http.ResponseWriter, r *http.Request, user store
 	}
 	claim, err := a.Claims.Renew(r.Context(), user.ID, r.PathValue("id"), invitation, stamp)
 	answerClaim(w, r, claim, err)
+	a.InvitationMails.Wake()
 }
 
 func (a *API) withdrawInvitation(w http.ResponseWriter, r *http.Request, user store.User) {

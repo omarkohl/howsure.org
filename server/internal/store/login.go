@@ -37,10 +37,11 @@ func (t *Tx) MailsTo(email string, after, until time.Time) (n int, err error) {
 	return n, err
 }
 
-// Mails counts all confirmations and reminders in the given time.
+// Mails counts all mails in the given time.
 func (t *Tx) Mails(after, until time.Time) (n int, err error) {
 	err = t.one(`SELECT (SELECT count(*) FROM confirmations WHERE created_at > ?1 AND created_at <= ?2)
-		+ (SELECT count(*) FROM reminders WHERE sent_at > ?1 AND sent_at <= ?2)`,
+		+ (SELECT count(*) FROM reminders WHERE sent_at > ?1 AND sent_at <= ?2)
+		+ (SELECT count(*) FROM sent_mails WHERE sent_at > ?1 AND sent_at <= ?2)`,
 		[]any{after.Unix(), until.Unix()}, &n)
 	return n, err
 }

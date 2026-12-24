@@ -103,6 +103,7 @@ func (a *API) addRound(w http.ResponseWriter, r *http.Request, user store.User) 
 	}
 	claim, err := a.Claims.AddRound(r.Context(), user.ID, r.PathValue("id"), round)
 	answerClaim(w, r, claim, err)
+	a.InvitationMails.Wake()
 }
 
 func (a *API) createWager(w http.ResponseWriter, r *http.Request, user store.User) {

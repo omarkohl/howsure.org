@@ -5,6 +5,7 @@
     "displayName": null,
     "email": "omar@example.org",
     "remindResult": true,
+    "mailInvitation": true,
     "createdAt": "2027-01-15T08:00:00Z",
     "sessions": [
       {
@@ -25,7 +26,9 @@
         "usedAt": null
       }
     ],
-    "reminders": []
+    "reminders": [],
+    "invitationMails": [],
+    "blocked": []
   },
   "claims": [
     {
