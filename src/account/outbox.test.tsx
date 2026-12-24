@@ -448,6 +448,7 @@ describe('the two times of what has waited', () => {
             maxBet: 100,
             brier: null,
             payout: null,
+            proposals: [],
           })),
         },
       ],

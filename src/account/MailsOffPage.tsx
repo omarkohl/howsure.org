@@ -21,6 +21,15 @@ const TEXTS = {
     done: 'Mails about invitations are off',
     after: 'You get no more mails about invitations. Your start page still shows them.',
   },
+  results: {
+    path: '/results/off',
+    question: 'Turn off mails about proposed results?',
+    about:
+      'You get a mail when somebody proposes the result of a wager in which you take part, and a reminder if you do not answer. Without these mails, your start page still shows them. If you do not answer for 7 days, that can count as a yes.',
+    done: 'Mails about proposed results are off',
+    after:
+      'You get no more mails about proposed results. Look at your start page from time to time: if you do not answer for 7 days, that can count as a yes.',
+  },
 } as const
 
 /**

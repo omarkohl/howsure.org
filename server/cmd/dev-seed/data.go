@@ -19,6 +19,7 @@ type claim struct {
 	numbers       []numbers
 	bet           *bet
 	result        *result
+	proposed      *proposed // instead of a result, in a wager with another account
 }
 
 type numbers struct {
@@ -56,6 +57,18 @@ type result struct {
 
 const invalid = -1
 
+type proposed struct {
+	result
+	by    string // the address of a demo account; empty: the owner
+	votes []vote
+}
+
+type vote struct {
+	ago   int
+	by    string
+	agree bool
+}
+
 func in(days int) *int { return &days }
 
 // yes is the probability of the first of two outcomes.
@@ -79,7 +92,7 @@ var accounts = []account{
 		email:    "mia@demo.example",
 		username: "mia-demo",
 		name:     "Mia",
-		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a blocked person",
+		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a blocked person",
 		claims:   miasClaims,
 		blocks:   "zoe@demo.example",
 	},
@@ -159,6 +172,45 @@ var miasClaims = []claim{
 			stakes: "hugs", most: 4, own: yes(6, 60, "All of the edge is there"),
 			places: []place{joined("ben@demo.example", yes(5, 85, "I take a day off for it"))},
 		},
+	},
+	// Results that somebody has proposed: one waits for Mia, one is disputed, on two all have agreed
+	{
+		text:    "Our team wins the quiz in the library",
+		numbers: []numbers{yes(11, 60, "")},
+		bet: &bet{
+			stakes: "cookies", most: 5, own: yes(9, 70, "Nora is good at geography"),
+			places: []place{joined("ben@demo.example", yes(8, 40, "The other team has a teacher"))},
+		},
+		proposed: &proposed{result: result{ago: 2, known: 2, outcome: 0}, by: "ben@demo.example"},
+	},
+	{
+		text:    "The new neighbours have a dog",
+		numbers: []numbers{yes(16, 50, "")},
+		bet: &bet{
+			stakes: "eur", most: 5, own: yes(15, 80, "I heard it bark"),
+			places: []place{joined("ben@demo.example", yes(14, 25, "That was a TV"))},
+		},
+		proposed: &proposed{
+			result: result{ago: 4, known: 4, outcome: 0}, votes: []vote{{3, "ben@demo.example", false}},
+		},
+	},
+	{
+		text:    "The snow stays for a whole week",
+		numbers: []numbers{yes(36, 45, "")},
+		bet: &bet{
+			stakes: "eur", most: 20, own: yes(35, 65, ""), guests: []guest{says("Nora", 50)},
+			places: []place{joined("ben@demo.example", yes(34, 15, "It is far too warm"))},
+		},
+		proposed: &proposed{result: result{ago: 25, known: 26, outcome: 0}, votes: []vote{{24, "ben@demo.example", true}}},
+	},
+	{
+		text:    "The cinema shows the old film once more",
+		numbers: []numbers{yes(23, 55, "")},
+		bet: &bet{
+			stakes: "eur", most: 10, own: yes(22, 40, ""), places: []place{joined("ben@demo.example", yes(21, 90, ""))},
+		},
+		// Ben had read it in the newspaper before he joined
+		proposed: &proposed{result: result{ago: 18, known: 24, outcome: 0}, votes: []vote{{17, "ben@demo.example", true}}},
 	},
 	// Wagers with guests
 	{

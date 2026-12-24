@@ -162,6 +162,7 @@ export default function AccountPage() {
             isOn={account.mailInvitation!}
             onMessage={setMessage}
           />
+          <MailSetting kind="mailResult" isOn={account.mailResult!} onMessage={setMessage} />
         </Section>
       )}
       {account.kind === 'in' && <BlockedPeople />}
@@ -192,6 +193,12 @@ const MAILS = {
     label: 'Send me a mail when somebody invites me to a wager',
     on: 'You get a mail when somebody invites you.',
     off: 'You get no mails about invitations any more. Your start page still shows them.',
+  },
+  mailResult: {
+    label:
+      'Send me a mail when somebody proposes the result of a wager in which I take part, and a reminder if I do not answer',
+    on: 'You get a mail when somebody proposes a result.',
+    off: 'You get no mails about proposed results any more. Your start page still shows them. If you do not answer for 7 days, that can count as a yes.',
   },
 }
 

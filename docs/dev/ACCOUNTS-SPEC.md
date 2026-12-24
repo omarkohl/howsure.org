@@ -490,7 +490,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 ## Browser
 
 - Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/stats`,
-  `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
+  `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/results`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open, due or finished claims) is in the hash, so it survives a reload and coming back.
 - Navigation when logged in: Home, Predictions, Wagers, Stats and New. Below 640 px, Home and Stats are only in
   a menu, which has all pages of the account; the groups of release 3 go there too. No bar at the bottom: the
@@ -570,7 +570,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   it raises the version. `openapi.yaml` says when to do that.
 - Probabilities and money stay `Decimal` in the browser; only `src/account/claims.ts` converts them
   for the API. The forms show whole hundredths of a percent, so what is stored is what was shown.
-- The token of an invitation is only in the address of `/join`, as with `/reminders` and `/invitations`, and in the page of the claim.
+- The token of an invitation is only in the address of `/join`, as with `/reminders`, `/invitations` and `/results`, and in the page of the claim.
   It is in no offline copy and not in the outbox; the draft of the numbers has only its first six characters in its name.
   Only while a login is on its way, it is also in `localStorage`, as part of the address to come back to: until the
   login, or for 15 minutes (see [Login](#login)).
@@ -1078,14 +1078,18 @@ copy, leave, and later rounds.
   An invitation that has ended goes from the page also in a copy without a connection. "Waiting for others"
   lists the rounds that wait. Nobody takes part in a first round without numbers, so none of them waits for
   the user.
+  Below the invitations: "Do you agree?" (a vote is missing), "Disputed results", "Do you know the result?", "Waiting for
+  others to agree", then the rounds that wait. A claim is in one of them only.
 - `/join#invitation=<id>` is where the start page leads. It has the same page as a link, but only for the invited
   account, so it always needs the login.
 - **Lists**: a waiting round says "Waiting for others to answer", and has "With" only if somebody has joined. It is
-  never "Result due".
+  never "Result due". Nor is a claim with a proposed result: it says "Your answer is missing", "Result proposed" or "Result disputed",
+  also among the finished ones while a correction is open.
 - **Blocking** from an invitation asks first and says what it does. The account page lists whom the user has blocked,
   with "Unblock", and a field to block by username.
 - **`/invitations#<token>`** turns the mails about invitations off, like `/reminders`. The account page has a
-  setting for each kind of mail.
+  setting for each kind of mail. `/results#<token>` does the same for the mails about proposed results; both say that
+  silence can still count as a yes.
 
 In later steps, the bottom of the page shows what waits for the user first (the answer to a round, a vote, a
 payment), then "New round" and "Set result"; "Details" gets old versions, make a copy, leave; answering shows the

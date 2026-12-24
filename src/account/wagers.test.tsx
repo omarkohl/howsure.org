@@ -496,6 +496,7 @@ describe('the page of a wager', () => {
     const { id, text, expectedOn, outcomes, stakes } = WAGER
     const open = {
       ...{ id, text, expectedOn, outcomes, stakes, updatedAt: 1, result: null, payout: null },
+      proposals: [],
       score: null,
       others: ['Baani', null],
       probabilities: [8000, 2000],

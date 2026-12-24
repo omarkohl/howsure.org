@@ -34,6 +34,8 @@ interface Named extends Remembered {
   remindResult?: boolean
   /** Wants a mail when somebody invites them */
   mailInvitation?: boolean
+  /** Wants a mail when somebody proposes a result */
+  mailResult?: boolean
   /** Who was logged in on this page before somebody else logged in in another tab, until the user has read it */
   insteadOf?: string
   /**
@@ -131,9 +133,10 @@ const accountOfMe = ({
   email,
   remindResult,
   mailInvitation,
+  mailResult,
 }: Me): Account =>
   username
-    ? { kind: 'in', key, username, displayName, email, remindResult, mailInvitation }
+    ? { kind: 'in', key, username, displayName, email, remindResult, mailInvitation, mailResult }
     : { kind: 'new', key, email }
 
 /** After a login on this page */

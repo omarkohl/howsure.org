@@ -260,23 +260,50 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 			}
 		}
 	}
-	if err := addNumbers(later); err != nil || c.result == nil {
+	if err := addNumbers(later); err != nil {
 		return err
 	}
-
-	at(c.result.ago)
-	happened := claims.NewResult{Outcome: claims.Nullable[int64]{Given: true}}
-	if c.result.outcome != invalid {
-		happened.Outcome.Value = view.Outcomes[c.result.outcome].ID
+	if c.result != nil {
+		at(c.result.ago)
+		_, err = service.SetResult(ctx, user, view.ID, c.result.toAPI(view, s.today.Add(-timeOfDay)))
+		return err
 	}
-	known := s.today.AddDate(0, 0, -c.result.known).Add(-timeOfDay)
+	if c.proposed == nil {
+		return nil
+	}
+	proposer := user
+	if c.proposed.by != "" {
+		proposer = find(users, c.proposed.by).ID
+	}
+	at(c.proposed.ago)
+	happened := c.proposed.toAPI(view, s.today.Add(-timeOfDay))
+	proposal := claims.NewProposal{Kind: "result", Result: &claims.NewProposedResult{
+		Outcome: happened.Outcome, KnownOn: happened.KnownOn, KnownAt: happened.KnownAt,
+	}}
+	view, err = service.Propose(ctx, proposer, view.ID, proposal)
+	for _, v := range c.proposed.votes {
+		if err != nil {
+			return err
+		}
+		at(v.ago)
+		view, err = service.SetVote(ctx, find(users, v.by).ID, view.ID, view.Proposals[0].ID, claims.Vote{Agree: &v.agree})
+	}
+	return err
+}
+
+// toAPI counts the days back from the time at which this claim is entered.
+func (r result) toAPI(of claims.View, today time.Time) claims.NewResult {
+	happened := claims.NewResult{Outcome: claims.Nullable[int64]{Given: true}}
+	if r.outcome != invalid {
+		happened.Outcome.Value = of.Outcomes[r.outcome].ID
+	}
+	known := today.AddDate(0, 0, -r.known)
 	happened.KnownOn = known.Format(time.DateOnly)
-	if c.result.known > c.result.ago {
+	if r.known > r.ago {
 		end := time.Date(known.Year(), known.Month(), known.Day()+1, 0, 0, 0, 0, known.Location()).Unix()
 		happened.KnownAt = &end
 	}
-	_, err = service.SetResult(ctx, user, view.ID, happened)
-	return err
+	return happened
 }
 
 func (n numbers) toAPI() claims.Numbers {

@@ -5,6 +5,8 @@ import { WAITS, DELETED, formatDay, inWords, resultInWords, type ClaimSummary } 
 import { today } from './days'
 import DueBadge from './DueBadge'
 import KindBadge from './KindBadge'
+import ProposalBadge from './ProposalBadge'
+import { stateInList } from './proposals'
 import { formatScore } from './score'
 
 /** Predictions and wagers as cards, each a link to its page. */
@@ -35,6 +37,7 @@ export default function ClaimRows({
 
 function Row({ claim, mixed }: { claim: ClaimSummary; mixed: boolean }) {
   const isWager = claim.stakes !== null
+  const state = stateInList(claim)
   return (
     <>
       <span className="flex items-start justify-between gap-3">
@@ -51,6 +54,11 @@ function Row({ claim, mixed }: { claim: ClaimSummary; mixed: boolean }) {
       </span>
       {claim.waiting && (
         <span className="mt-1 block text-sm font-medium text-gray-900">{WAITS}</span>
+      )}
+      {state && (
+        <span className="mt-1 block">
+          <ProposalBadge state={state} />
+        </span>
       )}
       {claim.others.length > 0 && (
         <span className="mt-1 block text-sm text-gray-700">

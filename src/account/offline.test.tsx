@@ -75,6 +75,7 @@ const LIST = {
       stakes: null,
       others: [],
       payout: null,
+      proposals: [],
       score: null,
       probabilities: [7000, 3000],
       updatedAt: 1_790_000_012,
@@ -285,6 +286,7 @@ describe('reading without a connection', () => {
     server['GET /api/tasks'] = ok({
       invitations: [],
       rounds: [],
+      proposals: [],
       results: [],
       latest: LIST.claims,
       hasClaims: true,
@@ -782,6 +784,7 @@ describe('writing without a connection', () => {
     server['GET /api/tasks'] = delayed({
       invitations: [],
       rounds: [],
+      proposals: [],
       results: [],
       latest: [],
       hasClaims: true,

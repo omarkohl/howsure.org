@@ -3,7 +3,14 @@ import { calculateResults, calculateSettlements } from '../domain/brier'
 import { asUser } from './session'
 import { call } from './api'
 import { bettersOf, toWager } from './bets'
-import { asOutcomes, hasOthers, peopleOf, resultInWords, type Claim } from './claims'
+import {
+  asOutcomes,
+  hasOthers,
+  peopleOf,
+  resultInWords,
+  type Claim,
+  type ClaimSummary,
+} from './claims'
 
 /** The result of a wager on which others have a say: one person proposes it, and all have to agree. */
 export type Proposal = Claim['proposals'][number]
@@ -134,6 +141,13 @@ export function proposeName(claim: Claim): string {
 
 /** How far a proposed result is, for the page of a claim and for the lists */
 export type ProposalState = 'disputed' | 'asked' | 'waits'
+
+/** The same for a claim in a list. Null if nothing is proposed */
+export function stateInList({ proposals: [open] }: ClaimSummary): ProposalState | null {
+  if (!open) return null
+  if (open.disputed) return 'disputed'
+  return open.voted ? 'waits' : 'asked'
+}
 
 export function stateOf(claim: Claim, proposal: Proposal): ProposalState {
   if (isDisputed(proposal)) return 'disputed'

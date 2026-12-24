@@ -43,6 +43,11 @@ const OFFER = {
   },
 }
 
+const RESULT = {
+  ...{ outcome: 1, knownOn: '2026-12-01', knownAt: 1_790_000_000, setAt: 1_790_000_000 },
+  madeAt: null,
+}
+
 const TASKS = 'GET /api/tasks'
 const tasks = (some: object) =>
   ok({
@@ -200,16 +205,66 @@ describe('a round that waits', () => {
   })
 })
 
-it('does not promise a result for a wager that others have a say in', async () => {
+it('says when others have to agree to the result', async () => {
   const due = (shared: boolean) =>
     tasks({ results: [wager('It rains', { waiting: false, expectedOn: '2020-01-01', shared })] })
   server[TASKS] = due(true)
   const { unmount } = await visit('/')
-  expect(await screen.findByText(/cannot get a result yet/)).toBeVisible()
+  expect(await screen.findByText(/Others with an account have to agree/)).toBeVisible()
   unmount()
   server[TASKS] = due(false)
   await visit('/')
-  expect(await screen.findByText(/Say what happened/)).not.toHaveTextContent('cannot get')
+  expect(await screen.findByText(/Say what happened/)).not.toHaveTextContent('agree')
+})
+
+describe('a proposed result', () => {
+  const proposed = (text: string, disputed: boolean, voted: boolean, rest = {}) =>
+    wager(text, {
+      ...{ waiting: false, shared: true, others: ['Tom'], expectedOn: '2020-01-01', ...rest },
+      proposals: [{ kind: 'result', disputed, voted }],
+    })
+  const ASKED = proposed('It rains', false, false)
+  const DISPUTED = proposed('It snows', true, true)
+  const VOTED = proposed('It hails', false, true)
+
+  it('is on the start page, first what waits for the user, and nothing twice', async () => {
+    server[TASKS] = tasks({ proposals: [VOTED, DISPUTED, ASKED] })
+    await visit('/')
+    await screen.findByRole('region', { name: 'Do you agree?' })
+    const parts = screen.getAllByRole('region').filter(part => within(part).queryByRole('listitem'))
+    expect(parts.map(part => within(part).getByRole('heading').textContent)).toEqual([
+      'Do you agree?',
+      'Disputed results',
+      'Waiting for others to agree',
+    ])
+    expect(parts[0]).toHaveTextContent('It rains')
+    expect(parts[0]).toHaveTextContent('Your answer is missing')
+    expect(parts[1]).toHaveTextContent('It snows')
+    expect(parts[1]).toHaveTextContent('Result disputed')
+    expect(parts[2]).toHaveTextContent('It hails')
+    expect(screen.getAllByText(/^It (rains|snows|hails)$/)).toHaveLength(3)
+    expect(screen.queryByText(/Nothing waits/)).toBeNull()
+  })
+
+  it('leaves nothing to do if only others are missing', async () => {
+    server[TASKS] = tasks({ proposals: [VOTED] })
+    await visit('/')
+    expect(await screen.findByText(/^Nothing waits for you now/)).toBeVisible()
+  })
+
+  it.each([390, 1280])('is in the list in words, %i px wide, and not due', async width => {
+    setWidth(width)
+    server['GET /api/claims?kind=wagers'] = ok({
+      claims: [ASKED, DISPUTED, proposed('It hails', false, true, { result: RESULT })],
+    })
+    await visit('/claims?kind=wagers')
+    expect(await screen.findByText('Your answer is missing')).toBeVisible()
+    expect(screen.getByText('Result disputed')).toBeVisible()
+    await click('button', 'Finished')
+    expect(screen.getByText('Result proposed')).toBeVisible()
+    await click('button', /due/i)
+    expect(screen.queryByText('It rains')).toBeNull()
+  })
 })
 
 describe('the account page', () => {
@@ -229,6 +284,14 @@ describe('the account page', () => {
     expect(setting).not.toBeChecked()
     expect(screen.getByRole('checkbox', { name: /expect a result/ })).toBeChecked()
     expect(sent('PATCH /api/me')).toEqual([{ mailInvitation: false }])
+  })
+
+  it('turns the mails about proposed results off, and says what silence means', async () => {
+    server['PATCH /api/me'] = body => ok({ ...OMAR, ...(body as object) })
+    await visit('/account')
+    await userEvent.click(await screen.findByRole('checkbox', { name: /proposes the result/ }))
+    expect(await screen.findByText(/no mails about proposed results.*count as a yes/)).toBeVisible()
+    expect(sent('PATCH /api/me')).toEqual([{ mailResult: false }])
   })
 
   it('blocks and unblocks', async () => {
@@ -274,6 +337,17 @@ describe('the link that turns the mails off', () => {
     await click('button', 'Turn off')
     expect(await heading('Mails about invitations are off')).toHaveFocus()
     expect(sent(OFF)).toEqual([{ token: 'TOKEN' }])
+  })
+
+  it('is another one for proposed results', async () => {
+    server['POST /api/results/off'] = { status: 204 }
+    await visit('/results#TOKEN')
+    await heading('Turn off mails about proposed results?')
+    await waitFor(() => expect(document.title).toBe('Results – HowSure Tools'))
+    expect(screen.getByText(/can count as a yes/)).toBeVisible()
+    await click('button', 'Turn off')
+    await heading('Mails about proposed results are off')
+    expect(sent('POST /api/results/off')).toEqual([{ token: 'TOKEN' }])
   })
 
   it('says what else one can do if it is too old', async () => {

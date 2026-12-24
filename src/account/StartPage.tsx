@@ -13,6 +13,7 @@ import { today } from './days'
 import { CopyNote } from './notes'
 import { withNumbersInList } from './outbox'
 import QuickEntry from './QuickEntry'
+import { stateInList, type ProposalState } from './proposals'
 import { WHEN_IT_STARTS } from './startRule'
 import { Button, ErrorText, Page } from './ui'
 import { useLoad } from './useLoad'
@@ -154,6 +155,7 @@ function Welcome() {
 
 function Claims(tasks: {
   rounds: ClaimSummary[]
+  proposals: ClaimSummary[]
   results: ClaimSummary[]
   latest: ClaimSummary[]
   hasInvitations: boolean
@@ -162,12 +164,20 @@ function Claims(tasks: {
   const rounds = withNumbersInList(tasks.rounds, waiting)
   const results = withNumbersInList(tasks.results, waiting)
   const latest = withNumbersInList(tasks.latest, waiting)
+  // The numbers of a bet do not change, so nothing on the device is newer
+  const proposed = (state: ProposalState) =>
+    tasks.proposals.filter(claim => stateInList(claim) === state)
+  const asked = proposed('asked')
+  const disputed = proposed('disputed')
   const isDue = (claim: ClaimSummary) => claim.expectedOn! <= today()
   const due = results.filter(isDue)
   const next = results.filter(claim => !isDue(claim)).slice(0, 3)
   const isAllSent = useUnsaved().length + waiting.length === 0
   const nothing = [
-    isAllSent && !tasks.hasInvitations && 'Nothing waits for you now.',
+    isAllSent &&
+      !tasks.hasInvitations &&
+      asked.length + disputed.length === 0 &&
+      'Nothing waits for you now.',
     next.length === 0 &&
       'A prediction or wager appears here on the day on which you expect its result.',
   ].filter(Boolean)
@@ -177,13 +187,26 @@ function Claims(tasks: {
         <p className="mt-6 text-gray-700">{nothing.join(' ')}</p>
       )}
       <Section
+        title="Do you agree?"
+        hint="Somebody says what happened. Open it to see who pays whom, then agree or not."
+        claims={asked}
+      />
+      <Section
+        title="Disputed results"
+        hint="Not all agree, so what is proposed does not count. Whoever does not agree can change that, or somebody proposes something else."
+        claims={disputed}
+      />
+      <Section
         title="Do you know the result?"
-        hint={
-          due.some(claim => claim.shared)
-            ? 'You expected to know it by now. A wager with others who have an account cannot get a result yet: soon you can agree on one.'
-            : 'You expected to know it by now. Say what happened, or choose a later day.'
-        }
+        hint={`You expected to know it by now. Say what happened, or choose a later day.${
+          due.some(claim => claim.shared) ? ' Others with an account have to agree.' : ''
+        }`}
         claims={due}
+      />
+      <Section
+        title="Waiting for others to agree"
+        hint="The result counts when all have agreed."
+        claims={proposed('waits')}
       />
       <Section
         title="Waiting for others"

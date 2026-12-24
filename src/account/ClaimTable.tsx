@@ -14,6 +14,8 @@ import {
 import { dayOf, today } from './days'
 import DueBadge from './DueBadge'
 import KindBadge from './KindBadge'
+import ProposalBadge from './ProposalBadge'
+import { stateInList } from './proposals'
 import { againstGuess, blindGuess, comparedToGuess, formatScore } from './score'
 
 interface Column {
@@ -31,13 +33,15 @@ const KIND: Column = {
 const NUMBERS: Column = { name: 'My numbers', cell: claim => <Numbers claim={claim} /> }
 const WITH: Column = {
   name: 'With',
-  cell: ({ others, waiting }) => {
-    const names = others.map(name => name ?? DELETED).join(', ')
-    if (!waiting) return names
+  cell: claim => {
+    const names = claim.others.map(name => name ?? DELETED).join(', ')
+    const state = stateInList(claim)
+    if (!claim.waiting && !state) return names
     return (
       <>
         {names && <p>{names}</p>}
-        <p className="font-medium text-gray-900">{WAITS}</p>
+        {claim.waiting && <p className="font-medium text-gray-900">{WAITS}</p>}
+        {state && <ProposalBadge state={state} />}
       </>
     )
   },

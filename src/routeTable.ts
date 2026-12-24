@@ -24,6 +24,8 @@ export const ACCOUNT_SEGMENTS = {
   join: 'join',
   /** The link in a mail about an invitation that turns these off, also with a token in the hash */
   invitations: 'invitations',
+  /** The same for the mails about proposed results */
+  results: 'results',
   privacy: 'privacy',
 } as const
 

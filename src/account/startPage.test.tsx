@@ -180,7 +180,7 @@ describe('the start page', () => {
     await visit('/')
     await section('Do you know the result?')
     const { answer, arrive } = delayed({
-      ...{ invitations: [], rounds: [] },
+      ...{ invitations: [], rounds: [], proposals: [] },
       results: [claim('Of Baani', day(0))],
       latest: [],
       hasClaims: true,
@@ -270,6 +270,7 @@ describe('the form on the start page', () => {
       server[TASKS] = ok({
         invitations: [],
         rounds: [],
+        proposals: [],
         results: [],
         latest: [claim(text, '')],
         hasClaims: true,
@@ -397,7 +398,7 @@ describe('the form on the start page', () => {
 it('has a table for each group on a wide screen', async () => {
   setWidth(1280)
   server[TASKS] = ok({
-    ...{ invitations: [], rounds: [] },
+    ...{ invitations: [], rounds: [], proposals: [] },
     results: [
       { ...claim('Today', day(0)), stakes: 'eur', others: ['Tom'] },
       claim('Tomorrow', day(1)),

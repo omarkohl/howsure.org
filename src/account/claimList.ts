@@ -25,9 +25,13 @@ export function ordersFor(view: ListView, wagers: boolean): Order[] {
   return view === 'all' ? [...open, ...ofResult] : open
 }
 
-/** Not while a round waits: until it starts, there can be no result. */
+/** Not while a round waits: until it starts, there can be no result. Nor if somebody has proposed one already. */
 export const isDue = (claim: ClaimSummary, today: string) =>
-  claim.result === null && !claim.waiting && claim.expectedOn !== null && claim.expectedOn <= today
+  claim.result === null &&
+  !claim.waiting &&
+  claim.proposals.length === 0 &&
+  claim.expectedOn !== null &&
+  claim.expectedOn <= today
 
 /** Without case and accents, as one types quickly */
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()

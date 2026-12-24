@@ -57,13 +57,15 @@ func (r ProposedResult) stored() store.Result {
 // NewProposal has the fields of its kind.
 type NewProposal struct {
 	Stamp
-	Kind   string `json:"kind"`
-	Result *struct {
-		Outcome   Nullable[int64] `json:"outcome"`
-		KnownOn   string          `json:"knownOn"`
-		KnownAt   *int64          `json:"knownAt"`
-		AllRounds bool            `json:"allRounds"`
-	} `json:"result"`
+	Kind   string             `json:"kind"`
+	Result *NewProposedResult `json:"result"`
+}
+
+type NewProposedResult struct {
+	Outcome   Nullable[int64] `json:"outcome"`
+	KnownOn   string          `json:"knownOn"`
+	KnownAt   *int64          `json:"knownAt"`
+	AllRounds bool            `json:"allRounds"`
 }
 
 // voters are those who have a bet. The others in a waiting round only want to take part.

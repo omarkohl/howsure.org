@@ -44,6 +44,10 @@ export default function PrivacyPage() {
             take part see the numbers, the amount and the note of your answer, and that stays so.
           </li>
           <li>
+            If somebody proposes a result, all who take part see who does it, what they propose, and
+            who agrees, does not agree or has not answered.
+          </li>
+          <li>
             Nobody sees the numbers and notes that you saved for yourself, before or after it.
           </li>
           <li>Nobody sees your email address.</li>
@@ -68,6 +72,10 @@ export default function PrivacyPage() {
             account it was if there is one. An email address that you type there is not stored. This
             goes with the wager.
           </li>
+          <li>
+            Whether you agree to a proposed result, until all agree or it is withdrawn. After that,
+            only the result stays, and that you have answered once.
+          </li>
           <li>Whom you have blocked, until you undo it or one of the two accounts is deleted.</li>
           <li>
             When each device that is logged in was last here. After 90 days without a visit it is
@@ -75,8 +83,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             That it sent you a mail, and when: for a day if the mail had a code, for 90 days if it
-            was a reminder or about an invitation. Whose invitation it was, and how many people you
-            have invited, for a day.
+            was a reminder, about an invitation or about a proposed result. Whose invitation or
+            proposal it was, and how many people you have invited, for a day.
           </li>
           <li>If you ask for a mail but never log in, your address is deleted after a day.</li>
         </ul>
@@ -99,14 +107,19 @@ export default function PrivacyPage() {
             When somebody invites you to a wager. It has their username, but not what it is about.
           </li>
           <li>
+            When somebody proposes the result of a wager in which you take part, and a reminder
+            after 5 days if you have not answered. They say who it was and whether 7 days without an
+            answer count as a yes, but not what the wager is about.
+          </li>
+          <li>
             If somebody else types your address, perhaps by mistake: their code, or a notice that
             your address has an account already. Nothing happens without the code from your mailbox.
           </li>
         </ul>
         <p>
-          Nothing else. You can turn reminders and mails about invitations off under “Account” or
-          with the link in each of them, which works for 90 days. Mail providers can read these
-          mails.
+          Nothing else. You can turn reminders, mails about invitations and mails about proposed
+          results off, each on their own, under “Account” or with the link in each of them, which
+          works for 90 days. Mail providers can read these mails.
         </p>
       </Question>
       <Question title="What stays on my device?">
@@ -154,9 +167,9 @@ export default function PrivacyPage() {
             what they have typed until the wager starts or ends.
           </li>
           <li>
-            If you have invited somebody in the last day, a code that is made from your address, for
-            a day after that. It limits how many people one address can invite. Your address cannot
-            be read from it.
+            If you have invited somebody or proposed a result in the last day, a code that is made
+            from your address, for a day after that. It limits how many mails one address can cause.
+            Your address cannot be read from it.
           </li>
           <li>The backups of this site, until whoever runs it deletes them.</li>
           <li>
