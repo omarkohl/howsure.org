@@ -950,12 +950,15 @@ func TestOthersWithdrawNoRoundWhoseLinksStandStill(t *testing.T) {
 	s.wait(6 * day)
 	c = chau.send("DELETE", fmt.Sprintf("/api/claims/%s/proposals/%d", c.ID, c.Proposals[0].ID), "").claim(t)
 	s.wait(6 * day)
-	if devi.get(c).May.WithdrawRound {
+	if devi.get(c).May.WithdrawRound || devi.list("wagers", "open")[0].MayWithdraw {
 		t.Error("the link still works")
 	}
 	s.wait(day)
-	if !devi.get(c).May.WithdrawRound {
+	if !devi.get(c).May.WithdrawRound || !devi.list("wagers", "open")[0].MayWithdraw {
 		t.Error("nobody can withdraw it")
+	}
+	if omar.list("wagers", "open")[0].MayWithdraw {
+		t.Error("omar has proposed it: that is nothing new for him")
 	}
 }
 

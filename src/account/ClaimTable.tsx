@@ -3,7 +3,7 @@ import PayoutAmount from '../components/PayoutAmount'
 import Link from '../Link'
 import { isDue, type ListView } from './claimList'
 import {
-  WAITS,
+  waitsInWords,
   DELETED,
   formatDay,
   inWords,
@@ -40,7 +40,7 @@ const WITH: Column = {
     return (
       <>
         {names && <p>{names}</p>}
-        {claim.waiting && <p className="font-medium text-gray-900">{WAITS}</p>}
+        {claim.waiting && <p className="font-medium text-gray-900">{waitsInWords(claim)}</p>}
         {state && <ProposalBadge state={state} />}
       </>
     )

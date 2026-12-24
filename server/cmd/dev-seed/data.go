@@ -36,6 +36,23 @@ type bet struct {
 	own    numbers
 	guests []guest
 	places []place
+	later  []round
+}
+
+// round is one after the first. Everybody with an account is asked; it starts when all have answered.
+type round struct {
+	by      string // as in proposed
+	most    float64
+	own     numbers
+	guests  []guest // of the owner, also from earlier rounds
+	places  []place // nobody has joined yet
+	answers []answer
+}
+
+type answer struct {
+	by   string
+	most float64
+	says numbers
 }
 
 // place is an invitation, a few days old at most: they work for a week.
@@ -100,7 +117,7 @@ var accounts = []account{
 		email:    "mia@demo.example",
 		username: "mia-demo",
 		name:     "Mia",
-		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a round to cancel, a blocked person",
+		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a blocked person",
 		claims:   miasClaims,
 		blocks:   "zoe@demo.example",
 	},
@@ -219,6 +236,48 @@ var miasClaims = []claim{
 		},
 		// Ben had read it in the newspaper before he joined
 		proposed: &proposed{result: result{ago: 18, known: 24, outcome: 0}, votes: []vote{{17, "ben@demo.example", true}}},
+	},
+	// Later rounds: one waits for Mia, one for others with a new person, and one wager has three
+	{
+		text:    "The music festival gets a second stage",
+		due:     in(70),
+		numbers: []numbers{yes(12, 55, "")},
+		bet: &bet{
+			stakes: "eur", most: 5, own: yes(11, 60, "They have asked the neighbours"),
+			places: []place{joined("ben@demo.example", yes(10, 30, "Too loud"))},
+			later:  []round{{by: "ben@demo.example", most: 10, own: yes(1, 15, "The neighbours have said no")}},
+		},
+	},
+	{
+		text:    "The bakery sells ice cream before June",
+		due:     in(90),
+		numbers: []numbers{yes(9, 40, "")},
+		bet: &bet{
+			stakes: "cookies", most: 4, own: yes(8, 45, ""),
+			places: []place{joined("ben@demo.example", yes(7, 70, "They have bought a machine"))},
+			later:  []round{{most: 6, own: yes(2, 65, "I have seen the machine"), places: []place{{name: "Tom"}}}},
+		},
+	},
+	{
+		text:    "The old bridge opens again before the autumn",
+		details: "For bicycles too.",
+		due:     in(120),
+		numbers: []numbers{yes(62, 50, ""), yes(20, 60, "They work at night now")},
+		bet: &bet{
+			stakes: "eur", most: 10, own: yes(60, 45, "It is only paint"),
+			guests: []guest{says("Nora", 75)},
+			places: []place{joined("ben@demo.example", yes(59, 20, "Nothing has happened for a year"))},
+			later: []round{
+				{
+					most: 5, own: yes(33, 70, "The scaffolding is there"), guests: []guest{says("Nora", 85)},
+					answers: []answer{{"ben@demo.example", 8, yes(31, 35, "They have forgotten the railing")}},
+				},
+				{
+					by: "ben@demo.example", most: 20, own: yes(6, 65, "I have read the plan"),
+					answers: []answer{{"", 15, yes(5, 80, "")}},
+				},
+			},
+		},
 	},
 	// Rounds to cancel: one waits for Mia, one is cancelled
 	{

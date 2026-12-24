@@ -56,7 +56,9 @@ it('says what others in a wager see, and what stays of invitations and blocks', 
   expect(stored).toMatch(/Whom you have blocked/)
   expect(about('Which mails do I get?')).toMatch(/invites you to a wager.*works for 90 days/)
   const deletion = about('Can I take my data with me, or delete it?')
-  expect(deletion).toMatch(/invited somebody or proposed a result.*for a day after that/)
+  expect(deletion).toMatch(
+    /invited somebody, or proposed a new round or a result.*for a day after that/
+  )
   expect(about('Which mails do I get?')).toMatch(/proposes the result of a wager.*after 5 days/)
   expect(deletion).toMatch(/They keep it with your numbers/)
 })

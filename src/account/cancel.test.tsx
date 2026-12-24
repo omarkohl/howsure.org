@@ -297,7 +297,15 @@ describe('the start page', () => {
   const summary = (id: string, text: string, voted: boolean) => ({
     ...{ id, text, expectedOn: null, outcomes: WAGER.outcomes, others: ['Chau'] },
     ...{ probabilities: [9000, 1000], updatedAt: STARTED, result: null, stakes: 'eur' },
-    ...{ payout: null, score: null, waiting: false, asked: false, shared: true },
+    ...{
+      payout: null,
+      score: null,
+      waiting: false,
+      asked: false,
+      hasBet: true,
+      mayWithdraw: false,
+      shared: true,
+    },
     proposals: [{ kind: 'cancel', disputed: false, voted }],
   })
 

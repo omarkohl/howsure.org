@@ -17,6 +17,7 @@ import {
 } from './claims'
 import { CARD, NOTE } from './looks'
 import { isUnsent } from './outbox'
+import { formatScore } from './score'
 import { cancelOf, isInRound, nameOfRound, proposalOf, type Round } from './proposals'
 import { asUser } from './session'
 import { Button, ErrorText } from './ui'
@@ -40,6 +41,7 @@ export default function ClaimLog({
       const path = { id: claim.id, entry: entry.id }
       onDeleted(await asUser(call('delete', '/claims/{id}/entries/{entry}', { path })))
     })
+  const newest = claim.rounds[claim.rounds.length - 1]
   // A round stands where its first entry is
   const moments = claim.entries.filter(
     (e, i) => e.round === null || claim.entries.findIndex(other => other.round === e.round) === i
@@ -53,7 +55,12 @@ export default function ClaimLog({
           return (
             <li key={entry.id} className={CARD}>
               {round ? (
-                <RoundCard claim={claim} round={round} onCancel={() => onCancel(round)} />
+                <RoundCard
+                  claim={claim}
+                  round={round}
+                  startsOpen={claim.rounds.length < 3 || round === newest}
+                  onCancel={() => onCancel(round)}
+                />
               ) : entry.round !== null ? (
                 <WaitingCard claim={claim} round={entry.round} />
               ) : (
@@ -115,6 +122,9 @@ function EntryCard({
   )
 }
 
+/** Without others, the user has typed all of a round at once. */
+const isTogether = (claim: Claim) => !hasOthers(claim)
+
 /** What the user has typed for the round that waits. */
 function WaitingCard({ claim, round }: { claim: Claim; round: number }) {
   const people = peopleOf(claim)
@@ -135,7 +145,6 @@ function WaitingCard({ claim, round }: { claim: Claim; round: number }) {
               claim={claim}
               person={people.find(p => p.id === entry.participant)!}
               entry={entry}
-              withTime={entry.madeAt !== null}
             />
           ))}
       </ul>
@@ -148,18 +157,20 @@ function Said({
   claim,
   person,
   entry,
-  withTime,
+  bet,
 }: {
   claim: Claim
   person: Person
   entry: Entry
-  withTime: boolean
+  /** What they risk, or have won or lost */
+  bet?: string
 }) {
   return (
     <li className="wrap-anywhere">
       <Name person={person} />{' '}
       <strong className="align-middle">{inWords(claim.outcomes, entry.probabilities)}</strong>
-      {withTime && (
+      {bet && <span className="align-middle text-gray-700"> · {bet}</span>}
+      {entry.madeAt !== null && !isTogether(claim) && (
         <p className="text-xs text-gray-600">
           <Times receivedAt={entry.createdAt} madeAt={entry.madeAt} />
         </p>
@@ -170,18 +181,52 @@ function Said({
   )
 }
 
+type Bet = Round['participants'][number]
+
 function RoundCard({
   claim,
   round,
+  startsOpen,
   onCancel,
 }: {
   claim: Claim
   round: Round
+  /** With many rounds, the numbers of the older ones have to be asked for */
+  startsOpen: boolean
   onCancel: () => void
 }) {
   const people = peopleOf(claim)
-  // Without others, the user has typed everything at once
-  const together = !hasOthers(claim)
+  const together = isTogether(claim)
+  const stakes = claim.stakes!
+  const most = stakeOf(round)
+  const betOf = ({ maxBet, payout, brier }: Bet, isYou: boolean): string | undefined => {
+    if (payout !== null && brier !== null) {
+      const amount = amountInWords(Math.abs(payout), stakes)
+      const verb = payout > 0 ? 'win' : 'lose'
+      const won = payout === 0 ? 'nothing to pay' : `${verb}${isYou ? '' : 's'} ${amount}`
+      return `${won}, Brier score ${formatScore(brier)}`
+    }
+    // The lowest amount counts for all, and the heading says it
+    return maxBet > most
+      ? `${isYou ? 'were' : 'was'} ready to bet ${amountInWords(maxBet, stakes)}`
+      : undefined
+  }
+  const said = (
+    <ul className="mt-2 space-y-2 text-sm text-gray-900">
+      {round.participants.map(p => {
+        const person = people.find(person => person.id === p.participant)!
+        return (
+          <Said
+            key={p.participant}
+            claim={claim}
+            person={person}
+            entry={entryIn(claim, round, p.participant)}
+            bet={betOf(p, person.isYou)}
+          />
+        )
+      })}
+    </ul>
+  )
   return (
     <>
       <p className="text-xs text-gray-600">
@@ -195,7 +240,7 @@ function RoundCard({
         )}
       </p>
       <h2 className="mt-1 text-sm font-semibold text-gray-900">
-        Round {round.number} · up to {amountInWords(stakeOf(round), claim.stakes!)} each
+        Round {round.number} · up to {amountInWords(most, stakes)} each
         {round.cancelledAt !== null && ' · cancelled'}
       </h2>
       {round.cancelledAt !== null ? (
@@ -209,19 +254,16 @@ function RoundCard({
           </p>
         )
       )}
-      <ul className="mt-2 space-y-2 text-sm text-gray-900">
-        {round.participants.map(p => {
-          return (
-            <Said
-              key={p.participant}
-              claim={claim}
-              person={people.find(person => person.id === p.participant)!}
-              entry={entryIn(claim, round, p.participant)}
-              withTime={!together}
-            />
-          )
-        })}
-      </ul>
+      {startsOpen ? (
+        said
+      ) : (
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-blue-700">
+            The numbers of {round.participants.length} people
+          </summary>
+          {said}
+        </details>
+      )}
       {round.mayCancel ? (
         <Button look="quiet" onClick={onCancel}>
           Cancel round {round.number}

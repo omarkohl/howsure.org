@@ -62,7 +62,7 @@ test('an invitation goes from the mail over the start page to the common wager',
   await goByMenu(other, 'Home')
   await expect(rounds(other).getByRole('link')).toContainText('The bridge opens in May')
   await expect(rounds(other)).toContainText('23%')
-  await expect(other.getByRole('main')).not.toContainText('71')
+  await expect(other.getByRole('main')).not.toContainText('71%')
   await expect(invitations(other)).toHaveCount(0)
   await goByMenu(page, 'My wagers')
   await expect(page.getByText('Waiting for others to answer')).toBeVisible()
@@ -92,9 +92,9 @@ test('the link in a mail turns the mails about invitations off', async ({
   // Read on a device where nobody is logged in
   const third = await openDevice()
   await third.goto(/\S+\/invitations#\S+/.exec(text)![0])
-  await expect(title(third)).toHaveText('Turn off mails about invitations?')
+  await expect(title(third)).toHaveText('Turn off mails about invitations and new rounds?')
   await button(third, 'Turn off').click()
-  await expect(title(third)).toHaveText('Mails about invitations are off')
+  await expect(title(third)).toHaveText('Mails about invitations and new rounds are off')
 
   await goByMenu(other, 'Account')
   const setting = other.getByRole('checkbox', { name: /when somebody invites me/ })

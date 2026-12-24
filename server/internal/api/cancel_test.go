@@ -323,6 +323,21 @@ func TestTheLastTwoWhoAgreeToCancel(t *testing.T) {
 	wantCancelled(t, omar.get(c), 1, true)
 }
 
+func TestCancellingARoundThatDoesNotCount(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	c := s.wagerOf(omar, devi)
+	s.wait(time.Hour)
+	c = omar.propose(c, s.knownBefore(c, 0, "")).claim(t)
+	c = devi.vote(c, c.Proposals[0].ID, true).claim(t)
+	c = omar.cancel(c, 1).claim(t)
+	c = devi.vote(c, c.Proposals[0].ID, true).claim(t)
+	wantCancelled(t, c, 1, true)
+	if len(c.Settlements) != 0 || c.Rounds[0].Participants[0].Payout != nil {
+		t.Errorf("settlements %+v", c.Settlements)
+	}
+}
+
 func TestAnOldYesCancelsNothing(t *testing.T) {
 	// The hourly work is late: the server was stopped
 	t.Run("the last yes comes too late", func(t *testing.T) {
@@ -332,6 +347,9 @@ func TestAnOldYesCancelsNothing(t *testing.T) {
 		c = omar.cancel(c, 1).claim(t)
 		s.wait(7 * day)
 		wantCancelled(t, devi.get(c), 1, false)
+		if tasks := devi.tasks(); len(tasks.Proposals) != 0 || len(devi.list("wagers", "open")[0].Proposals) != 0 {
+			t.Errorf("tasks %+v", tasks)
+		}
 		devi.vote(c, c.Proposals[0].ID, true).wantError(t, 410, "proposal_over")
 		wantCancelled(t, devi.get(c), 1, false)
 		c = devi.cancel(c, 1).claim(t) // takes its place

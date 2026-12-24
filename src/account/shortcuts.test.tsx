@@ -60,6 +60,8 @@ const summary = (id: string): ClaimSummary => ({
     score: null,
     waiting: false,
     asked: false,
+    hasBet: true,
+    mayWithdraw: false,
     shared: false,
     proposals: [],
     outcomes: claim(id).outcomes,

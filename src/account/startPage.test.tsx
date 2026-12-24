@@ -44,6 +44,8 @@ const claim = (text: string, expectedOn: string): ClaimSummary => ({
     score: null,
     waiting: false,
     asked: false,
+    hasBet: true,
+    mayWithdraw: false,
     shared: false,
     proposals: [],
   },

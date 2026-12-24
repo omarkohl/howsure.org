@@ -199,7 +199,7 @@ type Said struct {
 func (c *Claims) Stats(ctx context.Context, user int64) (Stats, error) {
 	stats := Stats{Claims: []Finished{}}
 	err := c.store.Read(ctx, func(tx *store.Tx) error {
-		predictions, wagers, err := listsOf(tx, user)
+		predictions, wagers, err := c.listsOf(tx, user)
 		if err != nil {
 			return err
 		}

@@ -288,8 +288,9 @@ func (t *Tx) Entries(claim string) ([]Entry, error) {
 }
 
 // ClaimsOf lists the claims in which a user takes part, the newest first. Wagers have a round, perhaps one
-// that still waits; predictions have none.
-func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
+// that still waits; predictions have none. Proposals to cancel a round are over if they are not younger than the given
+// time.
+func (t *Tx) ClaimsOf(user int64, wagers bool, cancelsAfter time.Time) ([]Summary, error) {
 	return many(t, `SELECT claims.id, ifnull(owner_id, 0), text, details, ifnull(expected_on, ''),
 			ifnull(stakes, ''), claims.created_at, result_outcome_id, known_on, known_at,
 			resolved_at, resolved_made_at, ifnull(entries.made_at, entries.created_at), (
@@ -315,7 +316,7 @@ func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 						AND participant_id = participants.id), 'true', 'false'))) ORDER BY id)
 				FROM proposals WHERE claim_id = claims.id
 					-- Only those in the round decide about cancelling it
-					AND (kind <> 'cancel' OR EXISTS (SELECT 1 FROM round_participants
+					AND (kind <> 'cancel' OR created_at > ? AND EXISTS (SELECT 1 FROM round_participants
 						WHERE round_id = payload ->> 'round' AND participant_id = participants.id)))
 		FROM claims
 		JOIN participants ON participants.claim_id = claims.id AND user_id = ?
@@ -323,7 +324,7 @@ func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 			SELECT id FROM entries WHERE participant_id = participants.id
 			ORDER BY round_id IS NULL, ifnull(made_at, created_at) DESC, id DESC LIMIT 1)
 		WHERE EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id) = ?
-		ORDER BY claims.created_at DESC, claims.id`, []any{user, wagers},
+		ORDER BY claims.created_at DESC, claims.id`, []any{cancelsAfter.Unix(), user, wagers},
 		func(rows *sql.Rows) (s Summary, err error) {
 			var created, updated int64
 			var result resultColumns

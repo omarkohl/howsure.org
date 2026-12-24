@@ -14,7 +14,7 @@ import { CopyNote } from './notes'
 import { withNumbersInList } from './outbox'
 import QuickEntry from './QuickEntry'
 import { stateInList, type ProposalState } from './proposals'
-import { WHEN_IT_STARTS } from './startRule'
+import { whenItStarts } from './startRule'
 import { Button, ErrorText, Page } from './ui'
 import { useLoad } from './useLoad'
 import { useFitsTable } from './useMinWidth'
@@ -173,12 +173,14 @@ function Claims(tasks: {
   const disputed = proposed('disputed')
   const isDue = (claim: ClaimSummary) => claim.expectedOn! <= today()
   const due = results.filter(isDue)
+  const waitingForOthers = rounds.filter(claim => !claim.asked)
+  const askedForNumbers = rounds.filter(claim => claim.asked)
   const next = results.filter(claim => !isDue(claim)).slice(0, 3)
   const isAllSent = useUnsaved().length + waiting.length === 0
   const nothing = [
     isAllSent &&
       !tasks.hasInvitations &&
-      asked.length + disputed.length === 0 &&
+      asked.length + disputed.length + askedForNumbers.length === 0 &&
       'Nothing waits for you now.',
     next.length === 0 &&
       'A prediction or wager appears here on the day on which you expect its result.',
@@ -192,6 +194,11 @@ function Claims(tasks: {
         title="Do you agree?"
         hint="Somebody says what happened, or wants to cancel a round. Open it to see who pays whom, then agree or not."
         claims={asked}
+      />
+      <Section
+        title="Do you take part?"
+        hint="Somebody proposes another round. It adds to the earlier ones. Open it to answer with your own numbers, or to decline."
+        claims={askedForNumbers}
       />
       <Section
         title="Disputed results"
@@ -214,8 +221,8 @@ function Claims(tasks: {
       />
       <Section
         title="Waiting for others"
-        hint={`Nobody sees the numbers of the others before the start. ${WHEN_IT_STARTS}`}
-        claims={rounds}
+        hint={`Nobody sees the numbers of the others before the start. ${whenItStarts(waitingForOthers.some(claim => claim.hasBet) ? 2 : 1)}`}
+        claims={waitingForOthers}
       />
       <Section title="Expected next" claims={next} />
       <Section title="Latest" claims={latest} />

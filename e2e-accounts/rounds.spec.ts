@@ -30,6 +30,7 @@ test('two people bet a second time, and the result pays both rounds at once', as
   address,
   openDevice,
 }) => {
+  test.slow() // several browsers, and one waits for its next look at the server
   const other = await openDevice()
   await other.setViewportSize(PHONE)
   const { omar, bob, bobsAddress } = await commonWager(page, other, address, 'It snows')
@@ -47,6 +48,11 @@ test('two people bet a second time, and the result pays both rounds at once', as
   await button(page, 'Propose the round').click()
   await expect(page.getByText(/The others are asked for their numbers/)).toBeVisible()
 
+  await other.goto('/')
+  await expect(card(other, 'Do you take part?')).toContainText('Waiting for your answer')
+  await page.goto('/')
+  await expect(card(page, 'Waiting for others')).toContainText('Waiting for others to answer')
+  await page.goBack()
   await other.goto((await readMail(bobsAddress, 3)).link)
   await expect(card(other, /^Waiting for you/)).toContainText(`${omar} has proposed round 2.`)
   await button(other, 'Take part in this round').click()
@@ -83,6 +89,7 @@ test('a friend joins with a later round, and sees the first one only when that h
   address,
   openDevice,
 }) => {
+  test.slow() // several browsers, and one waits for its next look at the server
   const other = await openDevice()
   const third = await openDevice()
   await other.setViewportSize(PHONE)
@@ -132,6 +139,7 @@ test('somebody declines and comes back, and one of two rounds is cancelled', asy
   address,
   openDevice,
 }) => {
+  test.slow() // several browsers, and one waits for its next look at the server
   const other = await openDevice()
   await other.setViewportSize(PHONE)
   const third = await openDevice()
@@ -250,5 +258,11 @@ test.describe('Accessibility', () => {
       await tab(other, name).click()
       await check(other)
     }
+
+    // Three lines cross each other: a name brings one to the front
+    const line = other.getByRole('button', { name: /^Rindfleisch/ })
+    await line.click()
+    await expect(line).toHaveAttribute('aria-pressed', 'true')
+    await check(other)
   })
 })

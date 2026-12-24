@@ -1,7 +1,14 @@
 import Link from '../Link'
 import { payoutInWords } from './bets'
 import { isDue } from './claimList'
-import { WAITS, DELETED, formatDay, inWords, resultInWords, type ClaimSummary } from './claims'
+import {
+  DELETED,
+  formatDay,
+  inWords,
+  resultInWords,
+  waitsInWords,
+  type ClaimSummary,
+} from './claims'
 import { today } from './days'
 import DueBadge from './DueBadge'
 import KindBadge from './KindBadge'
@@ -53,7 +60,7 @@ function Row({ claim, mixed }: { claim: ClaimSummary; mixed: boolean }) {
         {inWords(claim.outcomes, claim.probabilities)}
       </span>
       {claim.waiting && (
-        <span className="mt-1 block text-sm font-medium text-gray-900">{WAITS}</span>
+        <span className="mt-1 block text-sm font-medium text-gray-900">{waitsInWords(claim)}</span>
       )}
       {state && (
         <span className="mt-1 block">

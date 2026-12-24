@@ -37,7 +37,7 @@ type Tasks struct {
 
 func (c *Claims) Tasks(ctx context.Context, user int64) (tasks Tasks, err error) {
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
-		predictions, wagers, err := listsOf(tx, user)
+		predictions, wagers, err := c.listsOf(tx, user)
 		if err != nil {
 			return err
 		}
@@ -47,11 +47,11 @@ func (c *Claims) Tasks(ctx context.Context, user int64) (tasks Tasks, err error)
 	return tasks, err
 }
 
-func listsOf(tx *store.Tx, user int64) (predictions, wagers []Summary, err error) {
-	if predictions, err = listOf(tx, user, false); err != nil {
+func (c *Claims) listsOf(tx *store.Tx, user int64) (predictions, wagers []Summary, err error) {
+	if predictions, err = c.listOf(tx, user, false); err != nil {
 		return nil, nil, err
 	}
-	wagers, err = listOf(tx, user, true)
+	wagers, err = c.listOf(tx, user, true)
 	return predictions, wagers, err
 }
 
@@ -65,7 +65,7 @@ func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary
 	tasks.Proposals, tasks.Rounds = []Summary{}, []Summary{}
 	expected, others := []Summary{}, []Summary{}
 	for _, s := range all { // each claim in one place only: where the user can do something, or else where it waits
-		due := s.ExpectedOn != nil && *s.ExpectedOn <= lastDay && s.Result == nil && (!s.Waiting || s.hasBet)
+		due := s.ExpectedOn != nil && *s.ExpectedOn <= lastDay && s.Result == nil && (!s.Waiting || s.HasBet)
 		hasMore := s.Asked || due
 		switch {
 		case slices.ContainsFunc(s.Proposals, func(p store.OpenProposal) bool {
@@ -105,7 +105,7 @@ type Offline struct {
 func (c *Claims) Offline(ctx context.Context, user int64) (Offline, error) {
 	all := Offline{Open: []View{}}
 	err := c.store.Read(ctx, func(tx *store.Tx) (err error) {
-		if all.Predictions, all.Wagers, err = listsOf(tx, user); err != nil {
+		if all.Predictions, all.Wagers, err = c.listsOf(tx, user); err != nil {
 			return err
 		}
 		if all.Tasks, err = c.tasksOf(tx, user, all.Predictions, all.Wagers); err != nil {

@@ -32,8 +32,8 @@ export default function PrivacyPage() {
           <li>Somebody whose name you only type gets no mail and sees nothing.</li>
           <li>
             Whoever opens the link of an invitation sees your name and username. After a login they
-            see what the wager is about, who takes part and who else is invited, but no numbers and
-            amounts.
+            see what the wager is about, who takes part and who else is invited, and how many
+            earlier rounds there were, but no numbers and amounts.
           </li>
           <li>
             All who take part see whom you have invited, by the username or name that you have
@@ -46,8 +46,8 @@ export default function PrivacyPage() {
             started.
           </li>
           <li>
-            If somebody proposes a result, all who take part see who does it, what they propose, and
-            who agrees, does not agree or has not answered.
+            If somebody proposes a result, or to cancel a round, all who take part see who does it,
+            what they propose, and who agrees, does not agree or has not answered.
           </li>
           <li>
             Nobody sees the numbers and notes that you saved for yourself, before or after it.
@@ -76,8 +76,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             Whether you agree to a proposed result or to cancel a round, until that is decided or
-            withdrawn. After that, only the result stays, that you have answered to one once, and
-            when a round was cancelled.
+            withdrawn. After that, only the result stays, when a round was cancelled, and that you
+            once did not agree to a result.
           </li>
           <li>Whom you have blocked, until you undo it or one of the two accounts is deleted.</li>
           <li>
@@ -86,8 +86,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             That it sent you a mail, and when: for a day if the mail had a code, for 90 days if it
-            was a reminder, about an invitation or about a proposed result. Whose invitation or
-            proposal it was, and how many people you have invited, for a day.
+            was a reminder, about an invitation, a new round or a proposed result. Whose invitation
+            or proposal it was, and how many people you have invited, for a day.
           </li>
           <li>If you ask for a mail but never log in, your address is deleted after a day.</li>
         </ul>
@@ -107,7 +107,8 @@ export default function PrivacyPage() {
             predicted.
           </li>
           <li>
-            When somebody invites you to a wager. It has their username, but not what it is about.
+            When somebody invites you to a wager, or proposes a new round of one in which you take
+            part. It has their username, but not what it is about.
           </li>
           <li>
             When somebody proposes the result of a wager in which you take part, and a reminder
@@ -120,9 +121,9 @@ export default function PrivacyPage() {
           </li>
         </ul>
         <p>
-          Nothing else. You can turn reminders, mails about invitations and mails about proposed
-          results off, each on their own, under “Account” or with the link in each of them, which
-          works for 90 days. Mail providers can read these mails.
+          Nothing else. You can turn reminders, mails about invitations and new rounds, and mails
+          about proposed results off, each on their own, under “Account” or with the link in each of
+          them, which works for 90 days. Mail providers can read these mails.
         </p>
       </Question>
       <Question title="What stays on my device?">
@@ -170,9 +171,9 @@ export default function PrivacyPage() {
             what they have typed until the wager starts or ends.
           </li>
           <li>
-            If you have invited somebody or proposed a result in the last day, a code that is made
-            from your address, for a day after that. It limits how many mails one address can cause.
-            Your address cannot be read from it.
+            If you have invited somebody, or proposed a new round or a result, in the last day, a
+            code that is made from your address, for a day after that. It limits how many mails one
+            address can cause. Your address cannot be read from it.
           </li>
           <li>The backups of this site, until whoever runs it deletes them.</li>
           <li>

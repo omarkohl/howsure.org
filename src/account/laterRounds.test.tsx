@@ -583,3 +583,39 @@ it('lets only the owner answer for guests, who can stop or begin', async () => {
     { guests: [{ participant: 10, probabilities: [7000, 3000], maxBet: 500 }], without: [9] },
   ])
 })
+
+it('shows each round with its bets, and the older ones of many only on demand', async () => {
+  const rounds = [1, 2, 3].map(number => ({
+    ...OVER.rounds[0],
+    number,
+    participants: [
+      { participant: 5, maxBet: 1000, brier: 0.08, payout: 450 },
+      { participant: 7, maxBet: number === 3 ? 2000 : 1000, brier: 0.98, payout: -450 },
+    ].map(p => (number === 3 ? { ...p, brier: null, payout: null } : p)),
+  }))
+  server[CLAIM] = ok({
+    ...OVER,
+    atRisk: 3000,
+    rounds,
+    entries: rounds.flatMap(({ number }) =>
+      [5, 7].map(p => entry(number * 10 + p, p, number, 8000))
+    ),
+  })
+  await visit('/claims/RAIN')
+  expect(await screen.findByText(/You risk at most/)).toHaveTextContent(
+    'You risk at most 30.00 € in 3 rounds together.'
+  )
+  await userEvent.click(screen.getByRole('tab', { name: 'Rounds' }))
+  const items = screen.getAllByRole('heading', { level: 2 }).map(h => h.closest('li')!)
+  expect(items.map(i => i.querySelector('h2')!.textContent)).toEqual([
+    'Round 3 · up to 10.00 € each',
+    'Round 2 · up to 10.00 € each',
+    'Round 1 · up to 10.00 € each',
+  ])
+  expect(within(items[0]).getByText(/was ready to bet 20.00 €/)).toBeVisible()
+  const older = within(items[1])
+  expect(older.getByText(/win 4.50 €/)).not.toBeVisible()
+  await userEvent.click(older.getByText('The numbers of 2 people'))
+  expect(older.getByText(/win 4.50 €, Brier score 0.08/)).toBeVisible()
+  expect(older.getByText(/loses 4.50 €/)).toBeVisible()
+})

@@ -277,4 +277,39 @@ describe('Chart', () => {
     expect(fills).toEqual(['#257de0', '#ffffff', '#f47230'])
     expect(screen.getByText('only you see it')).toBeVisible()
   })
+
+  it('brings one of many lines to the front, first that of the user', async () => {
+    const people = [1, 2, 3, 4, 5].map(id => ({
+      ...{ id, kind: id === 2 ? ('you' as const) : ('guest' as const), name: `P${id}` },
+      username: null,
+    }))
+    const entries = people.map(({ id }) => entry(id, id, '2026-12-01', id * 1000))
+    render(<Chart claim={claim({ participants: people, entries })} />)
+    const strong = () =>
+      [...chart().querySelectorAll('g[opacity="1"] path[fill="none"]')].map(p =>
+        p.getAttribute('stroke')
+      )
+    expect(screen.getByRole('button', { name: /^You/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(strong()).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: /^P5/ }))
+    expect(screen.getByRole('button', { name: /^You/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(strong()).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: /^P5/ }))
+    expect(strong()).toHaveLength(5)
+  })
+
+  it('names the rounds in the table, and puts what arrived late where it was made', () => {
+    const round = (number: number, cancelledAt: number | null) => ({
+      ...{ number, createdAt: 1, revealedAt: 1, counts: true, cancelledAt, mayCancel: false },
+      participants: [],
+    })
+    const entries = [
+      { ...entry(1, 1, '2026-12-11', 4000), round: 1 },
+      { ...entry(2, 1, '2026-12-12', 7000), round: 2, madeAt: time('2026-12-06') },
+    ]
+    render(<Chart claim={claim({ entries, rounds: [round(1, null), round(2, 5)] })} />)
+    const rows = screen.getAllByRole('row', { hidden: true })
+    expect(rows[1]).toHaveTextContent(/6 Dec.*round 2 \(cancelled\)70%/)
+    expect(rows[2]).toHaveTextContent(/11 Dec.*round 1/)
+  })
 })

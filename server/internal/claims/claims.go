@@ -512,25 +512,27 @@ type Summary struct {
 	Score         *float64        `json:"score"`   // of the viewer
 	Waiting       bool            `json:"waiting"` // a round waits for people
 	Asked         bool            `json:"asked"`   // it waits for the viewer too
-	Shared        bool            `json:"shared"`  // somebody else with an account takes part
+	// HasBet: the viewer takes part in a round that has started
+	HasBet bool `json:"hasBet"`
+	// MayWithdraw: the round of somebody else has waited for so long that the viewer can withdraw it
+	MayWithdraw bool `json:"mayWithdraw"`
+	Shared      bool `json:"shared"` // somebody else with an account takes part
 	// Proposals wait for somebody, not always for the viewer.
 	Proposals []store.OpenProposal `json:"proposals"`
-
-	hasBet bool // in a round that has started
 }
 
 // List returns the claims in which the viewer takes part, the newest first.
 func (c *Claims) List(ctx context.Context, viewer int64, wagers bool) (list []Summary, err error) {
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
-		list, err = listOf(tx, viewer, wagers)
+		list, err = c.listOf(tx, viewer, wagers)
 		return err
 	})
 	return list, err
 }
 
-func listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, error) {
+func (c *Claims) listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, error) {
 	list := []Summary{}
-	found, err := tx.ClaimsOf(viewer, wagers)
+	found, err := tx.ClaimsOf(viewer, wagers, c.now().Add(-cancelLife))
 	if err != nil {
 		return nil, err
 	}
@@ -545,6 +547,14 @@ func listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, error) {
 		}
 	}
 	for _, s := range found {
+		mayWithdraw := false
+		if s.Waits && s.HasBet { // only this needs the whole claim
+			_, may, err := c.load(tx, viewer, s.ID)
+			if err != nil {
+				return nil, err
+			}
+			mayWithdraw = may.WithdrawRound && !may.ManageRound
+		}
 		list = append(list, Summary{
 			ID:            s.ID,
 			Text:          s.Text,
@@ -561,7 +571,8 @@ func listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, error) {
 			Shared:        s.Shared,
 			Asked:         s.Asked,
 			Proposals:     s.Proposals,
-			hasBet:        s.HasBet,
+			HasBet:        s.HasBet,
+			MayWithdraw:   mayWithdraw,
 		})
 	}
 	return list, nil

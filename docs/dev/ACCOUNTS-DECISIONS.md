@@ -268,6 +268,7 @@ may well see differently.
   think about how much they risk.
 - **If two people propose a round at the same time, the numbers of the second one go into their answer** to the first one,
   and are only sent when they say so.
+- **The numbers of a cancelled round stay in the chart.** They count for the own score, so a gap would be wrong.
 
 ## Release 3
 

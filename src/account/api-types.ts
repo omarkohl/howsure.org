@@ -2463,6 +2463,10 @@ export interface components {
       waiting: boolean
       /** @description The round waits for the user too, who has a bet in an earlier one. */
       asked: boolean
+      /** @description The user takes part in a round that has started, so there can be a result. */
+      hasBet: boolean
+      /** @description The round of somebody else has waited for 7 days, so the user can withdraw it. */
+      mayWithdraw: boolean
       /** @description Somebody else with an account takes part, so nobody can set the result alone. */
       shared: boolean
       proposals: {

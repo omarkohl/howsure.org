@@ -187,7 +187,12 @@ export interface Person {
 export const DELETED = 'Deleted account'
 
 /** In a list, for a wager whose round waits */
-export const WAITS = 'Waiting for others to answer'
+export function waitsInWords({ asked, mayWithdraw }: ClaimSummary): string {
+  if (asked) return 'Waiting for your answer'
+  return mayWithdraw
+    ? 'Waiting for others for 7 days: you can withdraw the round'
+    : 'Waiting for others to answer'
+}
 
 /** Several people can have the same name, but not the same username. */
 export const fullName = ({ name, username }: { name: string | null; username: string | null }) =>

@@ -9,6 +9,7 @@ import {
   percent,
   type Claim,
   type Entry,
+  type Person,
 } from './claims'
 import { dayOf, noonOf } from './days'
 
@@ -18,6 +19,8 @@ const LEFT = 34
 const RIGHT = 12
 const TOP = 10
 const BOTTOM = 24
+/** With more lines than that, one of them stands out from the start */
+const CROWD = 4
 
 /**
  * How the numbers changed. A number stays valid until it is changed, so the lines are steps.
@@ -27,9 +30,16 @@ export default function Chart({ claim }: { claim: Claim }) {
   const [active, setActive] = useState<number | null>(null)
   const [now] = useState(() => Date.now() / 1000)
   const people = peopleOf(claim)
+  /** The person whose line stands out */
+  const [front, setFront] = useState(
+    () => (people.length > CROWD && people.find(p => p.isYou)?.id) || null
+  )
   const { label } = claim.outcomes[outcome]
 
-  const entries = claim.entries.filter(e => countsFor(claim, e))
+  // What was made without a connection arrives later than it counts
+  const entries = claim.entries
+    .filter(e => countsFor(claim, e))
+    .sort((a, b) => countsFrom(a) - countsFrom(b))
   const lateBet = claim.entries.some(e => e.round !== null && !countsFor(claim, e)) && (
     <p className="text-sm text-gray-700">
       The numbers of the bet are not here, as the result was known before it. The bet counts all the
@@ -44,6 +54,9 @@ export default function Chart({ claim }: { claim: Claim }) {
     )
   }
   const inChart = people.filter(p => entries.some(e => e.participant === p.id))
+  const hasSeveral = inChart.length > 1
+  const isFaded = (person: Person) =>
+    front !== null && inChart.some(p => p.id === front) && person.id !== front
   const hidden = entries.find(e => isPrivate(claim, e))
   const times = [...new Set(entries.map(countsFrom))]
   const start = times[0]
@@ -111,14 +124,15 @@ export default function Chart({ claim }: { claim: Claim }) {
           {active !== null && (
             <line x1={x(active)} x2={x(active)} y1={TOP} y2={H - BOTTOM} stroke="#6b7280" />
           )}
-          {people.map(person => {
+          {/* The one in front is drawn last */}
+          {[...people.filter(isFaded), ...people.filter(p => !isFaded(p))].map(person => {
             const points = entries
               .filter(e => e.participant === person.id)
               .map(e => ({ ...e, x: x(countsFrom(e)), y: y(e.probabilities[outcome]) }))
             if (points.length === 0) return null
             const steps = points.map((p, i) => (i ? `H${p.x}V${p.y}` : `M${p.x} ${p.y}`)).join('')
             return (
-              <g key={person.id}>
+              <g key={person.id} opacity={isFaded(person) ? 0.3 : 1}>
                 <path
                   d={`${steps}H${W - RIGHT}`}
                   fill="none"
@@ -140,17 +154,33 @@ export default function Chart({ claim }: { claim: Claim }) {
             )
           })}
         </svg>
-        <p className="flex min-h-5 flex-wrap items-center gap-x-3 text-xs text-gray-700">
+        <div className="flex min-h-5 flex-wrap items-center gap-x-3 text-xs text-gray-700">
           {active !== null && <span className="font-medium">{formatTime(active)}</span>}
-          {(inChart.length > 1 || active !== null) &&
+          {(hasSeveral || active !== null) &&
             inChart.map(person => {
               const last = entries
                 .filter(e => e.participant === person.id && countsFrom(e) <= (active ?? end))
                 .pop()
-              return (
-                <span key={person.id} className="inline-flex items-center gap-1">
+              const content = (
+                <>
                   <Name person={person} />
                   {last && <strong>{percent(last.probabilities[outcome])}</strong>}
+                </>
+              )
+              const look = 'inline-flex max-w-full items-center gap-1 text-left'
+              return hasSeveral ? (
+                <button
+                  key={person.id}
+                  type="button"
+                  aria-pressed={person.id === front}
+                  onClick={() => setFront(person.id === front ? null : person.id)}
+                  className={`${look} min-h-8 cursor-pointer rounded border-b-2 focus:ring-2 focus:ring-blue-500 focus:outline-none ${person.id === front ? 'border-gray-900' : 'border-transparent'}`}
+                >
+                  {content}
+                </button>
+              ) : (
+                <span key={person.id} className={look}>
+                  {content}
                 </span>
               )
             })}
@@ -168,7 +198,10 @@ export default function Chart({ claim }: { claim: Claim }) {
               only you see it
             </span>
           )}
-        </p>
+        </div>
+        {hasSeveral && (
+          <p className="text-xs text-gray-600">Choose a name to see that line better.</p>
+        )}
       </figure>
       {lateBet}
       <details className="text-sm text-gray-900">
@@ -195,7 +228,10 @@ export default function Chart({ claim }: { claim: Claim }) {
           <tbody>
             {entries.map(entry => (
               <tr key={entry.id} className="border-b border-gray-200">
-                <td className="py-1">{formatTime(countsFrom(entry))}</td>
+                <td className="py-1">
+                  {formatTime(countsFrom(entry))}
+                  {claim.rounds.length > 1 && entry.round !== null && `, ${roundOf(claim, entry)}`}
+                </td>
                 {people.length > 1 && (
                   <td className="py-1 wrap-anywhere">
                     {people.find(p => p.id === entry.participant)!.name}
@@ -248,4 +284,9 @@ function axisLabels(start: number, end: number, knownOn = dayOf(end)): [string, 
       ? { day: 'numeric', month: 'short' }
       : { day: 'numeric', month: 'short', year: 'numeric' }
   return [from.toLocaleString('en-GB', format), to.toLocaleString('en-GB', format)]
+}
+
+function roundOf({ rounds }: Claim, { round }: Entry): string {
+  const isCancelled = rounds.some(r => r.number === round && r.cancelledAt !== null)
+  return `round ${round}${isCancelled ? ' (cancelled)' : ''}`
 }

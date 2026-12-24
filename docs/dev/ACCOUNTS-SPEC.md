@@ -606,7 +606,11 @@ the top as the navigation.
 - The chart ends when the result was known; before that on the day of the expected result, or now if
   there is none or it has passed. It also ends now if everything so far would otherwise fill less
   than a quarter of it.
-- Each person has a color and a shape for the dots. The same numbers are in a table below the chart.
+- Each person has a color and a shape for the dots. The same numbers are in a table below the chart, with the round if
+  there are several.
+- With several people, the names below the chart are buttons that bring one line to the front and make the others pale.
+  With more than 4 people, the user's own line starts in front. The numbers of a cancelled round stay in the chart, as
+  they count for the own score.
 
 **"New" form**: the prediction first, then the bet for those who press "Save and bet". Rejected: one page
 that grows with each person, and choosing "only me" or "people here" first. The question on the second picture
@@ -1163,19 +1167,22 @@ copy, leave.
   user neither wins nor loses anything in them.
 - **"Now" with several rounds** has the total at risk, a table of what each outcome would pay, all rounds together, and with
   a result what everybody wins or loses. Cancelled rounds and those that do not count are named. The last numbers of each person
-  say from which round they are. "Rounds" has each round on its own.
+  say from which round they are.
+- **"Rounds"** has each round on its own: the numbers and notes of each person, their amount if they were ready to
+  bet more than counts, and after a result what they win or lose with their score. From 3 rounds on, only the newest one is open.
 
 - **Start page**: below the short form, the invitations: who invites, until when, "Look at the invitation" and "Block".
   An invitation that has ended goes from the page also in a copy without a connection. "Waiting for others"
-  lists the rounds that wait. Nobody takes part in a first round without numbers, so none of them waits for
-  the user.
-  Below the invitations: "Do you agree?" (a vote is missing), "Disputed results", "Do you know the result?", "Waiting for
+  lists the rounds that wait for somebody else. Nobody takes part in a first round without numbers, so only later rounds
+  wait for the user.
+  Below the invitations: "Do you agree?" (a vote is missing), "Do you take part?" (`asked`), "Disputed results", "Do you know the result?", "Waiting for
   others to agree", then the rounds that wait. A claim is in one of them only: where the user can do something, or else
   where it waits. A round that waits for the user comes before a result that is due.
 - `/join#invitation=<id>` is where the start page leads. It has the same page as a link, but only for the invited
   account, so it always needs the login.
-- **Lists**: a waiting round says "Waiting for others to answer", and has "With" only if somebody has joined. It is
-  never "Result due". Nor is a claim with a proposed result: it says "Your answer is missing", "Result proposed" or "Result disputed",
+- **Lists**: a waiting round says "Waiting for your answer" (`asked`), "Waiting for others to answer", or that the user
+  can withdraw the round of somebody else (`mayWithdraw`). It has "With" only if somebody has joined. It is "Result due"
+  only if the user has a bet in an earlier round (`hasBet`) and has answered. Nor is a claim with a proposed result: it says "Your answer is missing", "Result proposed" or "Result disputed",
   also among the finished ones while a correction is open.
 - **Blocking** from an invitation asks first and says what it does. The account page lists whom the user has blocked,
   with "Unblock", and a field to block by username.
