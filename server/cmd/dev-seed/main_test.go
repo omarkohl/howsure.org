@@ -57,14 +57,12 @@ func (d *devSite) texts(c *claims.Claims, user int64) []string {
 	d.t.Helper()
 	texts := []string{}
 	for _, wagers := range []bool{false, true} {
-		for _, finished := range []bool{false, true} {
-			list, err := c.List(d.t.Context(), user, wagers, finished)
-			if err != nil {
-				d.t.Fatal(err)
-			}
-			for _, claim := range list {
-				texts = append(texts, claim.Text)
-			}
+		list, err := c.List(d.t.Context(), user, wagers)
+		if err != nil {
+			d.t.Fatal(err)
+		}
+		for _, claim := range list {
+			texts = append(texts, claim.Text)
 		}
 	}
 	slices.Sort(texts)
@@ -163,21 +161,19 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 	}
 	var openStakes []string
 	paid := 0
-	for _, finished := range []bool{false, true} {
-		list, err := service.List(t.Context(), mia.ID, true, finished)
+	list, err := service.List(t.Context(), mia.ID, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range list {
+		wager, err := service.Get(t.Context(), mia.ID, c.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, c := range list {
-			wager, err := service.Get(t.Context(), mia.ID, c.ID)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !finished {
-				openStakes = append(openStakes, *wager.Stakes)
-			} else if len(wager.Settlements) > 1 {
-				paid++
-			}
+		if wager.Result == nil {
+			openStakes = append(openStakes, *wager.Stakes)
+		} else if len(wager.Settlements) > 1 {
+			paid++
 		}
 	}
 	slices.Sort(openStakes)

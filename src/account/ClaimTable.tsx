@@ -1,7 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react'
 import PayoutAmount from '../components/PayoutAmount'
 import Link from '../Link'
-import { isDue } from './claimList'
+import { isDue, type ListView } from './claimList'
 import { DELETED, formatDay, inWords, percent, resultInWords, type ClaimSummary } from './claims'
 import { dayOf, today } from './days'
 import DueBadge from './DueBadge'
@@ -80,28 +80,34 @@ const PAYOUT: Column = {
     ),
 }
 
-function columnsFor(wagers: boolean, finished: boolean): Column[] {
-  if (wagers)
-    return finished ? [WITH, NUMBERS, RESULT, SCORE, PAYOUT, KNOWN] : [WITH, NUMBERS, EXPECTED]
-  return finished ? [NUMBERS, RESULT, SCORE, KNOWN] : [NUMBERS, EXPECTED, CHANGED]
+function columnsFor(wagers: boolean, view: ListView): Column[] {
+  const numbers = wagers ? [WITH, NUMBERS] : [NUMBERS]
+  const result = wagers ? [RESULT, SCORE, PAYOUT] : [RESULT, SCORE]
+  if (view === 'finished') return [...numbers, ...result, KNOWN]
+  if (view === 'all') return [...numbers, EXPECTED, ...result]
+  return wagers ? [...numbers, EXPECTED] : [...numbers, EXPECTED, CHANGED]
+}
+
+const VIEW_NAMES: Record<ListView, string> = {
+  open: 'Open',
+  due: 'Open',
+  finished: 'Finished',
+  all: 'All',
 }
 
 /** One of the lists, where there is room for columns. `ClaimRows` shows the same on a phone. */
 export default function ClaimTable({
   claims,
   wagers,
-  finished,
+  view,
 }: {
   claims: ClaimSummary[]
   wagers: boolean
-  finished: boolean
+  view: ListView
 }) {
-  const columns = columnsFor(wagers, finished)
+  const columns = columnsFor(wagers, view)
   return (
-    <Table
-      name={`${finished ? 'Finished' : 'Open'} ${wagers ? 'wagers' : 'predictions'}`}
-      columns={columns}
-    >
+    <Table name={`${VIEW_NAMES[view]} ${wagers ? 'wagers' : 'predictions'}`} columns={columns}>
       <Rows claims={claims} columns={columns} />
     </Table>
   )

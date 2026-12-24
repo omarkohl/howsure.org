@@ -306,7 +306,7 @@ describe('with accounts', () => {
     })
 
     it('has a menu with every page, for narrow screens', async () => {
-      server['GET /api/claims?kind=wagers&state=open'] = ok({ claims: [] })
+      server['GET /api/claims?kind=wagers'] = ok({ claims: [] })
       await visit('/')
       const menu = await screen.findByRole('button', { name: 'Menu' })
       const inMenu = () => within(screen.getByRole('list', { name: 'All pages' }))
@@ -389,7 +389,7 @@ describe('with accounts', () => {
         { error: { code: 'not_logged_in', message: 'You are not logged in.' } },
         401
       )
-      server['GET /api/claims?kind=predictions&state=open'] = answer
+      server['GET /api/claims?kind=predictions'] = answer
       await visit('/claims')
       await waitFor(() => expect(sent('GET /api/me')).toHaveLength(1))
       await arrive()
@@ -422,7 +422,7 @@ describe('with accounts', () => {
       await visit('/')
       expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended')
       // The same user logs in in another tab, which changes nothing in the storage
-      server['GET /api/claims?kind=predictions&state=open'] = ok({ claims: [] })
+      server['GET /api/claims?kind=predictions'] = ok({ claims: [] })
       await userEvent.click(within(nav()).getByRole('link', { name: 'Predictions' }))
       expect(await screen.findByText(/^You have no open predictions/)).toBeVisible()
       expect(screen.queryByRole('alert')).toBeNull()
@@ -454,7 +454,7 @@ describe('with accounts', () => {
     it('does not believe an old answer that there is a session', async () => {
       const { answer, arrive } = delayed(OMAR)
       server['GET /api/me'] = answer
-      server['GET /api/claims?kind=predictions&state=open'] = NOT_LOGGED_IN
+      server['GET /api/claims?kind=predictions'] = NOT_LOGGED_IN
       await visit('/')
       await waitFor(() => expect(sent('GET /api/me')).toHaveLength(1))
       await userEvent.click(within(nav()).getByRole('link', { name: 'Predictions' }))

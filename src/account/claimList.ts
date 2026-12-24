@@ -1,7 +1,9 @@
 import type { ClaimSummary } from './claims'
 
-/** Which claims a list shows. "Due" are the open ones whose result was expected by now. */
-export const VIEWS = ['open', 'due', 'finished'] as const
+/**
+ * Which claims a list shows, the usual ones first. "Due" are the open ones whose result was expected by now.
+ */
+export const VIEWS = ['open', 'due', 'finished', 'all'] as const
 export type ListView = (typeof VIEWS)[number]
 
 export const ORDERS = {
@@ -16,9 +18,11 @@ export type Order = keyof typeof ORDERS
 
 /** The orders that make sense in a list; the first one is the order of the server. */
 export function ordersFor(view: ListView, wagers: boolean): Order[] {
-  if (view === 'finished') return ['newest', 'known', 'best', 'worst']
+  const ofResult: Order[] = ['known', 'best', 'worst']
+  if (view === 'finished') return ['newest', ...ofResult]
   // The numbers of a bet do not change
-  return wagers ? ['newest', 'expected'] : ['newest', 'expected', 'updated']
+  const open: Order[] = wagers ? ['newest', 'expected'] : ['newest', 'expected', 'updated']
+  return view === 'all' ? [...open, ...ofResult] : open
 }
 
 export const isDue = (claim: ClaimSummary, today: string) =>
@@ -49,11 +53,16 @@ const COMPARE: Record<Order, (a: ClaimSummary, b: ClaimSummary) => number> = {
   worst: (a, b) => descending(a.score ?? -1, b.score ?? -1),
 }
 
+const isIn: Record<ListView, (claim: ClaimSummary, today: string) => boolean> = {
+  open: claim => claim.result === null,
+  due: isDue,
+  finished: claim => claim.result !== null,
+  all: () => true,
+}
+
 /** What a list shows of the claims that the server has sent, the newest first. */
 export const arrange = (
   claims: ClaimSummary[],
   { view, search, order, today }: { view: ListView; search: string; order: Order; today: string }
 ): ClaimSummary[] =>
-  claims
-    .filter(claim => (view !== 'due' || isDue(claim, today)) && matches(claim, search))
-    .sort(COMPARE[order])
+  claims.filter(claim => isIn[view](claim, today) && matches(claim, search)).sort(COMPARE[order])

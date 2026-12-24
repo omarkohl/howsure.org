@@ -194,7 +194,7 @@ func (t *Tx) Entries(claim string) ([]Entry, error) {
 
 // ClaimsOf lists the claims in which a user takes part, the newest first. Wagers have a round,
 // predictions have none.
-func (t *Tx) ClaimsOf(user int64, wagers, finished bool) ([]Summary, error) {
+func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 	return many(t, `SELECT claims.id, ifnull(owner_id, 0), text, details, ifnull(expected_on, ''),
 			ifnull(stakes, ''), claims.created_at, result_outcome_id, known_on, known_at, entries.created_at, (
 				SELECT sum(payout) FROM round_participants WHERE participant_id = participants.id), (
@@ -210,8 +210,8 @@ func (t *Tx) ClaimsOf(user int64, wagers, finished bool) ([]Summary, error) {
 		JOIN entries ON entries.id = (
 			SELECT id FROM entries WHERE participant_id = participants.id
 			ORDER BY round_id IS NULL, created_at DESC, id DESC LIMIT 1)
-		WHERE (result IS NOT NULL) = ? AND EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id) = ?
-		ORDER BY claims.created_at DESC, claims.id`, []any{user, finished, wagers},
+		WHERE EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id) = ?
+		ORDER BY claims.created_at DESC, claims.id`, []any{user, wagers},
 		func(rows *sql.Rows) (s Summary, err error) {
 			var created, updated int64
 			var result resultColumns

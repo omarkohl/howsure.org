@@ -401,7 +401,7 @@ claim answers 404, like one that does not exist.
 | `POST /reminders/off`                      | Token from the link in a reminder; needs no login  |
 | `GET /tasks`                               | What waits for the user, for the start page        |
 | `GET /me/stats`                            | Score, that of a blind guess, calibration groups   |
-| `GET /claims`, `POST /claims`              | List (kind, open or finished); create with numbers |
+| `GET /claims`, `POST /claims`              | List (of one kind); create with numbers            |
 | `GET`, `PATCH`, `DELETE /claims/{id}`      | One claim with entries, rounds and result          |
 | `POST /claims/{id}/entries`                | New log entry                                      |
 | `DELETE /claims/{id}/entries/{entry}`      | Not for entries of a round, nor for the only entry |
@@ -453,7 +453,8 @@ claim answers 404, like one that does not exist.
   a menu, which has all pages of the account; the groups of release 3 go there too. No bar at the bottom: the
   page of a claim has its actions there. Account, Stats, "How sure are
   you?", "Calculator without saving" and "Keyboard shortcuts" are in the footer.
-- The browser searches and sorts the lists, as it has all claims of a list anyway. The search stays
+- The server sends all predictions or all wagers. The browser filters (open, due, finished or all), searches and
+  sorts them, so this works offline too. The search stays
   in memory for coming back; neither the address nor the history has it, and another user does not get it.
 - Keyboard: `shortcuts.ts` has the rules. Components offer shortcuts for as long as they are on the page, and
   the help (`?`) lists exactly these. Single keys do nothing in text fields, in dialogs and with Ctrl, Alt or

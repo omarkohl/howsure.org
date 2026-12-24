@@ -92,14 +92,17 @@ func (r response) claim(t *testing.T) claims.View {
 	return c
 }
 
+// list returns the open or the finished ones of a list, as the browser filters them.
 func (b *browser) list(kind, state string) []claims.Summary {
 	b.t.Helper()
 	var list claimList
-	res := b.send("GET", "/api/claims?kind="+kind+"&state="+state, "")
+	res := b.send("GET", "/api/claims?kind="+kind, "")
 	if err := json.Unmarshal([]byte(res.body), &list); err != nil || res.status != 200 {
 		b.t.Fatalf("no list: %d %s", res.status, res.body)
 	}
-	return list.Claims
+	return slices.DeleteFunc(list.Claims, func(c claims.Summary) bool {
+		return (c.Result != nil) != (state == "finished")
+	})
 }
 
 const rain = `{"text":"It rains tomorrow","outcomes":["Yes","No"],"probabilities":[7000,3000]}`
@@ -141,7 +144,7 @@ func TestCreateAndReadAClaim(t *testing.T) {
 		c.ID, outcomes, person, entry, person)
 	created.want(t, 200, want)
 	b.send("GET", "/api/claims/"+c.ID, "").want(t, 200, want)
-	b.send("GET", "/api/claims?kind=predictions&state=open", "").want(t, 200, fmt.Sprintf(
+	b.send("GET", "/api/claims?kind=predictions", "").want(t, 200, fmt.Sprintf(
 		`{"claims":[{"id":%q,"text":" It rains\ttomorrow 🌧️ ","expectedOn":"2027-02-28","outcomes":%s,`+
 			`"others":[],"probabilities":[3334,3333,3333],"updatedAt":1800000000,"result":null,"stakes":null,`+
 			`"payout":null,"score":null}]}`, c.ID, outcomes))
@@ -155,7 +158,7 @@ func TestClaimsNeedAnAccountWithAName(t *testing.T) {
 	stranger, nameless := s.browser(), s.browser()
 	nameless.logIn("bo@example.org")
 	for _, request := range [][3]string{
-		{"GET", "/api/claims?kind=predictions&state=open", ""},
+		{"GET", "/api/claims?kind=predictions", ""},
 		{"POST", "/api/claims", rain},
 		{"GET", "/api/claims/x", ""},
 		{"PATCH", "/api/claims/x", `{}`},
@@ -186,7 +189,7 @@ func TestAPageOfAnotherAccountIsRefused(t *testing.T) {
 		{"POST", "/api/me/deletion", ""},
 		{"POST", "/api/me/deletion/confirm", `{"confirmation":"ID","code":"123456"}`},
 		{"GET", "/api/me/stats", ""},
-		{"GET", "/api/claims?kind=predictions&state=open", ""},
+		{"GET", "/api/claims?kind=predictions", ""},
 		{"POST", "/api/claims", rain},
 		{"POST", "/api/wagers", calculated},
 		{"GET", "/api/claims/" + c.ID, ""},
@@ -522,7 +525,7 @@ func TestDeleteAClaim(t *testing.T) {
 	}
 	b.send("GET", "/api/claims/"+c.ID, "").wantError(t, 404, "not_found")
 	b.send("DELETE", "/api/claims/"+c.ID, "").wantError(t, 404, "not_found")
-	b.send("GET", "/api/claims?kind=predictions&state=open", "").want(t, 200, `{"claims":[]}`)
+	b.send("GET", "/api/claims?kind=predictions", "").want(t, 200, `{"claims":[]}`)
 }
 
 func TestLists(t *testing.T) {
@@ -547,7 +550,7 @@ func TestLists(t *testing.T) {
 			t.Errorf("%v: %+v", other, list)
 		}
 	}
-	for _, query := range []string{"", "?kind=predictions", "?kind=all&state=open", "?kind=wagers&state=lost"} {
+	for _, query := range []string{"", "?kind=all"} {
 		b.send("GET", "/api/claims"+query, "").wantError(t, 400, "invalid_request")
 	}
 }

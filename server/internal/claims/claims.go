@@ -347,30 +347,28 @@ type Summary struct {
 }
 
 // List returns the claims in which the viewer takes part, the newest first.
-func (c *Claims) List(ctx context.Context, viewer int64, wagers, finished bool) (list []Summary, err error) {
+func (c *Claims) List(ctx context.Context, viewer int64, wagers bool) (list []Summary, err error) {
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
-		list, err = listOf(tx, viewer, wagers, finished)
+		list, err = listOf(tx, viewer, wagers)
 		return err
 	})
 	return list, err
 }
 
-func listOf(tx *store.Tx, viewer int64, wagers, finished bool) ([]Summary, error) {
+func listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, error) {
 	list := []Summary{}
-	found, err := tx.ClaimsOf(viewer, wagers, finished)
+	found, err := tx.ClaimsOf(viewer, wagers)
 	if err != nil {
 		return nil, err
 	}
 	scores := map[string]*float64{}
-	if finished {
-		histories, err := historiesOf(tx, viewer)
-		if err != nil {
-			return nil, err
-		}
-		for _, h := range histories {
-			if score, ok := h.score(); ok {
-				scores[h.claim] = &score
-			}
+	histories, err := historiesOf(tx, viewer)
+	if err != nil {
+		return nil, err
+	}
+	for _, h := range histories {
+		if score, ok := h.score(); ok {
+			scores[h.claim] = &score
 		}
 	}
 	for _, s := range found {

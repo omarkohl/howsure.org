@@ -30,15 +30,15 @@ type Tasks struct {
 func (c *Claims) Tasks(ctx context.Context, user int64) (tasks Tasks, err error) {
 	lastDay := c.now().Add(farthestZone).UTC().Format(time.DateOnly) // where it is the next day already
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
-		predictions, err := listOf(tx, user, false, false)
+		predictions, err := listOf(tx, user, false)
 		if err != nil {
 			return err
 		}
-		wagers, err := listOf(tx, user, true, false)
+		wagers, err := listOf(tx, user, true)
 		if err != nil {
 			return err
 		}
-		open := append(predictions, wagers...)
+		open := slices.DeleteFunc(append(predictions, wagers...), func(s Summary) bool { return s.Result != nil })
 		expected := slices.DeleteFunc(slices.Clone(open), func(s Summary) bool { return s.ExpectedOn == nil })
 		slices.SortStableFunc(expected, func(a, b Summary) int { return strings.Compare(*a.ExpectedOn, *b.ExpectedOn) })
 		due := 0

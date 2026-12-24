@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { rounding } from './bets'
@@ -452,7 +452,7 @@ describe('the page of a wager', () => {
   it('says why the outcomes are fixed, and goes back to the wagers when it is deleted', async () => {
     server['GET /api/claims/RAIN'] = ok(WAGER)
     server['DELETE /api/claims/RAIN'] = { status: 204 }
-    server['GET /api/claims?kind=wagers&state=open'] = ok({ claims: [] })
+    server['GET /api/claims?kind=wagers'] = ok({ claims: [] })
     await visit('/claims/RAIN#edit')
     expect(await screen.findByText(/people have bet on them/)).toBeVisible()
     await userEvent.click(button('Cancel'))
@@ -472,13 +472,13 @@ describe('the page of a wager', () => {
       others: ['Baani', null],
       probabilities: [8000, 2000],
     }
-    server['GET /api/claims?kind=wagers&state=open'] = ok({ claims: [open] })
+    server['GET /api/claims?kind=wagers'] = ok({ claims: [open] })
     await visit('/claims?kind=wagers')
     expect(await screen.findByRole('link', { name: /It rains/ })).toHaveTextContent(
       /^It rainsYou say Yes 80%With Baani, Deleted account$/
     )
     const done = { ...open, result: FINISHED.result }
-    server['GET /api/claims?kind=wagers&state=finished'] = ok({
+    server['GET /api/claims?kind=wagers'] = ok({
       claims: [
         { ...done, id: 'A', payout: 543, score: 0.08 },
         { ...done, id: 'B', payout: -270, stakes: 'cookies' },
@@ -486,7 +486,8 @@ describe('the page of a wager', () => {
         { ...done, id: 'D', result: { ...done.result, outcome: null } },
       ],
     })
-    await userEvent.click(button('Finished'))
+    cleanup()
+    await visit('/claims?kind=wagers#finished')
     const links = await screen.findAllByRole('link', { name: /It rains/ })
     expect(links.map(link => link.textContent!.replace(/^.*Result: /, ''))).toEqual([
       'Yes. You win 5.43 €.Your score: 0.08',

@@ -74,9 +74,7 @@ const LIST = {
     },
   ],
 }
-const OPEN = 'GET /api/claims?kind=predictions&state=open'
-
-const FINISHED = 'GET /api/claims?kind=predictions&state=finished'
+const OPEN = 'GET /api/claims?kind=predictions'
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 const note = (text: string | RegExp) => screen.findByText(text, { exact: false })
@@ -196,8 +194,9 @@ describe('reading without a connection', () => {
   })
 
   it('has no claim that was deleted, in no list either', async () => {
-    server[FINISHED] = ok(LIST)
-    await visit('/claims#finished')
+    await readOnline()
+    server['GET /api/tasks'] = ok({ results: [], latest: LIST.claims, hasClaims: true })
+    await visit('/')
     await screen.findByRole('link', { name: /It rains/ })
     cleanup()
     await visit('/claims/RAIN#details')
@@ -209,7 +208,7 @@ describe('reading without a connection', () => {
     await heading('My predictions')
     cleanup()
     connect(false)
-    for (const url of ['/claims/RAIN', '/claims#finished']) {
+    for (const url of ['/claims/RAIN', '/']) {
       await visit(url)
       expect(await screen.findByRole('alert')).toHaveTextContent('not on this device yet')
       expect(document.body).not.toHaveTextContent('It rains')
@@ -245,10 +244,10 @@ describe('the copies for reading', () => {
     await visit('/')
     await heading('Hello, omar')
     // The other tab has read something already
-    await (await caches.open('howsure.answers.3.key-of-baani')).put('/x', new Response('{}'))
+    await (await caches.open('howsure.answers.4.key-of-baani')).put('/x', new Response('{}'))
     inAnotherTab(BAANI)
     await heading('Hello, baani')
-    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.3.key-of-baani']))
+    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.4.key-of-baani']))
 
     connect(false)
     cleanup()

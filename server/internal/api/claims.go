@@ -24,13 +24,12 @@ type claimList struct {
 }
 
 func (a *API) listClaims(w http.ResponseWriter, r *http.Request, user store.User) {
-	query := r.URL.Query()
-	kind, state := query.Get("kind"), query.Get("state")
-	if kind != "predictions" && kind != "wagers" || state != "open" && state != "finished" {
-		writeError(w, http.StatusBadRequest, "invalid_request", "The kind or the state of the list is not known.")
+	kind := r.URL.Query().Get("kind")
+	if kind != "predictions" && kind != "wagers" {
+		writeError(w, http.StatusBadRequest, "invalid_request", "The kind of the list is not known.")
 		return
 	}
-	list, err := a.Claims.List(r.Context(), user.ID, kind == "wagers", state == "finished")
+	list, err := a.Claims.List(r.Context(), user.ID, kind == "wagers")
 	if err != nil {
 		fail(w, r, err)
 		return

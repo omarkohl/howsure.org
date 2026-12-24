@@ -28,7 +28,7 @@ const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
   ...rest,
 })
 const YES = { result: { outcome: 1, knownOn: '2026-07-01', knownAt: 1 } }
-const list = (kind: string, state: string) => `GET /api/claims?kind=${kind}&state=${state}`
+const list = (kind: string) => `GET /api/claims?kind=${kind}`
 
 const button = (name: string) => screen.getByRole('button', { name })
 const search = () => screen.getByRole('searchbox', { name: 'Search' })
@@ -46,8 +46,7 @@ const PREDICTIONS = [
 beforeEach(() => {
   const cleanUp = startFakeServer()
   logIn()
-  server[list('predictions', 'open')] = ok({ claims: PREDICTIONS })
-  server[list('predictions', 'finished')] = ok({ claims: [claim('It rained', YES)] })
+  server[list('predictions')] = ok({ claims: [...PREDICTIONS, claim('It rained', YES)] })
   return cleanUp
 })
 
@@ -69,20 +68,37 @@ describe('a list', () => {
 
     await userEvent.click(button('Result due'))
     expect(names()).toEqual(['The-café-opens'])
-    expect(sent(list('predictions', 'open'))).toHaveLength(1) // the same claims
+    expect(sent(list('predictions'))).toHaveLength(1) // the same claims
   })
 
-  it('leads on to the other list if nothing matches', async () => {
+  it('shows all claims, also if the user takes the filter away', async () => {
+    await visit('/claims')
+    await screen.findByText('3 predictions')
+    expect(button('Open')).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(button('Open'))
+    expect(button('Open')).toHaveAttribute('aria-pressed', 'false')
+    expect(button('All')).toHaveAttribute('aria-pressed', 'true')
+    expect(names()).toEqual(['It-snows', 'The-café-opens', 'Tom-runs', 'It-rained'])
+    await userEvent.click(button('All')) // there is nothing to take away
+    expect(names()).toHaveLength(4)
+    await userEvent.click(button('Finished'))
+    expect(names()).toEqual(['It-rained'])
+    await userEvent.keyboard('a')
+    expect(names()).toHaveLength(4)
+    expect(window.location.hash).toBe('#all')
+  })
+
+  it('leads on to all claims if nothing matches', async () => {
     await visit('/claims')
     await screen.findByText('3 predictions')
     await userEvent.type(search(), 'rained')
     expect(screen.getByText('Nothing here matches “rained”.')).toBeVisible()
-    await userEvent.click(button('Search the finished predictions'))
+    await userEvent.click(button('Search all predictions'))
     await waitFor(() => expect(names()).toEqual(['It-rained']))
     await userEvent.type(search(), ' twice')
     await userEvent.click(button('Clear the search'))
     expect(search()).toHaveFocus()
-    expect(names()).toEqual(['It-rained'])
+    expect(names()).toHaveLength(4)
   })
 
   it('keeps the search for coming back, but not for somebody else', async () => {
@@ -111,8 +127,9 @@ describe('a list', () => {
   })
 
   it('shows the scores of what is finished, and sorts by them', async () => {
-    server[list('predictions', 'finished')] = ok({
+    server[list('predictions')] = ok({
       claims: [
+        ...PREDICTIONS,
         claim('Too late', YES),
         claim('Bad', { ...YES, score: 0.98 }),
         claim('Good', { ...YES, score: 0.08 }),
@@ -132,7 +149,7 @@ describe('a list', () => {
   })
 
   it('says when nothing is due', async () => {
-    server[list('predictions', 'open')] = ok({ claims: [PREDICTIONS[0]] })
+    server[list('predictions')] = ok({ claims: [PREDICTIONS[0]] })
     await visit('/claims#due')
     expect(await screen.findByText(/^No result is due/)).toBeVisible()
   })
@@ -144,8 +161,7 @@ describe('on a wide screen, a list', () => {
   })
 
   it('is a table with what matters in it', async () => {
-    server[list('wagers', 'open')] = ok({ claims: [] })
-    server[list('wagers', 'finished')] = ok({
+    server[list('wagers')] = ok({
       claims: [
         claim('A', { ...YES, stakes: 'eur', others: ['Tom', null], payout: -270, score: 0.18 }),
         claim('B', { ...YES, stakes: 'eur', others: ['Tom'], payout: null }),
@@ -167,6 +183,17 @@ describe('on a wide screen, a list', () => {
       ['Claim', 'With', 'My numbers', 'Result', 'My score', 'I win or lose', 'Known since'],
       ['A', 'Tom, Deleted account', 'Yes 70%', 'Yes', '0.18', '-2.70 €', '1 Jul 2026'],
       ['B', 'Tom', 'Yes 70%', 'Yes', '–', '–', '1 Jul 2026'],
+    ])
+    await userEvent.click(button('Finished'))
+    await screen.findByRole('table', { name: 'All wagers' })
+    expect(rows()[1]).toEqual([
+      'A',
+      'Tom, Deleted account',
+      'Yes 70%',
+      '–',
+      'Yes',
+      '0.18',
+      '-2.70 €',
     ])
     expect(screen.getByText('0.18')).toHaveAccessibleDescription(
       'Better than a blind guess, which gets 0.50.'

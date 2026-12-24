@@ -43,6 +43,13 @@ describe('arrange', () => {
     expect(names(finished, { view: 'finished', order: 'known' })).toEqual(['B', 'A'])
   })
 
+  it('tells open claims from finished ones', () => {
+    const both = [claim('A', known('2026-02-01')), claim('B')]
+    expect(names(both, {})).toEqual(['B'])
+    expect(names(both, { view: 'finished' })).toEqual(['A'])
+    expect(names(both, { view: 'all' })).toEqual(['A', 'B'])
+  })
+
   it('finds what is due, today included', () => {
     expect(names(claims, { view: 'due' })).toEqual(['Today', 'Long ago'])
   })
@@ -70,4 +77,5 @@ it('offers only orders that change something', () => {
   expect(ordersFor('open', false)).toContain('updated')
   expect(ordersFor('due', true)).toEqual(['newest', 'expected'])
   expect(ordersFor('finished', false)).toEqual(['newest', 'known', 'best', 'worst'])
+  expect(ordersFor('all', true)).toEqual(['newest', 'expected', 'known', 'best', 'worst'])
 })

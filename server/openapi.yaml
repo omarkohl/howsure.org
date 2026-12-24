@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HowSure
-  version: '3'
+  version: '4'
   description: |
     The API of the server with accounts. All bodies are JSON. The length of a text is its number of
     Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
@@ -293,11 +293,6 @@ paths:
           required: true
           description: A wager has at least one round, a prediction has none
           schema: { enum: [predictions, wagers] }
-        - name: state
-          in: query
-          required: true
-          description: Finished with a result
-          schema: { enum: [open, finished] }
       responses:
         '200':
           description: The list

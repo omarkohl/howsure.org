@@ -18,7 +18,9 @@ const VIEW_NAMES: Record<ListView, string> = {
   open: 'Open',
   due: 'Result due',
   finished: 'Finished',
+  all: 'All',
 }
+const BUTTONS: ListView[] = ['all', 'open', 'due', 'finished']
 
 /** What the user looks for, besides the view. */
 interface Filter {
@@ -70,13 +72,13 @@ export default function ClaimsPage({ wagers }: { wagers: boolean }) {
   }
   useShortcuts([
     { keys: '/', label: 'Search', run: focusSearch },
+    { keys: 'a', label: 'All', run: () => show('all') },
     { keys: 'o', label: 'Open ones', run: () => show('open') },
     { keys: 'd', label: 'Those whose result is due', run: () => show('due') },
     { keys: 'f', label: 'Finished ones', run: () => show('finished') },
   ])
   const orders = ordersFor(view, wagers)
   const order = orders.includes(filter.order) ? filter.order : orders[0]
-  const state = view === 'finished' ? 'finished' : 'open'
   return (
     <Page title={wagers ? 'My wagers' : 'My predictions'} wide>
       <p className="mt-1 text-sm text-gray-700">
@@ -86,12 +88,12 @@ export default function ClaimsPage({ wagers }: { wagers: boolean }) {
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div role="group" aria-label="Show" className="flex gap-2">
-          {VIEWS.map(v => (
+          {BUTTONS.map(v => (
             <button
               key={v}
               type="button"
               aria-pressed={v === view}
-              onClick={() => show(v)}
+              onClick={() => show(v === view ? 'all' : v)}
               className={`min-h-11 rounded-full border px-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none pointer-fine:min-h-8 pointer-fine:px-3 ${
                 v === view
                   ? 'border-gray-900 bg-gray-900 text-white'
@@ -125,8 +127,7 @@ export default function ClaimsPage({ wagers }: { wagers: boolean }) {
       </div>
       <ClaimKeys>
         <List
-          key={state}
-          {...{ wagers, view, state, order }}
+          {...{ wagers, view, order }}
           search={filter.search.trim()}
           onShow={show}
           onClear={() => {
@@ -176,11 +177,13 @@ const EMPTY = {
     open: 'You have no open predictions. What do you think will happen?',
     due: 'No result is due. A prediction appears here on the day on which you expect its result.',
     finished: 'None of your predictions has a result yet.',
+    all: 'You have no predictions yet. What do you think will happen?',
   },
   wagers: {
     open: 'You have no open wagers. A wager starts with a prediction.',
     due: 'No result is due. A wager appears here on the day on which you expect its result.',
     finished: 'None of your wagers has a result yet.',
+    all: 'You have no wagers yet. A wager starts with a prediction.',
   },
 }
 
@@ -193,9 +196,9 @@ interface Shown {
   onClear: () => void
 }
 
-function List({ state, ...shown }: Shown & { state: 'open' | 'finished' }) {
+function List(shown: Shown) {
   const kind = shown.wagers ? 'wagers' : 'predictions'
-  const loaded = useLoad('/claims', { query: { kind, state } })
+  const loaded = useLoad('/claims', { query: { kind } })
   const { data, error, retry } = loaded
   if (error) {
     return (
@@ -230,7 +233,6 @@ function Claims({
   const claims = arrange(all, { view, search, order, today: today() })
   const kind = wagers ? 'wager' : 'prediction'
   const count = `${claims.length} ${kind}${claims.length === 1 ? '' : 's'}`
-  const finished = view === 'finished'
   return (
     <div className="mt-4">
       {/* Always there, so that screen readers notice when the number changes */}
@@ -245,23 +247,17 @@ function Claims({
               Your earlier numbers count too, for as long as you kept them.
             </p>
           )}
-          {fitsTable ? (
-            <ClaimTable {...{ claims, wagers, finished }} />
-          ) : (
-            <ClaimRows claims={claims} />
-          )}
+          {fitsTable ? <ClaimTable {...{ claims, wagers, view }} /> : <ClaimRows claims={claims} />}
         </div>
       ) : search ? (
         <div className="mt-2 flex flex-wrap gap-3">
-          <Button onClick={() => onShow(finished ? 'open' : 'finished')}>
-            Search the {finished ? 'open' : 'finished'} {kind}s
-          </Button>
+          {view !== 'all' && <Button onClick={() => onShow('all')}>Search all {kind}s</Button>}
           <Button onClick={onClear}>Clear the search</Button>
         </div>
       ) : (
         <div className="space-y-4 text-gray-700">
           <p>{EMPTY[wagers ? 'wagers' : 'predictions'][view]}</p>
-          {view === 'open' && <Link to="new">New prediction</Link>}
+          {(view === 'open' || view === 'all') && <Link to="new">New prediction</Link>}
         </div>
       )}
     </div>

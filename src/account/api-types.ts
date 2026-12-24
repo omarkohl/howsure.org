@@ -1,5 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
-export const API_VERSION = '3'
+export const API_VERSION = '4'
 export interface paths {
   '/health': {
     parameters: {
@@ -641,8 +641,6 @@ export interface paths {
         query: {
           /** @description A wager has at least one round, a prediction has none */
           kind: 'predictions' | 'wagers'
-          /** @description Finished with a result */
-          state: 'open' | 'finished'
         }
         header?: {
           /** @description The key of the account that the page shows */

@@ -155,17 +155,15 @@ func (s *seeder) user(ctx context.Context, a account) (user store.User, err erro
 
 func deleteClaims(ctx context.Context, service *claims.Claims, user int64) (deleted int, err error) {
 	for _, wagers := range []bool{false, true} {
-		for _, finished := range []bool{false, true} {
-			list, err := service.List(ctx, user, wagers, finished)
-			if err != nil {
+		list, err := service.List(ctx, user, wagers)
+		if err != nil {
+			return deleted, err
+		}
+		for _, c := range list {
+			if err := service.Delete(ctx, user, c.ID); err != nil {
 				return deleted, err
 			}
-			for _, c := range list {
-				if err := service.Delete(ctx, user, c.ID); err != nil {
-					return deleted, err
-				}
-				deleted++
-			}
+			deleted++
 		}
 	}
 	return deleted, nil

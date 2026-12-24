@@ -451,12 +451,11 @@ describe('the form', () => {
 })
 
 describe('the lists', () => {
-  const list = (kind: string, state: string) => `GET /api/claims?kind=${kind}&state=${state}`
+  const list = (kind: string) => `GET /api/claims?kind=${kind}`
 
   it('show predictions and wagers, open and finished', async () => {
-    server[list('predictions', 'open')] = ok({ claims: [summaryOf(RAIN)] })
-    server[list('predictions', 'finished')] = ok({ claims: [] })
-    server[list('wagers', 'open')] = ok({ claims: [] })
+    server[list('predictions')] = ok({ claims: [summaryOf(RAIN)] })
+    server[list('wagers')] = ok({ claims: [] })
     await visit('/claims')
     expect(await heading('My predictions')).toBeVisible()
     const nav = within(screen.getByRole('navigation', { name: 'Main' }))
@@ -478,10 +477,10 @@ describe('the lists', () => {
   })
 
   it('can be asked for again after a failure', async () => {
-    server[list('predictions', 'open')] = refused(500, 'internal')
+    server[list('predictions')] = refused(500, 'internal')
     await visit('/claims')
     expect(await screen.findByRole('alert')).toHaveTextContent('Message of internal')
-    server[list('predictions', 'open')] = ok({ claims: [] })
+    server[list('predictions')] = ok({ claims: [] })
     await userEvent.click(button('Try again'))
     expect(await screen.findByRole('link', { name: 'New prediction' })).toBeVisible()
   })
@@ -489,7 +488,7 @@ describe('the lists', () => {
 
 describe('the page of a claim', () => {
   it('sends the user to its heading once it is there', async () => {
-    server['GET /api/claims?kind=predictions&state=open'] = ok({ claims: [summaryOf(RAIN)] })
+    server['GET /api/claims?kind=predictions'] = ok({ claims: [summaryOf(RAIN)] })
     server['GET /api/claims/RAIN'] = ok(RAIN)
     await visit('/claims')
     await userEvent.click(await screen.findByRole('link', { name: /It rains/ }))
@@ -506,7 +505,7 @@ describe('the page of a claim', () => {
   })
 
   it('leaves the focus where the user has moved it in the meantime', async () => {
-    server['GET /api/claims?kind=predictions&state=open'] = ok({ claims: [summaryOf(RAIN)] })
+    server['GET /api/claims?kind=predictions'] = ok({ claims: [summaryOf(RAIN)] })
     let arrive = () => {}
     const after = new Promise<void>(resolve => {
       arrive = resolve
@@ -867,7 +866,7 @@ describe('the page of a claim', () => {
     })
 
     it('shows in the list', async () => {
-      server['GET /api/claims?kind=predictions&state=finished'] = ok({
+      server['GET /api/claims?kind=predictions'] = ok({
         claims: [summaryOf(FINISHED)],
       })
       await visit('/claims#finished')
@@ -880,7 +879,7 @@ describe('the page of a claim', () => {
     // The first answer is lost, so the second one says that there is no such claim
     server['DELETE /api/claims/RAIN'] = refused(404, 'not_found')
     loseAnswerTo('DELETE /api/claims/RAIN')
-    server['GET /api/claims?kind=predictions&state=open'] = ok({ claims: [] })
+    server['GET /api/claims?kind=predictions'] = ok({ claims: [] })
     await visit('/claims/RAIN#details')
     const remove = async () => {
       await userEvent.click(await screen.findByRole('button', { name: 'Delete prediction' }))

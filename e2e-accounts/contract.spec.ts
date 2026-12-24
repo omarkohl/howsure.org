@@ -29,7 +29,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/login/confirm', { token: 'unknown' })
   await send('POST', '/login/lookup', { token: 'unknown' })
   await send('POST', '/logout', { all: true })
-  await send('GET', '/claims?kind=predictions&state=open')
+  await send('GET', '/claims?kind=predictions')
   await send('POST', '/claims', {})
   await send('GET', '/tasks')
   await send('POST', '/reminders/off', { token: 'unknown' })
@@ -65,14 +65,14 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', `${path}/entries`, { probabilities: [6000, 4000], note: 'Sun' })
   await send('PATCH', path, { outcomes: [{ label: 'A' }, { label: 'B' }] }) // fixed
   await send('GET', path)
-  await send('GET', '/claims?kind=predictions&state=open')
+  await send('GET', '/claims?kind=predictions')
   await send('PATCH', path, { text: 'It snows', expectedOn: today })
   await send('GET', '/tasks')
   await send('DELETE', `${path}/entries/${claim.entries[0].id}`)
   await send('PUT', `${path}/result`, { outcome: null, knownOn: today })
   await send('PUT', `${path}/result`, { outcome: claim.outcomes[0].id, knownOn: today })
   await send('GET', path)
-  await send('GET', '/claims?kind=predictions&state=finished')
+  await send('GET', '/claims?kind=predictions')
   await send('GET', '/me/stats')
   await send('DELETE', `${path}/result`)
 
@@ -86,7 +86,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', `${path}/rounds`, { stakes: 'eur', own: bet, guests: [guest] })
   await send('GET', path)
   await send('PUT', `${path}/result`, { outcome: claim.outcomes[1].id, knownOn: today })
-  await send('GET', '/claims?kind=wagers&state=finished')
+  await send('GET', '/claims?kind=wagers')
   await send('DELETE', path)
 
   const calculated = {

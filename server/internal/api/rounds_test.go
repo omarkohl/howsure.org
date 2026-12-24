@@ -50,7 +50,7 @@ func TestWagerWithAGuest(t *testing.T) {
 	if list := b.list("predictions", "open"); len(list) != 0 {
 		t.Errorf("still a prediction: %+v", list)
 	}
-	b.send("GET", "/api/claims?kind=wagers&state=open", "").want(t, 200, fmt.Sprintf(`{"claims":[`+
+	b.send("GET", "/api/claims?kind=wagers", "").want(t, 200, fmt.Sprintf(`{"claims":[`+
 		`{"id":%q,"text":"It rains tomorrow","expectedOn":null,"outcomes":[{"id":%d,"label":"Yes"},{"id":%d,"label":"No"}],`+
 		`"others":["Baani"],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null}]}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID))

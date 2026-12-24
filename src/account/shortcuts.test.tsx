@@ -52,10 +52,10 @@ beforeEach(() => {
   const cleanUp = startFakeServer()
   logIn()
   setWidth(1280)
-  server['GET /api/claims?kind=predictions&state=open'] = ok({
+  server['GET /api/claims?kind=predictions'] = ok({
     claims: ['A', 'B', 'C'].map(summary),
   })
-  server['GET /api/claims?kind=wagers&state=open'] = ok({ claims: [] })
+  server['GET /api/claims?kind=wagers'] = ok({ claims: [] })
   for (const id of ['A', 'B', 'C']) server[`GET /api/claims/${id}`] = ok(claim(id))
   return cleanUp
 })
