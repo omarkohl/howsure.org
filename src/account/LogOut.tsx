@@ -1,20 +1,10 @@
-import { navigate } from '../navigation'
-import { pathFor } from '../routes'
-import { forgetAccount, useAccount } from './account'
-import { call } from './api'
-import { asUser } from './session'
+import { useAccount } from './account'
 import { Button, ErrorText } from './ui'
-import { useRequest } from './useRequest'
+import { useLogOut } from './useLogOut'
 
 export default function LogOut() {
   const account = useAccount()
-  const { error, run } = useRequest()
-  const logOut = (all: boolean) =>
-    run(async () => {
-      await asUser(call('post', '/logout', { body: { all } }))
-      forgetAccount()
-      navigate(pathFor('landing', import.meta.env.BASE_URL))
-    })
+  const { error, logOut } = useLogOut()
   return (
     <>
       {error && <ErrorText>{error}</ErrorText>}

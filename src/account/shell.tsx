@@ -14,6 +14,7 @@ import NavMenu from './NavMenu'
 import { claimIdOf, type Waiting } from './outbox'
 import { fromCalculator, fromHere } from './returnAddress'
 import { Button, Page } from './ui'
+import UserMenu from './UserMenu'
 import { useWaiting } from './useWaiting'
 
 /** The present page stands out from the links. */
@@ -24,7 +25,8 @@ const ROOMY_LINK = `${NAV_LINK} max-sm:hidden`
 
 /** The navigation. `children` are the links without an account. */
 export function AccountNav({ current, children }: { current: RouteId; children: ReactNode }) {
-  if (!hasAccount(useAccount())) {
+  const account = useAccount()
+  if (!hasAccount(account)) {
     return (
       <NavBar>
         {children}
@@ -61,6 +63,7 @@ export function AccountNav({ current, children }: { current: RouteId; children: 
       >
         New
       </Link>
+      <UserMenu username={account.username} current={current} />
     </NavBar>
   )
 }
@@ -82,7 +85,7 @@ export function MembersOnly({
   const account = useAccount()
   if (account.kind === 'new' && isForNew) return <Fragment key={account.key}>{children}</Fragment>
   if (hasAccount(account)) {
-    if (!account.unconfirmed) return <Fragment key={account.username}>{children}</Fragment>
+    if (!account.unconfirmed) return <Fragment key={account.key}>{children}</Fragment>
     if (account.kind === 'in') return <Page title="Loading…">{null}</Page>
     return (
       <Page title={title}>

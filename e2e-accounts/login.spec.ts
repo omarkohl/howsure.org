@@ -33,7 +33,7 @@ test.describe('Login', () => {
 
     await page.reload()
     await page.getByRole('link', { name: 'Account', exact: true }).click()
-    await expect(page.getByText(username)).toBeVisible()
+    await expect(page.getByRole('definition').filter({ hasText: username })).toBeVisible()
     await expect(page.getByText(address)).toBeVisible()
   })
 

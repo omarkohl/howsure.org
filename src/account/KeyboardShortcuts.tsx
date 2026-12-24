@@ -46,6 +46,7 @@ export default function KeyboardShortcuts() {
       { keys: 'g p', label: 'Go to my predictions', run: () => goTo('claims') },
       { keys: 'g w', label: 'Go to my wagers', run: () => goTo('claims', WAGERS) },
       { keys: 'g s', label: 'Go to my statistics', run: () => goTo('stats') },
+      { keys: 'g a', label: 'Go to my account', run: () => goTo('account') },
       { keys: '?', label: 'Show this help', run: open },
     ].map(shortcut => ({ ...shortcut, everywhere: true }))
   )

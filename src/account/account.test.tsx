@@ -19,6 +19,7 @@ import {
   BAANI,
   remember,
 } from '../test/fakeServer'
+import { keepOnDevice } from './drafts'
 
 const nav = () => screen.getByRole('navigation', { name: 'Main' })
 const navLinks = () =>
@@ -333,6 +334,51 @@ describe('with accounts', () => {
       expect(screen.queryByRole('list', { name: 'All pages' })).toBeNull()
     })
 
+    describe.each([
+      ['on a wide screen', 'Account of omar'],
+      ['on a narrow screen', 'Menu'],
+    ])('the menu %s', (_, name) => {
+      const open = async () => userEvent.click(await screen.findByRole('button', { name }))
+      const logOut = () => userEvent.click(screen.getByRole('button', { name: 'Log out' }))
+
+      it('logs out', async () => {
+        server['POST /api/logout'] = 'offline'
+        await visit('/')
+        await waitFor(() => expect(sent('GET /api/me')).toHaveLength(1))
+        await open()
+        await logOut()
+        expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be reached/)
+
+        server['POST /api/logout'] = { status: 204 }
+        await logOut()
+        expect(await heading('Betting is a tax on bullshit')).toBeVisible()
+        expect(navLinks()).toContain('Log in')
+        expect(localStorage.getItem(STORED)).toBeNull()
+        expect(sent('POST /api/logout')).toEqual([{ all: false }, { all: false }])
+      })
+
+      it('shows first what would be lost', async () => {
+        keepOnDevice(OMAR.key, { key: 'k', text: 'It rains' } as { key: string })
+        await visit('/')
+        await open()
+        await logOut()
+        expect(await heading('Account')).toHaveFocus()
+        expect(await screen.findByRole('region', { name: 'Not saved yet' })).toHaveTextContent(
+          /Logging out deletes this.*It rains/
+        )
+        expect(sent('POST /api/logout')).toEqual([])
+      })
+    })
+
+    it('leads to the account from the menu', async () => {
+      await visit('/')
+      await userEvent.click(await screen.findByRole('button', { name: 'Account of omar' }))
+      const main = within(screen.getByRole('navigation', { name: 'Main' }))
+      await userEvent.click(main.getByRole('link', { name: 'Account' }))
+      expect(await heading('Account')).toHaveFocus()
+      expect(main.queryByRole('link', { name: 'Account' })).toBeNull()
+    })
+
     it('shows the navigation for the account before the server answers', async () => {
       server['GET /api/me'] = 'offline'
       await visit('/')
@@ -352,7 +398,7 @@ describe('with accounts', () => {
     it('shows the account', async () => {
       await visit('/account')
       expect(await screen.findByText('omar@example.org')).toBeVisible()
-      expect(screen.getByText('omar')).toBeVisible()
+      expect(screen.getByText('omar', { selector: 'dd, dd *' })).toBeVisible()
       await waitFor(() => expect(document.title).toBe('Account – HowSure Tools'))
     })
 
