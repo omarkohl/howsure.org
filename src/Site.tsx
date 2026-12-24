@@ -15,6 +15,7 @@ import PrivacyPage from './account/PrivacyPage'
 import MailsOffPage from './account/MailsOffPage'
 import ResultsWithAccount from './account/ResultsWithAccount'
 import { watchAccount } from './account/session'
+import PaymentsPage from './account/PaymentsPage'
 import StatsPage from './account/StatsPage'
 import SavePage from './account/SavePage'
 import { AccountNav, CalculatorOrNew, MembersOnly, MoreLinks, SessionBanner } from './account/shell'
@@ -92,6 +93,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'login') return `Log in – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'account') return `Account – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'new') return `New prediction – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'payments') return `Open payments – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'stats') return `My statistics – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'save') return `Save to my account – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'reminders') return `Reminders – ${SITE_NAME}`
@@ -253,6 +255,13 @@ function Site() {
       page = __ACCOUNTS__ && (
         <MembersOnly title="My statistics">
           <StatsPage />
+        </MembersOnly>
+      )
+      break
+    case 'payments':
+      page = __ACCOUNTS__ && (
+        <MembersOnly title="Open payments">
+          <PaymentsPage />
         </MembersOnly>
       )
       break

@@ -2567,6 +2567,66 @@
           [2, 4, 208]
         ]
       ]
+    },
+    {
+      "name": "payments received before a correction",
+      "claim": "Will it rain?",
+      "people": 3,
+      "rounds": [
+        {
+          "startedAt": 100,
+          "bets": [
+            {
+              "person": 0,
+              "maxBet": 4000,
+              "predictions": [7000, 3000]
+            },
+            {
+              "person": 1,
+              "maxBet": 4000,
+              "predictions": [3000, 7000]
+            },
+            {
+              "person": 2,
+              "maxBet": 4000,
+              "predictions": [5000, 5000]
+            }
+          ]
+        }
+      ],
+      "results": [
+        {
+          "outcome": 0,
+          "knownAt": 1000,
+          "allRounds": false,
+          "received": [0]
+        },
+        {
+          "outcome": 1,
+          "knownAt": 1000,
+          "allRounds": false,
+          "received": [1]
+        },
+        {
+          "outcome": null,
+          "knownAt": 1000,
+          "allRounds": false
+        }
+      ],
+      "settlements": [
+        [
+          [1, 0, 1120],
+          [1, 2, 160]
+        ],
+        [
+          [0, 1, 2240],
+          [0, 2, 160]
+        ],
+        [
+          [0, 1, 960],
+          [2, 1, 160]
+        ]
+      ]
     }
   ],
   "prng": [

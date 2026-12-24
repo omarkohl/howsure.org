@@ -489,7 +489,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 
 ## Browser
 
-- Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/stats`,
+- Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/payments`, `/stats`,
   `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/results`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open, due or finished claims) is in the hash, so it survives a reload and coming back.
 - Navigation when logged in: Home, Predictions, Wagers, Stats and New. Below 640 px, Home and Stats are only in
@@ -1197,7 +1197,20 @@ Tokens travel in the body, never in a path, so they do not reach server logs. No
   setting for each kind of mail. `/results#<token>` does the same for the mails about proposed results; both say that
   silence can still count as a yes.
 
-In later steps, the bottom of the page also shows payments; "Details" gets old versions, make a copy, leave.
+- **Payments** are in the card of the result: what is received, with the day, then what is still to pay. Whoever may mark a
+  payment has "Received", or "Paid" if they pay it themselves (to a guest), and "Not received" to undo it. The others read
+  who says when it has arrived. If the result is cleared, what is received has a card of its own. What a result or
+  a cancelled round would change is shown before it is proposed, and says what is received already.
+- **`/payments`** (user menu, start page, `g o`) has "You owe" and "You get" with one card for each person and unit, a
+  link to each wager, and "Received" for one or for all of a card. After that, "Undo" is offered. If only some of
+  several could be marked, or taken back, it says how many are marked and offers "Undo" for these. With the unit
+  "Other" each wager has its own card, as its details say what is meant. For cookies and hugs, the total adds up
+  the rounded amounts, because each wager is paid by itself. "Between others" has what only the user can mark for
+  somebody without an account, with who pays whom. It is in no total of the user. Without a connection the page is a copy that marks nothing.
+- The start page says how many payments the user owes and gets, and in a sentence of its own how many between others
+  wait for their mark.
+
+In later steps, "Details" gets old versions, make a copy, leave.
 
 ## Release 3: groups and rankings
 

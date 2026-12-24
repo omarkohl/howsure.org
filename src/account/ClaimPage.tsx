@@ -11,6 +11,7 @@ import { EditForm, UpdateForm } from './ClaimForms'
 import AnswerForm from './AnswerForm'
 import { BetForm } from './BetForm'
 import CancelDialog, { type AskedCancel } from './CancelDialog'
+import { amountInWords } from './bets'
 import CancelProposal from './CancelProposal'
 import Chart from './Chart'
 import ClaimLog from './ClaimLog'
@@ -20,6 +21,7 @@ import {
   hasOthers,
   inTimes,
   isWager,
+  peopleOf,
   resultInWords,
   withoutServer,
   WAGERS,
@@ -30,6 +32,8 @@ import { dropWaitingFor, withNumbers, withWaiting } from './outbox'
 import { forgetClaim } from './keepCopy'
 import InviteForm from './InviteForm'
 import KindBadge from './KindBadge'
+import { mark, markName, paysInWords, transferInWords } from './payments'
+import type { OnMark } from './PaymentsNow'
 import { preload } from './preload'
 import ProposalBadge from './ProposalBadge'
 import ProposeForm from './ProposeForm'
@@ -305,6 +309,26 @@ function ClaimView({
       void preload()
       headingRef.current?.focus() // the button is gone
     })
+  const markPayment: OnMark = (settlement, isReceived) =>
+    void run(async () => {
+      setMessage('')
+      const next = await orPresentState(loaded, mark(loaded.id, settlement.id, isReceived), now => {
+        onChange(now)
+        headingRef.current?.focus() // the button can be gone
+      })
+      onChange(next)
+      const [from, to] = [settlement.from, settlement.to].map(id =>
+        peopleOf(loaded).find(p => p.id === id)!
+      )
+      const amount = amountInWords(settlement.amount, loaded.stakes!)
+      setMessage(
+        isReceived
+          ? `Marked: ${paysInWords(from, to, true)} ${amount}.`
+          : `Not ${markName(from).toLowerCase()} yet: ${transferInWords(amount, from, to)}.`
+      )
+      void preload()
+      headingRef.current?.focus() // the button is gone
+    })
   const ask = (action: RoundAction) => {
     setMessage('')
     // Without a link that works, there is nothing to lose
@@ -375,7 +399,7 @@ function ClaimView({
   const shown = withNumbers(claim, waiting)
   const content = {
     now: (
-      <ClaimNow claim={shown}>
+      <ClaimNow claim={shown} onMark={isCopy ? null : markPayment}>
         {ofResult && (
           <ResultProposal claim={shown} proposal={ofResult} canAct={canVote} onAsk={askVote} />
         )}

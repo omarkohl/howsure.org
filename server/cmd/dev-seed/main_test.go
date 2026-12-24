@@ -249,6 +249,20 @@ func TestWagersBetweenAccounts(t *testing.T) {
 		if got := tasks[0].Invitations[0].Inviter.Username; got == nil || *got != "ben-demo" {
 			t.Errorf("invited by %v", got)
 		}
+		payments, err := service.Payments(t.Context(), mia.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i := slices.IndexFunc(payments.Payments, func(p claims.Payment) bool { return strings.HasPrefix(p.Text, "Our pear tree") }); i < 0 ||
+			payments.Payments[i].ToGet || payments.Payments[i].MayMark {
+			t.Errorf("nothing to pay after a correction: %+v", payments)
+		}
+		if len(payments.ForOthers) != 1 || *payments.ForOthers[0].From.Username != "ben-demo" || *payments.ForOthers[0].To.Name != "Nora" {
+			t.Errorf("Ben does not have to pay Nora: %+v", payments.ForOthers)
+		}
+		if tasks[0].Payments.ToGet == 0 || tasks[0].Payments.ToPay == 0 {
+			t.Errorf("open payments: %+v", tasks[0].Payments)
+		}
 		if blocked, err := service.Blocked(t.Context(), mia.ID); err != nil || len(blocked) != 1 || *blocked[0].Username != "zoe-demo" {
 			t.Errorf("blocked %+v, %v", blocked, err)
 		}

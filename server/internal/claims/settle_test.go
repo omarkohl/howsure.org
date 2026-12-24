@@ -28,6 +28,7 @@ type claimCase struct {
 		Outcome   *int
 		KnownAt   int64
 		AllRounds bool
+		Received  []int
 	}
 	Settlements [][][3]int64
 }
@@ -105,12 +106,19 @@ func (c *Claims) settleAll(t *testing.T, tx *store.Tx, id string, tt claimCase) 
 		if err != nil {
 			return err
 		}
+		settlements = slices.DeleteFunc(settlements, func(s store.Settlement) bool { return !s.ReceivedAt.IsZero() })
 		got := [][3]int64{}
 		for _, s := range settlements {
 			got = append(got, [3]int64{int64(slices.Index(people, s.FromID)), int64(slices.Index(people, s.ToID)), s.Amount})
 		}
 		if !slices.Equal(got, tt.Settlements[i]) {
 			t.Errorf("settlements after result %d: %v, want %v", i+1, got, tt.Settlements[i])
+			continue
+		}
+		for _, position := range r.Received {
+			if err := tx.SetReceived(settlements[position].ID, c.now()); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

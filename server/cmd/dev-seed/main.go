@@ -272,8 +272,10 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 	}
 	if c.result != nil {
 		at(c.result.ago)
-		_, err = service.SetResult(ctx, user, view.ID, c.result.toAPI(view, s.today.Add(-timeOfDay)))
-		return err
+		if _, err = service.SetResult(ctx, user, view.ID, c.result.toAPI(view, s.today.Add(-timeOfDay))); err != nil {
+			return err
+		}
+		return s.markReceived(ctx, service, users, view.ID, c.received, at)
 	}
 	votes := func(list []vote) error {
 		for _, v := range list {
@@ -308,19 +310,56 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 	if c.proposed == nil {
 		return nil
 	}
-	proposer := user
-	if c.proposed.by != "" {
-		proposer = find(users, c.proposed.by).ID
+	propose := func(p proposed) error {
+		proposer := user
+		if p.by != "" {
+			proposer = find(users, p.by).ID
+		}
+		at(p.ago)
+		happened := p.toAPI(view, s.today.Add(-timeOfDay))
+		proposal := claims.NewProposal{Kind: "result", Result: &claims.NewProposedResult{
+			Outcome: happened.Outcome, KnownOn: happened.KnownOn, KnownAt: happened.KnownAt,
+		}}
+		if _, err := service.Propose(ctx, proposer, view.ID, proposal); err != nil {
+			return err
+		}
+		return votes(p.votes)
 	}
-	at(c.proposed.ago)
-	happened := c.proposed.toAPI(view, s.today.Add(-timeOfDay))
-	proposal := claims.NewProposal{Kind: "result", Result: &claims.NewProposedResult{
-		Outcome: happened.Outcome, KnownOn: happened.KnownOn, KnownAt: happened.KnownAt,
-	}}
-	if _, err = service.Propose(ctx, proposer, view.ID, proposal); err != nil {
+	if err := propose(*c.proposed); err != nil {
 		return err
 	}
-	return votes(c.proposed.votes)
+	if err := s.markReceived(ctx, service, users, view.ID, c.received, at); err != nil || c.corrected == nil {
+		return err
+	}
+	return propose(*c.corrected)
+}
+
+// markReceived lets everybody mark what they may.
+func (s *seeder) markReceived(
+	ctx context.Context, service *claims.Claims, users []store.User, claim string, ago int, at func(ago int),
+) error {
+	if ago == 0 {
+		return nil
+	}
+	at(ago)
+	for _, user := range users {
+		view, err := service.Get(ctx, user.ID, claim)
+		if errors.Is(err, claims.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		for _, payment := range view.Settlements {
+			if !payment.MayMark || payment.ReceivedAt != nil {
+				continue
+			}
+			if _, err := service.SetReceived(ctx, user.ID, claim, payment.ID, true); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (s *seeder) addLaterRound(

@@ -145,6 +145,7 @@ describe('reading without a connection', () => {
       proposals: [],
       results: [],
       latest: LIST.claims,
+      payments: { toGet: 0, toPay: 0, forOthers: 0 },
       hasClaims: true,
     }
     const everything = { open: [RAIN], predictions: LIST.claims, wagers: [], tasks }
@@ -289,6 +290,7 @@ describe('reading without a connection', () => {
       proposals: [],
       results: [],
       latest: LIST.claims,
+      payments: { toGet: 0, toPay: 0, forOthers: 0 },
       hasClaims: true,
     })
     await visit('/')
@@ -787,6 +789,7 @@ describe('writing without a connection', () => {
       proposals: [],
       results: [],
       latest: [],
+      payments: { toGet: 0, toPay: 0, forOthers: 0 },
       hasClaims: true,
     }).answer
     await visit('/')

@@ -79,6 +79,11 @@ export default function PrivacyPage() {
             withdrawn. After that, only the result stays, when a round was cancelled, and that you
             once did not agree to a result.
           </li>
+          <li>
+            Who has to pay whom after a wager, and when somebody has marked it as received. The
+            others in the wager see that. The site moves no money, and knows nothing about how you
+            pay.
+          </li>
           <li>Whom you have blocked, until you undo it or one of the two accounts is deleted.</li>
           <li>
             When each device that is logged in was last here. After 90 days without a visit it is

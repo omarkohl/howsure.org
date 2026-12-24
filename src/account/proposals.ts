@@ -115,8 +115,15 @@ const totals = (claim: Claim, payouts: Payout[]): Payout[] =>
       .reduce((sum, p) => sum.plus(p.amount), new Decimal(0)),
   }))
 
+/** What is received already is not paid again, and too much of it comes back. */
 function settle(claim: Claim, payouts: Payout[]): Transfer[] {
-  return calculateSettlements(totals(claim, payouts)).map(s => ({
+  const paid = claim.settlements
+    .filter(s => s.receivedAt !== null)
+    .flatMap(({ from, to, amount }) => [
+      { participantId: String(from), amount: new Decimal(amount).div(100) },
+      { participantId: String(to), amount: new Decimal(-amount).div(100) },
+    ])
+  return calculateSettlements(totals(claim, [...payouts, ...paid])).map(s => ({
     from: Number(s.fromParticipantId),
     to: Number(s.toParticipantId),
     amount: s.amount.times(100).toNumber(),

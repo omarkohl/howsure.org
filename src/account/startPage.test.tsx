@@ -58,7 +58,15 @@ const claim = (text: string, expectedOn: string): ClaimSummary => ({
 })
 
 const tasks = (...results: ClaimSummary[]) =>
-  ok({ invitations: [], rounds: [], proposals: [], results, latest: [], hasClaims: true })
+  ok({
+    invitations: [],
+    rounds: [],
+    proposals: [],
+    results,
+    latest: [],
+    payments: { toGet: 0, toPay: 0, forOthers: 0 },
+    hasClaims: true,
+  })
 const TASKS = 'GET /api/tasks'
 
 const claimField = () => screen.getByRole('textbox', { name: 'What do you think will happen?' })
@@ -131,6 +139,7 @@ describe('the start page', () => {
       proposals: [],
       results: [],
       latest: [],
+      payments: { toGet: 0, toPay: 0, forOthers: 0 },
       hasClaims: false,
     })
     await visit('/')
@@ -186,6 +195,7 @@ describe('the start page', () => {
       ...{ invitations: [], rounds: [], proposals: [] },
       results: [claim('Of Baani', day(0))],
       latest: [],
+      payments: { toGet: 0, toPay: 0, forOthers: 0 },
       hasClaims: true,
     })
     server[TASKS] = answer
@@ -276,6 +286,7 @@ describe('the form on the start page', () => {
         proposals: [],
         results: [],
         latest: [claim(text, '')],
+        payments: { toGet: 0, toPay: 0, forOthers: 0 },
         hasClaims: true,
       })
       return ok(saved)
@@ -407,6 +418,7 @@ it('has a table for each group on a wide screen', async () => {
       claim('Tomorrow', day(1)),
     ],
     latest: [{ ...claim('Some day', ''), expectedOn: null }],
+    payments: { toGet: 0, toPay: 0, forOthers: 0 },
     hasClaims: true,
   })
   await visit('/')

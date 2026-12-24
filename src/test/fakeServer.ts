@@ -104,6 +104,7 @@ export function startFakeServer() {
       proposals: [],
       results: [],
       latest: [],
+      payments: { toGet: 0, toPay: 0, forOthers: 0 },
       hasClaims: true,
     }),
   }

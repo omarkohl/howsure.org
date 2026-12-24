@@ -47,7 +47,15 @@ interface ClaimInput {
   people: number
   rounds: RoundInput[]
   /** `outcome` is null without a valid result. */
-  results: { outcome: number | null; knownAt: number; allRounds: boolean }[]
+  results: ResultInput[]
+}
+
+interface ResultInput {
+  outcome: number | null
+  knownAt: number
+  allRounds: boolean
+  /** Which of the payments that are open after this result are received before the next one, by position */
+  received?: number[]
 }
 
 interface RoundInput {
@@ -57,7 +65,7 @@ interface RoundInput {
 }
 
 interface ClaimCase extends ClaimInput {
-  /** After each result */
+  /** What is still to pay after each result */
   settlements: Transfer[][]
 }
 
@@ -262,6 +270,19 @@ const restsOfRounds: ClaimInput = {
   results: [result(0, 1000), result(1, 250)],
 }
 
+/** What is received counts, and too much comes back. */
+const paidBeforeCorrections: ClaimInput = {
+  name: 'payments received before a correction',
+  claim: CLAIM,
+  people: 3,
+  rounds: ROUNDS.slice(0, 1),
+  results: [
+    { ...result(0, 1000), received: [0] },
+    { ...result(1, 1000), received: [1] },
+    result(null, 1000),
+  ],
+}
+
 const SEEDS: [string, string][] = [
   ['empty', ''],
   ['ASCII', CLAIM],
@@ -286,7 +307,7 @@ export function scoringCases(): ScoringCases {
         payouts.map((amount, i) => ({ participantId: `${i}`, amount: new Decimal(amount) }))
       ).map(s => transfer(s, 1)),
     })),
-    claims: [...claims, restsOfRounds].map(settle),
+    claims: [...claims, restsOfRounds, paidBeforeCorrections].map(settle),
     prng: SEEDS.map(([name, seed]) => {
       const next = createSeededPRNG(seed)
       return { name, seed, values: [next(), next(), next(), next()] }
@@ -325,8 +346,10 @@ function calculate(input: WagerInput): WagerCase {
 /** As the page of a claim shows it before somebody agrees: see `settlementsOf`. Ids are positions plus one. */
 function settle(input: ClaimInput): ClaimCase {
   const { people, rounds, results, claim: text } = input
-  const claim: Pick<Claim, 'text' | 'outcomes' | 'participants' | 'entries' | 'rounds'> = {
+  type Parts = 'text' | 'outcomes' | 'participants' | 'entries' | 'rounds' | 'settlements'
+  const claim: Pick<Claim, Parts> = {
     text,
+    settlements: [],
     outcomes: ['Yes', 'No'].map((label, i) => ({ id: i + 1, label })),
     participants: Array.from({ length: people }, (_, i) => ({
       ...{ id: i + 1, kind: 'account' as const, name: `person${i}`, username: `person${i}` },
@@ -348,11 +371,16 @@ function settle(input: ClaimInput): ClaimCase {
   }
   return {
     ...input,
-    settlements: results.map(({ outcome, knownAt, allRounds }) =>
-      settlementsOf(claim as Claim, {
+    settlements: results.map(({ outcome, knownAt, allRounds, received = [] }) => {
+      const open = settlementsOf(claim as Claim, {
         ...{ outcome: outcome === null ? null : outcome + 1, knownOn: '', knownAt, allRounds },
-      }).map(({ from, to, amount }): Transfer => [from - 1, to - 1, amount])
-    ),
+      })
+      for (const position of received) {
+        const id = claim.settlements.length + 1
+        claim.settlements.push({ ...open[position], id, receivedAt: knownAt, mayMark: false })
+      }
+      return open.map(({ from, to, amount }): Transfer => [from - 1, to - 1, amount])
+    }),
   }
 }
 

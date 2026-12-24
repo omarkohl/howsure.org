@@ -65,6 +65,7 @@ const tasks = (some: object) =>
     proposals: [],
     results: [],
     latest: [],
+    payments: { toGet: 0, toPay: 0, forOthers: 0 },
     hasClaims: true,
     ...some,
   })
@@ -89,6 +90,7 @@ describe('an invitation on the start page', () => {
   it('says who invites, also to a new account, and leads to the numbers', async () => {
     server[TASKS] = tasks({
       invitations: [invitation(7, 'baani', 'Baani K.'), invitation(8, 'tom')],
+      payments: { toGet: 0, toPay: 0, forOthers: 0 },
       hasClaims: false,
     })
     server[LOOKUP] = ok(OFFER)

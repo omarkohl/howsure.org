@@ -16,6 +16,7 @@ export const ACCOUNT_SEGMENTS = {
   new: 'new',
   claims: 'claims',
   stats: 'stats',
+  payments: 'payments',
   /** A wager of the calculator, which is in the hash */
   save: 'save',
   /** The link in a reminder, which has a token in the hash */

@@ -21,6 +21,9 @@ export default function UserMenu({ name, current }: { name: string; current: Rou
           <>
             {/* A click on the present page leads nowhere, but the menu has to go */}
             <div onClick={() => close()}>
+              <Link to="payments" current={current} className={MENU_ITEM}>
+                Open payments
+              </Link>
               <Link to="account" current={current} className={MENU_ITEM}>
                 Account
               </Link>

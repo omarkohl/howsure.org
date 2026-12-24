@@ -320,7 +320,14 @@ describe('with accounts', () => {
         inMenu()
           .getAllByRole('link')
           .map(link => link.textContent)
-      ).toEqual(['Home', 'My predictions', 'My wagers', 'My statistics', 'Account'])
+      ).toEqual([
+        'Home',
+        'My predictions',
+        'My wagers',
+        'Open payments',
+        'My statistics',
+        'Account',
+      ])
       expect(inMenu().getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
       await userEvent.keyboard('{Escape}')
       expect(menu).toHaveFocus()

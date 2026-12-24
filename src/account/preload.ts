@@ -35,6 +35,7 @@ export async function preload(isChanged = true): Promise<void> {
       keepCopy(addressOfList('predictions'), { claims: all.predictions }, askedAt),
       keepCopy(addressOfList('wagers'), { claims: all.wagers }, askedAt),
       keepCopy('/tasks', all.tasks, askedAt),
+      keepCopy('/payments', all.payments, askedAt),
     ])
   } catch (error) {
     if (!(error instanceof ApiError)) throw error

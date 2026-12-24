@@ -21,6 +21,8 @@ type claim struct {
 	result        *result
 	proposed      *proposed // instead of a result, in a wager with another account
 	cancelled     *cancelled
+	received      int       // days ago, all payments that the result has led to
+	corrected     *proposed // after that
 }
 
 type numbers struct {
@@ -117,7 +119,7 @@ var accounts = []account{
 		email:    "mia@demo.example",
 		username: "mia-demo",
 		name:     "Mia",
-		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a blocked person",
+		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, open payments, a blocked person",
 		claims:   miasClaims,
 		blocks:   "zoe@demo.example",
 	},
@@ -229,6 +231,21 @@ var miasClaims = []claim{
 		proposed: &proposed{result: result{ago: 25, known: 26, outcome: 0}, votes: []vote{{24, "ben@demo.example", true}}},
 	},
 	{
+		text:    "Our pear tree has more than 50 pears",
+		details: "We count those on the ground too.",
+		numbers: []numbers{yes(48, 60, "")},
+		bet: &bet{
+			stakes: "eur", most: 10, own: yes(47, 65, "It had a lot of flowers"),
+			places: []place{joined("ben@demo.example", yes(46, 25, "The storm has taken half of them"))},
+		},
+		proposed: &proposed{result: result{ago: 30, known: 30, outcome: 0}, votes: []vote{{29, "ben@demo.example", true}}},
+		received: 28,
+		// Somebody has counted again: now Mia has to pay
+		corrected: &proposed{
+			result: result{ago: 6, known: 30, outcome: 1}, by: "ben@demo.example", votes: []vote{{5, "mia@demo.example", true}},
+		},
+	},
+	{
 		text:    "The cinema shows the old film once more",
 		numbers: []numbers{yes(23, 55, "")},
 		bet: &bet{
@@ -331,7 +348,8 @@ var miasClaims = []claim{
 			stakes: "eur", most: 20, own: yes(178, 65, "The clouds come from the west"),
 			guests: []guest{says("Ben", 30), says("Nora", 85.5), says("Tom", 10)},
 		},
-		result: finished(176, 0),
+		result:   finished(176, 0),
+		received: 170,
 	},
 	{
 		text:    "Ben eats a whole pizza alone",

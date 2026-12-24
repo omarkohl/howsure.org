@@ -158,6 +158,7 @@ function Claims(tasks: {
   proposals: ClaimSummary[]
   results: ClaimSummary[]
   latest: ClaimSummary[]
+  payments: ResultOf<'/tasks', 'get'>['payments']
   hasInvitations: boolean
 }) {
   const waiting = useWaiting()
@@ -177,9 +178,11 @@ function Claims(tasks: {
   const askedForNumbers = rounds.filter(claim => claim.asked)
   const next = results.filter(claim => !isDue(claim)).slice(0, 3)
   const isAllSent = useUnsaved().length + waiting.length === 0
+  const { toGet, toPay, forOthers } = tasks.payments
   const nothing = [
     isAllSent &&
       !tasks.hasInvitations &&
+      toGet + toPay + forOthers === 0 &&
       asked.length + disputed.length + askedForNumbers.length === 0 &&
       'Nothing waits for you now.',
     next.length === 0 &&
@@ -212,6 +215,7 @@ function Claims(tasks: {
         }`}
         claims={due}
       />
+      <OpenPayments {...tasks.payments} />
       <Section
         title="Waiting for others to agree"
         hint="Only then the result counts, or the round is cancelled."
@@ -227,6 +231,35 @@ function Claims(tasks: {
       <Section title="Expected next" claims={next} />
       <Section title="Latest" claims={latest} />
     </ClaimKeys>
+  )
+}
+
+function OpenPayments({ toGet, toPay, forOthers }: ResultOf<'/tasks', 'get'>['payments']) {
+  const id = useId()
+  if (toGet + toPay + forOthers === 0) return null
+  const payments = (n: number) => `${n} payment${n === 1 ? '' : 's'}`
+  const own =
+    toPay > 0
+      ? `You owe ${payments(toPay)}${toGet > 0 ? ` and get ${toGet}` : ''}.`
+      : toGet > 0 && `You get ${payments(toGet)}.`
+  const between =
+    forOthers > 0 &&
+    `${payments(forOthers)} between others ${
+      forOthers === 1 ? 'waits until you mark it' : 'wait until you mark them'
+    } as received.`
+  return (
+    <section aria-labelledby={id} className="mt-8 space-y-1">
+      <h2 id={id} className="text-lg font-semibold text-gray-900">
+        Open payments
+      </h2>
+      <p className="text-gray-700">{[own, between].filter(Boolean).join(' ')}</p>
+      <Link
+        to="payments"
+        className="inline-flex min-h-11 items-center font-medium text-blue-700 underline"
+      >
+        See who pays whom
+      </Link>
+    </section>
   )
 }
 

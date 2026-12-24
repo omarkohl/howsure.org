@@ -61,12 +61,12 @@ test.describe('Wagers with people who are here', () => {
     await button(page, 'Set result').click()
     await button(page, 'Yes').click()
     const result = page.getByRole('region', { name: 'Result' })
-    await expect(result.getByRole('listitem')).toHaveText(['Baani pays you 2.70 $'])
+    await expect(result.getByRole('listitem')).toContainText(['Baani pays you 2.70 $'])
 
     // The result can be wrong
     await button(page, 'Change result').click()
     await button(page, 'No').click()
-    await expect(result.getByRole('listitem')).toHaveText(['You pay Baani 3.30 $'])
+    await expect(result.getByRole('listitem')).toContainText(['You pay Baani 3.30 $'])
     await button(page, 'Change result').click()
     await button(page, 'No valid result').click()
     await expect(result).toContainText('Nobody has to pay.')

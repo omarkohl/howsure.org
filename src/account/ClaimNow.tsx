@@ -20,16 +20,31 @@ import {
 } from './claims'
 import { CARD, NOTE } from './looks'
 import { isInRound, nameOfRound, proposalOf, totalsOf } from './proposals'
-import { Payments } from './WhatFollows'
+import PaymentsNow, { type OnMark } from './PaymentsNow'
 import { blindGuess, comparedToGuess, formatScore } from './score'
 
 /** What happened, and the last numbers of everybody. `children` is about what waits for somebody. */
-export default function ClaimNow({ claim, children }: { claim: Claim; children?: ReactNode }) {
+export default function ClaimNow({
+  claim,
+  onMark = null,
+  children,
+}: {
+  claim: Claim
+  onMark?: OnMark | null
+  children?: ReactNode
+}) {
   const isSeveral = claim.rounds.length > 1
   return (
     <>
       {children}
-      {claim.result && <ResultCard claim={claim} result={claim.result} />}
+      {claim.result && <ResultCard claim={claim} result={claim.result} onMark={onMark} />}
+      {!claim.result && claim.settlements.length > 0 && (
+        <section aria-label="Payments" className={`${CARD} space-y-1 text-sm text-gray-700`}>
+          <p>Payments</p>
+          <PaymentsNow claim={claim} onMark={onMark} />
+          <p>The result is cleared. What is received counts for the next result.</p>
+        </section>
+      )}
       {claim.rounds.map(round => (
         <Fragment key={round.number}>
           <MadeOffline claim={claim} round={round} />
@@ -49,7 +64,15 @@ export default function ClaimNow({ claim, children }: { claim: Claim; children?:
 }
 
 /** What happened, who pays, and how good the user's numbers were. */
-function ResultCard({ claim, result }: { claim: Claim; result: NonNullable<Claim['result']> }) {
+function ResultCard({
+  claim,
+  result,
+  onMark,
+}: {
+  claim: Claim
+  result: NonNullable<Claim['result']>
+  onMark: OnMark | null
+}) {
   return (
     <section aria-label="Result" className={`${CARD} space-y-1 text-sm text-gray-700`}>
       <p>Result</p>
@@ -66,9 +89,7 @@ function ResultCard({ claim, result }: { claim: Claim; result: NonNullable<Claim
           )}
         </p>
       )}
-      {isWager(claim) && (
-        <Payments claim={claim} settlements={claim.settlements} label="Who pays" />
-      )}
+      {isWager(claim) && <PaymentsNow claim={claim} onMark={onMark} />}
       {claim.score !== null ? (
         <>
           <p className="pt-2 text-gray-900">

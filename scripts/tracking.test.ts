@@ -70,12 +70,23 @@ describe('trackingScript', () => {
     open('/claims/another')
     open('/claims?kind=wagers')
     open('/stats')
+    open('/payments')
     open('/reminders')
     open('/join')
     open('/invitations')
     open('/results')
     expect(counted()).toEqual([
-      ...['/', '/login', '/account', '/new', '/claims', '/stats', '/reminders', '/join'],
+      ...[
+        '/',
+        '/login',
+        '/account',
+        '/new',
+        '/claims',
+        '/stats',
+        '/payments',
+        '/reminders',
+        '/join',
+      ],
       ...['/invitations', '/results'],
     ])
   })
