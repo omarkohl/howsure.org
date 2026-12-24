@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import Link from '../Link'
+import NavBar from '../NavBar'
 import { redirect } from '../navigation'
 import { pathFor, type RouteId } from '../routes'
 import { freshWager } from '../storage/freshWager'
@@ -7,32 +8,45 @@ import { encodeWagerToHash } from '../storage/urlHash'
 import { dismissNotice, getAccount, hasAccount, useAccount } from './account'
 import { isWagers, WAGERS } from './claims'
 import { loadNewVersion, useOutdated } from './connection'
+import KeyboardShortcuts from './KeyboardShortcuts'
 import LogOut from './LogOut'
 import { fromCalculator, fromHere } from './returnAddress'
 import { Button, Page } from './ui'
 
-/** The links of the navigation. `children` are those without an account. */
+/** The present page stands out from the links. */
+const NAV_LINK =
+  'font-medium text-blue-700 underline aria-[current=page]:text-gray-900 aria-[current=page]:no-underline'
+
+/** The navigation. `children` are the links without an account. */
 export function AccountNav({ current, children }: { current: RouteId; children: ReactNode }) {
   if (!hasAccount(useAccount())) {
     return (
-      <>
+      <NavBar>
         {children}
         <Link to="login" current={current} state={fromCalculator}>
           Log in
         </Link>
-      </>
+      </NavBar>
     )
   }
   return (
-    <>
-      <Link to="landing" current={current}>
+    <NavBar wide>
+      <Link to="landing" current={current} className={NAV_LINK}>
         Home
       </Link>
-      <Link to="claims" current={isWagers() ? undefined : current}>
+      <Link to="claims" current={isWagers() ? undefined : current} className={NAV_LINK}>
         Predictions
       </Link>
-      <Link to="claims" suffix={WAGERS} current={isWagers() ? current : undefined}>
+      <Link
+        to="claims"
+        suffix={WAGERS}
+        current={isWagers() ? current : undefined}
+        className={NAV_LINK}
+      >
         Wagers
+      </Link>
+      <Link to="stats" current={current} className={NAV_LINK}>
+        Stats
       </Link>
       <Link
         to="new"
@@ -41,7 +55,7 @@ export function AccountNav({ current, children }: { current: RouteId; children: 
       >
         New
       </Link>
-    </>
+    </NavBar>
   )
 }
 
@@ -156,9 +170,10 @@ export function SessionBanner({ current }: { current: RouteId }) {
 }
 
 function Banner({ children }: { children: ReactNode }) {
+  const width = hasAccount(useAccount()) ? 'max-w-6xl' : 'max-w-4xl' // like the navigation
   return (
     <div role="alert" className="border-b border-amber-300 bg-amber-50 text-sm text-gray-900">
-      <p className="mx-auto max-w-4xl px-4 py-2 sm:px-6 lg:px-8">{children}</p>
+      <p className={`mx-auto ${width} px-4 py-2 sm:px-6 lg:px-8`}>{children}</p>
     </div>
   )
 }
@@ -184,7 +199,7 @@ export function MoreLinks({ current }: { current: RouteId }) {
         Account
       </Link>
       <Link to="stats" current={current}>
-        Statistics
+        Stats
       </Link>
       <Link to="elicit" current={current}>
         How sure are you?
@@ -193,6 +208,7 @@ export function MoreLinks({ current }: { current: RouteId }) {
         Calculator without saving
       </Link>
       {privacy}
+      <KeyboardShortcuts />
     </nav>
   )
 }

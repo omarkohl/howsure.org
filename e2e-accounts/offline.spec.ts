@@ -43,7 +43,7 @@ test.describe('Offline', () => {
     await signUp(page, address)
     await isInstalled(page)
     await predict(page, 'It will snow', '30')
-    await page.getByRole('link', { name: 'Predictions' }).click()
+    await page.getByRole('link', { name: 'Predictions', exact: true }).click()
     await expect(page.getByRole('link', { name: /It will snow/ })).toBeVisible()
 
     await setOffline(context, true)
@@ -58,7 +58,7 @@ test.describe('Offline', () => {
     await page.getByRole('tab', { name: 'Chart' }).click()
     await expect(page.getByRole('img', { name: /^Probability of “Yes” over time/ })).toBeVisible()
 
-    await page.getByRole('link', { name: 'Statistics' }).click()
+    await page.getByRole('link', { name: 'Stats' }).first().click()
     await expect(page.getByRole('alert')).toContainText('This is not on this device yet')
 
     await setOffline(context, false)
@@ -233,7 +233,7 @@ test.describe('A lost answer', () => {
     await later.getByRole('link', { name: 'The train will be late' }).click()
     await later.getByRole('button', { name: 'Save' }).click()
     await later.getByRole('button', { name: 'Not now' }).click()
-    await later.getByRole('link', { name: 'Predictions' }).click()
+    await later.getByRole('link', { name: 'Predictions', exact: true }).click()
     await expect(later.getByRole('link', { name: /The train will be late/ })).toHaveCount(1)
   })
 })

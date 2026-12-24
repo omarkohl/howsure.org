@@ -1,10 +1,20 @@
 import type { KeyboardEvent } from 'react'
 
+/** Ctrl (or Cmd) and Enter saves from every field, also where Enter alone does something else. */
+function savesNow(event: KeyboardEvent<HTMLFormElement>): boolean {
+  if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return false
+  event.preventDefault()
+  event.stopPropagation()
+  if (!event.repeat) event.currentTarget.requestSubmit()
+  return true
+}
+
 /**
  * For forms: Enter in a text field goes on to the numbers. It would save them otherwise, although the
  * user may not have looked at them yet.
  */
 export function toNumbersOnEnter(event: KeyboardEvent<HTMLFormElement>): void {
+  if (savesNow(event)) return
   const field = event.target
   if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
   if (!(field instanceof HTMLInputElement) || ['number', 'range'].includes(field.type)) return
@@ -19,6 +29,7 @@ export function toNumbersOnEnter(event: KeyboardEvent<HTMLFormElement>): void {
  * amount. Must be called in the capture phase: the list of units submits the form on Enter.
  */
 export function toNextOnEnter(event: KeyboardEvent<HTMLFormElement>): void {
+  if (savesNow(event)) return
   const field = event.target
   if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
   if (field instanceof HTMLButtonElement && field.getAttribute('aria-haspopup') === 'listbox') {

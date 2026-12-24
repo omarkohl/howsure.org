@@ -20,6 +20,9 @@ if (process.env.TEST_WORKER_INDEX === undefined) {
   mkdirSync(DATA_DIR, { recursive: true })
 }
 
+/** Tables, but tabs on the page of a claim. Single tests use a phone, and desktop.spec.ts more room. */
+const viewport = { width: 900, height: 720 }
+
 export default defineConfig({
   testDir: './e2e-accounts',
   outputDir: './test-results-accounts',
@@ -34,9 +37,9 @@ export default defineConfig({
   },
 
   projects: [
-    { name: 'chromium', use: devices['Desktop Chrome'] },
-    { name: 'firefox', use: devices['Desktop Firefox'] },
-    { name: 'webkit', use: devices['Desktop Safari'] },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'], viewport } },
     {
       // Without an account, everything works as in the static build
       name: 'calculator',

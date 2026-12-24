@@ -205,7 +205,7 @@ describe('reading without a connection', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Delete prediction' }))
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
-    await heading('Predictions')
+    await heading('My predictions')
     cleanup()
     connect(false)
     for (const url of ['/claims/RAIN', '/claims#finished']) {
@@ -268,7 +268,7 @@ describe('the copies for reading', () => {
     const { answer, arrive } = delayed(LIST)
     server[OPEN] = answer
     await visit('/claims')
-    await heading('Predictions')
+    await heading('My predictions')
     inAnotherTab(null, false) // this page has not noticed
     await arrive()
     await screen.findByRole('link', { name: /It rains/ })

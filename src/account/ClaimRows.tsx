@@ -1,9 +1,20 @@
 import Link from '../Link'
 import { payoutInWords } from './bets'
+import { isDue } from './claimList'
 import { DELETED, formatDay, inWords, resultInWords, type ClaimSummary } from './claims'
+import { today } from './days'
+import DueBadge from './DueBadge'
+import KindBadge from './KindBadge'
 
-/** Predictions and wagers in a list, each a link to its page. */
-export default function ClaimRows({ claims }: { claims: ClaimSummary[] }) {
+/** Predictions and wagers as cards, each a link to its page. */
+export default function ClaimRows({
+  claims,
+  mixed = false,
+}: {
+  claims: ClaimSummary[]
+  /** Both kinds in one list, which says itself what is due */
+  mixed?: boolean
+}) {
   return (
     <ul className="space-y-3">
       {claims.map(claim => (
@@ -13,7 +24,7 @@ export default function ClaimRows({ claims }: { claims: ClaimSummary[] }) {
             suffix={`/${claim.id}`}
             className="block rounded-lg border border-gray-200 bg-white p-3 wrap-anywhere hover:border-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
           >
-            <Row claim={claim} />
+            <Row claim={claim} mixed={mixed} />
           </Link>
         </li>
       ))}
@@ -21,11 +32,18 @@ export default function ClaimRows({ claims }: { claims: ClaimSummary[] }) {
   )
 }
 
-function Row({ claim }: { claim: ClaimSummary }) {
+function Row({ claim, mixed }: { claim: ClaimSummary; mixed: boolean }) {
   const isWager = claim.stakes !== null
   return (
     <>
-      <span className="block font-medium text-gray-900">{claim.text}</span>
+      <span className="flex items-start justify-between gap-3">
+        <span className="line-clamp-3 min-w-0 font-medium text-gray-900">{claim.text}</span>
+        {mixed && (
+          <span className="shrink-0">
+            <KindBadge isWager={isWager} />
+          </span>
+        )}
+      </span>
       <span className="mt-1 block text-sm text-gray-700">
         {isWager && 'You say '}
         {inWords(claim.outcomes, claim.probabilities)}
@@ -43,7 +61,8 @@ function Row({ claim }: { claim: ClaimSummary }) {
       ) : (
         claim.expectedOn && (
           <span className="mt-1 block text-sm text-gray-600">
-            Result expected on {formatDay(claim.expectedOn)}
+            Result expected on {formatDay(claim.expectedOn)}{' '}
+            {!mixed && isDue(claim, today()) && <DueBadge />}
           </span>
         )
       )}

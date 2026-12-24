@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import App from './App'
 import Link from './Link'
+import NavBar from './NavBar'
 import AccountPage from './account/AccountPage'
 import LoginPage from './account/LoginPage'
 import ClaimPage from './account/ClaimPage'
@@ -87,12 +88,12 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'login') return `Log in – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'account') return `Account – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'new') return `New prediction – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'stats') return `Statistics – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'stats') return `My statistics – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'save') return `Save to my account – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'reminders') return `Reminders – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'privacy') return `Accounts and privacy – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'claims')
-    return `${isWagers() ? 'Wagers' : 'Predictions'} – ${SITE_NAME}`
+    return `${isWagers() ? 'My wagers' : 'My predictions'} – ${SITE_NAME}`
   switch (route) {
     case 'elicit':
       return `How sure are you? – ${SITE_NAME}`
@@ -121,12 +122,7 @@ function Header({ current }: { current: RouteId }) {
   )
   return (
     <header className="border-b border-gray-200 bg-white">
-      <nav
-        aria-label="Main"
-        className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 text-sm sm:px-6 lg:px-8"
-      >
-        {__ACCOUNTS__ ? <AccountNav current={current}>{links}</AccountNav> : links}
-      </nav>
+      {__ACCOUNTS__ ? <AccountNav current={current}>{links}</AccountNav> : <NavBar>{links}</NavBar>}
     </header>
   )
 }
@@ -237,7 +233,7 @@ function Site() {
       break
     case 'stats':
       page = __ACCOUNTS__ && (
-        <MembersOnly title="Statistics">
+        <MembersOnly title="My statistics">
           <StatsPage />
         </MembersOnly>
       )
@@ -251,7 +247,7 @@ function Site() {
       break
     case 'claims':
       page = __ACCOUNTS__ && (
-        <MembersOnly title={isWagers() ? 'Wagers' : 'Predictions'}>
+        <MembersOnly title={isWagers() ? 'My wagers' : 'My predictions'}>
           <ClaimsPage key={address} wagers={isWagers()} />
         </MembersOnly>
       )

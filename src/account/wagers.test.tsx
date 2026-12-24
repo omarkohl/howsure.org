@@ -457,7 +457,7 @@ describe('the page of a wager', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Delete this wager?' })
     expect(dialog).toHaveTextContent('who pays whom')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
-    expect(await heading('Wagers')).toBeVisible()
+    expect(await heading('My wagers')).toBeVisible()
   })
 
   it('is in the list with the own numbers, the others and the own payout', async () => {

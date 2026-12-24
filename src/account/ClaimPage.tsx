@@ -1,5 +1,5 @@
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from '@headlessui/react'
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
 import { redirect } from '../navigation'
@@ -23,15 +23,18 @@ import {
   type Claim,
 } from './claims'
 import { CopyNote, OfflineNote, type Copy } from './notes'
+import KindBadge from './KindBadge'
 import ResultPanel from './ResultPanel'
+import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from './ui'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
 import { useIsOpen } from './useIsOpen'
+import { useFitsColumns } from './useMinWidth'
 import { useRequest } from './useRequest'
 
 const TABS = ['now', 'log', 'chart', 'details'] as const
-const TAB_NAMES = { now: 'Now', log: 'Log', chart: 'Chart', details: 'Details' }
+const VIEW_NAMES = { now: 'Now', log: 'Log', chart: 'Chart', details: 'Details' }
 const FORMS = ['update', 'edit', 'who', 'bet'] as const
 const VIEWS = [...TABS, ...FORMS] as const
 type View = (typeof VIEWS)[number]
@@ -161,10 +164,48 @@ function ClaimView({
     headingRef.current?.focus() // the button is gone
   }
 
+  const askResult = () => {
+    setMessage('')
+    setAsksResult(true)
+  }
+
+  const { may } = claim
+  const canAct = inTabs && !asksResult
+  useShortcuts([
+    ...(canAct && may.addEntry
+      ? [{ keys: 'u', label: updateName(claim), run: () => openForm('update') }]
+      : []),
+    ...(canAct && may.setResult ? [{ keys: 'r', label: resultName(claim), run: askResult }] : []),
+    ...(canAct && may.addRound ? [{ keys: 'w', label: OFFER, run: () => openForm('bet') }] : []),
+    ...(canAct && may.edit ? [{ keys: 'e', label: 'Edit', run: () => openForm('edit') }] : []),
+  ])
+
+  const fitsColumns = useFitsColumns()
+  const width = 'max-w-2xl lg:max-w-6xl lg:px-8'
+  const logName = isWager(claim) ? 'Rounds' : VIEW_NAMES.log
+  const content = {
+    now: <ClaimNow claim={claim} />,
+    log: (
+      <ClaimLog
+        claim={claim}
+        onDeleted={next => {
+          onChange(next)
+          setMessage('The entry is deleted.')
+          headingRef.current?.focus() // the button is gone
+        }}
+      />
+    ),
+    chart: <Chart claim={claim} />,
+    details: <Details claim={claim} onEdit={() => openForm('edit')} />,
+  }
+
   const form = { claim, onSaved, onOutdated, onCancel: close }
   return (
     <div className="flex flex-1 flex-col">
-      <div role="status" className="mx-auto w-full max-w-2xl px-4 text-sm text-gray-900">
+      <div
+        role="status"
+        className={`mx-auto w-full px-4 text-sm text-gray-900 ${inTabs ? width : 'max-w-2xl'}`}
+      >
         {message && <p className="pt-4">{message}</p>}
       </div>
       {view === 'update' ? (
@@ -177,22 +218,27 @@ function ClaimView({
         <BetForm {...form} />
       ) : (
         <>
-          <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-4">
+          <div className={`mx-auto w-full flex-1 px-4 py-4 ${width}`}>
+            <p className="mb-2 text-sm">
+              <Link
+                to="claims"
+                suffix={(isWager(claim) ? WAGERS : '') + (claim.result ? '#finished' : '')}
+              >
+                {isWager(claim) ? 'My wagers' : 'My predictions'}
+              </Link>
+            </p>
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="text-lg font-bold wrap-anywhere text-gray-900 focus:outline-none"
+              className="text-lg font-bold wrap-anywhere text-gray-900 focus:outline-none lg:text-2xl"
             >
               {claim.text}
             </h1>
             <p className="mt-1 text-xs text-gray-600">
-              <span className="rounded bg-gray-200 box-decoration-clone px-1.5 py-0.5 font-medium wrap-anywhere text-gray-900">
-                {claim.result
-                  ? `Finished: ${resultInWords(claim.outcomes, claim.result)}`
-                  : isWager(claim)
-                    ? 'Open wager'
-                    : 'Open prediction'}
-              </span>{' '}
+              <KindBadge isWager={isWager(claim)}>
+                {claim.result ? 'Finished' : 'Open'} {isWager(claim) ? 'wager' : 'prediction'}
+                {claim.result && `: ${resultInWords(claim.outcomes, claim.result)}`}
+              </KindBadge>{' '}
               · Only you see it · Saved in your account
             </p>
             {isCopy ? (
@@ -200,48 +246,45 @@ function ClaimView({
             ) : (
               <OfflineNote>Nothing can be saved now.</OfflineNote>
             )}
-            <TabGroup
-              selectedIndex={TABS.indexOf(view)}
-              onChange={i => {
-                setMessage('')
-                show(TABS[i])
-              }}
-            >
-              <TabList aria-label="Views" className="mt-2 flex border-b border-gray-200">
-                {TABS.map(tab => (
-                  <Tab
-                    key={tab}
-                    className="min-h-11 flex-1 border-b-2 border-transparent text-sm text-gray-600 focus:outline-none data-[focus]:ring-2 data-[focus]:ring-blue-500 data-[selected]:border-blue-600 data-[selected]:font-semibold data-[selected]:text-gray-900"
-                  >
-                    {tab === 'log' && isWager(claim) ? 'Rounds' : TAB_NAMES[tab]}
-                  </Tab>
-                ))}
-              </TabList>
-              <TabPanels className="py-4">
-                <Panel>
-                  <ClaimNow claim={claim} />
-                </Panel>
-                <Panel>
-                  <ClaimLog
-                    claim={claim}
-                    onDeleted={next => {
-                      onChange(next)
-                      setMessage('The entry is deleted.')
-                      headingRef.current?.focus() // the button is gone
-                    }}
-                  />
-                </Panel>
-                <Panel>
-                  <Chart claim={claim} />
-                </Panel>
-                <Panel>
-                  <Details claim={claim} onEdit={() => openForm('edit')} />
-                </Panel>
-              </TabPanels>
-            </TabGroup>
+            {fitsColumns ? (
+              <div className="mt-6 grid grid-cols-2 gap-x-12">
+                <div className="min-w-0 space-y-8">
+                  <Area title={VIEW_NAMES.now}>{content.now}</Area>
+                  <Area title={VIEW_NAMES.details}>{content.details}</Area>
+                </div>
+                <div className="min-w-0 space-y-8">
+                  <Area title={VIEW_NAMES.chart}>{content.chart}</Area>
+                  <Area title={logName}>{content.log}</Area>
+                </div>
+              </div>
+            ) : (
+              <TabGroup
+                selectedIndex={TABS.indexOf(view)}
+                onChange={i => {
+                  setMessage('')
+                  show(TABS[i])
+                }}
+              >
+                <TabList aria-label="Views" className="mt-2 flex border-b border-gray-200">
+                  {TABS.map(tab => (
+                    <Tab
+                      key={tab}
+                      className="min-h-11 flex-1 border-b-2 border-transparent text-sm text-gray-600 focus:outline-none data-[focus]:ring-2 data-[focus]:ring-blue-500 data-[selected]:border-blue-600 data-[selected]:font-semibold data-[selected]:text-gray-900"
+                    >
+                      {tab === 'log' ? logName : VIEW_NAMES[tab]}
+                    </Tab>
+                  ))}
+                </TabList>
+                <TabPanels className="py-4">
+                  {TABS.map(tab => (
+                    <Panel key={tab}>{content[tab]}</Panel>
+                  ))}
+                </TabPanels>
+              </TabGroup>
+            )}
           </div>
           <div hidden={isCopy} className="sticky bottom-0 border-t border-gray-200 bg-white">
-            <div className="mx-auto max-w-2xl p-4">
+            <div className={`mx-auto p-4 ${width}`}>
               {asksResult ? (
                 <ResultPanel
                   claim={claim}
@@ -252,14 +295,7 @@ function ClaimView({
                   onCancel={() => closeResult('')}
                 />
               ) : (
-                <Actions
-                  claim={claim}
-                  onOpen={openForm}
-                  onResult={() => {
-                    setMessage('')
-                    setAsksResult(true)
-                  }}
-                />
+                <Actions claim={claim} onOpen={openForm} onResult={askResult} />
               )}
             </div>
           </div>
@@ -268,6 +304,10 @@ function ClaimView({
     </div>
   )
 }
+
+const updateName = (claim: Claim) => (isWager(claim) ? 'Add a private entry' : 'Update my numbers')
+const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Set result')
+const OFFER = 'Offer as a wager'
 
 /** What one does next comes first: a prediction gets new numbers, a wager waits for its result. */
 function Actions({
@@ -283,26 +323,39 @@ function Actions({
   const wager = isWager(claim)
   const setResult = may.setResult && (
     <Button wide look={wager && !result ? 'primary' : 'secondary'} onClick={onResult}>
-      {result ? 'Change result' : 'Set result'}
+      {resultName(claim)}
     </Button>
   )
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 lg:flex lg:gap-2 lg:space-y-0 lg:[&_button]:w-auto">
       <div className="flex gap-2">
         {wager && setResult}
         {may.addEntry && (
           <Button wide look={wager ? 'secondary' : 'primary'} onClick={() => onOpen('update')}>
-            {wager ? 'Add a private entry' : 'Update my numbers'}
+            {updateName(claim)}
           </Button>
         )}
         {!wager && setResult}
       </div>
       {may.addRound && (
         <Button wide onClick={() => onOpen('bet')}>
-          Offer as a wager
+          {OFFER}
         </Button>
       )}
     </div>
+  )
+}
+
+/** A part of the page, where all of them fit. */
+function Area({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className="space-y-4">
+      <h2 id={id} className="border-b border-gray-200 pb-2 text-sm font-semibold text-gray-900">
+        {title}
+      </h2>
+      {children}
+    </section>
   )
 }
 

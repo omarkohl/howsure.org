@@ -1,0 +1,160 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it } from 'vitest'
+import {
+  BAANI,
+  heading,
+  inAnotherTab,
+  logIn,
+  ok,
+  refused,
+  sent,
+  server,
+  setWidth,
+  startFakeServer,
+  visit,
+} from '../test/fakeServer'
+import type { ClaimSummary } from './claims'
+
+const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => ({
+  ...{ id: text.replace(/ /g, '-'), text, expectedOn: null, others: [] },
+  ...{ result: null, stakes: null, payout: null },
+  outcomes: [
+    { id: 1, label: 'Yes' },
+    { id: 2, label: 'No' },
+  ],
+  probabilities: [7000, 3000],
+  updatedAt: 1_790_000_000,
+  ...rest,
+})
+const YES = { result: { outcome: 1, knownOn: '2026-07-01', knownAt: 1 } }
+const list = (kind: string, state: string) => `GET /api/claims?kind=${kind}&state=${state}`
+
+const button = (name: string) => screen.getByRole('button', { name })
+const search = () => screen.getByRole('searchbox', { name: 'Search' })
+const names = () =>
+  within(screen.getByRole('main'))
+    .queryAllByRole('link')
+    .map(link => link.getAttribute('href')!.replace('/claims/', ''))
+
+const PREDICTIONS = [
+  claim('It snows', { expectedOn: '2199-01-01' }),
+  claim('The café opens', { expectedOn: '2020-01-01' }),
+  claim('Tom runs'),
+]
+
+beforeEach(() => {
+  const cleanUp = startFakeServer()
+  logIn()
+  server[list('predictions', 'open')] = ok({ claims: PREDICTIONS })
+  server[list('predictions', 'finished')] = ok({ claims: [claim('It rained', YES)] })
+  return cleanUp
+})
+
+describe('a list', () => {
+  it('can be searched, sorted and narrowed to what is due', async () => {
+    await visit('/claims')
+    expect(await screen.findByText('3 predictions')).toBeVisible()
+    await userEvent.type(search(), 'cafe')
+    expect(names()).toEqual(['The-café-opens'])
+    expect(screen.getByText('1 prediction')).toBeVisible()
+
+    await userEvent.keyboard('{Escape}')
+    expect(search()).toHaveValue('')
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Sort by' }),
+      'Result expected soonest'
+    )
+    expect(names()).toEqual(['The-café-opens', 'It-snows', 'Tom-runs'])
+
+    await userEvent.click(button('Result due'))
+    expect(names()).toEqual(['The-café-opens'])
+    expect(sent(list('predictions', 'open'))).toHaveLength(1) // the same claims
+  })
+
+  it('leads on to the other list if nothing matches', async () => {
+    await visit('/claims')
+    await screen.findByText('3 predictions')
+    await userEvent.type(search(), 'rained')
+    expect(screen.getByText('Nothing here matches “rained”.')).toBeVisible()
+    await userEvent.click(button('Search the finished predictions'))
+    await waitFor(() => expect(names()).toEqual(['It-rained']))
+    await userEvent.type(search(), ' twice')
+    await userEvent.click(button('Clear the search'))
+    expect(search()).toHaveFocus()
+    expect(names()).toEqual(['It-rained'])
+  })
+
+  it('keeps the search for coming back, but not for somebody else', async () => {
+    server['GET /api/claims/Tom-runs'] = refused(404, 'not_found')
+    await visit('/claims')
+    await screen.findByText('3 predictions')
+    await userEvent.click(button('Result due'))
+    await userEvent.click(button('Open'))
+    await userEvent.type(search(), 'tom')
+    expect(JSON.stringify(window.history.state)).not.toContain('tom')
+    const leave = async () => {
+      await userEvent.click(screen.getByRole('link', { name: /Tom runs/ }))
+      await heading('Page not found')
+    }
+    await leave()
+    act(() => window.history.back())
+    await screen.findByText('1 prediction')
+    expect(search()).toHaveValue('tom')
+
+    await leave()
+    inAnotherTab(BAANI)
+    await screen.findByRole('alert')
+    act(() => window.history.back())
+    await screen.findByText('3 predictions')
+    expect(search()).toHaveValue('')
+  })
+
+  it('says when nothing is due', async () => {
+    server[list('predictions', 'open')] = ok({ claims: [PREDICTIONS[0]] })
+    await visit('/claims#due')
+    expect(await screen.findByText(/^No result is due/)).toBeVisible()
+  })
+})
+
+describe('on a wide screen, a list', () => {
+  beforeEach(() => {
+    setWidth(1280)
+  })
+
+  it('is a table with what matters in it', async () => {
+    server[list('wagers', 'open')] = ok({ claims: [] })
+    server[list('wagers', 'finished')] = ok({
+      claims: [
+        claim('A', { ...YES, stakes: 'eur', others: ['Tom', null], payout: -270 }),
+        claim('B', { ...YES, stakes: 'eur', others: ['Tom'], payout: null }),
+      ],
+    })
+    const rows = () =>
+      screen.getAllByRole('row').map(row => [...row.children].map(c => c.textContent))
+    await visit('/claims')
+    await screen.findByRole('table', { name: 'Open predictions' })
+    expect(rows().slice(0, 3)).toEqual([
+      ['Claim', 'My numbers', 'Result expected', 'Last changed'],
+      ['It snows', 'Yes 70%', '1 Jan 2199 ', expect.stringContaining('2026')],
+      ['The café opens', 'Yes 70%', '1 Jan 2020 Due', expect.stringContaining('2026')],
+    ])
+    await userEvent.click(screen.getByRole('link', { name: 'Wagers' }))
+    await userEvent.click(button('Finished'))
+    await screen.findByRole('table', { name: 'Finished wagers' })
+    expect(rows()).toEqual([
+      ['Claim', 'With', 'My numbers', 'Result', 'I win or lose', 'Known since'],
+      ['A', 'Tom, Deleted account', 'Yes 70%', 'Yes', '-2.70 €', '1 Jul 2026'],
+      ['B', 'Tom', 'Yes 70%', 'Yes', '–', '1 Jul 2026'],
+    ])
+  })
+
+  it('opens a claim with a click anywhere in its row', async () => {
+    server['GET /api/claims/Tom-runs'] = refused(404, 'not_found')
+    await visit('/claims')
+    const row = await screen.findByRole('row', { name: /Tom runs/ })
+    await userEvent.click(within(row).getByText('Yes 70%'))
+    expect(await heading('Page not found')).toBeVisible()
+    expect(window.location.pathname).toBe('/claims/Tom-runs')
+  })
+})

@@ -53,6 +53,9 @@ export function WhoDisagrees({
         <Button look="quiet" onClick={onSkip}>
           Not now
         </Button>
+        <p className="text-sm text-gray-600">
+          It stays a prediction. You can make a wager of it at any time.
+        </p>
       </div>
     </div>
   )

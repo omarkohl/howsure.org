@@ -59,6 +59,19 @@ function fakeCaches() {
   }
 }
 
+let width: number
+/** Before a page opens: how wide the window is, in px. It is a phone otherwise. */
+export const setWidth = (px: number) => (width = px)
+
+const matchMedia = (query: string) => {
+  const least = /^\(min-width: (\d+)rem\)$/.exec(query)
+  return {
+    matches: least !== null && width >= Number(least[1]) * 16,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }
+}
+
 /** Answers for "METHOD /path", also by what was sent; a test changes them as it goes. */
 export let server: Record<string, Answer | ((body: unknown) => Answer)>
 let requests: { request: string; body: unknown; account: string | undefined }[]
@@ -80,6 +93,8 @@ export function startFakeServer() {
   }
   requests = []
   connected = true
+  setWidth(390)
+  vi.stubGlobal('matchMedia', matchMedia)
   vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => connected)
   vi.stubGlobal('caches', fakeCaches())
   vi.stubGlobal(

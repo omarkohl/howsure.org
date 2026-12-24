@@ -444,9 +444,14 @@ claim answers 404, like one that does not exist.
 
 - Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/stats`,
   `/account`, `/save`, `/reminders`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
-  (a tab, a form, open or finished claims) is in the hash, so it survives a reload and coming back.
-- Navigation when logged in: Home, Predictions, Wagers and New. Account, Statistics, "How sure are
-  you?" and "Calculator without saving" are in the footer.
+  (a tab, a form, open, due or finished claims) is in the hash, so it survives a reload and coming back.
+- Navigation when logged in: Home, Predictions, Wagers, Stats and New. Account, Stats, "How sure are
+  you?", "Calculator without saving" and "Keyboard shortcuts" are in the footer.
+- The browser searches and sorts the lists, as it has all claims of a list anyway. The search stays
+  in memory for coming back; neither the address nor the history has it, and another user does not get it.
+- Keyboard: `shortcuts.ts` has the rules. Components offer shortcuts for as long as they are on the page, and
+  the help (`?`) lists exactly these. Single keys do nothing in text fields, in dialogs and with Ctrl, Alt or
+  Cmd, and can be turned off on each device (WCAG 2.1.4), also in the footer. Ctrl or Cmd with Enter saves a form.
 - "Accounts and privacy" (`/privacy`) says for users what an account is for, who can read what, and what is
   stored, mailed and deleted. It is in every footer and on the login page, and has to change with the code. If the
   build has analytics, it says so. The FAQ of the calculator links to it.
@@ -497,11 +502,19 @@ claim answers 404, like one that does not exist.
 Chosen with a prototype of three layouts each, on a phone. The pictures show the structure, not the
 final look; rounds, payments and "Participants see it" come with release 2.
 
+**Width**: from 1024 px, lists, statistics, the start page, "New" and the page of a claim use up to 1152 px, with
+two columns. Other forms and texts stay narrow, as long lines are hard to read.
+
+**Lists**: a table from 896 px, cards below. "My predictions" and "My wagers" say in one line what they are.
+Where both kinds are in one list, and on the page of a claim, each has a badge with its own color and icon.
+
 **Page of a claim**: tabs for Now, Rounds (Log without a round), Chart and Details, with the actions
 always at the bottom. Rejected: one long timeline with a 0-100% scale per round, and a chart at
 the top as the navigation.
 
 ![Page of a claim: Now, Rounds, Chart, finished](mockups/claim-page.png)
+
+- From 1024 px there are no tabs: all four parts are there at once. The actions stay at the bottom.
 
 - A number stays valid until it is changed, so the chart draws steps. Entries only the user can
   see have hollow dots.

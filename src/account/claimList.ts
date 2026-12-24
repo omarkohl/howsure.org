@@ -1,0 +1,54 @@
+import type { ClaimSummary } from './claims'
+
+/** Which claims a list shows. "Due" are the open ones whose result was expected by now. */
+export const VIEWS = ['open', 'due', 'finished'] as const
+export type ListView = (typeof VIEWS)[number]
+
+export const ORDERS = {
+  newest: 'Newest first',
+  expected: 'Result expected soonest',
+  updated: 'Last changed',
+  known: 'Latest result',
+}
+export type Order = keyof typeof ORDERS
+
+/** The orders that make sense in a list; the first one is the order of the server. */
+export function ordersFor(view: ListView, wagers: boolean): Order[] {
+  if (view === 'finished') return ['newest', 'known']
+  // The numbers of a bet do not change
+  return wagers ? ['newest', 'expected'] : ['newest', 'expected', 'updated']
+}
+
+export const isDue = (claim: ClaimSummary, today: string) =>
+  claim.result === null && claim.expectedOn !== null && claim.expectedOn <= today
+
+/** Without case and accents, as one types quickly */
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/** Each word must occur somewhere: in the claim, in an outcome or in the name of a person. */
+function matches({ text, outcomes, others }: ClaimSummary, search: string): boolean {
+  const content = plain([text, ...outcomes.map(o => o.label), ...others].join('\n'))
+  return plain(search)
+    .split(/\s+/)
+    .every(word => content.includes(word))
+}
+
+const descending = (a: string | number, b: string | number) => (a < b ? 1 : a > b ? -1 : 0)
+/** After every day */
+const NEVER = '~'
+
+const COMPARE: Record<Order, (a: ClaimSummary, b: ClaimSummary) => number> = {
+  newest: () => 0,
+  expected: (a, b) => descending(b.expectedOn ?? NEVER, a.expectedOn ?? NEVER),
+  updated: (a, b) => descending(a.updatedAt, b.updatedAt),
+  known: (a, b) => descending(a.result?.knownOn ?? '', b.result?.knownOn ?? ''),
+}
+
+/** What a list shows of the claims that the server has sent, the newest first. */
+export const arrange = (
+  claims: ClaimSummary[],
+  { view, search, order, today }: { view: ListView; search: string; order: Order; today: string }
+): ClaimSummary[] =>
+  claims
+    .filter(claim => (view !== 'due' || isDue(claim, today)) && matches(claim, search))
+    .sort(COMPARE[order])

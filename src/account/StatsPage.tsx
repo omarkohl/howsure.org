@@ -13,7 +13,7 @@ export default function StatsPage() {
   const loaded = useLoad('/me/stats', undefined)
   const { data, error, retry } = loaded
   return (
-    <Page title="Statistics">
+    <Page title="My statistics" wide>
       <CopyNote {...loaded} />
       {error ? (
         <div className="mt-6 space-y-3">
@@ -36,7 +36,7 @@ export default function StatsPage() {
           </p>
         </div>
       ) : (
-        <>
+        <div className="gap-x-12 lg:grid lg:grid-cols-[1fr_2fr]">
           <section className="mt-6 space-y-2">
             <h2 className="text-lg font-semibold text-gray-900">Your score</h2>
             <p className="text-3xl font-bold text-gray-900">{formatScore(data.score)}</p>
@@ -50,7 +50,7 @@ export default function StatsPage() {
             </p>
           </section>
           <Calibration groups={data.calibration} />
-        </>
+        </div>
       )}
     </Page>
   )
@@ -72,7 +72,7 @@ const y = (hundredths: number) => TOP + (1 - hundredths / 10000) * (H - TOP - BO
 function Calibration({ groups }: { groups: Group[] }) {
   const [active, setActive] = useState<number | null>(null)
   return (
-    <section className="mt-8 space-y-3">
+    <section className="mt-8 min-w-0 space-y-3 lg:mt-6">
       <h2 className="text-lg font-semibold text-gray-900">Do things happen as often as you say?</h2>
       {groups.length === 0 ? (
         <p className="text-sm text-gray-700">

@@ -21,7 +21,13 @@ test.describe('Login', () => {
     await expect(page.getByRole('heading', { name: `Hello, ${username}` })).toBeVisible()
 
     const nav = page.getByRole('navigation', { name: 'Main' })
-    await expect(nav.getByRole('link')).toHaveText(['Home', 'Predictions', 'Wagers', 'New'])
+    await expect(nav.getByRole('link')).toHaveText([
+      'Home',
+      'Predictions',
+      'Wagers',
+      'Stats',
+      'New',
+    ])
     await page.getByRole('link', { name: 'Calculator without saving' }).click()
     await expect(page.getByRole('heading', { name: 'Wager Calculator', level: 1 })).toBeVisible()
 

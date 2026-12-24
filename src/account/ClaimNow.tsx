@@ -49,7 +49,7 @@ function ResultCard({ claim, result }: { claim: Claim; result: NonNullable<Claim
           <p>
             0 is perfect, 2 is the worst. Each of your numbers counts for as long as you kept it
             {isWager(claim) && ', also those outside of the bet'}.{' '}
-            <Link to="stats">Statistics</Link>
+            <Link to="stats">My statistics</Link>
           </p>
         </>
       ) : (

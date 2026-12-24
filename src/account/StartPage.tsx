@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useId, type ReactNode } from 'react'
 import Link from '../Link'
 import { hasAccount, useAccount } from './account'
+import ClaimKeys from './ClaimKeys'
 import ClaimRows from './ClaimRows'
 import type { ClaimSummary } from './claims'
 import { today } from './days'
@@ -15,7 +16,7 @@ export default function StartPage({ children }: { children: ReactNode }) {
   const account = useAccount()
   if (!hasAccount(account)) return children
   return (
-    <Page title={`Hello, ${account.username}`}>
+    <Page title={`Hello, ${account.username}`} wide>
       <Unsaved>These are only on this device. Open them to save them.</Unsaved>
       {/* After the end of a session, a banner says so */}
       {account.kind === 'in' ? <Tasks key={account.key} /> : <Beginnings />}
@@ -51,10 +52,14 @@ function Tasks() {
     <>
       <CopyNote {...loaded} />
       {data ? (
-        <>
-          {data.hasClaims ? <Results claims={data.results} /> : <Welcome />}
-          <Beginnings />
-        </>
+        <div className="gap-x-12 lg:grid lg:grid-cols-[2fr_1fr]">
+          <div className="min-w-0">
+            {data.hasClaims ? <Results claims={data.results} /> : <Welcome />}
+          </div>
+          <div>
+            <Beginnings />
+          </div>
+        </div>
       ) : (
         // Without the links below: they would move away from under the finger
         <p className="mt-6 text-gray-600">Loading…</p>
@@ -82,23 +87,23 @@ function Results({ claims }: { claims: ClaimSummary[] }) {
       'A prediction or wager appears here on the day on which you expect its result.',
   ].filter(Boolean)
   return (
-    <>
+    <ClaimKeys>
       {due.length > 0 ? (
         <Section title="Do you know the result?">
           <p className="text-sm text-gray-600">
             You expected to know it by now. Say what happened, or choose a later day.
           </p>
-          <ClaimRows claims={due} />
+          <ClaimRows claims={due} mixed />
         </Section>
       ) : (
         nothing.length > 0 && <p className="mt-6 text-gray-700">{nothing.join(' ')}</p>
       )}
       {next.length > 0 && (
         <Section title="Expected next">
-          <ClaimRows claims={next} />
+          <ClaimRows claims={next} mixed />
         </Section>
       )}
-    </>
+    </ClaimKeys>
   )
 }
 

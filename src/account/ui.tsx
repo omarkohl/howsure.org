@@ -2,16 +2,19 @@ import { useId, type FormEvent, type InputHTMLAttributes, type ReactNode, type R
 
 export function Page({
   title,
+  wide = false,
   headingRef,
   children,
 }: {
   title: string
+  /** For lists, charts and several columns. Text and forms are easier to read in a narrow one. */
+  wide?: boolean
   /** To send the user there when the page changes its content */
   headingRef?: Ref<HTMLHeadingElement>
   children: ReactNode
 }) {
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-8">
+    <div className={`mx-auto w-full px-4 py-8 ${wide ? 'max-w-6xl sm:px-6 lg:px-8' : 'max-w-2xl'}`}>
       {/* It gets the focus after a navigation, which is no place to act */}
       <h1
         ref={headingRef}

@@ -86,7 +86,7 @@ test.describe('Calculator and account', () => {
     await expect(page.getByText(/^The result Cy is saved too/)).toBeVisible()
     await person(page, 'Chau').click()
     await button(page, 'Save').click()
-    await expect(page.getByText('Finished: Cy')).toBeVisible()
+    await expect(page.getByText('Finished wager: Cy')).toBeVisible()
     await expect(payouts(page)).toHaveText(shown)
     await nav(page).getByRole('link', { name: 'Wagers' }).click()
     await expect(page.getByText('You have no open wagers.')).toBeVisible()

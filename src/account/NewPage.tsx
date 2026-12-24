@@ -27,6 +27,7 @@ import { Button, ErrorText, Page, TextArea, TextField } from './ui'
 import Unsaved from './Unsaved'
 import { useDraft } from './useDraft'
 import { useIsOpen } from './useIsOpen'
+import { useFitsColumns } from './useMinWidth'
 import { saveOnce, usePrivateAddress } from './usePrivateAddress'
 import { useRequest } from './useRequest'
 
@@ -83,6 +84,7 @@ function NewForm({
   }, [offline, isChanged, owner, draft])
   const { busy, error, run } = useRequest()
   const isOpen = useIsOpen()
+  const fitsColumns = useFitsColumns()
   /** The claim of an earlier try, whose answer was lost */
   const [earlier, setEarlier] = useState<string | null>(null)
   const save = () =>
@@ -109,7 +111,7 @@ function NewForm({
       redirect(`${claimPath(claim.id)}#who`) // "back" must not lead to an empty form
     })
   return (
-    <Page title="What do you think will happen?">
+    <Page title="What do you think will happen?" wide>
       {isResult && (
         <p className="mt-2 text-gray-700">
           Filled in with your result from “How sure are you?”. Not saved yet.
@@ -130,25 +132,32 @@ function NewForm({
           event.preventDefault()
           void save()
         }}
-        className="mt-6 space-y-6"
+        className="mt-6 grid gap-x-12 gap-y-6 max-lg:max-w-2xl lg:grid-cols-[3fr_2fr] lg:grid-rows-[auto_1fr]"
       >
-        <TextField
-          label="Claim"
-          placeholder="It will snow on New Year’s Eve"
-          autoFocus
-          autoComplete="off"
-          enterKeyHint="next"
-          wide
-          value={draft.text}
-          onChange={text => change({ text })}
-        />
-        <NumbersField
-          outcomes={draft.outcomes}
-          numbers={draft.numbers}
-          onChange={numbers => change({ numbers })}
-        />
-        <TextArea label="Why? (optional)" value={draft.note} onChange={note => change({ note })} />
-        <details>
+        <div className="min-w-0 space-y-6">
+          <TextField
+            label="Claim"
+            placeholder="It will snow on New Year’s Eve"
+            autoFocus
+            autoComplete="off"
+            enterKeyHint="next"
+            wide
+            value={draft.text}
+            onChange={text => change({ text })}
+          />
+          <NumbersField
+            outcomes={draft.outcomes}
+            numbers={draft.numbers}
+            onChange={numbers => change({ numbers })}
+          />
+          <TextArea
+            label="Why? (optional)"
+            value={draft.note}
+            onChange={note => change({ note })}
+          />
+        </div>
+        {/* Beside the rest if there is room, and then open: the user can still close it */}
+        <details open={fitsColumns} className="min-w-0 lg:row-span-2">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-blue-700">
             Other outcomes, details, expected date
           </summary>
@@ -156,15 +165,21 @@ function NewForm({
             <MoreFields draft={draft} onChange={change} />
           </div>
         </details>
-        {error && <ErrorText>{error}</ErrorText>}
-        {earlier && (
-          <SavedBefore id={earlier}>
-            Your first try was saved, without your last changes.
-          </SavedBefore>
-        )}
-        <Button submit look="primary" wide>
-          {busy ? 'Saving…' : 'Save'}
-        </Button>
+        <div className="min-w-0 space-y-6">
+          {error && <ErrorText>{error}</ErrorText>}
+          {earlier && (
+            <SavedBefore id={earlier}>
+              Your first try was saved, without your last changes.
+            </SavedBefore>
+          )}
+          <Button submit look="primary" wide>
+            {busy ? 'Saving…' : 'Save'}
+          </Button>
+          <p className="-mt-3 text-sm text-gray-600">
+            This saves a prediction that only you see. Next, you can make a wager of it with
+            somebody who disagrees.
+          </p>
+        </div>
       </form>
     </Page>
   )

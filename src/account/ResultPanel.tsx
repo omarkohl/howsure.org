@@ -34,7 +34,13 @@ export default function ResultPanel({
       onSaved(await asUser(call('delete', '/claims/{id}/result', { path })), 'The result is gone.')
     })
   return (
-    <section aria-labelledby="what-happened" className="max-h-[70vh] space-y-3 overflow-y-auto p-1">
+    <section
+      aria-labelledby="what-happened"
+      onKeyDown={event => {
+        if (event.key === 'Escape') onCancel()
+      }}
+      className="max-h-[70vh] space-y-3 overflow-y-auto p-1"
+    >
       <h2
         id="what-happened"
         ref={focusOnMount}

@@ -61,9 +61,9 @@ test.describe('Predictions', () => {
 
     // The list, and the end
     await nav(page).getByRole('link', { name: 'Predictions' }).click()
-    const item = page.getByRole('main').getByRole('link', { name: /It will snow in Berlin/ })
+    const item = page.getByRole('row', { name: /It will snow in Berlin/ })
     await expect(item).toContainText('Yes 31%')
-    await item.click()
+    await item.getByRole('link').click()
     await tab(page, 'Details').click()
     await page.getByRole('button', { name: 'Delete prediction' }).click()
     await page
@@ -183,7 +183,7 @@ test.describe('Predictions', () => {
     await page.getByRole('button', { name: 'OK' }).click()
     await predict(page, 'My own', '60')
     await nav(page).getByRole('link', { name: 'Predictions' }).click()
-    await expect(page.getByRole('main').getByRole('listitem')).toHaveText([/^My own/])
+    await expect(page.getByRole('main').getByRole('link')).toHaveText(['My own'])
   })
 
   test('after "Log out on all devices", the others do not show what was typed', async ({
@@ -259,7 +259,7 @@ test.describe('Predictions', () => {
     await page.goBack()
     await expect(tab(page, 'Log')).toHaveAttribute('aria-selected', 'true')
     await page.goBack()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Predictions')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('My predictions')
   })
 
   test('after the login, the page that asked for it opens', async ({
@@ -291,7 +291,7 @@ test.describe('Results', () => {
     await aMoment(page)
     await page.getByRole('button', { name: 'Set result' }).click()
     await page.getByRole('button', { name: 'Yes', exact: true }).click()
-    await expect(page.getByText('Finished: Yes')).toBeVisible()
+    await expect(page.getByText('Finished prediction: Yes')).toBeVisible()
     const card = page.getByRole('region', { name: 'Result' })
     await expect(card).toContainText('Your score: 0.18. Better than a blind guess')
 
@@ -301,7 +301,10 @@ test.describe('Results', () => {
     await nav(page).getByRole('link', { name: 'Predictions' }).click()
     await expect(page.getByText('You have no open predictions.')).toBeVisible()
     await page.getByRole('button', { name: 'Finished' }).click()
-    await page.getByRole('link', { name: /It will rain.*Result: No/ }).click()
+    await page
+      .getByRole('row', { name: /It will rain Yes 70% No/ })
+      .getByRole('link')
+      .click()
 
     // The claim was made after yesterday
     await page.getByRole('button', { name: 'Change result' }).click()
@@ -369,7 +372,7 @@ test.describe('Results', () => {
     for (const [id, outcome] of ids) {
       await page.request.put(`/api/claims/${id}/result`, { data: { outcome, knownOn } })
     }
-    await page.getByRole('link', { name: 'Statistics' }).click()
+    await nav(page).getByRole('link', { name: 'Stats' }).click()
     await expect(page.getByText('9 of 10 finished predictions.')).toBeVisible()
 
     await predict(page, 'It will rain', '70')
@@ -378,7 +381,7 @@ test.describe('Results', () => {
     await page.getByRole('button', { name: 'Yes', exact: true }).click()
     await page
       .getByRole('region', { name: 'Result' })
-      .getByRole('link', { name: 'Statistics' })
+      .getByRole('link', { name: 'My statistics' })
       .click()
     // Seven times 0.18 and three times 0.98
     await expect(page.getByText('0.42')).toBeVisible()

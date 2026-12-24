@@ -443,7 +443,7 @@ describe('the lists', () => {
     server[list('predictions', 'finished')] = ok({ claims: [] })
     server[list('wagers', 'open')] = ok({ claims: [] })
     await visit('/claims')
-    expect(await heading('Predictions')).toBeVisible()
+    expect(await heading('My predictions')).toBeVisible()
     const nav = within(screen.getByRole('navigation', { name: 'Main' }))
     expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent('Predictions')
     const link = await screen.findByRole('link', { name: /It rains/ })
@@ -456,8 +456,8 @@ describe('the lists', () => {
     expect(button('Finished')).toHaveAttribute('aria-pressed', 'true')
 
     await userEvent.click(nav.getByRole('link', { name: 'Wagers' }))
-    expect(await heading('Wagers')).toHaveFocus()
-    await waitFor(() => expect(document.title).toBe('Wagers – HowSure Tools'))
+    expect(await heading('My wagers')).toHaveFocus()
+    await waitFor(() => expect(document.title).toBe('My wagers – HowSure Tools'))
     expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent('Wagers')
     expect(await screen.findByText(/You have no open wagers/)).toBeVisible()
   })
@@ -640,7 +640,7 @@ describe('the page of a claim', () => {
     await userEvent.click(button('Save'))
     expect(await screen.findByText('Nothing was saved. There is a result.')).toBeVisible()
     expect(await heading('It rains')).toHaveFocus()
-    expect(screen.getByText('Finished: Yes')).toBeVisible()
+    expect(screen.getByText('Finished prediction: Yes')).toBeVisible()
   })
 
   it('keeps an edit open if only its outcomes are not possible any more', async () => {
@@ -767,7 +767,7 @@ describe('the page of a claim', () => {
       expect(await screen.findByText('The result is saved.')).toBeVisible()
       expect(sent('PUT /api/claims/RAIN/result')).toEqual([{ outcome: 1, knownOn: '2026-11-15' }])
       expect(await heading('It rains')).toHaveFocus()
-      expect(screen.getByText('Finished: Yes')).toBeVisible()
+      expect(screen.getByText('Finished prediction: Yes')).toBeVisible()
       const card = within(screen.getByRole('region', { name: 'Result' }))
       expect(card.getByText('Known since 15 Nov 2026')).toBeVisible()
       expect(card.getByText(/^Your score/)).toHaveTextContent(
@@ -792,7 +792,7 @@ describe('the page of a claim', () => {
         score: null,
       })
       await userEvent.click(button('No valid result'))
-      expect(await screen.findByText('Finished: no valid result')).toBeVisible()
+      expect(await screen.findByText('Finished prediction: no valid result')).toBeVisible()
       expect(screen.getByText('Without a valid result there is no score.')).toBeVisible()
       expect(sent('PUT /api/claims/RAIN/result')[1]).toEqual({
         outcome: null,
@@ -830,7 +830,7 @@ describe('the page of a claim', () => {
     it('leaves the numbers and the outcomes as they are', async () => {
       server['GET /api/claims/RAIN'] = ok(FINISHED)
       await visit('/claims/RAIN#update')
-      expect(await screen.findByText('Finished: Yes')).toBeVisible()
+      expect(await screen.findByText('Finished prediction: Yes')).toBeVisible()
       expect(screen.queryByRole('heading', { name: 'Update my numbers' })).toBeNull()
       expect(window.location.hash).toBe('') // it would open on its own once the result is gone
 
@@ -876,7 +876,7 @@ describe('the page of a claim', () => {
     expect(await screen.findByText(/cannot be reached/)).toBeVisible()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await remove()
-    expect(await heading('Predictions')).toHaveFocus()
+    expect(await heading('My predictions')).toHaveFocus()
   })
 
   it('says the same for an unknown claim as for one of somebody else', async () => {
@@ -906,9 +906,10 @@ describe('the statistics', () => {
       calibration: [],
     })
     await visit('/')
-    await userEvent.click(screen.getByRole('link', { name: 'Statistics' }))
+    const nav = within(screen.getByRole('navigation', { name: 'Main' }))
+    await userEvent.click(nav.getByRole('link', { name: 'Stats' }))
     expect(await screen.findByText('3 of 10')).toBeVisible()
-    expect(await heading('Statistics')).toHaveFocus()
+    expect(await heading('My statistics')).toHaveFocus()
     expect(screen.queryByRole('img')).toBeNull()
   })
 

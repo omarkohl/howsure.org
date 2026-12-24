@@ -159,7 +159,10 @@ test.describe('Wagers with people who are here', () => {
     await nav(page).getByRole('link', { name: 'Predictions' }).click()
     await expect(page.getByText('You have no open predictions.')).toBeVisible()
     await nav(page).getByRole('link', { name: 'Wagers' }).click()
-    await page.getByRole('link', { name: /It will snow.*You say Yes 50%.*With Baani/ }).click()
+    await page
+      .getByRole('row', { name: /It will snow Baani Yes 50%/ })
+      .getByRole('link')
+      .click()
     await tab(page, 'Details').click()
     await button(page, 'Delete wager').click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
@@ -182,7 +185,7 @@ test.describe('Wagers with people who are here', () => {
     await button(page, 'Start wager').click()
     await expect(page.getByText('The wager has started.')).toBeVisible()
     await page.goBack()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Predictions')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('My predictions')
   })
 })
 
@@ -269,7 +272,7 @@ test.describe('Accessibility', () => {
     }
     await button(page, 'Set result').click()
     await button(page, LONG).click()
-    await expect(page.getByText(`Finished: ${LONG}`)).toBeVisible()
+    await expect(page.getByText(`Finished wager: ${LONG}`)).toBeVisible()
     await tab(page, 'Now').click()
     await expect(page.getByText(`Chau pays ${long}`)).toBeVisible()
     await check(page)
