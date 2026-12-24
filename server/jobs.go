@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 )
@@ -35,7 +36,8 @@ func everyHour(ctx context.Context, jobs []job) {
 	defer clock.Stop()
 	for {
 		for _, j := range jobs {
-			if err := j.run(ctx); err != nil && ctx.Err() == nil {
+			// A stop ends the jobs, but a mail that did not go out for it is worth a line
+			if err := j.run(ctx); err != nil && (ctx.Err() == nil || !errors.Is(err, context.Canceled)) {
 				slog.Error("hourly job failed", "job", j.name, "error", err)
 			}
 		}

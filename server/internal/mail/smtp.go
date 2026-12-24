@@ -93,6 +93,8 @@ func (s *SMTP) send(ctx context.Context, m Message) error {
 	if err := conn.SetDeadline(deadline); err != nil {
 		return err
 	}
+	raw := conn // the connection itself does not know the context
+	defer context.AfterFunc(ctx, func() { _ = raw.SetDeadline(time.Now()) })()
 	if s.server.Scheme == "smtps" {
 		conn = tls.Client(conn, s.tls)
 	}

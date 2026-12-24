@@ -222,6 +222,25 @@ func TestWhetherAMailMayHaveArrived(t *testing.T) {
 	}
 }
 
+// The server stops, and has to know what became of the mail before it closes the database.
+func TestAMailEndsWithItsContext(t *testing.T) {
+	silent, err := net.Listen("tcp", "127.0.0.1:0") // takes connections, but never says a word
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = silent.Close() }()
+	late, _ := fakeServer{atTheEnd: "silence"}.start(t)
+	for address, unknown := range map[string]bool{silent.Addr().String(): false, late: true} {
+		ctx, stop := context.WithCancel(t.Context())
+		time.AfterFunc(100*time.Millisecond, stop)
+		start := time.Now()
+		err := NewSMTP(&url.URL{Scheme: "smtp", Host: address}, sender).Send(ctx, Message{To: "bo@example.org", Body: "text"})
+		if err == nil || errors.Is(err, ErrMaybeSent) != unknown || time.Since(start) > smtpTimeout/2 {
+			t.Errorf("got %v after %v", err, time.Since(start))
+		}
+	}
+}
+
 // Only what is about the recipient: all others would be refused for the other reasons too.
 func TestAddressesThatTakeNoMails(t *testing.T) {
 	for answer, want := range map[string]bool{

@@ -484,6 +484,31 @@ func TestAStopDuringAMail(t *testing.T) {
 	}
 }
 
+// The database is closed soon after a stop. If nobody wrote down before that the mail did not go out, it would
+// count as sent.
+func TestAStopDoesNotWaitForeverForAMail(t *testing.T) {
+	defer func(before time.Duration) { finishTime = before }(finishTime)
+	finishTime = 50 * time.Millisecond
+	s := newSite(t, "2027-03-01 08:00:00")
+	s.expect(s.user("omar"), "2027-03-05")
+	s.at("2027-03-05 12:00:00")
+	ctx, stop := context.WithCancel(t.Context())
+	s.send = func(ctx context.Context, _ mail.Message) error {
+		stop()
+		select {
+		case <-ctx.Done():
+			return errors.New("cut off")
+		case <-time.After(5 * time.Second):
+			return errors.New("still waiting")
+		}
+	}
+	if err := New(s.store, s, baseURL, s.time).SendDue(ctx); err == nil || !strings.Contains(err.Error(), "cut off") {
+		t.Errorf("got %v", err)
+	}
+	s.send = nil
+	s.wantMails("omar")
+}
+
 func TestNobodyGetsAPileOfMails(t *testing.T) {
 	s := newSite(t, "2026-12-01 08:00:00")
 	omar := s.user("omar")

@@ -27,6 +27,10 @@ const (
 	keep = 90 * 24 * time.Hour
 )
 
+// finishTime is how long a mail that is being sent can still take after the server was asked to stop. It closes the
+// database 8 seconds after that. A test does not wait that long.
+var finishTime = 5 * time.Second
+
 // ErrOver says that a link is unknown or too old.
 var ErrOver = errors.New("unknown link")
 
@@ -58,9 +62,7 @@ func (r *Reminders) SendDue(ctx context.Context) error {
 		} else if err != nil {
 			return errors.Join(append(failed, err)...)
 		}
-		// Finished even during a stop: nobody could tell later whether it has arrived
-		ctx := context.WithoutCancel(ctx)
-		err = r.mail.Send(ctx, r.message(due, token))
+		err = r.send(ctx, r.message(due, token))
 		if err == nil {
 			sent++
 			continue
@@ -71,13 +73,21 @@ func (r *Reminders) SendDue(ctx context.Context) error {
 			slog.Warn("reminder refused", "error", err)
 			continue // not a problem of the mail server, and it would be the same in an hour
 		case !errors.Is(err, mail.ErrMaybeSent):
-			err = errors.Join(err, r.store.Write(ctx, func(tx *store.Tx) error { return tx.DeleteReminder(hash(token)) }))
+			err = errors.Join(err, r.store.Write(context.WithoutCancel(ctx), func(tx *store.Tx) error { return tx.DeleteReminder(hash(token)) }))
 		}
 		if failed = append(failed, err); len(failed) == failures {
 			break
 		}
 	}
 	return errors.Join(failed...)
+}
+
+// send goes on for a while during a stop: if it was cut off, nobody could tell whether the mail has arrived.
+func (r *Reminders) send(ctx context.Context, m mail.Message) error {
+	finishing, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	defer cancel()
+	defer context.AfterFunc(ctx, func() { time.AfterFunc(finishTime, cancel) })()
+	return r.mail.Send(finishing, m)
 }
 
 // take notes a mail as sent before it is: after a crash in between there is none, but never a second one.

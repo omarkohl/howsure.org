@@ -292,7 +292,8 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   a crash there is none rather than two, nor is it repeated if the mail server has got all of it, but gives
   no answer. If something else fails, the next run tries again; three failures end a run. After 3 days nothing
   is sent any more, so a long stop causes no flood. If the mail server does not know the mailbox (5xx for the
-  recipient, unless the status code is about something else), the mail counts as sent.
+  recipient, unless the status code is about something else), the mail counts as sent. When the server stops, a
+  mail that is being sent gets 5 more seconds, and otherwise goes out after the next start.
 - At most 10 a day for one person. Reminders and logins share the 500 mails of a day, but reminders stop at 300.
 - The mail does not say what the claim is, as phones show mails while they are locked. It has a link to
   the claim, and one that turns reminders off without a login, for 90 days (`/reminders#<token>`, after a
