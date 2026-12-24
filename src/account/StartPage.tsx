@@ -167,7 +167,9 @@ function Claims(tasks: {
   // The numbers of a bet do not change, so nothing on the device is newer
   const proposed = (state: ProposalState) =>
     tasks.proposals.filter(claim => stateInList(claim) === state)
-  const asked = proposed('asked')
+  const asked = tasks.proposals.filter(claim =>
+    ['asked', 'askedToCancel'].includes(stateInList(claim)!)
+  )
   const disputed = proposed('disputed')
   const isDue = (claim: ClaimSummary) => claim.expectedOn! <= today()
   const due = results.filter(isDue)
@@ -188,7 +190,7 @@ function Claims(tasks: {
       )}
       <Section
         title="Do you agree?"
-        hint="Somebody says what happened. Open it to see who pays whom, then agree or not."
+        hint="Somebody says what happened, or wants to cancel a round. Open it to see who pays whom, then agree or not."
         claims={asked}
       />
       <Section
@@ -205,8 +207,10 @@ function Claims(tasks: {
       />
       <Section
         title="Waiting for others to agree"
-        hint="The result counts when all have agreed."
-        claims={proposed('waits')}
+        hint="Only then the result counts, or the round is cancelled."
+        claims={tasks.proposals.filter(claim =>
+          ['waits', 'waitsToCancel'].includes(stateInList(claim)!)
+        )}
       />
       <Section
         title="Waiting for others"

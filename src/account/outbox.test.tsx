@@ -443,6 +443,7 @@ describe('the two times of what has waited', () => {
         {
           number: 1,
           createdAt: AT,
+          cancelledAt: null,
           participants: [5, 6].map(participant => ({
             participant,
             maxBet: 100,
@@ -458,9 +459,7 @@ describe('the two times of what has waited', () => {
     expect(note).toHaveTextContent(
       'made on 24 Dec 2026, 14:00 without a connection. The server got it on 24 Dec 2026, 16:00.'
     )
-    expect(note).toHaveTextContent(
-      'could be faked. If you do not trust it, you can agree to cancel the bet'
-    )
+    expect(note).toHaveTextContent('could be faked. If you do not trust it, you can cancel the bet')
     await userEvent.click(screen.getByRole('tab', { name: 'Rounds' }))
     expect(screen.getByText(new RegExp(BOTH))).toBeVisible()
   })

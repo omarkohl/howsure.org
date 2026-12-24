@@ -256,11 +256,11 @@ const staleAfter = 7 * 24 * time.Hour
 
 // staleFrom is when everybody with a bet can withdraw a waiting round, as whoever has proposed it may never come back.
 // Each new or renewed invitation begins the time again: until then somebody can join. They cannot start the round.
-func (c claim) staleFrom(r store.Round) time.Time {
+func (c claim) staleFrom(r store.Round, now time.Time) time.Time {
 	from := r.CreatedAt.Add(staleAfter)
 	for _, i := range c.invitations {
-		if i.ExpiresAt.After(from) { // a week after it was made
-			from = i.ExpiresAt
+		if until := c.expiryOf(i, now); until.After(from) { // a week after it was made
+			from = until
 		}
 	}
 	return from

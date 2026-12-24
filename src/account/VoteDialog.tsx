@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { formatDay, resultInWords, type Claim } from './claims'
-import { isLastVote, whoProposes, type Proposal, type VoteAction } from './proposals'
+import { isLastVote, nameOfRound, whoProposes, type Proposal, type VoteAction } from './proposals'
 import WhatFollows from './WhatFollows'
+import WhatIsCancelled from './WhatIsCancelled'
 
 /** On the proposal as the user has seen it, even if the page has another one by now. */
 export interface AskedVote {
@@ -24,7 +25,9 @@ export default function VoteDialog({
   // Its text stays while it fades out
   const [last, setLast] = useState(asked)
   if (asked && asked !== last) setLast(asked)
-  const texts = last && textsOf(last)
+  const texts = last && (last.proposal.round === null ? textsOf(last) : textsToCancel(last))
+  const result = last?.proposal.result
+  const round = last?.claim.rounds.find(r => r.number === last.proposal.round)
   return (
     <ConfirmDialog
       isOpen={asked !== null}
@@ -33,24 +36,56 @@ export default function VoteDialog({
       title={texts?.title ?? ''}
       message={texts?.message ?? ''}
       confirmLabel={texts?.confirm}
-      isHarmless={last?.action === 'agree'}
+      cancelLabel={round ? 'Back' : undefined}
+      isHarmless={last?.action === 'agree' && !round}
     >
-      {last?.action === 'agree' && (
+      {last?.action === 'agree' && round && <WhatIsCancelled claim={last.claim} round={round} />}
+      {last?.action === 'agree' && result && (
         <div className="space-y-1 text-sm wrap-anywhere text-gray-700">
-          <p>Known since {formatDay(last.proposal.result.knownOn)}</p>
-          <WhatFollows claim={last.claim} result={last.proposal.result} />
+          <p>Known since {formatDay(result.knownOn)}</p>
+          <WhatFollows claim={last.claim} result={result} />
         </div>
       )}
     </ConfirmDialog>
   )
 }
 
-function textsOf({ claim, proposal, action }: AskedVote): {
+interface Texts {
   title: string
   message: string
   confirm: string
-} {
-  const result = resultInWords(claim.outcomes, proposal.result)
+}
+
+function textsToCancel({ claim, proposal, action }: AskedVote): Texts {
+  const round = nameOfRound(claim, proposal.round!)
+  switch (action) {
+    case 'agree':
+      return {
+        title: `Agree to cancel ${round}?`,
+        message: `${whoProposes(claim, proposal)} it. ${
+          isLastVote(claim, proposal)
+            ? 'Nobody else is missing, so it is cancelled at once. You cannot undo this.'
+            : 'It is cancelled when all in it have agreed. Until then you can change your answer.'
+        }`,
+        confirm: 'Agree',
+      }
+    case 'dispute':
+      return {
+        title: `Keep ${round}?`,
+        message: `Your no ends the proposal, and ${round} counts as before.`,
+        confirm: 'I do not agree',
+      }
+    case 'withdraw':
+      return {
+        title: 'Withdraw the proposal?',
+        message: `All answers to it are gone, and ${round} counts as before. Everybody in it can propose the same again.`,
+        confirm: 'Withdraw',
+      }
+  }
+}
+
+function textsOf({ claim, proposal, action }: AskedVote): Texts {
+  const result = resultInWords(claim.outcomes, proposal.result!)
   const present = claim.result ? ' Until then, the present result goes on counting.' : ''
   switch (action) {
     case 'agree':

@@ -133,6 +133,7 @@
           "createdAt": "2027-01-15T08:00:00Z",
           "revealedAt": "2027-01-15T08:00:00Z",
           "counts": true,
+          "cancelledAt": null,
           "participants": [
             {
               "name": "omar",

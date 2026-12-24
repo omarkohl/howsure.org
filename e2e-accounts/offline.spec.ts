@@ -125,7 +125,7 @@ test.describe('Offline', () => {
     await page.getByRole('link', { name: /The train will be late/ }).click()
     const note = page.getByRole('region', { name: 'Made without a connection' })
     await expect(note).toContainText('could be faked')
-    await expect(note).toContainText('you can agree to cancel the bet')
+    await expect(note).toContainText('you can cancel the bet under “Rounds”')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.getByRole('tab', { name: 'Rounds' }).click()
     await expect(page.getByRole('tabpanel')).toContainText(/Made .* without a connection, received/)

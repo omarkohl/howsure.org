@@ -29,7 +29,7 @@ export function ordersFor(view: ListView, wagers: boolean): Order[] {
 export const isDue = (claim: ClaimSummary, today: string) =>
   claim.result === null &&
   !claim.waiting &&
-  claim.proposals.length === 0 &&
+  !claim.proposals.some(p => p.kind === 'result') &&
   claim.expectedOn !== null &&
   claim.expectedOn <= today
 

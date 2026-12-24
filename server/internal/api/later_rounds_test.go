@@ -701,17 +701,20 @@ func TestTasksWithALaterRound(t *testing.T) {
 	devi.join(token(c, 0), devisBet).claim(t)
 	omar.nextRound(c, secondBet, "", byLink("Chau")).claim(t)
 	chau.join(token(omar.get(c), 0), chausBet).claim(t)
-	check := func(when string, b *browser, asked bool, results int) {
+	check := func(when string, b *browser, rounds, results int) {
 		t.Helper()
 		got := b.tasks()
-		if len(got.Rounds) != 1 || got.Rounds[0].Asked != asked || !got.Rounds[0].Waiting || len(got.Results) != results || len(got.Latest) != 0 {
+		if len(got.Rounds) != rounds || len(got.Results) != results || len(got.Latest) != 0 {
 			t.Errorf("%s: %+v", when, got)
 		}
 	}
-	// The event may have happened, and whoever has a bet can say so
-	check("omar", omar, false, 1)
-	check("devi", devi, true, 1)
-	check("chau", chau, false, 0)
+	// The event may have happened, and whoever has a bet can say so. But first they answer.
+	check("omar", omar, 0, 1)
+	check("devi", devi, 1, 0)
+	check("chau", chau, 1, 0)
+	if !devi.tasks().Rounds[0].Asked || chau.tasks().Rounds[0].Asked {
+		t.Error("only devi has not answered")
+	}
 	devi.decline(c)
 	// Nobody is missing now, so it starts
 	if got := devi.tasks(); len(got.Rounds) != 0 || len(got.Results) != 1 {
@@ -891,4 +894,93 @@ func TestNoRoundMailsWhileAResultIsProposed(t *testing.T) {
 	c = omar.propose(omar.get(c), s.happened(c, 0)).claim(t)
 	devi.vote(c, c.Proposals[0].ID, true).claim(t)
 	s.wantPosted()
+}
+
+// wantThawed wants the waiting round to go on, but not to start for two days.
+func (s *site) wantThawed(t *testing.T, omar *browser, c claims.View) {
+	t.Helper()
+	c = omar.get(c)
+	if c.Waiting == nil || c.Waiting.StartsAfter == nil || c.May.StartRound || len(c.Proposals) != 0 {
+		t.Fatalf("waiting %+v, proposals %+v, may %+v", c.Waiting, c.Proposals, c.May)
+	}
+	omar.start(c).wantError(t, 409, "round_held")
+	s.wait(8 * day)
+	s.concludeRounds()
+	if len(omar.get(c).Rounds) != 2 {
+		t.Error("the round waits for ever")
+	}
+}
+
+func TestNoRoundStaysFrozen(t *testing.T) {
+	start := func(t *testing.T) (s *site, omar, devi *browser, c claims.View) {
+		s = newSite(t)
+		omar, devi = s.user("omar"), s.user("devi")
+		eve := s.user("eve")
+		c = s.wagerOf(omar, devi)
+		omar.nextRound(c, secondBet, "", byLink("Eve"), byLink("Bo")).claim(t)
+		eve.join(token(omar.get(c), 0), evesBet).claim(t)
+		return s, omar, devi, devi.propose(c, s.happened(c, 0)).claim(t)
+	}
+	t.Run("a disputed proposal of a deleted account", func(t *testing.T) {
+		s, omar, devi, c := start(t)
+		omar.vote(c, c.Proposals[0].ID, false).claim(t)
+		devi.deleteAccount("devi")
+		s.wantThawed(t, omar, c)
+	})
+	t.Run("a no after the account is gone", func(t *testing.T) {
+		s, omar, devi, c := start(t)
+		devi.deleteAccount("devi")
+		omar.vote(c, c.Proposals[0].ID, false).claim(t)
+		s.wantThawed(t, omar, c)
+	})
+	t.Run("the only one left takes it away", func(t *testing.T) {
+		s, omar, devi, c := start(t)
+		devi.deleteAccount("devi")
+		omar.send("DELETE", "/api/claims/"+c.ID+"/result", "").claim(t)
+		s.wantThawed(t, omar, c)
+	})
+}
+
+func TestOthersWithdrawNoRoundWhoseLinksStandStill(t *testing.T) {
+	s := newSite(t)
+	omar, devi, chau := s.user("omar"), s.user("devi"), s.user("chau")
+	c := s.wagerOf(omar, devi, chau)
+	omar.nextRound(c, secondBet, "", byLink("Eve")).claim(t)
+	c = chau.propose(c, s.happened(c, 0)).claim(t)
+	s.wait(6 * day)
+	c = chau.send("DELETE", fmt.Sprintf("/api/claims/%s/proposals/%d", c.ID, c.Proposals[0].ID), "").claim(t)
+	s.wait(6 * day)
+	if devi.get(c).May.WithdrawRound {
+		t.Error("the link still works")
+	}
+	s.wait(day)
+	if !devi.get(c).May.WithdrawRound {
+		t.Error("nobody can withdraw it")
+	}
+}
+
+func TestEachClaimHasOnePlaceOnTheStartPage(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	c := omar.offer(omar.create(with(rain, `"expectedOn":"2027-01-15"`)), roundWith("", byLink("Devi")))
+	c = devi.join(token(c, 0), devisBet).claim(t)
+	places := func(b *browser) string {
+		t.Helper()
+		tasks := b.tasks()
+		return fmt.Sprint(len(tasks.Proposals), len(tasks.Rounds), len(tasks.Results), len(tasks.Latest))
+	}
+	want := func(when, omars, devis string) {
+		t.Helper()
+		if got := [2]string{places(omar), places(devi)}; got != [2]string{omars, devis} {
+			t.Errorf("%s: %v, want %s and %s", when, got, omars, devis)
+		}
+	}
+	want("due", "0 0 1 0", "0 0 1 0")
+	omar.nextRound(c, secondBet, "", byLink("Chau")).claim(t)
+	want("devi is asked", "0 0 1 0", "0 1 0 0")
+	c = omar.cancel(c, 1).claim(t)
+	want("a round to cancel", "0 0 1 0", "1 0 0 0")
+	devi.vote(c, c.Proposals[0].ID, false).claim(t)
+	omar.propose(c, s.happened(c, 0)).claim(t)
+	want("a proposed result", "1 0 0 0", "1 0 0 0")
 }

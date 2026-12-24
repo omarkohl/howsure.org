@@ -313,7 +313,10 @@ func (t *Tx) ClaimsOf(user int64, wagers bool) ([]Summary, error) {
 					'disputed', json(iif(EXISTS (SELECT 1 FROM votes WHERE proposal_id = proposals.id AND NOT agree), 'true', 'false')),
 					'voted', json(iif(EXISTS (SELECT 1 FROM votes WHERE proposal_id = proposals.id
 						AND participant_id = participants.id), 'true', 'false'))) ORDER BY id)
-				FROM proposals WHERE claim_id = claims.id)
+				FROM proposals WHERE claim_id = claims.id
+					-- Only those in the round decide about cancelling it
+					AND (kind <> 'cancel' OR EXISTS (SELECT 1 FROM round_participants
+						WHERE round_id = payload ->> 'round' AND participant_id = participants.id)))
 		FROM claims
 		JOIN participants ON participants.claim_id = claims.id AND user_id = ?
 		JOIN entries ON entries.id = (

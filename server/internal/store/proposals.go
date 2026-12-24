@@ -7,8 +7,12 @@ import (
 	"time"
 )
 
-// ResultProposal is the kind of a proposal that says what happened.
-const ResultProposal = "result"
+const (
+	// ResultProposal is the kind of a proposal that says what happened.
+	ResultProposal = "result"
+	// CancelProposal is about one round, whose id is in the payload as "round".
+	CancelProposal = "cancel"
+)
 
 // Proposal is something that waits for the consent of the others.
 type Proposal struct {
@@ -75,12 +79,13 @@ func (t *Tx) answersTo(p *Proposal) error {
 	return errors.Join(votes, reminders)
 }
 
-// SetVote also replaces an earlier vote. A no is noted for good.
+// SetVote also replaces an earlier vote. A no to a result is noted for good.
 func (t *Tx) SetVote(proposal, participant int64, agree bool) error {
 	return errors.Join(
 		t.exec(`INSERT INTO votes (proposal_id, participant_id, agree) VALUES (?1, ?2, ?3)
 			ON CONFLICT DO UPDATE SET agree = ?3`, proposal, participant, agree),
-		t.exec(`UPDATE participants SET has_disputed = 1 WHERE id = ? AND NOT ?`, participant, agree))
+		t.exec(`UPDATE participants SET has_disputed = 1
+			WHERE id = ? AND NOT ? AND EXISTS (SELECT 1 FROM proposals WHERE id = ? AND kind = 'result')`, participant, agree, proposal))
 }
 
 // ForgetReminders is for a proposal that is disputed: when that has ended, everybody is reminded again.

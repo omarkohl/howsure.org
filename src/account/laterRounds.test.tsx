@@ -30,7 +30,14 @@ const ASKED: Claim = {
   entries: [entry(11, 5, 1, 8000), entry(12, 7, 1, 3000), entry(13, 8, 1, 4000)],
   rounds: [
     {
-      ...{ number: 1, createdAt: STARTED, revealedAt: STARTED, counts: true },
+      ...{
+        number: 1,
+        createdAt: STARTED,
+        revealedAt: STARTED,
+        counts: true,
+        cancelledAt: null,
+        mayCancel: false,
+      },
       participants: [5, 7, 8].map(participant => ({
         ...{ participant, maxBet: 1000, brier: null, payout: null },
       })),
@@ -188,6 +195,7 @@ describe('another round that waits', () => {
       proposals: [
         {
           ...{ id: 1, kind: 'result', proposer: 7, createdAt: STARTED, madeAt: null },
+          ...{ round: null, endsAt: null },
           voters: [
             { participant: 5, agrees: null, silentUntil: null },
             { participant: 7, agrees: true, silentUntil: null },

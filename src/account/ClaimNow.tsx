@@ -19,7 +19,7 @@ import {
   type Claim,
 } from './claims'
 import { CARD, NOTE } from './looks'
-import { proposalOf } from './proposals'
+import { nameOfRound, proposalOf } from './proposals'
 import { Payments } from './WhatFollows'
 import { blindGuess, comparedToGuess, formatScore } from './score'
 
@@ -95,7 +95,7 @@ function MadeOffline({ claim, round }: { claim: Claim; round: Claim['rounds'][nu
   const entries = round.participants.map(p => entryIn(claim, round, p.participant))
   const { madeAt } = entries[0]
   const isLate = entries.some(e => e.madeAt !== null)
-  if (!isLate || claim.result?.outcome === null) return null
+  if (!isLate || round.cancelledAt !== null || claim.result?.outcome === null) return null
   return (
     <section
       aria-label="Made without a connection"
@@ -114,7 +114,7 @@ function MadeOffline({ claim, round }: { claim: Claim; round: Claim['rounds'][nu
       )}
       <p className="mt-2">
         The first time counts. It comes from the device, so it could be faked. If you do not trust
-        it, you can agree to cancel the bet: with the result “No valid result” nobody pays.
+        it, you can cancel the bet under “Rounds”{hasOthers(claim) && ', if all in it agree'}.
       </p>
     </section>
   )
@@ -124,6 +124,14 @@ function MadeOffline({ claim, round }: { claim: Claim; round: Claim['rounds'][nu
 function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }) {
   const people = peopleOf(claim)
   const stakes = claim.stakes!
+  if (round.cancelledAt !== null) {
+    return (
+      <p className="text-sm text-gray-700">
+        <strong>Cancelled:</strong> {nameOfRound(claim, round.number)} for up to{' '}
+        {amountInWords(stakeOf(round), stakes)} each. Nobody pays anything for it.
+      </p>
+    )
+  }
   if (!claim.result) {
     return (
       <div className="space-y-2">
@@ -187,12 +195,16 @@ function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }
 
 /** The last numbers of everybody. In a wager those of the bet, as the others are not what counts. */
 function Latest({ claim }: { claim: Claim }) {
+  const isCancelled = (number: number | null) =>
+    claim.rounds.some(r => r.number === number && r.cancelledAt !== null)
   return (
     <ul className="space-y-3">
       {peopleOf(claim).map(person => {
         const last = lastEntryOf(claim, person.id)
         const entry = isWager(claim)
-          ? claim.entries.filter(e => e.participant === person.id && e.round !== null).pop()
+          ? (claim.entries
+              .filter(e => e.participant === person.id && e.round !== null && !isCancelled(e.round))
+              .pop() ?? last)
           : last
         return (
           entry && (
@@ -203,7 +215,7 @@ function Latest({ claim }: { claim: Claim }) {
               <Numbers claim={claim} probabilities={entry.probabilities} color={person.color} />
               {entry.note && <p className={NOTE}>{entry.note}</p>}
               <TooLate claim={claim} entry={entry} />
-              {last && last !== entry && (
+              {last && last !== entry && last.round === null && (
                 <p className="mt-2 text-sm wrap-anywhere text-gray-700">
                   Since {formatTime(countsFrom(last))} you say{' '}
                   <strong>{inWords(claim.outcomes, last.probabilities)}</strong>. Only you see that:

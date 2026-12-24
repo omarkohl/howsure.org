@@ -38,7 +38,7 @@ func TestWagerWithAGuest(t *testing.T) {
 		`{"id":%d,"participant":%d,"round":null,"createdAt":1800000000,"madeAt":null,"probabilities":[7000,3000],"note":"","mayDelete":true},`+
 		`{"id":%d,"participant":%d,"round":1,"createdAt":1800003600,"madeAt":null,"probabilities":[8000,2000],"note":"Clouds","mayDelete":false},`+
 		`{"id":%d,"participant":%d,"round":1,"createdAt":1800003600,"madeAt":null,"probabilities":[4000,6000],"note":"","mayDelete":false}],`+
-		`"rounds":[{"number":1,"createdAt":1800003600,"revealedAt":1800003600,"counts":true,"participants":[`+
+		`"rounds":[{"number":1,"createdAt":1800003600,"revealedAt":1800003600,"counts":true,"cancelledAt":null,"mayCancel":true,"participants":[`+
 		`{"participant":%d,"maxBet":2000,"brier":null,"payout":null},`+
 		`{"participant":%d,"maxBet":1000,"brier":null,"payout":null}]}],`+
 		`"waiting":null,"result":null,"score":null,"settlements":[],"atRisk":1000,"proposals":[],`+

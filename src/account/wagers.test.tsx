@@ -89,6 +89,8 @@ const WAGER: Claim = {
       createdAt: 1_790_000_100,
       revealedAt: 1_790_000_100,
       counts: true,
+      cancelledAt: null,
+      mayCancel: false,
       participants: [5, 6, 7].map(participant => ({
         participant,
         maxBet: 1000,

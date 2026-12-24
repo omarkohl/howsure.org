@@ -15,8 +15,11 @@ type Round struct {
 	Number     int64 `json:"number"`
 	CreatedAt  int64 `json:"createdAt"`
 	RevealedAt int64 `json:"revealedAt"` // since then everybody sees the numbers, and the bet counts
-	// Counts is false if it started after the result was known.
-	Counts       bool               `json:"counts"`
+	// Counts is false if it started after the result was known, or is cancelled.
+	Counts      bool   `json:"counts"`
+	CancelledAt *int64 `json:"cancelledAt"`
+	// MayCancel says whether the viewer can propose it now, or do it if nobody else in it has an account.
+	MayCancel    bool               `json:"mayCancel"`
 	Participants []RoundParticipant `json:"participants"`
 }
 
@@ -35,8 +38,11 @@ type Settlement struct {
 	Amount int64 `json:"amount"`
 }
 
-func viewOfRound(r store.Round) Round {
-	view := Round{Number: r.Number, CreatedAt: r.CreatedAt.Unix(), RevealedAt: r.RevealedAt.Unix(), Counts: r.Counts}
+func (c claim) viewOfRound(viewer int64, r store.Round) Round {
+	view := Round{
+		Number: r.Number, CreatedAt: r.CreatedAt.Unix(), RevealedAt: r.RevealedAt.Unix(),
+		Counts: r.Pays(), CancelledAt: secondsOf(r.CancelledAt), MayCancel: c.whyNotCancel(viewer, r) == nil,
+	}
 	for _, b := range r.Bets {
 		p := RoundParticipant{Participant: b.ParticipantID, MaxBet: b.MaxBet}
 		if b.Score != nil {
@@ -238,21 +244,32 @@ func (c *Claims) addBet(tx *store.Tx, round, participant int64, b Bet, w Waited,
 }
 
 // settle stores what the result means for the bets. outcome is the position of the one that happened,
-// or negative without a valid result: then nobody has a score or pays.
+// or negative without a valid result: then nobody has a score or pays. Only for a result that somebody sets or takes
+// back: neither another text of the claim nor a newer version of this code changes what people have agreed on.
 func settle(tx *store.Tx, c claim, outcome int) error {
-	totals := make([]int64, len(c.participants))
 	for _, r := range c.rounds {
 		scores := make([]*store.Score, len(r.Bets))
-		if outcome >= 0 && r.Counts {
+		if outcome >= 0 && r.Pays() {
 			scores = c.scores(r, outcome)
 		}
-		for i, b := range r.Bets {
-			if err := tx.SetScore(r.ID, b.ParticipantID, scores[i]); err != nil {
+		for i := range r.Bets {
+			if err := tx.SetScore(r.ID, r.Bets[i].ParticipantID, scores[i]); err != nil {
 				return err
 			}
-			if scores[i] != nil {
+			r.Bets[i].Score = scores[i]
+		}
+	}
+	return c.pay(tx)
+}
+
+// pay says who pays whom, from what all have won and lost in all rounds together.
+func (c claim) pay(tx *store.Tx) error {
+	totals := make([]int64, len(c.participants))
+	for _, r := range c.rounds {
+		for _, b := range r.Bets {
+			if b.Score != nil {
 				person := slices.IndexFunc(c.participants, func(p store.Participant) bool { return p.ID == b.ParticipantID })
-				totals[person] += scores[i].Payout
+				totals[person] += b.Score.Payout
 			}
 		}
 	}

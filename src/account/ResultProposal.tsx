@@ -1,16 +1,16 @@
 import { useId } from 'react'
-import { Name } from './claimParts'
-import { formatDay, formatTime, inTimes, peopleOf, resultInWords, type Claim } from './claims'
+import { formatDay, formatTime, inTimes, resultInWords, type Claim } from './claims'
 import { CARD } from './looks'
 import {
   isDisputed,
   isOwn,
   ownVote,
   whoProposes,
-  type Proposal,
+  type ProposalOfResult,
   type VoteAction,
 } from './proposals'
 import { Button } from './ui'
+import Voters from './Voters'
 import WhatFollows from './WhatFollows'
 
 /** What somebody proposes, what follows from it, and who has agreed. */
@@ -21,14 +21,13 @@ export default function ResultProposal({
   onAsk,
 }: {
   claim: Claim
-  proposal: Proposal
+  proposal: ProposalOfResult
   /** Without a connection nobody can vote */
   canAct: boolean
   onAsk: (action: VoteAction) => void
 }) {
   const titleId = useId()
-  const votersId = useId()
-  const { result, voters } = proposal
+  const { result } = proposal
   const own = ownVote(claim, proposal)
   const disputed = isDisputed(proposal)
   return (
@@ -47,23 +46,11 @@ export default function ResultProposal({
       </p>
       <p>Known since {formatDay(result.knownOn)}</p>
       <WhatFollows claim={claim} result={result} />
-      <h3 id={votersId} className="pt-3 font-semibold text-gray-900">
-        Who agrees
-      </h3>
-      <ul aria-labelledby={votersId} className="space-y-1">
-        {voters.map(voter => {
-          const person = peopleOf(claim).find(p => p.id === voter.participant)!
-          return (
-            <li key={voter.participant} className="text-gray-900">
-              <Name person={person} />
-              <span className="align-middle">: {inWords(voter.agrees, person.isYou)}</span>
-              {voter.agrees === null && !disputed && (
-                <p className="text-gray-700">{silenceOf(voter.silentUntil, person.isYou)}</p>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+      <Voters claim={claim} proposal={proposal}>
+        {(voter, isYou) =>
+          !disputed && <p className="text-gray-700">{silenceOf(voter.silentUntil, isYou)}</p>
+        }
+      </Voters>
       {claim.result && (
         <p className="pt-2">Until all agree, the present result below goes on counting.</p>
       )}
@@ -86,12 +73,6 @@ export default function ResultProposal({
       )}
     </section>
   )
-}
-
-function inWords(agrees: boolean | null, isYou: boolean): string {
-  if (agrees === null) return 'no answer yet'
-  if (isYou) return agrees ? 'agree' : 'do not agree'
-  return agrees ? 'agrees' : 'does not agree'
 }
 
 /** The time is the earliest one: the server can be late with the reminder that comes before. */

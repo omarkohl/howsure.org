@@ -20,6 +20,7 @@ type claim struct {
 	bet           *bet
 	result        *result
 	proposed      *proposed // instead of a result, in a wager with another account
+	cancelled     *cancelled
 }
 
 type numbers struct {
@@ -63,6 +64,13 @@ type proposed struct {
 	votes []vote
 }
 
+// cancelled says when somebody wanted to cancel the only round. It stays open without a vote.
+type cancelled struct {
+	ago   int
+	by    string // as in proposed
+	votes []vote
+}
+
 type vote struct {
 	ago   int
 	by    string
@@ -92,7 +100,7 @@ var accounts = []account{
 		email:    "mia@demo.example",
 		username: "mia-demo",
 		name:     "Mia",
-		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a blocked person",
+		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a round to cancel, a blocked person",
 		claims:   miasClaims,
 		blocks:   "zoe@demo.example",
 	},
@@ -211,6 +219,27 @@ var miasClaims = []claim{
 		},
 		// Ben had read it in the newspaper before he joined
 		proposed: &proposed{result: result{ago: 18, known: 24, outcome: 0}, votes: []vote{{17, "ben@demo.example", true}}},
+	},
+	// Rounds to cancel: one waits for Mia, one is cancelled
+	{
+		text:    "The big wheel comes back to the fair",
+		due:     in(30),
+		numbers: []numbers{yes(13, 60, "")},
+		bet: &bet{
+			stakes: "eur", most: 5, own: yes(12, 75, "It was there every year"),
+			places: []place{joined("ben@demo.example", yes(11, 35, "The fair is smaller this time"))},
+		},
+		cancelled: &cancelled{ago: 1, by: "ben@demo.example"},
+	},
+	{
+		text:    "Ben learns to juggle with four balls",
+		due:     in(60),
+		numbers: []numbers{yes(27, 40, "")},
+		bet: &bet{
+			stakes: "cookies", most: 8, own: yes(26, 30, "Three are hard enough"),
+			places: []place{joined("ben@demo.example", yes(25, 80, "I practise every day"))},
+		},
+		cancelled: &cancelled{ago: 10, votes: []vote{{9, "ben@demo.example", true}}},
 	},
 	// Wagers with guests
 	{

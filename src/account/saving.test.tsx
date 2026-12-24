@@ -70,6 +70,8 @@ const SAVED: Claim = {
       createdAt: 1_790_000_000,
       revealedAt: 1_790_000_000,
       counts: true,
+      cancelledAt: null,
+      mayCancel: false,
       participants: [5, 6].map(participant => ({
         participant,
         maxBet: 1000,

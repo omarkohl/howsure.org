@@ -1803,6 +1803,9 @@ export interface paths {
      * @description Whoever proposes agrees. If nobody else has a say, it is accepted at once. A disputed result is
      *     replaced; as long as nobody disputes it, there can be no other one (`result_proposed`). Not while the
      *     first round waits (`round_waits`).
+     *
+     *     To cancel a round, all with an account in it have to say yes within 7 days. Only for one round at a time
+     *     (`cancel_proposed`), and not while a result is proposed (`result_proposed`).
      */
     post: {
       parameters: {
@@ -1820,11 +1823,14 @@ export interface paths {
         content: {
           'application/json': {
             key?: components['schemas']['ChangeKey']
+            /** @description Required to cancel a round, as that can happen at once */
             version?: components['schemas']['Version']
             waited?: components['schemas']['Waited']
             kind: components['schemas']['ProposalKind']
-            /** @description As in `PUT /claims/{id}/result` */
-            result: {
+            /** @description The number of the round to cancel, for that kind */
+            round?: number
+            /** @description As in `PUT /claims/{id}/result`, for that kind */
+            result?: {
               outcome: number | null
               knownOn: components['schemas']['KnownOn']
               knownAt?: components['schemas']['Time']
@@ -2204,6 +2210,7 @@ export interface components {
         number: number
         createdAt: components['schemas']['Moment']
         revealedAt: components['schemas']['Moment']
+        cancelledAt: components['schemas']['MomentOrNull']
         /** @description False if it started after the result was known */
         counts: boolean
         participants: {
@@ -2257,12 +2264,14 @@ export interface components {
           agrees: boolean | null
           silentUntil: components['schemas']['MomentOrNull']
         }[]
-        /** @description Null for "no valid result" */
+        /** @description Null for "no valid result", and for another kind, as the next ones */
         outcome: string | null
         /** Format: date */
-        knownOn: string
-        knownAt: components['schemas']['Moment']
-        allRounds: boolean
+        knownOn: string | null
+        knownAt: components['schemas']['MomentOrNull']
+        allRounds: boolean | null
+        /** @description The one to cancel */
+        round: number | null
       }[]
     }
     /**
@@ -2413,12 +2422,13 @@ export interface components {
       }[]
       /**
        * @description Wagers in which a round waits, the newest first; for the user too if `asked`. One whose day has come is
-       *     in `results` too if the user has a bet in an earlier round.
+       *     in `results` instead if it does not wait for the user, who has a bet in an earlier round.
        */
       rounds: components['schemas']['ClaimSummary'][]
       /**
        * @description Claims in which something waits for the consent of somebody, the newest first; also those that wait
-       *     only for others. They are in none of the lists below.
+       *     only for others. Each claim is in one of the lists only: one with a proposal is here, unless the user
+       *     has agreed to cancel a round and can do something else in the claim.
        */
       proposals: components['schemas']['ClaimSummary'][]
       /**
@@ -2507,10 +2517,13 @@ export interface components {
       may: components['schemas']['Rights']
     }
     /** @enum {string} */
-    ProposalKind: 'result'
+    ProposalKind: 'result' | 'cancel'
     /**
-     * @description It is accepted when all voters agree. One no makes it disputed, until that person agrees or
-     *     somebody makes a new proposal. Until it is decided, no round starts and no new numbers for one are taken.
+     * @description It is accepted when all voters agree.
+     *     A result: one no makes it disputed, until that person agrees or somebody makes a new proposal. Until it
+     *     is decided, no round starts and no new numbers for one are taken.
+     *     To cancel a round: one no is the end of it, and so is a proposed result.
+     *     Whoever joins with the round that waits does not see it.
      */
     Proposal: {
       id: number
@@ -2519,7 +2532,7 @@ export interface components {
       proposer: number | null
       createdAt: components['schemas']['Time']
       madeAt: components['schemas']['MadeAt']
-      /** @description All who have an account and a bet */
+      /** @description All who have an account and a bet; to cancel a round, a bet in that one */
       voters: {
         /** @description The id of the participant */
         participant: number
@@ -2527,12 +2540,17 @@ export interface components {
         agrees: boolean | null
         /**
          * @description From then on, at the earliest, silence is a yes. Null after a vote, and if silence does
-         *     not count: for a correction, to count a round that has started after the result was
+         *     not count: to cancel a round, for a correction, to count a round that has started after the result was
          *     known, and for somebody who has said no to a result of this claim before.
          */
         silentUntil: components['schemas']['Time'] | null
       }[]
-      result: components['schemas']['ProposedResult']
+      /** @description Null for another kind */
+      result: components['schemas']['ProposedResult'] | null
+      /** @description The number of the round to cancel, null for another kind */
+      round: number | null
+      /** @description To cancel a round, all have to say yes until then. Null for another kind. */
+      endsAt: components['schemas']['Time'] | null
     }
     ProposedResult: {
       /** @description The id of the outcome that happened, or null for "no valid result" */
@@ -2670,8 +2688,12 @@ export interface components {
       createdAt: components['schemas']['Time']
       /** @description Since then the bet counts, and everybody sees all numbers */
       revealedAt: components['schemas']['Time']
-      /** @description False if it started after the result was known. Then it has no scores and payouts. */
+      /** @description False if it started after the result was known, or is cancelled. Then it has no scores and payouts. */
       counts: boolean
+      /** @description When all with an account in it had agreed to cancel it, or null. It keeps its numbers. */
+      cancelledAt: components['schemas']['Time'] | null
+      /** @description The user can propose now that it is cancelled. If nobody else in it has an account, that cancels it. */
+      mayCancel: boolean
       /** @description The numbers of each are the entry with the number of the round */
       participants: {
         /** @description The id of the participant */
@@ -2761,6 +2783,7 @@ export interface components {
       | 'proposal_over'
       | 'result_proposed'
       | 'round_entry'
+      | 'cancel_proposed'
       | 'round_held'
       | 'round_over'
       | 'round_waits'

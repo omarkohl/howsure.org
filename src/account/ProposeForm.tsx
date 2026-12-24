@@ -4,7 +4,14 @@ import { FormPage, type FormProps } from './ClaimForms'
 import { today, whenKnown } from './days'
 import { invalid } from './invalid'
 import Pills from './Pills'
-import { lateRounds, proposalOf, proposeName, whoProposes } from './proposals'
+import {
+  cancelOf,
+  nameOfRound,
+  lateRounds,
+  proposalOf,
+  proposeName,
+  whoProposes,
+} from './proposals'
 import { orPresentState } from './roundActions'
 import { asUser } from './session'
 import { Button, TextField } from './ui'
@@ -27,7 +34,11 @@ interface Draft {
 }
 
 const aboutOf = (claim: Claim) =>
-  JSON.stringify([proposalOf(claim)?.id, claim.result, claim.rounds.length])
+  JSON.stringify([
+    claim.proposals.map(p => p.id),
+    claim.result,
+    claim.rounds.map(r => r.cancelledAt),
+  ])
 
 /**
  * Asks the others to agree to a result. It cannot wait on the device: until it is sent, somebody else can have
@@ -43,6 +54,7 @@ export default function ProposeForm({
   onReload: (claim: Claim) => void
 }) {
   const present = proposalOf(claim)
+  const toCancel = cancelOf(claim)
   const { draft, change, clear, goOnWith } = useDraft<Draft>(
     `propose.${claim.id}`,
     () => ({ outcome: '', day: null, allRounds: false, about: aboutOf(claim) }),
@@ -98,6 +110,12 @@ export default function ProposeForm({
             `${whoProposes(claim, present)} “${resultInWords(claim.outcomes, present.result)}”, and not all agree. Your proposal takes the place of that one, and all answer again. `}
           {claim.result &&
             `The present result is “${resultInWords(claim.outcomes, claim.result)}”. It goes on counting until all agree to another one.`}
+        </p>
+      )}
+      {toCancel && (
+        <p className="text-sm text-gray-700">
+          It is proposed to cancel {nameOfRound(claim, toCancel.round)}. That ends with your
+          proposal: {nameOfRound(claim, toCancel.round)} counts then.
         </p>
       )}
       <div className="space-y-2">

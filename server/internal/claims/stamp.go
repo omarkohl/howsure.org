@@ -68,6 +68,10 @@ func (c *Claims) updateWith(ctx context.Context, viewer int64, id string, s Stam
 		return View{}, err
 	}
 	return c.change(ctx, viewer, id, func(tx *store.Tx) error {
+		// Without a new version, as nobody sees it any more
+		if _, err := dropExpired(tx, id, c.now()); err != nil {
+			return err
+		}
 		found, may, err := c.load(tx, viewer, id)
 		if err != nil {
 			return err

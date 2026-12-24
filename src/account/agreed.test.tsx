@@ -43,7 +43,14 @@ const WAGER: Claim = {
   entries: [entry(11, 5, 1, 8000), entry(12, 7, 1, 3000)],
   rounds: [
     {
-      ...{ number: 1, createdAt: STARTED, revealedAt: STARTED, counts: true },
+      ...{
+        number: 1,
+        createdAt: STARTED,
+        revealedAt: STARTED,
+        counts: true,
+        cancelledAt: null,
+        mayCancel: false,
+      },
       participants: [5, 7].map(participant => ({
         ...{ participant, maxBet: 1000, brier: null, payout: null },
       })),
@@ -75,6 +82,7 @@ const proposed = (
   proposals: [
     {
       ...{ id, kind: 'result', proposer: by, createdAt: STARTED, madeAt: null },
+      ...{ round: null, endsAt: null },
       voters: votes.map(([agrees, silentUntil = null], i) => ({
         ...{ participant: [5, 7][i], agrees, silentUntil },
       })),
@@ -396,7 +404,7 @@ describe('a proposal of somebody else', () => {
     await visit('/claims/RAIN')
     await card('Chau proposes a result')
     expect(button('Agree')).toBeNull()
-    expect(screen.getByText(/need one to propose a result or to answer/)).toBeVisible()
+    expect(screen.getByText(/need one to propose something or to answer/)).toBeVisible()
   })
 
   it('says why if the connection is gone, and sends nothing later', async () => {

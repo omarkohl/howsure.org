@@ -10,6 +10,8 @@ import { ApiError, call } from './api'
 import { EditForm, UpdateForm } from './ClaimForms'
 import AnswerForm from './AnswerForm'
 import { BetForm } from './BetForm'
+import CancelDialog, { type AskedCancel } from './CancelDialog'
+import CancelProposal from './CancelProposal'
 import Chart from './Chart'
 import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
@@ -32,11 +34,13 @@ import { preload } from './preload'
 import ProposalBadge from './ProposalBadge'
 import ProposeForm from './ProposeForm'
 import {
+  cancelOf,
   hasOtherVote,
   newsOf,
   ownVote,
   proposalOf,
   proposeName,
+  proposeToCancel,
   stateOf,
   vote,
   type VoteAction,
@@ -229,7 +233,9 @@ function ClaimView({
   }, [inTabs])
 
   // Others can start or end a round, or be the last ones to answer, while the page is open
-  const proposal = proposalOf(loaded)
+  const ofResult = proposalOf(loaded)
+  const toCancel = cancelOf(loaded)
+  const proposal = ofResult ?? toCancel // never both
   const waitsForOthers = loaded.waiting !== null || proposal !== undefined
   useWhenVisible(
     () => {
@@ -284,6 +290,17 @@ function ClaimView({
     setMessage('')
     setAskedVote({ claim: loaded, proposal, action })
   }
+  const [askedCancel, setAskedCancel] = useState<AskedCancel | null>(null)
+  const withCancelKey = useTryKey()
+  const cancelRound = ({ claim: seen, round }: AskedCancel) =>
+    run(async () => {
+      const sent = withCancelKey([round.number, seen.version], key =>
+        proposeToCancel(seen, round, key)
+      )
+      onChange(await orPresentState(seen, sent, onChange))
+      void preload()
+      headingRef.current?.focus() // the button is gone
+    })
   const ask = (action: RoundAction) => {
     setMessage('')
     // Without a link that works, there is nothing to lose
@@ -354,8 +371,11 @@ function ClaimView({
   const content = {
     now: (
       <ClaimNow claim={shown}>
-        {proposal && (
-          <ResultProposal claim={shown} proposal={proposal} canAct={canVote} onAsk={askVote} />
+        {ofResult && (
+          <ResultProposal claim={shown} proposal={ofResult} canAct={canVote} onAsk={askVote} />
+        )}
+        {toCancel && (
+          <CancelProposal claim={shown} proposal={toCancel} canAct={canVote} onAsk={askVote} />
         )}
         {shown.waiting && (
           <WaitingRound
@@ -376,6 +396,10 @@ function ClaimView({
           setMessage('The entry is deleted.')
           headingRef.current?.focus() // the button is gone
         }}
+        onCancel={round => {
+          setMessage('')
+          setAskedCancel({ claim: loaded, round })
+        }}
       />
     ),
     chart: <Chart claim={shown} />,
@@ -387,7 +411,7 @@ function ClaimView({
     claim.waiting
       ? ' But you need one to invite somebody, or to start, withdraw or leave the wager.'
       : hasOthers(claim)
-        ? ' But you need one to propose a result or to answer to a proposal.'
+        ? ' But you need one to propose something or to answer to a proposal.'
         : ''
   }`
   return (
@@ -526,6 +550,11 @@ function ClaimView({
           </div>
           <RoundDialog asked={asked} onClose={() => setAsked(null)} onConfirm={decide} />
           <VoteDialog asked={askedVote} onClose={() => setAskedVote(null)} onConfirm={decideVote} />
+          <CancelDialog
+            asked={askedCancel}
+            onClose={() => setAskedCancel(null)}
+            onConfirm={cancelRound}
+          />
         </>
       )}
     </div>

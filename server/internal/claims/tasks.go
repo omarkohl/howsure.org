@@ -20,11 +20,11 @@ const latest = 5
 type Tasks struct {
 	// Invitations are those that the user has not answered yet, the oldest first.
 	Invitations []Received `json:"invitations"`
-	// Rounds are the wagers in which a round waits, the newest first, also those in which the user has answered. They
-	// are in Results too if the day has come and the user has a bet in an earlier round.
+	// Rounds are the wagers in which a round waits, the newest first, also those in which the user has answered. If the
+	// day has come and the round does not wait for the user, who has a bet in an earlier one, they are in Results.
 	Rounds []Summary `json:"rounds"`
-	// Proposals are the claims in which something waits for somebody's consent, the newest first. They are in none of
-	// the lists below: first the others have to agree.
+	// Proposals are the claims in which something waits for somebody's consent, the newest first. If the user has agreed to
+	// cancel a round and can do something else in the claim, it is there.
 	Proposals []Summary `json:"proposals"`
 	// Results are the open claims whose result is expected, the soonest first: those of today and before,
 	// and the next few. Only the browser knows which day it is where the user is.
@@ -62,22 +62,32 @@ func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary
 	lastDay := c.now().Add(farthestZone).UTC().Format(time.DateOnly) // where it is the next day already
 	all := append(append([]Summary{}, predictions...), wagers...)    // [] and not null, if there is nothing
 	tasks.HasClaims = len(all) > 0
-	tasks.Proposals = slices.DeleteFunc(slices.Clone(all), func(s Summary) bool { return len(s.Proposals) == 0 })
-	open := slices.DeleteFunc(all, func(s Summary) bool { return s.Result != nil || len(s.Proposals) > 0 })
-	tasks.Rounds = slices.DeleteFunc(slices.Clone(open), func(s Summary) bool { return !s.Waiting })
-	open = slices.DeleteFunc(open, func(s Summary) bool {
-		return s.Waiting && (!s.hasBet || s.ExpectedOn == nil || *s.ExpectedOn > lastDay)
-	})
-	expected := slices.DeleteFunc(slices.Clone(open), func(s Summary) bool { return s.ExpectedOn == nil })
+	tasks.Proposals, tasks.Rounds = []Summary{}, []Summary{}
+	expected, others := []Summary{}, []Summary{}
+	for _, s := range all { // each claim in one place only: where the user can do something, or else where it waits
+		due := s.ExpectedOn != nil && *s.ExpectedOn <= lastDay && s.Result == nil && (!s.Waiting || s.hasBet)
+		hasMore := s.Asked || due
+		switch {
+		case slices.ContainsFunc(s.Proposals, func(p store.OpenProposal) bool {
+			return p.Kind == store.ResultProposal || !p.Voted || !hasMore
+		}):
+			tasks.Proposals = append(tasks.Proposals, s)
+		case s.Result != nil:
+		case s.Waiting && (s.Asked || !due):
+			tasks.Rounds = append(tasks.Rounds, s)
+		case s.ExpectedOn != nil:
+			expected = append(expected, s)
+		default:
+			others = append(others, s)
+		}
+	}
 	slices.SortStableFunc(expected, func(a, b Summary) int { return strings.Compare(*a.ExpectedOn, *b.ExpectedOn) })
 	due := 0
 	for due < len(expected) && *expected[due].ExpectedOn <= lastDay {
 		due++
 	}
 	tasks.Results = expected[:min(due+next, len(expected))]
-	others := slices.DeleteFunc(open, func(s Summary) bool {
-		return slices.ContainsFunc(tasks.Results, func(r Summary) bool { return r.ID == s.ID })
-	})
+	others = append(others, expected[len(tasks.Results):]...)
 	slices.SortStableFunc(others, func(a, b Summary) int { return cmp.Compare(b.UpdatedAt, a.UpdatedAt) })
 	tasks.Latest = others[:min(latest, len(others))]
 	return tasks, nil

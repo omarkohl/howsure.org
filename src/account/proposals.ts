@@ -12,16 +12,41 @@ import {
   type ClaimSummary,
 } from './claims'
 
-/** The result of a wager on which others have a say: one person proposes it, and all have to agree. */
+/** What needs the consent of others: the result of a wager, or to cancel a round of it. */
 export type Proposal = Claim['proposals'][number]
-type Voter = Proposal['voters'][number]
+export type ProposalOfResult = Proposal & { result: NonNullable<Proposal['result']> }
+/** `round`: the number of the one to cancel. `endsAt`: without a yes of all until then, it is over */
+export type ProposalToCancel = Proposal & { round: number; endsAt: number }
+export type Round = Claim['rounds'][number]
+export type Voter = Proposal['voters'][number]
 /** What decides about the payouts. A result that is known since now has no time yet. */
-export type Proposed = Pick<Proposal['result'], 'outcome' | 'knownOn' | 'allRounds'> & {
+export type Proposed = Pick<ProposalOfResult['result'], 'outcome' | 'knownOn' | 'allRounds'> & {
   knownAt?: number
 }
 
-export const proposalOf = ({ proposals }: Claim): Proposal | undefined =>
-  proposals.find(p => p.kind === 'result')
+export const proposalOf = ({ proposals }: Claim) =>
+  proposals.find((p): p is ProposalOfResult => p.kind === 'result')
+
+/** There is never one together with a proposed result. */
+export const cancelOf = ({ proposals }: Claim) =>
+  proposals.find((p): p is ProposalToCancel => p.kind === 'cancel')
+
+/** "round 2", or "the bet" if there is only one */
+export const nameOfRound = ({ rounds }: Claim, number: number) =>
+  rounds.length === 1 ? 'the bet' : `round ${number}`
+
+export const isInRound = (claim: Claim, round: Round) =>
+  claim.participants.some(
+    p => p.kind === 'you' && round.participants.some(({ participant }) => participant === p.id)
+  )
+
+/** Those in a round who have to agree to cancel it, without the user */
+export const othersIn = (claim: Claim, round: Round) =>
+  peopleOf(claim).filter(
+    ({ id }) =>
+      round.participants.some(p => p.participant === id) &&
+      claim.participants.some(p => p.id === id && p.kind === 'account')
+  )
 
 export const isDisputed = ({ voters }: Proposal) => voters.some(v => v.agrees === false)
 
@@ -40,20 +65,39 @@ export const isLastVote = (claim: Claim, proposal: Proposal) =>
 
 /** Rounds that have started when the result was known already */
 export const lateRounds = ({ rounds }: Claim, knownAt = Infinity) =>
-  rounds.filter(r => r.revealedAt > knownAt)
+  rounds.filter(r => r.revealedAt > knownAt && r.cancelledAt === null)
 
 /** Who will pay whom, as the server calculates it: from the payouts of all rounds together. */
 export function settlementsOf(claim: Claim, result: Proposed): Claim['settlements'] {
   if (result.outcome === null) return []
   const late = result.allRounds ? [] : lateRounds(claim, result.knownAt)
   const payouts = claim.rounds
-    .filter(round => !late.includes(round))
+    .filter(round => round.cancelledAt === null && !late.includes(round))
     .flatMap(round => {
       const { participants, predictions } = toWager(bettersOf(claim, round))
       const outcomes = asOutcomes(claim)
       const happened = String(result.outcome)
       return calculateResults(participants, predictions, outcomes, happened, claim.text).payouts
     })
+  return settle(claim, payouts)
+}
+
+/** Who will pay whom if a round is cancelled after the result */
+export function settlementsWithout(claim: Claim, { number }: Round): Claim['settlements'] {
+  const others = claim.rounds.filter(round => round.counts && round.number !== number)
+  const payouts = others.flatMap(round =>
+    round.participants.map(({ participant, payout }) => ({
+      participantId: String(participant),
+      amount: new Decimal(payout ?? 0).div(100),
+    }))
+  )
+  return settle(claim, payouts)
+}
+
+function settle(
+  claim: Claim,
+  payouts: { participantId: string; amount: Decimal }[]
+): Claim['settlements'] {
   const totals = claim.participants.map(({ id }) => ({
     participantId: String(id),
     amount: payouts
@@ -77,8 +121,42 @@ export function whoProposes(claim: Claim, { proposer }: Proposal): string {
   return person.isYou ? 'You propose' : `${person.name} proposes`
 }
 
-/** What others or the user have done about the result, between two states of the page. */
-export function newsOf(before: Claim, now: Claim): string | null {
+/** What others or the user have done about a proposal, between two states of the page. */
+export const newsOf = (before: Claim, now: Claim): string | null =>
+  newsOfResult(before, now) ?? newsOfCancelling(before, now)
+
+function newsOfCancelling(before: Claim, now: Claim): string | null {
+  const isNew = ({ number, cancelledAt }: Round) =>
+    cancelledAt !== null && before.rounds.some(r => r.number === number && r.cancelledAt === null)
+  const cancelled = now.rounds.find(isNew)
+  if (cancelled) return `${upper(nameOfRound(now, cancelled.number))} is cancelled.`
+  const old = cancelOf(before)
+  const open = cancelOf(now)
+  if (open && open.id !== old?.id) {
+    return `${whoProposes(now, open)} to cancel ${nameOfRound(now, open.round)}.${
+      isOwn(now, open) ? ' It is cancelled when all in it have agreed.' : ''
+    }`
+  }
+  if (open) return newVotes(now, old!, open)
+  return old
+    ? `${upper(nameOfRound(now, old.round))} is not cancelled: the proposal is over.`
+    : null
+}
+
+const upper = (text: string) => text[0].toUpperCase() + text.slice(1)
+
+function newVotes(now: Claim, old: Proposal, open: Proposal): string | null {
+  const news = open.voters.flatMap(({ participant, agrees }) => {
+    const was = old.voters.find(v => v.participant === participant)
+    if (agrees === null || agrees === was?.agrees) return []
+    const { name, isYou } = nameOf(now, participant)!
+    if (isYou) return agrees ? 'You agree.' : 'You do not agree.'
+    return agrees ? `${name} agrees.` : `${name} does not agree.`
+  })
+  return news.join(' ') || null
+}
+
+function newsOfResult(before: Claim, now: Claim): string | null {
   const old = proposalOf(before)
   const open = proposalOf(now)
   if (open && open.id !== old?.id) {
@@ -88,14 +166,7 @@ export function newsOf(before: Claim, now: Claim): string | null {
     }`
   }
   if (open) {
-    const news = open.voters.flatMap(({ participant, agrees }) => {
-      const was = old!.voters.find(v => v.participant === participant)
-      if (agrees === null || agrees === was?.agrees) return []
-      const { name, isYou } = nameOf(now, participant)!
-      if (isYou) return agrees ? 'You agree.' : 'You do not agree.'
-      return agrees ? `${name} agrees.` : `${name} does not agree.`
-    })
-    return news.join(' ') || null
+    return newVotes(now, old!, open)
   }
   const isNew = now.result !== null && JSON.stringify(now.result) !== JSON.stringify(before.result)
   if (isNew && (old || hasOthers(now))) {
@@ -105,6 +176,15 @@ export function newsOf(before: Claim, now: Claim): string | null {
 }
 
 export type VoteAction = 'agree' | 'dispute' | 'withdraw'
+
+/** `claim` is what the user has seen. If nobody else in the round has an account, it is cancelled at once. */
+export const proposeToCancel = ({ id, version }: Claim, { number }: Round, key: string) =>
+  asUser(
+    call('post', '/claims/{id}/proposals', {
+      path: { id },
+      body: { key, version, kind: 'cancel', round: number },
+    })
+  )
 
 /** With the proposal that the user has seen: the server refuses it for any other one. */
 export function vote(
@@ -129,8 +209,8 @@ export function vote(
  * the user has voted again since then in another tab.
  */
 export function hasOtherVote(now: Claim, { id }: Proposal, action: VoteAction): boolean {
-  const open = proposalOf(now)
-  if (open?.id !== id || action === 'withdraw') return false
+  const open = now.proposals.find(p => p.id === id)
+  if (!open || action === 'withdraw') return false
   return ownVote(now, open)?.agrees !== (action === 'agree')
 }
 
@@ -139,17 +219,20 @@ export function proposeName(claim: Claim): string {
   return claim.result ? 'Correct the result' : 'Propose the result'
 }
 
-/** How far a proposed result is, for the page of a claim and for the lists */
-export type ProposalState = 'disputed' | 'asked' | 'waits'
+/** How far a proposal is, for the page of a claim and for the lists */
+export type ProposalState = 'disputed' | 'asked' | 'waits' | 'askedToCancel' | 'waitsToCancel'
 
 /** The same for a claim in a list. Null if nothing is proposed */
 export function stateInList({ proposals: [open] }: ClaimSummary): ProposalState | null {
   if (!open) return null
+  if (open.kind === 'cancel') return open.voted ? 'waitsToCancel' : 'askedToCancel'
   if (open.disputed) return 'disputed'
   return open.voted ? 'waits' : 'asked'
 }
 
 export function stateOf(claim: Claim, proposal: Proposal): ProposalState {
+  const isAsked = ownVote(claim, proposal)?.agrees === null
+  if (proposal.kind === 'cancel') return isAsked ? 'askedToCancel' : 'waitsToCancel'
   if (isDisputed(proposal)) return 'disputed'
-  return ownVote(claim, proposal)?.agrees === null ? 'asked' : 'waits'
+  return isAsked ? 'asked' : 'waits'
 }

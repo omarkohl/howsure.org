@@ -556,7 +556,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   a minute or more. The browser sends how long that was, not a time of day, as the clock of a device can be
   wrong. `madeAt` counts if there is one: for the order of the entries, the personal score, the chart, and for a
   result "known since today". Nobody can check it, so both times are shown, with a note that the first one could
-  be faked. A bet says it next to its numbers, and that the people can agree to cancel it ("No valid result").
+  be faked. A bet says it next to its numbers, and that the people can agree to cancel it.
   Among honest people it is the better time. Both are in the export.
 - What is not saved yet in "New" is also kept in `localStorage` until it is saved or discarded. That
   begins when the connection is gone, and in any case with "Save", before the request. Each text has its own
@@ -749,9 +749,9 @@ CREATE TABLE proposals (
   payload TEXT NOT NULL,                        -- JSON, depends on the kind
   explicit INTEGER NOT NULL,                    -- 1: silence is no consent
   created_at INTEGER NOT NULL,
-  made_at INTEGER,
-  UNIQUE (claim_id, kind)
+  made_at INTEGER
 ) STRICT;
+CREATE UNIQUE INDEX proposals_claim ON proposals (claim_id, kind); -- one of each kind at a time
 
 CREATE TABLE votes (
   proposal_id INTEGER NOT NULL REFERENCES proposals ON DELETE CASCADE,
@@ -923,7 +923,7 @@ One mechanism for everything that needs the others. All who have an account and 
 waits to join with a new round. The proposer's vote is a yes. One no closes the proposal, except for a result. The
 proposer can withdraw it. If nobody else has a vote, it is accepted at once, and `PUT /claims/{id}/result` does the same: also if somebody
 is invited to a later round, which ends.
-So far there is only the kind `result`.
+So far there are only the kinds `result` and `cancel`.
 
 A proposal does not change. A vote names its id, so a late yes never confirms another one: that is an error (410), as
 after a decision. What was decided, withdrawn or replaced is deleted.
@@ -943,8 +943,11 @@ after a decision. What was decided, withdrawn or replaced is deleted.
 - **If the proposal is withdrawn, the round goes on, but never starts with that.** In the meantime nobody could change
   their numbers, somebody else can have declined a link, and whoever withdraws may not know that nobody is missing any
   more. So it does not start for two days, not even on purpose (`startsAfter`). The links do not get older while a
-  result is proposed (`frozen_at`), and mails about the round wait. A proposal ends in no other way without a result:
-  to delete an account can only confirm it.
+  result is proposed (`frozen_at`), and mails about the round wait. The same holds for the other ways in which a
+  proposal goes without a result: the only person left takes the result back, or disputes what somebody with a deleted
+  account has proposed. That deletes the proposal, as nobody could withdraw it.
+- Whoever proposes a result again and again can so hold up a round for ever, as with one that stays disputed. The others
+  can settle that with each other, or withdraw the round.
 - A no makes the wager "disputed". It ends when the person changes their vote, or when a new
   proposal replaces the old one (anybody can make it). A new proposal starts new votes and 7 new
   days. A result that nobody disputes cannot be replaced, only withdrawn.
@@ -969,6 +972,29 @@ after a decision. What was decided, withdrawn or replaced is deleted.
 - `set_at` and `made_at` of the result are those of the proposal. What counts for the numbers is `known_at`, as in
   release 1.
 - Private log entries stay possible all the time.
+
+**Cancel** a round that has started (`rounds.cancelled_at`), for good.
+
+- All with an account in that round have to say yes, within 7 days (`endsAt`). One no, or the end of that time, deletes the
+  proposal: also a yes that comes after that, or the end of an account, does not cancel the round if the server has not yet
+  looked. So nobody can keep an old yes and use it when it is clear who wins. If nobody else in the round has an
+  account, it is cancelled at once; the page asks first. There are no mails about it: the start page has it.
+- There can be one such proposal per claim at a time (`cancel_proposed`); the page says which round comes first.
+- The round stays visible, with its number and all numbers, but pays nothing: no Brier score, no payout, not in
+  the settlements, in `atRisk` or in the statistics of payouts. In a request, `counts` of the round is false.
+- **The numbers stay entries of each person's log**, in the chart, and in the own time-weighted score and the
+  calibration: they were what the person thought. Else a bad prediction could be removed with the bet.
+- Together with a result: not while one is proposed or disputed, as the others agree to what all rounds pay together.
+  A proposed result ends an open proposal to cancel: that was an answer from before somebody knew who wins. After a
+  confirmed result it is possible: everybody in the round has to say yes anyway, as for a correction, and nothing
+  changes in what the others win or lose. Then who pays whom is made anew from the payouts of the other rounds, which stay as they are. So that can change
+  for the others too, but not how much in total.
+- If the only round is cancelled, the claim is still a wager with the same people. They can propose a new round, and
+  they still agree on the result, which decides about their own scores. The same holds for those who were only in the
+  cancelled round.
+- If somebody deletes the account during the vote, their answer is not needed any more. If nobody with an account is
+  left in the round, it is not cancelled. An open proposal does not hold up a round that waits; those who are new with
+  that one do not see it.
 
 **Change** of text, details or labels: the owner changes them freely until another person with an
 account has submitted numbers. New people also accept the present text by joining. The set of outcomes stays fixed as in release 1. The expected date is
@@ -1067,7 +1093,7 @@ somebody has joined.
 | `POST /invitations/lookup`                            | Token: who invites; logged in: also the claim      |
 | `POST /invitations/join`                              | Token or id, with `terms` and numbers              |
 | `POST /invitations/decline`                           | Token, or id with a login                          |
-| `POST /claims/{id}/proposals`                         | `kind` and `result`; replaces a disputed result    |
+| `POST /claims/{id}/proposals`                         | A result, or a round to cancel (version)           |
 | `PUT /claims/{id}/proposals/{p}/vote`                 | Agree or not                                       |
 | `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                           |
 | `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                               |
@@ -1107,6 +1133,9 @@ decline, start and withdraw it, but not propose one.
   the page. Each asks first; the question before a yes repeats the result and who pays whom. It keeps the proposal
   that it was asked for, and the vote names that one: if another one has taken its place, the page shows it, and
   nothing is sent again. "Correct the result" and "Propose something else" lead to the same form.
+- **Cancelling a round** starts from the round, in "Rounds". The question says who has to agree, who bet how much, what
+  the user risks then, and after a result what each person loses or wins with it and who pays whom then. The proposal
+  is on top of "Now", like a result, with the same rules for votes. It needs a connection.
 - If somebody else has been faster while the form was open, it closes, and the page says that nothing was sent. If a
   proposal is still possible, the form stays open with the present state and the choices of the user.
 - The status line says what others have done since the last look: proposed, agreed, disputed, withdrawn, or that the
@@ -1123,7 +1152,8 @@ decline, start and withdraw it, but not propose one.
   lists the rounds that wait. Nobody takes part in a first round without numbers, so none of them waits for
   the user.
   Below the invitations: "Do you agree?" (a vote is missing), "Disputed results", "Do you know the result?", "Waiting for
-  others to agree", then the rounds that wait. A claim is in one of them only.
+  others to agree", then the rounds that wait. A claim is in one of them only: where the user can do something, or else
+  where it waits. A round that waits for the user comes before a result that is due.
 - `/join#invitation=<id>` is where the start page leads. It has the same page as a link, but only for the invited
   account, so it always needs the login.
 - **Lists**: a waiting round says "Waiting for others to answer", and has "With" only if somebody has joined. It is

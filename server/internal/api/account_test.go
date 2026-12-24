@@ -558,7 +558,7 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"round_participants.participant_id": number,
 		"round_participants.payout":         exported,
 		"round_participants.round_id":       number,
-		"rounds.cancelled_at":               "release 2",
+		"rounds.cancelled_at":               exported,
 		"rounds.claim_id":                   number,
 		"rounds.counts":                     exported,
 		"rounds.created_at":                 exported,

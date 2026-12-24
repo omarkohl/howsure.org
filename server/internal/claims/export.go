@@ -48,6 +48,7 @@ type ExportedRound struct {
 	CreatedAt    time.Time     `json:"createdAt"`
 	RevealedAt   time.Time     `json:"revealedAt"`
 	Counts       bool          `json:"counts"`
+	CancelledAt  *time.Time    `json:"cancelledAt"`
 	Participants []ExportedBet `json:"participants"`
 }
 
@@ -108,10 +109,11 @@ type ExportedProposal struct {
 	CreatedAt time.Time       `json:"createdAt"`
 	MadeAt    *time.Time      `json:"madeAt"`
 	Voters    []ExportedVoter `json:"voters"`
+	Round     *int64          `json:"round"`   // to cancel
 	Outcome   *string         `json:"outcome"` // null: no valid result
-	KnownOn   string          `json:"knownOn"`
-	KnownAt   time.Time       `json:"knownAt"`
-	AllRounds bool            `json:"allRounds"`
+	KnownOn   *string         `json:"knownOn"` // null: it is not about a result
+	KnownAt   *time.Time      `json:"knownAt"`
+	AllRounds *bool           `json:"allRounds"`
 }
 
 type ExportedVoter struct {
@@ -183,7 +185,8 @@ func exportOf(v View) Exported {
 		})
 	}
 	for _, r := range v.Rounds {
-		round := ExportedRound{Number: r.Number, CreatedAt: moment(r.CreatedAt), RevealedAt: moment(r.RevealedAt), Counts: r.Counts}
+		round := ExportedRound{Number: r.Number, CreatedAt: moment(r.CreatedAt), RevealedAt: moment(r.RevealedAt),
+			Counts: r.Counts, CancelledAt: momentOrNull(r.CancelledAt)}
 		for _, p := range r.Participants {
 			bet := ExportedBet{Name: names[p.Participant], MaxBet: whole(p.MaxBet), Brier: p.Brier}
 			if p.Payout != nil {
@@ -225,11 +228,11 @@ func exportOf(v View) Exported {
 	}
 	for _, p := range v.Proposals {
 		proposal := ExportedProposal{
-			Kind: p.Kind, CreatedAt: moment(p.CreatedAt), MadeAt: momentOrNull(p.MadeAt),
+			Kind: p.Kind, CreatedAt: moment(p.CreatedAt), MadeAt: momentOrNull(p.MadeAt), Round: p.Round,
 		}
 		if r := p.Result; r != nil {
-			proposal.Outcome, proposal.KnownOn = v.label(r.Outcome), r.KnownOn
-			proposal.KnownAt, proposal.AllRounds = moment(r.KnownAt), r.AllRounds
+			proposal.Outcome, proposal.KnownOn = v.label(r.Outcome), &r.KnownOn
+			proposal.KnownAt, proposal.AllRounds = momentOrNull(&r.KnownAt), &r.AllRounds
 		}
 		if p.Proposer != nil {
 			proposal.Proposer = names[*p.Proposer]

@@ -4,12 +4,16 @@ const TEXTS: Record<ProposalState, string> = {
   disputed: 'Result disputed',
   asked: 'Your answer is missing',
   waits: 'Result proposed',
+  askedToCancel: 'Your answer is missing',
+  waitsToCancel: 'Cancelling proposed',
 }
 
 const LOOKS: Record<ProposalState, string> = {
   disputed: 'bg-red-100 text-red-900',
   asked: 'bg-red-100 text-red-900',
   waits: 'bg-gray-200 text-gray-900',
+  askedToCancel: 'bg-red-100 text-red-900',
+  waitsToCancel: 'bg-gray-200 text-gray-900',
 }
 
 export default function ProposalBadge({ state }: { state: ProposalState }) {

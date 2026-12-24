@@ -38,6 +38,8 @@ var (
 
 	// ErrProposed is for a claim about whose result the others have to decide first.
 	ErrProposed = errors.New("a result is proposed")
+	// ErrCancelProposed: one round after the other.
+	ErrCancelProposed = errors.New("it is proposed to cancel a round")
 	// ErrProposalOver is for a vote about something that was accepted, withdrawn or replaced in the meantime.
 	ErrProposalOver = errors.New("the proposal does not wait any more")
 
@@ -153,7 +155,7 @@ func rightsOf(viewer int64, c claim, now time.Time) (may Rights, visible bool) {
 			(viewer != c.OwnerID || c.hasStarted()), // nobody else could have the claim
 		ManageRound:   manages,
 		StartRound:    manages && len(waiting.Bets) >= minPeople && !c.isFrozen() && !now.Before(waiting.HeldUntil),
-		WithdrawRound: manages || waiting != nil && c.hasBet(me) && !now.Before(c.staleFrom(*waiting)),
+		WithdrawRound: manages || waiting != nil && c.hasBet(me) && !now.Before(c.staleFrom(*waiting, now)),
 	}
 	if viewer != c.OwnerID {
 		return may, true
@@ -192,7 +194,7 @@ func (c claim) isNew(viewer int64) bool { return c.hasStarted() && !c.hasBet(c.p
 func (c claim) atRisk(viewer int64) (sum int64) {
 	for _, r := range c.rounds {
 		i := slices.IndexFunc(r.Bets, func(b store.Bet) bool { return b.ParticipantID == c.participant(viewer) })
-		if i < 0 || !r.Counts {
+		if i < 0 || !r.Pays() {
 			continue
 		}
 		most := r.Bets[i].MaxBet
@@ -218,6 +220,7 @@ func (c *Claims) load(tx *store.Tx, viewer int64, id string) (found claim, may R
 	if found, err = read(tx, id); err != nil {
 		return claim{}, Rights{}, err
 	}
+	found.proposals = slices.DeleteFunc(found.proposals, func(p store.Proposal) bool { return isExpired(p, c.now()) })
 	may, visible := rightsOf(viewer, found, c.now())
 	if !visible {
 		return claim{}, Rights{}, ErrNotFound
@@ -303,14 +306,14 @@ func (c claim) view(viewer int64, may Rights, now time.Time) View {
 		Score:        c.score(viewer),
 		Settlements:  []Settlement{},
 		AtRisk:       c.atRisk(viewer),
-		Proposals:    c.viewOfProposals(now),
+		Proposals:    c.viewOfProposals(viewer, now),
 		May:          may,
 	}
 	numbers := map[int64]*int64{0: nil} // of the rounds by id
 	for _, r := range c.rounds {
 		numbers[r.ID] = &r.Number
 		if !r.RevealedAt.IsZero() && !c.isNew(viewer) {
-			v.Rounds = append(v.Rounds, viewOfRound(r))
+			v.Rounds = append(v.Rounds, c.viewOfRound(viewer, r))
 		}
 	}
 	for _, s := range c.settlements {

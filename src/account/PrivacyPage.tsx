@@ -75,8 +75,9 @@ export default function PrivacyPage() {
             goes with the wager.
           </li>
           <li>
-            Whether you agree to a proposed result, until all agree or it is withdrawn. After that,
-            only the result stays, and that you have answered once.
+            Whether you agree to a proposed result or to cancel a round, until that is decided or
+            withdrawn. After that, only the result stays, that you have answered to one once, and
+            when a round was cancelled.
           </li>
           <li>Whom you have blocked, until you undo it or one of the two accounts is deleted.</li>
           <li>

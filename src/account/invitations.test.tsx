@@ -97,6 +97,8 @@ const STARTED: Claim = {
     {
       ...{ number: 1, createdAt: 1_790_000_100, revealedAt: 1_790_000_200 },
       counts: true,
+      cancelledAt: null,
+      mayCancel: false,
       participants: [1000, 1000, 500].map((maxBet, i) => ({
         ...{ participant: 5 + i, maxBet, brier: null, payout: null },
       })),

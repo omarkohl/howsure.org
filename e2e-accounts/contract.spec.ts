@@ -201,6 +201,24 @@ test('the server answers every request as in openapi.yaml', async ({
   const { version: last } = await now(others)
   await send('DELETE', `${third}/rounds/2?version=${last}`, undefined, others)
 
+  // Both have to agree to cancel a round
+  const cancel = async () => {
+    const { version } = await now()
+    await send('POST', `${third}/proposals`, { kind: 'cancel', round: 1, version })
+    return (await now()).proposals[0].id
+  }
+  const kept = await cancel()
+  for (const browser of [request, others]) {
+    await send('GET', '/tasks', undefined, browser)
+    await send('GET', '/me/offline', undefined, browser)
+    await send('GET', '/me/export', undefined, browser)
+  }
+  await send('PUT', `${third}/proposals/${kept}/vote`, { agree: false }, others)
+  await send('PUT', `${third}/proposals/${await cancel()}/vote`, { agree: true }, others)
+  await send('POST', `${third}/proposals`, { kind: 'cancel', round: 1 })
+  await send('GET', '/me/export')
+  await send('GET', '/claims?kind=wagers')
+
   // Both have to agree about the result
   const propose = (allRounds: boolean) =>
     send('POST', `${third}/proposals`, {

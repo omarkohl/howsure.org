@@ -251,6 +251,12 @@ may well see differently.
   numbers, so nobody should be surprised that they are visible.
 - **One mail a day about the result of one wager, and one about its new rounds.** Otherwise somebody could propose and withdraw
   until the other person gets no mails about anything else.
+- **The numbers of a cancelled round still count for the own score.** Only the bet goes. Otherwise people could agree to
+  remove their bad predictions.
+- **A proposal to cancel a round ends after 7 days**, and with a proposed result. Otherwise an early yes could be used
+  once it is clear who wins.
+- **A round can be cancelled after the result**, if all in it say yes. What others win or lose does not change, but whom
+  they pay can.
 - **Whoever joins for a later round sees nothing of the earlier ones before the start**, only how many there were.
   The numbers of friends would influence their own.
 - **Declining a round is not final.** As long as it waits, one can still answer.

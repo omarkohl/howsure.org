@@ -340,6 +340,7 @@ function settle(input: ClaimInput): ClaimCase {
     ),
     rounds: rounds.map(({ startedAt, bets }, i) => ({
       ...{ number: i + 1, createdAt: startedAt, revealedAt: startedAt, counts: true },
+      ...{ cancelledAt: null, mayCancel: false },
       participants: bets.map(({ person, maxBet }) => ({
         ...{ participant: person + 1, maxBet, brier: null, payout: null },
       })),

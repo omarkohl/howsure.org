@@ -268,6 +268,36 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 		_, err = service.SetResult(ctx, user, view.ID, c.result.toAPI(view, s.today.Add(-timeOfDay)))
 		return err
 	}
+	votes := func(list []vote) error {
+		for _, v := range list {
+			at(v.ago)
+			now, err := service.Get(ctx, find(users, v.by).ID, view.ID)
+			if err != nil {
+				return err
+			}
+			vote := claims.Vote{Agree: &v.agree}
+			if _, err = service.SetVote(ctx, find(users, v.by).ID, view.ID, now.Proposals[0].ID, vote); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if c.cancelled != nil {
+		by := user
+		if c.cancelled.by != "" {
+			by = find(users, c.cancelled.by).ID
+		}
+		now, err := service.Get(ctx, by, view.ID)
+		if err != nil {
+			return err
+		}
+		at(c.cancelled.ago)
+		proposal := claims.NewProposal{Stamp: claims.Stamp{Version: &now.Version}, Kind: store.CancelProposal, Round: 1}
+		if _, err := service.Propose(ctx, by, view.ID, proposal); err != nil {
+			return err
+		}
+		return votes(c.cancelled.votes)
+	}
 	if c.proposed == nil {
 		return nil
 	}
@@ -280,15 +310,10 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 	proposal := claims.NewProposal{Kind: "result", Result: &claims.NewProposedResult{
 		Outcome: happened.Outcome, KnownOn: happened.KnownOn, KnownAt: happened.KnownAt,
 	}}
-	view, err = service.Propose(ctx, proposer, view.ID, proposal)
-	for _, v := range c.proposed.votes {
-		if err != nil {
-			return err
-		}
-		at(v.ago)
-		view, err = service.SetVote(ctx, find(users, v.by).ID, view.ID, view.Proposals[0].ID, claims.Vote{Agree: &v.agree})
+	if _, err = service.Propose(ctx, proposer, view.ID, proposal); err != nil {
+		return err
 	}
-	return err
+	return votes(c.proposed.votes)
 }
 
 // toAPI counts the days back from the time at which this claim is entered.

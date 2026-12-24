@@ -133,6 +133,8 @@ var answers = map[error]answer{
 		"This invitation does not work any more."},
 	claims.ErrProposed: {http.StatusConflict, "result_proposed",
 		"Somebody has said what happened. First all have to agree about that."},
+	claims.ErrCancelProposed: {http.StatusConflict, "cancel_proposed",
+		"It is proposed to cancel another round. First that has to be decided."},
 	claims.ErrProposalOver: {http.StatusGone, "proposal_over",
 		"This was decided, withdrawn or replaced in the meantime. Nothing was changed."},
 	claims.ErrTooManyInvitations: {http.StatusTooManyRequests, "too_many_invitations",

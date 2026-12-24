@@ -28,6 +28,8 @@ type Proposal struct {
 	MadeAt    *int64          `json:"madeAt"` // null: at once
 	Voters    []Voter         `json:"voters"`
 	Result    *ProposedResult `json:"result"` // for this kind
+	Round     *int64          `json:"round"`  // the number of the one to cancel, for that kind
+	EndsAt    *int64          `json:"endsAt"` // for that kind: without a yes of all until then, it is over
 }
 
 type Voter struct {
@@ -59,6 +61,7 @@ type NewProposal struct {
 	Stamp
 	Kind   string             `json:"kind"`
 	Result *NewProposedResult `json:"result"`
+	Round  int64              `json:"round"` // the number of the one to cancel
 }
 
 type NewProposedResult struct {
@@ -92,8 +95,16 @@ func (c claim) decidesAlone(user int64) bool {
 	return len(voters) == 1 && voters[0].UserID == user && (c.waiting() == nil || c.hasStarted())
 }
 
-func (c claim) isVoter(user int64) bool {
-	return slices.ContainsFunc(c.voters(), func(p store.Participant) bool { return p.UserID == user })
+// votersOf are those whose consent a proposal needs.
+func (c claim) votersOf(p store.Proposal) []store.Participant {
+	if p.Kind == store.CancelProposal {
+		return c.votersIn(c.roundOf(p))
+	}
+	return c.voters()
+}
+
+func isAmong(voters []store.Participant, user int64) bool {
+	return slices.ContainsFunc(voters, func(p store.Participant) bool { return p.UserID == user })
 }
 
 func (c claim) proposal(kind string) *store.Proposal {
@@ -120,7 +131,7 @@ func (c claim) isFrozen() bool { return c.proposal(store.ResultProposal) != nil 
 func (c claim) whyNoResult(viewer int64) error {
 	open := c.proposal(store.ResultProposal)
 	switch {
-	case !c.isVoter(viewer):
+	case !isAmong(c.voters(), viewer):
 		return ErrNotAllowed
 	case c.waiting() != nil && !c.hasStarted():
 		return ErrRoundWaits
@@ -158,14 +169,17 @@ func isSilent(p store.Proposal, voter store.Participant, at time.Time) bool {
 	return !until.IsZero() && !p.Reminded[voter.ID].IsZero() && !at.Before(until)
 }
 
-func (c claim) viewOfProposals(now time.Time) []Proposal {
+func (c claim) viewOfProposals(viewer int64, now time.Time) []Proposal {
 	list := []Proposal{}
 	for _, p := range c.proposals {
+		if p.Kind == store.CancelProposal && c.isNew(viewer) {
+			continue // it is about a round of which they see nothing
+		}
 		view := Proposal{ID: p.ID, Kind: p.Kind, CreatedAt: p.CreatedAt.Unix(), MadeAt: secondsOf(p.MadeAt)}
 		if p.ProposerID != 0 {
 			view.Proposer = &p.ProposerID
 		}
-		for _, v := range c.voters() {
+		for _, v := range c.votersOf(p) {
 			voter := Voter{Participant: v.ID}
 			if agrees, ok := p.Votes[v.ID]; ok {
 				voter.Agrees = &agrees
@@ -174,7 +188,10 @@ func (c claim) viewOfProposals(now time.Time) []Proposal {
 			}
 			view.Voters = append(view.Voters, voter)
 		}
-		if result, err := resultOf(p); err == nil {
+		if p.Kind == store.CancelProposal {
+			number := c.roundOf(p).Number
+			view.Round, view.EndsAt = &number, secondsOf(p.CreatedAt.Add(cancelLife))
+		} else if result, err := resultOf(p); err == nil {
 			view.Result = &result
 		}
 		list = append(list, view)
@@ -189,6 +206,9 @@ func resultOf(p store.Proposal) (r ProposedResult, err error) {
 // Propose asks the others. If nobody else has a say, it is accepted at once.
 func (c *Claims) Propose(ctx context.Context, viewer int64, id string, n NewProposal) (View, error) {
 	return c.update(ctx, viewer, id, n.Stamp, func(tx *store.Tx, found claim, _ Rights) error {
+		if n.Kind == store.CancelProposal {
+			return c.proposeToCancel(tx, viewer, found, n)
+		}
 		if n.Kind != store.ResultProposal || n.Result == nil {
 			return invalid("It is not known what you propose.")
 		}
@@ -215,10 +235,8 @@ func (c *Claims) Propose(ctx context.Context, viewer int64, id string, n NewProp
 		if err != nil {
 			return err
 		}
-		if old := found.proposal(store.ResultProposal); old != nil {
-			if err := tx.DeleteProposal(old.ID); err != nil { // disputed
-				return err
-			}
+		if err := c.endProposals(tx, found); err != nil {
+			return err
 		}
 		proposer := found.participant(viewer)
 		proposal, err := tx.AddProposal(id, store.Proposal{
@@ -247,12 +265,14 @@ func (c claim) hasThis(p ProposedResult) bool {
 		return false
 	}
 	return !slices.ContainsFunc(c.rounds, func(r store.Round) bool {
-		return !r.RevealedAt.IsZero() && r.Counts != (p.AllRounds || !isLate(r, time.Unix(p.KnownAt, 0)))
+		return !r.RevealedAt.IsZero() && r.CancelledAt.IsZero() && r.Counts != (p.AllRounds || !isLate(r, time.Unix(p.KnownAt, 0)))
 	})
 }
 
-// isLate says whether a round has started when the result was known already.
-func isLate(r store.Round, known time.Time) bool { return r.RevealedAt.After(known) }
+// isLate says whether a round has started when the result was known already. It does not matter for a cancelled one.
+func isLate(r store.Round, known time.Time) bool {
+	return r.RevealedAt.After(known) && r.CancelledAt.IsZero()
+}
 
 func (c claim) hasLateRound(known time.Time) bool {
 	return slices.ContainsFunc(c.rounds, func(r store.Round) bool { return isLate(r, known) })
@@ -269,18 +289,24 @@ func (c *Claims) SetVote(ctx context.Context, viewer int64, id string, proposal 
 		if v.Agree == nil {
 			return invalid("Say whether you agree.")
 		}
-		if !found.isVoter(viewer) {
+		open, err := found.openProposal(proposal)
+		if err != nil {
+			return err
+		}
+		if !isAmong(found.votersOf(open), viewer) {
 			return ErrNotAllowed
 		}
-		if _, err := found.openProposal(proposal); err != nil {
-			return err
+		if !*v.Agree && open.Kind == store.CancelProposal {
+			return tx.DeleteProposal(proposal)
 		}
 		voter := found.participant(viewer)
 		if err := tx.SetVote(proposal, voter, *v.Agree); err != nil {
 			return err
 		}
 		if !*v.Agree {
-			return tx.ForgetReminders(proposal)
+			if err := tx.ForgetReminders(proposal); err != nil {
+				return err
+			}
 		}
 		return c.decide(tx, id, time.Time{})
 	})
@@ -289,8 +315,7 @@ func (c *Claims) SetVote(ctx context.Context, viewer int64, id string, proposal 
 // thawTime is how long a round that waited while a result was proposed cannot start after that.
 const thawTime = 2 * 24 * time.Hour
 
-// WithdrawProposal is only for whoever has made it. A round that waits does not start with it: nobody could change
-// their numbers in the meantime, and whoever withdraws may not know that nobody is missing any more.
+// WithdrawProposal is only for whoever has made it.
 func (c *Claims) WithdrawProposal(ctx context.Context, viewer int64, id string, proposal int64) (View, error) {
 	return c.update(ctx, viewer, id, Stamp{}, func(tx *store.Tx, found claim, _ Rights) error {
 		open, err := found.openProposal(proposal)
@@ -300,14 +325,29 @@ func (c *Claims) WithdrawProposal(ctx context.Context, viewer int64, id string, 
 		if open.ProposerID != found.participant(viewer) {
 			return ErrNotAllowed
 		}
-		if err := tx.DeleteProposal(proposal); err != nil {
-			return err
-		}
-		if round := found.waiting(); round != nil {
-			return tx.ThawRound(round.ID, c.now(), c.now().Add(thawTime))
-		}
-		return nil
+		return c.endProposal(tx, found, open)
 	})
+}
+
+// endProposals makes room for a result: a disputed one is replaced. What some have said about cancelling a round, they
+// have said before they knew who wins.
+func (c *Claims) endProposals(tx *store.Tx, found claim) (err error) {
+	for _, p := range found.proposals {
+		if p.Kind == store.ResultProposal || p.Kind == store.CancelProposal {
+			err = errors.Join(err, c.endProposal(tx, found, p))
+		}
+	}
+	return err
+}
+
+// endProposal is the only way in which a proposed result goes. A round that waits does not start with it: nobody could
+// change their numbers in the meantime, and whoever withdraws may not know that nobody is missing any more.
+func (c *Claims) endProposal(tx *store.Tx, found claim, p store.Proposal) error {
+	err := tx.DeleteProposal(p.ID)
+	if round := found.waiting(); round != nil && p.Kind == store.ResultProposal {
+		err = errors.Join(err, tx.ThawRound(round.ID, c.now(), c.now().Add(thawTime)))
+	}
+	return err
 }
 
 func (c claim) openProposal(id int64) (store.Proposal, error) {
@@ -319,16 +359,23 @@ func (c claim) openProposal(id int64) (store.Proposal, error) {
 	return store.Proposal{}, ErrProposalOver
 }
 
-// decide accepts a proposed result if nobody has to answer any more. It must follow each change after which that can
+// decide accepts what is proposed if nobody has to answer any more. It must follow each change after which that can
 // be so. Silence counts as of the given time, which is zero if this is not about silence.
 func (c *Claims) decide(tx *store.Tx, id string, at time.Time) error {
 	found, err := read(tx, id)
 	if err != nil {
 		return err
 	}
+	if p := found.proposal(store.CancelProposal); p != nil {
+		return c.decideToCancel(tx, found, *p) // not together with a result
+	}
 	p := found.proposal(store.ResultProposal)
 	if p == nil {
 		return nil
+	}
+	if p.ProposerID == 0 && len(found.voters()) == 1 && isDisputed(*p) {
+		// Nobody else is left who wants it, and nobody could withdraw it
+		return errors.Join(c.endProposal(tx, found, *p), tx.RaiseVersion(id))
 	}
 	for _, v := range found.voters() {
 		if agrees, voted := p.Votes[v.ID]; !agrees && (voted || !isSilent(*p, v, at)) {
@@ -346,10 +393,8 @@ func (c *Claims) decide(tx *store.Tx, id string, at time.Time) error {
 
 // setResult is the only place where a result begins to count. It ends what waits.
 func (c *Claims) setResult(tx *store.Tx, found claim, r store.Result, allRounds bool) error {
-	if p := found.proposal(store.ResultProposal); p != nil {
-		if err := tx.DeleteProposal(p.ID); err != nil {
-			return err
-		}
+	if err := c.endProposals(tx, found); err != nil {
+		return err
 	}
 	if round := found.waiting(); round != nil {
 		if err := endRound(tx, found, *round); err != nil {
@@ -381,7 +426,11 @@ func (c *Claims) CheckProposals(ctx context.Context, earlier, _ time.Time) error
 	})
 	for _, id := range ids {
 		if e := c.store.Write(ctx, func(tx *store.Tx) error {
-			return errors.Join(remind(tx, id, earlier), c.decide(tx, id, earlier))
+			dropped, err := dropExpired(tx, id, earlier)
+			if dropped {
+				err = errors.Join(err, tx.RaiseVersion(id))
+			}
+			return errors.Join(err, remind(tx, id, earlier), c.decide(tx, id, earlier))
 		}); !errors.Is(e, ErrNotFound) {
 			err = errors.Join(err, e)
 		}

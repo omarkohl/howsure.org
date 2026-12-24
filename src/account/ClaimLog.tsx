@@ -17,6 +17,7 @@ import {
 } from './claims'
 import { CARD, NOTE } from './looks'
 import { isUnsent } from './outbox'
+import { cancelOf, isInRound, nameOfRound, proposalOf, type Round } from './proposals'
 import { asUser } from './session'
 import { Button, ErrorText } from './ui'
 import { useRequest } from './useRequest'
@@ -25,9 +26,12 @@ import { useRequest } from './useRequest'
 export default function ClaimLog({
   claim,
   onDeleted,
+  onCancel,
 }: {
   claim: Claim
   onDeleted: (claim: Claim) => void
+  /** Asks before it proposes to cancel a round */
+  onCancel: (round: Round) => void
 }) {
   const [asked, setAsked] = useState<Entry | null>(null)
   const { error, run } = useRequest()
@@ -49,7 +53,7 @@ export default function ClaimLog({
           return (
             <li key={entry.id} className={CARD}>
               {round ? (
-                <RoundCard claim={claim} round={round} />
+                <RoundCard claim={claim} round={round} onCancel={() => onCancel(round)} />
               ) : entry.round !== null ? (
                 <WaitingCard claim={claim} round={entry.round} />
               ) : (
@@ -166,7 +170,15 @@ function Said({
   )
 }
 
-function RoundCard({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }) {
+function RoundCard({
+  claim,
+  round,
+  onCancel,
+}: {
+  claim: Claim
+  round: Round
+  onCancel: () => void
+}) {
   const people = peopleOf(claim)
   // Without others, the user has typed everything at once
   const together = !hasOthers(claim)
@@ -184,7 +196,19 @@ function RoundCard({ claim, round }: { claim: Claim; round: Claim['rounds'][numb
       </p>
       <h2 className="mt-1 text-sm font-semibold text-gray-900">
         Round {round.number} · up to {amountInWords(stakeOf(round), claim.stakes!)} each
+        {round.cancelledAt !== null && ' · cancelled'}
       </h2>
+      {round.cancelledAt !== null ? (
+        <p className="text-sm text-gray-700">
+          Since {formatTime(round.cancelledAt)}. Nobody pays anything for it.
+        </p>
+      ) : (
+        !round.counts && (
+          <p className="text-sm text-gray-700">
+            It does not count: when it started, the result was known already.
+          </p>
+        )
+      )}
       <ul className="mt-2 space-y-2 text-sm text-gray-900">
         {round.participants.map(p => {
           return (
@@ -198,6 +222,26 @@ function RoundCard({ claim, round }: { claim: Claim; round: Claim['rounds'][numb
           )
         })}
       </ul>
+      {round.mayCancel ? (
+        <Button look="quiet" onClick={onCancel}>
+          Cancel round {round.number}
+        </Button>
+      ) : (
+        <WhyNotCancel claim={claim} round={round} />
+      )}
     </>
   )
+}
+
+/** For somebody who could cancel the round at another time */
+function WhyNotCancel({ claim, round }: { claim: Claim; round: Round }) {
+  const open = cancelOf(claim)
+  if (round.cancelledAt !== null || !isInRound(claim, round)) return null
+  const why = open
+    ? open.round === round.number
+      ? 'It is proposed to cancel this round: see “Now”.'
+      : `First all have to decide whether to cancel ${nameOfRound(claim, open.round)}. After that, you can propose it for this one.`
+    : proposalOf(claim) &&
+      'While a result is proposed, nobody can cancel a round. If you want that, do not agree, or withdraw the proposal.'
+  return why && <p className="mt-2 text-sm text-gray-700">{why}</p>
 }

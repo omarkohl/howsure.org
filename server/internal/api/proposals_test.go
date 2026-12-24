@@ -381,7 +381,7 @@ func TestDaysOfAProposedResult(t *testing.T) {
 	other := omar.create(rain)
 	omar.propose(c, s.happened(other, 0)).wantInvalid(t, "This outcome does not belong to the claim.")
 	omar.propose(c, `{"kind":"result","result":{"knownOn":"2027-01-15"}}`).wantInvalid(t, "This outcome does not belong to the claim.")
-	omar.propose(c, `{"kind":"cancel"}`).wantInvalid(t, "It is not known what you propose.")
+	omar.propose(c, `{"kind":"edit"}`).wantInvalid(t, "It is not known what you propose.")
 	devi.send("PUT", "/api/claims/"+c.ID+"/proposals/1/vote", `{}`).wantInvalid(t, "Say whether you agree.")
 
 	// It had to wait for a connection: known since the user has said it
@@ -756,7 +756,7 @@ func TestTheTasksWithAProposal(t *testing.T) {
 	export := devi.send("GET", "/api/me/export", "").body
 	if want := `"proposals":[{"kind":"result","proposer":"omar","createdAt":"2027-01-15T08:00:00Z","madeAt":null,"voters":[` +
 		`{"name":"omar","agrees":true,"silentUntil":null},{"name":"devi","agrees":null,"silentUntil":"2027-01-22T08:00:00Z"}],` +
-		`"outcome":"Yes","knownOn":"2027-01-15","knownAt":"2027-01-15T08:00:00Z","allRounds":false}]`; !strings.Contains(export, want) {
+		`"round":null,"outcome":"Yes","knownOn":"2027-01-15","knownAt":"2027-01-15T08:00:00Z","allRounds":false}]`; !strings.Contains(export, want) {
 		t.Errorf("export %s", export)
 	}
 }

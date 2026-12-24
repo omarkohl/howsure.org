@@ -70,6 +70,7 @@ export function formatTime(seconds: number): string {
 export const withoutServer = (claim: Claim): Claim => ({
   ...claim,
   entries: claim.entries.map(entry => ({ ...entry, mayDelete: false })),
+  rounds: claim.rounds.map(round => ({ ...round, mayCancel: false })),
   may: {
     ...claim.may,
     ...{ delete: false, leaveRound: false, manageRound: false, startRound: false },
