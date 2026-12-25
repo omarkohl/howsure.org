@@ -22,11 +22,13 @@ const HINTS: Record<NewInvitation['kind'], string> = {
 export default function InviteFields({
   value: { kind, text },
   taken = [],
+  autoFocus = true,
   onChange,
 }: {
   value: NewInvitation
   /** Those that are in the form already */
   taken?: string[]
+  autoFocus?: boolean
   onChange: (change: Partial<NewInvitation>) => void
 }) {
   const isAddress = kind === 'email'
@@ -42,7 +44,7 @@ export default function InviteFields({
         label={kind === 'link' ? 'Name' : isAddress ? 'Email address' : 'Username'}
         hint={HINTS[kind]}
         type={isAddress ? 'email' : 'text'}
-        autoFocus
+        autoFocus={autoFocus}
         autoComplete="off"
         autoCapitalize={kind === 'link' ? undefined : 'none'}
         spellCheck={false}

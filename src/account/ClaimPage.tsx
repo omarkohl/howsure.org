@@ -2,7 +2,7 @@ import { Tab, TabGroup, TabList, TabPanel, TabPanels } from '@headlessui/react'
 import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
-import { redirect } from '../navigation'
+import { navigate, redirect } from '../navigation'
 import { pathFor } from '../routes'
 import { getOwner } from './account'
 import { asUser } from './session'
@@ -22,6 +22,7 @@ import {
   formatDay,
   formatTime,
   hasOthers,
+  hashOfAgain,
   inTimes,
   isWager,
   orNone,
@@ -396,6 +397,8 @@ function ClaimView({
     setAsksResult(true)
   }
 
+  const again = () => navigate(pathFor('new', import.meta.env.BASE_URL) + hashOfAgain(claim))
+
   const { may } = claim
   const mustVote = canVote && ownVote(claim, proposal)?.agrees === null
   const canAct = inTabs && !asksResult
@@ -414,6 +417,7 @@ function ClaimView({
     ...(canAct && may.proposeRound
       ? [{ keys: 'w', label: NEW_ROUND, run: () => openForm('round') }]
       : []),
+    ...(canAct && claim.askAgain ? [{ keys: 'a', label: againName(claim), run: again }] : []),
     ...(canAct && may.edit ? [{ keys: 'e', label: 'Edit', run: () => openForm('edit') }] : []),
   ])
 
@@ -609,6 +613,7 @@ function ClaimView({
               !roundError &&
               !mustVote &&
               ![
+                claim.askAgain,
                 may.addEntry,
                 may.setResult,
                 may.proposeResult,
@@ -636,6 +641,7 @@ function ClaimView({
                   onOpen={openForm}
                   onResult={askResult}
                   onStart={() => ask({ kind: 'start' })}
+                  onAgain={again}
                   onVote={mustVote ? askVote : undefined}
                 />
               )}
@@ -657,6 +663,7 @@ function ClaimView({
 
 const updateName = (claim: Claim) => (isWager(claim) ? 'Add a private entry' : 'Update my numbers')
 const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Set result')
+const againName = (claim: Claim) => (isWager(claim) ? 'Bet again' : 'Predict again')
 const TO_WAGER = 'Make it a wager'
 const NEW_ROUND = 'New round'
 
@@ -672,12 +679,15 @@ function Actions({
   onOpen,
   onResult,
   onStart,
+  onAgain,
   onVote,
 }: {
   claim: Claim
   onOpen: (form: 'update' | 'bet' | 'round' | 'answer' | 'propose') => void
   onResult: () => void
   onStart: () => void
+  /** A new claim with the text of this one */
+  onAgain: () => void
   /** Only if the user has not voted yet */
   onVote?: (action: VoteAction) => void
 }) {
@@ -756,6 +766,11 @@ function Actions({
       {may.proposeRound && (
         <Button wide onClick={() => onOpen('round')}>
           {NEW_ROUND}
+        </Button>
+      )}
+      {claim.askAgain && (
+        <Button wide onClick={onAgain}>
+          {againName(claim)}
         </Button>
       )}
     </div>

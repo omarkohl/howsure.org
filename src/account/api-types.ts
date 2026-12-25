@@ -2797,6 +2797,12 @@ export interface components {
       logMovedTo: string | null
       /** @description The claim from which the log of the user has moved here */
       copyOf: string | null
+      /**
+       * @description The ids of the participants to fill in if the user bets on the same again; null without a result. Not those
+       *     who have left the wager, who have no account any more or whom the user has blocked. The guests only for the
+       *     owner.
+       */
+      askAgain: number[] | null
       may: components['schemas']['Rights']
     }
     /** @enum {string} */

@@ -87,7 +87,9 @@ type View struct {
 	LogMovedTo *string `json:"logMovedTo"`
 	// CopyOf is the claim from which the log of the viewer has moved here.
 	CopyOf *string `json:"copyOf"`
-	May    Rights  `json:"may"`
+	// AskAgain are the participants to fill in if the viewer bets again. Null: there is no result yet.
+	AskAgain []int64 `json:"askAgain"`
+	May      Rights  `json:"may"`
 }
 
 type Participant struct {
@@ -150,7 +152,9 @@ type claim struct {
 	settlements  []store.Settlement
 	proposals    []store.Proposal
 	versions     []store.Version
-	copyOf       string // for the user who has loaded it
+	// For the user who has loaded it
+	copyOf   string
+	askAgain []int64
 }
 
 // rightsOf is the one place that decides who sees a claim and what they may do. Whose numbers they see is
@@ -247,7 +251,11 @@ func (c *Claims) load(tx *store.Tx, viewer int64, id string) (found claim, may R
 	if !visible {
 		return claim{}, Rights{}, ErrNotFound
 	}
-	found.copyOf, err = tx.ClaimBeforeCopy(id, viewer)
+	if found.copyOf, err = tx.ClaimBeforeCopy(id, viewer); err != nil || found.Result == nil {
+		return found, may, err
+	}
+	blocked, err := tx.BlockedBy(viewer)
+	found.askAgain = found.peopleToAskAgain(viewer, blocked)
 	return found, may, err
 }
 
@@ -336,6 +344,7 @@ func (c claim) view(viewer int64, may Rights, now time.Time) View {
 		Versions:     c.viewOfVersions(),
 		LogMovedTo:   orNull(c.participantOf(viewer).LogMovedTo),
 		CopyOf:       orNull(c.copyOf),
+		AskAgain:     c.askAgain,
 		May:          may,
 	}
 	numbers := map[int64]*int64{0: nil} // of the rounds by id

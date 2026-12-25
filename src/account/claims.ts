@@ -133,6 +133,19 @@ export interface ClaimDraft {
 /** The server makes only one claim for a key, in case an answer is lost and the user tries again. */
 export interface NewDraft extends ClaimDraft {
   key: string
+  /** To bet again, with what the form for the bet starts */
+  again?: BetAgain
+}
+
+/** From an earlier wager */
+export interface BetAgain {
+  stakes: string
+  guests: string[]
+  usernames: string[]
+  /** All of them, as they are shown */
+  names: string[]
+  /** Who took part, but is not filled in */
+  missing: string[]
 }
 
 export const newKey = () => crypto.randomUUID()
@@ -142,6 +155,12 @@ const DRAFT = '#draft='
 export const hashOfDraft = (key: string) => DRAFT + key
 export const draftInHash = (hash: string) =>
   hash.startsWith(DRAFT) ? hash.slice(DRAFT.length) : null
+
+const AGAIN = '#again='
+/** The hash of "New" that starts with the text of a claim that is over */
+export const hashOfAgain = ({ id }: Claim) => AGAIN + id
+export const againInHash = (hash: string) =>
+  hash.startsWith(AGAIN) ? hash.slice(AGAIN.length) : null
 
 export function newDraft(): NewDraft {
   const outcomes = ['Yes', 'No'].map(label => ({ id: label, label, touched: true }))
@@ -182,6 +201,32 @@ export function draftOfResult({ claim, details, participants, outcomes, predicti
     numbers: numbersFor(outcomes, own),
   }
   return draft
+}
+
+/** What a claim that is over has for the next time: no day and no numbers, as these are new. */
+export function draftOfAgain(claim: Claim): NewDraft {
+  const outcomes = asOutcomes(claim)
+  const draft: NewDraft = {
+    ...newDraft(),
+    text: claim.text,
+    details: claim.details,
+    outcomes,
+    numbers: numbersFor(outcomes, []),
+  }
+  if (claim.stakes === null) return draft
+  const isAsked = ({ id }: { id: number }) => claim.askAgain?.includes(id) ?? false
+  const others = claim.participants.filter(p => p.kind === 'guest' || p.kind === 'account')
+  const asked = others.filter(isAsked)
+  return {
+    ...draft,
+    again: {
+      stakes: claim.stakes,
+      guests: asked.flatMap(p => (p.kind === 'guest' ? [p.name!] : [])),
+      usernames: asked.flatMap(p => (p.kind === 'account' ? [p.username!] : [])),
+      names: asked.map(fullName),
+      missing: others.filter(p => !isAsked(p)).map(fullName),
+    },
+  }
 }
 
 export const lastEntryOf = (claim: Claim, participant: number): Entry | undefined =>

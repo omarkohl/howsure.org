@@ -41,7 +41,7 @@ func TestWagerWithAGuest(t *testing.T) {
 		`"rounds":[{"number":1,"createdAt":1800003600,"revealedAt":1800003600,"counts":true,"cancelledAt":null,"mayCancel":true,"participants":[`+
 		`{"participant":%d,"maxBet":2000,"brier":null,"payout":null},`+
 		`{"participant":%d,"maxBet":1000,"brier":null,"payout":null}]}],`+
-		`"waiting":null,"result":null,"score":null,"settlements":[],"atRisk":1000,"proposals":[],"versions":[],"logMovedTo":null,"copyOf":null,`+
+		`"waiting":null,"result":null,"score":null,"settlements":[],"atRisk":1000,"proposals":[],"versions":[],"logMovedTo":null,"copyOf":null,"askAgain":null,`+
 		`"may":{"addEntry":true,"copy":true,"addRound":false,"proposeRound":true,"addGuests":true,"edit":true,"changeText":true,"proposeChange":false,"changeOutcomes":false,"setResult":true,"proposeResult":false,"delete":true,`+
 		`"answer":false,"leaveRound":false,"leave":false,"manageRound":false,"startRound":false,"withdrawRound":false}}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID, you, guest,

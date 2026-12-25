@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import type { Outcome } from '../domain/wager'
 import {
   newGuest,
@@ -38,7 +38,9 @@ export default function NewPeople({
   onChange: (change: { guests?: GuestDraft[]; invited?: InvitedDraft[] }) => void
 }) {
   const listRef = useRef<HTMLDivElement>(null)
-  const canRemove = isOptional || guests.length + invited.length > 1
+  const isLast = !isOptional && guests.length + invited.length === 1
+  // From an earlier wager, or before a reload. Whoever types the only name can change it, without one more stop for Tab
+  const [filledIn] = useState(() => guests.filter(g => g.name).map(g => g.id))
   const changeGuest = (id: number, what: Partial<GuestDraft>) =>
     onChange({ guests: guests.map(g => (g.id === id ? { ...g, ...what } : g)) })
   const nextId = Math.max(0, ...[...guests, ...invited].map(p => p.id)) + 1
@@ -56,7 +58,7 @@ export default function NewPeople({
   const remove = (id: number) => {
     listRef.current?.focus() // the button is gone
     onChange({
-      guests: guests.filter(g => g.id !== id),
+      guests: isLast ? [newGuest(nextId)] : guests.filter(g => g.id !== id),
       invited: invited.filter(p => p.id !== id),
     })
   }
@@ -88,14 +90,14 @@ export default function NewPeople({
                           ? 'Name of the other person'
                           : `Name of other person ${i + 1}`
                     }
-                    autoFocus
+                    autoFocus={!guest.name}
                     autoComplete="off"
                     enterKeyHint="next"
                     value={guest.name}
                     onChange={name => changeGuest(guest.id, { name })}
                   />
                 </div>
-                {canRemove && (
+                {(!isLast || filledIn.includes(guest.id)) && (
                   <Button look="quiet" name={`Remove ${name}`} onClick={() => remove(guest.id)}>
                     Remove
                   </Button>
@@ -124,14 +126,14 @@ export default function NewPeople({
             >
               <div className="flex items-center justify-between gap-4">
                 <p className="text-sm font-medium text-gray-900">Invite someone</p>
-                {canRemove && (
-                  <Button look="quiet" name={`Remove ${name}`} onClick={() => remove(person.id)}>
-                    Remove
-                  </Button>
-                )}
+                {/* If it is the only one, an empty row for a guest follows */}
+                <Button look="quiet" name={`Remove ${name}`} onClick={() => remove(person.id)}>
+                  Remove
+                </Button>
               </div>
               <InviteFields
                 value={person}
+                autoFocus={!person.text}
                 taken={[...taken, ...invited.map(p => p.text)]}
                 onChange={what => changeInvited(person.id, what)}
               />

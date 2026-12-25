@@ -25,7 +25,7 @@ export function delayed(
 /** For a claim that is as it was created */
 export const UNCHANGED = {
   ...{ version: 1, editedAt: null, editedMadeAt: null, atRisk: 0 },
-  ...{ versions: [], logMovedTo: null, copyOf: null },
+  ...{ versions: [], logMovedTo: null, copyOf: null, askAgain: null },
 }
 
 export const OMAR = {

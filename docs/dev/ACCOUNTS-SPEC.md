@@ -1066,6 +1066,14 @@ no part of the bet: the owner can always change it.
     which claim it was made (`entered_in`), so this also works through several copies. If the log had gone on in a further
     copy already, it stays there, and the original points to that one. The question before deleting says which it is.
   - Entries of the same second keep their order on every way (`entered_as`), as the last one counts.
+- **Again**: a claim with a result, also "no valid result", can start anew. That is an ordinary new claim: the server knows no
+  tie between the two, and the first one does not change. `askAgain` in the claim has the participants to fill in, or null
+  without a result. It has everybody with a bet in a round that has started, also a cancelled one, except
+  - whoever has left, as they do not want to be asked, and deleted accounts;
+  - whom the user has blocked. Somebody who has blocked the user is in it: nothing may tell about that, and the invitation
+    arrives nowhere, like any other;
+  - the guests, unless the user is the owner, who speaks for them.
+    Invitations are limited and checked when they are sent, as always.
 - **Leave** (`may.leave`): for whoever has a bet in a round that has started, if somebody else has an account. Before that
   one leaves or withdraws the round, and alone one deletes the wager. A second time changes nothing.
   - The wager is only in the list "Left" then, and on the start page only if the user has not answered to a proposal.
@@ -1267,6 +1275,15 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 - **Copy**: "Details" has "Make my own copy". The question before it says what goes along and what stays. After that the
   copy opens. The page of the original says that the log is in the copy and links to it, and the copy links back. While
   changes of the claim wait on the device, the button is missing: they would not be in the copy.
+
+- **Again**: a finished wager has "Bet again" at the bottom, a finished prediction "Predict again", also without a connection.
+  Both open `/new#again=<id>`: the form of "New" with the present text, details and outcomes, without day, numbers and note.
+  Other outcomes and details are open if there are any, as they can be out of date. What the user changes there survives a
+  reload and a login, like any other text in "New". A form that nobody has changed leaves no entry in "Not saved yet".
+  - After a wager, "Save and bet" is the main button. The form says who is filled in on the next page, and who took part but
+    is not. The form for the bet then has the guests by name, the others as invitations by username, and the unit, but no
+    amount. Each person can be removed; the last one leaves an empty row. With "Save" alone, they are filled in at the first
+    "Make it a wager" in that tab.
 
 - **Leave**: "Details" has "Leave the wager", or why that is not possible now. The question before it says what becomes of
   a round that waits. After that, the page says at the top that the user has left, with "Come back". "My wagers" has the

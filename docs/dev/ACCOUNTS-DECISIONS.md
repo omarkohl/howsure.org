@@ -284,8 +284,14 @@ may well see differently.
 - **The text can be changed after the result**, if all say yes. Who pays whom stays as it is, until there is a correction.
 - **Earlier texts are kept only if all have agreed to the change.** What the owner has tried before somebody joined stays
   private.
-- **Only a wager that has started can be copied**, and not after its result. A copy of a prediction would leave an empty
-  one behind, and after the result the score would be gone until the copy has one too.
+- **"Make my own copy" is only for a wager that has started and has no result.** A copy of a prediction would leave an empty
+  one behind, and after the result the score would be gone until the copy has one too. After the result there is "Bet again"
+  or "Predict again", which moves nothing.
+- **"Bet again" does not fill in who has left the wager, nor whom the user has blocked**, and says so with their names. Who
+  has left does not want to be asked. One can still add them.
+- **"Bet again" fills in guests only for the owner.** The others do not speak for them, and would bet with numbers that nobody has
+  said. They can type the name.
+- **"Bet again" does not fill in the amount**, as in a new round: whoever bets again should think about how much they risk.
 - **What one says in a round that starts after the copy goes into the copy too**, unless the outcomes have other names there or
   it has a result. Else it would not count for any score.
 - **Deleting a copy gives the other entries back to the original**, also those of its later rounds. Only what was

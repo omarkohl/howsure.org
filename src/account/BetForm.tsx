@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import PayoutPreview from '../components/PayoutPreview'
 import {
+  basisOfBet,
+  betDraftName,
   completed,
   draftBetters,
   MAX_OTHERS,
@@ -26,25 +28,24 @@ import { usePresentNumbers } from './useWaiting'
  */
 export function BetForm(props: FormProps) {
   const { claim } = props
-  const { draft, change, clear } = useDraft(
-    `bet.${claim.id}`,
-    newBetDraft,
-    // Drafts of an earlier version of the app do not have `invited`
-    ({ guests, maxBet, note, own, stakes }) => ({ own, note, guests, maxBet, stakes })
-  )
+  const { draft, change, clear } = useDraft(betDraftName(claim), newBetDraft, basisOfBet)
   const bet = completed(claim, draft, usePresentNumbers(claim))
   const { outcomes, own, guests, invited, stakes } = bet
   const others = guests.length + invited.length
   const invites = invited.length > 0
   // Only at first: from then on, the user opens and closes it
   const [startsOpen] = useState(draft.own !== null || draft.note !== '')
+  // Whoever is filled in already needs no name
+  const [startsInField] = useState(() =>
+    [...draft.guests.map(g => g.name), ...draft.invited.map(p => p.text)].includes('')
+  )
 
   return (
     <ClaimForm
       title="What do the others think?"
       submitLabel={invites ? 'Send invitations' : 'Start wager'}
       onEnter={toNextOnEnter}
-      startsInField
+      startsInField={startsInField}
       change={{ kind: 'bet', claim, body: toRound(bet) }}
       clear={clear}
       {...props}

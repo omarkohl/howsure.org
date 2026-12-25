@@ -176,7 +176,11 @@ same items.
   all round participants must agree explicitly; silence is not consent. Old versions stay
   visible.
 - **Make my own copy**: gives a private claim and moves the user's log to it, so nothing counts
-  twice. Rounds stay in the original and stay binding.
+  twice. Rounds stay in the original and stay binding. Only before the result.
+- **Bet again, predict again**: once there is a result, also "No valid result", each participant with an account can
+  start the same claim anew, for something that recurs. "New" opens with text, details and outcomes filled in, for a
+  wager also with the people and the unit; all of it can be changed. The date and all numbers are new. The first claim stays
+  as it is. Nothing is saved, and nobody is invited, before the user says so.
 - **Separate bets with different people on one claim**: use a copy each, so one cannot block
   the other's result.
 - **Deleting a claim** others use is not possible, only leaving it. Open rounds stay valid.

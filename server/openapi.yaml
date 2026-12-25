@@ -1921,6 +1921,7 @@ components:
         - versions
         - logMovedTo
         - copyOf
+        - askAgain
         - may
       additionalProperties: false
       properties:
@@ -1992,6 +1993,13 @@ components:
         copyOf:
           description: The claim from which the log of the user has moved here
           type: [string, 'null']
+        askAgain:
+          description: |
+            The ids of the participants to fill in if the user bets on the same again; null without a result. Not those
+            who have left the wager, who have no account any more or whom the user has blocked. The guests only for the
+            owner.
+          type: [array, 'null']
+          items: { type: integer }
         may: { $ref: '#/components/schemas/Rights' }
 
     ProposalKind:

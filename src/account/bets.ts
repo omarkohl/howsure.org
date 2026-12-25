@@ -3,6 +3,7 @@ import { DEFAULT_STAKES } from '../domain/defaults'
 import { formatPayout, isDiscreteStake } from '../domain/stakes'
 import type { Outcome, Participant, Prediction } from '../domain/wager'
 import { getSavedStakes } from '../storage/stakesPreference'
+import { getOwner } from './account'
 import type { components } from './api-types'
 import {
   asOutcomes,
@@ -10,9 +11,11 @@ import {
   lastNumbers,
   peopleOf,
   toEntry,
+  type BetAgain,
   type Claim,
   type Entry,
 } from './claims'
+import { writeDraft } from './drafts'
 import { ME, numbersFor, ownNumber, toHundredths } from './ownNumbers'
 
 /** Bets with people who are all here: one person types everything, with one amount for all. */
@@ -55,6 +58,25 @@ export const newBetDraft = (): BetDraft => ({
   maxBet: new Decimal(0),
   stakes: null,
 })
+
+export const betDraftName = ({ id }: Claim) => `bet.${id}`
+
+/** Drafts of an earlier version of the app do not have `invited` */
+export const basisOfBet = ({ guests, maxBet, note, own, stakes }: BetDraft) => ({
+  ...{ own, note, guests, maxBet, stakes },
+})
+
+/** So that the form for the bet starts with the people of an earlier wager. */
+export function fillInBet(claim: Claim, { stakes, guests, usernames }: BetAgain): void {
+  const start = newBetDraft()
+  const isAlone = guests.length + usernames.length === 0
+  writeDraft<BetDraft>(betDraftName(claim), getOwner(), basisOfBet(start), {
+    ...start,
+    stakes,
+    guests: isAlone ? start.guests : guests.map((name, i) => ({ ...newGuest(i + 1), name })),
+    invited: usernames.map((text, i) => ({ ...newInvitation(), text, id: guests.length + i + 1 })),
+  })
+}
 
 /** The draft as the form shows it: with all numbers, for the outcomes that the claim has now. */
 export function completed(claim: Claim, draft: BetDraft, start = lastNumbers(claim)) {
