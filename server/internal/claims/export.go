@@ -207,7 +207,7 @@ func (c *Claims) Export(ctx context.Context, user int64) (all []Exported, receiv
 // exportOf starts from what the user sees, so that nothing else can get into the file.
 func exportOf(v View) Exported {
 	e := Exported{
-		ID: v.ID, Text: v.Text, Details: v.Details, CreatedAt: moment(v.CreatedAt), ExpectedOn: v.ExpectedOn,
+		ID: v.ID, Text: v.Text, Details: v.Details, CreatedAt: moment(*v.CreatedAt), ExpectedOn: v.ExpectedOn,
 		EditedAt: momentOrNull(v.EditedAt), EditedMadeAt: momentOrNull(v.EditedMadeAt),
 		Stakes: v.Stakes, Score: v.Score, Rounds: []ExportedRound{}, Settlements: []ExportedSettlement{},
 		Proposals: []ExportedProposal{}, Versions: []ExportedText{}, Outcomes: labelsOf(v.Outcomes),

@@ -3,7 +3,14 @@ import Link from '../Link'
 import { navigate } from '../navigation'
 import { ApiError, call } from './api'
 import GroupNameField from './GroupNameField'
-import { checkedName, groupPath, messageOnArrival, WHAT_FOR, type Arrival } from './groups'
+import {
+  checkedName,
+  groupPath,
+  inMembers,
+  messageOnArrival,
+  WHAT_FOR,
+  type Arrival,
+} from './groups'
 import { CARD } from './looks'
 import { CopyNote } from './notes'
 import { Section } from './Section'
@@ -42,7 +49,7 @@ export default function GroupsPage() {
                 {name}
               </Link>
               <p className="text-sm text-gray-700">
-                {members === 1 ? '1 member' : `${members} members`}
+                {inMembers(members)}
                 {admin && '. You are an admin.'}
               </p>
             </li>
@@ -66,7 +73,7 @@ function NewGroup({ onSilence }: { onSilence: () => void }) {
         if (error instanceof ApiError && error.code === 'offline') onSilence()
         throw error
       })
-      if (isOpen()) navigate(groupPath(id), { arrived: 'created' } satisfies Arrival)
+      if (isOpen()) navigate(`${groupPath(id)}#members`, { arrived: 'created' } satisfies Arrival)
     })
   return (
     <Section title="New group">

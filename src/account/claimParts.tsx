@@ -100,7 +100,8 @@ export function Times({ receivedAt, madeAt }: { receivedAt: number; madeAt: numb
 /** Under a number of the user from after the moment at which the result was known. */
 export function TooLate({ claim, entry }: { claim: Claim; entry: Entry }) {
   const own = claim.participants.find(p => p.id === entry.participant)?.kind === 'you'
-  if (!own || countsFor(claim, entry)) return null
+  // Of somebody else, one sees more than the bets only in a group
+  if (!(own || entry.round === null) || countsFor(claim, entry)) return null
   return (
     <p className="mt-1 text-sm text-gray-700">
       {entry.round === null

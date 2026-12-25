@@ -2,7 +2,7 @@ import { getAccount, subscribeToAccount } from './account'
 import { addressOf, ApiError, call } from './api'
 import { isServerThere, subscribeToConnection } from './connection'
 import { subscribeToSaved } from './delivery'
-import { keepCopy, tick } from './keepCopy'
+import { forgetUnshared, keepCopy, tick } from './keepCopy'
 import { asUser } from './session'
 
 /**
@@ -36,6 +36,7 @@ export async function preload(isChanged = true): Promise<void> {
       keepCopy(addressOfList('wagers'), { claims: all.wagers }, askedAt),
       keepCopy('/tasks', all.tasks, askedAt),
       keepCopy('/payments', all.payments, askedAt),
+      forgetUnshared(all.inGroups, askedAt),
     ])
   } catch (error) {
     if (!(error instanceof ApiError)) throw error

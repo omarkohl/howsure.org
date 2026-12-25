@@ -48,7 +48,7 @@ const memberPath = (method: string, id: number) => `${method} /api/groups/CHOIR/
 const list = (...groups: object[]) => ok({ groups })
 const summary = { id: 'CHOIR', name: 'Choir', members: 3, admin: true }
 
-const click = async (role: 'button' | 'link', name: string | RegExp) =>
+const click = async (role: 'button' | 'link' | 'tab', name: string | RegExp) =>
   userEvent.click(await screen.findByRole(role, { name }))
 const button = (name: string | RegExp) => screen.queryByRole('button', { name })
 const dialog = () => screen.findByRole('dialog')
@@ -103,7 +103,9 @@ describe('the list of groups', () => {
     server[GROUP] = ok(group([ME]))
     await visit('/groups')
     expect(await screen.findByText('You are in no group yet.')).toBeVisible()
-    expect(screen.getByText(/only shows who is in it.*nothing of your predictions/)).toBeVisible()
+    expect(
+      screen.getByText(/show each other their predictions.*only those that you share/)
+    ).toBeVisible()
 
     await click('button', 'Create group')
     expect(await screen.findByRole('alert')).toHaveTextContent('The group needs a name.')
@@ -114,6 +116,7 @@ describe('the list of groups', () => {
     await heading('Choir')
     expect(sent('POST /api/groups')).toEqual([{ name: 'Choir' }])
     expect(await screen.findByText(/^The group is there\. .*link/)).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Make a link' })).toBeVisible()
   })
 
   it('says why no group can be made, and keeps the name', async () => {
@@ -132,10 +135,12 @@ describe('the page of a group', () => {
     server[GROUP] = ok(
       group([{ ...BAANI_K, admin: true }, { ...ME, admin: false }, TOM], { admin: false })
     )
-    await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR#members')
     await heading('Choir')
     expect(await people()).toEqual(['Baani K. (baani)Admin', 'omarYou', 'tom'])
-    expect(screen.getByText(/only shows who is in it.*nothing of your predictions/)).toBeVisible()
+    expect(
+      screen.getByText(/show each other their predictions.*only those that you share/)
+    ).toBeVisible()
     expect(screen.getByText(/Only an admin can invite people/)).toBeVisible()
     expect(button(/admin|Remove|link|Rename/)).toBeNull()
     expect(button('Leave the group')).toBeVisible()
@@ -144,7 +149,7 @@ describe('the page of a group', () => {
   it('has a link for admins, who can replace it', async () => {
     server[GROUP] = ok(ALL)
     server[LINK] = ok(WITH_LINK)
-    await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR#members')
     await click('button', 'Make a link')
     expect(await screen.findByText(/^There is a new link\./)).toBeVisible()
     expect(screen.getByText(/works for several people until 2 Oct 2096/)).toBeVisible()
@@ -165,7 +170,7 @@ describe('the page of a group', () => {
 
   it('does not show a link that is too old', async () => {
     server[GROUP] = ok({ ...ALL, link: { token: TOKEN, expiresAt: 1_790_000_000 } })
-    await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR#members')
     expect(await screen.findByRole('button', { name: 'Make a link' })).toBeVisible()
     expect(button(/^Copy link/)).toBeNull()
   })
@@ -173,7 +178,7 @@ describe('the page of a group', () => {
   it('makes somebody an admin after saying that it stays so', async () => {
     server[GROUP] = ok(ALL)
     server[memberPath('PATCH', 2)] = ok(group([ME, { ...BAANI_K, admin: true }, TOM]))
-    await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR#members')
     await click('button', 'Make Baani K. (baani) an admin')
     expect(await dialog()).toHaveTextContent(/invite and remove people, also you.*cannot take/)
     await confirm('Make admin')
@@ -187,7 +192,7 @@ describe('the page of a group', () => {
   it('says before removing somebody that the link ends', async () => {
     server[GROUP] = ok(WITH_LINK)
     server[memberPath('DELETE', 3)] = ok(group([ME, BAANI_K]))
-    await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR#members')
     await click('button', 'Remove tom')
     expect(await dialog()).toHaveTextContent('The link ends too')
     await confirm('Remove')
@@ -205,7 +210,7 @@ describe('the page of a group', () => {
   it('shows the present state if somebody else was faster', async () => {
     server[GROUP] = ok(ALL)
     server[memberPath('PATCH', 3)] = refused(404, 'not_found', 'This person is not in the group.')
-    await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR#members')
     await click('button', 'Make tom an admin')
     server[GROUP] = ok(group([ME, BAANI_K]))
     await confirm('Make admin')
@@ -216,7 +221,7 @@ describe('the page of a group', () => {
   it('can be renamed', async () => {
     server[GROUP] = ok(ALL)
     server['PATCH /api/groups/CHOIR'] = ok({ ...ALL, name: 'Good choir' })
-    await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR#members')
     await click('button', 'Rename')
     await heading('Rename the group')
     const name = screen.getByRole('textbox', { name: 'Name of the group' })
@@ -231,7 +236,7 @@ describe('the page of a group', () => {
 
   it('leaves the page alone that is open when the new name is saved', async () => {
     server[GROUP] = ok(ALL)
-    await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR#members')
     await click('button', 'Rename')
     const { answer, arrive } = delayed({ ...ALL, name: 'Good choir' })
     server['PATCH /api/groups/CHOIR'] = answer
@@ -248,7 +253,7 @@ describe('the page of a group', () => {
     server[GROUP] = ok(ALL)
     const { answer, arrive } = delayed(group([ME, BAANI_K]))
     server[memberPath('DELETE', 3)] = answer
-    await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR#members')
     await click('button', 'Remove tom')
     await confirm('Remove')
     expect(await screen.findByText('Saving…')).toBeVisible()
@@ -265,7 +270,7 @@ describe('the page of a group', () => {
     server[GROUP] = ok(ALL)
     server[LINK] = ok(WITH_LINK)
     server[memberPath('DELETE', 3)] = ok(group([ME, BAANI_K]))
-    await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR#members')
     await click('button', 'Make a link')
     await screen.findByText(/^There is a new link\./)
     await click('button', 'Remove tom')
@@ -276,7 +281,7 @@ describe('the page of a group', () => {
 
   it('warns also of a link that another admin has made since', async () => {
     server[GROUP] = ok(ALL)
-    await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR#members')
     await screen.findByRole('button', { name: 'Remove tom' })
     server[GROUP] = ok(WITH_LINK)
     await click('button', 'Remove tom')
@@ -286,12 +291,12 @@ describe('the page of a group', () => {
   it('is not there for somebody who is not in it any more, and stays nowhere', async () => {
     server[GROUP] = ok(WITH_LINK)
     server[LIST] = list(summary)
-    const { unmount } = await visit('/groups/CHOIR')
+    const { unmount } = await visit('/groups/CHOIR#members')
     await heading('Choir')
     await waitFor(async () => expect(await copyOf('/groups/CHOIR')).toContain('baani'))
     unmount()
     server[GROUP] = refused(404, 'not_found')
-    await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR#members')
     await heading('Page not found')
     expect(screen.getByText(/or you are not in it/)).toBeVisible()
     await waitFor(async () => expect(await copyOf('/groups/CHOIR')).toBeNull())
@@ -303,7 +308,7 @@ describe('leaving a group', () => {
     server[GROUP] = ok(group(members))
     server[LIST] = list(summary)
     server[memberPath('DELETE', 1)] = { status: 204 }
-    await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR#members')
     await click('button', 'Leave the group')
     return dialog()
   }
@@ -385,7 +390,7 @@ describe('without a connection', () => {
   it('a group can be read, without its link and without buttons', async () => {
     server[GROUP] = ok(WITH_LINK)
     server[LIST] = list(summary)
-    const first = await visit('/groups/CHOIR')
+    const first = await visit('/groups/CHOIR#members')
     await heading('Choir')
     await waitFor(async () => expect(await copyOf('/groups/CHOIR')).toContain('baani'))
     expect(await copyOf('/groups/CHOIR')).not.toContain(TOKEN)
@@ -400,6 +405,7 @@ describe('without a connection', () => {
     await click('link', 'Choir')
     await heading('Choir')
     expect(await screen.findByText(/can be out of date\. You cannot change/)).toBeVisible()
+    await click('tab', 'Members')
     expect(await people()).toHaveLength(3)
     expect(button(/Remove|Make|Leave|Rename|link/)).toBeNull()
   })

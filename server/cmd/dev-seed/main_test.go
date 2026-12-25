@@ -570,3 +570,49 @@ func TestOldTables(t *testing.T) {
 		t.Errorf("error %v", err)
 	}
 }
+
+func TestPredictionsInGroups(t *testing.T) {
+	d := newDevSite(t)
+	d.seed()
+	s, _, _ := d.open()
+	var mia store.User
+	if err := s.Write(t.Context(), func(tx *store.Tx) (err error) {
+		mia, err = tx.EnsureUser("mia@demo.example", d.now)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	all, service := groups.New(s, func() time.Time { return d.now }), claims.New(s, func() time.Time { return d.now })
+	list, err := all.List(t.Context(), mia.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]string{}
+	for _, g := range list {
+		view, err := all.Get(t.Context(), mia.ID, g.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		own, deleted := 0, 0
+		for _, c := range view.Shared {
+			found, err := service.Get(t.Context(), mia.ID, c.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if found.TakesPart {
+				own++
+			}
+			deleted += len(found.DeletedEntries)
+		}
+		seen[g.Name] = fmt.Sprintf("%d, own %d, deleted entries %d, withdrawn %d", len(view.Shared), own, deleted, len(view.Withdrawn))
+	}
+	for name, want := range map[string]string{
+		"Tuesday choir": "2, own 0, deleted entries 1, withdrawn 1",
+		"Quiz night":    "2, own 1, deleted entries 0, withdrawn 0",
+		"Family":        "0, own 0, deleted entries 0, withdrawn 0",
+	} {
+		if seen[name] != want {
+			t.Errorf("%s: %s, want %s", name, seen[name], want)
+		}
+	}
+}

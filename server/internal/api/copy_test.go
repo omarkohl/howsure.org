@@ -87,7 +87,7 @@ func TestACopyTakesTheLogAlong(t *testing.T) {
 	made := omar.copy(c)
 	if made.Text != "It rains" || made.Details != "In Berlin" || *made.ExpectedOn != "2027-02-28" || made.Stakes != nil ||
 		len(made.Participants) != 1 || len(made.Rounds) != 0 || *made.CopyOf != c.ID || made.LogMovedTo != nil ||
-		!made.May.Delete || !made.May.SetResult || made.May.Copy || made.CreatedAt != s.now.Unix() {
+		!made.May.Delete || !made.May.SetResult || made.May.Copy || *made.CreatedAt != s.now.Unix() {
 		t.Errorf("copy %+v", made)
 	}
 	// With notes and both times

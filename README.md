@@ -49,9 +49,9 @@ A second tool, **How sure are you?**, helps you put a number on how likely you t
 - invite friends with an account, who enter their own numbers without seeing the others first, bet again in later rounds, and agree on the result
 - see who still has to pay whom
 - get a mail when somebody invites them or proposes a result, and when a result is expected
-- make groups, which so far only show who is in them
+- share predictions with a group of friends, who see all numbers and notes of them
 
-Sharing with groups and rankings are not built. How it all works is in the [specification](docs/dev/ACCOUNTS-SPEC.md).
+Sharing wagers with groups and rankings are not built. How it all works is in the [specification](docs/dev/ACCOUNTS-SPEC.md).
 
 ## Progressive Web App (PWA)
 

@@ -23,6 +23,7 @@ import { asUser } from './session'
 import { whenItStarts } from './startRule'
 import { toNextOnEnter } from './toNumbersOnEnter'
 import TotalRisk from './TotalRisk'
+import GroupsSeeIt from './GroupsSeeIt'
 import { TextArea } from './ui'
 import { useDraft } from './useDraft'
 import { useIsOpen } from './useIsOpen'
@@ -125,6 +126,7 @@ export default function RoundForm({
         <NumbersField outcomes={outcomes} numbers={draft.own} onChange={own => change({ own })} />
       </div>
       <TextArea label="Why?" optional value={draft.note} onChange={note => change({ note })} />
+      <GroupsSeeIt claim={claim} />
       {claim.may.addGuests && (
         <KnownGuests
           claim={claim}

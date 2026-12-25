@@ -52,15 +52,17 @@ export function connect(on: boolean) {
 /** The part of the Cache API that the app uses, which jsdom does not have. */
 function fakeCaches() {
   const all = new Map<string, Map<string, Response>>()
+  const pathOf = (asked: string | Request) =>
+    typeof asked === 'string' ? asked : asked.url.replace(location.origin, '')
   return {
     open: async (name: string) => {
       const entries = all.get(name) ?? new Map<string, Response>()
       all.set(name, entries)
       return {
         put: async (url: string, response: Response) => void entries.set(url, response),
-        match: async (url: string) => entries.get(url)?.clone(),
+        match: async (asked: string | Request) => entries.get(pathOf(asked))?.clone(),
         keys: async () => [...entries.keys()].map(url => new Request(new URL(url, location.href))),
-        delete: async ({ url }: Request) => entries.delete(url.replace(location.origin, '')),
+        delete: async (request: Request) => entries.delete(pathOf(request)),
       }
     },
     keys: async () => [...all.keys()],

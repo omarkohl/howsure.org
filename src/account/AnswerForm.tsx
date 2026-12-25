@@ -18,6 +18,7 @@ import {
 import { whenItStarts } from './startRule'
 import { invalid } from './invalid'
 import TotalRisk from './TotalRisk'
+import GroupsSeeIt from './GroupsSeeIt'
 import { TextArea } from './ui'
 import { useDraft } from './useDraft'
 import { useWaiting } from './useWaiting'
@@ -88,6 +89,7 @@ export default function AnswerForm({
       </p>
       <NumbersField outcomes={outcomes} numbers={draft.own} onChange={own => change({ own })} />
       <TextArea label="Why?" optional value={draft.note} onChange={note => change({ note })} />
+      <GroupsSeeIt claim={claim} />
       {claim.may.addGuests && (
         <>
           <KnownGuests

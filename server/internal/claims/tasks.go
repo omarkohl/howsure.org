@@ -113,6 +113,8 @@ type Offline struct {
 	Wagers      []Summary    `json:"wagers"`
 	Tasks       Tasks        `json:"tasks"`
 	Payments    OpenPayments `json:"payments"`
+	// InGroups are the ids of all claims of which a group of the user sees something. The browser deletes its copies of others.
+	InGroups []string `json:"inGroups"`
 }
 
 func (c *Claims) Offline(ctx context.Context, user int64) (Offline, error) {
@@ -125,6 +127,9 @@ func (c *Claims) Offline(ctx context.Context, user int64) (Offline, error) {
 			return err
 		}
 		if all.Payments, err = paymentsOf(tx, user); err != nil {
+			return err
+		}
+		if all.InGroups, err = tx.ClaimsInGroupsOf(user); err != nil {
 			return err
 		}
 		for _, s := range slices.Concat(all.Predictions, all.Wagers) {

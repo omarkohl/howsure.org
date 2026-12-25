@@ -1,7 +1,7 @@
 import { pathFor } from '../routes'
 import type { ResultOf } from './api'
 import type { components } from './api-types'
-import { fullName } from './claims'
+import { fullName, type Claim } from './claims'
 import { invalid } from './invalid'
 
 export type Group = components['schemas']['Group']
@@ -20,9 +20,18 @@ export function checkedName(typed: string): string {
   return name
 }
 
-/** Must change once a group shows more. */
 export const WHAT_FOR =
-  'A group only shows who is in it. The others see nothing of your predictions and wagers.'
+  'In a group, people show each other their predictions. The others see only those that you share with the group.'
+
+export const inMembers = (members: number) => (members === 1 ? '1 member' : `${members} members`)
+
+/** The groups of the user that see something of the claim, or in which the user does */
+export const groupsIn = (claim: Claim): string[] =>
+  [
+    ...claim.groups.filter(g => g.member),
+    ...claim.logGroups,
+    ...claim.logs.flatMap(log => log.groups),
+  ].map(g => g.id)
 
 /** Why the page of the group, or the list, has opened. Kept in its history entry. */
 export interface Arrival {
@@ -56,10 +65,11 @@ export function whatFollows(group: Group): { message: string; isEnd: boolean } {
       isEnd: true,
     }
   }
+  const gone = 'The others do not see any more what you have shared.'
   const needsAdmin = ![first, ...others].some(m => m.admin)
   const next = others.length > 0 ? ', who has been in it for the longest time,' : ''
   return {
-    message: `You do not see the group any more, and need a link to come back.${needsAdmin ? ` ${fullName(first)}${next} becomes admin.` : ''}`,
+    message: `You do not see the group any more, and need a link to come back. ${gone}${needsAdmin ? ` ${fullName(first)}${next} becomes admin.` : ''}`,
     isEnd: false,
   }
 }

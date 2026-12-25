@@ -6,6 +6,7 @@ import { call } from './api'
 import { claimPath, hasOthers, type Claim } from './claims'
 import { orPresentState } from './roundActions'
 import { preload } from './preload'
+import { youSeeIt } from './sharing'
 import { asUser } from './session'
 import { Button } from './ui'
 import { useIsOpen } from './useIsOpen'
@@ -74,7 +75,7 @@ export function CopyButton({
         onConfirm={() => void copy()}
         isHarmless
         title="Make your own copy?"
-        message={`You get a new prediction with the same text, which only you see. You can set its result alone, or bet on it with other people. Your numbers and notes go along, and count for your score only there. The bet stays here as it is${hasOthers(claim) ? ', and the others do not notice anything' : ''}.`}
+        message={`You get a new prediction with the same text. Only ${youSeeIt(claim)}. You can set its result alone, or bet on it with other people. Your numbers and notes go along, and count for your score only there. The bet stays here as it is${hasOthers(claim) ? ', and the others do not notice anything' : ''}.`}
         confirmLabel="Make a copy"
       />
     </>

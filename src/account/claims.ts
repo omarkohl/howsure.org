@@ -33,7 +33,8 @@ export const resultInWords = (outcomes: Labelled[], result: Pick<Result, 'outcom
   outcomes.find(o => o.id === result.outcome)?.label ?? 'no valid result'
 
 /** When the user made it, as their device says, even if the server got it later. */
-export const countsFrom = ({ createdAt, madeAt }: Entry) => madeAt ?? createdAt
+export const countsFrom = ({ createdAt, madeAt }: Pick<Entry, 'createdAt' | 'madeAt'>) =>
+  madeAt ?? createdAt
 
 /** Numbers made after the result was known do not count. */
 export const countsFor = (claim: Claim, entry: Entry) =>
@@ -95,6 +96,7 @@ export const withoutServer = (claim: Claim): Claim => ({
       startRound: false,
     },
     withdrawRound: false,
+    shareLog: false,
     proposeResult: false,
     proposeChange: false,
     proposeRound: false,
@@ -133,6 +135,8 @@ export interface ClaimDraft {
 /** The server makes only one claim for a key, in case an answer is lost and the user tries again. */
 export interface NewDraft extends ClaimDraft {
   key: string
+  /** The text comes from somebody who shares it with a group */
+  isOfGroup?: boolean
   /** To bet again, with what the form for the bet starts */
   again?: BetAgain
 }
@@ -157,7 +161,7 @@ export const draftInHash = (hash: string) =>
   hash.startsWith(DRAFT) ? hash.slice(DRAFT.length) : null
 
 const AGAIN = '#again='
-/** The hash of "New" that starts with the text of a claim that is over */
+/** The hash of "New" that starts with the text of a claim that is over, or that somebody else shares */
 export const hashOfAgain = ({ id }: Claim) => AGAIN + id
 export const againInHash = (hash: string) =>
   hash.startsWith(AGAIN) ? hash.slice(AGAIN.length) : null
@@ -203,7 +207,10 @@ export function draftOfResult({ claim, details, participants, outcomes, predicti
   return draft
 }
 
-/** What a claim that is over has for the next time: no day and no numbers, as these are new. */
+/**
+ * What a claim that is over has for the next time: no day and no numbers, as these are new. From one of somebody else
+ * comes nothing but the text.
+ */
 export function draftOfAgain(claim: Claim): NewDraft {
   const outcomes = asOutcomes(claim)
   const draft: NewDraft = {
@@ -213,6 +220,7 @@ export function draftOfAgain(claim: Claim): NewDraft {
     outcomes,
     numbers: numbersFor(outcomes, []),
   }
+  if (!claim.takesPart) return { ...draft, isOfGroup: true }
   if (claim.stakes === null) return draft
   const isAsked = ({ id }: { id: number }) => claim.askAgain?.includes(id) ?? false
   const others = claim.participants.filter(p => p.kind === 'guest' || p.kind === 'account')

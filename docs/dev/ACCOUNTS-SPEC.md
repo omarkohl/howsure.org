@@ -4,7 +4,7 @@ How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements
 this document fixes the values they left open. The first part is release 1 (accounts, personal
 predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
 adds wagers between people with an account. Both are built.
-Of [release 3](#release-3-groups-and-rankings), the groups are built, and sharing on the server. The rest is a plan.
+Of [release 3](#release-3-groups-and-rankings), the groups and sharing predictions are built, and sharing wagers on the server. The rest is a plan.
 
 ## Layout
 
@@ -1310,8 +1310,8 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 
 ## Release 3: groups and rankings
 
-Built are [groups](#groups) and, on the server, [sharing](#sharing). Not built are the screens for sharing and the
-[rankings](#rankings).
+Built are [groups](#groups) and [sharing](#sharing), but wagers only on the server. Not built are the screens for these and
+the [rankings](#rankings).
 
 ### Tables
 
@@ -1389,8 +1389,8 @@ CREATE INDEX withdrawals_user ON withdrawals (user_id);
 
 In the browser:
 
-- `/groups` lists the groups, with a form for a new one. The page of a group has the link (for admins), the members with
-  what an admin can do, and "Leave the group". Both say what a group is for at present.
+- `/groups` lists the groups, with a form for a new one. The page of a group has two tabs: "Shared", and "Members"
+  (`#members`) with the link (for admins), what an admin can do, and "Leave the group".
 - The question before each action says what follows: that removing ends the link, who becomes admin after the last one,
   that the last member takes the group along.
 - After `not_found` or `not_allowed`, the page loads the present state. It also does so when the user comes back to it.
@@ -1398,11 +1398,12 @@ In the browser:
   belongs to the account that has opened it, and is in no offline copy. Whoever is in the group already gets
   straight to it. There is nothing to decline.
 - Offline, one can read the list and the groups that were opened before, without the link and without actions. Leaving
-  deletes the copy of the group, and so does the answer that it is gone, or a list without it.
+  deletes the copy of the group, and so does the answer that it is gone, or a list without it. The copies of all claims go with
+  it that have to do with the group (`groupsIn`).
 
 ### Sharing
 
-The server has all of this; there are no screens for it yet. A group can see two things of a claim, and also both:
+The server has all of this. There are no screens yet to share a wager. A group can see two things of a claim, and also both:
 
 - **A log**, by its owner, at any time, also after the result (`PUT /claims/{id}/shares/{group}`). While others with an
   account take part, only with a group that sees the wager (`wager_not_shared`), as the text belongs to them too; for
@@ -1465,9 +1466,26 @@ gives a claim only to those who take part, and all changes go through it; `look`
 
 `GET /groups/{id}` lists the claims (`shared`), with people, result and state, but without numbers: these are one click away. It
 is made from whole claims, about 0.5 ms for each. The export has the groups of each claim, the deleted entries and the own
-withdrawals. Shared claims of others are not in it, nor in `GET /me/offline`, the lists and the statistics.
+withdrawals. Shared claims of others are not in it, nor in the lists and the statistics. `GET /me/offline` has only their ids
+(`inGroups`). A member who takes no part does not get `createdAt`: a copy is younger than its entries, which would tell of
+the original.
 
-For the screens: group members can make a prediction of their own from a claim they see, only with the text.
+In the browser, for a log:
+
+- "Shared with", under "Details" of a claim, lists the groups that see the own log, with "Stop sharing". "Share with a group"
+  (`#share`) says before what the group will see: the whole log, also what comes later, for everybody who joins later, and what
+  stays after a deletion or the end. The line below the title, the forms with numbers and the questions before a deletion
+  name the groups.
+- In a wager with others there is no button, but the advice to make a copy, as long as that is possible.
+- A member who takes no part gets a page of its own (`GroupClaim`): the same tabs, whose log it is and in which groups they
+  see it (`logs[].groups`, only their own), and no action but "Predict this too", or "Predict again" once there is a result. Both fill
+  "New" with the text, the details and the outcomes only.
+- Whoever takes part and sees the log of somebody else in a group finds it in the page of the wager, as "not part of the bet".
+- The list of a group has no numbers. Below it are the lines about what was withdrawn.
+- A claim of a group that was opened can be read offline. The copy goes when the server says that it is gone, when the list of
+  the group or `inGroups` does not have it any more, and with the group. So the next visit with a connection deletes it. Until
+  then it stays on the device, which the forms and /privacy say.
+- The form keeps to the group that the user has seen chosen. If that is gone from the list, it says so, and nothing is chosen.
 
 ### Rankings
 
@@ -1498,7 +1516,6 @@ the year of `known_on`; the server's clock in UTC decides which year is now.
 
 Not built: the rankings, and these parts of the screens:
 
-- `/groups/<id>` has the tabs Shared, Rankings and Members.
-- `/claims/<id>` shows group members the same tabs, without actions.
-- "Shared with" on the page of a claim, below the status line: "Only you see it", "Participants see
-  it", or the names of the groups.
+- the tab Rankings in `/groups/<id>`;
+- all about a shared wager: choosing the groups with the first round, showing them before joining, the `share` proposal, and
+  the page of the wager for members who take no part.

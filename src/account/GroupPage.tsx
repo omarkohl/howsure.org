@@ -20,6 +20,9 @@ import InviteLink from './InviteLink'
 import { forgetGroup } from './keepCopy'
 import LoadFailed from './LoadFailed'
 import { CARD } from './looks'
+import { preload } from './preload'
+import SharedClaims from './SharedClaims'
+import Tabs from './Tabs'
 import { CopyNote, OfflineNote, type Copy } from './notes'
 import { Section } from './Section'
 import { asUser } from './session'
@@ -103,9 +106,9 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
   const { group } = changes
   const canChange = copy.copiedAt === null
   const canManage = canChange && group.admin
-  const { view, open, close } = useHashView(
-    ['overview', 'rename'],
-    v => v === 'overview' || canManage
+  const { view, show, open, close } = useHashView(
+    ['shared', 'members', 'rename'],
+    v => v !== 'rename' || canManage
   )
   const [message, setMessage] = useState(messageOnArrival)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -113,7 +116,7 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
   // Back from the form, whose buttons are gone
   const lastView = useRef(view)
   useEffect(() => {
-    if (view === 'overview' && lastView.current !== view) headingRef.current?.focus()
+    if (view !== 'rename' && lastView.current === 'rename') headingRef.current?.focus()
     lastView.current = view
   }, [view])
 
@@ -149,14 +152,33 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
           </Button>
         </div>
       )}
-      {canManage && <Invite {...changes} />}
-      <Members {...changes} canManage={canManage} />
-      {canChange && !group.admin && (
-        <p className="mt-3 text-sm text-gray-700">
-          Only an admin can invite people, with a link to this group.
-        </p>
-      )}
-      {canChange && <Leave {...changes} />}
+      <Tabs
+        label="Parts of the group"
+        selected={view}
+        onSelect={next => {
+          setMessage('')
+          show(next)
+        }}
+        tabs={[
+          { id: 'shared', name: 'Shared', content: <SharedClaims group={group} /> },
+          {
+            id: 'members',
+            name: 'Members',
+            content: (
+              <>
+                {canManage && <Invite {...changes} />}
+                <Members {...changes} canManage={canManage} />
+                {canChange && !group.admin && (
+                  <p className="text-sm text-gray-700">
+                    Only an admin can invite people, with a link to this group.
+                  </p>
+                )}
+                {canChange && <Leave {...changes} />}
+              </>
+            ),
+          },
+        ]}
+      />
     </Page>
   )
 }
@@ -357,7 +379,7 @@ function questionFor({ member, action }: Asked, group: Group) {
   }
   return {
     title: `Remove ${name}?`,
-    message: `They do not see the group any more, and find out when they look for it.${works(group.link) ? ' The link ends too, or they could come back with it. For others, make a new one.' : ''}`,
+    message: `They do not see the group any more, and find out when they look for it. The group does not see any more what they have shared.${works(group.link) ? ' The link ends too, or they could come back with it. For others, make a new one.' : ''}`,
     confirmLabel: 'Remove',
   }
 }
@@ -379,6 +401,7 @@ function Leave({ group, onLook }: Changes) {
         if (!(error instanceof ApiError && error.code === 'not_found')) throw error
       })
       await forgetGroup(group.id) // before the page of the list keeps a new one
+      void preload()
       if (isOpen()) {
         const arrived = isEnd ? 'deleted' : 'left'
         redirect(pathFor('groups', import.meta.env.BASE_URL), { arrived } satisfies Arrival)

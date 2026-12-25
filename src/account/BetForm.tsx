@@ -18,6 +18,7 @@ import NewPeople from './NewPeople'
 import { toHundredths } from './ownNumbers'
 import { WHEN_IT_STARTS } from './startRule'
 import { toNextOnEnter } from './toNumbersOnEnter'
+import GroupsSeeIt from './GroupsSeeIt'
 import { TextArea } from './ui'
 import { useDraft } from './useDraft'
 import { usePresentNumbers } from './useWaiting'
@@ -71,6 +72,7 @@ export function BetForm(props: FormProps) {
             />
           </div>
         </details>
+        <GroupsSeeIt claim={claim} />
       </div>
 
       <NewPeople

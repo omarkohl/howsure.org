@@ -79,12 +79,12 @@ function AgainForm({ name, id }: { name: string; id: string }) {
 
 function LoadBefore({ id, onLoaded }: { id: string; onLoaded: (claim: Claim) => void }) {
   const { data, error, retry } = useLoad('/claims/{id}', { path: { id } })
-  const isOver = data?.askAgain != null
+  const isPossible = data !== null && (!data.takesPart || data.askAgain !== null)
   const arrived = useEffectEvent(onLoaded)
   useEffect(() => {
-    if (data && isOver) arrived(data)
-  }, [data, isOver])
-  const problem = error ?? (data && !isOver && 'This has no result any more.')
+    if (data && isPossible) arrived(data)
+  }, [data, isPossible])
+  const problem = error ?? (data && !isPossible && 'This has no result any more.')
   return (
     <Page title={TITLE} wide>
       {problem ? (
@@ -111,7 +111,7 @@ function NewForm({
   name: string
   start: () => NewDraft
   isResult?: boolean
-  /** Filled in with something that is over */
+  /** Filled in with something that is over, or that somebody else shares */
   isAgain?: boolean
 }) {
   const { draft, change, busy, error, earlier, save } = useNewPrediction({ name, start, isResult })
@@ -133,8 +133,9 @@ function NewForm({
     <Page title={TITLE} wide>
       {isAgain && (
         <p className="mt-2 text-gray-700">
-          Filled in with an earlier {again ? 'wager' : 'prediction'}. Change what is different this
-          time, for example a date in the text. Not saved yet.
+          {draft.isOfGroup
+            ? 'Filled in with a prediction from a group. Not saved yet.'
+            : `Filled in with an earlier ${again ? 'wager' : 'prediction'}. Change what is different this time, for example a date in the text. Not saved yet.`}
         </p>
       )}
       {isResult && (

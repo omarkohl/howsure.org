@@ -12,6 +12,7 @@ import {
   type Person,
 } from './claims'
 import { dayOf, noonOf } from './days'
+import { isOwn, whoSees } from './sharing'
 
 const W = 358
 const H = 190
@@ -57,7 +58,8 @@ export default function Chart({ claim }: { claim: Claim }) {
   const hasSeveral = inChart.length > 1
   const isFaded = (person: Person) =>
     front !== null && inChart.some(p => p.id === front) && person.id !== front
-  const hidden = entries.find(e => isPrivate(claim, e))
+  const outside = entries.filter(e => isPrivate(claim, e))
+  const hidden = outside.find(e => isOwn(claim, e)) ?? outside[0]
   const times = [...new Set(entries.map(countsFrom))]
   const start = times[0]
   const end = endOf(claim, entries, now)
@@ -195,7 +197,7 @@ export default function Chart({ claim }: { claim: Claim }) {
                   hollow
                 />
               </svg>
-              only you see it
+              {whoSees(claim, hidden)}
             </span>
           )}
         </div>
@@ -235,7 +237,7 @@ export default function Chart({ claim }: { claim: Claim }) {
                 {people.length > 1 && (
                   <td className="py-1 wrap-anywhere">
                     {people.find(p => p.id === entry.participant)!.name}
-                    {isPrivate(claim, entry) && ' (only you see it)'}
+                    {isPrivate(claim, entry) && ` (${whoSees(claim, entry)})`}
                   </td>
                 )}
                 <td className="py-1 text-right tabular-nums">

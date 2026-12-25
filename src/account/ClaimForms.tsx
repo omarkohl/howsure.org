@@ -18,6 +18,8 @@ import { focusOnMount } from './focusOnMount'
 import { OfflineNote } from './notes'
 import type { ClaimChange } from './outbox'
 import { numbersFor } from './ownNumbers'
+import GroupsSeeIt from './GroupsSeeIt'
+import { groupsSee, updateName, youSeeIt } from './sharing'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, TextArea, TextField } from './ui'
 import { useDraft } from './useDraft'
@@ -47,14 +49,14 @@ export function UpdateForm(props: FormProps) {
   const numbers = numbersFor(outcomes, draft.numbers)
   return (
     <ClaimForm
-      title={isWager(claim) ? 'Add a private entry' : 'Update my numbers'}
+      title={updateName(claim)}
       change={{ kind: 'numbers', claim, body: toEntry({ ...draft, numbers }) }}
       clear={clear}
       {...props}
     >
       {isWager(claim) && (
-        <p className="text-sm text-gray-700">
-          What do you think now? Only you see it: the bet stays as it is.
+        <p className="text-sm wrap-anywhere text-gray-700">
+          What do you think now? Only {youSeeIt(claim)}: the bet stays as it is.
         </p>
       )}
       <NumbersField
@@ -68,6 +70,7 @@ export function UpdateForm(props: FormProps) {
         value={draft.note}
         onChange={note => change({ note })}
       />
+      {!isWager(claim) && <GroupsSeeIt claim={claim} />}
     </ClaimForm>
   )
 }
@@ -78,6 +81,7 @@ export function EditForm(props: FormProps) {
   const edit = useDraft(`edit.${claim.id}`, () => draftOf(claim), basisOfEdit)
   const draft = upToDate(claim, edit.draft)
   const change = (what: Partial<ClaimDraft>) => edit.change({ ...draft, ...what })
+  const see = groupsSee(claim, 'still ')
   return (
     <ClaimForm
       title="Edit"
@@ -126,6 +130,12 @@ export function EditForm(props: FormProps) {
             onChange={numbers => change({ numbers })}
           />
           <TextArea label="Why?" optional value={draft.note} onChange={note => change({ note })} />
+          <GroupsSeeIt claim={claim} />
+          {see && (
+            <p className="text-sm wrap-anywhere text-gray-700">
+              {see} that there was an entry, and when.
+            </p>
+          )}
         </section>
       )}
     </ClaimForm>

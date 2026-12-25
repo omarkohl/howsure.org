@@ -144,7 +144,7 @@ test.describe('Wagers with people who are here', () => {
     await button(page, 'Add a private entry').click()
     await number(page, 'Your', 'Yes').fill('90')
     await button(page, 'Save').click()
-    await expect(page.getByRole('tabpanel')).toContainText('you say Yes 90%. Only you see that')
+    await expect(page.getByRole('tabpanel')).toContainText('you say Yes 90%. Only you see it')
     await tab(page, 'Rounds').click()
     await expect(page.getByRole('tabpanel').getByRole('heading')).toHaveText(
       'Round 1 · up to 5 cookies each'

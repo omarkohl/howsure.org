@@ -66,7 +66,7 @@ type View struct {
 	Text         string          `json:"text"`
 	Details      string          `json:"details"`
 	ExpectedOn   *string         `json:"expectedOn"`
-	CreatedAt    int64           `json:"createdAt"`
+	CreatedAt    *int64          `json:"createdAt"` // nil for a member of a group: a copy is younger than its entries
 	EditedAt     *int64          `json:"editedAt"`
 	EditedMadeAt *int64          `json:"editedMadeAt"`
 	Stakes       *string         `json:"stakes"`
@@ -375,7 +375,6 @@ func (c claim) view(viewer int64, may Rights, now time.Time) View {
 		Text:         c.Text,
 		Details:      c.Details,
 		ExpectedOn:   orNull(c.ExpectedOn),
-		CreatedAt:    c.CreatedAt.Unix(),
 		EditedAt:     secondsOf(c.EditedAt),
 		EditedMadeAt: secondsOf(c.EditedMadeAt),
 		Outcomes:     c.outcomes,
@@ -394,10 +393,13 @@ func (c claim) view(viewer int64, may Rights, now time.Time) View {
 		May:          may,
 
 		TakesPart:      c.takesPart(viewer),
-		Groups:         c.viewOfGroups(viewer, 0),
+		Groups:         c.viewOfGroups(viewer),
 		LogGroups:      c.viewOfLogGroups(viewer),
 		Logs:           c.viewOfLogs(viewer),
 		DeletedEntries: c.viewOfDeletedEntries(viewer),
+	}
+	if v.TakesPart {
+		v.CreatedAt = secondsOf(c.CreatedAt)
 	}
 	numbers := map[int64]*int64{} // of the rounds by id
 	if c.seesWager(viewer) {

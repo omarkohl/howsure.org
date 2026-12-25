@@ -41,6 +41,8 @@ type SharedLog struct {
 	// Waits: there are numbers that nobody else sees before a round starts. False if the viewer does not see that there is a
 	// wager.
 	Waits bool `json:"waits"`
+	// Groups are those of the viewer.
+	Groups []SharedGroup `json:"groups"`
 }
 
 // DeletedEntry is all that a group sees of an entry that was deleted after the log was shared.
@@ -90,11 +92,18 @@ func (c claim) sharesOf(participant int64) []store.Share {
 }
 
 // viewOfGroups shows those that see the wager to all who take part. Members of a group hear only of their own.
-func (c claim) viewOfGroups(viewer, participant int64) []SharedGroup {
+func (c claim) viewOfGroups(viewer int64) []SharedGroup {
+	if c.takesPart(viewer) {
+		return c.groupsOf(c.sharesOf(0))
+	}
+	return c.groupsOf(c.sharesSeen(0))
+}
+
+func (c claim) groupsOf(shares []store.Share) []SharedGroup {
 	list := []SharedGroup{}
-	for _, s := range c.sharesOf(participant) {
+	for _, s := range shares {
 		for _, g := range c.groups {
-			if g.ID == s.GroupID && (c.takesPart(viewer) || g.Member) {
+			if g.ID == s.GroupID {
 				list = append(list, SharedGroup{SeenGroup(g), s.CreatedAt.Unix()})
 			}
 		}
@@ -106,7 +115,7 @@ func (c claim) viewOfLogGroups(viewer int64) []SharedGroup {
 	if !c.takesPart(viewer) {
 		return []SharedGroup{}
 	}
-	return c.viewOfGroups(viewer, c.participant(viewer))
+	return c.groupsOf(c.sharesOf(c.participant(viewer)))
 }
 
 func (c claim) viewOfLogs(viewer int64) []SharedLog {
@@ -117,7 +126,7 @@ func (c claim) viewOfLogs(viewer int64) []SharedLog {
 		}
 		waiting := c.waiting()
 		waits := c.seesWager(viewer) && waiting != nil && betOf(*waiting, p.ID) != nil
-		list = append(list, SharedLog{p.ID, c.score(p.UserID), waits})
+		list = append(list, SharedLog{p.ID, c.score(p.UserID), waits, c.groupsOf(c.sharesSeen(p.ID))})
 	}
 	return list
 }

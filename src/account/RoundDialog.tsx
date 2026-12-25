@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import type { Claim } from './claims'
+import { groupsSee, youSeeIt } from './sharing'
 import {
   inRound,
   leaveName,
@@ -52,6 +53,7 @@ function textsOf({ claim, action }: AskedAction): {
 } {
   const round = roundName(claim)
   const isLater = claim.waiting!.number > 1
+  const see = groupsSee(claim)
   switch (action.kind) {
     case 'start':
       return {
@@ -63,8 +65,8 @@ function textsOf({ claim, action }: AskedAction): {
       return {
         title: `Withdraw the ${round}?`,
         message: isLater
-          ? 'Earlier rounds stay as they are. Everybody who takes part in one keeps their new numbers, as a private entry in the log. Those who have joined for this round leave, and all links stop working.'
-          : 'It becomes a prediction again that only you see, with your numbers in the log. What the others have entered is deleted, and all links stop working.',
+          ? `Earlier rounds stay as they are. Everybody who takes part in one keeps their new numbers, as ${see ? 'an' : 'a private'} entry in the log.${see ? ` ${see} yours there.` : ''} Those who have joined for this round leave, and all links stop working.`
+          : `It becomes a prediction again, with your numbers in the log: only ${youSeeIt(claim)}. What the others have entered is deleted, and all links stop working.`,
         confirm: 'Withdraw',
       }
     case 'leave':

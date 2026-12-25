@@ -149,7 +149,7 @@ describe('reading without a connection', () => {
       payments: { toGet: 0, toPay: 0, forOthers: 0 },
       hasClaims: true,
     }
-    const everything = { open: [RAIN], predictions: LIST.claims, wagers: [], tasks }
+    const everything = { open: [RAIN], predictions: LIST.claims, wagers: [], tasks, inGroups: [] }
     const isKept = (address: string) =>
       waitFor(async () => {
         const [name] = await kept()

@@ -9,7 +9,7 @@ import {
   formatTime,
   hasOthers,
   inWords,
-  isPrivate,
+  isWager,
   peopleOf,
   type Claim,
   type Entry,
@@ -20,6 +20,7 @@ import { isUnsent } from './outbox'
 import { formatScore } from './score'
 import { cancelOf, changeOf, isInRound, nameOfRound, proposalOf, type Round } from './proposals'
 import { asUser } from './session'
+import { groupsSee, isOwn, whoSees } from './sharing'
 import { Button, ErrorText } from './ui'
 import { useRequest } from './useRequest'
 
@@ -30,27 +31,42 @@ export default function ClaimLog({
   onCancel,
 }: {
   claim: Claim
-  onDeleted: (claim: Claim) => void
+  /** Both are only for those who take part */
+  onDeleted?: (claim: Claim) => void
   /** Asks before it proposes to cancel a round */
-  onCancel: (round: Round) => void
+  onCancel?: (round: Round) => void
 }) {
   const [asked, setAsked] = useState<Entry | null>(null)
   const { error, run } = useRequest()
   const remove = (entry: Entry) =>
     run(async () => {
       const path = { id: claim.id, entry: entry.id }
-      onDeleted(await asUser(call('delete', '/claims/{id}/entries/{entry}', { path })))
+      onDeleted?.(await asUser(call('delete', '/claims/{id}/entries/{entry}', { path })))
     })
   const newest = claim.rounds[claim.rounds.length - 1]
   // A round stands where its first entry is
   const moments = claim.entries.filter(
     (e, i) => e.round === null || claim.entries.findIndex(other => other.round === e.round) === i
   )
+  const see = groupsSee(claim, 'still ')
+  const items = [
+    ...moments.map(entry => ({ entry, createdAt: entry.createdAt })),
+    ...claim.deletedEntries.map(deleted => ({ ...deleted, entry: null })),
+  ].sort((a, b) => a.createdAt - b.createdAt)
   return (
     <>
       {error && <ErrorText>{error}</ErrorText>}
       <ol reversed className="space-y-3">
-        {moments.reverse().map(entry => {
+        {items.reverse().map((item, i) => {
+          const { entry } = item
+          if (!entry) {
+            return (
+              <li key={`deleted ${i}`} className="px-3 text-sm wrap-anywhere text-gray-700">
+                Entry of {formatTime(countsFrom(item))} deleted
+                {isWager(claim) && !isOwn(claim, item) && `, ${nameIn(claim, item.participant)}`}
+              </li>
+            )
+          }
           const round = claim.rounds.find(r => r.number === entry.round)
           return (
             <li key={entry.id} className={CARD}>
@@ -59,7 +75,7 @@ export default function ClaimLog({
                   claim={claim}
                   round={round}
                   startsOpen={claim.rounds.length < 3 || round === newest}
-                  onCancel={() => onCancel(round)}
+                  onCancel={() => onCancel?.(round)}
                 />
               ) : entry.round !== null ? (
                 <WaitingCard claim={claim} round={entry.round} />
@@ -77,7 +93,7 @@ export default function ClaimLog({
         title="Delete this entry?"
         message={
           asked
-            ? `“${inWords(claim.outcomes, asked.probabilities)}” of ${formatTime(countsFrom(asked))} will be gone. You cannot undo this.${claim.score !== null && countsFor(claim, asked) ? ' Your score changes with it.' : ''}`
+            ? `“${inWords(claim.outcomes, asked.probabilities)}” of ${formatTime(countsFrom(asked))} will be gone. You cannot undo this.${see ? ` ${see} that there was an entry, and when.` : ''}${claim.score !== null && countsFor(claim, asked) ? ' Your score changes with it.' : ''}`
             : ''
         }
         confirmLabel="Delete"
@@ -95,12 +111,13 @@ function EntryCard({
   entry: Entry
   onDelete: () => void
 }) {
+  const who = whoSees(claim, entry)
   return (
     <>
       <div className="flex items-center justify-between gap-4">
-        <p className="text-xs text-gray-600">
+        <p className="text-xs wrap-anywhere text-gray-600">
           <Times receivedAt={entry.createdAt} madeAt={entry.madeAt} />
-          {isPrivate(claim, entry) && ' · only you see it'}
+          {who && ` · ${who}`}
           {isUnsent(entry) && ' · waiting to be sent'}
         </p>
         {entry.mayDelete && (
@@ -114,6 +131,7 @@ function EntryCard({
         )}
       </div>
       <p className="text-sm font-semibold wrap-anywhere text-gray-900">
+        {isWager(claim) && !isOwn(claim, entry) && `${nameIn(claim, entry.participant)}: `}
         {inWords(claim.outcomes, entry.probabilities)}
       </p>
       {entry.note && <p className={NOTE}>{entry.note}</p>}
@@ -121,6 +139,9 @@ function EntryCard({
     </>
   )
 }
+
+const nameIn = (claim: Claim, participant: number) =>
+  peopleOf(claim).find(p => p.id === participant)!.name
 
 /** Without others, the user has typed all of a round at once. */
 const isTogether = (claim: Claim) => !hasOthers(claim)

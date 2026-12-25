@@ -91,6 +91,10 @@ export default function PrivacyPage() {
             withdrawn one and when, but not which one.
           </li>
           <li>
+            The device of somebody who has opened it before keeps a copy, until they use this app
+            there again with a connection. The same is true after you leave the group.
+          </li>
+          <li>
             A wager, if everybody in it agrees: all who take part and guests with their numbers,
             amounts and notes, the result, who does not agree to it, and who has paid. If its text
             changes after that, they go on seeing the earlier one. You see its groups, their names
@@ -190,8 +194,9 @@ export default function PrivacyPage() {
         <p>
           While you are logged in, the browser keeps your names, a copy of what is open and of
           everything that you have opened, to use it without a connection, and what you have typed
-          but not saved, or saved without a connection. Whoever can use this browser can read it,
-          also long after your last visit.
+          but not saved, or saved without a connection. That includes what others share with your
+          groups, until your browser hears that they do not any more. Whoever can use this browser
+          can read it, also long after your last visit.
         </p>
         <ul className="list-disc space-y-1 pl-5">
           <li>

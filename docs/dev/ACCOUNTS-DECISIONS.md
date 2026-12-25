@@ -344,8 +344,10 @@ may well see differently.
 - **Nobody can take the role of an admin away**, except by removing the person. The requirements only say "appoint".
 - **All admins are equal**, so one can also remove the person who has made the group.
 - **At most 100 members in a group, and 50 groups for one user.** The requirements name no limits.
-- **Groups are not loaded ahead for reading offline**, only kept once they were opened: without a connection, nobody needs
-  a list of names.
+- **Groups and what is shared in them are not loaded ahead for reading offline**, only kept once they were opened. It can be
+  a lot, and is not about the user. What was withdrawn stays readable in such a copy until the next visit with a connection:
+  the ids of what is still shared come along with what is loaded ahead. The user reads that before sharing.
+- **Members can predict the same thing at any time**, not only after the result: that is what a group is for.
 - **Without a login, the link of a group says only that it works**, not who has sent it, as it belongs to all admins.
 - **The ranking of personal predictions uses the whole log**, also the time before it was shared.
 - **"Shared before the result"** compares with the date the result became known, not with the click.

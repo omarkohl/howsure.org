@@ -28,3 +28,11 @@ export const NOT_SHARED = {
   logs: [],
   deletedEntries: [],
 }
+
+/** For somebody who only sees a claim in a group */
+export const NOTHING_ALLOWED = {
+  ...NO_ROUND_WAITS,
+  ...{ addEntry: false, addRound: false, addGuests: false, edit: false, changeText: false },
+  ...{ changeOutcomes: false, setResult: false, delete: false },
+  ...{ shareLog: false, shareLogAnywhere: false },
+}

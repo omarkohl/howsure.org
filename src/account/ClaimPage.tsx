@@ -1,5 +1,4 @@
-import { Tab, TabGroup, TabList, TabPanel, TabPanels } from '@headlessui/react'
-import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
 import { navigate, redirect } from '../navigation'
@@ -18,14 +17,13 @@ import ChangeProposal from './ChangeProposal'
 import Chart from './Chart'
 import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
+import ClaimFacts from './ClaimFacts'
+import ClaimTabs from './ClaimTabs'
+import { TABS, WIDTH, type TabName } from './claimViews'
 import {
-  formatDay,
-  formatTime,
   hasOthers,
   hashOfAgain,
-  inTimes,
   isWager,
-  orNone,
   peopleOf,
   resultInWords,
   withoutServer,
@@ -66,15 +64,19 @@ import {
   hasChanged,
   hasLeft,
   leave,
+  listed,
   missingOf,
   orPresentState,
   request,
-  whoHasLeft,
   whyNotLeave,
   type Joined,
   type RoundAction,
 } from './roundActions'
 import RoundForm from './RoundForm'
+import GroupClaim from './GroupClaim'
+import ShareForm from './ShareForm'
+import SharedWith from './SharedWith'
+import { canShare, groupsSee, logsSeen, updateName, whoSeesClaim, youSeeIt } from './sharing'
 import RoundDialog, { type AskedAction } from './RoundDialog'
 import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from './ui'
@@ -86,34 +88,42 @@ import { useWaiting } from './useWaiting'
 import { useWhenVisible } from './useWhenVisible'
 import Waiting from './Waiting'
 import WaitingRound from './WaitingRound'
-import { useFitsColumns } from './useMinWidth'
 import { usePageTitle } from './usePageTitle'
 import { useRequest } from './useRequest'
 import { useTryKey } from './useTryKey'
 import VoteDialog, { type AskedVote } from './VoteDialog'
 
 /** The page of an invitation, or of the claim that this is a copy of, has led here. A reload does not say it again. */
-function messageOnArrival({ waiting }: Claim): string {
+function messageOnArrival(claim: Claim): string {
   const { joined, copied } = (window.history.state ?? {}) as Joined & Copied
   if (!joined && !copied) return ''
   window.history.replaceState(null, '', window.location.href)
-  if (copied) return 'This is your own copy. Only you see it.'
+  if (copied) return `This is your own copy. Only ${youSeeIt(claim)}.`
   return joined === 'earlier'
     ? 'You take part already, with the numbers of your first try. What you have typed since is in this form: “Save” replaces the first numbers.'
-    : `You take part.${waiting ? '' : ' Everybody has answered, so the wager has started.'}`
+    : `You take part.${claim.waiting ? '' : ' Everybody has answered, so the wager has started.'}`
 }
 
-const TABS = ['now', 'log', 'chart', 'details'] as const
-const VIEW_NAMES = { now: 'Now', log: 'Log', chart: 'Chart', details: 'Details' }
-const FORMS = ['update', 'edit', 'bet', 'answer', 'invite', 'propose', 'round', 'change'] as const
+const FORMS = [
+  'update',
+  'edit',
+  'bet',
+  'answer',
+  'invite',
+  'propose',
+  'round',
+  'change',
+  'share',
+] as const
 const VIEWS = [...TABS, ...FORMS] as const
 type View = (typeof VIEWS)[number]
 
-const isTab = (view: View): view is (typeof TABS)[number] => !isForm(view)
+const isTab = (view: View): view is TabName => !isForm(view)
 const isForm = (view: View) => (FORMS as readonly View[]).includes(view)
 
 /** The address can be older than the claim. */
-function possible(view: View, { may, waiting }: Claim): boolean {
+function possible(view: View, claim: Claim): boolean {
+  const { may, waiting } = claim
   if (view === 'update') return may.addEntry && !waiting
   if (view === 'bet') return may.addRound
   if (view === 'edit') return may.edit
@@ -122,6 +132,7 @@ function possible(view: View, { may, waiting }: Claim): boolean {
   if (view === 'propose') return may.proposeResult
   if (view === 'round') return may.proposeRound
   if (view === 'change') return may.proposeChange
+  if (view === 'share') return canShare(claim)
   return true
 }
 
@@ -175,6 +186,7 @@ export default function ClaimPage({
 
   if (data) {
     const copy = { copiedAt, busy, retry }
+    if (!data.takesPart) return <GroupClaim claim={data} copy={copy} onLook={look} />
     return (
       <ClaimView
         claim={data}
@@ -337,6 +349,14 @@ function ClaimView({
       void preload()
       headingRef.current?.focus() // the button is gone
     })
+  const stopSharing = ({ id: group, name }: Claim['logGroups'][number]) =>
+    void run(async () => {
+      setMessage('')
+      const path = { id: claim.id, group }
+      onChange(await asUser(call('delete', '/claims/{id}/shares/{group}', { path })))
+      setMessage(`${name} does not see this any more.`)
+      headingRef.current?.focus() // the button is gone
+    })
   const setLeft = (leaves: boolean) =>
     void run(async () => {
       setMessage('')
@@ -412,9 +432,6 @@ function ClaimView({
     ...(canAct && may.edit ? [{ keys: 'e', label: 'Edit', run: () => openForm('edit') }] : []),
   ])
 
-  const fitsColumns = useFitsColumns()
-  const width = 'max-w-2xl lg:max-w-6xl lg:px-8'
-  const logName = isWager(claim) ? 'Rounds' : VIEW_NAMES.log
   const shown = withNumbers(claim, waiting)
   const content = {
     now: (
@@ -462,6 +479,8 @@ function ClaimView({
         onPropose={() => openForm('change')}
         onReload={onChange}
         onLeave={() => setLeft(true)}
+        onShare={() => openForm('share')}
+        onStopSharing={stopSharing}
       />
     ),
   }
@@ -480,7 +499,7 @@ function ClaimView({
     <div className="flex flex-1 flex-col">
       <div
         role="status"
-        className={`mx-auto w-full px-4 text-sm text-gray-900 ${inTabs ? width : 'max-w-2xl'}`}
+        className={`mx-auto w-full px-4 text-sm text-gray-900 ${inTabs ? WIDTH : 'max-w-2xl'}`}
       >
         {shownMessage && <p className="pt-4">{shownMessage}</p>}
       </div>
@@ -511,6 +530,20 @@ function ClaimView({
             if (!now.may.proposeResult) setRefusal('What you have chosen in the form is not sent.')
           }}
         />
+      ) : view === 'share' ? (
+        <ShareForm
+          claim={claim}
+          onShared={(shared, group, formIsOpen) => {
+            onChange(shared)
+            setMessage(`${group} sees this now.`)
+            if (formIsOpen) close()
+          }}
+          onReload={now => {
+            onChange(now)
+            if (!canShare(now)) setRefusal('It is not shared.')
+          }}
+          onCancel={close}
+        />
       ) : view === 'change' ? (
         <ChangeForm
           {...form}
@@ -521,7 +554,7 @@ function ClaimView({
         />
       ) : (
         <>
-          <div className={`mx-auto w-full flex-1 px-4 py-4 ${width}`}>
+          <div className={`mx-auto w-full flex-1 px-4 py-4 ${WIDTH}`}>
             <p className="mb-2 text-sm">
               <Link
                 to="claims"
@@ -550,53 +583,31 @@ function ClaimView({
                   <ProposalBadge state={stateOf(claim, proposal)} />{' '}
                 </>
               )}
-              · {hasOthers(claim) || claim.waiting ? 'Participants see it' : 'Only you see it'} ·
-              Saved in your account
+              · {whoSeesClaim(claim, hasOthers(claim) || claim.waiting !== null)} · Saved in your
+              account
             </p>
             <YouHaveLeft claim={claim} onComeBack={isCopy ? undefined : () => setLeft(false)} />
             <WhereTheLogIs claim={claim} />
+            {logsSeen(claim).map(({ person, groups }) => (
+              <p key={person.id} className="mt-2 text-sm wrap-anywhere text-gray-900">
+                You see all numbers of {person.name} in {listed(groups.map(g => g.name))}.
+              </p>
+            ))}
             {isCopy ? (
               <CopyNote {...copy}>{withoutConnection}</CopyNote>
             ) : (
               <OfflineNote>{withoutConnection}</OfflineNote>
             )}
             <Waiting claimId={claim.id} />
-            {fitsColumns ? (
-              <div className="mt-6 grid grid-cols-2 gap-x-12">
-                <div className="min-w-0 space-y-8">
-                  <Area title={VIEW_NAMES.now}>{content.now}</Area>
-                  <Area title={VIEW_NAMES.details}>{content.details}</Area>
-                </div>
-                <div className="min-w-0 space-y-8">
-                  <Area title={VIEW_NAMES.chart}>{content.chart}</Area>
-                  <Area title={logName}>{content.log}</Area>
-                </div>
-              </div>
-            ) : (
-              <TabGroup
-                selectedIndex={TABS.indexOf(view)}
-                onChange={i => {
-                  setMessage('')
-                  show(TABS[i])
-                }}
-              >
-                <TabList aria-label="Views" className="mt-2 flex border-b border-gray-200">
-                  {TABS.map(tab => (
-                    <Tab
-                      key={tab}
-                      className="min-h-11 flex-1 border-b-2 border-transparent text-sm text-gray-600 focus:outline-none data-[focus]:ring-2 data-[focus]:ring-blue-500 data-[selected]:border-blue-600 data-[selected]:font-semibold data-[selected]:text-gray-900"
-                    >
-                      {tab === 'log' ? logName : VIEW_NAMES[tab]}
-                    </Tab>
-                  ))}
-                </TabList>
-                <TabPanels className="py-4">
-                  {TABS.map(tab => (
-                    <Panel key={tab}>{content[tab]}</Panel>
-                  ))}
-                </TabPanels>
-              </TabGroup>
-            )}
+            <ClaimTabs
+              claim={claim}
+              view={view}
+              onShow={tab => {
+                setMessage('')
+                show(tab)
+              }}
+              content={content}
+            />
           </div>
           <div
             hidden={
@@ -615,7 +626,7 @@ function ClaimView({
             }
             className="sticky bottom-0 border-t border-gray-200 bg-white"
           >
-            <div className={`mx-auto p-4 ${width}`}>
+            <div className={`mx-auto p-4 ${WIDTH}`}>
               {asksResult ? (
                 <ResultPanel
                   claim={claim}
@@ -652,7 +663,6 @@ function ClaimView({
   )
 }
 
-const updateName = (claim: Claim) => (isWager(claim) ? 'Add a private entry' : 'Update my numbers')
 const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Set result')
 const againName = (claim: Claim) => (isWager(claim) ? 'Bet again' : 'Predict again')
 const TO_WAGER = 'Make it a wager'
@@ -768,27 +778,6 @@ function Actions({
   )
 }
 
-/** A part of the page, where all of them fit. */
-function Area({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId()
-  return (
-    <section aria-labelledby={id} className="space-y-4">
-      <h2 id={id} className="border-b border-gray-200 pb-2 text-sm font-semibold text-gray-900">
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
-
-function Panel({ children }: { children: ReactNode }) {
-  return (
-    <TabPanel className="space-y-4 rounded-md focus:outline-none data-[focus]:ring-2 data-[focus]:ring-blue-500">
-      {children}
-    </TabPanel>
-  )
-}
-
 /** For somebody who could propose a change at another time */
 function whyNoChange(claim: Claim): string {
   const toCancel = cancelOf(claim)
@@ -802,45 +791,6 @@ function whyNoChange(claim: Claim): string {
       'At the moment, nobody can propose a change. Try again later.'
 }
 
-function EarlierTexts({ versions }: Claim) {
-  const titleId = useId()
-  if (versions.length === 0) return null
-  return (
-    <section aria-labelledby={titleId} className="space-y-3 text-sm text-gray-900">
-      <h2 id={titleId} className="font-semibold">
-        Earlier texts
-      </h2>
-      <ol reversed aria-labelledby={titleId} className="space-y-3">
-        {[...versions].reverse().map(({ text, details, outcomes, replacedAt }, i) => (
-          <li key={i} className="border-l-4 border-gray-300 pl-3">
-            <p className="text-gray-600">Until {formatTime(replacedAt)}</p>
-            <Rows
-              rows={[
-                ['Claim', text],
-                ['Details', orNone(details)],
-                ['Outcomes', outcomes.join(', ')],
-              ]}
-            />
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}
-
-function Rows({ rows }: { rows: string[][] }) {
-  return (
-    <dl className="space-y-3 text-sm text-gray-900">
-      {rows.map(([name, value]) => (
-        <div key={name}>
-          <dt className="text-gray-600">{name}</dt>
-          <dd className="wrap-anywhere whitespace-pre-wrap">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
 function Details({
   claim,
   isCopy,
@@ -848,6 +798,8 @@ function Details({
   onPropose,
   onReload,
   onLeave,
+  onShare,
+  onStopSharing,
 }: {
   claim: Claim
   isCopy: boolean
@@ -857,9 +809,12 @@ function Details({
   /** The claim as it is now, if it has changed */
   onReload: (claim: Claim) => void
   onLeave: () => void
+  onShare: () => void
+  onStopSharing: (group: Claim['logGroups'][number]) => void
 }) {
   const kind = isWager(claim) ? 'wager' : 'prediction'
   const [asked, setAsked] = useState(false)
+  const see = groupsSee(claim)
   const { error, run } = useRequest()
   const isOpen = useIsOpen()
   const remove = () =>
@@ -884,27 +839,10 @@ function Details({
     !isCopy &&
     !claim.may.leave &&
     !hasLeft(claim)
-  const left = whoHasLeft(claim)
-  const rows = [
-    ['Details', orNone(claim.details)],
-    ['Outcomes', claim.outcomes.map(o => o.label).join(', ')],
-    ['Result expected on', claim.expectedOn ? formatDay(claim.expectedOn) : 'Not set'],
-    [
-      'Created',
-      inTimes(
-        claim.createdAt,
-        claim.entries[0]?.createdAt === claim.createdAt ? claim.entries[0].madeAt : null
-      ),
-    ],
-    ...(claim.editedAt === null
-      ? []
-      : [['Last edited', inTimes(claim.editedAt, claim.editedMadeAt)]]),
-    ...(left ? [['Has left the wager', left]] : []),
-  ]
   return (
     <>
-      <Rows rows={rows} />
-      <EarlierTexts {...claim} />
+      <ClaimFacts claim={claim} />
+      <SharedWith claim={claim} isCopy={isCopy} onShare={onShare} onStop={onStopSharing} />
       {why && <p className="text-sm text-gray-700">{why}</p>}
       {canLeaveLater && <p className="text-sm text-gray-700">{whyNotLeave(claim)}</p>}
       {error && <ErrorText>{error}</ErrorText>}
@@ -929,6 +867,7 @@ function Details({
             ? 'Your own numbers and notes stay in the copy that you have made of it.'
             : claim.copyOf !== null &&
               'What you did not enter here goes back to the wager of which this is a copy, and counts for your score there.',
+          see && `${see} that you have withdrawn a prediction.`,
           'You cannot undo this.',
         ]
           .filter(Boolean)

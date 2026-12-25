@@ -98,7 +98,7 @@ func TestAChangeThatHasWaitedHasTwoTimes(t *testing.T) {
 	}
 	const waited = `"waited":7200`
 	c := b.create(with(rain, waited))
-	is("claim", &c.CreatedAt, c.Entries[0].MadeAt)
+	is("claim", c.CreatedAt, c.Entries[0].MadeAt)
 	for _, kind := range []string{"numbers", "edit", "bet", "result"} {
 		r := changesOf(c)[kind]
 		c = b.send(r[0], r[1], with(r[2], waited)).claim(t)
@@ -114,7 +114,7 @@ func TestAChangeThatHasWaitedHasTwoTimes(t *testing.T) {
 	}
 
 	wager := b.send("POST", "/api/wagers", with(calculated, waited+`,"expectedOn":"2027-02-28"`)).claim(t)
-	is("wager", &wager.CreatedAt, wager.Entries[0].MadeAt)
+	is("wager", wager.CreatedAt, wager.Entries[0].MadeAt)
 	if wager.ExpectedOn == nil || *wager.ExpectedOn != "2027-02-28" {
 		t.Errorf("expected on %v", wager.ExpectedOn)
 	}

@@ -3148,6 +3148,11 @@ export interface components {
       wagers: components['schemas']['ClaimSummary'][]
       tasks: components['schemas']['Tasks']
       payments: components['schemas']['PaymentList']
+      /**
+       * @description The ids of all claims of which a group of the user sees something. If a kept claim of somebody else is not
+       *     among them, it is not shared any more
+       */
+      inGroups: string[]
     }
     Tasks: {
       /**
@@ -3231,7 +3236,8 @@ export interface components {
       text: components['schemas']['ClaimText']
       details: components['schemas']['Details']
       expectedOn: components['schemas']['ExpectedOn']
-      createdAt: components['schemas']['Time']
+      /** @description In seconds. Null for a member of a group who takes no part */
+      createdAt: number | null
       /** @description When text, details, date or outcomes were changed for the last time; null for never */
       editedAt: components['schemas']['Time'] | null
       editedMadeAt: components['schemas']['MadeAt']
@@ -3302,6 +3308,8 @@ export interface components {
          *     wager, so that this does not tell of it.
          */
         waits: boolean
+        /** @description Those of the user through which they see it */
+        groups: components['schemas']['SharedGroup'][]
       }[]
       /** @description What stays of entries that were deleted from a shared log: for its owner, and for groups that saw the log before */
       deletedEntries: {

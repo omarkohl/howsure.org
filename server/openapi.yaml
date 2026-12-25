@@ -2045,7 +2045,7 @@ components:
 
     Offline:
       type: object
-      required: [open, predictions, wagers, tasks, payments]
+      required: [open, predictions, wagers, tasks, payments, inGroups]
       additionalProperties: false
       properties:
         open:
@@ -2059,6 +2059,12 @@ components:
           items: { $ref: '#/components/schemas/ClaimSummary' }
         tasks: { $ref: '#/components/schemas/Tasks' }
         payments: { $ref: '#/components/schemas/PaymentList' }
+        inGroups:
+          description: |
+            The ids of all claims of which a group of the user sees something. If a kept claim of somebody else is not
+            among them, it is not shared any more
+          type: array
+          items: { type: string }
 
     Tasks:
       type: object
@@ -2233,7 +2239,9 @@ components:
         text: { $ref: '#/components/schemas/ClaimText' }
         details: { $ref: '#/components/schemas/Details' }
         expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
-        createdAt: { $ref: '#/components/schemas/Time' }
+        createdAt:
+          description: In seconds. Null for a member of a group who takes no part
+          type: [integer, 'null']
         editedAt:
           description: |
             When text, details, date or outcomes were changed for the last time; null for never
@@ -2323,7 +2331,7 @@ components:
           type: array
           items:
             type: object
-            required: [participant, score, waits]
+            required: [participant, score, waits, groups]
             additionalProperties: false
             properties:
               participant: { type: integer, description: The id of the participant }
@@ -2335,6 +2343,10 @@ components:
                 description: |
                   There are numbers that stay hidden until a round has started. Always false for somebody who does not see the
                   wager, so that this does not tell of it.
+              groups:
+                description: Those of the user through which they see it
+                type: array
+                items: { $ref: '#/components/schemas/SharedGroup' }
         deletedEntries:
           description: |
             What stays of entries that were deleted from a shared log: for its owner, and for groups that saw the log before

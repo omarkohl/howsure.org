@@ -33,6 +33,7 @@ const OUT_OF_DATE: (ErrorCode | 'offline')[] = [
   'round_over',
   'round_waits',
   'too_few',
+  'wager_not_shared',
 ]
 
 export const loadClaim = ({ id }: Claim) => asUser(call('get', '/claims/{id}', { path: { id } }))

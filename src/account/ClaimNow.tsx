@@ -21,6 +21,7 @@ import {
 import { CARD, NOTE } from './looks'
 import { isInRound, nameOfRound, proposalOf, totalsOf } from './proposals'
 import PaymentsNow, { type OnMark } from './PaymentsNow'
+import { logsSeen, youSeeIt } from './sharing'
 import { blindGuess, comparedToGuess, formatScore } from './score'
 
 /** What happened, and the last numbers of everybody. `children` is about what waits for somebody. */
@@ -90,7 +91,22 @@ function ResultCard({
         </p>
       )}
       {isWager(claim) && <PaymentsNow claim={claim} onMark={onMark} />}
-      {claim.score !== null ? (
+      {logsSeen(claim).map(({ person, score }) => (
+        <p key={person.id} className="pt-2 wrap-anywhere text-gray-900">
+          {person.name}:{' '}
+          {score === null ? (
+            'no score'
+          ) : (
+            <>
+              score <strong>{formatScore(score)}</strong>.{' '}
+              {comparedToGuess(score, blindGuess(claim.outcomes.length))}
+            </>
+          )}
+        </p>
+      ))}
+      {!claim.takesPart ? (
+        <p>0 is perfect, 2 is the worst. Each number counts for as long as it was the last one.</p>
+      ) : claim.score !== null ? (
         <>
           <p className="pt-2 text-gray-900">
             Your score: <strong>{formatScore(claim.score)}</strong>.{' '}
@@ -350,9 +366,12 @@ function Latest({ claim }: { claim: Claim }) {
               <TooLate claim={claim} entry={entry} />
               {last && last !== entry && last.round === null && (
                 <p className="mt-2 text-sm wrap-anywhere text-gray-700">
-                  Since {formatTime(countsFrom(last))} you say{' '}
-                  <strong>{inWords(claim.outcomes, last.probabilities)}</strong>. Only you see that:
-                  the bet stays as it is.
+                  Since {formatTime(countsFrom(last))}{' '}
+                  {person.isYou ? 'you say' : `${person.name} says`}{' '}
+                  <strong>{inWords(claim.outcomes, last.probabilities)}</strong>.{' '}
+                  {person.isYou
+                    ? `Only ${youSeeIt(claim)}: the bet stays as it is.`
+                    : 'The bet stays as it is.'}
                 </p>
               )}
             </li>

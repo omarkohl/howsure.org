@@ -279,7 +279,7 @@ describe('a cancelled round', () => {
     expect(await screen.findByText(/Round 2 is cancelled: nobody pays/)).toBeVisible()
     // The numbers of the round that counts
     expect(screen.getAllByText(/80%/).length).toBeGreaterThan(0)
-    expect(screen.queryByText(/Only you see that/)).toBeNull()
+    expect(screen.queryByText(/Only you see it/)).toBeNull()
     await openRounds()
     expect(await screen.findByText(/^Round 2/)).toHaveTextContent('cancelled')
     expect(screen.getByRole('button', { name: 'Cancel round 1' })).toBeVisible()

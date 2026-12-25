@@ -278,6 +278,11 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 	if err != nil {
 		return err
 	}
+	for _, sh := range c.shared {
+		if err := s.share(ctx, service, user, view.ID, sh, at); err != nil {
+			return err
+		}
+	}
 	addNumbers := func(list []numbers) error {
 		for _, n := range list {
 			at(n.ago)
@@ -326,6 +331,16 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 	}
 	if err := addNumbers(later); err != nil {
 		return err
+	}
+	if c.deleted > 0 {
+		at(c.deleted)
+		now, err := service.Get(ctx, user, view.ID)
+		if err != nil {
+			return err
+		}
+		if _, err := service.DeleteEntry(ctx, user, view.ID, now.Entries[len(now.Entries)-1].ID); err != nil {
+			return err
+		}
 	}
 	if c.copied != nil {
 		at(c.copied.ago)
@@ -409,6 +424,24 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 		return err
 	}
 	return propose(*c.corrected)
+}
+
+// share lets a group see the log of the user, perhaps only for some days.
+func (s *seeder) share(
+	ctx context.Context, service *claims.Claims, user int64, claim string, with shared, at func(ago int),
+) error {
+	list, err := groups.New(s.Store, s.now).List(ctx, user)
+	if err != nil {
+		return err
+	}
+	group := list[slices.IndexFunc(list, func(g groups.Summary) bool { return g.Name == with.group })].ID
+	at(with.ago)
+	if _, err = service.ShareLog(ctx, user, claim, group); err != nil || with.until == 0 {
+		return err
+	}
+	at(with.until)
+	_, err = service.UnshareLog(ctx, user, claim, group)
+	return err
 }
 
 // markReceived lets everybody mark what they may.

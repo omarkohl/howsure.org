@@ -98,6 +98,12 @@ func (t *Tx) ClaimsSharedWith(group string) ([]string, error) {
 		[]any{group}, func(rows *sql.Rows) (id string, err error) { return id, rows.Scan(&id) })
 }
 
+// ClaimsInGroupsOf returns all of which a group of the user sees something.
+func (t *Tx) ClaimsInGroupsOf(user int64) ([]string, error) {
+	return many(t, `SELECT DISTINCT claim_id FROM shares JOIN group_members USING (group_id) WHERE user_id = ? ORDER BY claim_id`,
+		[]any{user}, func(rows *sql.Rows) (id string, err error) { return id, rows.Scan(&id) })
+}
+
 func (t *Tx) IsMember(group string, user int64) (is bool, err error) {
 	err = t.one(`SELECT EXISTS (SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?)`, []any{group, user}, &is)
 	return is, err

@@ -797,6 +797,10 @@ func TestTheGroupsFollowALog(t *testing.T) {
 		len(chau.getGroup(g).Withdrawn) != 0 {
 		t.Errorf("chau sees %+v", seen)
 	}
+	// The entries are older than the copy, which would tell that they come from elsewhere
+	if seen.CreatedAt != nil || copied.CreatedAt == nil || *copied.CreatedAt <= seen.Entries[0].CreatedAt {
+		t.Errorf("created %v, for chau %v", copied.CreatedAt, seen.CreatedAt)
+	}
 	if all := chau.seenIn(g, copied); strings.Contains(all, c.ID) || strings.Contains(all, "devi") {
 		t.Errorf("chau hears of the original: %s", all)
 	}
@@ -902,6 +906,33 @@ func TestTheProposalEndsWithTheWager(t *testing.T) {
 		t.Errorf("%+v %+v", after.Proposals, after.Groups)
 	}
 	chau.wantGone(c)
+}
+
+func TestWhoeverSeesALogHearsThroughWhichOfTheirGroups(t *testing.T) {
+	s := newSite(t)
+	omar, devi, chau := s.user("omar"), s.user("devi"), s.user("chau")
+	g, family := s.groupOf(omar, devi, chau), omar.newGroup("Family")
+	c := omar.create(rain)
+	omar.share(c, family).claim(t)
+	omar.share(c, g).claim(t)
+	via := func(b *browser) string {
+		t.Helper()
+		logs := b.get(c).Logs
+		if len(logs) != 1 {
+			t.Fatalf("logs: %+v", logs)
+		}
+		return groupsOf(logs[0].Groups)
+	}
+	want(t, "devi", via(devi), "Friends")
+	c = omar.offer(c, roundWith("", byLink("Devi")))
+	devi.join(token(c, 0), devisBet).claim(t)
+	want(t, "devi, who takes part", via(devi), "Friends")
+	want(t, "chau", via(chau), "Friends")
+	for _, b := range []*browser{devi, chau} {
+		if all := b.seenIn(g, c); strings.Contains(all, "Family") || strings.Contains(all, family.ID) {
+			t.Errorf("hears of another group: %s", all)
+		}
+	}
 }
 
 // The last one who has not agreed deletes the account, which decides it. Their log in the group must not stop that.

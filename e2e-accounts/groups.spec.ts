@@ -82,6 +82,8 @@ test('a group from its first link to its last member', async ({ page, address, o
   await other.goto(await newLink(page, 'Tuesday choir'))
   await button(other, 'Join the group').click()
   await expect(title(other)).toHaveText('Tuesday choir')
+  await expect(other.getByText(/^Nothing is shared at the moment/)).toBeVisible()
+  await other.getByRole('tab', { name: 'Members' }).click()
   await page.reload()
   await expect(members(page)).toHaveCount(2)
   await button(page, 'Leave the group').click()
