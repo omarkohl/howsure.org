@@ -130,9 +130,15 @@ export async function askForMail(page: Page, address: string): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Look into your mail' })).toBeVisible()
 }
 
+/** Without digits, as tests look for numbers in the whole page */
+export const newUsername = () =>
+  Array.from({ length: 12 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join(
+    ''
+  )
+
 /** Creates an account and logs in, up to the start page. Returns the username. */
 export async function signUp(page: Page, address: string): Promise<string> {
-  const username = `u${Math.random().toString(36).slice(2, 12)}`
+  const username = newUsername()
   await page.goto('/login')
   await askForMail(page, address)
   const { code } = await readMail(address)

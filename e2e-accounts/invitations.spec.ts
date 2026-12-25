@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { askForMail, expect, predict, signUp, test } from './helpers/test'
+import { askForMail, expect, newUsername, predict, signUp, test } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -139,7 +139,7 @@ test('somebody without an account joins with a link, and the round goes on witho
   await askForMail(phone, chausAddress)
   await phone.getByRole('textbox', { name: 'Code' }).fill((await readMail(chausAddress)).code)
   await phone.getByRole('main').getByRole('button', { name: 'Log in' }).click()
-  const chau = `c${Math.random().toString(36).slice(2, 12)}`
+  const chau = newUsername()
   await phone.getByRole('textbox', { name: 'Username' }).fill(chau)
   await button(phone, 'Save').click()
   await expect(phone.getByRole('heading', { level: 2, name: 'It will rain' })).toBeVisible()
