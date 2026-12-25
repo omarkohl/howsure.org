@@ -30,6 +30,8 @@ type Exported struct {
 	Versions     []ExportedText       `json:"versions"` // the earlier ones
 	LogMovedTo   *string              `json:"logMovedTo"`
 	CopyOf       *string              `json:"copyOf"`
+	// HasDisputed: the user once did not agree to a result, so their silence is no yes to a later one
+	HasDisputed bool `json:"hasDisputed"`
 }
 
 type ExportedPerson struct {
@@ -153,7 +155,9 @@ func (c *Claims) Export(ctx context.Context, user int64) (all []Exported, receiv
 			if err != nil {
 				return err
 			}
-			all = append(all, exportOf(found.view(user, may, c.now())))
+			exported := exportOf(found.view(user, may, c.now()))
+			exported.HasDisputed = found.participantOf(user).HasDisputed // the page has no use for it
+			all = append(all, exported)
 		}
 		invitations, err := tx.InvitationsTo(user)
 		if err != nil {

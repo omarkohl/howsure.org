@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 )
 
@@ -115,9 +116,13 @@ func (t *Tx) SetRoundMailWaits(id int64, waits bool) error {
 // addressHash stands for the address of a user where the account can be gone before what is written down.
 func (t *Tx) addressHash(user int64) ([]byte, error) {
 	u, err := t.User(user)
+	return t.hashOf(u.Email), err
+}
+
+func (t *Tx) hashOf(address string) []byte {
 	mac := hmac.New(sha256.New, t.addressKey)
-	mac.Write([]byte(u.Email))
-	return mac.Sum(nil), err
+	mac.Write([]byte(address))
+	return mac.Sum(nil)
 }
 
 // MailKind says which setting a mail belongs to.
@@ -181,6 +186,13 @@ func (t *Tx) ForgetSenders(before time.Time) error {
 // DeleteSentMails deletes those from outside of the given time.
 func (t *Tx) DeleteSentMails(after, until time.Time) error {
 	return t.exec(`DELETE FROM sent_mails WHERE sent_at <= ? OR sent_at > ?`, after.Unix(), until.Unix())
+}
+
+// ForgetClaimMails removes when somebody has got a mail about a round or a result, from outside of the given time.
+func (t *Tx) ForgetClaimMails(after, until time.Time) error {
+	return errors.Join(
+		t.exec(`UPDATE participants SET round_mail_at = NULL WHERE round_mail_at <= ? OR round_mail_at > ?`, after.Unix(), until.Unix()),
+		t.exec(`UPDATE participants SET result_mail_at = NULL WHERE result_mail_at <= ? OR result_mail_at > ?`, after.Unix(), until.Unix()))
 }
 
 // CountInvitation notes that a user has given one, whatever becomes of it.

@@ -121,6 +121,12 @@ func (s *seeder) run(ctx context.Context) (report string, err error) {
 				return "", fmt.Errorf("%s: %w", a.email, err)
 			}
 		}
+		if a.deleted > 0 {
+			if err := s.deleteAccount(ctx, service, user, a.deleted); err != nil {
+				return "", fmt.Errorf("%s: %w", a.email, err)
+			}
+			continue
+		}
 		link, err := s.link(ctx, a.email)
 		if err != nil {
 			return "", fmt.Errorf("%s: %w", a.email, err)
@@ -195,6 +201,15 @@ func (s *seeder) deleteClaims(ctx context.Context, user int64) (deleted int, err
 		return nil
 	})
 	return deleted, err
+}
+
+// deleteAccount does what the server does after the code from the mail. The next run gets another username, which
+// nobody sees.
+func (s *seeder) deleteAccount(ctx context.Context, service *claims.Claims, user store.User, ago int) error {
+	s.clock = s.today.AddDate(0, 0, -ago)
+	return s.Write(ctx, func(tx *store.Tx) error {
+		return errors.Join(service.RemoveUser(tx, user.ID), tx.DeleteUser(user))
+	})
 }
 
 func find(users []store.User, email string) store.User {

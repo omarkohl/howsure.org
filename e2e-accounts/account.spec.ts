@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
 import { askForMail, expect, predict, signUp, test } from './helpers/test'
+import { commonWager } from './helpers/wager'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -141,6 +142,44 @@ test('a deleted account leaves nothing behind', async ({ page, address, openDevi
   await phone.goto(claim)
   await expect(phone.getByText('Your session has ended.')).toBeVisible()
   await expect(phone.getByText('The bridge opens')).toHaveCount(0)
+})
+
+test('a common wager goes on without the account of the other person', async ({
+  page,
+  address,
+  openDevice,
+}) => {
+  const other = await openDevice()
+  const { bob, bobsAddress } = await commonWager(page, other, address, 'It snows')
+  await button(other, 'Propose the result').click()
+  await button(other, 'No').click()
+  await button(other, 'Propose').click()
+  await expect(button(other, 'Withdraw the proposal')).toBeVisible()
+
+  await openAccount(other)
+  await button(other, 'Delete account').click()
+  await button(other, 'Send me a code').click()
+  await code(other).fill((await readMail(bobsAddress, 3)).code)
+  await button(other, 'Delete my account').click()
+  await expect(other.getByRole('alert')).toContainText('Your account is deleted')
+
+  await page.reload()
+  await expect(page.getByText('Deleted account').first()).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText(bob)
+  await expect(page.getByText('Somebody with a deleted account proposes')).toBeVisible()
+  await button(page, 'Agree').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Agree', exact: true }).click()
+  const result = page.getByRole('region', { name: 'Result', exact: true })
+  await expect(result).toContainText('You pay Deleted account')
+  // Nobody else could say it
+  await result.getByRole('button', { name: /^Paid/ }).click()
+  await expect(result).toContainText('You have paid Deleted account')
+
+  await openAccount(page)
+  await button(page, 'Change username').click()
+  await page.getByRole('textbox', { name: 'Username' }).fill(bob)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert')).toContainText('This name is taken.')
 })
 
 test('the reminder can be turned off', async ({ page, address }) => {

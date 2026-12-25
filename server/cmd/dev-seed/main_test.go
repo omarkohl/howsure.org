@@ -274,6 +274,9 @@ func TestWagersBetweenAccounts(t *testing.T) {
 			payments.Payments[i].ToGet || payments.Payments[i].MayMark {
 			t.Errorf("nothing to pay after a correction: %+v", payments)
 		}
+		if !slices.ContainsFunc(payments.Payments, func(p claims.Payment) bool { return p.Kind == "deleted" && !p.ToGet && p.MayMark }) {
+			t.Errorf("Mia does not owe anything to a deleted account: %+v", payments.Payments)
+		}
 		if len(payments.ForOthers) != 1 || *payments.ForOthers[0].From.Username != "ben-demo" || *payments.ForOthers[0].To.Name != "Nora" {
 			t.Errorf("Ben does not have to pay Nora: %+v", payments.ForOthers)
 		}

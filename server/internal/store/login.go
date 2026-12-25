@@ -1,6 +1,9 @@
 package store
 
-import "time"
+import (
+	"errors"
+	"time"
+)
 
 // Confirmation is a mail with a code, and with a link for a login. Only the hashes of both are known here.
 type Confirmation struct {
@@ -24,16 +27,20 @@ func (t *Tx) DeleteConfirmation(id string) error {
 	return t.exec(`DELETE FROM confirmations WHERE id = ?`, id)
 }
 
-// DeleteConfirmations deletes those from outside of the given time.
+// DeleteConfirmations deletes those from outside of the given time, also what is left of deleted accounts.
 func (t *Tx) DeleteConfirmations(after, until time.Time) error {
-	return t.exec(`DELETE FROM confirmations WHERE created_at <= ? OR created_at > ?`, after.Unix(), until.Unix())
+	return errors.Join(
+		t.exec(`DELETE FROM confirmations WHERE created_at <= ? OR created_at > ?`, after.Unix(), until.Unix()),
+		t.exec(`DELETE FROM forgotten_mails WHERE sent_at <= ? OR sent_at > ?`, after.Unix(), until.Unix()),
+	)
 }
 
-// MailsTo counts the confirmations for an address in the given time. There can be some from the future, if
+// MailsTo counts the mails with a code to an address in the given time. There can be some from the future, if
 // the clock was wrong.
 func (t *Tx) MailsTo(email string, after, until time.Time) (n int, err error) {
-	err = t.one(`SELECT count(*) FROM confirmations WHERE email = ? AND created_at > ? AND created_at <= ?`,
-		[]any{email, after.Unix(), until.Unix()}, &n)
+	err = t.one(`SELECT (SELECT count(*) FROM confirmations WHERE email = ?1 AND created_at > ?3 AND created_at <= ?4)
+		+ (SELECT count(*) FROM forgotten_mails WHERE address_hash = ?2 AND sent_at > ?3 AND sent_at <= ?4)`,
+		[]any{email, t.hashOf(email), after.Unix(), until.Unix()}, &n)
 	return n, err
 }
 
@@ -41,7 +48,8 @@ func (t *Tx) MailsTo(email string, after, until time.Time) (n int, err error) {
 func (t *Tx) Mails(after, until time.Time) (n int, err error) {
 	err = t.one(`SELECT (SELECT count(*) FROM confirmations WHERE created_at > ?1 AND created_at <= ?2)
 		+ (SELECT count(*) FROM reminders WHERE sent_at > ?1 AND sent_at <= ?2)
-		+ (SELECT count(*) FROM sent_mails WHERE sent_at > ?1 AND sent_at <= ?2)`,
+		+ (SELECT count(*) FROM sent_mails WHERE sent_at > ?1 AND sent_at <= ?2)
+		+ (SELECT count(*) FROM forgotten_mails WHERE sent_at > ?1 AND sent_at <= ?2)`,
 		[]any{after.Unix(), until.Unix()}, &n)
 	return n, err
 }

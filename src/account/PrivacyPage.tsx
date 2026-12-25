@@ -99,8 +99,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             That it sent you a mail, and when: for a day if the mail had a code, for 90 days if it
-            was a reminder, about an invitation, a new round or a proposed result. Whose invitation
-            or proposal it was, and how many people you have invited, for a day.
+            was a reminder, about an invitation, a new round or a proposed result. If the result is
+            not decided by then, until it is. Whose invitation or proposal it was, and how many
+            people you have invited, for a day.
           </li>
           <li>If you ask for a mail but never log in, your address is deleted after a day.</li>
         </ul>
@@ -184,9 +185,15 @@ export default function PrivacyPage() {
             what they have typed until the wager starts or ends.
           </li>
           <li>
-            If you have invited somebody, or proposed a new round or a result, in the last day, a
-            code that is made from your address, for a day after that. It limits how many mails one
-            address can cause. Your address cannot be read from it.
+            Nobody can take your username again, so that nobody is mistaken for you. For that, the
+            server keeps a code that is made from the name, but not whose it was. The name cannot be
+            read from it. Somebody who has the data can only try out names, and see whether there
+            was such an account.
+          </li>
+          <li>
+            For a day, a code that is made from your address. With it the server counts the mails
+            that you have got or caused, and the people you have invited, as there are limits. Your
+            address cannot be read from it.
           </li>
           <li>The backups of this site, until whoever runs it deletes them.</li>
           <li>

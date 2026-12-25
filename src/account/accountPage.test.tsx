@@ -103,11 +103,11 @@ describe('the account page', () => {
     }
 
     it('shows everywhere', async () => {
-      server['PATCH /api/me'] = refused(409, 'username_taken', 'Somebody else has this name.')
+      server['PATCH /api/me'] = refused(409, 'username_taken', 'This name is taken.')
       await openForm()
       await userEvent.clear(await field('Username'))
       await userEvent.keyboard('Baani{Enter}')
-      expect(await screen.findByRole('alert')).toHaveTextContent('Somebody else has this name.')
+      expect(await screen.findByRole('alert')).toHaveTextContent('This name is taken.')
 
       server['PATCH /api/me'] = () => (server['GET /api/me'] = ok({ ...OMAR, username: 'baani2' }))
       await userEvent.type(await field('Username'), '2{Enter}')
@@ -302,6 +302,7 @@ describe('the account page', () => {
       await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }))
       expect(await heading('Delete account')).toHaveFocus()
       expect(button('Download everything')).toBeVisible()
+      expect(screen.getByText(/nobody can take your username again, not even you/)).toBeVisible()
       await userEvent.click(button('Send me a code'))
       expect(await field('Code')).toHaveFocus()
       expect(screen.getByText(OMAR.email)).toBeVisible()

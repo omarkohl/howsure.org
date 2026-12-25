@@ -224,19 +224,21 @@ func TestDeletingTheAccountGivesNoNewInvitations(t *testing.T) {
 	s := newSite(t)
 	devi, eve := s.user("devi"), s.user("eve")
 	got := 0
-	for range 5 {
-		omar := s.user("omar")
+	for i := range 5 {
+		name := fmt.Sprintf("omar-%d", i)
+		omar := s.userWith("omar@example.org", name)
 		for range 20 {
 			omar.send("POST", "/api/claims/"+omar.create(rain).ID+"/rounds", roundWith("", byName("devi")))
 		}
 		got += len(s.posted())
-		devi.send("PUT", "/api/blocks/omar", "")
+		devi.send("PUT", "/api/blocks/"+name, "")
 		omar.deleteAccount("omar")
+		s.wait(time.Hour) // for the limit of mails with a code
 	}
 	if got != 10 {
 		t.Errorf("devi got %d mails", got)
 	}
-	omar := s.user("omar")
+	omar := s.userWith("omar@example.org", "omar-6")
 	omar.send("POST", "/api/claims/"+omar.create(rain).ID+"/rounds", roundWith("", byName("eve"))).
 		wantError(t, 429, "too_many_invitations")
 

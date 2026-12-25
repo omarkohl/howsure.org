@@ -134,8 +134,11 @@ may well see differently.
 - **All devices stay logged in after a new address.** "Log out on all devices" is on the same page.
 - **An address that has an account already gets a mail that says so**; the user who typed it only waits for
   a code. The page cannot say more, as it would tell strangers who has an account.
-- **Deleting needs only the code, no second question**, and the username is free for others at once. In
-  release 1 nobody else has seen it; with groups, a name that somebody else takes over could deceive.
+- **Deleting needs only the code, no second question.**
+- **Nobody can take the username of a deleted account**, not even the same person: friends know people by it, and a
+  name that is given away cannot be taken back, while the names can be set free later. The server keeps only a hash
+  without a time. Whoever has the database can still try out names, as they are short. A user who only changes the
+  username sets the old one free at once, as before.
 - **The export is for reading, not for importing**: names, percent and dates instead of ids and hundredths.
 - **Deleted text is also overwritten in the database file** (`secure_delete`), which costs a little time for
   each deletion.
@@ -212,8 +215,9 @@ may well see differently.
   withdrawing rounds would otherwise send any number of mails.
 - **One person gets at most 10 such mails per day**, from however many accounts. The rest is on the start page.
   Whoever wants to can use up the 10 mails, so that you get none about the invitations of your friends.
-- **After an account is deleted, a hash of the address stays for a day**, for these limits. Otherwise somebody
-  could delete the account and start again after each 20 invitations. Nobody can get the address back from it.
+- **After an account is deleted, a hash of the address stays for a day**, for these limits and that of mails with a
+  code. Otherwise somebody could delete the account and start again after each 20 invitations. Nobody can get the
+  address back from it.
 - **Blocking does not end common wagers**, it only stops invitations and mails.
 - **A link from a blocked person still works.** The user has opened it on purpose, and a link that fails would
   tell the sender about the block.

@@ -262,7 +262,10 @@ export interface paths {
     delete?: never
     options?: never
     head?: never
-    /** Choose or change the names, or turn mails on and off */
+    /**
+     * Choose or change the names, or turn mails on and off
+     * @description `username_taken`: somebody has the username, or had it when they deleted the account.
+     */
     patch: {
       parameters: {
         query?: never
@@ -464,7 +467,8 @@ export interface paths {
     put?: never
     /**
      * Delete the account with the code
-     * @description Everything goes at once, also wagers with guests. The user is logged out everywhere.
+     * @description Everything goes at once, also wagers with guests. The user is logged out everywhere. The address can have
+     *     a new account, but nobody can take the username again.
      */
     post: {
       parameters: {
@@ -2527,6 +2531,11 @@ export interface components {
       logMovedTo: string | null
       /** @description The id of the claim from which the log has moved here */
       copyOf: string | null
+      /**
+       * @description The user once did not agree to a result of this claim, so their silence never counts as a yes to one.
+       *     Only for the user: what the others have said before is not in the file.
+       */
+      hasDisputed: boolean
       /** @description The earlier texts, the oldest first */
       versions: {
         text: string

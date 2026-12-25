@@ -139,6 +139,8 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/Account' }
       summary: Choose or change the names, or turn mails on and off
+      description: |
+        `username_taken`: somebody has the username, or had it when they deleted the account.
       requestBody:
         required: true
         content:
@@ -229,7 +231,9 @@ paths:
       - { $ref: '#/components/parameters/Account' }
     post:
       summary: Delete the account with the code
-      description: Everything goes at once, also wagers with guests. The user is logged out everywhere.
+      description: |
+        Everything goes at once, also wagers with guests. The user is logged out everywhere. The address can have
+        a new account, but nobody can take the username again.
       requestBody:
         required: true
         content:
@@ -1341,6 +1345,7 @@ components:
         - versions
         - logMovedTo
         - copyOf
+        - hasDisputed
       additionalProperties: false
       properties:
         id: { type: string }
@@ -1526,6 +1531,11 @@ components:
             description: The id of the claim from which the log has moved here,
             type: [string, 'null'],
           }
+        hasDisputed:
+          description: |
+            The user once did not agree to a result of this claim, so their silence never counts as a yes to one.
+            Only for the user: what the others have said before is not in the file.
+          type: boolean
         versions:
           description: The earlier texts, the oldest first
           type: array

@@ -104,7 +104,7 @@ var answers = map[error]answer{
 	auth.ErrInvalidDisplayName: {http.StatusBadRequest, "invalid_display_name",
 		"The name must have 1 to 50 visible characters."},
 	auth.ErrUsernameTaken: {http.StatusConflict, "username_taken",
-		"Somebody else has this name."},
+		"This name is taken."},
 	claims.ErrNotFound: {http.StatusNotFound, "not_found",
 		"This does not exist, or it is not shared with you."},
 	claims.ErrNotAllowed: {http.StatusForbidden, "not_allowed",

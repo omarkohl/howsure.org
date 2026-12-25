@@ -85,7 +85,7 @@ describe('with accounts', () => {
     it('asks for a username after the first login', async () => {
       server['POST /api/login'] = ok({ confirmation: 'ID' })
       server['POST /api/login/confirm'] = ok({ ...OMAR, username: null })
-      server['PATCH /api/me'] = refused(409, 'username_taken', 'Somebody else has this name.')
+      server['PATCH /api/me'] = refused(409, 'username_taken', 'This name is taken.')
       await visit('/login')
       await askForMail()
       await enterCode('123456')
@@ -96,7 +96,7 @@ describe('with accounts', () => {
       await userEvent.type(field, 'Omar')
       expect(field).toHaveValue('omar')
       await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-      expect(await screen.findByRole('alert')).toHaveTextContent('Somebody else has this name.')
+      expect(await screen.findByRole('alert')).toHaveTextContent('This name is taken.')
 
       server['PATCH /api/me'] = ok({ ...OMAR, username: 'omar2', displayName: 'Bob' })
       await userEvent.type(field, '2')

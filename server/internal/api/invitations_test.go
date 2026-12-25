@@ -1197,8 +1197,8 @@ func TestAnInvitedPersonDeletesTheAccount(t *testing.T) {
 	before := omar.send("GET", "/api/claims/"+c.ID, "").body
 	devi.deleteAccount("devi")
 	omar.send("GET", "/api/claims/"+c.ID, "").want(t, 200, before)
-	if tasks := s.user("devi").tasks(); len(tasks.Invitations) != 0 {
-		t.Error("somebody else has the name now, and gets the invitation")
+	if tasks := s.userWith("devi@example.org", "devi-2").tasks(); len(tasks.Invitations) != 0 {
+		t.Error("a new account with the same address gets the invitation")
 	}
 	omar.start(c).claim(t)
 	if n := s.query(`SELECT count(*) FROM invitations`)[0]; n != "0" {

@@ -10,6 +10,7 @@ type account struct {
 	about                 string
 	claims                []claim
 	blocks                string // the address of another demo account
+	deleted               int    // days ago; the others keep their common wagers
 }
 
 type claim struct {
@@ -134,7 +135,7 @@ var accounts = []account{
 		email:    "mia@demo.example",
 		username: "mia-demo",
 		name:     "Mia",
-		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a new text to agree to, open payments, a copy of a wager, a wager that she has left, a blocked person",
+		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a new text to agree to, open payments, one of them to a deleted account, a copy of a wager, a wager that she has left, a blocked person",
 		claims:   miasClaims,
 		blocks:   "zoe@demo.example",
 	},
@@ -188,6 +189,12 @@ var accounts = []account{
 				stakes: "cookies", most: 3, own: yes(3, 70, ""), places: []place{{email: "mia@demo.example"}},
 			},
 		}},
+	},
+	{
+		email:    "kim@demo.example",
+		username: "kim-demo",
+		name:     "Kim",
+		deleted:  10,
 	},
 }
 
@@ -268,6 +275,16 @@ var miasClaims = []claim{
 		},
 		// Ben had read it in the newspaper before he joined
 		proposed: &proposed{result: result{ago: 18, known: 24, outcome: 0}, votes: []vote{{17, "ben@demo.example", true}}},
+	},
+	// Only Mia can say that she has paid: the account of the other person is deleted
+	{
+		text:    "The ice rink opens on time",
+		numbers: []numbers{yes(39, 60, "")},
+		bet: &bet{
+			stakes: "eur", most: 10, own: yes(38, 75, "The cooling runs"),
+			places: []place{joined("kim@demo.example", yes(37, 30, "Nobody has bought tickets"))},
+		},
+		proposed: &proposed{result: result{ago: 20, known: 20, outcome: 1}, votes: []vote{{19, "kim@demo.example", true}}},
 	},
 	// Later rounds: one waits for Mia, one for others with a new person, and one wager has three
 	{

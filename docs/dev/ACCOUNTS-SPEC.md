@@ -235,7 +235,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
    anna@example.org".
 4. The first successful login creates the account, then asks for the username: 3-20 characters
    of `a-z`, `0-9`, `-` and `_`. It can be changed at any time on the account page; the old one is free for
-   others at once. So everything refers to the account, never to the name.
+   others at once, but not that of a deleted account. Everything refers to the account, never to the name.
 5. The display name is optional: 1-50 characters, cleaned like the names of guests. The app shows it instead
    of the username. Several people can have the same one.
 
@@ -276,9 +276,16 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   with everything in them, the sessions, and all confirmations with the address, or with one that the
   account had before. SQLite overwrites what is deleted (`secure_delete`), and the server empties the
   write-ahead log after a deletion, unless somebody is reading at that moment. The browser forgets
-  everything that the app has stored, also the settings of the tools. Address and username are free again.
+  everything that the app has stored, also the settings of the tools.
 - Both mails have only a code, no link: the code is entered where the user is logged in. It works only
   for the user who asked for it. Limits and attempts are those of the login, counted together.
+- After a deletion the address is free again, but **nobody can take the username**, not even the same person. Friends know
+  people by it: a new owner could deceive them, and would get the invitations of whoever still types the name or has it
+  in an open form. For the inviter, such a name is like any other that nobody has. The server keeps only a hash
+  (`deleted_usernames`), without a time or a tie to anything. It has no secret key, so whoever has the database can
+  try out names, and learns that an account with that name was deleted, but not when, or which "Deleted account" it was.
+- The mails that the account has got still count for the limits, as a hash of the address and a time
+  (`forgotten_mails`), for a day. Otherwise somebody could get more of them with each deletion.
 - The export is one JSON file: the account, its sessions and mails, and all claims in which the user
   takes part, as the user sees them. It is for a person to read: names instead of ids, percent, whole units
   of the stakes. A test fails if a new column is neither exported nor left out for a reason.
@@ -832,6 +839,18 @@ ALTER TABLE entries ADD COLUMN entered_in TEXT;
 ALTER TABLE entries ADD COLUMN entered_as INTEGER;
 
 ALTER TABLE participants ADD COLUMN left_at INTEGER;
+
+-- SHA-256 of the usernames of deleted accounts, without a time
+CREATE TABLE deleted_usernames (
+  name_hash BLOB PRIMARY KEY
+) STRICT, WITHOUT ROWID;
+
+-- Mails that deleted accounts have got. They count for the limits, for a day.
+CREATE TABLE forgotten_mails (
+  address_hash BLOB,                            -- as in given_invitations; null: not a mail with a code
+  sent_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
 ```
 
 - Participants join in the order of their ids.
@@ -1091,7 +1110,7 @@ no part of the bet: the owner can always change it.
     has left leads to the wager, where they can come back.
 - **Delete**: only while no other person with an account takes part. Open invitations end.
 - **Account deletion**: claims without another account are deleted. In the others the participant
-  becomes "Deleted user": their submission to a waiting round, their notes and private entries are
+  becomes "Deleted account": their submission to a waiting round, their notes and private entries are
   deleted, their votes are removed, and everything that waited for them is checked again. The first other
   person who joined becomes the owner. Whoever has only answered the waiting round leaves the claim, and cannot
   become the owner: they have not seen the earlier rounds. Whoever has left the wager comes last. If nobody else is left, the claim is deleted.
@@ -1123,16 +1142,17 @@ no part of the bet: the owner can always change it.
   About the result of one claim, a person gets one mail in 24 hours at most, a reminder included, which then waits.
   The same holds for new rounds of one claim; there the mail is left out.
   The inviter hears only of the first limit: the others would tell who has an account.
-- Both limits of the sender belong to the address, or somebody could delete the account and start again. So a
-  hash of the address stays for a day after a deletion, with the times. Its key is only in the memory of the
-  server: with the database alone, nobody can try out addresses. After a restart, the limits start again. A block
-  ends with the account, as nothing about a person may stay for longer; the limit of 10 mails helps then.
+- Both limits of the sender, and that of mails with a code, belong to the address, or somebody could delete the
+  account and start again. So a hash of the address stays for a day after a deletion, with the times. Its key is
+  only in the memory of the server: with the database alone, nobody can try out addresses. After a restart, the
+  limits start again. A block ends with the account; the limit of 10 mails helps then.
 - A mail is noted as sent before it is sent, as with reminders: after a crash there is none rather than two. If
   the mail server fails, the next run tries again, at the latest after an hour, until the invitation ends. Each
   run takes them in another order, so that a few that always fail do not hold up the others. For a stop, the same
   holds as with reminders.
 - The mail names the time at which the link ends, as it can be a late one.
-- The hash of who has caused a mail is deleted after a day, and the rest of its row after 90 days.
+- The hash of who has caused a mail is deleted after a day, and the rest of its row after 90 days. The times
+  for the limits of one claim (`round_mail_at`, `result_mail_at`) are deleted after a day too.
 - Whoever joins after noon UTC of the expected day gets no reminder for it.
 - Blocking: invitations from a blocked user arrive nowhere, and the sender sees no difference: they wait for
   7 days, like all that nobody answers. That is also so for those that are open already; if the user stops
@@ -1372,7 +1392,7 @@ the year of `known_on`; the server's clock in UTC decides which year is now.
 
 - **Wagers**: counted are wagers shared with the group before `known_at`, with a valid result. Per
   round (revealed, not cancelled, `counts = 1`): average Brier score of the other participants without
-  guests, minus the own one. Deleted users count as others. A wager is the average of its rounds, the
+  guests, minus the own one. Deleted accounts count as others. A wager is the average of its rounds, the
   rank the average of the wagers, from 5 wagers on. More is better.
 - **Personal predictions**: the personal Brier score over the member's logs shared with the group
   before `known_at`, from 10 on. Less is better. The whole log counts, also from before the sharing:

@@ -332,6 +332,18 @@ func TestDeletedAccountsLeaveNothing(t *testing.T) {
 	if cookie := gone.header.Get("Set-Cookie"); !strings.Contains(cookie, "Max-Age=0") {
 		t.Errorf("cookie %q", cookie)
 	}
+	// Hashes stay: of the name for good, and of the addresses for a day, as the mails count
+	after := s.content()
+	for _, text := range []string{"former", "omar@", "new@"} {
+		if strings.Contains(after, text) {
+			t.Errorf("%s is still there:\n%s", text, after)
+		}
+	}
+	if n := s.query(`SELECT (SELECT count(*) FROM deleted_usernames), (SELECT count(*) FROM forgotten_mails)`)[0]; n != "1 8" {
+		t.Errorf("%s hashes", n)
+	}
+	s.query(`DELETE FROM deleted_usernames RETURNING 1`)
+	s.query(`DELETE FROM forgotten_mails RETURNING 1`)
 	if after := s.content(); after != before {
 		t.Errorf("before:\n%s\nafter:\n%s", before, after)
 	}
@@ -344,8 +356,9 @@ func TestDeletedAccountsLeaveNothing(t *testing.T) {
 		}
 	}
 
-	// The address and the name are free again, for a new account
-	s.user("former")
+	// The address is free again, for a new account
+	s.wait(time.Hour)
+	s.userWith("former@example.org", "another")
 	if err := s.store.Close(); err != nil { // moves everything into the one file
 		t.Fatal(err)
 	}
@@ -457,6 +470,34 @@ func TestExportHasTheMailsToAFormerAddress(t *testing.T) {
 	}
 }
 
+// It counts for later results after the vote itself is deleted. The others are not told.
+func TestExportSaysWhoHasDisputedAResult(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	c := s.wagerOf(omar, devi)
+	want := func(when string, omars, devis bool) {
+		t.Helper()
+		for b, disputed := range map[*browser]bool{omar: omars, devi: devis} {
+			var got export
+			if err := json.Unmarshal([]byte(b.send("GET", "/api/me/export", "").body), &got); err != nil {
+				t.Fatal(err)
+			}
+			if got.Claims[0].HasDisputed != disputed {
+				t.Errorf("%s: %s has disputed: %t", when, *got.Account.Username, !disputed)
+			}
+		}
+	}
+	want("at first", false, false)
+	c = omar.propose(c, s.happened(c, 0)).claim(t)
+	devi.vote(c, c.Proposals[0].ID, false).claim(t)
+	omar.send("DELETE", fmt.Sprintf("/api/claims/%s/proposals/%d", c.ID, c.Proposals[0].ID), "").claim(t)
+	want("after the end", false, true)
+	devi.deleteAccount("devi")
+	if n := s.query(`SELECT count(*) FROM participants WHERE has_disputed`)[0]; n != "0" {
+		t.Error("still known of a deleted account")
+	}
+}
+
 // Everything that the server holds about somebody is in the export, or left out for a reason. A new
 // column needs the same decision.
 func TestExportKnowsAllColumns(t *testing.T) {
@@ -497,6 +538,7 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"confirmations.token_hash":          secret,
 		"confirmations.used_at":             exported,
 		"confirmations.user_id":             number,
+		"deleted_usernames.name_hash":       "nobody can tell whose it was",
 		"entries.created_at":                exported,
 		"entries.entered_as":                "only the order within a second",
 		"entries.entered_in":                "says only where the entry goes if a copy is deleted",
@@ -508,6 +550,8 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"entry_values.entry_id":             number,
 		"entry_values.outcome_id":           number,
 		"entry_values.probability":          exported,
+		"forgotten_mails.address_hash":      "only counted, for a day",
+		"forgotten_mails.sent_at":           "only counted, for a day",
 		"given_invitations.address_hash":    "only counted, for a day",
 		"given_invitations.created_at":      "only counted, for a day",
 		"invitations.created_at":            exported,
@@ -526,10 +570,10 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"outcomes.label":                    exported,
 		"outcomes.position":                 exported,
 		"participants.claim_id":             number,
-		"participants.has_disputed":         "seen in when silence counts, which is in the export",
+		"participants.has_disputed":         exported,
 		"participants.guest_name":           exported,
-		"participants.round_mail_at":        "the same as in sent_mails, which is in the export",
-		"participants.result_mail_at":       "the same as in sent_mails, which is in the export",
+		"participants.round_mail_at":        "only for the limit, for a day; the mail is in the export for longer",
+		"participants.result_mail_at":       "only for the limit, for a day; the mail is in the export for longer",
 		"participants.id":                   number,
 		"participants.log_moved_to":         exported,
 		"participants.left_at":              exported,

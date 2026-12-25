@@ -14,8 +14,13 @@ import (
 // user returns a browser of a new user with a username.
 func (s *site) user(name string) *browser {
 	s.t.Helper()
+	return s.userWith(name+"@example.org", name)
+}
+
+func (s *site) userWith(address, name string) *browser {
+	s.t.Helper()
 	b := s.browser()
-	b.logIn(name + "@example.org")
+	b.logIn(address)
 	if res := b.send("PATCH", "/api/me", fmt.Sprintf(`{"username":%q}`, name)); res.status != 200 {
 		s.t.Fatalf("username %s: %d %s", name, res.status, res.body)
 	}

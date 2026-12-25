@@ -58,6 +58,10 @@ export default function DeleteAccount({
           stay in it if it has started. Backups of this site can hold them for some time longer. So
           can your other devices, until you log out there.
         </p>
+        <p>
+          You can make a new account with the same address. But nobody can take your username again,
+          not even you, so that nobody is mistaken for you.
+        </p>
         <Unsaved>This goes too.</Unsaved>
         <p>Do you want to keep a copy? Download it first.</p>
         <ExportButton />

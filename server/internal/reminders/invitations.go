@@ -79,6 +79,7 @@ func (q *Queue) CleanUp(ctx context.Context, earlier, later time.Time) error {
 		return errors.Join(
 			tx.DeleteInvitationCounts(earlier.Add(-day), later.Add(day)),
 			tx.ForgetSenders(earlier.Add(-day)),
+			tx.ForgetClaimMails(earlier.Add(-perClaim), later.Add(day)),
 			tx.DeleteSentMails(earlier.Add(-keep), later.Add(day)),
 		)
 	})

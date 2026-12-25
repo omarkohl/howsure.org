@@ -2,6 +2,7 @@ package store
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
 	"errors"
 	"time"
@@ -40,9 +41,17 @@ func (t *Tx) EnsureUser(email string, now time.Time) (User, error) {
 	return u, err
 }
 
+// UsernameTaken says whether somebody has the name, or had it when they deleted the account.
 func (t *Tx) UsernameTaken(name string) (taken bool, err error) {
-	err = t.one(`SELECT EXISTS (SELECT 1 FROM users WHERE username = ?)`, []any{name}, &taken)
+	err = t.one(`SELECT EXISTS (SELECT 1 FROM users WHERE username = ?)
+		OR EXISTS (SELECT 1 FROM deleted_usernames WHERE name_hash = ?)`, []any{name, hashOfName(name)}, &taken)
 	return taken, err
+}
+
+// hashOfName has no key, as names stay taken for longer than the server runs.
+func hashOfName(name string) []byte {
+	sum := sha256.Sum256([]byte(name))
+	return sum[:]
 }
 
 func (t *Tx) SetUsername(user int64, name string) error {
@@ -87,13 +96,38 @@ func (t *Tx) SetMailResult(user int64, on bool) error {
 }
 
 // DeleteUser also deletes the sessions, all mails to the address, and the claims that the user owns. Those
-// with other people need another owner before.
+// with other people need another owner before. What stays are hashes: of the username, which nobody else gets, and of
+// the addresses, as the mails still count.
 func (t *Tx) DeleteUser(u User) error {
+	if err := t.keepMailCounts(u); err != nil {
+		return err
+	}
+	if u.Username != "" {
+		if err := t.exec(`INSERT INTO deleted_usernames (name_hash) VALUES (?) ON CONFLICT DO NOTHING`,
+			hashOfName(u.Username)); err != nil {
+			return err
+		}
+	}
 	return errors.Join(
 		t.exec(`DELETE FROM claims WHERE owner_id = ?`, u.ID),
 		t.exec(`DELETE FROM confirmations WHERE email = ?`, u.Email),
 		t.exec(`DELETE FROM users WHERE id = ?`, u.ID),
 	)
+}
+
+// keepMailCounts is for the mails that go with the account. The next clean-up deletes those that are older than a day.
+func (t *Tx) keepMailCounts(u User) error {
+	type sent struct {
+		address string
+		at      int64
+	}
+	codes, err := many(t, `SELECT email, created_at FROM confirmations WHERE user_id = ? OR email = ?`,
+		[]any{u.ID, u.Email}, func(rows *sql.Rows) (s sent, err error) { return s, rows.Scan(&s.address, &s.at) })
+	for _, s := range codes {
+		err = errors.Join(err, t.exec(`INSERT INTO forgotten_mails (address_hash, sent_at) VALUES (?, ?)`,
+			t.hashOf(s.address), s.at))
+	}
+	return errors.Join(err, t.exec(`INSERT INTO forgotten_mails (sent_at) SELECT sent_at FROM reminders WHERE user_id = ?`, u.ID))
 }
 
 // Records are what is written down about a user besides the claims.
