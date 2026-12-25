@@ -156,9 +156,11 @@ format: install
 format-check: install
 	bun x prettier --check .
 
-# -count=1: Go does not notice changes in shared/ and would repeat an old result
+# -count=1: Go does not notice changes in shared/ and would repeat an old result.
+# checkptr=0: -race also switches on a check of pointers, which takes half of the time in the SQLite package and has
+# nothing to do with races. This code has no unsafe pointers.
 server-test:
-	go -C server test -race -count=1 ./...
+	go -C server test -race -gcflags=all=-d=checkptr=0 -count=1 ./...
 
 # Includes go vet and gofmt
 server-lint:

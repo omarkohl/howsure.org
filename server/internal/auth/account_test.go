@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/store"
+	"github.com/omarkohl/howsure.org/server/internal/store/storetest"
 )
 
 type sender func(context.Context, mail.Message) error
@@ -18,11 +18,7 @@ func (f sender) Send(ctx context.Context, m mail.Message) error { return f(ctx, 
 
 // Whoever takes over an account could close the page at once, so that nobody learns of it.
 func TestTheNoticeGoesOutWithoutTheBrowser(t *testing.T) {
-	s, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = s.Close() })
+	s := storetest.Open(t)
 	var user store.User
 	if err := s.Write(t.Context(), func(tx *store.Tx) (err error) {
 		user, err = tx.EnsureUser("old@example.org", time.Now())

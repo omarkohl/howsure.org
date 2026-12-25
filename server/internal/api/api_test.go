@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
@@ -22,6 +21,7 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/reminders"
 	"github.com/omarkohl/howsure.org/server/internal/store"
+	"github.com/omarkohl/howsure.org/server/internal/store/storetest"
 )
 
 // site is a running server with a clock and a mailbox that the test controls.
@@ -45,7 +45,7 @@ type site struct {
 
 func newSite(t *testing.T, change ...func(*Config)) *site {
 	t.Helper()
-	s := &site{t: t, db: filepath.Join(t.TempDir(), "db"), now: time.Unix(1_800_000_000, 0)}
+	s := &site{t: t, db: storetest.Create(t), now: time.Unix(1_800_000_000, 0)}
 	var err error
 	if s.store, err = store.Open(t.Context(), s.db); err != nil {
 		t.Fatal(err)

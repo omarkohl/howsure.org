@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -17,6 +16,7 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/store"
+	"github.com/omarkohl/howsure.org/server/internal/store/storetest"
 )
 
 const baseURL = "https://howsure.example"
@@ -39,11 +39,7 @@ func newSite(t *testing.T, now string) *site {
 	t.Helper()
 	s := &site{t: t}
 	s.at(now)
-	var err error
-	if s.store, err = store.Open(t.Context(), filepath.Join(t.TempDir(), "db")); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = s.store.Close() })
+	s.store = storetest.Open(t)
 	s.claims = claims.New(s.store, s.time)
 	return s
 }

@@ -4,12 +4,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/omarkohl/howsure.org/server/internal/store"
+	"github.com/omarkohl/howsure.org/server/internal/store/storetest"
 )
 
 type claimCase struct {
@@ -47,11 +47,7 @@ func TestSeveralRoundsAsInTypeScript(t *testing.T) {
 	if len(cases.Claims) == 0 {
 		t.Fatal("no cases")
 	}
-	s, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "howsure.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = s.Close() })
+	s := storetest.Open(t)
 	c := New(s, func() time.Time { return time.Unix(2000, 0) })
 	for i, tt := range cases.Claims {
 		t.Run(tt.Name, func(t *testing.T) {

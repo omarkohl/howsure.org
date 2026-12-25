@@ -61,8 +61,9 @@ jobs:
           version: v2.16.0
           working-directory: server
 
+      # As in the Makefile, which says why
       - name: Run tests
-        run: go test -race -count=1 ./...
+        run: go test -race -gcflags=all=-d=checkptr=0 -count=1 ./...
 
   build:
     runs-on: ubuntu-latest
