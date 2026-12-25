@@ -22,10 +22,10 @@ bun x playwright test --headed           # Show browser UI
 bun x playwright show-report             # View HTML report
 ```
 
-The account features have a second configuration. It builds the app with them, starts the Go server
-with an empty database, and reads the mails from a Mailpit container that lives as long as the run (needs
-Docker; it is not the one of `make mailpit`). Both configurations can
-run at the same time.
+The account features have a second configuration. It builds the app with them, starts a Go server with
+an empty database for each browser, and reads the mails from a Mailpit container that lives as long as
+the run (needs Docker; it is not the one of `make mailpit`). Both configurations can run at the same
+time.
 
 ```bash
 make test-e2e-accounts                                    # e2e-accounts/ in all browsers, e2e/ in Chromium

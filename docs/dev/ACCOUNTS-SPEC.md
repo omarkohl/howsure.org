@@ -639,10 +639,10 @@ is gone: with two buttons in the form, it asked the same again.
 
 - Go: unit tests, and API tests against a real server with a temporary database.
 - Playwright keeps testing the static build with the existing tests, in all browsers.
-- A second Playwright configuration starts the Go server with the account build, a temporary
-  database and a Mailpit container of its own. It runs the account tests in all browsers and the existing
-  tests in Chromium. The tests read their login mail there, like a person would. Each
-  test uses its own email address and client address.
+- A second Playwright configuration starts the Go server with the account build, once for each browser with a
+  temporary database (a server sends only 500 mails in a day), and a Mailpit container of its own. It
+  runs the account tests in all browsers and the existing tests in Chromium. The tests read their login
+  mail there, like a person would. Each test uses its own email address and client address.
 - Every answer that the browser tests see is compared with `openapi.yaml`, and every violation of
   the Content-Security-Policy fails a test. A unit test fails if the generated types are old.
 - A test of the static build looks for the login, `/api` and the texts of the accounts in it.
