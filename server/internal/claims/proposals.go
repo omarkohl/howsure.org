@@ -29,7 +29,8 @@ type Proposal struct {
 	Voters    []Voter         `json:"voters"`
 	Result    *ProposedResult `json:"result"` // for this kind
 	Round     *int64          `json:"round"`  // the number of the one to cancel, for that kind
-	EndsAt    *int64          `json:"endsAt"` // for that kind: without a yes of all until then, it is over
+	Change    *NewText        `json:"change"` // for that kind
+	EndsAt    *int64          `json:"endsAt"` // null for a result: without a yes of all until then, it is over
 }
 
 type Voter struct {
@@ -62,6 +63,7 @@ type NewProposal struct {
 	Kind   string             `json:"kind"`
 	Result *NewProposedResult `json:"result"`
 	Round  int64              `json:"round"` // the number of the one to cancel
+	Change *NewText           `json:"change"`
 }
 
 type NewProposedResult struct {
@@ -97,8 +99,11 @@ func (c claim) decidesAlone(user int64) bool {
 
 // votersOf are those whose consent a proposal needs.
 func (c claim) votersOf(p store.Proposal) []store.Participant {
-	if p.Kind == store.CancelProposal {
+	switch p.Kind {
+	case store.CancelProposal:
 		return c.votersIn(c.roundOf(p))
+	case store.ChangeProposal:
+		return c.accounts()
 	}
 	return c.voters()
 }
@@ -188,11 +193,21 @@ func (c claim) viewOfProposals(viewer int64, now time.Time) []Proposal {
 			}
 			view.Voters = append(view.Voters, voter)
 		}
-		if p.Kind == store.CancelProposal {
+		if p.Kind != store.ResultProposal {
+			view.EndsAt = secondsOf(p.CreatedAt.Add(explicitLife))
+		}
+		switch p.Kind {
+		case store.CancelProposal:
 			number := c.roundOf(p).Number
-			view.Round, view.EndsAt = &number, secondsOf(p.CreatedAt.Add(cancelLife))
-		} else if result, err := resultOf(p); err == nil {
-			view.Result = &result
+			view.Round = &number
+		case store.ChangeProposal:
+			if change, err := changeOf(p); err == nil {
+				view.Change = &change
+			}
+		default:
+			if result, err := resultOf(p); err == nil {
+				view.Result = &result
+			}
 		}
 		list = append(list, view)
 	}
@@ -206,8 +221,11 @@ func resultOf(p store.Proposal) (r ProposedResult, err error) {
 // Propose asks the others. If nobody else has a say, it is accepted at once.
 func (c *Claims) Propose(ctx context.Context, viewer int64, id string, n NewProposal) (View, error) {
 	return c.update(ctx, viewer, id, n.Stamp, func(tx *store.Tx, found claim, _ Rights) error {
-		if n.Kind == store.CancelProposal {
+		switch n.Kind {
+		case store.CancelProposal:
 			return c.proposeToCancel(tx, viewer, found, n)
+		case store.ChangeProposal:
+			return c.proposeChange(tx, viewer, found, n)
 		}
 		if n.Kind != store.ResultProposal || n.Result == nil {
 			return invalid("It is not known what you propose.")
@@ -296,7 +314,7 @@ func (c *Claims) SetVote(ctx context.Context, viewer int64, id string, proposal 
 		if !isAmong(found.votersOf(open), viewer) {
 			return ErrNotAllowed
 		}
-		if !*v.Agree && open.Kind == store.CancelProposal {
+		if !*v.Agree && open.Kind != store.ResultProposal {
 			return tx.DeleteProposal(proposal)
 		}
 		voter := found.participant(viewer)
@@ -329,13 +347,11 @@ func (c *Claims) WithdrawProposal(ctx context.Context, viewer int64, id string, 
 	})
 }
 
-// endProposals makes room for a result: a disputed one is replaced. What some have said about cancelling a round, they
-// have said before they knew who wins.
+// endProposals makes room for a result: a disputed one is replaced. What some have said about cancelling a round or
+// another text, they have said before they knew who wins.
 func (c *Claims) endProposals(tx *store.Tx, found claim) (err error) {
 	for _, p := range found.proposals {
-		if p.Kind == store.ResultProposal || p.Kind == store.CancelProposal {
-			err = errors.Join(err, c.endProposal(tx, found, p))
-		}
+		err = errors.Join(err, c.endProposal(tx, found, p))
 	}
 	return err
 }
@@ -366,8 +382,10 @@ func (c *Claims) decide(tx *store.Tx, id string, at time.Time) error {
 	if err != nil {
 		return err
 	}
-	if p := found.proposal(store.CancelProposal); p != nil {
-		return c.decideToCancel(tx, found, *p) // not together with a result
+	for _, kind := range []string{store.CancelProposal, store.ChangeProposal} {
+		if p := found.proposal(kind); p != nil {
+			return c.decideExplicit(tx, found, *p) // not together with a result
+		}
 	}
 	p := found.proposal(store.ResultProposal)
 	if p == nil {
@@ -397,7 +415,7 @@ func (c *Claims) setResult(tx *store.Tx, found claim, r store.Result, allRounds 
 		return err
 	}
 	if round := found.waiting(); round != nil {
-		if err := endRound(tx, found, *round); err != nil {
+		if err := c.endRound(tx, found, *round); err != nil {
 			return err
 		}
 	}

@@ -23,8 +23,8 @@ type Tasks struct {
 	// Rounds are the wagers in which a round waits, the newest first, also those in which the user has answered. If the
 	// day has come and the round does not wait for the user, who has a bet in an earlier one, they are in Results.
 	Rounds []Summary `json:"rounds"`
-	// Proposals are the claims in which something waits for somebody's consent, the newest first. If the user has agreed to
-	// cancel a round and can do something else in the claim, it is there.
+	// Proposals are the claims in which something waits for somebody's consent, the newest first. If the user has agreed
+	// to something else than a result and can do something else in the claim, it is there.
 	Proposals []Summary `json:"proposals"`
 	// Results are the open claims whose result is expected, the soonest first: those of today and before,
 	// and the next few. Only the browser knows which day it is where the user is.

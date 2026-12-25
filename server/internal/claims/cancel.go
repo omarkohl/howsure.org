@@ -9,9 +9,9 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
-// cancelLife is how long a proposal to cancel a round waits. An old yes must not become one to something that people
-// know better by now: whoever has not answered yet could wait until they see who wins.
-const cancelLife = 7 * 24 * time.Hour
+// explicitLife is how long a proposal waits to which nobody agrees by silence. An old yes must not become one to
+// something that people know better by now: whoever has not answered yet could wait until they see who wins.
+const explicitLife = 7 * 24 * time.Hour
 
 // roundToCancel is the payload of a proposal.
 type roundToCancel struct {
@@ -50,6 +50,8 @@ func (c claim) whyNotCancel(viewer int64, r store.Round) error {
 		return ErrProposed // the others agree to what follows from all rounds together
 	case c.proposal(store.CancelProposal) != nil:
 		return ErrCancelProposed
+	case c.proposal(store.ChangeProposal) != nil:
+		return ErrChangeProposed
 	}
 	return nil
 }
@@ -71,14 +73,19 @@ func (c *Claims) proposeToCancel(tx *store.Tx, viewer int64, found claim, n NewP
 	if len(found.votersIn(round)) == 1 {
 		return c.cancelRound(tx, found, round)
 	}
-	payload, err := json.Marshal(roundToCancel{round.ID})
+	return c.ask(tx, viewer, found, n, roundToCancel{round.ID})
+}
+
+// ask is for the kinds to which nobody agrees by silence.
+func (c *Claims) ask(tx *store.Tx, viewer int64, found claim, n NewProposal, content any) error {
+	payload, err := json.Marshal(content)
 	if err != nil {
 		return err
 	}
 	now := c.now()
 	proposer := found.participant(viewer)
 	proposal, err := tx.AddProposal(found.ID, store.Proposal{
-		Kind: store.CancelProposal, ProposerID: proposer, Payload: payload, Explicit: true, CreatedAt: now, MadeAt: n.madeAt(now),
+		Kind: n.Kind, ProposerID: proposer, Payload: payload, Explicit: true, CreatedAt: now, MadeAt: n.madeAt(now),
 	})
 	if err != nil {
 		return err
@@ -103,26 +110,30 @@ func (c *Claims) cancelRound(tx *store.Tx, found claim, r store.Round) error {
 	return after.pay(tx) // the other rounds stay as they were agreed on
 }
 
-// decideToCancel follows each yes, and each account that is deleted. If nobody in the round has one any more, nobody
-// has agreed either. A yes from too long ago does not count.
-func (c *Claims) decideToCancel(tx *store.Tx, found claim, p store.Proposal) error {
-	round := found.roundOf(p)
-	voters := found.votersIn(round)
-	isOver := isExpired(p, c.now())
-	if !isOver && slices.ContainsFunc(voters, func(v store.Participant) bool { return !p.Votes[v.ID] }) {
+// decideExplicit follows each yes, and each person who leaves or deletes the account. If nobody in a round has one any
+// more, nobody has agreed to cancel it either. A yes from too long ago does not count.
+func (c *Claims) decideExplicit(tx *store.Tx, found claim, p store.Proposal) error {
+	voters := found.votersOf(p)
+	isMissing := slices.ContainsFunc(voters, func(v store.Participant) bool { return !p.Votes[v.ID] })
+	// Whoever is left alone can edit the text, and nobody else has agreed to anything
+	isOver := isExpired(p, c.now()) || p.Kind == store.ChangeProposal && len(voters) == 1
+	if isMissing && !isOver {
 		return nil
 	}
 	if err := errors.Join(tx.DeleteProposal(p.ID), tx.RaiseVersion(found.ID)); err != nil || isOver || len(voters) == 0 {
 		return err
 	}
-	return c.cancelRound(tx, found, round)
+	if p.Kind == store.CancelProposal {
+		return c.cancelRound(tx, found, found.roundOf(p))
+	}
+	return c.changeText(tx, found, p)
 }
 
 func isExpired(p store.Proposal, at time.Time) bool {
-	return p.Kind == store.CancelProposal && !at.Before(p.CreatedAt.Add(cancelLife))
+	return p.Kind != store.ResultProposal && !at.Before(p.CreatedAt.Add(explicitLife))
 }
 
-// dropExpired is for a proposal about a round to which not all have agreed in time. The hourly work can be late, so
+// dropExpired is for a proposal to which not all have agreed in time. The hourly work can be late, so
 // each change of the claim does it first.
 func dropExpired(tx *store.Tx, id string, at time.Time) (dropped bool, err error) {
 	list, err := tx.Proposals(id)

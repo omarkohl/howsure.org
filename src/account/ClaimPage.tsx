@@ -13,14 +13,18 @@ import { BetForm } from './BetForm'
 import CancelDialog, { type AskedCancel } from './CancelDialog'
 import { amountInWords } from './bets'
 import CancelProposal from './CancelProposal'
+import ChangeForm from './ChangeForm'
+import ChangeProposal from './ChangeProposal'
 import Chart from './Chart'
 import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
 import {
   formatDay,
+  formatTime,
   hasOthers,
   inTimes,
   isWager,
+  orNone,
   peopleOf,
   resultInWords,
   withoutServer,
@@ -39,7 +43,9 @@ import ProposalBadge from './ProposalBadge'
 import ProposeForm from './ProposeForm'
 import {
   cancelOf,
+  changeOf,
   hasOtherVote,
+  nameOfRound,
   newsOf,
   ownVote,
   proposalOf,
@@ -88,7 +94,7 @@ function messageAfterJoining({ waiting }: Claim): string {
 
 const TABS = ['now', 'log', 'chart', 'details'] as const
 const VIEW_NAMES = { now: 'Now', log: 'Log', chart: 'Chart', details: 'Details' }
-const FORMS = ['update', 'edit', 'bet', 'answer', 'invite', 'propose', 'round'] as const
+const FORMS = ['update', 'edit', 'bet', 'answer', 'invite', 'propose', 'round', 'change'] as const
 const VIEWS = [...TABS, ...FORMS] as const
 type View = (typeof VIEWS)[number]
 
@@ -104,6 +110,7 @@ function possible(view: View, { may, waiting }: Claim): boolean {
   if (view === 'invite') return may.manageRound
   if (view === 'propose') return may.proposeResult
   if (view === 'round') return may.proposeRound
+  if (view === 'change') return may.proposeChange
   return true
 }
 
@@ -243,7 +250,8 @@ function ClaimView({
   // Others can start or end a round, or be the last ones to answer, while the page is open
   const ofResult = proposalOf(loaded)
   const toCancel = cancelOf(loaded)
-  const proposal = ofResult ?? toCancel // never both
+  const toChange = changeOf(loaded)
+  const proposal = ofResult ?? toCancel ?? toChange // never more than one
   const waitsForOthers = loaded.waiting !== null || proposal !== undefined
   useWhenVisible(
     () => {
@@ -406,6 +414,9 @@ function ClaimView({
         {toCancel && (
           <CancelProposal claim={shown} proposal={toCancel} canAct={canVote} onAsk={askVote} />
         )}
+        {toChange && (
+          <ChangeProposal claim={shown} proposal={toChange} canAct={canVote} onAsk={askVote} />
+        )}
         {shown.waiting && (
           <WaitingRound
             claim={shown}
@@ -432,7 +443,14 @@ function ClaimView({
       />
     ),
     chart: <Chart claim={shown} />,
-    details: <Details claim={claim} onEdit={() => openForm('edit')} />,
+    details: (
+      <Details
+        claim={claim}
+        isCopy={isCopy}
+        onEdit={() => openForm('edit')}
+        onPropose={() => openForm('change')}
+      />
+    ),
   }
 
   const form = { claim, onSaved, onNotSaved, onCancel: close }
@@ -478,6 +496,14 @@ function ClaimView({
             onChange(now)
             // This closes the form, which could have said it
             if (!now.may.proposeResult) setRefusal('What you have chosen in the form is not sent.')
+          }}
+        />
+      ) : view === 'change' ? (
+        <ChangeForm
+          {...form}
+          onReload={now => {
+            onChange(now)
+            if (!now.may.proposeChange) setRefusal('Your change is not sent.')
           }}
         />
       ) : (
@@ -734,7 +760,70 @@ function Panel({ children }: { children: ReactNode }) {
   )
 }
 
-function Details({ claim, onEdit }: { claim: Claim; onEdit: () => void }) {
+/** For somebody who could propose a change at another time */
+function whyNoChange(claim: Claim): string {
+  const toCancel = cancelOf(claim)
+  if (changeOf(claim)) return 'It is proposed to change the text: see “Now”.'
+  if (toCancel) {
+    return `First all have to decide whether to cancel ${nameOfRound(claim, toCancel.round)}. After that, you can propose to change the text.`
+  }
+  return proposalOf(claim)
+    ? 'While a result is proposed, nobody can change the text. If you want that, do not agree, or withdraw the proposal.'
+    : // Somebody who joins with a later round does not see what is proposed for an earlier one
+      'At the moment, nobody can propose a change. Try again later.'
+}
+
+function EarlierTexts({ versions }: Claim) {
+  const titleId = useId()
+  if (versions.length === 0) return null
+  return (
+    <section aria-labelledby={titleId} className="space-y-3 text-sm text-gray-900">
+      <h2 id={titleId} className="font-semibold">
+        Earlier texts
+      </h2>
+      <ol reversed aria-labelledby={titleId} className="space-y-3">
+        {[...versions].reverse().map(({ text, details, outcomes, replacedAt }, i) => (
+          <li key={i} className="border-l-4 border-gray-300 pl-3">
+            <p className="text-gray-600">Until {formatTime(replacedAt)}</p>
+            <Rows
+              rows={[
+                ['Claim', text],
+                ['Details', orNone(details)],
+                ['Outcomes', outcomes.join(', ')],
+              ]}
+            />
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function Rows({ rows }: { rows: string[][] }) {
+  return (
+    <dl className="space-y-3 text-sm text-gray-900">
+      {rows.map(([name, value]) => (
+        <div key={name}>
+          <dt className="text-gray-600">{name}</dt>
+          <dd className="wrap-anywhere whitespace-pre-wrap">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function Details({
+  claim,
+  isCopy,
+  onEdit,
+  onPropose,
+}: {
+  claim: Claim
+  isCopy: boolean
+  onEdit: () => void
+  /** Another text, for which all have to agree */
+  onPropose: () => void
+}) {
   const kind = isWager(claim) ? 'wager' : 'prediction'
   const [asked, setAsked] = useState(false)
   const { error, run } = useRequest()
@@ -752,8 +841,9 @@ function Details({ claim, onEdit }: { claim: Claim; onEdit: () => void }) {
         redirect(pathFor('claims', import.meta.env.BASE_URL) + (isWager(claim) ? WAGERS : ''))
       }
     })
+  const why = hasOthers(claim) && !isCopy && !claim.may.proposeChange && whyNoChange(claim)
   const rows = [
-    ['Details', claim.details || 'None'],
+    ['Details', orNone(claim.details)],
     ['Outcomes', claim.outcomes.map(o => o.label).join(', ')],
     ['Result expected on', claim.expectedOn ? formatDay(claim.expectedOn) : 'Not set'],
     [
@@ -769,17 +859,13 @@ function Details({ claim, onEdit }: { claim: Claim; onEdit: () => void }) {
   ]
   return (
     <>
-      <dl className="space-y-3 text-sm text-gray-900">
-        {rows.map(([name, value]) => (
-          <div key={name}>
-            <dt className="text-gray-600">{name}</dt>
-            <dd className="wrap-anywhere whitespace-pre-wrap">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <Rows rows={rows} />
+      <EarlierTexts {...claim} />
+      {why && <p className="text-sm text-gray-700">{why}</p>}
       {error && <ErrorText>{error}</ErrorText>}
       <div className="flex flex-wrap gap-3">
         {claim.may.edit && <Button onClick={onEdit}>Edit</Button>}
+        {claim.may.proposeChange && <Button onClick={onPropose}>Propose a change</Button>}
         {claim.may.delete && <Button onClick={() => setAsked(true)}>Delete {kind}</Button>}
       </div>
       <ConfirmDialog

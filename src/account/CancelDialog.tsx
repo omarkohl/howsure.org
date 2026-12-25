@@ -33,7 +33,7 @@ export default function CancelDialog({
       message={
         others.length === 0
           ? 'It is cancelled at once, as nobody else in it has an account. You cannot undo this.'
-          : `This needs a yes of ${listed(others)} within 7 days. One no, or a proposed result, ends the proposal. As long as it is open, nobody can propose to cancel another round.`
+          : `This needs a yes of ${listed(others)} within 7 days. One no, or a proposed result, ends the proposal. As long as it is open, nobody can propose to cancel another round or to change the text.`
       }
       confirmLabel={others.length === 0 ? 'Cancel it for good' : 'Propose it'}
       cancelLabel="Back"

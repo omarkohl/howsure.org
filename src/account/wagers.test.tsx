@@ -484,6 +484,7 @@ describe('the page of a wager', () => {
         ...{ addEntry: true, addRound: false, proposeRound: false, edit: false },
         ...{
           changeText: false,
+          proposeChange: true,
           changeOutcomes: false,
           setResult: false,
           proposeResult: false,

@@ -862,8 +862,10 @@ paths:
         replaced; as long as nobody disputes it, there can be no other one (`result_proposed`). Not while the
         first round waits (`round_waits`).
 
-        To cancel a round, all with an account in it have to say yes within 7 days. Only for one round at a time
-        (`cancel_proposed`), and not while a result is proposed (`result_proposed`).
+        For the other kinds, all have to say yes within 7 days: to cancel a round, all with an account in it; to
+        change the text, all with an account. Only one of them at a time (`cancel_proposed`, `change_proposed`), and
+        not while a result is proposed (`result_proposed`). Whoever can change the text alone does it with
+        `PATCH /claims/{id}`.
       requestBody:
         required: true
         content:
@@ -875,12 +877,13 @@ paths:
               properties:
                 key: { $ref: '#/components/schemas/ChangeKey' }
                 version:
-                  description: Required to cancel a round, as that can happen at once
+                  description: Required for the other kinds than a result
                   $ref: '#/components/schemas/Version'
                 waited: { $ref: '#/components/schemas/Waited' }
                 kind: { $ref: '#/components/schemas/ProposalKind' }
                 round:
                   { type: integer, description: 'The number of the round to cancel, for that kind' }
+                change: { $ref: '#/components/schemas/NewText' }
                 result:
                   description: As in `PUT /claims/{id}/result`, for that kind
                   type: object
@@ -1273,6 +1276,7 @@ components:
         - score
         - settlements
         - proposals
+        - versions
       additionalProperties: false
       properties:
         id: { type: string }
@@ -1413,6 +1417,7 @@ components:
                 knownOn,
                 knownAt,
                 allRounds,
+                change,
               ]
             additionalProperties: false
             properties:
@@ -1437,6 +1442,29 @@ components:
               knownAt: { $ref: '#/components/schemas/MomentOrNull' }
               allRounds: { type: [boolean, 'null'] }
               round: { type: [integer, 'null'], description: The one to cancel }
+              change:
+                description: The new text; null for another kind
+                oneOf:
+                  - type: object
+                    required: [text, details, outcomes]
+                    additionalProperties: false
+                    properties:
+                      text: { type: string }
+                      details: { type: string }
+                      outcomes: { type: array, items: { type: string } }
+                  - { type: 'null' }
+        versions:
+          description: The earlier texts, the oldest first
+          type: array
+          items:
+            type: object
+            required: [text, details, outcomes, replacedAt]
+            additionalProperties: false
+            properties:
+              text: { type: string }
+              details: { type: string }
+              outcomes: { type: array, items: { type: string } }
+              replacedAt: { $ref: '#/components/schemas/Moment' }
 
     Key:
       type: string
@@ -1815,6 +1843,7 @@ components:
         - settlements
         - atRisk
         - proposals
+        - versions
         - may
       additionalProperties: false
       properties:
@@ -1874,21 +1903,52 @@ components:
           description: What waits for the consent of somebody, at most one of each kind
           type: array
           items: { $ref: '#/components/schemas/Proposal' }
+        versions:
+          description: |
+            The texts before each change to which all had to agree, the oldest first. What the owner has changed alone
+            is not here: nobody else has agreed to it.
+          type: array
+          items: { $ref: '#/components/schemas/OldText' }
         may: { $ref: '#/components/schemas/Rights' }
 
     ProposalKind:
       type: string
-      enum: [result, cancel]
+      enum: [result, cancel, change]
+
+    NewText:
+      type: object
+      required: [text, details, outcomes]
+      additionalProperties: false
+      properties:
+        text: { $ref: '#/components/schemas/ClaimText' }
+        details: { $ref: '#/components/schemas/Details' }
+        outcomes:
+          description: The present ones in the same order, perhaps with other names
+          type: array
+          items: { $ref: '#/components/schemas/Outcome' }
+
+    OldText:
+      type: object
+      required: [text, details, outcomes, replacedAt]
+      additionalProperties: false
+      properties:
+        text: { $ref: '#/components/schemas/ClaimText' }
+        details: { $ref: '#/components/schemas/Details' }
+        outcomes:
+          description: The names, in the order of the present outcomes
+          type: array
+          items: { $ref: '#/components/schemas/Label' }
+        replacedAt: { $ref: '#/components/schemas/Time' }
 
     Proposal:
       description: |
         It is accepted when all voters agree.
         A result: one no makes it disputed, until that person agrees or somebody makes a new proposal. Until it
         is decided, no round starts and no new numbers for one are taken.
-        To cancel a round: one no is the end of it, and so is a proposed result.
-        Whoever joins with the round that waits does not see it.
+        To cancel a round, or to change the text: one no is the end of it, and so is a proposed result.
+        Whoever joins with the round that waits does not see that a round is to be cancelled.
       type: object
-      required: [id, kind, proposer, createdAt, madeAt, voters, result, round, endsAt]
+      required: [id, kind, proposer, createdAt, madeAt, voters, result, round, change, endsAt]
       additionalProperties: false
       properties:
         id: { type: integer }
@@ -1899,7 +1959,9 @@ components:
         createdAt: { $ref: '#/components/schemas/Time' }
         madeAt: { $ref: '#/components/schemas/MadeAt' }
         voters:
-          description: All who have an account and a bet; to cancel a round, a bet in that one
+          description: |
+            All who have an account and a bet; to cancel a round, a bet in that one; to change the text, all with
+            an account, also those who join with the round that waits
           type: array
           items:
             type: object
@@ -1911,7 +1973,7 @@ components:
               silentUntil:
                 description: |
                   From then on, at the earliest, silence is a yes. Null after a vote, and if silence does
-                  not count: to cancel a round, for a correction, to count a round that has started after the result was
+                  not count: for another kind than a result, for a correction, to count a round that has started after the result was
                   known, and for somebody who has said no to a result of this claim before.
                 oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
         result:
@@ -1920,8 +1982,11 @@ components:
         round:
           description: The number of the round to cancel, null for another kind
           type: [integer, 'null']
+        change:
+          description: The new text, null for another kind
+          oneOf: [{ $ref: '#/components/schemas/NewText' }, { type: 'null' }]
         endsAt:
-          description: To cancel a round, all have to say yes until then. Null for another kind.
+          description: All have to say yes until then. Null for a result.
           oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
 
     ProposedResult:
@@ -2264,6 +2329,7 @@ components:
         - addGuests
         - edit
         - changeText
+        - proposeChange
         - changeOutcomes
         - setResult
         - proposeResult
@@ -2287,6 +2353,9 @@ components:
           description: |
             Text, details and the names of the outcomes. If only `edit` is true, others have agreed to
             them: only the expected day can change.
+        proposeChange:
+          type: boolean
+          description: Propose another text, details or names of the outcomes. The others have to agree
         changeOutcomes:
           type: boolean
           description: Add or remove outcomes, not only rename them
@@ -2354,6 +2423,7 @@ components:
         - result_proposed
         - round_entry
         - cancel_proposed
+        - change_proposed
         - round_held
         - round_over
         - round_waits

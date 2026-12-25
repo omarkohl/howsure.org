@@ -220,6 +220,23 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', '/me/export')
   await send('GET', '/claims?kind=wagers')
 
+  // And to change the text
+  const change = async () => {
+    const { version, details, outcomes } = await now()
+    const text = { text: `It rains ${version}`, details, outcomes }
+    await send('POST', `${third}/proposals`, { kind: 'change', version, change: text })
+    return (await now()).proposals[0].id
+  }
+  const refusedChange = await change()
+  await send('POST', `${third}/proposals`, {
+    ...{ kind: 'cancel', round: 1, version: (await now()).version },
+  })
+  await send('GET', '/me/export', undefined, others)
+  await send('PUT', `${third}/proposals/${refusedChange}/vote`, { agree: false }, others)
+  await send('PUT', `${third}/proposals/${await change()}/vote`, { agree: true }, others)
+  expect((await now()).versions).toHaveLength(1)
+  await send('GET', '/me/export')
+
   // Both have to agree about the result
   const propose = (allRounds: boolean) =>
     send('POST', `${third}/proposals`, {

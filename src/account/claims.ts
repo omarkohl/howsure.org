@@ -17,6 +17,15 @@ export const isWagers = () => window.location.search === WAGERS
 
 export const claimPath = (id: string) => `${pathFor('claims', import.meta.env.BASE_URL)}/${id}`
 
+/** Details, which can be empty */
+export const orNone = (details: string) => details || 'None'
+
+/** To compare: outcomes can get other names, even those of each other */
+export const labelsOf = ({ outcomes }: Claim) => JSON.stringify(outcomes.map(o => o.label))
+
+/** For a form with numbers: those that were typed for “Yes” must not come back for “No”. */
+export const draftName = (form: string, claim: Claim) => `${form}.${claim.id}.${labelsOf(claim)}`
+
 export const percent = (hundredths: number) => `${hundredths / 100}%`
 
 /** What happened, in the words of the claim. */
@@ -80,6 +89,7 @@ export const withoutServer = (claim: Claim): Claim => ({
     ...{ delete: false, leaveRound: false, manageRound: false, startRound: false },
     withdrawRound: false,
     proposeResult: false,
+    proposeChange: false,
     proposeRound: false,
   },
 })

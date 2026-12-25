@@ -305,7 +305,7 @@ func TestTheTasksWithARoundToCancel(t *testing.T) {
 		t.Errorf("tasks of chau %+v", tasks)
 	}
 	export := chau.send("GET", "/api/me/export", "").body
-	if want := `"round":2,"outcome":null,"knownOn":null,"knownAt":null,"allRounds":null}]`; !strings.Contains(export, want) {
+	if want := `"round":2,"outcome":null,"knownOn":null,"knownAt":null,"allRounds":null,"change":null}]`; !strings.Contains(export, want) {
 		t.Errorf("export %s", export)
 	}
 }

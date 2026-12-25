@@ -68,7 +68,8 @@
       "result": null,
       "score": null,
       "settlements": [],
-      "proposals": []
+      "proposals": [],
+      "versions": []
     },
     {
       "id": "ID",
@@ -167,7 +168,8 @@
           "receivedAt": null
         }
       ],
-      "proposals": []
+      "proposals": [],
+      "versions": []
     }
   ],
   "invitations": []

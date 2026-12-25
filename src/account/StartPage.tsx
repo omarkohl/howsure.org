@@ -169,7 +169,7 @@ function Claims(tasks: {
   const proposed = (state: ProposalState) =>
     tasks.proposals.filter(claim => stateInList(claim) === state)
   const asked = tasks.proposals.filter(claim =>
-    ['asked', 'askedToCancel'].includes(stateInList(claim)!)
+    ['asked', 'askedToCancel', 'askedToChange'].includes(stateInList(claim)!)
   )
   const disputed = proposed('disputed')
   const isDue = (claim: ClaimSummary) => claim.expectedOn! <= today()
@@ -195,7 +195,7 @@ function Claims(tasks: {
       )}
       <Section
         title="Do you agree?"
-        hint="Somebody says what happened, or wants to cancel a round. Open it to see who pays whom, then agree or not."
+        hint="Somebody says what happened, or wants to cancel a round or to change the text. Open it to see what follows, then agree or not."
         claims={asked}
       />
       <Section
@@ -218,9 +218,9 @@ function Claims(tasks: {
       <OpenPayments {...tasks.payments} />
       <Section
         title="Waiting for others to agree"
-        hint="Only then the result counts, or the round is cancelled."
+        hint="Only then the result counts, the round is cancelled, or the text changes."
         claims={tasks.proposals.filter(claim =>
-          ['waits', 'waitsToCancel'].includes(stateInList(claim)!)
+          ['waits', 'waitsToCancel', 'waitsToChange'].includes(stateInList(claim)!)
         )}
       />
       <Section

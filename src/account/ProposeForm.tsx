@@ -1,11 +1,12 @@
 import { call } from './api'
-import { resultInWords, type Claim } from './claims'
+import { labelsOf, resultInWords, type Claim } from './claims'
 import { FormPage, type FormProps } from './ClaimForms'
 import { today, whenKnown } from './days'
 import { invalid } from './invalid'
 import Pills from './Pills'
 import {
   cancelOf,
+  changeOf,
   nameOfRound,
   lateRounds,
   proposalOf,
@@ -38,6 +39,7 @@ const aboutOf = (claim: Claim) =>
     claim.proposals.map(p => p.id),
     claim.result,
     claim.rounds.map(r => r.cancelledAt),
+    [claim.text, claim.details, claim.outcomes],
   ])
 
 /**
@@ -82,6 +84,8 @@ export default function ProposeForm({
         asUser(call('post', '/claims/{id}/proposals', { path: { id }, body: { ...body, key } }))
       ),
       now => {
+        // Under another name it would be another result
+        if (labelsOf(now) !== labelsOf(claim)) change({ outcome: '' })
         goOnWith({ ...draft, about: aboutOf(now) })
         onReload(now)
       }
@@ -116,6 +120,11 @@ export default function ProposeForm({
         <p className="text-sm text-gray-700">
           It is proposed to cancel {nameOfRound(claim, toCancel.round)}. That ends with your
           proposal: {nameOfRound(claim, toCancel.round)} counts then.
+        </p>
+      )}
+      {changeOf(claim) && (
+        <p className="text-sm text-gray-700">
+          It is proposed to change the text. That ends with your proposal: the present text counts.
         </p>
       )}
       <div className="space-y-2">

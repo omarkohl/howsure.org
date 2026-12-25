@@ -1804,8 +1804,10 @@ export interface paths {
      *     replaced; as long as nobody disputes it, there can be no other one (`result_proposed`). Not while the
      *     first round waits (`round_waits`).
      *
-     *     To cancel a round, all with an account in it have to say yes within 7 days. Only for one round at a time
-     *     (`cancel_proposed`), and not while a result is proposed (`result_proposed`).
+     *     For the other kinds, all have to say yes within 7 days: to cancel a round, all with an account in it; to
+     *     change the text, all with an account. Only one of them at a time (`cancel_proposed`, `change_proposed`), and
+     *     not while a result is proposed (`result_proposed`). Whoever can change the text alone does it with
+     *     `PATCH /claims/{id}`.
      */
     post: {
       parameters: {
@@ -1823,12 +1825,13 @@ export interface paths {
         content: {
           'application/json': {
             key?: components['schemas']['ChangeKey']
-            /** @description Required to cancel a round, as that can happen at once */
+            /** @description Required for the other kinds than a result */
             version?: components['schemas']['Version']
             waited?: components['schemas']['Waited']
             kind: components['schemas']['ProposalKind']
             /** @description The number of the round to cancel, for that kind */
             round?: number
+            change?: components['schemas']['NewText']
             /** @description As in `PUT /claims/{id}/result`, for that kind */
             result?: {
               outcome: number | null
@@ -2380,6 +2383,19 @@ export interface components {
         allRounds: boolean | null
         /** @description The one to cancel */
         round: number | null
+        /** @description The new text; null for another kind */
+        change: {
+          text: string
+          details: string
+          outcomes: string[]
+        } | null
+      }[]
+      /** @description The earlier texts, the oldest first */
+      versions: {
+        text: string
+        details: string
+        outcomes: string[]
+        replacedAt: components['schemas']['Moment']
       }[]
     }
     /**
@@ -2633,16 +2649,34 @@ export interface components {
       atRisk: number
       /** @description What waits for the consent of somebody, at most one of each kind */
       proposals: components['schemas']['Proposal'][]
+      /**
+       * @description The texts before each change to which all had to agree, the oldest first. What the owner has changed alone
+       *     is not here: nobody else has agreed to it.
+       */
+      versions: components['schemas']['OldText'][]
       may: components['schemas']['Rights']
     }
     /** @enum {string} */
-    ProposalKind: 'result' | 'cancel'
+    ProposalKind: 'result' | 'cancel' | 'change'
+    NewText: {
+      text: components['schemas']['ClaimText']
+      details: components['schemas']['Details']
+      /** @description The present ones in the same order, perhaps with other names */
+      outcomes: components['schemas']['Outcome'][]
+    }
+    OldText: {
+      text: components['schemas']['ClaimText']
+      details: components['schemas']['Details']
+      /** @description The names, in the order of the present outcomes */
+      outcomes: components['schemas']['Label'][]
+      replacedAt: components['schemas']['Time']
+    }
     /**
      * @description It is accepted when all voters agree.
      *     A result: one no makes it disputed, until that person agrees or somebody makes a new proposal. Until it
      *     is decided, no round starts and no new numbers for one are taken.
-     *     To cancel a round: one no is the end of it, and so is a proposed result.
-     *     Whoever joins with the round that waits does not see it.
+     *     To cancel a round, or to change the text: one no is the end of it, and so is a proposed result.
+     *     Whoever joins with the round that waits does not see that a round is to be cancelled.
      */
     Proposal: {
       id: number
@@ -2651,7 +2685,10 @@ export interface components {
       proposer: number | null
       createdAt: components['schemas']['Time']
       madeAt: components['schemas']['MadeAt']
-      /** @description All who have an account and a bet; to cancel a round, a bet in that one */
+      /**
+       * @description All who have an account and a bet; to cancel a round, a bet in that one; to change the text, all with
+       *     an account, also those who join with the round that waits
+       */
       voters: {
         /** @description The id of the participant */
         participant: number
@@ -2659,7 +2696,7 @@ export interface components {
         agrees: boolean | null
         /**
          * @description From then on, at the earliest, silence is a yes. Null after a vote, and if silence does
-         *     not count: to cancel a round, for a correction, to count a round that has started after the result was
+         *     not count: for another kind than a result, for a correction, to count a round that has started after the result was
          *     known, and for somebody who has said no to a result of this claim before.
          */
         silentUntil: components['schemas']['Time'] | null
@@ -2668,7 +2705,9 @@ export interface components {
       result: components['schemas']['ProposedResult'] | null
       /** @description The number of the round to cancel, null for another kind */
       round: number | null
-      /** @description To cancel a round, all have to say yes until then. Null for another kind. */
+      /** @description The new text, null for another kind */
+      change: components['schemas']['NewText'] | null
+      /** @description All have to say yes until then. Null for a result. */
       endsAt: components['schemas']['Time'] | null
     }
     ProposedResult: {
@@ -2910,6 +2949,8 @@ export interface components {
        *     them: only the expected day can change.
        */
       changeText: boolean
+      /** @description Propose another text, details or names of the outcomes. The others have to agree */
+      proposeChange: boolean
       /** @description Add or remove outcomes, not only rename them */
       changeOutcomes: boolean
       /** @description Set, change or clear it, without asking anybody */
@@ -2966,6 +3007,7 @@ export interface components {
       | 'result_proposed'
       | 'round_entry'
       | 'cancel_proposed'
+      | 'change_proposed'
       | 'round_held'
       | 'round_over'
       | 'round_waits'

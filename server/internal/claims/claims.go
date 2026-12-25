@@ -38,8 +38,9 @@ var (
 
 	// ErrProposed is for a claim about whose result the others have to decide first.
 	ErrProposed = errors.New("a result is proposed")
-	// ErrCancelProposed: one round after the other.
+	// ErrCancelProposed: one question after the other.
 	ErrCancelProposed = errors.New("it is proposed to cancel a round")
+	ErrChangeProposed = errors.New("it is proposed to change the text")
 	// ErrProposalOver is for a vote about something that was accepted, withdrawn or replaced in the meantime.
 	ErrProposalOver = errors.New("the proposal does not wait any more")
 
@@ -77,7 +78,9 @@ type View struct {
 	// AtRisk is what the viewer can lose in all rounds together, in hundredths.
 	AtRisk    int64      `json:"atRisk"`
 	Proposals []Proposal `json:"proposals"` // that wait for somebody
-	May       Rights     `json:"may"`
+	// Versions are the earlier texts, the oldest first.
+	Versions []OldText `json:"versions"`
+	May      Rights    `json:"may"`
 }
 
 type Participant struct {
@@ -111,7 +114,8 @@ type Rights struct {
 	ProposeRound   bool `json:"proposeRound"` // another one
 	AddGuests      bool `json:"addGuests"`    // to a round, and speak for them
 	Edit           bool `json:"edit"`
-	ChangeText     bool `json:"changeText"` // and details and labels: what the others have agreed to
+	ChangeText     bool `json:"changeText"`    // and details and labels: what the others have agreed to
+	ProposeChange  bool `json:"proposeChange"` // of the same, the others have to agree
 	ChangeOutcomes bool `json:"changeOutcomes"`
 	SetResult      bool `json:"setResult"`     // alone
 	ProposeResult  bool `json:"proposeResult"` // the others have to agree
@@ -135,6 +139,7 @@ type claim struct {
 	invitations  []store.Invitation
 	settlements  []store.Settlement
 	proposals    []store.Proposal
+	versions     []store.Version
 }
 
 // rightsOf is the one place that decides who sees a claim and what they may do. Whose numbers they see is
@@ -151,6 +156,7 @@ func rightsOf(viewer int64, c claim, now time.Time) (may Rights, visible bool) {
 		AddEntry:      open, // it would not count
 		ProposeRound:  open && waiting == nil && !c.isFrozen() && c.hasBet(me),
 		Answer:        waiting != nil && !c.isFrozen(),
+		ProposeChange: c.whyNoChange(viewer) == nil,
 		ProposeResult: !c.decidesAlone(viewer) && c.whyNoResult(viewer) == nil,
 		LeaveRound: waiting != nil && !c.isFrozen() && waiting.ProposerID != me && !slices.Contains(waiting.Declined, me) &&
 			(viewer != c.OwnerID || c.hasStarted()), // nobody else could have the claim
@@ -254,7 +260,10 @@ func read(tx *store.Tx, id string) (c claim, err error) {
 	if c.settlements, err = tx.Settlements(id); err != nil {
 		return c, err
 	}
-	c.proposals, err = tx.Proposals(id)
+	if c.proposals, err = tx.Proposals(id); err != nil {
+		return c, err
+	}
+	c.versions, err = tx.Versions(id)
 	return c, err
 }
 
@@ -309,6 +318,7 @@ func (c claim) view(viewer int64, may Rights, now time.Time) View {
 		Settlements:  c.viewOfSettlements(viewer),
 		AtRisk:       c.atRisk(viewer),
 		Proposals:    c.viewOfProposals(viewer, now),
+		Versions:     c.viewOfVersions(),
 		May:          may,
 	}
 	numbers := map[int64]*int64{0: nil} // of the rounds by id
@@ -529,7 +539,7 @@ func (c *Claims) List(ctx context.Context, viewer int64, wagers bool) (list []Su
 
 func (c *Claims) listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, error) {
 	list := []Summary{}
-	found, err := tx.ClaimsOf(viewer, wagers, c.now().Add(-cancelLife))
+	found, err := tx.ClaimsOf(viewer, wagers, c.now().Add(-explicitLife))
 	if err != nil {
 		return nil, err
 	}

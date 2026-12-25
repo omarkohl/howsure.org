@@ -81,6 +81,7 @@ const WAITING: Claim = {
       addGuests: true,
       edit: true,
       changeText: false,
+      proposeChange: true,
       proposeResult: false,
       changeOutcomes: false,
     },

@@ -82,7 +82,7 @@ const proposed = (
   proposals: [
     {
       ...{ id, kind: 'result', proposer: by, createdAt: STARTED, madeAt: null },
-      ...{ round: null, endsAt: null },
+      ...{ round: null, change: null, endsAt: null },
       voters: votes.map(([agrees, silentUntil = null], i) => ({
         ...{ participant: [5, 7][i], agrees, silentUntil },
       })),

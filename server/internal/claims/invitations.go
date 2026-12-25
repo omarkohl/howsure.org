@@ -443,11 +443,7 @@ func (c claim) offered(viewer, invitation int64, now time.Time) *Offered {
 // terms stands for what people agree to by joining. The version of the claim would change with each person who
 // joins, and the expected day is no part of the bet.
 func (c claim) terms() string {
-	labels := []string{}
-	for _, o := range c.outcomes {
-		labels = append(labels, o.Label)
-	}
-	all, err := json.Marshal([]any{c.Text, c.Details, c.Stakes, labels})
+	all, err := json.Marshal([]any{c.Text, c.Details, c.Stakes, labelsOf(c.outcomes)})
 	if err != nil {
 		panic(err) // only strings
 	}

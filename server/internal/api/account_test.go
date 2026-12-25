@@ -475,7 +475,10 @@ func TestExportKnowsAllColumns(t *testing.T) {
 	known := map[string]string{
 		"blocks.blocked_id": exported, "blocks.created_at": exported, "blocks.user_id": number,
 		"changes.claim_id": number, "changes.key": "random",
-		"claims.edited_at": exported, "claims.edited_made_at": exported,
+		"claim_versions.claim_id": number, "claim_versions.version": "only a count of the changes",
+		"claim_versions.text": exported, "claim_versions.details": exported, "claim_versions.labels": exported,
+		"claim_versions.replaced_at": exported,
+		"claims.edited_at":           exported, "claims.edited_made_at": exported,
 		"claims.resolved_made_at": exported, "claims.version": "only a count of the changes",
 		"claims.created_at": exported, "claims.details": exported, "claims.expected_on": exported,
 		"claims.id": exported, "claims.known_at": exported, "claims.known_on": exported,

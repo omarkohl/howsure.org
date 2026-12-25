@@ -3,6 +3,7 @@ export const NO_ROUND_WAITS = {
   proposeRound: false,
   addGuests: true,
   changeText: true,
+  proposeChange: false,
   proposeResult: false,
   answer: false,
   leaveRound: false,

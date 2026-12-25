@@ -170,7 +170,7 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 		t.Fatal(err)
 	}
 	var openStakes []string
-	paid, late, cancelled, most := 0, 0, 0, 0
+	paid, late, cancelled, changed, most := 0, 0, 0, 0, 0
 	list, err := service.List(t.Context(), mia.ID, true)
 	if err != nil {
 		t.Fatal(err)
@@ -186,6 +186,7 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 			late++
 		}
 		most = max(most, len(wager.Rounds))
+		changed += len(wager.Versions)
 		if wager.Result == nil {
 			openStakes = append(openStakes, *wager.Stakes)
 		} else if len(wager.Settlements) > 1 {
@@ -193,14 +194,14 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 		}
 	}
 	slices.Sort(openStakes)
-	if !slices.Equal(openStakes, []string{"cookies", "cookies", "cookies", "cookies", "eur", "eur", "eur", "eur", "eur", "eur", "hugs"}) || paid == 0 {
+	if !slices.Equal(openStakes, []string{"cookies", "cookies", "cookies", "cookies", "cookies", "cookies", "eur", "eur", "eur", "eur", "eur", "eur", "hugs"}) || paid == 0 {
 		t.Errorf("open wagers for %q, %d with several settlements", openStakes, paid)
 	}
 	if most != 3 {
 		t.Errorf("%d rounds at most", most)
 	}
-	if late != 1 || cancelled != 1 {
-		t.Errorf("%d rounds that do not count, %d cancelled ones", late, cancelled)
+	if late != 1 || cancelled != 1 || changed != 1 {
+		t.Errorf("%d rounds that do not count, %d cancelled ones, %d changed texts", late, cancelled, changed)
 	}
 }
 
@@ -233,18 +234,20 @@ func TestWagersBetweenAccounts(t *testing.T) {
 		if !slices.ContainsFunc(tasks[0].Rounds, func(c claims.Summary) bool { return c.Asked }) {
 			t.Error("no round waits for Mia")
 		}
-		asked, disputed, toCancel := 0, 0, 0
+		asked, disputed, toCancel, toChange := 0, 0, 0, 0
 		for _, c := range tasks[0].Proposals {
 			if c.Proposals[0].Kind == store.CancelProposal {
 				toCancel++
+			} else if c.Proposals[0].Kind == store.ChangeProposal {
+				toChange++
 			} else if c.Proposals[0].Disputed {
 				disputed++
 			} else if !c.Proposals[0].Voted {
 				asked++
 			}
 		}
-		if asked != 1 || disputed != 1 || toCancel != 1 {
-			t.Errorf("Mia has %d results to agree to, %d disputed ones, %d rounds to cancel", asked, disputed, toCancel)
+		if asked != 1 || disputed != 1 || toCancel != 1 || toChange != 1 {
+			t.Errorf("Mia has %d results to agree to, %d disputed ones, %d rounds to cancel, %d texts to change", asked, disputed, toCancel, toChange)
 		}
 		if got := tasks[0].Invitations[0].Inviter.Username; got == nil || *got != "ben-demo" {
 			t.Errorf("invited by %v", got)
@@ -338,7 +341,11 @@ func TestTheNextRunRepairsOneThatStopped(t *testing.T) {
 					return p.email == user.Email && p.says != nil
 				})
 				if i == j || takesPart {
-					want = append(want, c.text)
+					text := c.text
+					if n := c.changed; n != nil && len(n.votes) > 0 {
+						text = n.text
+					}
+					want = append(want, text)
 				}
 			}
 		}

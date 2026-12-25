@@ -810,6 +810,16 @@ CREATE TABLE round_mails (
   waits INTEGER NOT NULL DEFAULT 1,             -- until the server has decided whether a mail goes out
   UNIQUE (round_id, participant_id)
 ) STRICT;
+
+CREATE TABLE claim_versions (                   -- the texts that a change has replaced to which all have agreed
+  claim_id TEXT NOT NULL REFERENCES claims ON DELETE CASCADE,
+  version INTEGER NOT NULL,                     -- that of the claim until then
+  text TEXT NOT NULL,
+  details TEXT NOT NULL,
+  labels TEXT NOT NULL,                         -- JSON, in the order of the outcomes
+  replaced_at INTEGER NOT NULL,
+  PRIMARY KEY (claim_id, version)
+) STRICT, WITHOUT ROWID;
 ```
 
 Not built yet:
@@ -817,16 +827,6 @@ Not built yet:
 ```sql
 ALTER TABLE participants ADD COLUMN left_at INTEGER;
 ALTER TABLE participants ADD COLUMN log_moved_to TEXT REFERENCES claims ON DELETE SET NULL;
-
-CREATE TABLE claim_versions (                   -- the texts before a change
-  claim_id TEXT NOT NULL REFERENCES claims ON DELETE CASCADE,
-  version INTEGER NOT NULL,
-  text TEXT NOT NULL,
-  details TEXT NOT NULL,
-  labels TEXT NOT NULL,                         -- JSON
-  replaced_at INTEGER NOT NULL,
-  PRIMARY KEY (claim_id, version)
-) STRICT, WITHOUT ROWID;
 ```
 
 - Participants join in the order of their ids.
@@ -924,20 +924,20 @@ CREATE TABLE claim_versions (                   -- the texts before a change
 ### Proposals
 
 One mechanism for everything that needs the others. All who have an account and a bet vote: not somebody who only
-waits to join with a new round. The proposer's vote is a yes. One no closes the proposal, except for a result. The
+waits to join with a new round, except for a change of the text. The proposer's vote is a yes. One no closes the proposal, except for a result. The
 proposer can withdraw it. If nobody else has a vote, it is accepted at once, and `PUT /claims/{id}/result` does the same: also if somebody
 is invited to a later round, which ends.
-So far there are only the kinds `result` and `cancel`.
+The kind `share` is not built yet.
 
 A proposal does not change. A vote names its id, so a late yes never confirms another one: that is an error (410), as
 after a decision. What was decided, withdrawn or replaced is deleted.
 
-| Kind     | Who can propose     | Voters             | Silence for 7 days |
-| -------- | ------------------- | ------------------ | ------------------ |
-| `result` | any participant     | all                | consent            |
-| `cancel` | those in the round  | those in the round | no consent         |
-| `change` | any participant     | all                | no consent         |
-| `share`  | a member of a group | all                | no consent         |
+| Kind     | Who can propose     | Voters              | Silence for 7 days |
+| -------- | ------------------- | ------------------- | ------------------ |
+| `result` | any participant     | all                 | consent            |
+| `cancel` | those in the round  | those in the round  | no consent         |
+| `change` | any participant     | all with an account | no consent         |
+| `share`  | a member of a group | all                 | no consent         |
 
 **Result**
 
@@ -983,7 +983,8 @@ after a decision. What was decided, withdrawn or replaced is deleted.
   proposal: also a yes that comes after that, or the end of an account, does not cancel the round if the server has not yet
   looked. So nobody can keep an old yes and use it when it is clear who wins. If nobody else in the round has an
   account, it is cancelled at once; the page asks first. There are no mails about it: the start page has it.
-- There can be one such proposal per claim at a time (`cancel_proposed`); the page says which round comes first.
+- There can be one such proposal per claim at a time (`cancel_proposed`), and none together with one to change the
+  text (`change_proposed`); the page says what comes first.
 - The round stays visible, with its number and all numbers, but pays nothing: no Brier score, no payout, not in
   the settlements, in `atRisk` or in the statistics of payouts. In a request, `counts` of the round is false.
 - **The numbers stay entries of each person's log**, in the chart, and in the own time-weighted score and the
@@ -1002,8 +1003,24 @@ after a decision. What was decided, withdrawn or replaced is deleted.
 
 **Change** of text, details or labels: the owner changes them freely until another person with an
 account has submitted numbers. New people also accept the present text by joining. The set of outcomes stays fixed as in release 1. The expected date is
-no part of the bet: the owner can always change it. Until there are proposals, the text stays as it is once
-somebody has joined.
+no part of the bet: the owner can always change it.
+
+- After that, any participant proposes the whole new text (`PATCH` answers `needs_others`), with the version of the claim
+  that they have seen. All with an account have to say yes, also those who only wait for a round: they have entered
+  their numbers for the present text. Whoever joins while the proposal is open accepts the present text by that, and is
+  asked about the new one too. `terms` lets nobody join with a text that they have not seen.
+- One no, 7 days (`endsAt`) or a proposed result end it, as for `cancel`: a result is about the text that people have bet on.
+  Nor can it be proposed while a result is proposed or disputed, or while a round is up for cancelling.
+- It neither holds up a round that waits nor starts one. If the round ends, or somebody leaves it, those who came only for
+  that round are not asked any more. If only one person with an account is left, the proposal ends without a change:
+  that person is free to edit.
+- It is also possible after a confirmed result. Stored scores, payouts and settlements stay as they are, although the text
+  and the names of the outcomes decide who gets the rest of a payout. Only a correction calculates them anew.
+- There are no mails about it: the start page has it.
+- Each replaced text stays visible to all participants (`versions`, table `claim_versions`). What the owner has changed
+  alone is not kept, as nobody else has agreed to it, and a draft is nobody else's business.
+- An edit that has waited for a connection never undoes a change: a new day is applied to the new text, for anything else
+  the user decides.
 
 ### Correction and payments
 
@@ -1146,6 +1163,12 @@ Tokens travel in the body, never in a path, so they do not reach server logs. No
 - **Cancelling a round** starts from the round, in "Rounds". The question says who has to agree, who bet how much, what
   the user risks then, and after a result what each person loses or wins with it and who pays whom then. The proposal
   is on top of "Now", like a result, with the same rules for votes. It needs a connection.
+- **Another text** is proposed with "Propose a change" in "Details": claim, details, and the names of the outcomes. Below
+  the fields, "What changes" has "Now" and "Proposed" for each field that is different, and nothing for the others. The
+  same is on top of "Now" as long as it is open, and in the question before a yes. "Details" lists "Earlier texts", the
+  newest first, with the time until when each was valid. For each outcome with another name it says which own numbers, and
+  which result, have that name then, and warns if it is the present name of another outcome. Drafts with numbers or a chosen
+  outcome do not come back under other names. "Edit" of the owner only has the day then, and says so.
 - If somebody else has been faster while the form was open, it closes, and the page says that nothing was sent. If a
   proposal is still possible, the form stays open with the present state and the choices of the user.
 - The status line says what others have done since the last look: proposed, agreed, disputed, withdrawn, or that the
@@ -1210,7 +1233,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs. No
 - The start page says how many payments the user owes and gets, and in a sentence of its own how many between others
   wait for their mark.
 
-In later steps, "Details" gets old versions, make a copy, leave.
+In later steps, "Details" gets make a copy, leave.
 
 ## Release 3: groups and rankings
 

@@ -319,7 +319,7 @@ describe('another round that waits', () => {
       proposals: [
         {
           ...{ id: 1, kind: 'result', proposer: 7, createdAt: STARTED, madeAt: null },
-          ...{ round: null, endsAt: null },
+          ...{ round: null, change: null, endsAt: null },
           voters: [
             { participant: 5, agrees: null, silentUntil: null },
             { participant: 7, agrees: true, silentUntil: null },

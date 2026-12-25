@@ -276,7 +276,7 @@ func (c *Claims) WithdrawRound(ctx context.Context, viewer int64, id string, num
 		if !may.WithdrawRound {
 			return ErrNotAllowed
 		}
-		return endRound(tx, found, round)
+		return c.endRound(tx, found, round)
 	})
 }
 
@@ -318,12 +318,12 @@ func (c *Claims) conclude(tx *store.Tx, id string, at time.Time) error {
 	if len(round.Bets) >= minPeople {
 		return tx.RevealRound(round.ID, c.now())
 	}
-	return endRound(tx, found, *round)
+	return c.endRound(tx, found, *round)
 }
 
 // endRound is for one that never starts. The numbers in it stay as private ones. Whoever came only for this round
-// leaves again.
-func endRound(tx *store.Tx, found claim, round store.Round) error {
+// leaves again, so a proposal may not have to wait for them any more.
+func (c *Claims) endRound(tx *store.Tx, found claim, round store.Round) error {
 	for _, p := range found.participants {
 		if p.UserID != found.OwnerID && !found.hasBet(p.ID) {
 			if err := tx.DeleteParticipant(p.ID); err != nil {
@@ -336,7 +336,7 @@ func endRound(tx *store.Tx, found claim, round store.Round) error {
 			return err
 		}
 	}
-	return tx.DeleteRound(round.ID)
+	return errors.Join(tx.DeleteRound(round.ID), c.decide(tx, found.ID, time.Time{}))
 }
 
 // ConcludeRounds is for rounds that waited only for invitations that nobody has used in time. It goes by the

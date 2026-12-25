@@ -139,8 +139,8 @@ func TestCreateAndReadAClaim(t *testing.T) {
 		`"expectedOn":"2027-02-28","createdAt":1800000000,"editedAt":null,"editedMadeAt":null,"stakes":null,"outcomes":%s,`+
 		`"participants":[{"id":%d,"kind":"you","name":"omar","username":"omar"}],`+
 		`"entries":[{"id":%d,"participant":%d,"round":null,"createdAt":1800000000,"madeAt":null,"probabilities":[3334,3333,3333],`+
-		`"note":"Clouds","mayDelete":false}],"rounds":[],"waiting":null,"result":null,"score":null,"settlements":[],"atRisk":0,"proposals":[],`+
-		`"may":{"addEntry":true,"addRound":true,"proposeRound":false,"addGuests":true,"edit":true,"changeText":true,"changeOutcomes":true,"setResult":true,"proposeResult":false,"delete":true,`+
+		`"note":"Clouds","mayDelete":false}],"rounds":[],"waiting":null,"result":null,"score":null,"settlements":[],"atRisk":0,"proposals":[],"versions":[],`+
+		`"may":{"addEntry":true,"addRound":true,"proposeRound":false,"addGuests":true,"edit":true,"changeText":true,"proposeChange":false,"changeOutcomes":true,"setResult":true,"proposeResult":false,"delete":true,`+
 		`"answer":false,"leaveRound":false,"manageRound":false,"startRound":false,"withdrawRound":false}}`,
 		c.ID, outcomes, person, entry, person)
 	created.want(t, 200, want)

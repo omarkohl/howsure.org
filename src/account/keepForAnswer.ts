@@ -1,9 +1,9 @@
 import { getOwner } from './account'
 import { answerOf, type AnswerDraft } from './bets'
-import type { Claim } from './claims'
+import { draftName, type Claim } from './claims'
 import { writeDraft } from './drafts'
 
-export const answerDraft = (claim: Claim) => `answer.${claim.id}`
+export const answerDraft = (claim: Claim) => draftName('answer', claim)
 
 /** What the user has typed somewhere else goes into the form with the own numbers for the round that waits. */
 export function keepForAnswer(

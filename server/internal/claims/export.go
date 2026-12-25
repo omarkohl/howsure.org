@@ -27,6 +27,7 @@ type Exported struct {
 	Score        *float64             `json:"score"`
 	Settlements  []ExportedSettlement `json:"settlements"`
 	Proposals    []ExportedProposal   `json:"proposals"`
+	Versions     []ExportedText       `json:"versions"` // the earlier ones
 }
 
 type ExportedPerson struct {
@@ -115,6 +116,18 @@ type ExportedProposal struct {
 	KnownOn   *string         `json:"knownOn"` // null: it is not about a result
 	KnownAt   *time.Time      `json:"knownAt"`
 	AllRounds *bool           `json:"allRounds"`
+	Change    *ProposedText   `json:"change"`
+}
+
+type ProposedText struct {
+	Text     string   `json:"text"`
+	Details  string   `json:"details"`
+	Outcomes []string `json:"outcomes"`
+}
+
+type ExportedText struct {
+	ProposedText
+	ReplacedAt time.Time `json:"replacedAt"`
 }
 
 type ExportedVoter struct {
@@ -164,10 +177,10 @@ func exportOf(v View) Exported {
 		ID: v.ID, Text: v.Text, Details: v.Details, CreatedAt: moment(v.CreatedAt), ExpectedOn: v.ExpectedOn,
 		EditedAt: momentOrNull(v.EditedAt), EditedMadeAt: momentOrNull(v.EditedMadeAt),
 		Stakes: v.Stakes, Score: v.Score, Rounds: []ExportedRound{}, Settlements: []ExportedSettlement{},
-		Proposals: []ExportedProposal{},
+		Proposals: []ExportedProposal{}, Versions: []ExportedText{}, Outcomes: labelsOf(v.Outcomes),
 	}
-	for _, o := range v.Outcomes {
-		e.Outcomes = append(e.Outcomes, o.Label)
+	for _, old := range v.Versions {
+		e.Versions = append(e.Versions, ExportedText{ProposedText{old.Text, old.Details, old.Labels}, moment(old.ReplacedAt)})
 	}
 	names := map[int64]*string{}
 	for _, p := range v.Participants {
@@ -235,6 +248,9 @@ func exportOf(v View) Exported {
 		if r := p.Result; r != nil {
 			proposal.Outcome, proposal.KnownOn = v.label(r.Outcome), &r.KnownOn
 			proposal.KnownAt, proposal.AllRounds = momentOrNull(&r.KnownAt), &r.AllRounds
+		}
+		if n := p.Change; n != nil {
+			proposal.Change = &ProposedText{n.Text, n.Details, labelsOf(n.Outcomes)}
 		}
 		if p.Proposer != nil {
 			proposal.Proposer = names[*p.Proposer]

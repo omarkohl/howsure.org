@@ -46,8 +46,14 @@ export default function PrivacyPage() {
             started.
           </li>
           <li>
-            If somebody proposes a result, or to cancel a round, all who take part see who does it,
-            what they propose, and who agrees, does not agree or has not answered.
+            If somebody proposes a result, to cancel a round, or to change the text of a wager, all
+            who take part see who does it, what they propose, and who agrees, does not agree or has
+            not answered.
+          </li>
+          <li>
+            When all have agreed to another text, everybody in the wager goes on seeing the earlier
+            ones, also those who join later. What you changed before somebody else had joined,
+            nobody sees.
           </li>
           <li>
             Nobody sees the numbers and notes that you saved for yourself, before or after it.
@@ -75,9 +81,9 @@ export default function PrivacyPage() {
             goes with the wager.
           </li>
           <li>
-            Whether you agree to a proposed result or to cancel a round, until that is decided or
-            withdrawn. After that, only the result stays, when a round was cancelled, and that you
-            once did not agree to a result.
+            Whether you agree to a proposed result, to cancel a round or to another text, until that
+            is decided or withdrawn. After that, only the result stays, when a round was cancelled,
+            the earlier texts, and that you once did not agree to a result.
           </li>
           <li>
             Who has to pay whom after a wager, and when somebody has marked it as received. The

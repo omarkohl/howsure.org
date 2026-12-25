@@ -6,17 +6,20 @@ import { bettersOf, toWager } from './bets'
 import {
   asOutcomes,
   hasOthers,
+  orNone,
   peopleOf,
   resultInWords,
   type Claim,
   type ClaimSummary,
 } from './claims'
 
-/** What needs the consent of others: the result of a wager, or to cancel a round of it. */
+/** What needs the consent of others: the result of a wager, to cancel a round of it, or to change its text. */
 export type Proposal = Claim['proposals'][number]
 export type ProposalOfResult = Proposal & { result: NonNullable<Proposal['result']> }
 /** `round`: the number of the one to cancel. `endsAt`: without a yes of all until then, it is over */
 export type ProposalToCancel = Proposal & { round: number; endsAt: number }
+export type Text = NonNullable<Proposal['change']>
+export type ProposalToChange = Proposal & { change: Text; endsAt: number }
 export type Round = Claim['rounds'][number]
 export type Voter = Proposal['voters'][number]
 /** What decides about the payouts. A result that is known since now has no time yet. */
@@ -30,6 +33,10 @@ export const proposalOf = ({ proposals }: Claim) =>
 /** There is never one together with a proposed result. */
 export const cancelOf = ({ proposals }: Claim) =>
   proposals.find((p): p is ProposalToCancel => p.kind === 'cancel')
+
+/** Nor this one, and only one of the two at a time */
+export const changeOf = ({ proposals }: Claim) =>
+  proposals.find((p): p is ProposalToChange => p.kind === 'change')
 
 /** "round 2", or "the bet" if there is only one */
 export const nameOfRound = ({ rounds }: Claim, number: number) =>
@@ -133,16 +140,18 @@ function settle(claim: Claim, payouts: Payout[]): Transfer[] {
 const nameOf = (claim: Claim, participant: number | null) =>
   peopleOf(claim).find(p => p.id === participant)
 
-/** "Bob proposes", "You propose", "A deleted account proposes" */
-export function whoProposes(claim: Claim, { proposer }: Proposal): string {
+/** "Bob proposes", "You propose", "Somebody who has left proposes" */
+export function whoProposes(claim: Claim, { proposer, kind }: Proposal): string {
   const person = nameOf(claim, proposer)
+  // Only that kind is also for those who can leave: they are in no round that has started
+  if (!person && kind === 'change') return 'Somebody who has left proposes'
   if (!person) return 'Somebody with a deleted account proposes'
   return person.isYou ? 'You propose' : `${person.name} proposes`
 }
 
 /** What others or the user have done about a proposal, between two states of the page. */
 export const newsOf = (before: Claim, now: Claim): string | null =>
-  newsOfResult(before, now) ?? newsOfCancelling(before, now)
+  newsOfResult(before, now) ?? newsOfCancelling(before, now) ?? newsOfChange(before, now)
 
 function newsOfCancelling(before: Claim, now: Claim): string | null {
   const isNew = ({ number, cancelledAt }: Round) =>
@@ -160,6 +169,19 @@ function newsOfCancelling(before: Claim, now: Claim): string | null {
   return old
     ? `${upper(nameOfRound(now, old.round))} is not cancelled: the proposal is over.`
     : null
+}
+
+function newsOfChange(before: Claim, now: Claim): string | null {
+  if (now.versions.length > before.versions.length) return 'The text is changed.'
+  const old = changeOf(before)
+  const open = changeOf(now)
+  if (open && open.id !== old?.id) {
+    return `${whoProposes(now, open)} to change the text.${
+      isOwn(now, open) ? ' It changes when all have agreed.' : ''
+    }`
+  }
+  if (open) return newVotes(now, old!, open)
+  return old ? 'The text stays as it is: the proposal is over.' : null
 }
 
 const upper = (text: string) => text[0].toUpperCase() + text.slice(1)
@@ -194,6 +216,12 @@ function newsOfResult(before: Claim, now: Claim): string | null {
   return old ? 'The proposal is withdrawn.' : null
 }
 
+export interface Difference {
+  name: string
+  now: string
+  proposed: string
+}
+
 export type VoteAction = 'agree' | 'dispute' | 'withdraw'
 
 /** `claim` is what the user has seen. If nobody else in the round has an account, it is cancelled at once. */
@@ -204,6 +232,51 @@ export const proposeToCancel = ({ id, version }: Claim, { number }: Round, key: 
       body: { key, version, kind: 'cancel', round: number },
     })
   )
+
+/** `claim` is what the user has seen. */
+export const proposeToChange = ({ id, version }: Claim, change: Text, key: string) =>
+  asUser(
+    call('post', '/claims/{id}/proposals', {
+      path: { id },
+      body: { key, version, kind: 'change', change },
+    })
+  )
+
+/** What another text would change, by the names of the fields */
+export const differencesOf = (claim: Claim, { text, details, outcomes }: Text): Difference[] =>
+  [
+    { name: 'Claim', now: claim.text, proposed: text },
+    { name: 'Details', now: orNone(claim.details), proposed: orNone(details) },
+    ...claim.outcomes.map(({ label }, i) => ({
+      name: `Outcome ${i + 1}`,
+      now: label,
+      proposed: outcomes[i].label,
+    })),
+  ].filter(({ now, proposed }) => now !== proposed)
+
+interface Renamed {
+  from: string
+  to: string
+  /** The own ones in the bets, each one once */
+  numbers: number[]
+  isResult: boolean
+  /** It is the present name of another outcome, so a number means something else then */
+  isTaken: boolean
+}
+
+export function renamedIn(claim: Claim, { outcomes }: Text): Renamed[] {
+  const me = claim.participants.find(p => p.kind === 'you')
+  const own = claim.entries.filter(e => e.participant === me?.id && e.round !== null)
+  return claim.outcomes.flatMap(({ id, label }, i) => {
+    const to = outcomes[i].label
+    if (to === label) return []
+    return {
+      ...{ from: label, to, isResult: claim.result?.outcome === id },
+      numbers: [...new Set(own.map(e => e.probabilities[i]))],
+      isTaken: claim.outcomes.some(o => o.id !== id && o.label.toLowerCase() === to.toLowerCase()),
+    }
+  })
+}
 
 /** With the proposal that the user has seen: the server refuses it for any other one. */
 export function vote(
@@ -239,12 +312,20 @@ export function proposeName(claim: Claim): string {
 }
 
 /** How far a proposal is, for the page of a claim and for the lists */
-export type ProposalState = 'disputed' | 'asked' | 'waits' | 'askedToCancel' | 'waitsToCancel'
+export type ProposalState =
+  | 'disputed'
+  | 'asked'
+  | 'waits'
+  | 'askedToCancel'
+  | 'waitsToCancel'
+  | 'askedToChange'
+  | 'waitsToChange'
 
 /** The same for a claim in a list. Null if nothing is proposed */
 export function stateInList({ proposals: [open] }: ClaimSummary): ProposalState | null {
   if (!open) return null
   if (open.kind === 'cancel') return open.voted ? 'waitsToCancel' : 'askedToCancel'
+  if (open.kind === 'change') return open.voted ? 'waitsToChange' : 'askedToChange'
   if (open.disputed) return 'disputed'
   return open.voted ? 'waits' : 'asked'
 }
@@ -252,6 +333,7 @@ export function stateInList({ proposals: [open] }: ClaimSummary): ProposalState 
 export function stateOf(claim: Claim, proposal: Proposal): ProposalState {
   const isAsked = ownVote(claim, proposal)?.agrees === null
   if (proposal.kind === 'cancel') return isAsked ? 'askedToCancel' : 'waitsToCancel'
+  if (proposal.kind === 'change') return isAsked ? 'askedToChange' : 'waitsToChange'
   if (isDisputed(proposal)) return 'disputed'
   return isAsked ? 'asked' : 'waits'
 }

@@ -21,6 +21,7 @@ export const HAS_CHANGED = 'The wager has changed in the meantime.'
 /** What tells that the user has not seen the present state */
 const OUT_OF_DATE: (ErrorCode | 'offline')[] = [
   'cancel_proposed',
+  'change_proposed',
   'conflict',
   'has_result',
   'invitation_over',

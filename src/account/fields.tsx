@@ -179,21 +179,20 @@ export function MoreFields({
   onChange,
   outcomesFixedBy,
 }: {
-  draft: ClaimDraft
+  draft: Pick<ClaimDraft, 'outcomes' | 'details'> & Partial<Pick<ClaimDraft, 'numbers'>>
   onChange: (change: Partial<ClaimDraft>) => void
   /** Why outcomes can be renamed, but not added or removed */
   outcomesFixedBy?: string
 }) {
+  const { numbers = [] } = draft
   return (
     <>
       <fieldset>
         <legend className="mb-1 text-sm font-medium text-gray-900">Outcomes</legend>
         <OutcomesList
           outcomes={draft.outcomes}
-          predictions={draft.numbers}
-          onChange={outcomes =>
-            onChange({ outcomes, numbers: numbersFor(outcomes, draft.numbers) })
-          }
+          predictions={numbers}
+          onChange={outcomes => onChange({ outcomes, numbers: numbersFor(outcomes, numbers) })}
           defaultLabels={[]}
           fixed={outcomesFixedBy !== undefined}
         />

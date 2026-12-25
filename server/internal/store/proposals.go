@@ -12,6 +12,8 @@ const (
 	ResultProposal = "result"
 	// CancelProposal is about one round, whose id is in the payload as "round".
 	CancelProposal = "cancel"
+	// ChangeProposal is about the text, with the new one in the payload.
+	ChangeProposal = "change"
 )
 
 // Proposal is something that waits for the consent of the others.

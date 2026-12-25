@@ -291,21 +291,29 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 		}
 		return nil
 	}
-	if c.cancelled != nil {
+	ask := func(asked cancelled, proposal claims.NewProposal) error {
 		by := user
-		if c.cancelled.by != "" {
-			by = find(users, c.cancelled.by).ID
+		if asked.by != "" {
+			by = find(users, asked.by).ID
 		}
 		now, err := service.Get(ctx, by, view.ID)
 		if err != nil {
 			return err
 		}
-		at(c.cancelled.ago)
-		proposal := claims.NewProposal{Stamp: claims.Stamp{Version: &now.Version}, Kind: store.CancelProposal, Round: 1}
+		at(asked.ago)
+		proposal.Version = &now.Version
 		if _, err := service.Propose(ctx, by, view.ID, proposal); err != nil {
 			return err
 		}
-		return votes(c.cancelled.votes)
+		return votes(asked.votes)
+	}
+	if c.cancelled != nil {
+		return ask(*c.cancelled, claims.NewProposal{Kind: store.CancelProposal, Round: 1})
+	}
+	if n := c.changed; n != nil {
+		return ask(n.cancelled, claims.NewProposal{Kind: store.ChangeProposal, Change: &claims.NewText{
+			Text: n.text, Details: n.details, Outcomes: view.Outcomes,
+		}})
 	}
 	if c.proposed == nil {
 		return nil

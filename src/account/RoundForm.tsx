@@ -11,7 +11,7 @@ import {
 } from './bets'
 import { problemOfRound } from './checks'
 import { FormPage, type FormProps } from './ClaimForms'
-import { asOutcomes, peopleOf, usernamesOf, type Claim } from './claims'
+import { asOutcomes, draftName, peopleOf, usernamesOf, type Claim } from './claims'
 import { AmountField, NumbersField } from './fields'
 import { invalid } from './invalid'
 import { keepForAnswer } from './keepForAnswer'
@@ -45,7 +45,7 @@ export default function RoundForm({
 }) {
   const present = usePresentNumbers(claim)
   const { draft, change, clear, goOnWith } = useDraft<LaterRoundDraft>(
-    `round.${claim.id}`,
+    draftName('round', claim),
     () => newLaterRound(claim, present),
     ({ number }) => number
   )

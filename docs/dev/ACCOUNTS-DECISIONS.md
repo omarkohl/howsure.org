@@ -277,6 +277,13 @@ may well see differently.
 - **To say that a payment is not received after all needs nobody's consent**, also after a correction. What is still to
   pay is then calculated again.
 - **A payment is marked only with a connection.** One that waits on the device could be out of date after a correction.
+- **Whoever only waits to join with a new round also has to agree to another text.** Their numbers are for the present one.
+  For results and cancelled rounds they have no vote.
+- **A proposal to change the text ends after 7 days**, and with a proposed result, like one to cancel a round. There is only one of
+  the two at a time: the page and the lists have one question for the user.
+- **The text can be changed after the result**, if all say yes. Who pays whom stays as it is, until there is a correction.
+- **Earlier texts are kept only if all have agreed to the change.** What the owner has tried before somebody joined stays
+  private.
 
 ## Release 3
 

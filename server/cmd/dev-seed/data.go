@@ -21,6 +21,7 @@ type claim struct {
 	result        *result
 	proposed      *proposed // instead of a result, in a wager with another account
 	cancelled     *cancelled
+	changed       *changed
 	received      int       // days ago, all payments that the result has led to
 	corrected     *proposed // after that
 }
@@ -90,6 +91,12 @@ type cancelled struct {
 	votes []vote
 }
 
+// changed says when somebody wanted another text. It stays open without a vote.
+type changed struct {
+	cancelled
+	text, details string
+}
+
 type vote struct {
 	ago   int
 	by    string
@@ -119,7 +126,7 @@ var accounts = []account{
 		email:    "mia@demo.example",
 		username: "mia-demo",
 		name:     "Mia",
-		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, open payments, a blocked person",
+		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a new text to agree to, open payments, a blocked person",
 		claims:   miasClaims,
 		blocks:   "zoe@demo.example",
 	},
@@ -316,6 +323,33 @@ var miasClaims = []claim{
 			places: []place{joined("ben@demo.example", yes(25, 80, "I practise every day"))},
 		},
 		cancelled: &cancelled{ago: 10, votes: []vote{{9, "ben@demo.example", true}}},
+	},
+	// Other texts: one waits for Mia, all have agreed to the other one
+	{
+		text:    "The library opens on Sundays too",
+		due:     in(80),
+		numbers: []numbers{yes(9, 45, "")},
+		bet: &bet{
+			stakes: "cookies", most: 6, own: yes(9, 40, ""),
+			places: []place{joined("ben@demo.example", yes(8, 70, "They have asked for volunteers"))},
+		},
+		changed: &changed{
+			cancelled{ago: 1, by: "ben@demo.example"},
+			"The library opens on two Sundays before the summer", "The book sale does not count.",
+		},
+	},
+	{
+		text:    "It snows at Christmas",
+		due:     in(100),
+		numbers: []numbers{yes(23, 25, "")},
+		bet: &bet{
+			stakes: "cookies", most: 10, own: yes(22, 20, "It rarely does"),
+			places: []place{joined("ben@demo.example", yes(21, 45, ""))},
+		},
+		changed: &changed{
+			cancelled{ago: 15, votes: []vote{{14, "ben@demo.example", true}}},
+			"There is snow on the market square on 25 December", "In the morning, and it has to stay until noon.",
+		},
 	},
 	// Wagers with guests
 	{

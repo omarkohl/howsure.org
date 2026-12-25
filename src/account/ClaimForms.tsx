@@ -1,6 +1,7 @@
 import { useId, type KeyboardEvent, type ReactNode } from 'react'
 import {
   basisOfEdit,
+  draftName,
   draftOf,
   hasOtherOutcomes,
   isWager,
@@ -37,7 +38,7 @@ export interface FormProps {
 export function UpdateForm(props: FormProps) {
   const { claim } = props
   const present = usePresentNumbers(claim)
-  const { draft, change, clear } = useDraft(`update.${claim.id}`, () => ({
+  const { draft, change, clear } = useDraft(draftName('update', claim), () => ({
     numbers: present,
     note: '',
   }))
@@ -109,7 +110,8 @@ export function EditForm(props: FormProps) {
         </>
       ) : (
         <p className="text-sm text-gray-700">
-          Others have agreed to the text and the outcomes, so only the day can change.
+          Others have agreed to the text and the outcomes, so only the day can change here. For the
+          rest, choose “Propose a change” in “Details”: all have to agree.
         </p>
       )}
       <ExpectedField draft={draft} onChange={change} />
