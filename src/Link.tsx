@@ -14,7 +14,7 @@ export default function Link({
   className = 'font-medium text-blue-700 underline',
 }: {
   to: PageId
-  /** What follows the path of the page: a query, or the id of a claim */
+  /** What follows the path of the page: a query, or the id of a claim or group */
   suffix?: string
   children: ReactNode
   current?: RouteId
@@ -27,11 +27,11 @@ export default function Link({
     if (event.defaultPrevented || event.button !== 0) return
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    // Already here: a push would drop the hash that holds the wager. A list, or "New" with and without a
-    // result, is another page of the same route.
+    // Already here: a push would drop the hash that holds the wager. A list, a group, or "New" with and
+    // without a result, is another page of the same route.
     const { pathname, search, hash } = window.location
     const isHere =
-      to === 'claims'
+      to === 'claims' || to === 'groups'
         ? pathname + search === href
         : to === 'new'
           ? pathname + hash === href

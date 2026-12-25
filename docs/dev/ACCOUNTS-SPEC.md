@@ -4,8 +4,7 @@ How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements
 this document fixes the values they left open. The first part is release 1 (accounts, personal
 predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
 adds wagers between people with an account. Both are built.
-Of [release 3](#release-3-groups-and-rankings), only the groups themselves are built, on the server and without
-screens. The rest is a plan.
+Of [release 3](#release-3-groups-and-rankings), only the groups themselves are built. The rest is a plan.
 
 ## Layout
 
@@ -497,10 +496,11 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 
 ## Browser
 
-- Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/payments`, `/stats`,
+- Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/groups`, `/groups/<id>`,
+  `/groups/join`, `/payments`, `/stats`,
   `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/results`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open, due or finished claims) is in the hash, so it survives a reload and coming back.
-- Navigation when logged in: Home, Predictions, Wagers, Stats and New. Below 640 px, Home and Stats are only in
+- Navigation when logged in: Home, Predictions, Wagers, Groups, Stats and New. Below 640 px, Home, Groups and Stats are only in
   a menu, which has all pages of the account. No bar at the bottom: the
   page of a claim has its actions there. Account, Stats, "How sure are
   you?", "Calculator without saving" and "Keyboard shortcuts" are in the footer.
@@ -526,7 +526,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   account and say so. A page also sends the key of its account (`X-Account`, from `/me`: no secret, and
   nothing that names a person in the logs of a proxy); the server refuses the request if the session is another one, in case the page has
   not noticed. A page ignores answers that arrive after such a change.
-- Analytics count `/claims/<id>` as `/claims`: the id must never leave the site. The title of the
+- Analytics count `/claims/<id>` as `/claims` and `/groups/<id>` as `/groups`: the id must never leave the site. The title of the
   tab is not sent either, as it can hold the claim.
 - The service worker leaves `/api/` alone (`navigateFallbackDenylist`).
 - Offline reading: the app itself keeps the last answer for each list, claim and the statistics in the
@@ -1310,7 +1310,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 
 ## Release 3: groups and rankings
 
-Built are the tables, the rules and the requests of [groups](#groups), without screens. Not built are
+Built are [groups](#groups), whose members see nothing but each other. Not built are
 [sharing](#sharing), [rankings](#rankings) and their tables.
 
 ### Tables
@@ -1377,6 +1377,19 @@ ALTER TABLE entries ADD COLUMN deleted_at INTEGER; -- shared log: the values and
 - `howsure group-admin <group id> <username>` makes a member an admin, for the operator. It works beside the running
   server, and refuses if the database is of another version: it would leave tables that the server does not know.
 
+In the browser:
+
+- `/groups` lists the groups, with a form for a new one. The page of a group has the link (for admins), the members with
+  what an admin can do, and "Leave the group". Both say what a group is for at present.
+- The question before each action says what follows: that removing ends the link, who becomes admin after the last one,
+  that the last member takes the group along.
+- After `not_found` or `not_allowed`, the page loads the present state. It also does so when the user comes back to it.
+- `/groups/join` follows the rules for the token of an invitation: it goes through a login and the choice of a username,
+  belongs to the account that has opened it, and is in no offline copy. Whoever is in the group already gets
+  straight to it. There is nothing to decline.
+- Offline, one can read the list and the groups that were opened before, without the link and without actions. Leaving
+  deletes the copy of the group, and so does the answer that it is gone, or a list without it.
+
 ### Sharing
 
 There are two kinds, and a claim can have both:
@@ -1429,10 +1442,9 @@ the year of `known_on`; the server's clock in UTC decides which year is now.
 | `GET /groups/{id}/rankings?period=year` or `all` | Both rankings                 |
 | `PUT`, `DELETE /claims/{id}/shares/{group}`      | Share or withdraw the own log |
 
-Not built: the last two, the shared items in `GET /groups/{id}`, and the screens.
+Not built: the last two, the shared items in `GET /groups/{id}`, and these parts of the screens:
 
-- `/groups` lists the groups; `/groups/<id>` has the tabs Shared, Rankings and Members.
+- `/groups/<id>` has the tabs Shared, Rankings and Members.
 - `/claims/<id>` shows group members the same tabs, without actions.
 - "Shared with" on the page of a claim, below the status line: "Only you see it", "Participants see
   it", or the names of the groups.
-- Analytics count `/groups/<id>` as `/groups`.

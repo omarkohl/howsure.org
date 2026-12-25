@@ -31,14 +31,11 @@ export function readCopy<T>(owner: string, address: string): Promise<Copy<T> | n
   })
 }
 
-/** After a claim is deleted. It must not stay in a list either, so only the pages of other claims do. */
-export function dropClaim(owner: string, id: string): Promise<unknown> {
+/** Deletes the copies of these addresses. */
+export function dropPages(owner: string, isGone: (path: string) => boolean): Promise<unknown> {
   return ifPossible(async () => {
     const copies = await caches.open(nameFor(owner))
-    const gone = (await copies.keys()).filter(({ url }) => {
-      const { pathname } = new URL(url)
-      return !pathname.startsWith('/claims/') || pathname === `/claims/${id}`
-    })
+    const gone = (await copies.keys()).filter(({ url }) => isGone(new URL(url).pathname))
     await Promise.all(gone.map(request => copies.delete(request)))
   })
 }

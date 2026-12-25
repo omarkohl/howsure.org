@@ -53,6 +53,9 @@ export function AccountNav({ current, children }: { current: RouteId; children: 
       >
         Wagers
       </Link>
+      <Link to="groups" current={current} className={ROOMY_LINK}>
+        Groups
+      </Link>
       <Link to="stats" current={current} className={ROOMY_LINK}>
         Stats
       </Link>

@@ -20,6 +20,7 @@ import (
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
+	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
@@ -105,6 +106,17 @@ func (s *seeder) run(ctx context.Context) (report string, err error) {
 			return err
 		}); err != nil {
 			return "", fmt.Errorf("%s: %w", user.Email, err)
+		}
+	}
+	circles := groups.New(s.Store, s.now)
+	for _, user := range users { // their groups go with the last of them; other people keep theirs
+		if err := s.Write(ctx, func(tx *store.Tx) error { return circles.RemoveUser(tx, user.ID) }); err != nil {
+			return "", fmt.Errorf("%s: %w", user.Email, err)
+		}
+	}
+	for _, g := range groupsOfAll {
+		if err := s.addGroup(ctx, circles, users, g); err != nil {
+			return "", fmt.Errorf("group %q: %w", g.name, err)
 		}
 	}
 	service := claims.New(s.Store, s.now)
@@ -201,6 +213,36 @@ func (s *seeder) deleteClaims(ctx context.Context, user int64) (deleted int, err
 		return nil
 	})
 	return deleted, err
+}
+
+func (s *seeder) addGroup(ctx context.Context, circles *groups.Groups, users []store.User, g group) error {
+	s.clock = s.today.AddDate(0, 0, -g.ago)
+	first := find(users, g.members[0]).ID
+	view, err := circles.Create(ctx, first, g.name)
+	if err != nil {
+		return err
+	}
+	link, err := circles.NewLink(ctx, first, view.ID)
+	if err != nil {
+		return err
+	}
+	for _, email := range g.members[1:] {
+		s.clock = s.clock.Add(time.Hour)
+		joins := find(users, email).ID
+		if view, err = circles.Join(ctx, joins, link.Link.Token); err != nil {
+			return err
+		}
+		if slices.Contains(g.admins, email) {
+			if _, err := circles.Appoint(ctx, first, view.ID, view.Members[len(view.Members)-1].ID); err != nil {
+				return err
+			}
+		}
+	}
+	if g.link {
+		s.clock = s.today.AddDate(0, 0, -2)
+		_, err = circles.NewLink(ctx, first, view.ID)
+	}
+	return err
 }
 
 // deleteAccount does what the server does after the code from the mail. The next run gets another username, which

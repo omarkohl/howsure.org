@@ -25,6 +25,7 @@ test.describe('Login', () => {
       'Home',
       'Predictions',
       'Wagers',
+      'Groups',
       'Stats',
       'New',
     ])

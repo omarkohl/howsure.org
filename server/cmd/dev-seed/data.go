@@ -81,6 +81,15 @@ type result struct {
 
 const invalid = -1
 
+// group is one of the demo accounts, given by their addresses.
+type group struct {
+	name    string
+	ago     int      // when it was made
+	members []string // the first has made it
+	admins  []string // besides that one
+	link    bool     // that works now
+}
+
 type proposed struct {
 	result
 	by    string // the address of a demo account; empty: the owner
@@ -135,7 +144,7 @@ var accounts = []account{
 		email:    "mia@demo.example",
 		username: "mia-demo",
 		name:     "Mia",
-		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a new text to agree to, open payments, one of them to a deleted account, a copy of a wager, a wager that she has left, a blocked person",
+		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a new text to agree to, open payments, one of them to a deleted account, a copy of a wager, a wager that she has left, a blocked person, a group that she leads, one with another admin and one for her alone",
 		claims:   miasClaims,
 		blocks:   "zoe@demo.example",
 	},
@@ -143,7 +152,7 @@ var accounts = []account{
 		email:    "ben@demo.example",
 		username: "ben-demo",
 		name:     "Ben",
-		about:    "a few predictions of his own, and wagers with Mia: the same rounds from the other side",
+		about:    "a few predictions of his own, and wagers with Mia: the same rounds from the other side; in a group without being its admin",
 		claims: []claim{
 			{
 				text:    "The chess club finds a new room before the winter",
@@ -196,6 +205,12 @@ var accounts = []account{
 		name:     "Kim",
 		deleted:  10,
 	},
+}
+
+var groupsOfAll = []group{
+	{"Tuesday choir", 60, []string{"mia@demo.example", "ben@demo.example", "zoe@demo.example"}, nil, true},
+	{"Quiz night", 40, []string{"ben@demo.example", "mia@demo.example"}, []string{"mia@demo.example"}, false},
+	{"Family", 20, []string{"mia@demo.example"}, nil, false},
 }
 
 func joined(email string, n numbers) place { return place{email: email, says: &n} }

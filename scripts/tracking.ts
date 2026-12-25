@@ -1,13 +1,13 @@
 import {
   ACCOUNT_SEGMENTS,
-  CLAIMS_SEGMENT,
   ROUTE_CHANGE_EVENT,
   ROUTE_SEGMENTS,
+  SEGMENTS_WITH_IDS,
 } from '../src/routeTable.ts'
 
 /**
  * The script that counts page views with GoatCounter. It sends the path of the route only: never
- * the claim, answers, login links or any other hash content, and not the id of a claim. The title
+ * the claim, answers, login links or any other hash content, and not the id of a claim or group. The title
  * is fixed too, as GoatCounter would send the one of the tab, which can hold the claim.
  */
 export function trackingScript(basePath: string, accounts: boolean): string {
@@ -15,6 +15,7 @@ export function trackingScript(basePath: string, accounts: boolean): string {
     ...Object.values(ROUTE_SEGMENTS),
     ...(accounts ? Object.values(ACCOUNT_SEGMENTS) : []),
   ]
+  const withIds = Object.values(SEGMENTS_WITH_IDS).join('|')
   return `
       window.goatcounter = {no_onload: true}
 
@@ -26,7 +27,7 @@ export function trackingScript(basePath: string, accounts: boolean): string {
         var segment = null
         if (path === root || path.indexOf(root + '/') === 0) {
           segment = path.slice(root.length).replace(/^\\/+|\\/+$/g, '').replace(/^index\\.html$/, '')
-            .replace(/^${CLAIMS_SEGMENT}\\/[^/]+$/, ${JSON.stringify(CLAIMS_SEGMENT)})
+          if (known.indexOf(segment) === -1) segment = segment.replace(/^(${withIds})\\/[^/]+$/, '$1')
         }
         path = segment !== null && known.indexOf(segment) !== -1 ? '/' + segment : '/not-found'
         var faqMatch = window.location.hash.match(/[#?&]faq=([^&]+)/)

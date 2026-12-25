@@ -1,11 +1,19 @@
 import { useState } from 'react'
-import { pathFor } from '../routes'
+import { pathFor, type PageId } from '../routes'
 import { Button, TextField } from './ui'
 
-/** The link of one invitation, to be sent to that person. */
-export default function InviteLink({ label, token }: { label: string; token: string }) {
+/** The link of an invitation, to be sent to that person, or of a group. */
+export default function InviteLink({
+  label,
+  token,
+  to = 'join',
+}: {
+  label: string
+  token: string
+  to?: PageId
+}) {
   const [copied, setCopied] = useState<boolean | null>(null)
-  const url = `${window.location.origin}${pathFor('join', import.meta.env.BASE_URL)}#${token}`
+  const url = `${window.location.origin}${pathFor(to, import.meta.env.BASE_URL)}#${token}`
   const copy = async () => {
     setCopied(null) // so that the same message is read out again
     setCopied(
@@ -15,7 +23,7 @@ export default function InviteLink({ label, token }: { label: string; token: str
       )
     )
   }
-  // Without the claim: the message can go to a group, and the link shows it only after a login
+  // Without the claim or the name of the group: the message can go to a group, and the link shows it only after a login
   const share = () => navigator.share({ url }).catch(() => {}) // the user has closed the sheet
   return (
     <>

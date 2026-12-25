@@ -1,6 +1,6 @@
 import lzString from 'lz-string'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { claimIdFromPath, legacyRedirect, pathFor, routeFromPath } from './routes'
+import { claimIdFromPath, groupIdFromPath, legacyRedirect, pathFor, routeFromPath } from './routes'
 import { encodeWagerToHash } from './storage/urlHash'
 import { createDefaultWager } from './domain/defaults'
 
@@ -35,7 +35,15 @@ describe('the routes of the accounts', () => {
   })
 
   it('do not exist in the static build', () => {
-    for (const path of ['/login', '/account', '/new', '/claims', '/claims/abc']) {
+    for (const path of [
+      '/login',
+      '/account',
+      '/new',
+      '/claims',
+      '/claims/abc',
+      '/groups',
+      '/groups/abc',
+    ]) {
       expect(routeFromPath(path, '/')).toBe('notFound')
     }
   })
@@ -57,6 +65,17 @@ describe('the routes of the accounts', () => {
     expect(claimIdFromPath('/claims/k3jx/', '/')).toBe('k3jx')
     expect(claimIdFromPath('/app/claims/k3jx', '/app/')).toBe('k3jx')
     expect(claimIdFromPath('/claims', '/')).toBeNull()
+  })
+
+  it('have an id for groups, but not for the page to join one', () => {
+    vi.stubGlobal('__ACCOUNTS__', true)
+    expect(routeFromPath('/groups', '/')).toBe('groups')
+    expect(routeFromPath('/groups/JOIN', '/')).toBe('group')
+    expect(routeFromPath('/groups/join', '/')).toBe('groupJoin')
+    expect(pathFor('groupJoin', '/')).toBe('/groups/join')
+    expect(groupIdFromPath('/groups/JOIN/', '/')).toBe('JOIN')
+    expect(groupIdFromPath('/groups/join', '/')).toBeNull()
+    expect(groupIdFromPath('/claims/JOIN', '/')).toBeNull()
   })
 })
 

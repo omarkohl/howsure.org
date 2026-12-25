@@ -19,7 +19,7 @@ export function Page({
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="text-2xl font-bold text-gray-900 focus:outline-none"
+        className="text-2xl font-bold wrap-anywhere text-gray-900 focus:outline-none"
       >
         {title}
       </h1>
@@ -42,6 +42,7 @@ export function Button({
   submit = false,
   wide = false,
   name,
+  isBlocked = false,
 }: {
   children: ReactNode
   onClick?: () => void
@@ -51,13 +52,16 @@ export function Button({
   wide?: boolean
   /** Says more than the text, where several buttons have the same one */
   name?: string
+  /** For a moment, while something else is saved. The focus stays. */
+  isBlocked?: boolean
 }) {
   return (
     <button
       type={submit ? 'submit' : 'button'}
-      onClick={onClick}
+      onClick={isBlocked ? undefined : onClick}
+      aria-disabled={isBlocked || undefined}
       aria-label={name}
-      className={`${wide ? 'w-full' : ''} min-h-11 rounded-md py-2 text-sm font-medium wrap-anywhere focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none ${LOOKS[look]}`}
+      className={`${wide ? 'w-full' : ''} min-h-11 rounded-md py-2 text-sm font-medium wrap-anywhere focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none aria-disabled:text-gray-500 ${LOOKS[look]}`}
     >
       {children}
     </button>

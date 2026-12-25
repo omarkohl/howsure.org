@@ -13,6 +13,7 @@ import (
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
+	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/reminders"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
@@ -140,7 +141,32 @@ func TestSeedTwice(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Zoe has a group with the stranger, who keeps it, and one of her own
+	circles := groups.New(s, func() time.Time { return d.now })
+	for _, name := range []string{"Of strangers", "Only for now"} {
+		made, err := circles.Create(t.Context(), users[3].ID, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if name == "Only for now" {
+			continue
+		}
+		linked, err := circles.NewLink(t.Context(), users[3].ID, made.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := circles.Join(t.Context(), stranger.ID, linked.Link.Token); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	second := d.seed()
+	if list, err := circles.List(t.Context(), stranger.ID); err != nil || len(list) != 1 || !list[0].Admin || list[0].Members != 1 {
+		t.Errorf("groups of the stranger: %+v, %v", list, err)
+	}
+	if list, err := circles.List(t.Context(), users[3].ID); err != nil || len(list) != 1 {
+		t.Errorf("groups of Zoe: %+v, %v", list, err)
+	}
 	for i, user := range users {
 		if after := d.texts(service, user.ID); !slices.Equal(before[i], after) {
 			t.Errorf("%s: before %q, after %q", user.Email, before[i], after)
@@ -285,6 +311,45 @@ func TestWagersBetweenAccounts(t *testing.T) {
 		}
 		if blocked, err := service.Blocked(t.Context(), mia.ID); err != nil || len(blocked) != 1 || *blocked[0].Username != "zoe-demo" {
 			t.Errorf("blocked %+v, %v", blocked, err)
+		}
+	}
+}
+
+func TestGroupsWithEachRole(t *testing.T) {
+	d := newDevSite(t)
+	d.seed()
+	s, _, _ := d.open()
+	of := func(email string) (texts []string) {
+		var user store.User
+		if err := s.Write(t.Context(), func(tx *store.Tx) (err error) {
+			user, err = tx.EnsureUser(email, d.now)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		all := groups.New(s, func() time.Time { return d.now })
+		list, err := all.List(t.Context(), user.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, g := range list {
+			view, err := all.Get(t.Context(), user.ID, g.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			texts = append(texts, fmt.Sprintf("%s: %d, admin %v, link %v", g.Name, g.Members, g.Admin, view.Link != nil))
+		}
+		return texts
+	}
+	for email, want := range map[string][]string{
+		"mia@demo.example": {
+			"Family: 1, admin true, link false", "Quiz night: 2, admin true, link false", "Tuesday choir: 3, admin true, link true",
+		},
+		"ben@demo.example": {"Quiz night: 2, admin true, link false", "Tuesday choir: 3, admin false, link false"},
+		"zoe@demo.example": {"Tuesday choir: 3, admin false, link false"},
+	} {
+		if got := of(email); !slices.Equal(got, want) {
+			t.Errorf("%s: %q, want %q", email, got, want)
 		}
 	}
 }

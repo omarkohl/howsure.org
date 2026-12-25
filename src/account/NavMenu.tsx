@@ -8,6 +8,7 @@ const PAGES: { to: PageId; suffix?: string; name: string }[] = [
   { to: 'landing', name: 'Home' },
   { to: 'claims', name: 'My predictions' },
   { to: 'claims', suffix: WAGERS, name: 'My wagers' },
+  { to: 'groups', name: 'My groups' },
   { to: 'payments', name: 'Open payments' },
   { to: 'stats', name: 'My statistics' },
   { to: 'account', name: 'Account' },

@@ -324,6 +324,7 @@ describe('with accounts', () => {
         'Home',
         'My predictions',
         'My wagers',
+        'My groups',
         'Open payments',
         'My statistics',
         'Account',
@@ -393,7 +394,7 @@ describe('with accounts', () => {
     it('shows the navigation for the account before the server answers', async () => {
       server['GET /api/me'] = 'offline'
       await visit('/')
-      expect(navLinks()).toEqual(['Home', 'Predictions', 'Wagers', 'Stats', 'New'])
+      expect(navLinks()).toEqual(['Home', 'Predictions', 'Wagers', 'Groups', 'Stats', 'New'])
       const more = within(screen.getByRole('navigation', { name: 'More' }))
       expect(more.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
         '/account',

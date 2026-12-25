@@ -11,12 +11,18 @@ test('analytics never get the login link or an id', async ({ page, address, anal
   await expect(page.getByText('You are not logged in.')).toBeVisible()
   await page.goto((await readMail(address)).link)
   await expect(page.getByText('You opened the link from your mail.')).toBeVisible()
+  await page.goto('/groups/SECRETID')
+  await expect(page.getByText('You are not logged in.')).toBeVisible()
+  await page.goto('/groups/join#SECRETTOKEN')
+  await expect(page.getByRole('heading', { name: /does not work any more/ })).toBeVisible()
   await expect
     .poll(() => analytics)
     .toEqual([
       { path: '/login', title: '/login' },
       { path: '/claims', title: '/claims' },
       { path: '/login', title: '/login' },
+      { path: '/groups', title: '/groups' },
+      { path: '/groups/join', title: '/groups/join' },
     ])
 })
 

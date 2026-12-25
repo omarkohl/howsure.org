@@ -24,8 +24,8 @@ export default function PrivacyPage() {
       <Question title="Who can read what I save?">
         <p>
           Predictions: only you. Wagers with people who have an account: they too, as the next
-          answer says. And whoever runs this site can read all of it. So do not write down what they
-          must not know.
+          answer says. Being in a group with somebody shows them none of it. And whoever runs this
+          site can read all of it. So do not write down what they must not know.
         </p>
       </Question>
       <Question title="What do the others in a wager see?">
@@ -68,6 +68,15 @@ export default function PrivacyPage() {
           </li>
         </ul>
       </Question>
+      <Question title="What do the others in a group see?">
+        <p>
+          Your name and username, whether you are an admin, and the order in which people have
+          joined. Nothing of your predictions and wagers. If you leave, you are gone from the list.
+          Only people in the group can see that it exists: whoever has its link sees the name of the
+          group and who is in it after a login. Somebody whom you have blocked can be in the same
+          group, and you see each other there.
+        </p>
+      </Question>
       <Question title="What does the server store?">
         <ul className="list-disc space-y-1 pl-5">
           <li>
@@ -94,6 +103,11 @@ export default function PrivacyPage() {
             pay.
           </li>
           <li>Whom you have blocked, until you undo it or one of the two accounts is deleted.</li>
+          <li>
+            Your groups: their names, who is in them and since when, who is an admin, and the link
+            to join. When you leave, or an admin removes you, nothing of you stays there. With the
+            last person the group is deleted.
+          </li>
           <li>
             When each device that is logged in was last here. After 90 days without a visit it is
             logged out, and this is deleted.
@@ -176,6 +190,10 @@ export default function PrivacyPage() {
           this stays for longer:
         </p>
         <ul className="list-disc space-y-1 pl-5">
+          <li>
+            A group goes on without you. If you were its only admin, whoever has been in it for the
+            longest time becomes admin.
+          </li>
           <li>
             A wager that others with an account take part in belongs to them too. They keep it with
             your numbers and amount, but without your name and notes. If it has not started, your

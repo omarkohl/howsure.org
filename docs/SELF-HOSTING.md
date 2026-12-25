@@ -244,6 +244,18 @@ Open pages that are too old for the new version say so, and load it with a click
 [restore](#restore) the backup from before the update: a version does not start with a database that a newer one
 has changed.
 
+## A group without an active admin
+
+Only the admins of a group can invite and remove people. When the last one leaves, somebody else becomes admin. But if
+they only do not answer any more, you can make another member an admin. Ask for the address of the page of the group,
+such as `https://howsure.example/groups/KZ3X…`: the last part is its id. Then, with the username of that member:
+
+```bash
+docker compose exec howsure /howsure group-admin KZ3X… baani
+```
+
+The server can go on running. The answer is `baani is an admin of this group now.`
+
 ## Moving from the static site
 
 The site without accounts, such as the one on GitHub Pages, can be replaced by the server **at the same

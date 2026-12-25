@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js'
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { getStakeName } from '../domain/stakes'
 import type { Outcome, Prediction } from '../domain/wager'
@@ -18,19 +18,23 @@ import { focusOnMount } from './focusOnMount'
 import { invalid } from './invalid'
 import { draftOf, needsLogin, whichOf } from './invitationLink'
 import { keepForAnswer } from './keepForAnswer'
+import LoadFailed from './LoadFailed'
+import LogInFirst from './LogInFirst'
 import { CARD, NOTE } from './looks'
 import { OfflineNote } from './notes'
 import { numbersFor } from './ownNumbers'
 import { preload } from './preload'
-import { fromHere, ownerOfAddress } from './returnAddress'
+import { ownerOfAddress } from './returnAddress'
 import type { Joined } from './roundActions'
 import { asUser } from './session'
 import { whenItStarts } from './startRule'
 import { MembersOnly } from './shell'
 import { toNextOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, Page, TextArea } from './ui'
+import { useArrival } from './useArrival'
 import { useDraft } from './useDraft'
 import { useIsOpen } from './useIsOpen'
+import { isOver, useLookup } from './useLookup'
 import { usePrivateAddress } from './usePrivateAddress'
 import { useRequest } from './useRequest'
 
@@ -65,40 +69,8 @@ export default function JoinPage({ onLoaded }: { onLoaded: () => void }) {
   return <ForVisitor link={link} isNew={account.kind === 'new'} onLoaded={onLoaded} />
 }
 
-interface Found {
-  offer: Offer | null
-  failure: ApiError | null
-}
-
-/** Asks the server about the invitation, and again on `look`. */
-function useOffer(link: string, asks: (request: Promise<Offer>) => Promise<Offer>) {
-  const [found, setFound] = useState<Found>({ offer: null, failure: null })
-  const isOpen = useIsOpen()
-  const ask = () =>
-    asks(call('post', '/invitations/lookup', { body: whichOf(link) })).then(
-      (offer): Found => ({ offer, failure: null }),
-      (failure: unknown): Found => {
-        if (!(failure instanceof ApiError)) throw failure
-        return { offer: null, failure }
-      }
-    )
-  const show = (next: Found) => {
-    if (isOpen()) setFound(next)
-  }
-  const start = useEffectEvent(() => ask().then(show))
-  useEffect(() => {
-    void start()
-  }, [])
-  const look = async () => {
-    const next = await ask()
-    // What was typed must not disappear with the claim, only because the connection has
-    if (next.offer || isOver(next.failure!) || !found.offer) show(next)
-    return next.failure
-  }
-  return { ...found, look, end: (failure: ApiError) => show({ offer: null, failure }) }
-}
-
-const isOver = (error: ApiError) => ['invitation_over', 'invalid_request'].includes(error.code)
+const useOffer = (link: string, asks: (request: Promise<Offer>) => Promise<Offer>) =>
+  useLookup(() => asks(call('post', '/invitations/lookup', { body: whichOf(link) })))
 
 function Failed({
   failure,
@@ -112,12 +84,7 @@ function Failed({
 }) {
   if (isOver(failure)) return <Over link={link} />
   return (
-    <Page title="This invitation could not be loaded">
-      <div className="mt-6 space-y-3">
-        <ErrorText>{failure.message}</ErrorText>
-        <Button onClick={onRetry}>Try again</Button>
-      </div>
-    </Page>
+    <LoadFailed title="This invitation could not be loaded" failure={failure} onRetry={onRetry} />
   )
 }
 
@@ -172,13 +139,6 @@ const titleOf = (offer: Offer) =>
     ? `${fullName(offer.inviter)} invites you to a wager`
     : 'You are invited to a wager'
 
-function useArrival(isThere: boolean, onLoaded: () => void) {
-  const arrived = useEffectEvent(onLoaded)
-  useEffect(() => {
-    if (isThere) arrived()
-  }, [isThere])
-}
-
 const justAsk = <T,>(request: Promise<T>) => request
 
 function ForVisitor({
@@ -203,19 +163,7 @@ function ForVisitor({
           A wager between friends: everybody says how likely something is, and whoever is further
           off pays the others. This site only does the calculation. No money goes through it.
         </p>
-        <p>
-          You see what it is about after you have logged in. An account needs only an email address
-          and costs nothing: see <Link to="privacy">what is stored, and who can read it</Link>.
-        </p>
-        <p>
-          <Link
-            to="login"
-            state={fromHere}
-            className="inline-block rounded-md bg-blue-600 px-4 py-3 text-sm font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
-          >
-            {isNew ? 'Choose a username' : 'Log in or create an account'}
-          </Link>
-        </p>
+        <LogInFirst isNew={isNew}>You see what it is about after you have logged in.</LogInFirst>
         <Decline offer={offer} link={link} onDeclined={() => setHasDeclined(true)} />
       </div>
     </Page>

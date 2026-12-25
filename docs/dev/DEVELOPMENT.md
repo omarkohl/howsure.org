@@ -48,8 +48,8 @@ mails. `scripts/mailpit.sh` has the version.
 
 `make dev-seed` fills the database with demo accounts, with or without the server running: one with
 predictions and wagers of 18 months, one that has common wagers with it, a new one, and one that the first has
-blocked. A fifth one is deleted, but its wager with the first one is still there. It prints a login link for each of the
-others. Running it again replaces their claims, also those with other people, with
+blocked. Three of them have groups: one as an admin, one without being one, and one group has a link to join. A fifth one is deleted, but its wager with the first one is still there. It prints a login link for each of the
+others. Running it again replaces their claims, also those with other people, and their groups with
 the same ones as of today and leaves other accounts alone. One prediction is expected today, so after noon (UTC) the
 server sends a reminder, at its start or within an hour. It also sends mails about an invitation and a proposed result. The data is in
 `server/cmd/dev-seed/data.go`. It follows the rules of the server, so a

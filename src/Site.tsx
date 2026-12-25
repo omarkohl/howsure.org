@@ -8,6 +8,9 @@ import LoginPage from './account/LoginPage'
 import ClaimPage from './account/ClaimPage'
 import { isWagers } from './account/claims'
 import ClaimsPage from './account/ClaimsPage'
+import GroupJoinPage from './account/GroupJoinPage'
+import GroupPage from './account/GroupPage'
+import GroupsPage from './account/GroupsPage'
 import { watchOutbox } from './account/delivery'
 import NewPage from './account/NewPage'
 import { watchCopies } from './account/preload'
@@ -23,7 +26,13 @@ import StartPage from './account/StartPage'
 import Footer from './components/Footer'
 import ElicitPage from './components/elicit/ElicitPage'
 import { ROUTE_CHANGE_EVENT } from './routeTable'
-import { claimIdFromPath, legacyRedirect, routeFromPath, type RouteId } from './routes'
+import {
+  claimIdFromPath,
+  groupIdFromPath,
+  legacyRedirect,
+  routeFromPath,
+  type RouteId,
+} from './routes'
 
 const BASE = import.meta.env.BASE_URL
 
@@ -31,12 +40,12 @@ function currentRoute(): RouteId {
   return routeFromPath(window.location.pathname, BASE)
 }
 
-/** Tells apart the pages of one route: two claims, two wagers to save, two links, or the two lists. */
+/** Tells apart the pages of one route: two claims or groups, two wagers to save, two links, or the two lists. */
 function currentAddress(): string {
   const route = currentRoute()
-  if (['save', 'new', 'reminders', 'join', 'invitations', 'results'].includes(route))
+  if (['save', 'new', 'reminders', 'join', 'groupJoin', 'invitations', 'results'].includes(route))
     return window.location.hash
-  return route === 'claim' || route === 'claims'
+  return ['claim', 'claims', 'group'].includes(route)
     ? window.location.pathname + window.location.search
     : ''
 }
@@ -100,6 +109,8 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'invitations') return `Invitations – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'results') return `Results – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'join') return `Invitation – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'groupJoin') return `Invitation – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'groups') return `My groups – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'privacy') return `Accounts and privacy – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'claims')
     return `${isWagers() ? 'My wagers' : 'My predictions'} – ${SITE_NAME}`
@@ -233,6 +244,27 @@ function Site() {
       break
     case 'join':
       page = __ACCOUNTS__ && <JoinPage key={address} onLoaded={announceLate} />
+      break
+    case 'groupJoin':
+      page = __ACCOUNTS__ && <GroupJoinPage key={address} onLoaded={announceLate} />
+      break
+    case 'groups':
+      page = __ACCOUNTS__ && (
+        <MembersOnly title="My groups">
+          <GroupsPage />
+        </MembersOnly>
+      )
+      break
+    case 'group':
+      page = __ACCOUNTS__ && (
+        <MembersOnly title="Group">
+          <GroupPage
+            key={address}
+            id={groupIdFromPath(window.location.pathname, BASE)!}
+            onLoaded={announceLate}
+          />
+        </MembersOnly>
+      )
       break
     case 'privacy':
       page = __ACCOUNTS__ && <PrivacyPage />

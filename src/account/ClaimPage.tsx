@@ -78,6 +78,7 @@ import RoundForm from './RoundForm'
 import RoundDialog, { type AskedAction } from './RoundDialog'
 import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from './ui'
+import { useArrival } from './useArrival'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
 import { useIsOpen } from './useIsOpen'
@@ -86,6 +87,7 @@ import { useWhenVisible } from './useWhenVisible'
 import Waiting from './Waiting'
 import WaitingRound from './WaitingRound'
 import { useFitsColumns } from './useMinWidth'
+import { usePageTitle } from './usePageTitle'
 import { useRequest } from './useRequest'
 import { useTryKey } from './useTryKey'
 import VoteDialog, { type AskedVote } from './VoteDialog'
@@ -163,24 +165,13 @@ export default function ClaimPage({
     !isWriting
   )
   const title = data?.text ?? (code === 'not_found' && 'Page not found')
-  useEffect(() => {
-    if (!title) return
-    document.title = `${title} – HowSure Tools`
-    // The next user must not read it
-    return () => {
-      document.title = 'HowSure Tools'
-    }
-  }, [title])
+  usePageTitle(title)
 
   useEffect(() => {
     if (code === 'not_found') void forgetClaim(id)
   }, [code, id])
 
-  const isThere = data !== null || error !== null
-  const arrived = useEffectEvent(onLoaded)
-  useEffect(() => {
-    if (isThere) arrived()
-  }, [isThere])
+  useArrival(data !== null || error !== null, onLoaded)
 
   if (data) {
     const copy = { copiedAt, busy, retry }

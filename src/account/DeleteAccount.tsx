@@ -59,6 +59,10 @@ export default function DeleteAccount({
           can your other devices, until you log out there.
         </p>
         <p>
+          Your groups go on without you. If you are the only admin of one, whoever has been in it
+          for the longest time becomes admin. A group with nobody else is deleted.
+        </p>
+        <p>
           You can make a new account with the same address. But nobody can take your username again,
           not even you, so that nobody is mistaken for you.
         </p>

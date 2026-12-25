@@ -15,6 +15,9 @@ export const ACCOUNT_SEGMENTS = {
   account: 'account',
   new: 'new',
   claims: 'claims',
+  groups: 'groups',
+  /** The link of a group, with a token in the hash. The ids of groups are in capital letters. */
+  groupJoin: 'groups/join',
   stats: 'stats',
   payments: 'payments',
   /** A wager of the calculator, which is in the hash */
@@ -30,8 +33,11 @@ export const ACCOUNT_SEGMENTS = {
   privacy: 'privacy',
 } as const
 
-/** `/claims/<id>`, also only with accounts. The id must never leave the site. */
-export const CLAIMS_SEGMENT = ACCOUNT_SEGMENTS.claims
+/** With a page for each id below, such as `/claims/<id>`. The id must never leave the site. */
+export const SEGMENTS_WITH_IDS = {
+  claim: ACCOUNT_SEGMENTS.claims,
+  group: ACCOUNT_SEGMENTS.groups,
+} as const
 
 export type KnownRouteId = keyof typeof ROUTE_SEGMENTS | keyof typeof ACCOUNT_SEGMENTS
 

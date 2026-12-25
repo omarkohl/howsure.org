@@ -45,6 +45,7 @@ export default function KeyboardShortcuts() {
       { keys: 'g h', label: 'Go to Home', run: () => goTo('landing') },
       { keys: 'g p', label: 'Go to my predictions', run: () => goTo('claims') },
       { keys: 'g w', label: 'Go to my wagers', run: () => goTo('claims', WAGERS) },
+      { keys: 'g g', label: 'Go to my groups', run: () => goTo('groups') },
       { keys: 'g s', label: 'Go to my statistics', run: () => goTo('stats') },
       { keys: 'g o', label: 'Go to open payments', run: () => goTo('payments') },
       { keys: 'g a', label: 'Go to my account', run: () => goTo('account') },
