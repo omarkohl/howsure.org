@@ -76,7 +76,7 @@ test('two people see the numbers of each other only when both have answered', as
   await expect(
     other.getByRole('heading', { level: 2, name: 'It will snow on New Year’s Eve' })
   ).toBeVisible()
-  await expect(other.getByText(/71|20\.00/)).toHaveCount(0)
+  await expect(other.getByRole('main')).not.toContainText(/71%|20\.00/)
   await expect(other).toHaveTitle('Invitation – HowSure Tools')
 
   // A last look by Omar: nothing of Bob, who is still typing
@@ -149,10 +149,11 @@ test('somebody without an account joins with a link, and the round goes on witho
   await expect(phone.getByText('64%')).toHaveCount(0)
 
   await page.reload()
-  await expect(waiting(page).getByRole('listitem').filter({ hasText: chau })).toContainText(
-    'Ready, numbers hidden'
-  )
-  await expect(page.getByText(/35|sky/)).toHaveCount(0)
+  const chausPlace = waiting(page).getByRole('listitem').filter({ hasText: chau })
+  await expect(chausPlace).toContainText('Ready, numbers hidden')
+  // Elsewhere, "35" can be the minute at which a link ends
+  await expect(chausPlace).not.toContainText(/35|5\.00|sky/)
+  await expect(page.getByRole('main')).not.toContainText(/35%|sky/)
 
   // Chau thinks again, which nobody notices
   await button(phone, 'Change my numbers').click()
