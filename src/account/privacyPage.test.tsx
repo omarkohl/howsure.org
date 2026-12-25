@@ -54,6 +54,9 @@ it('says what others in a wager see, and what stays of invitations and blocks', 
   expect(stored).toMatch(/Whose invitation or proposal it was.*for a day/)
   expect(stored).toMatch(/An email address that you type there is not stored/)
   expect(stored).toMatch(/Whom you have blocked/)
+  expect(stored).toMatch(
+    /If you change your username, a code that is made from the old one.*stays for good/
+  )
   expect(stored).toMatch(/Your groups: their names, who is in them/)
   expect(about('What do the others in a group see?')).toMatch(
     /Your name and username.*Nothing of your predictions and wagers, unless it is shared.*now or later/
@@ -83,7 +86,9 @@ it('names all places that hold something after a deletion or a logout elsewhere'
   const deletion = about('Can I take my data with me, or delete it?')
   expect(deletion).toMatch(/backups/)
   expect(deletion).toMatch(/other devices/)
-  expect(deletion).toMatch(/Nobody can take your username again.*a code that is made from the name/)
+  expect(deletion).toMatch(
+    /Nobody can take your username again, nor an earlier one.*a code that is made from each name/
+  )
   expect(deletion).toMatch(/For a day, a code that is made from your address/)
   expect(about('What stays on my device?')).toMatch(/Your names .* until you log out there/)
   expect(about('Which mails do I get?')).toMatch(/somebody else types your address/)

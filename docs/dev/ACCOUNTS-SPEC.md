@@ -234,8 +234,8 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
    for it, and at most 5 times. The link works in any browser, after a click on "Log in as
    anna@example.org".
 4. The first successful login creates the account, then asks for the username: 3-20 characters
-   of `a-z`, `0-9`, `-` and `_`. It can be changed at any time on the account page; the old one is free for
-   others at once, but not that of a deleted account. Everything refers to the account, never to the name.
+   of `a-z`, `0-9`, `-` and `_`. It can be changed on the account page, 3 times a day; nobody can take
+   the [old one](#former-usernames) again. Everything refers to the account, never to the name.
 5. The display name is optional: 1-50 characters, cleaned like the names of guests. The app shows it instead
    of the username. Several people can have the same one.
 
@@ -279,17 +279,27 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   everything that the app has stored, also the settings of the tools.
 - Both mails have only a code, no link: the code is entered where the user is logged in. It works only
   for the user who asked for it. Limits and attempts are those of the login, counted together.
-- After a deletion the address is free again, but **nobody can take the username**, not even the same person. Friends know
-  people by it: a new owner could deceive them, and would get the invitations of whoever still types the name or has it
-  in an open form. For the inviter, such a name is like any other that nobody has. The server keeps only a hash
-  (`deleted_usernames`), without a time or a tie to anything. It has no secret key, so whoever has the database can
-  try out names, and learns that an account with that name was deleted, but not when, or which "Deleted account" it was.
+- After a deletion the address is free again, but not the [username](#former-usernames).
 - The mails that the account has got still count for the limits, as a hash of the address and a time
   (`forgotten_mails`), for a day. Otherwise somebody could get more of them with each deletion.
 - The export is one JSON file: the account, its sessions and mails, and all claims in which the user
   takes part, as the user sees them. It is for a person to read: names instead of ids, percent, whole units
   of the stakes. A test fails if a new column is neither exported nor left out for a reason.
 - The page also opens without a username, so that somebody can delete an account they never used.
+
+### Former usernames
+
+**Nobody can take a username that somebody has changed, or whose account was deleted**, not even the same person. Friends know
+people by it: a new owner could deceive them, and would get the invitations of whoever still types the name or has it in an
+open form. For them, such a name is like any other that nobody has: an invitation is only a link with that label, and to block
+it is an error (404).
+
+- The server keeps only a hash (`former_usernames`), without a time or a tie to anything, in the same transaction as the change
+  or the deletion. It has no secret key, so whoever has the database can try out names, and learns that somebody has had one,
+  but not who or when.
+- The page says it before a change. To save the present name again, or only the display name, keeps nothing.
+- An account can change its username 3 times a day (`too_many_names`), so that nobody uses up many names. The server counts in
+  memory. The first choice does not count.
 
 ## Reminders and start page
 
@@ -842,8 +852,8 @@ ALTER TABLE entries ADD COLUMN entered_as INTEGER;
 
 ALTER TABLE participants ADD COLUMN left_at INTEGER;
 
--- SHA-256 of the usernames of deleted accounts, without a time
-CREATE TABLE deleted_usernames (
+-- SHA-256 of the usernames that were changed or whose account was deleted, without a time
+CREATE TABLE former_usernames (
   name_hash BLOB PRIMARY KEY
 ) STRICT, WITHOUT ROWID;
 
@@ -1378,8 +1388,8 @@ CREATE INDEX withdrawals_user ON withdrawals (user_id);
 - Admins rename the group, appoint admins and remove members (the link may have been forwarded).
   Removing has the same effect as leaving, and also ends the link, or the person could come back with it. That
   is also so if they have just left.
-- A page names a member by an id that stays the same while the person is in the group. Usernames can change, and an old
-  page must not remove or appoint somebody else.
+- A page names a member by an id that stays the same while the person is in the group. Usernames can change while a
+  page is open.
 - All admins are equal: they can also remove each other, and whoever has made the group.
 - When the last admin leaves, is removed or deletes the account, the member who joined first
   becomes admin. The last member takes the group along.

@@ -310,8 +310,8 @@ func TestDeletedAccountsLeaveNothing(t *testing.T) {
 	before := s.content()
 
 	devi.askForAddress("omar@example.org")
-	b, phone := s.user("former"), s.browser()
-	s.browser().ask("former@example.org") // never used
+	b, phone := s.user("earlier"), s.browser()
+	s.browser().ask("earlier@example.org") // never used
 	b.confirm("email", b.askForAddress("omar@example.org"), s.codeFor("omar@example.org"))
 	phone.logIn("omar@example.org")
 	s.wait(time.Hour) // for the limit of mails
@@ -334,15 +334,15 @@ func TestDeletedAccountsLeaveNothing(t *testing.T) {
 	}
 	// Hashes stay: of the name for good, and of the addresses for a day, as the mails count
 	after := s.content()
-	for _, text := range []string{"former", "omar@", "new@"} {
+	for _, text := range []string{"earlier", "omar@", "new@"} {
 		if strings.Contains(after, text) {
 			t.Errorf("%s is still there:\n%s", text, after)
 		}
 	}
-	if n := s.query(`SELECT (SELECT count(*) FROM deleted_usernames), (SELECT count(*) FROM forgotten_mails)`)[0]; n != "1 8" {
+	if n := s.query(`SELECT (SELECT count(*) FROM former_usernames), (SELECT count(*) FROM forgotten_mails)`)[0]; n != "1 8" {
 		t.Errorf("%s hashes", n)
 	}
-	s.query(`DELETE FROM deleted_usernames RETURNING 1`)
+	s.query(`DELETE FROM former_usernames RETURNING 1`)
 	s.query(`DELETE FROM forgotten_mails RETURNING 1`)
 	if after := s.content(); after != before {
 		t.Errorf("before:\n%s\nafter:\n%s", before, after)
@@ -538,7 +538,7 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"confirmations.token_hash":          secret,
 		"confirmations.used_at":             exported,
 		"confirmations.user_id":             number,
-		"deleted_usernames.name_hash":       "nobody can tell whose it was",
+		"former_usernames.name_hash":        "nobody can tell whose it was",
 		"deleted_entries.created_at":        exported,
 		"deleted_entries.deleted_at":        "tells groups that saw the log later apart",
 		"deleted_entries.made_at":           exported,

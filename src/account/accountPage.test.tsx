@@ -102,6 +102,16 @@ describe('the account page', () => {
       expect(await field('Username')).toHaveValue('omar')
     }
 
+    it('says before that nobody gets the old one', async () => {
+      await openForm()
+      expect(await field('Username')).toHaveAccessibleDescription(
+        /Nobody can take “omar” again after a change, not even you\. So nobody is mistaken for you\./
+      )
+      await userEvent.click(button('Cancel'))
+      await userEvent.click(await screen.findByRole('button', { name: /^(Add|Change) name$/ }))
+      expect(screen.getByRole('main')).not.toHaveTextContent('Nobody can take')
+    })
+
     it('shows everywhere', async () => {
       server['PATCH /api/me'] = refused(409, 'username_taken', 'This name is taken.')
       await openForm()

@@ -71,6 +71,13 @@ test('the user takes other names and logs out from the menu', async ({ page, add
   await page.getByRole('textbox', { name: 'Username' }).fill(next)
   await page.keyboard.press('Enter')
   await expect(page.getByText(`Your username is ${next} now.`)).toBeVisible()
+  // The way back is closed, as the page has said
+  await button(page, 'Change username').click()
+  await expect(page.getByText(`Nobody can take “${next}” again after a change`)).toBeVisible()
+  await page.getByRole('textbox', { name: 'Username' }).fill(name)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert')).toContainText('This name is taken.')
+  await button(page, 'Cancel').click()
   await button(page, 'Add name').click()
   await page.getByRole('textbox', { name: 'Your name' }).fill('Bob Müller')
   await page.keyboard.press('Enter')

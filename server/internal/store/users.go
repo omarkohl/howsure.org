@@ -41,10 +41,10 @@ func (t *Tx) EnsureUser(email string, now time.Time) (User, error) {
 	return u, err
 }
 
-// UsernameTaken says whether somebody has the name, or had it when they deleted the account.
+// UsernameTaken says whether somebody has the name, or had it before.
 func (t *Tx) UsernameTaken(name string) (taken bool, err error) {
 	err = t.one(`SELECT EXISTS (SELECT 1 FROM users WHERE username = ?)
-		OR EXISTS (SELECT 1 FROM deleted_usernames WHERE name_hash = ?)`, []any{name, hashOfName(name)}, &taken)
+		OR EXISTS (SELECT 1 FROM former_usernames WHERE name_hash = ?)`, []any{name, hashOfName(name)}, &taken)
 	return taken, err
 }
 
@@ -54,8 +54,16 @@ func hashOfName(name string) []byte {
 	return sum[:]
 }
 
-func (t *Tx) SetUsername(user int64, name string) error {
-	return t.exec(`UPDATE users SET username = ? WHERE id = ?`, name, user)
+// ChangeUsername keeps the present name from everybody, also from the same user.
+func (t *Tx) ChangeUsername(u User, name string) error {
+	return errors.Join(t.keepUsername(u), t.exec(`UPDATE users SET username = ? WHERE id = ?`, name, u.ID))
+}
+
+func (t *Tx) keepUsername(u User) error {
+	if u.Username == "" {
+		return nil
+	}
+	return t.exec(`INSERT INTO former_usernames (name_hash) VALUES (?) ON CONFLICT DO NOTHING`, hashOfName(u.Username))
 }
 
 func (t *Tx) SetDisplayName(user int64, name string) error {
@@ -102,13 +110,8 @@ func (t *Tx) DeleteUser(u User) error {
 	if err := t.keepMailCounts(u); err != nil {
 		return err
 	}
-	if u.Username != "" {
-		if err := t.exec(`INSERT INTO deleted_usernames (name_hash) VALUES (?) ON CONFLICT DO NOTHING`,
-			hashOfName(u.Username)); err != nil {
-			return err
-		}
-	}
 	return errors.Join(
+		t.keepUsername(u),
 		t.exec(`DELETE FROM claims WHERE owner_id = ?`, u.ID),
 		t.exec(`DELETE FROM confirmations WHERE email = ?`, u.Email),
 		t.exec(`DELETE FROM users WHERE id = ?`, u.ID),

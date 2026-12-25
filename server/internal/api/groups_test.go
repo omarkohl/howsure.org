@@ -284,18 +284,17 @@ func TestAdmins(t *testing.T) {
 	}
 }
 
-// Names change, and somebody else can take one that is free. A page that is still open must mean the same person.
+// Names change. A page that is still open must mean the same person.
 func TestAPageWithOldNamesInAGroup(t *testing.T) {
 	s := newSite(t)
 	omar, devi, eve := s.user("omar"), s.user("devi"), s.user("eve")
 	page := s.groupOf(omar, devi, eve)
 	link := omar.linkTo(page)
 	eve.send("PATCH", "/api/me", `{"username":"eve-2"}`)
-	devi.send("PATCH", "/api/me", `{"username":"eve"}`)
-	if got := omar.appoint(page, "eve").group(t); membersOf(got) != "omar* eve eve-2*" {
+	if got := omar.appoint(page, "eve").group(t); membersOf(got) != "omar* devi eve-2*" {
 		t.Errorf("appointed: %s", membersOf(got))
 	}
-	if got := omar.removeMember(page, "eve").group(t); membersOf(got) != "omar* eve" {
+	if got := omar.removeMember(page, "eve").group(t); membersOf(got) != "omar* devi" {
 		t.Errorf("removed: %s", membersOf(got))
 	}
 	eve.send("POST", "/api/groups/lookup", link).wantError(t, 410, "invitation_over")
@@ -308,11 +307,11 @@ func TestAPageWithOldNamesInAGroup(t *testing.T) {
 	// Whoever joins next is somebody else, also if the last one has gone
 	page = s.groupOf(omar, devi)
 	link = omar.linkTo(page)
-	devi.removeMember(page, "eve").want(t, 204, "")
+	devi.removeMember(page, "devi").want(t, 204, "")
 	eve.send("POST", "/api/groups/join", link).group(t)
-	omar.appoint(page, "eve").wantError(t, 404, "not_found")
+	omar.appoint(page, "devi").wantError(t, 404, "not_found")
 	// Whoever has just left still has the link too
-	if got := omar.removeMember(page, "eve").group(t); membersOf(got) != "omar-2* eve-2" || got.Link != nil {
+	if got := omar.removeMember(page, "devi").group(t); membersOf(got) != "omar-2* eve-2" || got.Link != nil {
 		t.Errorf("removed after leaving: %+v", got)
 	}
 	devi.send("POST", "/api/groups/join", link).wantError(t, 410, "invitation_over")

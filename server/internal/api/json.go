@@ -106,6 +106,8 @@ var answers = map[error]answer{
 		"The name must have 1 to 50 visible characters."},
 	auth.ErrUsernameTaken: {http.StatusConflict, "username_taken",
 		"This name is taken."},
+	auth.ErrTooManyNames: {http.StatusTooManyRequests, "too_many_names",
+		"You have changed your username 3 times within a day. Try again tomorrow."},
 	claims.ErrNotFound: {http.StatusNotFound, "not_found",
 		"This does not exist, or it is not shared with you."},
 	claims.ErrNotAllowed: {http.StatusForbidden, "not_allowed",

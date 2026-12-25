@@ -572,16 +572,84 @@ func TestUsername(t *testing.T) {
 	bo.send("PATCH", "/api/me", `{"username":"o_m-4r"}`).wantError(t, 409, "username_taken")
 	bo.send("PATCH", "/api/me", `{"username":"bo_"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"bo_","displayName":null,"email":"bo@example.org","remindResult":true,"mailInvitation":true,"mailResult":true}`, bo.key()))
 
-	// The name can be changed, and the old one is free for others
+	// The name can be changed
 	b.send("PATCH", "/api/me", `{"username":"bo_"}`).wantError(t, 409, "username_taken")
 	b.send("PATCH", "/api/me", `{"username":"O"}`).wantError(t, 400, "invalid_username")
 	b.send("PATCH", "/api/me", `{"username":"other"}`).want(t, 200, fmt.Sprintf(`{"key":%q,"username":"other","displayName":null,"email":"omar@example.org","remindResult":true,"mailInvitation":true,"mailResult":true}`, b.key()))
 	if name := b.me().Username; name == nil || *name != "other" {
 		t.Errorf("not changed: %v", name)
 	}
-	if res := bo.send("PATCH", "/api/me", `{"username":"o_m-4r"}`); res.status != 200 {
-		t.Errorf("the name that is free again: %d %s", res.status, res.body)
+}
+
+// Friends still know the old name: whoever took it over could deceive them.
+func TestNobodyTakesAChangedName(t *testing.T) {
+	s := newSite(t)
+	omar, devi, bob := s.user("omar"), s.user("devi"), s.user("bob")
+	rename := func(b *browser, name string) response {
+		return b.send("PATCH", "/api/me", fmt.Sprintf(`{"username":%q}`, name))
 	}
+	kept := func(want string) {
+		t.Helper()
+		if n := s.query(`SELECT count(*) FROM former_usernames`)[0]; n != want {
+			t.Errorf("%s names are kept, want %s", n, want)
+		}
+	}
+	// Nothing of this gives a name away
+	rename(devi, "devi").ok(t)
+	devi.send("PATCH", "/api/me", `{"username":"devi","displayName":"Devi"}`).ok(t)
+	rename(devi, "bob").wantError(t, 409, "username_taken")
+	rename(devi, "D").wantError(t, 400, "invalid_username")
+	devi.send("PATCH", "/api/me", `{"username":"devi-2","displayName":" "}`).wantError(t, 400, "invalid_display_name")
+	kept("0")
+
+	rename(devi, "devi-2").ok(t)
+	rename(devi, "devi-2").ok(t) // the first answer got lost
+	kept("1")
+	for _, b := range []*browser{bob, devi} {
+		rename(b, "devi").wantError(t, 409, "username_taken")
+	}
+	if *devi.me().Username != "devi-2" {
+		t.Error("the name is another one")
+	}
+
+	// Whoever still has the old name in mind, or in a page that is open, reaches nobody
+	if i := omar.offer(omar.create(rain), roundWith("", byName("devi"), byLink("Eve"))).Waiting.Invitations; len(i) != 2 || i[0].Label != "devi" {
+		t.Errorf("invitations %+v", i)
+	}
+	if n := len(devi.tasks().Invitations) + len(bob.tasks().Invitations); n != 0 {
+		t.Errorf("%d invitations", n)
+	}
+	omar.send("PUT", "/api/blocks/devi", "").wantError(t, 404, "not_found")
+	blocked := `{"people":[{"name":"Devi","username":"devi-2"}]}`
+	omar.send("PUT", "/api/blocks/devi-2", "").want(t, 200, blocked)
+	omar.send("DELETE", "/api/blocks/devi", "").want(t, 200, blocked)
+
+	// It stays so after the account is gone
+	devi.deleteAccount("devi")
+	kept("2")
+	rename(bob, "devi").wantError(t, 409, "username_taken")
+}
+
+func TestNobodyUsesUpManyNames(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	rename := func(b *browser, name string) response {
+		return b.send("PATCH", "/api/me", fmt.Sprintf(`{"username":%q}`, name))
+	}
+	for i := range 3 {
+		rename(omar, "devi").wantError(t, 409, "username_taken") // does not count
+		for range 2 {
+			rename(omar, fmt.Sprintf("omar-%d", i)).ok(t)
+		}
+	}
+	rename(omar, "omar-3").wantError(t, 429, "too_many_names")
+	omar.send("PATCH", "/api/me", `{"username":"omar-2","displayName":"Omar"}`).ok(t)
+	rename(devi, "devi-2").ok(t)
+	if n := s.query(`SELECT count(*) FROM former_usernames`)[0]; n != "4" {
+		t.Errorf("%s names are kept", n)
+	}
+	s.wait(24 * time.Hour)
+	rename(omar, "omar-3").ok(t)
 }
 
 func TestDisplayName(t *testing.T) {

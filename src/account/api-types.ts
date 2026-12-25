@@ -264,7 +264,8 @@ export interface paths {
     head?: never
     /**
      * Choose or change the names, or turn mails on and off
-     * @description `username_taken`: somebody has the username, or had it when they deleted the account.
+     * @description `username_taken`: somebody has the username, or had it before: until they changed it, or deleted
+     *     the account. That is also so for the same user. `too_many_names`: somebody can change it 3 times a day.
      */
     patch: {
       parameters: {
@@ -3780,6 +3781,7 @@ export interface components {
       | 'too_many_groups'
       | 'too_many_invitations'
       | 'too_many_mails'
+      | 'too_many_names'
       | 'unavailable'
       | 'username_missing'
       | 'username_taken'

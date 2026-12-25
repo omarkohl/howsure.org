@@ -40,7 +40,7 @@ export default function ChangeName({
     <Page title={title}>
       <OfflineNote checksFirst>You cannot change the name without it.</OfflineNote>
       <Form onSubmit={save}>
-        <Field value={name} onChange={setName} />
+        <Field value={name} onChange={setName} replaces={present} />
         {error && <ErrorText>{error}</ErrorText>}
         <FormButtons>
           <Button submit look="primary">

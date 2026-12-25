@@ -46,7 +46,7 @@ func TestNobodyTakesTheNameOfADeletedAccount(t *testing.T) {
 	nameless := s.browser()
 	nameless.logIn("nameless@example.org")
 	nameless.deleteAccount("nameless")
-	if n := s.query(`SELECT count(*) FROM deleted_usernames`)[0]; n != "1" {
+	if n := s.query(`SELECT count(*) FROM former_usernames`)[0]; n != "1" {
 		t.Errorf("%s names", n)
 	}
 }

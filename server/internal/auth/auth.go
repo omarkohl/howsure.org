@@ -26,6 +26,7 @@ const (
 	codeAttempts    = 5
 	mailsPerAddress = 3  // an hour
 	mailsPerClient  = 20 // an hour
+	namesPerAccount = 3  // a day, as nobody can take the old ones
 	clientMailsADay = 50 // so that one client cannot use up what is left for all others
 
 	// MailsPerDay is for the whole site, to protect the mail account. It counts all kinds.
@@ -53,6 +54,7 @@ var (
 	ErrNoSession          = errors.New("not logged in")
 	ErrInvalidUsername    = errors.New("invalid username")
 	ErrUsernameTaken      = errors.New("username taken")
+	ErrTooManyNames       = errors.New("too many usernames")
 	ErrInvalidDisplayName = errors.New("invalid display name")
 )
 
@@ -68,6 +70,8 @@ type Auth struct {
 	now     func() time.Time
 	// The two limits for each client
 	hourly, daily *limiter
+	// For each account that changes its username
+	renames *limiter
 }
 
 func New(s *store.Store, sender mail.Sender, baseURL string, now func() time.Time) *Auth {
@@ -78,6 +82,7 @@ func New(s *store.Store, sender mail.Sender, baseURL string, now func() time.Tim
 		now:     now,
 		hourly:  newLimiter(mailsPerClient, time.Hour),
 		daily:   newLimiter(clientMailsADay, 24*time.Hour),
+		renames: newLimiter(namesPerAccount, 24*time.Hour),
 	}
 }
 
@@ -295,7 +300,11 @@ func (a *Auth) SetNames(ctx context.Context, user store.User, username, displayN
 			} else if taken {
 				return ErrUsernameTaken
 			}
-			if err := tx.SetUsername(user.ID, *username); err != nil {
+			// The first name takes no other one away
+			if present.Username != "" && !a.renames.allow(present.Key, a.now()) {
+				return ErrTooManyNames
+			}
+			if err := tx.ChangeUsername(present, *username); err != nil {
 				return err
 			}
 		}

@@ -135,10 +135,11 @@ may well see differently.
 - **An address that has an account already gets a mail that says so**; the user who typed it only waits for
   a code. The page cannot say more, as it would tell strangers who has an account.
 - **Deleting needs only the code, no second question.**
-- **Nobody can take the username of a deleted account**, not even the same person: friends know people by it, and a
-  name that is given away cannot be taken back, while the names can be set free later. The server keeps only a hash
-  without a time. Whoever has the database can still try out names, as they are short. A user who only changes the
-  username sets the old one free at once, as before.
+- **Nobody can take a username that somebody has changed, or of a deleted account**, not even the same person: friends know
+  people by it, and a name that is given away cannot be taken back, while the names can be set free later. The server keeps
+  only a hash without a time. Whoever has the database can still try out names, as they are short.
+- **An account can change its username 3 times a day**, so that nobody uses up many names. A typing mistake can be corrected,
+  but the wrong name is gone too.
 - **The export is for reading, not for importing**: names, percent and dates instead of ids and hundredths.
 - **Deleted text is also overwritten in the database file** (`secure_delete`), which costs a little time for
   each deletion.

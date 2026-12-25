@@ -181,6 +181,13 @@ func (r response) want(t *testing.T, status int, body string) {
 	}
 }
 
+func (r response) ok(t *testing.T) {
+	t.Helper()
+	if r.status != http.StatusOK {
+		t.Errorf("got %d %s", r.status, r.body)
+	}
+}
+
 func (r response) wantError(t *testing.T, status int, code string) {
 	t.Helper()
 	if r.status != status || r.code() != code {

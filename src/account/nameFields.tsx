@@ -4,13 +4,28 @@ interface Props {
   value: string
   onChange: (value: string) => void
   autoFocus?: boolean
+  /** The present name, if there is one */
+  replaces?: string
 }
 
-export function UsernameField({ value, onChange, autoFocus = true }: Props) {
+export function UsernameField({ value, onChange, autoFocus = true, replaces }: Props) {
   return (
     <TextField
       label="Username"
-      hint="3 to 20 characters: a-z, 0-9, - and _. Nobody else has the same one. Other people never see your email address. You can change it at any time."
+      hint={
+        <>
+          3 to 20 characters: a-z, 0-9, - and _. Nobody else has the same one. Other people never
+          see your email address.{' '}
+          {replaces ? (
+            <strong>
+              Nobody can take “{replaces}” again after a change, not even you. So nobody is mistaken
+              for you.
+            </strong>
+          ) : (
+            'You can change it later.'
+          )}
+        </>
+      }
       autoComplete="username"
       autoCapitalize="none"
       spellCheck={false}

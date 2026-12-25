@@ -127,7 +127,7 @@ func TestGroupAdminCommand(t *testing.T) {
 	var group groups.View
 	add := func(tx *store.Tx, name string) (u store.User, err error) {
 		if u, err = tx.EnsureUser(name+"@example.org", time.Now()); err == nil {
-			err = tx.SetUsername(u.ID, name)
+			err = tx.ChangeUsername(u, name)
 		}
 		return u, err
 	}

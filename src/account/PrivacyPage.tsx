@@ -122,6 +122,10 @@ export default function PrivacyPage() {
             the accounts.
           </li>
           <li>
+            If you change your username, a code that is made from the old one, so that nobody can
+            take it. It does not say whose it was, and stays for good.
+          </li>
+          <li>
             Whom you invite: the username or the name that you type, with the link, and which
             account it was if there is one. An email address that you type there is not stored. This
             goes with the wager.
@@ -241,10 +245,10 @@ export default function PrivacyPage() {
             what they have typed until the wager starts or ends.
           </li>
           <li>
-            Nobody can take your username again, so that nobody is mistaken for you. For that, the
-            server keeps a code that is made from the name, but not whose it was. The name cannot be
-            read from it. Somebody who has the data can only try out names, and see whether there
-            was such an account.
+            Nobody can take your username again, nor an earlier one of yours, so that nobody is
+            mistaken for you. For that, the server keeps a code that is made from each name, for
+            good, but not whose it was. The name cannot be read from it. Somebody who has the data
+            can only try out names, and see whether somebody has had one.
           </li>
           <li>
             For a day, a code that is made from your address. With it the server counts the mails

@@ -72,8 +72,8 @@ default.
   open outside the installed PWA). Both last 15 minutes and work once.
 - The link opens a page with a "Log in" button, so mail scanners cannot use it up.
 - The answer is the same whether or not the address has an account.
-- A unique username is chosen at the first login and can be changed. A display name is optional and not
-  unique. Others never see the email address.
+- A unique username is chosen at the first login and can be changed. Nobody can take the old one
+  again. A display name is optional and not unique. Others never see the email address.
 - Sessions last 90 days from the last visit; all devices can be logged out.
 - No passwords. Losing the mailbox means losing the account, unless the address was changed
   before. Passkeys: **[DEFERRED]**.
