@@ -819,6 +819,67 @@ export interface paths {
     }
     trace?: never
   }
+  '/claims/{id}/copy': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Make a private copy of a wager, in which the own log goes on
+     * @description Only while `may.copy`. Private entries move to the copy, and those of the rounds that have started are
+     *     copied, with their times. The rounds stay here, but only the copy counts for the score of the user. What
+     *     the user says in a round that starts later is copied then, if the outcomes still have the same names and
+     *     the copy has no result.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            key?: components['schemas']['Key']
+          }
+        }
+      }
+      responses: {
+        /** @description The copy */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              id: string
+            }
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/claims/{id}/entries': {
     parameters: {
       query?: never
@@ -2390,6 +2451,10 @@ export interface components {
           outcomes: string[]
         } | null
       }[]
+      /** @description The id of the copy in which the log of the user goes on, and counts */
+      logMovedTo: string | null
+      /** @description The id of the claim from which the log has moved here */
+      copyOf: string | null
       /** @description The earlier texts, the oldest first */
       versions: {
         text: string
@@ -2474,11 +2539,11 @@ export interface components {
       stakes: components['schemas']['Stakes'] | null
       /** @description What the user has won or lost, in hundredths of the unit; null for a prediction */
       payout: number | null
-      /** @description Null if the result was known before the first number */
+      /** @description Null if the result was known before the first number, or if the log goes on in a copy */
       score: components['schemas']['Score'] | null
       /**
        * @description All that the user has said, in the order of time. Each one is valid until the next one, the last
-       *     one until the result was known
+       *     one until the result was known. None if the log goes on in a copy: that has them
        */
       numbers: {
         from: components['schemas']['Time']
@@ -2636,8 +2701,8 @@ export interface components {
       waiting: components['schemas']['WaitingRound'] | null
       result: components['schemas']['Result'] | null
       /**
-       * @description How good the numbers of the user were; null without a valid result, or if they have no
-       *     number from before it was known
+       * @description How good the numbers of the user were; null without a valid result, if they have no
+       *     number from before it was known, or if their log goes on in a copy
        */
       score: components['schemas']['Score'] | null
       /** @description Who pays whom, over all rounds; none without a valid result */
@@ -2654,6 +2719,10 @@ export interface components {
        *     is not here: nobody else has agreed to it.
        */
       versions: components['schemas']['OldText'][]
+      /** @description The copy of the user in which their log goes on. Only that counts for their score then. */
+      logMovedTo: string | null
+      /** @description The claim from which the log of the user has moved here */
+      copyOf: string | null
       may: components['schemas']['Rights']
     }
     /** @enum {string} */
@@ -2937,6 +3006,8 @@ export interface components {
     /** @description What the user may do with the claim */
     Rights: {
       addEntry: boolean
+      /** @description Make a private copy in which the own log goes on */
+      copy: boolean
       /** @description Make a wager of it */
       addRound: boolean
       /** @description Another round of the wager */
@@ -3006,6 +3077,7 @@ export interface components {
       | 'proposal_over'
       | 'result_proposed'
       | 'round_entry'
+      | 'log_moved'
       | 'cancel_proposed'
       | 'change_proposed'
       | 'round_held'

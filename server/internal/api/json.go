@@ -115,6 +115,8 @@ var answers = map[error]answer{
 		"This is a wager already."},
 	claims.ErrRoundEntry: {http.StatusConflict, "round_entry",
 		"This is part of the bet. It cannot be deleted."},
+	claims.ErrLogMoved: {http.StatusConflict, "log_moved",
+		"You have made a copy of this. Private numbers belong there now."},
 	claims.ErrLastEntry: {http.StatusConflict, "last_entry",
 		"This is the only entry. Delete the whole prediction instead."},
 	claims.ErrConflict: {http.StatusConflict, "conflict",

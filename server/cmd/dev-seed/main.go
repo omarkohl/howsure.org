@@ -270,6 +270,13 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 	if err := addNumbers(later); err != nil {
 		return err
 	}
+	if c.copied != nil {
+		at(c.copied.ago)
+		if view.ID, err = service.Copy(ctx, user, view.ID, claims.Key{}); err != nil {
+			return err
+		}
+		return addNumbers(c.copied.says)
+	}
 	if c.result != nil {
 		at(c.result.ago)
 		if _, err = service.SetResult(ctx, user, view.ID, c.result.toAPI(view, s.today.Add(-timeOfDay))); err != nil {

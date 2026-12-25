@@ -37,6 +37,7 @@ import { forgetClaim } from './keepCopy'
 import InviteForm from './InviteForm'
 import KindBadge from './KindBadge'
 import { mark, markName, paysInWords, transferInWords } from './payments'
+import { CopyButton, WhereTheLogIs, type Copied } from './MyCopy'
 import type { OnMark } from './PaymentsNow'
 import { preload } from './preload'
 import ProposalBadge from './ProposalBadge'
@@ -82,11 +83,12 @@ import { useRequest } from './useRequest'
 import { useTryKey } from './useTryKey'
 import VoteDialog, { type AskedVote } from './VoteDialog'
 
-/** The page of an invitation has led here. A reload does not say it again. */
-function messageAfterJoining({ waiting }: Claim): string {
-  const joined = (window.history.state as Joined | null)?.joined
-  if (!joined) return ''
+/** The page of an invitation, or of the claim that this is a copy of, has led here. A reload does not say it again. */
+function messageOnArrival({ waiting }: Claim): string {
+  const { joined, copied } = (window.history.state ?? {}) as Joined & Copied
+  if (!joined && !copied) return ''
   window.history.replaceState(null, '', window.location.href)
+  if (copied) return 'This is your own copy. Only you see it.'
   return joined === 'earlier'
     ? 'You take part already, with the numbers of your first try. What you have typed since is in this form: “Save” replaces the first numbers.'
     : `You take part.${waiting ? '' : ' Everybody has answered, so the wager has started.'}`
@@ -225,7 +227,7 @@ function ClaimView({
   const isCopy = copy.copiedAt !== null
   const claim = withWaiting(isCopy ? withoutServer(loaded) : loaded, waiting)
   const { view, show, open, close } = useHashView(VIEWS, asked => possible(asked, claim))
-  const [message, setMessageOnly] = useState(() => messageAfterJoining(loaded))
+  const [message, setMessageOnly] = useState(() => messageOnArrival(loaded))
   /** Why a form has closed that is not sent */
   const [refusal, setRefusal] = useState('')
   const setMessage = (text: string) => {
@@ -449,6 +451,7 @@ function ClaimView({
         isCopy={isCopy}
         onEdit={() => openForm('edit')}
         onPropose={() => openForm('change')}
+        onReload={onChange}
       />
     ),
   }
@@ -537,6 +540,7 @@ function ClaimView({
               · {hasOthers(claim) || claim.waiting ? 'Participants see it' : 'Only you see it'} ·
               Saved in your account
             </p>
+            <WhereTheLogIs claim={claim} />
             {isCopy ? (
               <CopyNote {...copy}>{withoutConnection}</CopyNote>
             ) : (
@@ -817,12 +821,15 @@ function Details({
   isCopy,
   onEdit,
   onPropose,
+  onReload,
 }: {
   claim: Claim
   isCopy: boolean
   onEdit: () => void
   /** Another text, for which all have to agree */
   onPropose: () => void
+  /** The claim as it is now, if it has changed */
+  onReload: (claim: Claim) => void
 }) {
   const kind = isWager(claim) ? 'wager' : 'prediction'
   const [asked, setAsked] = useState(false)
@@ -866,6 +873,7 @@ function Details({
       <div className="flex flex-wrap gap-3">
         {claim.may.edit && <Button onClick={onEdit}>Edit</Button>}
         {claim.may.proposeChange && <Button onClick={onPropose}>Propose a change</Button>}
+        {claim.may.copy && <CopyButton claim={claim} run={run} onReload={onReload} />}
         {claim.may.delete && <Button onClick={() => setAsked(true)}>Delete {kind}</Button>}
       </div>
       <ConfirmDialog
@@ -873,11 +881,19 @@ function Details({
         onClose={() => setAsked(false)}
         onConfirm={() => void remove()}
         title={`Delete this ${kind}?`}
-        message={
+        message={[
           isWager(claim)
-            ? `The claim, the numbers of everybody and who pays whom will be gone${claim.waiting ? ', and all links stop working' : ''}. You cannot undo this.`
-            : 'The claim and all your numbers and notes for it will be gone. You cannot undo this.'
-        }
+            ? `The claim, the numbers of everybody and who pays whom will be gone${claim.waiting ? ', and all links stop working' : ''}.`
+            : `The claim and all your numbers and notes ${claim.copyOf === null ? 'for it' : 'that you entered here'} will be gone.`,
+          // A copy goes on without the claim that it was made of
+          claim.logMovedTo !== null
+            ? 'Your own numbers and notes stay in the copy that you have made of it.'
+            : claim.copyOf !== null &&
+              'What you did not enter here goes back to the wager of which this is a copy, and counts for your score there.',
+          'You cannot undo this.',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         confirmLabel="Delete"
       />
     </>

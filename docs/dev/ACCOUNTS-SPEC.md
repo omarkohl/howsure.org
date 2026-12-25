@@ -820,13 +820,22 @@ CREATE TABLE claim_versions (                   -- the texts that a change has r
   replaced_at INTEGER NOT NULL,
   PRIMARY KEY (claim_id, version)
 ) STRICT, WITHOUT ROWID;
+
+-- The claim in which the log of a participant goes on, after they have made a copy
+ALTER TABLE participants ADD COLUMN log_moved_to TEXT REFERENCES claims ON DELETE SET NULL;
+CREATE INDEX participants_log_moved_to ON participants (log_moved_to) WHERE log_moved_to IS NOT NULL;
+
+-- For an entry that is here only because the log goes on in a copy, or has come back from one: the claim in which the
+-- user has entered it (null if that is this one), and the id that it had there, which keeps the order within a second.
+-- No foreign key: that claim can be deleted while its entries go on
+ALTER TABLE entries ADD COLUMN entered_in TEXT;
+ALTER TABLE entries ADD COLUMN entered_as INTEGER;
 ```
 
 Not built yet:
 
 ```sql
 ALTER TABLE participants ADD COLUMN left_at INTEGER;
-ALTER TABLE participants ADD COLUMN log_moved_to TEXT REFERENCES claims ON DELETE SET NULL;
 ```
 
 - Participants join in the order of their ids.
@@ -1042,10 +1051,25 @@ no part of the bet: the owner can always change it.
 
 ### Copy, leave, delete
 
-- **Copy**: a new private claim. The user's private entries move there; the numbers of revealed
-  rounds are copied with their time. The log in the original is then closed (`log_moved_to`) and does
-  not count for the user's scores, and the page links to the copy. A second copy is made from where
-  the log is.
+- **Copy** (`may.copy`): a new private claim with text, details, outcomes and expected day, for whoever has a bet in a
+  round that has started, as long as there is no result. Else nothing would be left in the original, or the score would be
+  gone until the copy has a result too. Two requests with the same key make one copy.
+  - The private entries of the user move there. The numbers of the rounds that have started are copied with note and both
+    times, and stay in the original as part of the bet.
+  - The log in the original is closed then (`log_moved_to`): it takes no private entry (`log_moved`), and has no score. The
+    statistics have the payout of the original, and the score and all numbers of the copy, so nothing counts twice.
+  - The numbers in a round that waits are not copied until it has started. If it ends instead, or the user declines it,
+    they are private, so they move. Neither happens if the copy has a result, or other names or another set of outcomes: they
+    stay in the original then.
+  - Rounds, payments, result and votes of the original go on as before, for the user too. Both claims get their results on
+    their own. The earlier texts stay with the original.
+  - Only the user sees the way between the two, in both directions (`logMovedTo`, `copyOf`). A second copy is made from where
+    the log is.
+  - If the copy is deleted, the log is in the original again, with all entries that the user has not made in the copy
+    itself: those from before it, and those that have followed from a round of the original since then. Each entry knows in
+    which claim it was made (`entered_in`), so this also works through several copies. If the log had gone on in a further
+    copy already, it stays there, and the original points to that one. The question before deleting says which it is.
+  - Entries of the same second keep their order on every way (`entered_as`), as the last one counts.
 - **Leave**: the claim disappears from the lists (filter "Left"). The person is not asked to join
   new rounds, a waiting round goes on without them. Open rounds stay valid, so they are still asked
   about the result, and their vote is still needed to cancel a round or change the text. "Come
@@ -1126,14 +1150,14 @@ no part of the bet: the owner can always change it.
 | `PUT /claims/{id}/proposals/{p}/vote`                 | Agree or not                                       |
 | `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                           |
 | `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                               |
-| `POST /claims/{id}/copy`                              | Returns the new id                                 |
+| `POST /claims/{id}/copy`                              | Returns the new id; `key` as for a new claim       |
 | `POST`, `DELETE /claims/{id}/leave`                   | Leave; come back                                   |
 | `GET /payments`                                       | Open payments                                      |
 | `POST /invitations/off`, `/results/off`               | Token from the link in a mail; needs no login      |
 | `GET /people`                                         | People of earlier wagers                           |
 | `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them            |
 
-Tokens travel in the body, never in a path, so they do not reach server logs. Not built yet: copy, leave.
+Tokens travel in the body, never in a path, so they do not reach server logs. Not built yet: leave.
 
 ### Screens
 
@@ -1233,7 +1257,11 @@ Tokens travel in the body, never in a path, so they do not reach server logs. No
 - The start page says how many payments the user owes and gets, and in a sentence of its own how many between others
   wait for their mark.
 
-In later steps, "Details" gets make a copy, leave.
+- **Copy**: "Details" has "Make my own copy". The question before it says what goes along and what stays. After that the
+  copy opens. The page of the original says that the log is in the copy and links to it, and the copy links back. While
+  changes of the claim wait on the device, the button is missing: they would not be in the copy.
+
+In a later step, "Details" gets leave.
 
 ## Release 3: groups and rankings
 

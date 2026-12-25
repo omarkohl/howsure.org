@@ -76,6 +76,7 @@ const WAITING: Claim = {
   may: {
     ...{
       addEntry: true,
+      copy: false,
       addRound: false,
       proposeRound: false,
       addGuests: true,

@@ -28,6 +28,8 @@ type Exported struct {
 	Settlements  []ExportedSettlement `json:"settlements"`
 	Proposals    []ExportedProposal   `json:"proposals"`
 	Versions     []ExportedText       `json:"versions"` // the earlier ones
+	LogMovedTo   *string              `json:"logMovedTo"`
+	CopyOf       *string              `json:"copyOf"`
 }
 
 type ExportedPerson struct {
@@ -178,6 +180,7 @@ func exportOf(v View) Exported {
 		EditedAt: momentOrNull(v.EditedAt), EditedMadeAt: momentOrNull(v.EditedMadeAt),
 		Stakes: v.Stakes, Score: v.Score, Rounds: []ExportedRound{}, Settlements: []ExportedSettlement{},
 		Proposals: []ExportedProposal{}, Versions: []ExportedText{}, Outcomes: labelsOf(v.Outcomes),
+		LogMovedTo: v.LogMovedTo, CopyOf: v.CopyOf,
 	}
 	for _, old := range v.Versions {
 		e.Versions = append(e.Versions, ExportedText{ProposedText{old.Text, old.Details, old.Labels}, moment(old.ReplacedAt)})

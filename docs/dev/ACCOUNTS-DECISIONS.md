@@ -284,6 +284,13 @@ may well see differently.
 - **The text can be changed after the result**, if all say yes. Who pays whom stays as it is, until there is a correction.
 - **Earlier texts are kept only if all have agreed to the change.** What the owner has tried before somebody joined stays
   private.
+- **Only a wager that has started can be copied**, and not after its result. A copy of a prediction would leave an empty
+  one behind, and after the result the score would be gone until the copy has one too.
+- **What one says in a round that starts after the copy goes into the copy too**, unless the outcomes have other names there or
+  it has a result. Else it would not count for any score.
+- **Deleting a copy gives the other entries back to the original**, also those of its later rounds. Only what was
+  entered in the copy is lost.
+- **Original and copy need a result each.** The text of the copy can be different by then.
 
 ## Release 3
 

@@ -135,7 +135,8 @@ function Statistics({ all }: { all: Finished[] }) {
         ) : (
           claims.length > 0 && (
             <p className="mt-4 text-gray-700">
-              There is no score: these results were known before your first number.
+              There is no score: these results were known before your first number, or your numbers
+              count in your own copy.
             </p>
           )
         )}

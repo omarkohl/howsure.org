@@ -126,7 +126,7 @@ func (c claim) position(outcome int64) int {
 
 // score is the personal Brier score of a user for this claim, or nil if there is none.
 func (c claim) score(user int64) *float64 {
-	if c.Result == nil || c.Result.OutcomeID == 0 {
+	if c.Result == nil || c.Result.OutcomeID == 0 || c.participantOf(user).LogMovedTo != "" {
 		return nil
 	}
 	var own []scoring.Entry
@@ -149,9 +149,9 @@ func history(e store.Entry) scoring.Entry {
 // claimHistory is all that a user thought about a claim with a valid result.
 type claimHistory struct {
 	claim   string
-	entries []scoring.Entry
-	outcome int   // the position of the one that happened
-	known   int64 // since when
+	entries []scoring.Entry // none if they count in a copy
+	outcome int             // the position of the one that happened
+	known   int64           // since when
 }
 
 // score is false if the result was known before the first entry.
@@ -166,7 +166,9 @@ func historiesOf(tx *store.Tx, user int64) (histories []claimHistory, err error)
 			histories = append(histories, claimHistory{claim: e.ClaimID, outcome: e.Outcome, known: e.KnownAt.Unix()})
 		}
 		last := &histories[len(histories)-1]
-		last.entries = append(last.entries, history(e.Entry))
+		if !e.HasMoved {
+			last.entries = append(last.entries, history(e.Entry))
+		}
 	}
 	return histories, err
 }
@@ -185,7 +187,7 @@ type Finished struct {
 	KnownAt int64   `json:"knownAt"`
 	Stakes  *string `json:"stakes"` // null: not a wager
 	Payout  *int64  `json:"payout"`
-	// Score is null if the result was known before the first number.
+	// Score is null if the result was known before the first number, or if the log counts in a copy.
 	Score *float64 `json:"score"`
 	// Numbers are those of the user, in the order of time.
 	Numbers []Said `json:"numbers"`

@@ -481,7 +481,7 @@ describe('the page of a wager', () => {
         startsAfter: null,
       },
       may: {
-        ...{ addEntry: true, addRound: false, proposeRound: false, edit: false },
+        ...{ addEntry: true, copy: false, addRound: false, proposeRound: false, edit: false },
         ...{
           changeText: false,
           proposeChange: true,

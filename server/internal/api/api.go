@@ -76,6 +76,7 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"GET /api/claims/{id}":                                      a.member(a.getClaim),
 		"PATCH /api/claims/{id}":                                    a.member(a.patchClaim),
 		"DELETE /api/claims/{id}":                                   a.member(a.deleteClaim),
+		"POST /api/claims/{id}/copy":                                a.member(a.copyClaim),
 		"POST /api/claims/{id}/entries":                             a.member(a.addEntry),
 		"DELETE /api/claims/{id}/entries/{entry}":                   a.member(a.deleteEntry),
 		"POST /api/claims/{id}/rounds":                              a.member(a.addRound),

@@ -398,6 +398,39 @@ paths:
           description: Deleted
         default: { $ref: '#/components/responses/Error' }
 
+  /claims/{id}/copy:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Make a private copy of a wager, in which the own log goes on
+      description: |
+        Only while `may.copy`. Private entries move to the copy, and those of the rounds that have started are
+        copied, with their times. The rounds stay here, but only the copy counts for the score of the user. What
+        the user says in a round that starts later is copied then, if the outcomes still have the same names and
+        the copy has no result.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                key: { $ref: '#/components/schemas/Key' }
+      responses:
+        '200':
+          description: The copy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                additionalProperties: false
+                properties:
+                  id: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+
   /claims/{id}/entries:
     parameters:
       - { $ref: '#/components/parameters/ClaimId' }
@@ -1277,6 +1310,8 @@ components:
         - settlements
         - proposals
         - versions
+        - logMovedTo
+        - copyOf
       additionalProperties: false
       properties:
         id: { type: string }
@@ -1453,6 +1488,14 @@ components:
                       details: { type: string }
                       outcomes: { type: array, items: { type: string } }
                   - { type: 'null' }
+        logMovedTo:
+          description: The id of the copy in which the log of the user goes on, and counts
+          type: [string, 'null']
+        copyOf:
+          {
+            description: The id of the claim from which the log has moved here,
+            type: [string, 'null'],
+          }
         versions:
           description: The earlier texts, the oldest first
           type: array
@@ -1581,12 +1624,12 @@ components:
           description: What the user has won or lost, in hundredths of the unit; null for a prediction
           type: [integer, 'null']
         score:
-          description: Null if the result was known before the first number
+          description: Null if the result was known before the first number, or if the log goes on in a copy
           oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
         numbers:
           description: |
             All that the user has said, in the order of time. Each one is valid until the next one, the last
-            one until the result was known
+            one until the result was known. None if the log goes on in a copy: that has them
           type: array
           items:
             type: object
@@ -1844,6 +1887,8 @@ components:
         - atRisk
         - proposals
         - versions
+        - logMovedTo
+        - copyOf
         - may
       additionalProperties: false
       properties:
@@ -1886,8 +1931,8 @@ components:
           oneOf: [{ $ref: '#/components/schemas/Result' }, { type: 'null' }]
         score:
           description: |
-            How good the numbers of the user were; null without a valid result, or if they have no
-            number from before it was known
+            How good the numbers of the user were; null without a valid result, if they have no
+            number from before it was known, or if their log goes on in a copy
           oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
         settlements:
           description: Who pays whom, over all rounds; none without a valid result
@@ -1909,6 +1954,12 @@ components:
             is not here: nobody else has agreed to it.
           type: array
           items: { $ref: '#/components/schemas/OldText' }
+        logMovedTo:
+          description: The copy of the user in which their log goes on. Only that counts for their score then.
+          type: [string, 'null']
+        copyOf:
+          description: The claim from which the log of the user has moved here
+          type: [string, 'null']
         may: { $ref: '#/components/schemas/Rights' }
 
     ProposalKind:
@@ -2324,6 +2375,7 @@ components:
       type: object
       required:
         - addEntry
+        - copy
         - addRound
         - proposeRound
         - addGuests
@@ -2342,6 +2394,7 @@ components:
       additionalProperties: false
       properties:
         addEntry: { type: boolean }
+        copy: { type: boolean, description: Make a private copy in which the own log goes on }
         addRound: { type: boolean, description: Make a wager of it }
         proposeRound: { type: boolean, description: Another round of the wager }
         addGuests:
@@ -2422,6 +2475,7 @@ components:
         - proposal_over
         - result_proposed
         - round_entry
+        - log_moved
         - cancel_proposed
         - change_proposed
         - round_held

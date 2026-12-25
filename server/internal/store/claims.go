@@ -46,6 +46,8 @@ type Participant struct {
 	GuestName   string
 	Version     int64 // counts the changes that only this person sees
 	HasDisputed bool  // once, any result of this claim
+	// LogMovedTo is the claim in which the log goes on, or empty
+	LogMovedTo string
 }
 
 // Name is what the others call them, empty for a deleted user.
@@ -60,6 +62,8 @@ type Entry struct {
 	Note          string
 	CreatedAt     time.Time
 	MadeAt        time.Time
+	EnteredIn     string // the claim, if it was not this one: see Copy
+	EnteredAs     int64  // the first id, or 0
 }
 
 // Summary is a claim in a list, with the last numbers of the user whose list it is: those of the last
@@ -249,6 +253,20 @@ func (t *Tx) DeleteParticipant(id int64) error {
 	return t.exec(`DELETE FROM participants WHERE id = ?`, id)
 }
 
+// MoveLog says where the log of a participant goes on, or with an empty id that it is here. Only they see that.
+func (t *Tx) MoveLog(participant int64, to string) error {
+	return t.exec(`UPDATE participants SET log_moved_to = nullif(?, ''), version = version + 1 WHERE id = ?`, to, participant)
+}
+
+// ClaimBeforeCopy returns the claim from which the log of a user has moved to this one, or an empty id.
+func (t *Tx) ClaimBeforeCopy(claim string, user int64) (id string, err error) {
+	err = t.one(`SELECT claim_id FROM participants WHERE log_moved_to = ? AND user_id = ?`, []any{claim, user}, &id)
+	if errors.Is(err, ErrNotFound) {
+		return "", nil
+	}
+	return id, err
+}
+
 func (t *Tx) SetOwner(claim string, user int64) error {
 	return t.exec(`UPDATE claims SET owner_id = ? WHERE id = ?`, user, claim)
 }
@@ -263,11 +281,11 @@ func (t *Tx) ForgetThoughts(participant int64) error {
 
 func (t *Tx) Participants(claim string) ([]Participant, error) {
 	return many(t, `SELECT participants.id, ifnull(user_id, 0), ifnull(username, ''),
-			ifnull(display_name, ''), ifnull(guest_name, ''), version, has_disputed
+			ifnull(display_name, ''), ifnull(guest_name, ''), version, has_disputed, ifnull(log_moved_to, '')
 		FROM participants LEFT JOIN users ON users.id = user_id
 		WHERE claim_id = ? ORDER BY participants.id`, []any{claim},
 		func(rows *sql.Rows) (p Participant, err error) {
-			return p, rows.Scan(&p.ID, &p.UserID, &p.Username, &p.DisplayName, &p.GuestName, &p.Version, &p.HasDisputed)
+			return p, rows.Scan(&p.ID, &p.UserID, &p.Username, &p.DisplayName, &p.GuestName, &p.Version, &p.HasDisputed, &p.LogMovedTo)
 		})
 }
 
@@ -282,9 +300,9 @@ func (e Entry) CountsFrom() time.Time {
 // AddEntry stores the probabilities for the outcomes at the same positions.
 func (t *Tx) AddEntry(e Entry, outcomes []Outcome) error {
 	var id int64
-	if err := t.one(`INSERT INTO entries (participant_id, round_id, note, created_at, made_at)
-		VALUES (?, nullif(?, 0), ?, ?, ?) RETURNING id`,
-		[]any{e.ParticipantID, e.RoundID, e.Note, e.CreatedAt.Unix(), orNull(e.MadeAt)}, &id); err != nil {
+	if err := t.one(`INSERT INTO entries (participant_id, round_id, note, created_at, made_at, entered_in, entered_as)
+		VALUES (?, nullif(?, 0), ?, ?, ?, nullif(?, ''), nullif(?, 0)) RETURNING id`,
+		[]any{e.ParticipantID, e.RoundID, e.Note, e.CreatedAt.Unix(), orNull(e.MadeAt), e.EnteredIn, e.EnteredAs}, &id); err != nil {
 		return err
 	}
 	for i, o := range outcomes {
@@ -302,16 +320,16 @@ func (t *Tx) DeleteEntry(id int64) error {
 
 // Entries returns all entries of a claim, in the order in which they were made.
 func (t *Tx) Entries(claim string) ([]Entry, error) {
-	return many(t, `SELECT entries.id, participant_id, ifnull(round_id, 0), note, created_at, made_at, (
+	return many(t, `SELECT entries.id, participant_id, ifnull(round_id, 0), note, created_at, made_at, ifnull(entered_in, ''), ifnull(entered_as, 0), (
 			SELECT json_group_array(probability ORDER BY position)
 			FROM entry_values JOIN outcomes ON outcomes.id = outcome_id WHERE entry_id = entries.id)
 		FROM entries JOIN participants ON participants.id = participant_id
-		WHERE claim_id = ? ORDER BY ifnull(made_at, created_at), entries.id`, []any{claim},
+		WHERE claim_id = ? ORDER BY ifnull(made_at, created_at), ifnull(entered_as, entries.id)`, []any{claim},
 		func(rows *sql.Rows) (e Entry, err error) {
 			var created int64
 			var made sql.NullInt64
 			var probabilities []byte
-			if err := rows.Scan(&e.ID, &e.ParticipantID, &e.RoundID, &e.Note, &created, &made, &probabilities); err != nil {
+			if err := rows.Scan(&e.ID, &e.ParticipantID, &e.RoundID, &e.Note, &created, &made, &e.EnteredIn, &e.EnteredAs, &probabilities); err != nil {
 				return e, err
 			}
 			e.CreatedAt, e.MadeAt = time.Unix(created, 0), timeOrZero(made)
@@ -354,7 +372,7 @@ func (t *Tx) ClaimsOf(user int64, wagers bool, endAfter time.Time) ([]Summary, e
 		JOIN participants ON participants.claim_id = claims.id AND user_id = ?
 		JOIN entries ON entries.id = (
 			SELECT id FROM entries WHERE participant_id = participants.id
-			ORDER BY round_id IS NULL, ifnull(made_at, created_at) DESC, id DESC LIMIT 1)
+			ORDER BY round_id IS NULL, ifnull(made_at, created_at) DESC, ifnull(entered_as, id) DESC LIMIT 1)
 		WHERE EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id) = ?
 		ORDER BY claims.created_at DESC, claims.id`, []any{endAfter.Unix(), user, wagers},
 		func(rows *sql.Rows) (s Summary, err error) {
@@ -386,24 +404,26 @@ type ResolvedEntry struct {
 	ClaimID string
 	Outcome int // the position of the one that happened
 	KnownAt time.Time
+	// HasMoved: it counts in a copy of the claim, not here
+	HasMoved bool
 	Entry
 }
 
 // ResolvedEntriesOf returns the entries for one claim after the other, each in the order in which they were made.
 func (t *Tx) ResolvedEntriesOf(user int64) ([]ResolvedEntry, error) {
-	return many(t, `SELECT claims.id, position, known_at, entries.id, entries.created_at, entries.made_at, (
+	return many(t, `SELECT claims.id, position, known_at, log_moved_to IS NOT NULL, entries.id, entries.created_at, entries.made_at, (
 			SELECT json_group_array(probability ORDER BY position)
 			FROM entry_values JOIN outcomes ON outcomes.id = outcome_id WHERE entry_id = entries.id)
 		FROM participants
 		JOIN claims ON claims.id = participants.claim_id
 		JOIN outcomes ON outcomes.id = result_outcome_id
 		JOIN entries ON participant_id = participants.id
-		WHERE user_id = ? ORDER BY claims.id, ifnull(entries.made_at, entries.created_at), entries.id`, []any{user},
+		WHERE user_id = ? ORDER BY claims.id, ifnull(entries.made_at, entries.created_at), ifnull(entered_as, entries.id)`, []any{user},
 		func(rows *sql.Rows) (e ResolvedEntry, err error) {
 			var known, created int64
 			var made sql.NullInt64
 			var probabilities []byte
-			if err := rows.Scan(&e.ClaimID, &e.Outcome, &known, &e.ID, &created, &made, &probabilities); err != nil {
+			if err := rows.Scan(&e.ClaimID, &e.Outcome, &known, &e.HasMoved, &e.ID, &created, &made, &probabilities); err != nil {
 				return e, err
 			}
 			e.KnownAt, e.CreatedAt, e.MadeAt = time.Unix(known, 0), time.Unix(created, 0), timeOrZero(made)

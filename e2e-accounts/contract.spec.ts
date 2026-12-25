@@ -237,6 +237,14 @@ test('the server answers every request as in openapi.yaml', async ({
   expect((await now()).versions).toHaveLength(1)
   await send('GET', '/me/export')
 
+  // The own log can go on in a copy
+  const copy = await send('POST', `${third}/copy`, { key: 'copy' })
+  await send('POST', `${third}/copy`, { key: 'another' })
+  await send('POST', `${third}/entries`, { probabilities: [5000, 5000] })
+  await send('GET', `/claims/${(await copy.json()).id}`)
+  await send('GET', third)
+  await send('GET', '/me/export')
+
   // Both have to agree about the result
   const propose = (allRounds: boolean) =>
     send('POST', `${third}/proposals`, {

@@ -69,7 +69,9 @@
       "score": null,
       "settlements": [],
       "proposals": [],
-      "versions": []
+      "versions": [],
+      "logMovedTo": null,
+      "copyOf": null
     },
     {
       "id": "ID",
@@ -169,7 +171,9 @@
         }
       ],
       "proposals": [],
-      "versions": []
+      "versions": [],
+      "logMovedTo": null,
+      "copyOf": null
     }
   ],
   "invitations": []

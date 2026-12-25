@@ -22,6 +22,7 @@ type claim struct {
 	proposed      *proposed // instead of a result, in a wager with another account
 	cancelled     *cancelled
 	changed       *changed
+	copied        *copied
 	received      int       // days ago, all payments that the result has led to
 	corrected     *proposed // after that
 }
@@ -97,6 +98,12 @@ type changed struct {
 	text, details string
 }
 
+// copied is a private copy of a wager in which the log of the owner goes on.
+type copied struct {
+	ago  int
+	says []numbers // in the copy
+}
+
 type vote struct {
 	ago   int
 	by    string
@@ -126,7 +133,7 @@ var accounts = []account{
 		email:    "mia@demo.example",
 		username: "mia-demo",
 		name:     "Mia",
-		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a new text to agree to, open payments, a blocked person",
+		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a new text to agree to, open payments, a copy of a wager, a blocked person",
 		claims:   miasClaims,
 		blocks:   "zoe@demo.example",
 	},
@@ -350,6 +357,17 @@ var miasClaims = []claim{
 			cancelled{ago: 15, votes: []vote{{14, "ben@demo.example", true}}},
 			"There is snow on the market square on 25 December", "In the morning, and it has to stay until noon.",
 		},
+	},
+	// Mia's log goes on in a copy, on which she has not bet with anybody yet
+	{
+		text:    "The swimming pool gets a longer slide",
+		due:     in(85),
+		numbers: []numbers{yes(19, 50, ""), yes(16, 55, "There is a crane")},
+		bet: &bet{
+			stakes: "eur", most: 5, own: yes(18, 60, "They have asked for money"),
+			places: []place{joined("ben@demo.example", yes(17, 30, "They want a sauna"))},
+		},
+		copied: &copied{ago: 12, says: []numbers{yes(3, 75, "I have seen the slide on a truck")}},
 	},
 	// Wagers with guests
 	{

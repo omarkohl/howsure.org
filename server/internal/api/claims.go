@@ -77,6 +77,23 @@ func (a *API) deleteClaim(w http.ResponseWriter, r *http.Request, user store.Use
 	w.WriteHeader(http.StatusNoContent)
 }
 
+type copied struct {
+	ID string `json:"id"`
+}
+
+func (a *API) copyClaim(w http.ResponseWriter, r *http.Request, user store.User) {
+	var key claims.Key
+	if !readJSON(w, r, &key) {
+		return
+	}
+	id, err := a.Claims.Copy(r.Context(), user.ID, r.PathValue("id"), key)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, copied{id})
+}
+
 func (a *API) addEntry(w http.ResponseWriter, r *http.Request, user store.User) {
 	var entry claims.NewEntry
 	if !readJSON(w, r, &entry) {

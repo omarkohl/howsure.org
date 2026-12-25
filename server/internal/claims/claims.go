@@ -44,6 +44,9 @@ var (
 	// ErrProposalOver is for a vote about something that was accepted, withdrawn or replaced in the meantime.
 	ErrProposalOver = errors.New("the proposal does not wait any more")
 
+	// ErrLogMoved is for private numbers after the user has made a copy.
+	ErrLogMoved = errors.New("the log goes on in a copy")
+
 	ErrTooManyInvitations = errors.New("too many invitations today")
 )
 
@@ -80,7 +83,11 @@ type View struct {
 	Proposals []Proposal `json:"proposals"` // that wait for somebody
 	// Versions are the earlier texts, the oldest first.
 	Versions []OldText `json:"versions"`
-	May      Rights    `json:"may"`
+	// LogMovedTo is the copy of the viewer in which their log goes on.
+	LogMovedTo *string `json:"logMovedTo"`
+	// CopyOf is the claim from which the log of the viewer has moved here.
+	CopyOf *string `json:"copyOf"`
+	May    Rights  `json:"may"`
 }
 
 type Participant struct {
@@ -110,6 +117,7 @@ type Entry struct {
 // Rights are what a person may do with a claim that they see.
 type Rights struct {
 	AddEntry       bool `json:"addEntry"`
+	Copy           bool `json:"copy"`
 	AddRound       bool `json:"addRound"`     // the first one
 	ProposeRound   bool `json:"proposeRound"` // another one
 	AddGuests      bool `json:"addGuests"`    // to a round, and speak for them
@@ -140,6 +148,7 @@ type claim struct {
 	settlements  []store.Settlement
 	proposals    []store.Proposal
 	versions     []store.Version
+	copyOf       string // for the user who has loaded it
 }
 
 // rightsOf is the one place that decides who sees a claim and what they may do. Whose numbers they see is
@@ -153,7 +162,8 @@ func rightsOf(viewer int64, c claim, now time.Time) (may Rights, visible bool) {
 	me := c.participant(viewer)
 	manages := waiting != nil && c.managerOf(*waiting) == viewer
 	may = Rights{
-		AddEntry:      open, // it would not count
+		AddEntry:      open && c.participantOf(viewer).LogMovedTo == "",                 // it would not count
+		Copy:          open && c.hasBet(me) && c.participantOf(viewer).LogMovedTo == "", // without a bet, nothing would be left
 		ProposeRound:  open && waiting == nil && !c.isFrozen() && c.hasBet(me),
 		Answer:        waiting != nil && !c.isFrozen(),
 		ProposeChange: c.whyNoChange(viewer) == nil,
@@ -233,7 +243,8 @@ func (c *Claims) load(tx *store.Tx, viewer int64, id string) (found claim, may R
 	if !visible {
 		return claim{}, Rights{}, ErrNotFound
 	}
-	return found, may, nil
+	found.copyOf, err = tx.ClaimBeforeCopy(id, viewer)
+	return found, may, err
 }
 
 func read(tx *store.Tx, id string) (c claim, err error) {
@@ -319,6 +330,8 @@ func (c claim) view(viewer int64, may Rights, now time.Time) View {
 		AtRisk:       c.atRisk(viewer),
 		Proposals:    c.viewOfProposals(viewer, now),
 		Versions:     c.viewOfVersions(),
+		LogMovedTo:   orNull(c.participantOf(viewer).LogMovedTo),
+		CopyOf:       orNull(c.copyOf),
 		May:          may,
 	}
 	numbers := map[int64]*int64{0: nil} // of the rounds by id
@@ -596,6 +609,9 @@ func (c *Claims) AddEntry(ctx context.Context, viewer int64, id string, e NewEnt
 		if found.Result != nil {
 			return ErrHasResult
 		}
+		if found.participantOf(viewer).LogMovedTo != "" {
+			return ErrLogMoved
+		}
 		if !may.AddEntry {
 			return ErrNotAllowed
 		}
@@ -644,6 +660,6 @@ func (c *Claims) Delete(ctx context.Context, viewer int64, id string) error {
 		if !may.Delete {
 			return found.whyNot(viewer)
 		}
-		return tx.DeleteClaim(id)
+		return errors.Join(giveLogBack(tx, found, viewer), tx.DeleteClaim(id))
 	})
 }

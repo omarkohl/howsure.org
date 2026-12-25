@@ -25,6 +25,7 @@ const OUT_OF_DATE: (ErrorCode | 'offline')[] = [
   'conflict',
   'has_result',
   'invitation_over',
+  'log_moved',
   'payment_over',
   'proposal_over',
   'result_proposed',

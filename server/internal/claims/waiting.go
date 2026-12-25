@@ -205,7 +205,7 @@ func (c *Claims) LeaveRound(ctx context.Context, viewer int64, id string, number
 		participant := found.participant(viewer)
 		stays := found.hasBet(participant)
 		if stays {
-			err = tx.DeclineRound(round.ID, participant)
+			err = errors.Join(tx.DeclineRound(round.ID, participant), follow(tx, id, 0))
 			if viewer == found.OwnerID { // who speaks for the guests
 				err = errors.Join(err, guestsLeaveWaiting(tx, found))
 			}
@@ -247,8 +247,12 @@ func (c *Claims) StartRound(ctx context.Context, viewer int64, id string, number
 		if len(round.Bets) < minPeople {
 			return ErrTooFew
 		}
-		return tx.RevealRound(round.ID, c.now())
+		return c.reveal(tx, id, round)
 	})
+}
+
+func (c *Claims) reveal(tx *store.Tx, id string, round store.Round) error {
+	return errors.Join(tx.RevealRound(round.ID, c.now()), follow(tx, id, round.ID))
 }
 
 // staleAfter is how long the others wait for whoever has proposed a later round.
@@ -316,7 +320,7 @@ func (c *Claims) conclude(tx *store.Tx, id string, at time.Time) error {
 		return err
 	}
 	if len(round.Bets) >= minPeople {
-		return tx.RevealRound(round.ID, c.now())
+		return c.reveal(tx, id, *round)
 	}
 	return c.endRound(tx, found, *round)
 }
@@ -336,7 +340,7 @@ func (c *Claims) endRound(tx *store.Tx, found claim, round store.Round) error {
 			return err
 		}
 	}
-	return errors.Join(tx.DeleteRound(round.ID), c.decide(tx, found.ID, time.Time{}))
+	return errors.Join(tx.DeleteRound(round.ID), follow(tx, found.ID, 0), c.decide(tx, found.ID, time.Time{}))
 }
 
 // ConcludeRounds is for rounds that waited only for invitations that nobody has used in time. It goes by the

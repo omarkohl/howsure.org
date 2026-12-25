@@ -106,7 +106,9 @@ function ResultCard({
         <p className="pt-2">
           {result.outcome === null
             ? 'Without a valid result there is no score.'
-            : `${isWager(claim) ? 'You have no score of your own' : 'There is no score'}: the result was known before your first number.`}
+            : claim.logMovedTo !== null
+              ? 'Your score is in your own copy, once that has a result.'
+              : `${isWager(claim) ? 'You have no score of your own' : 'There is no score'}: the result was known before your first number.`}
         </p>
       )}
     </section>

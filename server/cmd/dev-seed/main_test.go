@@ -156,6 +156,11 @@ func TestSeedTwice(t *testing.T) {
 	own := 2 // of the tester
 	for _, a := range accounts {
 		own += len(a.claims)
+		for _, c := range a.claims {
+			if c.copied != nil {
+				own++
+			}
+		}
 	}
 	if want := fmt.Sprintf("%d claims", own); !strings.Contains(second, want) {
 		t.Errorf("does not say that it replaced %s:\n%s", want, second)
@@ -170,7 +175,7 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 		t.Fatal(err)
 	}
 	var openStakes []string
-	paid, late, cancelled, changed, most := 0, 0, 0, 0, 0
+	paid, late, cancelled, changed, copied, most := 0, 0, 0, 0, 0, 0
 	list, err := service.List(t.Context(), mia.ID, true)
 	if err != nil {
 		t.Fatal(err)
@@ -187,6 +192,12 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 		}
 		most = max(most, len(wager.Rounds))
 		changed += len(wager.Versions)
+		if wager.LogMovedTo != nil {
+			copied++
+			if mine, err := service.Get(t.Context(), mia.ID, *wager.LogMovedTo); err != nil || len(mine.Entries) != 4 {
+				t.Errorf("copy %+v, %v", mine, err)
+			}
+		}
 		if wager.Result == nil {
 			openStakes = append(openStakes, *wager.Stakes)
 		} else if len(wager.Settlements) > 1 {
@@ -194,14 +205,14 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 		}
 	}
 	slices.Sort(openStakes)
-	if !slices.Equal(openStakes, []string{"cookies", "cookies", "cookies", "cookies", "cookies", "cookies", "eur", "eur", "eur", "eur", "eur", "eur", "hugs"}) || paid == 0 {
+	if !slices.Equal(openStakes, []string{"cookies", "cookies", "cookies", "cookies", "cookies", "cookies", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "hugs"}) || paid == 0 {
 		t.Errorf("open wagers for %q, %d with several settlements", openStakes, paid)
 	}
 	if most != 3 {
 		t.Errorf("%d rounds at most", most)
 	}
-	if late != 1 || cancelled != 1 || changed != 1 {
-		t.Errorf("%d rounds that do not count, %d cancelled ones, %d changed texts", late, cancelled, changed)
+	if late != 1 || cancelled != 1 || changed != 1 || copied != 1 {
+		t.Errorf("%d rounds that do not count, %d cancelled ones, %d changed texts, %d copies", late, cancelled, changed, copied)
 	}
 }
 
@@ -346,6 +357,9 @@ func TestTheNextRunRepairsOneThatStopped(t *testing.T) {
 						text = n.text
 					}
 					want = append(want, text)
+					if i == j && c.copied != nil {
+						want = append(want, text)
+					}
 				}
 			}
 		}
