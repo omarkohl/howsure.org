@@ -52,7 +52,7 @@ test.describe('Predictions', () => {
 
     // Another text and a date
     await tab(page, 'Details').click()
-    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will snow in Berlin')
     await page.getByLabel('When do you expect the result? (optional)').fill('2027-12-31')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -110,7 +110,7 @@ test.describe('Predictions', () => {
 
     // Without rain, the numbers are asked for again
     await tab(page, 'Details').click()
-    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await page.getByRole('button', { name: 'Remove Rain' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
     await number('Sun').fill('66.67')
@@ -178,7 +178,7 @@ test.describe('Predictions', () => {
     await expect(claims.getByRole('heading', { level: 1 })).toHaveText('Page not found')
     await expect(claims).toHaveTitle(/^Page not found/)
 
-    await page.getByRole('button', { name: 'OK' }).click()
+    await page.getByRole('button', { name: 'OK', exact: true }).click()
     await predict(page, 'My own', '60')
     await nav(page).getByRole('link', { name: 'Predictions' }).click()
     await expect(page.getByRole('main').getByRole('link')).toHaveText(['My own'])
@@ -425,7 +425,7 @@ test.describe('Accessibility', () => {
     await page.getByText('The numbers as a table').click()
     await check(page)
     await tab(page, 'Details').click()
-    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await check(page)
     await page.getByRole('button', { name: 'Cancel' }).click()
     await page.getByRole('button', { name: 'Update my numbers' }).click()
@@ -436,7 +436,7 @@ test.describe('Accessibility', () => {
     test.slow() // axe needs its time in Firefox
     await signUp(page, address)
     await check(page)
-    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('button', { name: 'Menu', exact: true }).click()
     await expect(page.getByRole('list', { name: 'All pages' })).toBeVisible()
     await check(page)
     await page.keyboard.press('Escape')

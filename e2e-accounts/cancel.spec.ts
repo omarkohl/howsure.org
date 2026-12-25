@@ -152,7 +152,7 @@ test.describe('Accessibility', () => {
     await expect(button(other, 'Agree')).toBeVisible()
     await check(other)
     await button(other, 'Agree').click()
-    await expect(dialog(other).getByRole('button', { name: 'Back' })).toBeVisible()
+    await expect(dialog(other).getByRole('button', { name: 'Back', exact: true })).toBeVisible()
     await check(other)
     await confirm(other, 'Agree')
     await expect(other.getByText('The bet is cancelled.')).toBeVisible()
