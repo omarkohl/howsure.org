@@ -30,6 +30,8 @@ function note(owner: string, address: string, askedAt: number): boolean {
 
 /** Keeps an answer of the server for the account of the page. */
 export async function keepCopy(address: string, data: unknown, askedAt: number): Promise<void> {
+  // It is made of what others can withdraw at any time, and nobody could tell from a copy
+  if (address.endsWith('/rankings')) return
   const owner = getOwner()
   if (!owner || !note(owner, address, askedAt)) return
   await writeCopy(owner, address, withoutTokens(data))

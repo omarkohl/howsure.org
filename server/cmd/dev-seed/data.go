@@ -1,6 +1,10 @@
 package main
 
-import "math"
+import (
+	"fmt"
+	"math"
+	"slices"
+)
 
 // The demo data. Days count back from today, so that everything stays as old as it is. In a list of
 // numbers, the oldest come first.
@@ -46,7 +50,9 @@ type bet struct {
 	guests []guest
 	places []place
 	groups []string // of the owner, that see the wager
-	later  []round
+	// showing are those who have joined and let the first of these groups see their log too
+	showing []string
+	later   []round
 }
 
 // round is one after the first. Everybody with an account is asked; it starts when all have answered.
@@ -160,8 +166,8 @@ var accounts = []account{
 		email:    "mia@demo.example",
 		username: "mia-demo",
 		name:     "Mia",
-		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a new text to agree to, open payments, one of them to a deleted account, a copy of a wager, a wager that she has left, a blocked person, a group that she leads, one with another admin and one for her alone, predictions that people share in them, one that somebody has withdrawn, wagers that a group sees, also those of others, and one of which Ben wants that",
-		claims:   miasClaims,
+		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a new text to agree to, open payments, one of them to a deleted account, a copy of a wager, a wager that she has left, a blocked person, a group that she leads, one with another admin, one with rankings and one for her alone, predictions that people share in them, one that somebody has withdrawn, wagers that a group sees, also those of others, and one of which Ben wants that",
+		claims:   slices.Concat(miasClaims, awayGames(65, 40, 70, 80)),
 		blocks:   "zoe@demo.example",
 	},
 	{
@@ -169,7 +175,7 @@ var accounts = []account{
 		username: "ben-demo",
 		name:     "Ben",
 		about:    "a few predictions of his own, and wagers with Mia: the same rounds from the other side; in a group without being its admin, with predictions that he shares, and the numbers that Mia shares of a wager; wagers with Zoe that the choir sees",
-		claims: []claim{
+		claims: slices.Concat([]claim{
 			{
 				text:    "The chess club finds a new room before the winter",
 				details: "With a contract, not only for one evening.",
@@ -227,7 +233,7 @@ var accounts = []account{
 				deleted: 4,
 				shared:  []shared{{"Tuesday choir", 20, 0}},
 			},
-		},
+		}, matches(), awayGames(75, 60, 55, 70)),
 	},
 	{
 		email: "new@demo.example",
@@ -257,7 +263,54 @@ var accounts = []account{
 var groupsOfAll = []group{
 	{"Tuesday choir", 60, []string{"mia@demo.example", "ben@demo.example", "zoe@demo.example"}, nil, true},
 	{"Quiz night", 40, []string{"ben@demo.example", "mia@demo.example"}, []string{"mia@demo.example"}, false},
+	{matchDays, 70, []string{"ben@demo.example", "mia@demo.example", "zoe@demo.example"}, nil, false},
 	{"Family", 20, []string{"mia@demo.example"}, nil, false},
+}
+
+// matchDays is a group with enough results for its rankings.
+const matchDays = "Match days"
+
+// matches are wagers of Ben with Mia, and most of them with Zoe, who has too few. The numbers of Ben and Mia count as
+// predictions too.
+func matches() (list []claim) {
+	for i, m := range []struct {
+		ben, mia, zoe float64 // 0: does not take part
+		outcome       int
+	}{{70, 55, 40, 0}, {65, 40, 0, 1}, {60, 70, 55, 0}, {80, 50, 45, 1}, {55, 75, 0, 0}, {60, 65, 70, 0}} {
+		ago := 60 - 7*i // of the result
+		places := []place{joined("mia@demo.example", yes(ago+2, m.mia, ""))}
+		votes := []vote{{ago - 1, "mia@demo.example", true}}
+		if m.zoe > 0 {
+			places = append(places, joined("zoe@demo.example", yes(ago+1, m.zoe, "")))
+			votes = append(votes, vote{ago - 1, "zoe@demo.example", true})
+		}
+		list = append(list, claim{
+			text:    fmt.Sprintf("Our team wins on match day %d", i+1),
+			numbers: []numbers{yes(ago+4, 50, "")},
+			bet: &bet{
+				stakes: "cookies", most: 2, own: yes(ago+3, m.ben, ""), places: places,
+				groups: []string{matchDays}, showing: []string{"mia@demo.example"},
+			},
+			shared:   []shared{{matchDays, ago + 4, 0}},
+			proposed: &proposed{result: result{ago, ago, m.outcome}, votes: votes},
+			received: ago - 2,
+		})
+	}
+	return list
+}
+
+// awayGames are predictions of one person, for the same group.
+func awayGames(percent ...float64) (list []claim) {
+	for i, town := range []string{"Ulm", "Kiel", "Jena", "Bonn"} {
+		ago := 56 - 7*i
+		list = append(list, claim{
+			text:    "We do not lose the away game in " + town,
+			numbers: []numbers{yes(ago+3, percent[i], "")},
+			shared:  []shared{{matchDays, ago + 2, 0}},
+			result:  finished(ago, []int{0, 1, 0, 0}[i]),
+		})
+	}
+	return list
 }
 
 func joined(email string, n numbers) place { return place{email: email, says: &n} }

@@ -357,8 +357,11 @@ may well see differently.
 - **Members can predict the same thing at any time**, not only after the result: that is what a group is for.
 - **Without a login, the link of a group says only that it works**, not who has sent it, as it belongs to all admins.
 - **The ranking of personal predictions uses the whole log**, also the time before it was shared.
+- **It also counts numbers that somebody shares from a wager.** The requirements define a personal prediction as a claim with
+  only its creator's log. But a group that sees only the log does not hear that there is a wager, and to leave it out would tell.
 - **"Shared before the result"** compares with the date the result became known, not with the click.
   Whoever withdraws something and shares it again after the result takes it out of the ranking for good.
+- **Rankings are in no offline copy**, as nobody could tell from one that somebody has withdrawn a part of it.
 - **Scores are compared as they are shown, in hundredths**: what looks the same has the same rank. The requirements name no rule
   for ties.
 - **The others in a wager are all with an account, also those who are not in the group.** Otherwise the same wager would give

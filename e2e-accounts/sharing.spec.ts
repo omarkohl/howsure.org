@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { BrowserContext, Page } from '@playwright/test'
+import { linkOfNewGroup } from './helpers/group'
 import { expect, goByMenu, predict, signUp, test } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
@@ -35,19 +36,6 @@ async function setOffline(context: BrowserContext, offline: boolean): Promise<vo
   else await context.unroute('**/api/**')
 }
 
-/** Makes a group. The clipboard cannot always be read, so it refuses, and the page shows the link. */
-async function linkOfNewGroup(page: Page): Promise<string> {
-  await goByMenu(page, 'My groups')
-  await page.getByRole('textbox', { name: 'Name of the group' }).fill(GROUP)
-  await button(page, 'Create group').click()
-  await button(page, 'Make a link').click()
-  await page.evaluate(() => {
-    navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed'))
-  })
-  await button(page, `Copy link for ${GROUP}`).click()
-  return page.getByRole('textbox', { name: `Link for ${GROUP}` }).inputValue()
-}
-
 /** Opens the claim from the page of the group. */
 async function openInGroup(page: Page, group: string, claim: string): Promise<void> {
   await goByMenu(page, 'My groups')
@@ -69,7 +57,7 @@ test('a wager that a group sees, for which all in it agree', async ({
   await other.setViewportSize(PHONE)
   await third.setViewportSize(PHONE)
   const omar = await signUp(page, address)
-  const link = await linkOfNewGroup(page)
+  const link = await linkOfNewGroup(page, GROUP)
   await signUp(third, `chau-${address}`)
   await third.goto(link)
   await button(third, 'Join the group').click()
@@ -188,7 +176,7 @@ test('a prediction that a group sees, until it is withdrawn', async ({
 }) => {
   test.slow() // axe needs its time in Firefox
   const omar = await signUp(page, address)
-  const link = await linkOfNewGroup(page)
+  const link = await linkOfNewGroup(page, GROUP)
   await predict(page, CLAIM, '70', 'The new engine is there')
   await expect(main(page)).toContainText('Only you see it')
 

@@ -164,7 +164,7 @@ func TestSeedTwice(t *testing.T) {
 	if list, err := circles.List(t.Context(), stranger.ID); err != nil || len(list) != 1 || !list[0].Admin || list[0].Members != 1 {
 		t.Errorf("groups of the stranger: %+v, %v", list, err)
 	}
-	if list, err := circles.List(t.Context(), users[3].ID); err != nil || len(list) != 1 {
+	if list, err := circles.List(t.Context(), users[3].ID); err != nil || len(list) != 2 {
 		t.Errorf("groups of Zoe: %+v, %v", list, err)
 	}
 	for i, user := range users {
@@ -345,10 +345,10 @@ func TestGroupsWithEachRole(t *testing.T) {
 	}
 	for email, want := range map[string][]string{
 		"mia@demo.example": {
-			"Family: 1, admin true, link false", "Quiz night: 2, admin true, link false", "Tuesday choir: 3, admin true, link true",
+			"Family: 1, admin true, link false", "Match days: 3, admin false, link false", "Quiz night: 2, admin true, link false", "Tuesday choir: 3, admin true, link true",
 		},
-		"ben@demo.example": {"Quiz night: 2, admin true, link false", "Tuesday choir: 3, admin false, link false"},
-		"zoe@demo.example": {"Tuesday choir: 3, admin false, link false"},
+		"ben@demo.example": {"Match days: 3, admin true, link false", "Quiz night: 2, admin true, link false", "Tuesday choir: 3, admin false, link false"},
+		"zoe@demo.example": {"Match days: 3, admin false, link false", "Tuesday choir: 3, admin false, link false"},
 	} {
 		if got := of(email); !slices.Equal(got, want) {
 			t.Errorf("%s: %q, want %q", email, got, want)
@@ -625,6 +625,46 @@ func TestWhatGroupsSee(t *testing.T) {
 	} {
 		if seen[name] != want {
 			t.Errorf("%s: %s, want %s", name, seen[name], want)
+		}
+	}
+}
+
+// One group has what the page of the rankings can show, also somebody with too few results.
+func TestAGroupHasRankings(t *testing.T) {
+	d := newDevSite(t)
+	d.seed()
+	s, _, _ := d.open()
+	var zoe store.User
+	if err := s.Write(t.Context(), func(tx *store.Tx) (err error) {
+		zoe, err = tx.EnsureUser("zoe@demo.example", d.now)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	all := groups.New(s, func() time.Time { return d.now })
+	list, err := all.List(t.Context(), zoe.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(list, func(g groups.Summary) bool { return g.Name == matchDays })
+	rankings, err := all.Rankings(t.Context(), zoe.ID, list[i].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for table, want := range map[*groups.Table][]string{
+		&rankings.AllTime.Wagers:      {"Mia ranked 6", "Ben ranked 6", "Zoe 4"},
+		&rankings.AllTime.Predictions: {"Mia ranked 10", "Ben ranked 10", "Zoe 0"},
+	} {
+		var got []string
+		for _, p := range table.Places {
+			text := *p.Name
+			if p.Rank != nil {
+				text += " ranked"
+			}
+			got = append(got, fmt.Sprintf("%s %d", text, p.Count))
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%q, want %q", got, want)
 		}
 	}
 }

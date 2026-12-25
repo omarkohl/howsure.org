@@ -329,6 +329,12 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 				return err
 			}
 		}
+		for _, email := range c.bet.showing {
+			with := shared{group: c.bet.groups[0], ago: c.bet.places[len(c.bet.places)-1].says.ago}
+			if err := s.share(ctx, service, find(users, email).ID, view.ID, with, at); err != nil {
+				return err
+			}
+		}
 	}
 	if c.bet != nil {
 		for _, r := range c.bet.later {

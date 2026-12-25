@@ -21,6 +21,7 @@ import { forgetGroup } from './keepCopy'
 import LoadFailed from './LoadFailed'
 import { CARD } from './looks'
 import { preload } from './preload'
+import Rankings from './Rankings'
 import SharedClaims from './SharedClaims'
 import Tabs from './Tabs'
 import { CopyNote, OfflineNote, type Copy } from './notes'
@@ -107,7 +108,7 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
   const canChange = copy.copiedAt === null
   const canManage = canChange && group.admin
   const { view, show, open, close } = useHashView(
-    ['shared', 'members', 'rename'],
+    ['shared', 'rankings', 'members', 'rename'],
     v => v !== 'rename' || canManage
   )
   const [message, setMessage] = useState(messageOnArrival)
@@ -161,6 +162,7 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
         }}
         tabs={[
           { id: 'shared', name: 'Shared', content: <SharedClaims group={group} /> },
+          { id: 'rankings', name: 'Rankings', content: <Rankings group={group.id} /> },
           {
             id: 'members',
             name: 'Members',

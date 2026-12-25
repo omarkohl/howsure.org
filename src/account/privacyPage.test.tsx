@@ -70,6 +70,7 @@ it('says what others in a wager see, and what stays of invitations and blocks', 
   expect(group).toMatch(
     /A wager, if everybody in it agrees.*Before the start, they see what it is about and who has made it, but no numbers/
   )
+  expect(group).toMatch(/Your average scores in the rankings.*only what is shared with the group/)
   const deletion = about('Can I take my data with me, or delete it?')
   expect(about('Which mails do I get?')).toMatch(/proposes the result of a wager.*after 5 days/)
   expect(deletion).toMatch(/They keep it with your numbers/)

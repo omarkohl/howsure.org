@@ -3,8 +3,8 @@
 How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements win on intent;
 this document fixes the values they left open. The first part is release 1 (accounts, personal
 predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
-adds wagers between people with an account. Both are built.
-Of [release 3](#release-3-groups-and-rankings), the groups and sharing predictions are built, and sharing wagers on the server. The rest is a plan.
+adds wagers between people with an account, and [release 3](#release-3-groups-and-rankings) groups, sharing and rankings.
+All three are built.
 
 ## Layout
 
@@ -1323,8 +1323,6 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 
 ## Release 3: groups and rankings
 
-Built are [groups](#groups) and [sharing](#sharing). The [rankings](#rankings) are only on the server.
-
 ### Tables
 
 ```sql
@@ -1401,8 +1399,8 @@ CREATE INDEX withdrawals_user ON withdrawals (user_id);
 
 In the browser:
 
-- `/groups` lists the groups, with a form for a new one. The page of a group has two tabs: "Shared", and "Members"
-  (`#members`) with the link (for admins), what an admin can do, and "Leave the group".
+- `/groups` lists the groups, with a form for a new one. The page of a group has three tabs: "Shared", "Rankings"
+  (`#rankings`), and "Members" (`#members`) with the link (for admins), what an admin can do, and "Leave the group".
 - The question before each action says what follows: that removing ends the link, who becomes admin after the last one,
   that the last member takes the group along.
 - After `not_found` or `not_allowed`, the page loads the present state. It also does so when the user comes back to it.
@@ -1528,13 +1526,17 @@ members. "This year" is the year of `known_on`; the server's clock in UTC decide
   outside of the group, and deleted accounts, but no guests. Without others, a round gives nothing. A wager is the average of its
   rounds, the score the average of the wagers, from 5 wagers on. More is better, 0 is as good as the others.
 - **Personal predictions**: the average of the personal Brier scores of the logs that the group saw before `known_at`, from 10
-  on. Less is better. The whole log counts, also from before the sharing: if not, sharing late would be an advantage.
+  on. Less is better. A log out of a wager counts like any other: the group does not hear that there is a wager. The whole log counts, also from before the sharing: if not, sharing late would be an advantage.
 - `shares.created_at` says since when a group sees something. After "withdraw and share again" it is the last time, so this can
   take something out of the ranking, but not bring it in after the result.
 - Members below the minimum are listed without a rank: "3 of 5 wagers", those with more first.
 - Scores are rounded to hundredths, as shown, and then compared. The same scores share a rank, and the next ones stay free (1, 1, 3).
   Within a rank, the order of joining decides.
 - 100 members with 10,000 logs of 5 entries and 2,000 wagers of 10 people take about 0.5 s.
+
+In the browser, the tab "Rankings" of a group (`#rankings`) asks for them when it opens. The filter for the period needs no other
+request. Each table says what its score means and which direction is better, and has the row of the user in bold with "You". Without
+a connection there are none, and no copy stays on the device: others can withdraw what the scores are made of.
 
 ### API and screens
 
@@ -1547,5 +1549,3 @@ members. "This year" is the year of `known_on`; the server's clock in UTC decide
 | `PATCH`, `DELETE /groups/{id}/members/{member}` | Appoint; remove, or leave     |
 | `GET /groups/{id}/rankings`                     | Both rankings, both periods   |
 | `PUT`, `DELETE /claims/{id}/shares/{group}`     | Share or withdraw the own log |
-
-Not built: the tab with the rankings in `/groups/<id>`.

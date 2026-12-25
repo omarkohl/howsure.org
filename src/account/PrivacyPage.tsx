@@ -103,6 +103,11 @@ export default function PrivacyPage() {
             that it does. The groups of a wager change only if everybody in it agrees.
           </li>
           <li>
+            Your average scores in the rankings, and how many results they are made of. They use
+            only what is shared with the group, so you are in them without a score if you share
+            nothing.
+          </li>
+          <li>
             If you leave the group, your predictions are gone from it. A wager stays there if
             somebody else in it is in the group.
           </li>
