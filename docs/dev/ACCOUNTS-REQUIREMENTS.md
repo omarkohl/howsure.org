@@ -1,7 +1,7 @@
 # HowSure Accounts: Requirements
 
 Optional accounts that store personal predictions and wagers, with groups and rankings.
-Result of a requirements interview (2026-12-23). Release 1 is built, release 2 in part (see the specification).
+Result of a requirements interview (2026-12-23). [Releases](#releases) 1 and 2 are built, release 3 is not.
 [SPECIFICATION.md](SPECIFICATION.md) describes the app without accounts. Technical details:
 [ACCOUNTS-SPEC.md](ACCOUNTS-SPEC.md).
 

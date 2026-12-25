@@ -161,6 +161,8 @@ Test these scenarios in each browser:
 - [ ] Open the link of the mail, also if the mail app has a browser of its own
 - [ ] Open the installed app without a connection: what was opened before can be read
 - [ ] Write a prediction without a connection, close the app, save it later
+- [ ] Send the link of an invitation with a messenger, open it there, log in, and take part
+- [ ] With two phones: propose a result on one, agree on the other
 
 #### Edge Cases
 

@@ -17,8 +17,8 @@ Brier scoring calculator for friendly wagers. PWA with React + TypeScript + Tail
 - [Specification](docs/dev/SPECIFICATION.md) - Full requirements
 - [howsure requirements](docs/dev/HOWSURE-REQUIREMENTS.md) - Scope extension: site shell, belief elicitation (tool 2)
 - [howsure spec](docs/dev/HOWSURE-SPEC.md) - What tool 2 does in the code, and the values the requirements left open
-- [Accounts requirements](docs/dev/ACCOUNTS-REQUIREMENTS.md) - Scope extension: accounts, stored predictions and wagers, groups. Release 1 is built, 2 and 3 are not yet
-- [Accounts spec](docs/dev/ACCOUNTS-SPEC.md) - How it works, by release (1 is built, 2 and 3 are not yet): data model, API, login, rounds, votes, groups, scoring rules
+- [Accounts requirements](docs/dev/ACCOUNTS-REQUIREMENTS.md) - Scope extension: accounts, stored predictions and wagers, groups. Releases 1 and 2 are built, 3 is not yet
+- [Accounts spec](docs/dev/ACCOUNTS-SPEC.md) - How it works, by release (1 and 2 are built, 3 is not yet): data model, API, login, rounds, votes, groups, scoring rules
 - [Self-hosting](docs/SELF-HOSTING.md) - Guide for whoever runs the server: start, proxy, mail, backup, update
 - [Historical calculations](docs/dev/historical-calculations/) - How the expected outputs were derived (not used by any test)
 

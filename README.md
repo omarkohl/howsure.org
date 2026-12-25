@@ -45,10 +45,12 @@ A second tool, **How sure are you?**, helps you put a number on how likely you t
 [howsure.org](https://howsure.org) has no accounts. If you run the site on [your own server](docs/SELF-HOSTING.md), a Docker image, people can also log in with a code from a mail and
 
 - save predictions, change their mind as often as they like, and see later how good they were
-- save wagers with friends, with the result and who pays whom
-- get a mail when a result is expected
+- save wagers with friends who have no account: one person types everything
+- invite friends with an account, who enter their own numbers without seeing the others first, bet again in later rounds, and agree on the result
+- see who still has to pay whom
+- get a mail when somebody invites them or proposes a result, and when a result is expected
 
-Wagers in which everybody has an account, groups and rankings are not built yet, see the [specification](docs/dev/ACCOUNTS-SPEC.md).
+Groups and rankings are not built. How it all works is in the [specification](docs/dev/ACCOUNTS-SPEC.md).
 
 ## Progressive Web App (PWA)
 

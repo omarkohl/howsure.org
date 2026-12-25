@@ -234,6 +234,8 @@ export const FAQ_ENTRIES = [
             <strong>Commit to predictions independently.</strong> Make all participants commit to
             predictions and stakes independently before revealing them. This removes the information
             asymmetry that enables the exploit.
+            {__ACCOUNTS__ &&
+              ' If you invite the others to a wager with your account, nobody sees the numbers of the others before it starts.'}
           </li>
         </ul>
       </>
@@ -385,7 +387,9 @@ export const FAQ_ENTRIES = [
         your browser or gets sent to any server. When you share the URL (e.g. via a messenger app),
         others see exactly what you see. If they make changes, they'll have a new URL to share back
         with you—nothing is synced automatically
-        {__ACCOUNTS__ ? ', also not with an account.' : " since there's no server storage."}
+        {__ACCOUNTS__
+          ? '. With an account, you can invite the others to a wager instead: then all of you see the same.'
+          : " since there's no server storage."}
       </>
     ),
   },

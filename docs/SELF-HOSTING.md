@@ -142,7 +142,7 @@ header in which the first one puts it, and let nobody reach the second one direc
   `p@ss/1` becomes `p%40ss%2F1`.
 - Use a sender that the mail account may use, and set up SPF and DKIM for its domain as your provider
   describes. Without them many mails end up as spam, and then people cannot log in.
-- The server sends at most 500 mails a day.
+- The server sends at most 500 mails a day: codes, reminders, and mails about invitations and proposed results.
 
 This sends a test mail, also while the server is running. If the mail server refuses it, you see its answer:
 
@@ -204,7 +204,7 @@ services:
     environment:
       HOWSURE_BASE_URL: http://localhost:8090
       HOWSURE_MAIL_FROM: test@howsure.example
-      # Not your mail server: the copy would send reminders to people
+      # Not your mail server: the copy would send reminders and other mails to people
       HOWSURE_MAIL_DIR: /data/mails
 ```
 

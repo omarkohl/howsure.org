@@ -14,7 +14,8 @@ export default function PrivacyPage() {
       <Question title="What is an account for?">
         <p>
           It keeps your predictions and wagers, for all your devices. You can change your mind as
-          often as you like, and see later how good your predictions were.
+          often as you like, and see later how good your predictions were. You can also bet with
+          others who have an account: everybody enters their own numbers.
         </p>
       </Question>
       <Question title="What does it cost?">

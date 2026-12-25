@@ -3,8 +3,8 @@
 How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements win on intent;
 this document fixes the values they left open. The first part is release 1 (accounts, personal
 predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
-and [release 3](#release-3-groups-and-rankings) add to it. Of release 2, there are the invitations,
-the hidden rounds, their mails and limits, blocking, and the agreed result. The rest is not built.
+adds wagers between people with an account. Both are built.
+[Release 3](#release-3-groups-and-rankings) is a plan: nothing of it is built.
 
 ## Layout
 
@@ -216,7 +216,7 @@ CREATE INDEX settlements_from ON settlements (from_participant_id);
 CREATE INDEX settlements_to ON settlements (to_participant_id);
 ```
 
-- The tables already fit release 2: several rounds, participants with accounts, payments.
+- These are the tables of release 1. [Release 2](#tables) adds columns and tables.
 - The server checks what SQL cannot: numbers add up to 10000, outcomes belong to the claim, a
   round has 2-8 participants, the owner is one of them.
 - Claim ids come from `rand.Text()` (128 random bits), so nobody can guess one.
@@ -340,7 +340,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   Before that, adding or removing an outcome needs new numbers: they replace the only entry and count
   from then on, as an entry is never changed.
 - There are no new entries while the claim has a result, as they would not count.
-- A wager with guests has one round, revealed at once. One amount is asked for all: one person
+- A round with guests only is revealed at once. One amount is asked for all: one person
   types everything and only the lowest max bet counts. It is stored as everyone's max bet. Two guests
   cannot have the same name, or nobody could tell who has to pay; nor can one be called "You" or like
   the user. The server joins spaces in names and removes invisible characters.
@@ -355,7 +355,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   in it to agree on. For the own score, numbers from after that moment do not count, as always.
 - The payouts are calculated with the text as it is when the result is set. Editing the text later does not
   change them.
-- The main action of such a wager is "Set result"; further rounds come with release 2. The owner
+- The main action of a wager with guests only is "Set result"; [further rounds](#rounds) are possible. The owner
   can still add private log entries. The result is set with one click and can
   be cleared again; both rewrite scores, payouts and settlements in one transaction.
 - "Make it a wager" adds the round to an existing prediction. The owner's numbers in the round
@@ -441,7 +441,7 @@ claim answers 404, like one that does not exist. For shared wagers see [below](#
 | `POST /login/lookup`                       | Token: whose login it is                           |
 | `POST /login/confirm`                      | Id and code, or token; sets the cookie             |
 | `POST /logout`                             | This device, or all with `{"all": true}`           |
-| `GET /me`, `PATCH /me`                     | Account; names, reminder on or off                 |
+| `GET /me`, `PATCH /me`                     | Account; names, mails on or off                    |
 | `POST /me/email`, `POST /me/email/confirm` | New address: mail to the new, notice to the old    |
 | `GET /me/export`                           | Everything as one JSON file                        |
 | `POST /me/deletion`, and with `/confirm`   | Sends the code; deletes with the code              |
@@ -500,7 +500,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/results`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open, due or finished claims) is in the hash, so it survives a reload and coming back.
 - Navigation when logged in: Home, Predictions, Wagers, Stats and New. Below 640 px, Home and Stats are only in
-  a menu, which has all pages of the account; the groups of release 3 go there too. No bar at the bottom: the
+  a menu, which has all pages of the account. No bar at the bottom: the
   page of a claim has its actions there. Account, Stats, "How sure are
   you?", "Calculator without saving" and "Keyboard shortcuts" are in the footer.
 - The server sends all predictions or all wagers. The browser filters (open, due, finished, all, or left for wagers), searches and
@@ -588,7 +588,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 ## Layouts
 
 Chosen with a prototype of three layouts each, on a phone. The pictures show the structure, not the
-final look; rounds, payments and "Participants see it" come with release 2.
+final look.
 
 **Width**: from 1024 px, lists, statistics, the start page, "New" and the page of a claim use up to 1152 px, with
 two columns. Other forms and texts stay narrow, as long lines are hard to read.
@@ -696,8 +696,6 @@ Out of scope: running a server, choosing a proxy or mail provider, scheduled bac
 - Guests have no vote. The owner enters their numbers and marks their payments.
 
 ### Tables
-
-Built:
 
 ```sql
 -- A round without revealed_at waits for people. One at a time.
@@ -882,7 +880,7 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
 - Mails are sent after the answer, so its duration says nothing about the address. Each invitation waits in the
   database for the decision about a mail, also a link or one to an unknown address, which gets none.
 - The link shows who invites. The claim is visible after logging in, together with the
-  participants of the waiting round, the unit, the groups and the number of earlier rounds, but without numbers
+  participants of the waiting round, the unit and the number of earlier rounds, but without numbers
   and max bets. The browser keeps the token during the login.
 - The start page of an invited account shows who invites and until when, but not the claim: anybody who
   knows a username can invite.
@@ -941,7 +939,7 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
   revealed at once.
 - "At risk" is the sum over the revealed rounds of the lowest max bet, plus the user's own max bet
   in a waiting round (`atRisk`). Rounds that do not count are not in it.
-- The first round with guests only stays as in release 1: revealed at once, one amount for all.
+- A round with guests only is revealed at once, with one amount for all.
 - While the first round waits, there can be no result and no proposal of one: nobody has a bet yet. If the event
   has happened already, the owner withdraws the round, or starts it, and then sets or proposes the result.
 
@@ -951,7 +949,7 @@ One mechanism for everything that needs the others. All who have an account and 
 waits to join with a new round, except for a change of the text. The proposer's vote is a yes. One no closes the proposal, except for a result. The
 proposer can withdraw it. If nobody else has a vote, it is accepted at once, and `PUT /claims/{id}/result` does the same: also if somebody
 is invited to a later round, which ends.
-The kind `share` is not built yet.
+The kind `share` belongs to [release 3](#release-3-groups-and-rankings) and is not built.
 
 A proposal does not change. A vote names its id, so a late yes never confirms another one: that is an error (410), as
 after a decision. What was decided, withdrawn or replaced is deleted.
@@ -997,8 +995,8 @@ after a decision. What was decided, withdrawn or replaced is deleted.
   good. A crash while the mail is sent also counts as sent. Whoever wants
   no such mails, or has blocked the proposer, gets none; there the time counts from when it would have been sent.
 - The server looks once an hour, by the earlier of two readings of the clock.
-- `set_at` and `made_at` of the result are those of the proposal. What counts for the numbers is `known_at`, as in
-  release 1.
+- `set_at` and `made_at` of the result are those of the proposal. What counts for the numbers is `known_at`, as
+  [without others](#date-of-the-result).
 - Private log entries stay possible all the time.
 
 **Cancel** a round that has started (`rounds.cancelled_at`), for good.
@@ -1026,7 +1024,7 @@ after a decision. What was decided, withdrawn or replaced is deleted.
   that one do not see it.
 
 **Change** of text, details or labels: the owner changes them freely until another person with an
-account has submitted numbers. New people also accept the present text by joining. The set of outcomes stays fixed as in release 1. The expected date is
+account has submitted numbers. New people also accept the present text by joining. The set of outcomes stays fixed, as [without others](#predictions-and-wagers). The expected date is
 no part of the bet: the owner can always change it.
 
 - After that, any participant proposes the whole new text (`PATCH` answers `needs_others`), with the version of the claim
@@ -1181,7 +1179,7 @@ no part of the bet: the owner can always change it.
 | `POST /invitations/lookup`                            | Token: who invites; logged in: also the claim      |
 | `POST /invitations/join`                              | Token or id, with `terms` and numbers              |
 | `POST /invitations/decline`                           | Token, or id with a login                          |
-| `POST /claims/{id}/proposals`                         | A result, or a round to cancel (version)           |
+| `POST /claims/{id}/proposals`                         | A result, a round to cancel or a text (version)    |
 | `PUT /claims/{id}/proposals/{p}/vote`                 | Agree or not                                       |
 | `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                           |
 | `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                               |
@@ -1310,6 +1308,8 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   filter "Left" (`l`); no other filter shows these wagers, "All" neither.
 
 ## Release 3: groups and rankings
+
+Not built.
 
 ### Tables
 
