@@ -378,8 +378,17 @@ type Offered struct {
 	People     []OfferedPerson `json:"people"`  // without those who only took part in earlier rounds
 	Invited    []string        `json:"invited"` // others who have not joined yet
 	// EarlierRounds is how many there were before. That is all that somebody hears of them before their first one starts.
-	EarlierRounds int    `json:"earlierRounds"`
-	Terms         string `json:"terms"`
+	EarlierRounds int `json:"earlierRounds"`
+	// Groups will see everything too.
+	Groups []OfferedGroup `json:"groups"`
+	Terms  string         `json:"terms"`
+}
+
+// OfferedGroup has no id, as the user has not decided to take part.
+type OfferedGroup struct {
+	Name    string `json:"name"`
+	Members int    `json:"members"`
+	Member  bool   `json:"member"` // the user is one
 }
 
 type OfferedPerson struct {
@@ -401,6 +410,9 @@ func (c *Claims) LookUp(ctx context.Context, user int64, which Invited) (offer O
 		if user == 0 {
 			return nil
 		}
+		if found.groups, err = tx.GroupsOfClaim(found.ID, user); err != nil {
+			return err
+		}
 		if found.participant(user) != 0 {
 			offer.Joined = &found.ID
 		}
@@ -413,7 +425,12 @@ func (c *Claims) LookUp(ctx context.Context, user int64, which Invited) (offer O
 func (c claim) offered(viewer, invitation int64, now time.Time) *Offered {
 	o := Offered{
 		Text: c.Text, Details: c.Details, ExpectedOn: orNull(c.ExpectedOn), Stakes: c.Stakes,
-		People: []OfferedPerson{}, Invited: []string{}, Terms: c.terms(),
+		People: []OfferedPerson{}, Invited: []string{}, Groups: []OfferedGroup{}, Terms: c.terms(),
+	}
+	for _, g := range c.groups {
+		if c.isSharedWith(g.ID, 0) {
+			o.Groups = append(o.Groups, OfferedGroup{g.Name, g.Members, g.Member})
+		}
 	}
 	for _, outcome := range c.outcomes {
 		o.Outcomes = append(o.Outcomes, outcome.Label)
@@ -441,9 +458,13 @@ func (c claim) offered(viewer, invitation int64, now time.Time) *Offered {
 }
 
 // terms stands for what people agree to by joining. The version of the claim would change with each person who
-// joins, and the expected day is no part of the bet.
+// joins, and the expected day is no part of the bet. A group can get another name.
 func (c claim) terms() string {
-	all, err := json.Marshal([]any{c.Text, c.Details, c.Stakes, labelsOf(c.outcomes)})
+	var groups []string
+	for _, s := range c.sharesOf(0) {
+		groups = append(groups, s.GroupID)
+	}
+	all, err := json.Marshal([]any{c.Text, c.Details, c.Stakes, labelsOf(c.outcomes), groups})
 	if err != nil {
 		panic(err) // only strings
 	}

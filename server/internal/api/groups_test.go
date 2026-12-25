@@ -432,7 +432,7 @@ func TestExportHasTheGroups(t *testing.T) {
 	devi.send("POST", "/api/groups/join", link).group(t)
 	res := devi.send("GET", "/api/me/export", "")
 	want := `"groups":[{"name":"Friends","createdAt":"2027-01-15T08:00:00Z","joinedAt":"2027-01-15T09:00:00Z","admin":false,` +
-		`"members":[{"name":"omar","username":"omar","admin":true},{"name":"devi","username":"devi","admin":false}]}]`
+		`"members":[{"name":"omar","username":"omar","admin":true},{"name":"devi","username":"devi","admin":false}],"withdrawn":[]}]`
 	if !strings.Contains(res.body, want) || strings.Contains(res.body, "Only for") {
 		t.Errorf("got %s\nwant %s", res.body, want)
 	}

@@ -30,6 +30,7 @@ type Proposal struct {
 	Result    *ProposedResult `json:"result"` // for this kind
 	Round     *int64          `json:"round"`  // the number of the one to cancel, for that kind
 	Change    *NewText        `json:"change"` // for that kind
+	Share     *ProposedShare  `json:"share"`  // for that kind
 	EndsAt    *int64          `json:"endsAt"` // null for a result: without a yes of all until then, it is over
 }
 
@@ -64,6 +65,7 @@ type NewProposal struct {
 	Result *NewProposedResult `json:"result"`
 	Round  int64              `json:"round"` // the number of the one to cancel
 	Change *NewText           `json:"change"`
+	Share  *NewShare          `json:"share"`
 }
 
 type NewProposedResult struct {
@@ -102,7 +104,7 @@ func (c claim) votersOf(p store.Proposal) []store.Participant {
 	switch p.Kind {
 	case store.CancelProposal:
 		return c.votersIn(c.roundOf(p))
-	case store.ChangeProposal:
+	case store.ChangeProposal, store.ShareProposal:
 		return c.accounts()
 	}
 	return c.voters()
@@ -180,6 +182,9 @@ func (c claim) viewOfProposals(viewer int64, now time.Time) []Proposal {
 		if p.Kind == store.CancelProposal && c.isNew(viewer) {
 			continue // it is about a round of which they see nothing
 		}
+		if !c.takesPart(viewer) && (p.Kind != store.ResultProposal || !c.seesWager(viewer)) {
+			continue // a group sees who disputes a result; for the rest it is enough to see what has come of it
+		}
 		view := Proposal{ID: p.ID, Kind: p.Kind, CreatedAt: p.CreatedAt.Unix(), MadeAt: secondsOf(p.MadeAt)}
 		if p.ProposerID != 0 {
 			view.Proposer = &p.ProposerID
@@ -204,6 +209,8 @@ func (c claim) viewOfProposals(viewer int64, now time.Time) []Proposal {
 			if change, err := changeOf(p); err == nil {
 				view.Change = &change
 			}
+		case store.ShareProposal:
+			view.Share = c.viewOfShare(p)
 		default:
 			if result, err := resultOf(p); err == nil {
 				view.Result = &result
@@ -226,6 +233,8 @@ func (c *Claims) Propose(ctx context.Context, viewer int64, id string, n NewProp
 			return c.proposeToCancel(tx, viewer, found, n)
 		case store.ChangeProposal:
 			return c.proposeChange(tx, viewer, found, n)
+		case store.ShareProposal:
+			return c.proposeShare(tx, viewer, found, n)
 		}
 		if n.Kind != store.ResultProposal || n.Result == nil {
 			return invalid("It is not known what you propose.")
@@ -382,7 +391,7 @@ func (c *Claims) decide(tx *store.Tx, id string, at time.Time) error {
 	if err != nil {
 		return err
 	}
-	for _, kind := range []string{store.CancelProposal, store.ChangeProposal} {
+	for _, kind := range []string{store.CancelProposal, store.ChangeProposal, store.ShareProposal} {
 		if p := found.proposal(kind); p != nil {
 			return c.decideExplicit(tx, found, *p) // not together with a result
 		}

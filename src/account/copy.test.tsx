@@ -12,7 +12,7 @@ import {
   UNCHANGED,
   visit,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 import type { Claim } from './claims'
 import { putWaiting } from './outbox'
 
@@ -25,6 +25,7 @@ const entry = (id: number, participant: number, round: number | null, yes: numbe
 })
 
 const WAGER: Claim = {
+  ...NOT_SHARED,
   ...{ id: 'RAIN', text: 'It rains', details: '', expectedOn: null, createdAt: STARTED },
   ...UNCHANGED,
   version: 3,

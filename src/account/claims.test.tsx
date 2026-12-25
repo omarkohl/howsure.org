@@ -23,11 +23,12 @@ import {
   UNCHANGED,
   type Answer,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 
 type NewClaim = paths['/claims']['post']['requestBody']['content']['application/json']
 
 const RAIN: Claim = {
+  ...NOT_SHARED,
   id: 'RAIN',
   text: 'It rains',
   details: 'In Berlin',

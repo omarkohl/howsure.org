@@ -318,6 +318,23 @@ may well see differently.
   that it happened".
 - **In a wager, the own log can only be shared with groups that see the wager**: the claim text also
   belongs to the others.
+  A log that was shared before the claim became a wager stays shared.
+- **(!) Silence is no consent to share a wager.** The requirements say "needs everyone's consent", and what others have seen
+  cannot be taken back. The same for withdrawing it.
+- **(!) Whoever joins a group later sees what was shared before.** The requirements say "members see everything in a shared item",
+  and the rankings count it. `/privacy` says so.
+- **To share a wager also needs those who only wait for a round**, as the group would see their numbers too.
+- **Everybody in a wager can propose to withdraw it from a group**, not only its members: it is about their numbers.
+- **Before joining, people see the name of each group and how many are in it**, but not who: a group is private.
+- **Of a proposed text or a round to cancel, a group sees nothing**, and of earlier texts only those that it has seen before.
+- **A shared log shows the numbers of a bet as normal entries**, without saying that there is a wager: the others have not
+  agreed to that. Nor does it say that numbers of a waiting round are hidden for now: that would tell of the wager.
+- **The numbers of a round that never started are in the log, also if it is shared.** Whoever has answered may not expect that,
+  but a shared log is whole, and nobody bets with them any more.
+- **A copy takes the groups of the log along.** Otherwise a copy would be a way to withdraw a prediction without a trace.
+- **When a wager with others is withdrawn from a group, the logs in it are too**, as they could not be shared without it.
+- **Who leaves a group takes the lines about withdrawn predictions along.** They are only of interest while the person is there.
+- **A proposed result ends the question who sees the wager**, like all other questions. It can be asked again after the result.
 - **Admins can remove members.** Not in the requirements, but a forwarded link would otherwise let
   somebody in for good.
 - **To remove a member ends the link of the group.** Otherwise the person could come back with it at once. Leaving does not

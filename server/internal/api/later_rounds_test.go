@@ -113,7 +113,7 @@ func TestALaterRoundHidesNumbersToo(t *testing.T) {
 		if len(got.Rounds) != 0 || got.Waiting.Number != 2 || got.AtRisk != 9753 || len(got.Participants) != 4 {
 			t.Errorf("%s: %+v", when, got)
 		}
-		if got.May != (claims.Rights{AddEntry: true, ProposeChange: true, Answer: true, LeaveRound: true}) {
+		if got.May != (claims.Rights{AddEntry: true, ProposeChange: true, Answer: true, LeaveRound: true, ShareLog: true, ProposeShare: true}) {
 			t.Errorf("%s: chau may %+v", when, got.May)
 		}
 		for _, res := range []response{

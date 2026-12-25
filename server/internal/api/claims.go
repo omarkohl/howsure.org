@@ -94,6 +94,16 @@ func (a *API) copyClaim(w http.ResponseWriter, r *http.Request, user store.User)
 	writeJSON(w, http.StatusOK, copied{id})
 }
 
+func (a *API) shareLog(w http.ResponseWriter, r *http.Request, user store.User) {
+	claim, err := a.Claims.ShareLog(r.Context(), user.ID, r.PathValue("id"), r.PathValue("group"))
+	answerClaim(w, r, claim, err)
+}
+
+func (a *API) unshareLog(w http.ResponseWriter, r *http.Request, user store.User) {
+	claim, err := a.Claims.UnshareLog(r.Context(), user.ID, r.PathValue("id"), r.PathValue("group"))
+	answerClaim(w, r, claim, err)
+}
+
 func (a *API) leave(w http.ResponseWriter, r *http.Request, user store.User) {
 	var stamp claims.Stamp
 	if !readJSON(w, r, &stamp) {

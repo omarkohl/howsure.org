@@ -73,7 +73,10 @@
       "versions": [],
       "logMovedTo": null,
       "copyOf": null,
-      "hasDisputed": false
+      "hasDisputed": false,
+      "groups": [],
+      "logGroups": [],
+      "deletedEntries": []
     },
     {
       "id": "ID",
@@ -178,7 +181,10 @@
       "versions": [],
       "logMovedTo": null,
       "copyOf": null,
-      "hasDisputed": false
+      "hasDisputed": false,
+      "groups": [],
+      "logGroups": [],
+      "deletedEntries": []
     }
   ],
   "invitations": [],

@@ -4,12 +4,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Chart from './Chart'
 import type { Claim } from './claims'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 
 const DAY = 86_400
 const time = (day: string) => new Date(`${day}T12:00`).getTime() / 1000
 
 const claim = (change: Partial<Claim> = {}): Claim => ({
+  ...NOT_SHARED,
   id: 'SNOW',
   text: 'It snows',
   details: '',

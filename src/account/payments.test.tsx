@@ -14,7 +14,7 @@ import {
   UNCHANGED,
   visit,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 import type { Claim } from './claims'
 import { groupsOf, groupsOfOthers, type Payment, type PaymentOfOthers } from './payments'
 import { settlementsOf, settlementsWithout } from './proposals'
@@ -30,6 +30,7 @@ const result = (outcome: number | null) => ({
 
 /** Omar has won 4.50 from Chau. */
 const WON: Claim = {
+  ...NOT_SHARED,
   ...{ id: 'RAIN', text: 'It rains', details: '', expectedOn: null, createdAt: DAY },
   ...{ ...UNCHANGED, stakes: 'eur' },
   outcomes: [

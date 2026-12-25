@@ -24,7 +24,7 @@ import {
 } from '../test/fakeServer'
 import type { paths } from './api-types'
 import { draftOfResult, toNewClaim, type Claim } from './claims'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 
 type NewClaim = paths['/claims']['post']['requestBody']['content']['application/json']
 
@@ -37,6 +37,7 @@ function saveNewClaims() {
       { id: 1, kind: 'you', name: 'omar', username: 'omar', leftAt: null },
     ]
     saved[key!] ??= {
+      ...NOT_SHARED,
       ...{
         id: 'BRIDGE',
         text,

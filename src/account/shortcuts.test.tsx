@@ -14,9 +14,10 @@ import {
   UNCHANGED,
 } from '../test/fakeServer'
 import type { Claim, ClaimSummary } from './claims'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 
 const claim = (id: string): Claim => ({
+  ...NOT_SHARED,
   ...{
     id,
     text: `It is ${id}`,

@@ -15,6 +15,13 @@ type Exported struct {
 	JoinedAt  time.Time        `json:"joinedAt"`
 	Admin     bool             `json:"admin"`
 	Members   []ExportedMember `json:"members"`
+	// Withdrawn are the predictions that the user has taken back. The group sees that.
+	Withdrawn []ExportedWithdrawal `json:"withdrawn"`
+}
+
+type ExportedWithdrawal struct {
+	SharedAt    time.Time `json:"sharedAt"`
+	WithdrawnAt time.Time `json:"withdrawnAt"`
 }
 
 type ExportedMember struct {
@@ -36,6 +43,16 @@ func (g *Groups) Export(ctx context.Context, user int64) (list []Exported, err e
 				return err
 			}
 			e := Exported{Name: found.Name, CreatedAt: found.CreatedAt.UTC(), JoinedAt: found.member(user).JoinedAt.UTC(), Admin: m.IsAdmin}
+			gone, err := tx.Withdrawals(m.GroupID)
+			if err != nil {
+				return err
+			}
+			e.Withdrawn = []ExportedWithdrawal{}
+			for _, w := range gone {
+				if w.UserID == user {
+					e.Withdrawn = append(e.Withdrawn, ExportedWithdrawal{w.SharedAt.UTC(), w.WithdrawnAt.UTC()})
+				}
+			}
 			for _, other := range found.members {
 				e.Members = append(e.Members, ExportedMember{claims.PersonOf(other.Known), other.IsAdmin})
 			}

@@ -12,7 +12,7 @@ import {
   UNCHANGED,
   visit,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS, OPEN } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED, OPEN } from '../test/noRound'
 import type { Claim } from './claims'
 import { newsOf, settlementsOf, settlementsWithout } from './proposals'
 
@@ -32,6 +32,7 @@ const round = (number: number, people: number[], maxBet: number): Claim['rounds'
 
 /** Omar, Chau and Devi in the first round, Omar and Chau in the second */
 const WAGER: Claim = {
+  ...NOT_SHARED,
   ...{ id: 'RAIN', text: 'It rains', details: '', expectedOn: null, createdAt: STARTED },
   ...UNCHANGED,
   version: 3,
@@ -70,7 +71,7 @@ const toCancel = (agrees: boolean | null, proposer = 7): Claim => ({
         { participant: 5, agrees, silentUntil: null },
         { participant: 7, agrees: proposer === 7 ? true : null, silentUntil: null },
       ],
-      ...{ result: null, round: 2, change: null, endsAt: LATER },
+      ...{ result: null, round: 2, change: null, share: null, endsAt: LATER },
     },
   ],
 })

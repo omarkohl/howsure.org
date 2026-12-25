@@ -23,7 +23,7 @@ import {
   type Answer,
   UNCHANGED,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 
 const hashOf = (params: Record<string, string> = {}) =>
   `#${new URLSearchParams({
@@ -39,6 +39,7 @@ const hashOf = (params: Record<string, string> = {}) =>
 
 /** What the server answers after saving. The page of a claim has its own tests. */
 const SAVED: Claim = {
+  ...NOT_SHARED,
   id: 'RAIN',
   text: 'It rains',
   details: '',

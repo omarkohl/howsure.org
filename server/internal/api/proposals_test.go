@@ -756,7 +756,7 @@ func TestTheTasksWithAProposal(t *testing.T) {
 	export := devi.send("GET", "/api/me/export", "").body
 	if want := `"proposals":[{"kind":"result","proposer":"omar","createdAt":"2027-01-15T08:00:00Z","madeAt":null,"voters":[` +
 		`{"name":"omar","agrees":true,"silentUntil":null},{"name":"devi","agrees":null,"silentUntil":"2027-01-22T08:00:00Z"}],` +
-		`"round":null,"outcome":"Yes","knownOn":"2027-01-15","knownAt":"2027-01-15T08:00:00Z","allRounds":false,"change":null}]`; !strings.Contains(export, want) {
+		`"round":null,"outcome":"Yes","knownOn":"2027-01-15","knownAt":"2027-01-15T08:00:00Z","allRounds":false,"change":null,"group":null,"withdraw":null}]`; !strings.Contains(export, want) {
 		t.Errorf("export %s", export)
 	}
 }

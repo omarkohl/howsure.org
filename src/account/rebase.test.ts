@@ -3,7 +3,7 @@ import { UNCHANGED } from '../test/fakeServer'
 import type { Claim } from './claims'
 import type { ClaimChange } from './outbox'
 import { rebased } from './rebase'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 
 const entry = (id: number, yes: number): Claim['entries'][number] => ({
   id,
@@ -17,6 +17,7 @@ const entry = (id: number, yes: number): Claim['entries'][number] => ({
 })
 
 const SEEN: Claim = {
+  ...NOT_SHARED,
   id: 'RAIN',
   text: 'It rains',
   details: 'In Berlin',

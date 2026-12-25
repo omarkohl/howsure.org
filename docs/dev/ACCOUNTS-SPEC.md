@@ -4,7 +4,7 @@ How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements
 this document fixes the values they left open. The first part is release 1 (accounts, personal
 predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
 adds wagers between people with an account. Both are built.
-Of [release 3](#release-3-groups-and-rankings), only the groups themselves are built. The rest is a plan.
+Of [release 3](#release-3-groups-and-rankings), the groups are built, and sharing on the server. The rest is a plan.
 
 ## Layout
 
@@ -947,10 +947,10 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
 ### Proposals
 
 One mechanism for everything that needs the others. All who have an account and a bet vote: not somebody who only
-waits to join with a new round, except for a change of the text. The proposer's vote is a yes. One no closes the proposal, except for a result. The
+waits to join with a new round, except for a change of the text and for `share`. The proposer's vote is a yes. One no closes the proposal, except for a result. The
 proposer can withdraw it. If nobody else has a vote, it is accepted at once, and `PUT /claims/{id}/result` does the same: also if somebody
 is invited to a later round, which ends.
-The kind `share` belongs to [release 3](#release-3-groups-and-rankings) and is not built.
+The kind `share` is described in [Sharing](#sharing).
 
 A proposal does not change. A vote names its id, so a late yes never confirms another one: that is an error (410), as
 after a decision. What was decided, withdrawn or replaced is deleted.
@@ -960,7 +960,7 @@ after a decision. What was decided, withdrawn or replaced is deleted.
 | `result` | any participant     | all                 | consent            |
 | `cancel` | those in the round  | those in the round  | no consent         |
 | `change` | any participant     | all with an account | no consent         |
-| `share`  | a member of a group | all                 | no consent         |
+| `share`  | a member of a group | all with an account | no consent         |
 
 **Result**
 
@@ -1007,7 +1007,7 @@ after a decision. What was decided, withdrawn or replaced is deleted.
   looked. So nobody can keep an old yes and use it when it is clear who wins. If nobody else in the round has an
   account, it is cancelled at once; the page asks first. There are no mails about it: the start page has it.
 - There can be one such proposal per claim at a time (`cancel_proposed`), and none together with one to change the
-  text (`change_proposed`); the page says what comes first.
+  text (`change_proposed`) or who sees the wager (`share_proposed`); the page says what comes first.
 - The round stays visible, with its number and all numbers, but pays nothing: no Brier score, no payout, not in
   the settlements, in `atRisk` or in the statistics of payouts. In a request, `counts` of the round is false.
 - **The numbers stay entries of each person's log**, in the chart, and in the own time-weighted score and the
@@ -1310,8 +1310,8 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 
 ## Release 3: groups and rankings
 
-Built are [groups](#groups), whose members see nothing but each other. Not built are
-[sharing](#sharing), [rankings](#rankings) and their tables.
+Built are [groups](#groups) and, on the server, [sharing](#sharing). Not built are the screens for sharing and the
+[rankings](#rankings).
 
 ### Tables
 
@@ -1336,7 +1336,7 @@ CREATE TABLE group_members (
 ) STRICT;
 CREATE INDEX group_members_user ON group_members (user_id);
 
--- Not built
+-- 0015
 CREATE TABLE shares (
   id INTEGER PRIMARY KEY,
   group_id TEXT NOT NULL REFERENCES groups ON DELETE CASCADE,
@@ -1345,15 +1345,25 @@ CREATE TABLE shares (
   created_at INTEGER NOT NULL
 ) STRICT;
 CREATE UNIQUE INDEX shares_once ON shares (group_id, claim_id, ifnull(participant_id, 0));
+CREATE INDEX shares_claim ON shares (claim_id);
+CREATE INDEX shares_participant ON shares (participant_id);
 
-CREATE TABLE withdrawals (                      -- what the group sees of a withdrawn prediction
+CREATE TABLE deleted_entries (                  -- what a group sees of an entry deleted from a shared log
+  participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,                  -- both of the entry
+  made_at INTEGER,
+  deleted_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX deleted_entries_participant ON deleted_entries (participant_id);
+
+CREATE TABLE withdrawals (                      -- what the group sees of a withdrawn log
   group_id TEXT NOT NULL REFERENCES groups ON DELETE CASCADE,
   user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
   shared_at INTEGER NOT NULL,
   withdrawn_at INTEGER NOT NULL
 ) STRICT;
-
-ALTER TABLE entries ADD COLUMN deleted_at INTEGER; -- shared log: the values and the note are gone
+CREATE INDEX withdrawals_group ON withdrawals (group_id);
+CREATE INDEX withdrawals_user ON withdrawals (user_id);
 ```
 
 ### Groups
@@ -1392,28 +1402,72 @@ In the browser:
 
 ### Sharing
 
-There are two kinds, and a claim can have both:
+The server has all of this; there are no screens for it yet. A group can see two things of a claim, and also both:
 
-- **A log** (personal prediction), by its owner, at any time. The group sees the claim, the log, the
-  notes and the result, also after the claim became a wager, but then nothing about the wager itself.
-  In a wager with others, a log can only be shared with groups that see the wager; for other groups
-  make a copy, as the others did not agree.
-- **A wager**, with everybody's consent. The groups are chosen with the first round and shown before
-  joining; joining is consent. Later it needs a `share` proposal, by a member of that group. The group
-  sees rounds, notes, amounts, result, settlements and who disputed.
+- **A log**, by its owner, at any time, also after the result (`PUT /claims/{id}/shares/{group}`). While others with an
+  account take part, only with a group that sees the wager (`wager_not_shared`), as the text belongs to them too; for
+  other groups make a copy. A log that was shared before the claim became a wager stays shared.
+- **A wager**, with everybody's consent. The groups are chosen with the first round (`groups`) and shown before joining,
+  with their names and how many people are in them; joining is consent (`terms` contains them). Later it needs a
+  `share` proposal.
 
-Rules for both:
+Only a member can share with a group. All members see what is shared, also those who join later. They can only read: `load`
+gives a claim only to those who take part, and all changes go through it; `look` is for reading.
 
-- Numbers of a waiting round are hidden in every view, also in a shared log. The group sees only that
-  a round waits.
-- A shared log shows a deleted entry as "Entry of 3 Dec deleted". A log that is not shared deletes it
-  completely.
-- Withdrawing a log, or deleting its claim, leaves the line "baani withdrew a prediction" with the
-  dates, without the text. A wager can be withdrawn only if everybody agrees (`share` proposal with
-  `withdraw`), or the loser could take every lost wager out of the ranking.
-- Leaving a group removes the member's logs there, without a line. A wager stays if another
-  participant is still a member.
-- Group members can make a copy of a claim they see: only the text, no log.
+**What a member sees who takes no part** (`takesPart` is false; `rightsOf`, `maySee` and `view` decide):
+
+| Of the claim                             | Only a log is shared                                                          | The wager is shared                                            |
+| ---------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Text, outcomes, day, result              | yes                                                                           | yes                                                            |
+| Private entries and notes                | of this log                                                                   | no, only of logs that are shared too                           |
+| Rounds that have started                 | the own numbers and note, as part of the log, without saying that it is a bet | all numbers, notes, max bets, scores, payouts                  |
+| A round that waits                       | nothing                                                                       | only that it waits, and whose log has hidden numbers (`waits`) |
+| Unit, settlements, who disputes a result | no                                                                            | yes                                                            |
+| Other proposals                          | no                                                                            | no: a text that is only proposed may never come                |
+| People                                   | only the owner of the log                                                     | those with a bet and the owner; guests with their names        |
+| Who has left the wager                   | no                                                                            | they are there, but not that they have left                    |
+| Deleted accounts                         | their log is gone                                                             | "Deleted account" with the numbers of the bets                 |
+| Earlier texts                            | no                                                                            | those from after the sharing, which the group has seen         |
+| Version, copies, at risk, rights         | no                                                                            | no                                                             |
+| Other groups                             | no                                                                            | no                                                             |
+
+- **Whoever takes part sees what participants see**, and in a group no more than that: somebody who is new with a waiting
+  round sees nothing of the earlier ones there either, nor of the logs of the others. Everybody else in the wager sees the
+  logs that are shared with a group of theirs.
+- All who take part see the groups of the wager. That a log is shared, the others do not hear, unless they are in the group.
+- If a round ends without a start, its numbers are private entries, and so in a shared log like all others.
+- An entry deleted from a shared log leaves its time (`deletedEntries`), without numbers and note, also if other outcomes
+  replace it. Its owner sees that too. A group does not hear of what was deleted before it saw the log. A log that is
+  not shared deletes an entry completely, and when no group sees the log any more, the traces go.
+
+**The `share` proposal** lets a group see the wager, or with `withdraw` not any more:
+
+- A member of the group proposes it. To withdraw, everybody who takes part can. If nobody else with an account takes part, it
+  happens at once.
+- All with an account have to say yes, also those who only wait for a round: the group would see their numbers too. Whoever
+  joins in the meantime is asked as well. Silence is no consent: what others have seen cannot be taken back.
+- One no, 7 days or a proposed result end it, and there is only one question at a time, as for `cancel` and `change`
+  (`share_proposed`). There are no mails about it: the start page has it.
+- To withdraw also needs all: else the loser could take every lost wager out of the ranking.
+
+**The end of it**
+
+- To withdraw a log, or to delete its claim, or to leave a first round in which one has shared it, leaves the line "baani
+  withdrew a prediction" with both times (`withdrawn` of the group), without the text. A wager leaves no line. With a
+  wager in which others take part, the logs in it are withdrawn from the group too.
+- If the first round ends without a start, the claim is a prediction again, and no group sees a wager.
+- Leaving a group, being removed and deleting the account have the same effect: the logs of the person are gone from it, and
+  their lines too. A wager, or an open proposal to share it, stays if another participant is still a member. Nothing comes
+  back if the person joins again. With the last member everything goes.
+- A copy of a wager takes the log along, so the same groups see it there from then on, since when and with what was deleted. If the
+  copy is deleted, that is a withdrawal, and the log in the original is private.
+- None of this raises the version of a claim: no open form can be wrong about it, and `terms` protects who joins.
+
+`GET /groups/{id}` lists the claims (`shared`), with people, result and state, but without numbers: these are one click away. It
+is made from whole claims, about 0.5 ms for each. The export has the groups of each claim, the deleted entries and the own
+withdrawals. Shared claims of others are not in it, nor in `GET /me/offline`, the lists and the statistics.
+
+For the screens: group members can make a prediction of their own from a claim they see, only with the text.
 
 ### Rankings
 
@@ -1442,7 +1496,7 @@ the year of `known_on`; the server's clock in UTC decides which year is now.
 | `GET /groups/{id}/rankings?period=year` or `all` | Both rankings                 |
 | `PUT`, `DELETE /claims/{id}/shares/{group}`      | Share or withdraw the own log |
 
-Not built: the last two, the shared items in `GET /groups/{id}`, and these parts of the screens:
+Not built: the rankings, and these parts of the screens:
 
 - `/groups/<id>` has the tabs Shared, Rankings and Members.
 - `/claims/<id>` shows group members the same tabs, without actions.

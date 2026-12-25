@@ -25,9 +25,9 @@ type OldText struct {
 	ReplacedAt int64    `json:"replacedAt"`
 }
 
-func (c claim) viewOfVersions() []OldText {
+func (c claim) viewOfVersions(viewer int64) []OldText {
 	list := []OldText{}
-	for _, v := range c.versions {
+	for _, v := range c.seenVersions(viewer) {
 		list = append(list, OldText{v.Text, v.Details, v.Labels, v.ReplacedAt.Unix()})
 	}
 	return list
@@ -48,17 +48,26 @@ func (c claim) accounts() []store.Participant {
 
 // whyNoChange says why nobody can propose another text now, or nil.
 func (c claim) whyNoChange(viewer int64) error {
-	switch {
-	case !c.hasOthers():
+	if !c.hasOthers() {
 		return invalid("You can change the text without asking anybody.")
+	}
+	return c.whyNoQuestion(viewer)
+}
+
+// whyNoQuestion says what the others have to decide first, or nil. People agree to what happened with the text that they
+// have read, and to what follows from all rounds together.
+func (c claim) whyNoQuestion(viewer int64) error {
+	switch {
 	case c.isFrozen():
-		return ErrProposed // people agree to what happened with the text that they have read
+		return ErrProposed
 	case c.proposal(store.CancelProposal) != nil && c.isNew(viewer):
 		return ErrConflict // they see nothing of the earlier rounds
 	case c.proposal(store.CancelProposal) != nil:
 		return ErrCancelProposed
 	case c.proposal(store.ChangeProposal) != nil:
 		return ErrChangeProposed
+	case c.proposal(store.ShareProposal) != nil:
+		return ErrShareProposed
 	}
 	return nil
 }

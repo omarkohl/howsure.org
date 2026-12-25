@@ -13,7 +13,7 @@ import {
   UNCHANGED,
   visit,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS, OPEN } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED, OPEN } from '../test/noRound'
 import type { Claim } from './claims'
 import { newsOf, settlementsOf } from './proposals'
 
@@ -28,6 +28,7 @@ const entry = (id: number, participant: number, round: number, yes: number) => (
 
 /** Omar says 80%, Chau 30%, each bets 10 €. */
 const WAGER: Claim = {
+  ...NOT_SHARED,
   ...{ id: 'RAIN', text: 'It rains', details: '', expectedOn: null, createdAt: STARTED },
   ...UNCHANGED,
   version: 3,
@@ -82,7 +83,7 @@ const proposed = (
   proposals: [
     {
       ...{ id, kind: 'result', proposer: by, createdAt: STARTED, madeAt: null },
-      ...{ round: null, change: null, endsAt: null },
+      ...{ round: null, change: null, share: null, endsAt: null },
       voters: votes.map(([agrees, silentUntil = null], i) => ({
         ...{ participant: [5, 7][i], agrees, silentUntil },
       })),

@@ -46,14 +46,8 @@ func (c claim) whyNotCancel(viewer int64, r store.Round) error {
 		return invalid("This round cannot be cancelled.")
 	case !isAmong(c.votersIn(r), viewer):
 		return ErrNotAllowed
-	case c.isFrozen():
-		return ErrProposed // the others agree to what follows from all rounds together
-	case c.proposal(store.CancelProposal) != nil:
-		return ErrCancelProposed
-	case c.proposal(store.ChangeProposal) != nil:
-		return ErrChangeProposed
 	}
-	return nil
+	return c.whyNoQuestion(viewer)
 }
 
 // proposeToCancel asks the others in the round. It is also possible after the result: nobody loses anything without
@@ -116,15 +110,23 @@ func (c *Claims) decideExplicit(tx *store.Tx, found claim, p store.Proposal) err
 	voters := found.votersOf(p)
 	isMissing := slices.ContainsFunc(voters, func(v store.Participant) bool { return !p.Votes[v.ID] })
 	// Whoever is left alone can edit the text, and nobody else has agreed to anything
-	isOver := isExpired(p, c.now()) || p.Kind == store.ChangeProposal && len(voters) == 1
+	isOver := isExpired(p, c.now()) || p.Kind == store.ChangeProposal && len(voters) == 1 ||
+		p.Kind == store.ShareProposal && len(found.rounds) == 0 // not a wager any more
 	if isMissing && !isOver {
 		return nil
 	}
 	if err := errors.Join(tx.DeleteProposal(p.ID), tx.RaiseVersion(found.ID)); err != nil || isOver || len(voters) == 0 {
 		return err
 	}
-	if p.Kind == store.CancelProposal {
+	switch p.Kind {
+	case store.CancelProposal:
 		return c.cancelRound(tx, found, found.roundOf(p))
+	case store.ShareProposal:
+		share, err := shareOf(p)
+		if err != nil {
+			return err
+		}
+		return c.setShare(tx, found, share)
 	}
 	return c.changeText(tx, found, p)
 }

@@ -32,6 +32,30 @@ type Exported struct {
 	CopyOf       *string              `json:"copyOf"`
 	// HasDisputed: the user once did not agree to a result, so their silence is no yes to a later one
 	HasDisputed bool `json:"hasDisputed"`
+	// Groups see the wager, LogGroups the log of the user.
+	Groups         []ExportedShare        `json:"groups"`
+	LogGroups      []ExportedShare        `json:"logGroups"`
+	DeletedEntries []ExportedDeletedEntry `json:"deletedEntries"`
+}
+
+type ExportedShare struct {
+	Name     string    `json:"name"`
+	SharedAt time.Time `json:"sharedAt"`
+}
+
+// ExportedDeletedEntry is what the groups see of it.
+type ExportedDeletedEntry struct {
+	Participant *string    `json:"participant"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	MadeAt      *time.Time `json:"madeAt"`
+}
+
+func exportOfGroups(groups []SharedGroup) []ExportedShare {
+	list := []ExportedShare{}
+	for _, g := range groups {
+		list = append(list, ExportedShare{g.Name, moment(g.SharedAt)})
+	}
+	return list
 }
 
 type ExportedPerson struct {
@@ -122,6 +146,8 @@ type ExportedProposal struct {
 	KnownAt   *time.Time      `json:"knownAt"`
 	AllRounds *bool           `json:"allRounds"`
 	Change    *ProposedText   `json:"change"`
+	Group     *string         `json:"group"`    // who is to see the wager
+	Withdraw  *bool           `json:"withdraw"` // or not any more
 }
 
 type ProposedText struct {
@@ -186,6 +212,7 @@ func exportOf(v View) Exported {
 		Stakes: v.Stakes, Score: v.Score, Rounds: []ExportedRound{}, Settlements: []ExportedSettlement{},
 		Proposals: []ExportedProposal{}, Versions: []ExportedText{}, Outcomes: labelsOf(v.Outcomes),
 		LogMovedTo: v.LogMovedTo, CopyOf: v.CopyOf,
+		Groups: exportOfGroups(v.Groups), LogGroups: exportOfGroups(v.LogGroups), DeletedEntries: []ExportedDeletedEntry{},
 	}
 	for _, old := range v.Versions {
 		e.Versions = append(e.Versions, ExportedText{ProposedText{old.Text, old.Details, old.Labels}, moment(old.ReplacedAt)})
@@ -205,6 +232,10 @@ func exportOf(v View) Exported {
 			MadeAt:        momentOrNull(entry.MadeAt),
 			Probabilities: probabilities, Note: entry.Note,
 		})
+	}
+	for _, gone := range v.DeletedEntries {
+		e.DeletedEntries = append(e.DeletedEntries,
+			ExportedDeletedEntry{names[gone.Participant], moment(gone.CreatedAt), momentOrNull(gone.MadeAt)})
 	}
 	for _, r := range v.Rounds {
 		round := ExportedRound{Number: r.Number, CreatedAt: moment(r.CreatedAt), RevealedAt: moment(r.RevealedAt),
@@ -259,6 +290,9 @@ func exportOf(v View) Exported {
 		}
 		if n := p.Change; n != nil {
 			proposal.Change = &ProposedText{n.Text, n.Details, labelsOf(n.Outcomes)}
+		}
+		if s := p.Share; s != nil {
+			proposal.Group, proposal.Withdraw = &s.Name, &s.Withdraw
 		}
 		if p.Proposer != nil {
 			proposal.Proposer = names[*p.Proposer]

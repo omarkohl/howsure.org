@@ -43,7 +43,7 @@ func TestWagerWithAGuest(t *testing.T) {
 		`{"participant":%d,"maxBet":1000,"brier":null,"payout":null}]}],`+
 		`"waiting":null,"result":null,"score":null,"settlements":[],"atRisk":1000,"proposals":[],"versions":[],"logMovedTo":null,"copyOf":null,"askAgain":null,`+
 		`"may":{"addEntry":true,"copy":true,"addRound":false,"proposeRound":true,"addGuests":true,"edit":true,"changeText":true,"proposeChange":false,"changeOutcomes":false,"setResult":true,"proposeResult":false,"delete":true,`+
-		`"answer":false,"leaveRound":false,"leave":false,"manageRound":false,"startRound":false,"withdrawRound":false}}`,
+		`"answer":false,"leaveRound":false,"leave":false,"manageRound":false,"startRound":false,"withdrawRound":false,"shareLog":true,"shareLogAnywhere":true,"proposeShare":true},"takesPart":true,"groups":[],"logGroups":[],"logs":[],"deletedEntries":[]}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID, you, guest,
 		c.Entries[0].ID, you, c.Entries[1].ID, you, c.Entries[2].ID, guest, you, guest)
 	res.want(t, 200, want)
@@ -175,7 +175,8 @@ func TestResultOfAWager(t *testing.T) {
 	if len(b.list("wagers", "open")) != 0 || len(b.list("wagers", "finished")) != 1 {
 		t.Error("not in the list of finished wagers")
 	}
-	if c.May != (claims.Rights{AddGuests: true, Edit: true, ChangeText: true, SetResult: true, Delete: true}) {
+	if c.May != (claims.Rights{AddGuests: true, Edit: true, ChangeText: true, SetResult: true, Delete: true,
+		ShareLog: true, ShareLogAnywhere: true, ProposeShare: true}) {
 		t.Errorf("rights %+v", c.May)
 	}
 	c = b.setResult(c, 1)

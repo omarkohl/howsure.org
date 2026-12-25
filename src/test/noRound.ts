@@ -12,7 +12,19 @@ export const NO_ROUND_WAITS = {
   manageRound: false,
   withdrawRound: false,
   startRound: false,
+  shareLog: true,
+  shareLogAnywhere: true,
+  proposeShare: false,
 }
 
 /** For a payment that nobody has marked as received */
 export const OPEN = { receivedAt: null, mayMark: false }
+
+/** For a claim of which no group sees anything */
+export const NOT_SHARED = {
+  takesPart: true,
+  groups: [],
+  logGroups: [],
+  logs: [],
+  deletedEntries: [],
+}

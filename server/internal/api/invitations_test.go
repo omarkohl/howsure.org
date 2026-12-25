@@ -224,10 +224,11 @@ func TestAWaitingRound(t *testing.T) {
 	if len(c.Rounds) != 0 || *c.Stakes != "eur" {
 		t.Errorf("rounds %+v, stakes %v", c.Rounds, c.Stakes)
 	}
-	if c.May != (claims.Rights{AddGuests: true, AddEntry: true, Edit: true, ProposeChange: true, Answer: true, ManageRound: true, StartRound: true, WithdrawRound: true}) {
+	if c.May != (claims.Rights{AddGuests: true, AddEntry: true, Edit: true, ProposeChange: true, Answer: true, ManageRound: true, StartRound: true, WithdrawRound: true,
+		ShareLog: true, ProposeShare: true}) {
 		t.Errorf("omar may %+v", c.May)
 	}
-	if may := devi.get(c).May; may != (claims.Rights{AddEntry: true, ProposeChange: true, Answer: true, LeaveRound: true}) {
+	if may := devi.get(c).May; may != (claims.Rights{AddEntry: true, ProposeChange: true, Answer: true, LeaveRound: true, ShareLog: true, ProposeShare: true}) {
 		t.Errorf("devi may %+v", may)
 	}
 	list := omar.list("wagers", "open")
@@ -338,7 +339,7 @@ func TestLookingAtAnInvitation(t *testing.T) {
 	devi.send("POST", "/api/invitations/lookup", token(c, 0)).want(t, 200, inviter+fmt.Sprintf(
 		`{"text":"It rains tomorrow","details":"In Berlin","expectedOn":"2027-02-28","stakes":"eur","outcomes":["Yes","No"],`+
 			`"people":[{"kind":"account","name":"Omar K.","username":"omar"},{"kind":"guest","name":"Baani","username":null}],`+
-			`"invited":["My brother"],"earlierRounds":0,"terms":%q}}`, offer.Claim.Terms))
+			`"invited":["My brother"],"earlierRounds":0,"groups":[],"terms":%q}}`, offer.Claim.Terms))
 	devi.send("POST", "/api/invitations/lookup", token(c, 0), "X-Account", omar.key()).wantError(t, 409, "other_account")
 
 	devi.join(token(c, 0), devisBet).claim(t)

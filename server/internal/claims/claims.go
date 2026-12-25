@@ -90,6 +90,16 @@ type View struct {
 	// AskAgain are the participants to fill in if the viewer bets again. Null: there is no result yet.
 	AskAgain []int64 `json:"askAgain"`
 	May      Rights  `json:"may"`
+	// TakesPart is false for somebody who sees this in a group.
+	TakesPart bool `json:"takesPart"`
+	// Groups see the wager.
+	Groups []SharedGroup `json:"groups"`
+	// LogGroups see the log of the viewer.
+	LogGroups []SharedGroup `json:"logGroups"`
+	// Logs of others that the viewer sees because of a group. Their entries are in Entries.
+	Logs []SharedLog `json:"logs"`
+	// DeletedEntries are of logs that a group sees, also of the viewer's own.
+	DeletedEntries []DeletedEntry `json:"deletedEntries"`
 }
 
 type Participant struct {
@@ -109,7 +119,7 @@ type Person struct {
 type Entry struct {
 	ID            int64   `json:"id"`
 	Participant   int64   `json:"participant"`
-	Round         *int64  `json:"round"` // null: outside of a round, only for its author
+	Round         *int64  `json:"round"` // null: outside of a round, or the viewer does not see that there is one
 	CreatedAt     int64   `json:"createdAt"`
 	MadeAt        *int64  `json:"madeAt"` // null: at once
 	Probabilities []int64 `json:"probabilities"`
@@ -139,6 +149,10 @@ type Rights struct {
 	StartRound  bool `json:"startRound"`
 	// WithdrawRound is also for others if a later round has waited for long
 	WithdrawRound bool `json:"withdrawRound"`
+	// ShareLog is for the groups that see the wager, ShareLogAnywhere for all of the viewer.
+	ShareLog         bool `json:"shareLog"`
+	ShareLogAnywhere bool `json:"shareLogAnywhere"`
+	ProposeShare     bool `json:"proposeShare"` // the wager with a group, or not any more
 }
 
 // claim is everything about a claim, not only what one person may see.
@@ -152,16 +166,20 @@ type claim struct {
 	settlements  []store.Settlement
 	proposals    []store.Proposal
 	versions     []store.Version
+	shares       []store.Share
 	// For the user who has loaded it
-	copyOf   string
-	askAgain []int64
+	copyOf         string
+	askAgain       []int64
+	groups         []store.SeenGroup // of all that see something or are proposed to
+	deletedEntries []store.DeletedEntry
 }
 
-// rightsOf is the one place that decides who sees a claim and what they may do. Whose numbers they see is
-// up to maySee.
+// rightsOf is the one place that decides who sees a claim and what they may do: those who take part, and the members of a
+// group with which it is shared, who can only read. Whose numbers they see is up to maySee.
 func rightsOf(viewer int64, c claim, now time.Time) (may Rights, visible bool) {
-	if c.participant(viewer) == 0 {
-		return Rights{}, false
+	if !c.takesPart(viewer) {
+		return Rights{}, c.seesWager(viewer) ||
+			slices.ContainsFunc(c.participants, func(p store.Participant) bool { return c.seesLog(viewer, p.ID) })
 	}
 	open := c.Result == nil
 	waiting := c.waiting()
@@ -181,7 +199,10 @@ func rightsOf(viewer int64, c claim, now time.Time) (may Rights, visible bool) {
 		ManageRound:   manages,
 		StartRound:    manages && len(waiting.Bets) >= minPeople && !c.isFrozen() && !now.Before(waiting.HeldUntil),
 		WithdrawRound: manages || waiting != nil && c.hasBet(me) && !now.Before(c.staleFrom(*waiting, now)),
+		ShareLog:      c.participantOf(viewer).LogMovedTo == "",
+		ProposeShare:  c.whyNoShare(viewer) == nil,
 	}
+	may.ShareLogAnywhere = may.ShareLog && !c.hasOthers()
 	if viewer != c.OwnerID {
 		return may, true
 	}
@@ -198,22 +219,24 @@ func rightsOf(viewer int64, c claim, now time.Time) (may Rights, visible bool) {
 }
 
 // maySee is the one place that decides whose numbers, notes and amounts a person sees. round is 0 for what is
-// outside of a round.
+// outside of a round. What is part of a bet is in the log of its author too.
 func (c claim) maySee(viewer int64, author store.Participant, round int64) bool {
 	switch waiting := c.waiting(); {
 	case author.UserID == viewer:
 		return true
-	case round == 0:
-		return false
-	case waiting != nil && waiting.ID == round:
+	case waiting != nil && waiting.ID == round: // also in a shared log
 		return author.GuestName != "" && viewer == c.OwnerID // who has typed them
+	case round != 0 && c.seesRounds(viewer):
+		return true
 	}
-	return !c.isNew(viewer)
+	return c.seesLog(viewer, author.ID)
 }
 
 // isNew says whether somebody only waits for their first round in a claim with earlier ones. They must not adapt to
 // the numbers in these.
-func (c claim) isNew(viewer int64) bool { return c.hasStarted() && !c.hasBet(c.participant(viewer)) }
+func (c claim) isNew(viewer int64) bool {
+	return c.takesPart(viewer) && c.hasStarted() && !c.hasBet(c.participant(viewer))
+}
 
 // atRisk is the lowest max bet of each round that counts. In the one that waits it is the user's own: the lowest one
 // would say something about the others.
@@ -241,15 +264,30 @@ func (c claim) hasOthers() bool {
 	})
 }
 
-// load returns a claim only if the viewer may see it.
+// load returns a claim only to somebody who takes part. All that changes one goes through it.
 func (c *Claims) load(tx *store.Tx, viewer int64, id string) (found claim, may Rights, err error) {
+	found, may, err = c.look(tx, viewer, id)
+	if err == nil && !found.takesPart(viewer) {
+		return claim{}, Rights{}, ErrNotAllowed
+	}
+	return found, may, err
+}
+
+// look returns a claim only if the viewer may see it, perhaps in a group.
+func (c *Claims) look(tx *store.Tx, viewer int64, id string) (found claim, may Rights, err error) {
 	if found, err = read(tx, id); err != nil {
+		return claim{}, Rights{}, err
+	}
+	if found.groups, err = tx.GroupsOfClaim(id, viewer); err != nil {
 		return claim{}, Rights{}, err
 	}
 	found.proposals = slices.DeleteFunc(found.proposals, func(p store.Proposal) bool { return isExpired(p, c.now()) })
 	may, visible := rightsOf(viewer, found, c.now())
 	if !visible {
 		return claim{}, Rights{}, ErrNotFound
+	}
+	if found.deletedEntries, err = tx.DeletedEntries(id); err != nil || !found.takesPart(viewer) {
+		return found, may, err
 	}
 	if found.copyOf, err = tx.ClaimBeforeCopy(id, viewer); err != nil || found.Result == nil {
 		return found, may, err
@@ -286,7 +324,10 @@ func read(tx *store.Tx, id string) (c claim, err error) {
 	if c.proposals, err = tx.Proposals(id); err != nil {
 		return c, err
 	}
-	c.versions, err = tx.Versions(id)
+	if c.versions, err = tx.Versions(id); err != nil {
+		return c, err
+	}
+	c.shares, err = tx.Shares(id)
 	return c, err
 }
 
@@ -303,8 +344,14 @@ func (c claim) participantWith(id int64) store.Participant {
 	return c.participants[slices.IndexFunc(c.participants, func(p store.Participant) bool { return p.ID == id })]
 }
 
-// version counts what this person can see. Private numbers of others do not change it.
-func (c claim) version(viewer int64) int64 { return c.Version + c.participantOf(viewer).Version }
+// version counts what this person can see and could change. Private numbers of others do not change it, also if they are
+// shared. For somebody who does not take part it is 0: it would tell of a wager that they do not see.
+func (c claim) version(viewer int64) int64 {
+	if !c.takesPart(viewer) {
+		return 0
+	}
+	return c.Version + c.participantOf(viewer).Version
+}
 
 // participant returns the id of a user in the claim, or 0.
 func (c claim) participant(user int64) int64 { return c.participantOf(user).ID }
@@ -331,7 +378,6 @@ func (c claim) view(viewer int64, may Rights, now time.Time) View {
 		CreatedAt:    c.CreatedAt.Unix(),
 		EditedAt:     secondsOf(c.EditedAt),
 		EditedMadeAt: secondsOf(c.EditedMadeAt),
-		Stakes:       orNull(c.Stakes),
 		Outcomes:     c.outcomes,
 		Entries:      []Entry{},
 		Rounds:       []Round{},
@@ -341,23 +387,41 @@ func (c claim) view(viewer int64, may Rights, now time.Time) View {
 		Settlements:  c.viewOfSettlements(viewer),
 		AtRisk:       c.atRisk(viewer),
 		Proposals:    c.viewOfProposals(viewer, now),
-		Versions:     c.viewOfVersions(),
+		Versions:     c.viewOfVersions(viewer),
 		LogMovedTo:   orNull(c.participantOf(viewer).LogMovedTo),
 		CopyOf:       orNull(c.copyOf),
 		AskAgain:     c.askAgain,
 		May:          may,
+
+		TakesPart:      c.takesPart(viewer),
+		Groups:         c.viewOfGroups(viewer, 0),
+		LogGroups:      c.viewOfLogGroups(viewer),
+		Logs:           c.viewOfLogs(viewer),
+		DeletedEntries: c.viewOfDeletedEntries(viewer),
 	}
-	numbers := map[int64]*int64{0: nil} // of the rounds by id
+	numbers := map[int64]*int64{} // of the rounds by id
+	if c.seesWager(viewer) {
+		v.Stakes = orNull(c.Stakes)
+		for _, r := range c.rounds {
+			numbers[r.ID] = &r.Number
+		}
+	}
 	for _, r := range c.rounds {
-		numbers[r.ID] = &r.Number
-		if !r.RevealedAt.IsZero() && !c.isNew(viewer) {
+		if !r.RevealedAt.IsZero() && c.seesRounds(viewer) {
 			v.Rounds = append(v.Rounds, c.viewOfRound(viewer, r))
 		}
 	}
 	authors := map[int64]store.Participant{}
 	for _, p := range c.participants {
 		authors[p.ID] = p
-		v.Participants = append(v.Participants, Participant{p.ID, kindOf(p, viewer), personOf(p), secondsOf(p.LeftAt)})
+		if !c.seesPerson(viewer, p) {
+			continue
+		}
+		shown := Participant{ID: p.ID, Kind: kindOf(p, viewer), Person: personOf(p)}
+		if v.TakesPart {
+			shown.LeftAt = secondsOf(p.LeftAt)
+		}
+		v.Participants = append(v.Participants, shown)
 	}
 	for _, e := range c.entries {
 		if !c.maySee(viewer, authors[e.ParticipantID], e.RoundID) {
@@ -519,7 +583,7 @@ func (c *Claims) addEntry(tx *store.Tx, participant int64, n Numbers, w Waited, 
 
 func (c *Claims) Get(ctx context.Context, viewer int64, id string) (view View, err error) {
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
-		found, may, err := c.load(tx, viewer, id)
+		found, may, err := c.look(tx, viewer, id)
 		if err != nil {
 			return err
 		}
@@ -640,7 +704,8 @@ func (c *Claims) AddEntry(ctx context.Context, viewer int64, id string, e NewEnt
 func (c *Claims) DeleteEntry(ctx context.Context, viewer int64, id string, entry int64) (View, error) {
 	return c.updateOwn(ctx, viewer, id, Stamp{}, func(tx *store.Tx, found claim, _ Rights) error {
 		i := slices.IndexFunc(found.entries, func(e store.Entry) bool {
-			return e.ID == entry && found.maySee(viewer, found.participantWith(e.ParticipantID), e.RoundID)
+			return e.ID == entry && (e.ParticipantID == found.participant(viewer) ||
+				e.RoundID != 0 && found.maySee(viewer, found.participantWith(e.ParticipantID), e.RoundID))
 		})
 		if i < 0 {
 			return ErrNotFound
@@ -651,7 +716,7 @@ func (c *Claims) DeleteEntry(ctx context.Context, viewer int64, id string, entry
 		if !found.mayDeleteEntry(viewer, found.entries[i]) {
 			return ErrLastEntry
 		}
-		return tx.DeleteEntry(entry)
+		return c.deleteEntry(tx, found, found.entries[i])
 	})
 }
 
@@ -675,6 +740,8 @@ func (c *Claims) Delete(ctx context.Context, viewer int64, id string) error {
 		if !may.Delete {
 			return found.whyNot(viewer)
 		}
-		return errors.Join(giveLogBack(tx, found, viewer), tx.DeleteClaim(id))
+		return errors.Join(
+			c.withdrawLogs(tx, found, func(store.Share) bool { return true }),
+			giveLogBack(tx, found, viewer), tx.DeleteClaim(id))
 	})
 }

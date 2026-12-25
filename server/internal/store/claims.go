@@ -252,7 +252,11 @@ func (t *Tx) AddParticipant(claim string, user, version int64) (id int64, err er
 
 // DeleteParticipant deletes everything of them in the claim too.
 func (t *Tx) DeleteParticipant(id int64) error {
-	return t.exec(`DELETE FROM participants WHERE id = ?`, id)
+	var claim string
+	if err := t.one(`DELETE FROM participants WHERE id = ? RETURNING claim_id`, []any{id}, &claim); err != nil {
+		return err
+	}
+	return t.pruneSharesOf(claim)
 }
 
 // SetLeft takes zero for somebody who has come back.

@@ -44,12 +44,15 @@ func (c claim) waiting() *store.Round {
 
 func (c claim) viewOfWaiting(viewer int64, now time.Time) *Waiting {
 	round := c.waiting()
-	if round == nil {
+	if round == nil || !c.seesWager(viewer) {
 		return nil
 	}
 	view := Waiting{
 		Number: round.Number, CreatedAt: round.CreatedAt.Unix(),
 		People: []WaitingPerson{}, Invitations: []Invitation{},
+	}
+	if !c.takesPart(viewer) {
+		return &view // a group sees only that it waits
 	}
 	if round.ProposerID != 0 {
 		view.Proposer = &round.ProposerID
@@ -209,6 +212,7 @@ func (c *Claims) LeaveRound(ctx context.Context, viewer int64, id string, number
 		}
 		if !found.hasBet(participant) {
 			return errors.Join(
+				c.withdrawLogs(tx, found, func(s store.Share) bool { return s.ParticipantID == participant }),
 				tx.GiveBackInvitation(participant, c.now()), tx.DeleteParticipant(participant),
 				c.conclude(tx, id, c.now()), c.decide(tx, id, time.Time{}))
 		}
@@ -332,8 +336,8 @@ func (c *Claims) endRound(tx *store.Tx, found claim, round store.Round) error {
 			}
 		}
 	}
-	if !found.hasStarted() {
-		if err := tx.SetStakes(found.ID, ""); err != nil {
+	if !found.hasStarted() { // it is a prediction again
+		if err := errors.Join(tx.SetStakes(found.ID, ""), tx.DeleteWagerShares(found.ID)); err != nil {
 			return err
 		}
 	}

@@ -24,8 +24,9 @@ export default function PrivacyPage() {
       <Question title="Who can read what I save?">
         <p>
           Predictions: only you. Wagers with people who have an account: they too, as the next
-          answer says. Being in a group with somebody shows them none of it. And whoever runs this
-          site can read all of it. So do not write down what they must not know.
+          answer says. Being in a group with somebody shows them none of it, unless it is shared
+          with the group. And whoever runs this site can read all of it. So do not write down what
+          they must not know.
         </p>
       </Question>
       <Question title="What do the others in a wager see?">
@@ -47,9 +48,9 @@ export default function PrivacyPage() {
             started.
           </li>
           <li>
-            If somebody proposes a result, to cancel a round, or to change the text of a wager, all
-            who take part see who does it, what they propose, and who agrees, does not agree or has
-            not answered.
+            If somebody proposes a result, to cancel a round, to change the text of a wager, or
+            which groups see it, all who take part see who does it, what they propose, and who
+            agrees, does not agree or has not answered.
           </li>
           <li>
             When all have agreed to another text, everybody in the wager goes on seeing the earlier
@@ -57,9 +58,11 @@ export default function PrivacyPage() {
             nobody sees.
           </li>
           <li>
-            Nobody sees the numbers and notes that you saved for yourself, before or after it. If
-            you make your own copy of a wager, only you see that, and what is in it. If you leave a
-            wager, the others in it see that you have left.
+            Nobody sees the numbers and notes that you saved for yourself, before or after it,
+            unless you share them with a group. If you make your own copy of a wager, the others in
+            it do not see that, or what is in it. Only the groups with which you share your numbers
+            do, also what you add there. If you leave a wager, the others in it see that you have
+            left.
           </li>
           <li>Nobody sees your email address.</li>
           <li>
@@ -71,11 +74,37 @@ export default function PrivacyPage() {
       <Question title="What do the others in a group see?">
         <p>
           Your name and username, whether you are an admin, and the order in which people have
-          joined. Nothing of your predictions and wagers. If you leave, you are gone from the list.
-          Only people in the group can see that it exists: whoever has its link sees the name of the
-          group and who is in it after a login. Somebody whom you have blocked can be in the same
-          group, and you see each other there.
+          joined. Whoever has the link of the group sees its name and who is in it after a login.
+          Nothing of your predictions and wagers, unless it is shared with the group. All who are in
+          the group, now or later, see what is shared:
         </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            A prediction, if you share it: the question, all your numbers with their notes and
+            times, also those that you add later, those of a bet, and those of a wager that never
+            started, and the result. If it is part of a wager, they see nothing of the wager and of
+            the others in it.
+          </li>
+          <li>
+            If you delete one of these numbers, they see that there was one and from when, but not
+            what it was. If you take the prediction back or delete it, they see that you have
+            withdrawn one and when, but not which one.
+          </li>
+          <li>
+            A wager, if everybody in it agrees: all who take part and guests with their numbers,
+            amounts and notes, the result, who does not agree to it, and who has paid. If its text
+            changes after that, they go on seeing the earlier one. You see its groups, their names
+            and how many people are in them, before you join. While a round waits, they see only
+            that. The groups of a wager change only if everybody in it agrees.
+          </li>
+          <li>
+            If you leave the group, your predictions are gone from it. A wager stays there if
+            somebody else in it is in the group.
+          </li>
+          <li>
+            Somebody whom you have blocked can be in the same group. You see each other there.
+          </li>
+        </ul>
       </Question>
       <Question title="What does the server store?">
         <ul className="list-disc space-y-1 pl-5">
@@ -93,9 +122,10 @@ export default function PrivacyPage() {
             goes with the wager.
           </li>
           <li>
-            Whether you agree to a proposed result, to cancel a round or to another text, until that
-            is decided or withdrawn. After that, only the result stays, when a round was cancelled,
-            the earlier texts, and that you once did not agree to a result.
+            Whether you agree to a proposed result, to cancel a round, to another text or to a group
+            that sees the wager, until that is decided or withdrawn. After that, only the result
+            stays, when a round was cancelled, the earlier texts, the groups that see the wager, and
+            that you once did not agree to a result.
           </li>
           <li>
             Who has to pay whom after a wager, and when somebody has marked it as received. The
@@ -104,9 +134,10 @@ export default function PrivacyPage() {
           </li>
           <li>Whom you have blocked, until you undo it or one of the two accounts is deleted.</li>
           <li>
-            Your groups: their names, who is in them and since when, who is an admin, and the link
-            to join. When you leave, or an admin removes you, nothing of you stays there. With the
-            last person the group is deleted.
+            Your groups: their names, who is in them and since when, who is an admin, the link to
+            join, what is shared with them since when, and when you have deleted or taken back
+            something that was shared. When you leave, or an admin removes you, only wagers stay in
+            which others of the group take part. With the last person the group is deleted.
           </li>
           <li>
             When each device that is logged in was last here. After 90 days without a visit it is

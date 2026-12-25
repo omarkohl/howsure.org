@@ -13,7 +13,7 @@ import {
   UNCHANGED,
   visit,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 import type { Claim } from './claims'
 
 /** Another round of a wager, which Chau has proposed */
@@ -25,6 +25,7 @@ const entry = (id: number, participant: number, round: number, yes: number) => (
 })
 
 const ASKED: Claim = {
+  ...NOT_SHARED,
   ...{ id: 'RAIN', text: 'It rains', details: '', expectedOn: null, createdAt: STARTED },
   ...UNCHANGED,
   version: 4,
@@ -319,7 +320,7 @@ describe('another round that waits', () => {
       proposals: [
         {
           ...{ id: 1, kind: 'result', proposer: 7, createdAt: STARTED, madeAt: null },
-          ...{ round: null, change: null, endsAt: null },
+          ...{ round: null, change: null, share: null, endsAt: null },
           voters: [
             { participant: 5, agrees: null, silentUntil: null },
             { participant: 7, agrees: true, silentUntil: null },

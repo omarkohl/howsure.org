@@ -22,7 +22,7 @@ import {
 } from '../test/fakeServer'
 import type { Claim, ClaimSummary } from './claims'
 import { dayOf } from './days'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 
 /** A day as many days away from the present one of the user. */
 const day = (away: number) => {
@@ -249,6 +249,7 @@ describe('the form on the start page', () => {
         note: string
       }
       const saved: Claim = {
+        ...NOT_SHARED,
         ...{
           id: text.replace(/ /g, '-'),
           text,

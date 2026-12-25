@@ -313,6 +313,32 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('DELETE', await member())
   await join()
   await send('PATCH', await member(), { admin: true })
+
+  // It sees a log, a new wager, and one about which both have to agree
+  const log = `/claims/${(await (await send('POST', '/claims', draft)).json()).id}`
+  await send('PUT', `${log}/shares/unknown`)
+  await send('PUT', `${log}/shares/${group.id}`)
+  const more = await send('POST', `${log}/entries`, { probabilities: [5000, 5000] })
+  await send('DELETE', `${log}/entries/${(await more.json()).entries[1].id}`)
+  await send('GET', log, undefined, others)
+  await send('GET', '/me/export')
+  await send('DELETE', `${log}/shares/${group.id}`)
+  await send('DELETE', `/claims/unknown/shares/${group.id}`)
+  const invitations = [{ kind: 'link', text: 'Bo' }]
+  const forGroup = await send('POST', `${log}/rounds`, {
+    ...{ stakes: 'eur', own: bet, invitations, groups: [group.id] },
+  })
+  const [{ token: forFriend }] = (await forGroup.json()).waiting.invitations
+  await send('GET', log, undefined, others)
+  await send('POST', '/invitations/lookup', { token: forFriend }, others)
+  await send('POST', `${third}/proposals`, { kind: 'share', share: { group: 'unknown' } })
+  await send('POST', `${third}/proposals`, { kind: 'share', share: { group: group.id } })
+  await send('GET', '/me/export', undefined, others)
+  const share = `${third}/proposals/${(await proposals())[0].id}/vote`
+  await send('PUT', share, { agree: true }, others)
+  await send('GET', inGroup, undefined, others)
+  await send('GET', '/me/export')
+
   await send('DELETE', await member(), undefined, others)
 
   const calculated = {

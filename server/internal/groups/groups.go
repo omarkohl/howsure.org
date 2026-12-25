@@ -36,11 +36,12 @@ var (
 )
 
 type Groups struct {
-	store *store.Store
-	now   func() time.Time
+	store  *store.Store
+	claims *claims.Claims
+	now    func() time.Time
 }
 
-func New(s *store.Store, now func() time.Time) *Groups { return &Groups{s, now} }
+func New(s *store.Store, now func() time.Time) *Groups { return &Groups{s, claims.New(s, now), now} }
 
 type Summary struct {
 	ID      string `json:"id"`
@@ -56,6 +57,16 @@ type View struct {
 	Admin   bool     `json:"admin"`   // the user is one
 	Members []Member `json:"members"` // in the order of joining
 	Link    *Link    `json:"link"`    // only for admins; null also if there is none that works
+	// Shared are the claims of which the group sees something. Also whoever joins later sees all of them.
+	Shared    []claims.Shared `json:"shared"`
+	Withdrawn []Withdrawn     `json:"withdrawn"` // the last one first
+}
+
+// Withdrawn is what stays of a prediction that somebody has taken back.
+type Withdrawn struct {
+	claims.Person
+	SharedAt    int64 `json:"sharedAt"`
+	WithdrawnAt int64 `json:"withdrawnAt"`
 }
 
 type Member struct {
@@ -116,7 +127,7 @@ func (g group) find(is func(store.Member) bool) *store.Member {
 func (g group) hasLink(now time.Time) bool { return g.Token != "" && now.Before(g.ExpiresAt) }
 
 func (g group) view(user int64, now time.Time) View {
-	v := View{ID: g.ID, Name: g.Name, Members: []Member{}}
+	v := View{ID: g.ID, Name: g.Name, Members: []Member{}, Shared: []claims.Shared{}, Withdrawn: []Withdrawn{}}
 	for _, m := range g.members {
 		you := m.UserID == user
 		v.Members = append(v.Members, Member{m.ID, claims.PersonOf(m.Known), m.IsAdmin, you})
@@ -153,7 +164,15 @@ func (g *Groups) load(tx *store.Tx, user int64, id string) (View, error) {
 	if err != nil {
 		return View{}, err
 	}
-	return found.view(user, g.now()), nil
+	v := found.view(user, g.now())
+	if v.Shared, err = g.claims.SharedWith(tx, user, id); err != nil {
+		return View{}, err
+	}
+	gone, err := tx.Withdrawals(id)
+	for _, w := range gone {
+		v.Withdrawn = append(v.Withdrawn, Withdrawn{claims.PersonOf(w.Known), w.SharedAt.Unix(), w.WithdrawnAt.Unix()})
+	}
+	return v, err
 }
 
 // Create makes a group with the user as its first admin.
@@ -284,7 +303,7 @@ func (g *Groups) Remove(ctx context.Context, user int64, id string, member int64
 
 // leave leaves no group without an admin, and no empty group.
 func leave(tx *store.Tx, id string, user int64) error {
-	if err := tx.RemoveMember(id, user); err != nil {
+	if err := errors.Join(tx.RemoveMember(id, user), tx.PruneShares(id), tx.ForgetWithdrawals(id, user)); err != nil {
 		return err
 	}
 	left, err := tx.Members(id)

@@ -840,7 +840,8 @@ export interface paths {
     /**
      * Make a private copy of a wager, in which the own log goes on
      * @description Only while `may.copy`. Private entries move to the copy, and those of the rounds that have started are
-     *     copied, with their times. The rounds stay here, but only the copy counts for the score of the user. What
+     *     copied, with their times. The rounds stay here, but only the copy counts for the score of the user. Groups
+     *     that see the log see it in the copy from then on. What
      *     the user says in a round that starts later is copied then, if the outcomes still have the same names and
      *     the copy has no result.
      */
@@ -879,6 +880,74 @@ export interface paths {
       }
     }
     delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/claims/{id}/shares/{group}': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+        group: string
+      }
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Let an own group see the own log
+     * @description All numbers and notes, also those that are added later, and the result, but nothing about a wager. While
+     *     others with an account take part, only for a group that sees the wager (`wager_not_shared`): its text belongs to
+     *     them too. For the wager itself, all have to agree: see `POST /claims/{id}/proposals`.
+     */
+    put: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+          group: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    post?: never
+    /**
+     * Take it back
+     * @description The group sees that somebody has withdrawn a prediction, and when, but not which one.
+     */
+    delete: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+          group: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
     options?: never
     head?: never
     patch?: never
@@ -1094,6 +1163,8 @@ export interface paths {
             guests?: components['schemas']['Guest'][]
             /** @description With everybody who takes part in the wager, there are at most 8 people */
             invitations?: components['schemas']['NewInvitation'][]
+            /** @description The ids of own groups that will see the wager. Only in the first round: later, all have to agree. */
+            groups?: string[]
           }
         }
       }
@@ -2296,8 +2367,8 @@ export interface paths {
      *     first round waits (`round_waits`).
      *
      *     For the other kinds, all have to say yes within 7 days: to cancel a round, all with an account in it; to
-     *     change the text, all with an account. Only one of them at a time (`cancel_proposed`, `change_proposed`), and
-     *     not while a result is proposed (`result_proposed`). Whoever can change the text alone does it with
+     *     change the text, or who sees the wager, all with an account. Only one of them at a time (`cancel_proposed`,
+     *     `change_proposed`, `share_proposed`), and not while a result is proposed (`result_proposed`). Whoever can change the text alone does it with
      *     `PATCH /claims/{id}`.
      */
     post: {
@@ -2323,6 +2394,14 @@ export interface paths {
             /** @description The number of the round to cancel, for that kind */
             round?: number
             change?: components['schemas']['NewText']
+            /**
+             * @description For that kind: a group that will see the wager, of which the user is a member. Or with `withdraw`,
+             *     one that will not see it any more.
+             */
+            share?: {
+              group: string
+              withdraw?: boolean
+            }
             /** @description As in `PUT /claims/{id}/result`, for that kind */
             result?: {
               outcome: number | null
@@ -2788,7 +2867,16 @@ export interface components {
           username: components['schemas']['PersonUsername']
           admin: boolean
         }[]
+        /** @description What the group sees of predictions that the user has taken back */
+        withdrawn: {
+          sharedAt: components['schemas']['Moment']
+          withdrawnAt: components['schemas']['Moment']
+        }[]
       }[]
+    }
+    ExportedShare: {
+      name: components['schemas']['GroupName']
+      sharedAt: components['schemas']['Moment']
     }
     ExportedClaim: {
       id: string
@@ -2887,6 +2975,10 @@ export interface components {
         allRounds: boolean | null
         /** @description The one to cancel */
         round: number | null
+        /** @description The name of the one to see the wager */
+        group: string | null
+        /** @description Or not to see it any more */
+        withdraw: boolean | null
         /** @description The new text; null for another kind */
         change: {
           text: string
@@ -2903,6 +2995,16 @@ export interface components {
        *     Only for the user: what the others have said before is not in the file.
        */
       hasDisputed: boolean
+      /** @description Those that see the wager */
+      groups: components['schemas']['ExportedShare'][]
+      /** @description Those that see the log of the user */
+      logGroups: components['schemas']['ExportedShare'][]
+      /** @description What groups still see of entries that were deleted from a shared log */
+      deletedEntries: {
+        participant: string | null
+        createdAt: components['schemas']['Moment']
+        madeAt: components['schemas']['MomentOrNull']
+      }[]
       /** @description The earlier texts, the oldest first */
       versions: {
         text: string
@@ -3138,8 +3240,8 @@ export interface components {
       outcomes: components['schemas']['Outcome'][]
       participants: components['schemas']['Participant'][]
       /**
-       * @description Those that the user may see, the oldest first: the own ones, and those of others in rounds that
-       *     count. In a waiting round, the owner also sees those of the guests.
+       * @description Those that the user may see, the oldest first: the own ones, those of others in rounds that
+       *     have started, and those of shared logs. In a waiting round, the owner also sees those of the guests.
        */
       entries: components['schemas']['Entry'][]
       /**
@@ -3180,9 +3282,46 @@ export interface components {
        */
       askAgain: number[] | null
       may: components['schemas']['Rights']
+      /**
+       * @description False for somebody who sees this as a member of a group. They can only read. If the group does not see the wager,
+       *     nothing here says that there is one: no unit, no rounds, and only those people whose log is shared.
+       */
+      takesPart: boolean
+      /** @description Those that see the wager. Whoever takes part sees all of them, others only their own. */
+      groups: components['schemas']['SharedGroup'][]
+      /** @description Those that see the log of the user */
+      logGroups: components['schemas']['SharedGroup'][]
+      /** @description Of other people, that the user sees in a group. The numbers are in `entries`. */
+      logs: {
+        /** @description The id of the participant */
+        participant: number
+        /** @description As that of the claim, but of this person */
+        score: components['schemas']['Score'] | null
+        /**
+         * @description There are numbers that stay hidden until a round has started. Always false for somebody who does not see the
+         *     wager, so that this does not tell of it.
+         */
+        waits: boolean
+      }[]
+      /** @description What stays of entries that were deleted from a shared log: for its owner, and for groups that saw the log before */
+      deletedEntries: {
+        /** @description The id of the participant */
+        participant: number
+        createdAt: components['schemas']['Time']
+        madeAt: components['schemas']['MadeAt']
+      }[]
+    }
+    SharedGroup: {
+      id: string
+      name: components['schemas']['GroupName']
+      /** @description How many there are */
+      members: number
+      /** @description Whether the user is one */
+      member: boolean
+      sharedAt: components['schemas']['Time']
     }
     /** @enum {string} */
-    ProposalKind: 'result' | 'cancel' | 'change'
+    ProposalKind: 'result' | 'cancel' | 'change' | 'share'
     NewText: {
       text: components['schemas']['ClaimText']
       details: components['schemas']['Details']
@@ -3200,7 +3339,8 @@ export interface components {
      * @description It is accepted when all voters agree.
      *     A result: one no makes it disputed, until that person agrees or somebody makes a new proposal. Until it
      *     is decided, no round starts and no new numbers for one are taken.
-     *     To cancel a round, or to change the text: one no is the end of it, and so is a proposed result.
+     *     To cancel a round, to change the text or who sees the wager: one no is the end of it, and so is a proposed
+     *     result.
      *     Whoever joins with the round that waits does not see that a round is to be cancelled.
      */
     Proposal: {
@@ -3211,7 +3351,7 @@ export interface components {
       createdAt: components['schemas']['Time']
       madeAt: components['schemas']['MadeAt']
       /**
-       * @description All who have an account and a bet; to cancel a round, a bet in that one; to change the text, all with
+       * @description All who have an account and a bet; to cancel a round, a bet in that one; for the other kinds, all with
        *     an account, also those who join with the round that waits
        */
       voters: {
@@ -3232,6 +3372,17 @@ export interface components {
       round: number | null
       /** @description The new text, null for another kind */
       change: components['schemas']['NewText'] | null
+      /** @description Null for another kind */
+      share: {
+        id: string
+        name: components['schemas']['GroupName']
+        /** @description How many there are */
+        members: number
+        /** @description Whether the user is one */
+        member: boolean
+        /** @description The group will not see the wager any more */
+        withdraw: boolean
+      } | null
       /** @description All have to say yes until then. Null for a result. */
       endsAt: components['schemas']['Time'] | null
     }
@@ -3280,6 +3431,34 @@ export interface components {
         token: components['schemas']['GroupToken']
         expiresAt: components['schemas']['Time']
       } | null
+      /** @description All of which the group sees something, what was shared last comes first */
+      shared: components['schemas']['SharedClaim'][]
+      /** @description Predictions that somebody has taken back, the last one first */
+      withdrawn: {
+        name: components['schemas']['PersonName']
+        username: components['schemas']['PersonUsername']
+        sharedAt: components['schemas']['Time']
+        withdrawnAt: components['schemas']['Time']
+      }[]
+    }
+    /** @description One line in the list of a group. The numbers are in `GET /claims/{id}`. */
+    SharedClaim: {
+      id: string
+      text: components['schemas']['ClaimText']
+      expectedOn: components['schemas']['ExpectedOn']
+      outcomes: components['schemas']['Outcome'][]
+      result: components['schemas']['Result'] | null
+      sharedAt: components['schemas']['Time']
+      /** @description Whose log the group sees */
+      logs: components['schemas']['Party'][]
+      /** @description Null if the group does not see that there is one, or if there is none */
+      wager: {
+        people: components['schemas']['Party'][]
+        /** @description A round waits for people */
+        waiting: boolean
+        /** @description Somebody does not agree with a proposed result */
+        disputed: boolean
+      } | null
     }
     Person: {
       name: components['schemas']['PersonName']
@@ -3297,7 +3476,7 @@ export interface components {
       id: number
       /** @description The id of the participant */
       participant: number
-      /** @description The number of the round it belongs to; null for an entry that only the user sees */
+      /** @description The number of the round it belongs to; null outside of one, or if the user does not see the wager */
       round: number | null
       createdAt: components['schemas']['Time']
       madeAt: components['schemas']['MadeAt']
@@ -3390,7 +3569,15 @@ export interface components {
       invited: string[]
       /** @description How many there were. Their numbers are visible after the start of the new one. */
       earlierRounds: number
-      /** @description Stands for text, details, outcomes and unit. It comes back when joining. */
+      /** @description Those that will see all of it too. Whoever joins agrees to that. */
+      groups: {
+        name: components['schemas']['GroupName']
+        /** @description How many there are */
+        members: number
+        /** @description Whether the user is one */
+        member: boolean
+      }[]
+      /** @description Stands for text, details, outcomes, unit and groups. It comes back when joining. */
       terms: string
     }
     Round: {
@@ -3474,10 +3661,9 @@ export interface components {
       /** @description In hundredths of the unit */
       amount: number
     }
-    /** @description Who makes or gets a payment */
+    /** @description Somebody in a wager */
     Party: {
-      /** @enum {string} */
-      kind: 'account' | 'guest' | 'deleted'
+      kind: components['schemas']['PersonKind']
       name: string | null
       username: string | null
     }
@@ -3524,6 +3710,15 @@ export interface components {
       startRound: boolean
       /** @description Whoever manages the waiting round. After 7 days also everybody with a bet in an earlier one. */
       withdrawRound: boolean
+      /** @description Let the groups that see the wager see the own log too */
+      shareLog: boolean
+      /** @description Let each own group see it */
+      shareLogAnywhere: boolean
+      /**
+       * @description Propose that a group sees the wager, or not any more. If nobody else with an account takes part, that is
+       *     done at once.
+       */
+      proposeShare: boolean
     }
     Error: {
       error: {
@@ -3566,6 +3761,8 @@ export interface components {
       | 'log_moved'
       | 'cancel_proposed'
       | 'change_proposed'
+      | 'share_proposed'
+      | 'wager_not_shared'
       | 'round_held'
       | 'round_over'
       | 'round_waits'

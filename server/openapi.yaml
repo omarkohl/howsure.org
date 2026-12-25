@@ -410,7 +410,8 @@ paths:
       summary: Make a private copy of a wager, in which the own log goes on
       description: |
         Only while `may.copy`. Private entries move to the copy, and those of the rounds that have started are
-        copied, with their times. The rounds stay here, but only the copy counts for the score of the user. What
+        copied, with their times. The rounds stay here, but only the copy counts for the score of the user. Groups
+        that see the log see it in the copy from then on. What
         the user says in a round that starts later is copied then, if the outcomes still have the same names and
         the copy has no result.
       requestBody:
@@ -433,6 +434,30 @@ paths:
                 additionalProperties: false
                 properties:
                   id: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+
+  /claims/{id}/shares/{group}:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - name: group
+        in: path
+        required: true
+        schema: { type: string }
+      - { $ref: '#/components/parameters/Account' }
+    put:
+      summary: Let an own group see the own log
+      description: |
+        All numbers and notes, also those that are added later, and the result, but nothing about a wager. While
+        others with an account take part, only for a group that sees the wager (`wager_not_shared`): its text belongs to
+        them too. For the wager itself, all have to agree: see `POST /claims/{id}/proposals`.
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Take it back
+      description: The group sees that somebody has withdrawn a prediction, and when, but not which one.
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
 
   /claims/{id}/leave:
@@ -542,6 +567,11 @@ paths:
                   type: array
                   maxItems: 7
                   items: { $ref: '#/components/schemas/NewInvitation' }
+                groups:
+                  description: |
+                    The ids of own groups that will see the wager. Only in the first round: later, all have to agree.
+                  type: array
+                  items: { type: string }
       responses:
         '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
@@ -1080,8 +1110,8 @@ paths:
         first round waits (`round_waits`).
 
         For the other kinds, all have to say yes within 7 days: to cancel a round, all with an account in it; to
-        change the text, all with an account. Only one of them at a time (`cancel_proposed`, `change_proposed`), and
-        not while a result is proposed (`result_proposed`). Whoever can change the text alone does it with
+        change the text, or who sees the wager, all with an account. Only one of them at a time (`cancel_proposed`,
+        `change_proposed`, `share_proposed`), and not while a result is proposed (`result_proposed`). Whoever can change the text alone does it with
         `PATCH /claims/{id}`.
       requestBody:
         required: true
@@ -1101,6 +1131,16 @@ paths:
                 round:
                   { type: integer, description: 'The number of the round to cancel, for that kind' }
                 change: { $ref: '#/components/schemas/NewText' }
+                share:
+                  description: |
+                    For that kind: a group that will see the wager, of which the user is a member. Or with `withdraw`,
+                    one that will not see it any more.
+                  type: object
+                  required: [group]
+                  additionalProperties: false
+                  properties:
+                    group: { type: string }
+                    withdraw: { type: boolean }
                 result:
                   description: As in `PUT /claims/{id}/result`, for that kind
                   type: object
@@ -1508,7 +1548,7 @@ components:
           type: array
           items:
             type: object
-            required: [name, createdAt, joinedAt, admin, members]
+            required: [name, createdAt, joinedAt, admin, members, withdrawn]
             additionalProperties: false
             properties:
               name: { $ref: '#/components/schemas/GroupName' }
@@ -1525,6 +1565,24 @@ components:
                     name: { $ref: '#/components/schemas/PersonName' }
                     username: { $ref: '#/components/schemas/PersonUsername' }
                     admin: { type: boolean }
+              withdrawn:
+                description: What the group sees of predictions that the user has taken back
+                type: array
+                items:
+                  type: object
+                  required: [sharedAt, withdrawnAt]
+                  additionalProperties: false
+                  properties:
+                    sharedAt: { $ref: '#/components/schemas/Moment' }
+                    withdrawnAt: { $ref: '#/components/schemas/Moment' }
+
+    ExportedShare:
+      type: object
+      required: [name, sharedAt]
+      additionalProperties: false
+      properties:
+        name: { $ref: '#/components/schemas/GroupName' }
+        sharedAt: { $ref: '#/components/schemas/Moment' }
 
     ExportedClaim:
       type: object
@@ -1550,6 +1608,9 @@ components:
         - logMovedTo
         - copyOf
         - hasDisputed
+        - groups
+        - logGroups
+        - deletedEntries
       additionalProperties: false
       properties:
         id: { type: string }
@@ -1681,6 +1742,8 @@ components:
             type: object
             required:
               [
+                group,
+                withdraw,
                 kind,
                 proposer,
                 createdAt,
@@ -1716,6 +1779,8 @@ components:
               knownAt: { $ref: '#/components/schemas/MomentOrNull' }
               allRounds: { type: [boolean, 'null'] }
               round: { type: [integer, 'null'], description: The one to cancel }
+              group: { type: [string, 'null'], description: The name of the one to see the wager }
+              withdraw: { type: [boolean, 'null'], description: Or not to see it any more }
               change:
                 description: The new text; null for another kind
                 oneOf:
@@ -1740,6 +1805,25 @@ components:
             The user once did not agree to a result of this claim, so their silence never counts as a yes to one.
             Only for the user: what the others have said before is not in the file.
           type: boolean
+        groups:
+          description: Those that see the wager
+          type: array
+          items: { $ref: '#/components/schemas/ExportedShare' }
+        logGroups:
+          description: Those that see the log of the user
+          type: array
+          items: { $ref: '#/components/schemas/ExportedShare' }
+        deletedEntries:
+          description: What groups still see of entries that were deleted from a shared log
+          type: array
+          items:
+            type: object
+            required: [participant, createdAt, madeAt]
+            additionalProperties: false
+            properties:
+              participant: { type: [string, 'null'] }
+              createdAt: { $ref: '#/components/schemas/Moment' }
+              madeAt: { $ref: '#/components/schemas/MomentOrNull' }
         versions:
           description: The earlier texts, the oldest first
           type: array
@@ -2137,6 +2221,11 @@ components:
         - copyOf
         - askAgain
         - may
+        - takesPart
+        - groups
+        - logGroups
+        - logs
+        - deletedEntries
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2161,8 +2250,8 @@ components:
           items: { $ref: '#/components/schemas/Participant' }
         entries:
           description: |
-            Those that the user may see, the oldest first: the own ones, and those of others in rounds that
-            count. In a waiting round, the owner also sees those of the guests.
+            Those that the user may see, the oldest first: the own ones, those of others in rounds that
+            have started, and those of shared logs. In a waiting round, the owner also sees those of the guests.
           type: array
           items: { $ref: '#/components/schemas/Entry' }
         rounds:
@@ -2215,10 +2304,64 @@ components:
           type: [array, 'null']
           items: { type: integer }
         may: { $ref: '#/components/schemas/Rights' }
+        takesPart:
+          description: |
+            False for somebody who sees this as a member of a group. They can only read. If the group does not see the wager,
+            nothing here says that there is one: no unit, no rounds, and only those people whose log is shared.
+          type: boolean
+        groups:
+          description: |
+            Those that see the wager. Whoever takes part sees all of them, others only their own.
+          type: array
+          items: { $ref: '#/components/schemas/SharedGroup' }
+        logGroups:
+          description: Those that see the log of the user
+          type: array
+          items: { $ref: '#/components/schemas/SharedGroup' }
+        logs:
+          description: Of other people, that the user sees in a group. The numbers are in `entries`.
+          type: array
+          items:
+            type: object
+            required: [participant, score, waits]
+            additionalProperties: false
+            properties:
+              participant: { type: integer, description: The id of the participant }
+              score:
+                description: As that of the claim, but of this person
+                oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
+              waits:
+                type: boolean
+                description: |
+                  There are numbers that stay hidden until a round has started. Always false for somebody who does not see the
+                  wager, so that this does not tell of it.
+        deletedEntries:
+          description: |
+            What stays of entries that were deleted from a shared log: for its owner, and for groups that saw the log before
+          type: array
+          items:
+            type: object
+            required: [participant, createdAt, madeAt]
+            additionalProperties: false
+            properties:
+              participant: { type: integer, description: The id of the participant }
+              createdAt: { $ref: '#/components/schemas/Time' }
+              madeAt: { $ref: '#/components/schemas/MadeAt' }
+
+    SharedGroup:
+      type: object
+      required: [id, name, members, member, sharedAt]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { $ref: '#/components/schemas/GroupName' }
+        members: { type: integer, description: How many there are }
+        member: { type: boolean, description: Whether the user is one }
+        sharedAt: { $ref: '#/components/schemas/Time' }
 
     ProposalKind:
       type: string
-      enum: [result, cancel, change]
+      enum: [result, cancel, change, share]
 
     NewText:
       type: object
@@ -2250,10 +2393,12 @@ components:
         It is accepted when all voters agree.
         A result: one no makes it disputed, until that person agrees or somebody makes a new proposal. Until it
         is decided, no round starts and no new numbers for one are taken.
-        To cancel a round, or to change the text: one no is the end of it, and so is a proposed result.
+        To cancel a round, to change the text or who sees the wager: one no is the end of it, and so is a proposed
+        result.
         Whoever joins with the round that waits does not see that a round is to be cancelled.
       type: object
-      required: [id, kind, proposer, createdAt, madeAt, voters, result, round, change, endsAt]
+      required:
+        [id, kind, proposer, createdAt, madeAt, voters, result, round, change, share, endsAt]
       additionalProperties: false
       properties:
         id: { type: integer }
@@ -2265,7 +2410,7 @@ components:
         madeAt: { $ref: '#/components/schemas/MadeAt' }
         voters:
           description: |
-            All who have an account and a bet; to cancel a round, a bet in that one; to change the text, all with
+            All who have an account and a bet; to cancel a round, a bet in that one; for the other kinds, all with
             an account, also those who join with the round that waits
           type: array
           items:
@@ -2290,6 +2435,19 @@ components:
         change:
           description: The new text, null for another kind
           oneOf: [{ $ref: '#/components/schemas/NewText' }, { type: 'null' }]
+        share:
+          description: Null for another kind
+          oneOf:
+            - type: object
+              required: [id, name, members, member, withdraw]
+              additionalProperties: false
+              properties:
+                id: { type: string }
+                name: { $ref: '#/components/schemas/GroupName' }
+                members: { type: integer, description: How many there are }
+                member: { type: boolean, description: Whether the user is one }
+                withdraw: { type: boolean, description: The group will not see the wager any more }
+            - { type: 'null' }
         endsAt:
           description: All have to say yes until then. Null for a result.
           oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
@@ -2340,7 +2498,7 @@ components:
 
     Group:
       type: object
-      required: [id, name, admin, members, link]
+      required: [id, name, admin, members, link, shared, withdrawn]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2369,6 +2527,54 @@ components:
                 token: { $ref: '#/components/schemas/GroupToken' }
                 expiresAt: { $ref: '#/components/schemas/Time' }
             - type: 'null'
+        shared:
+          description: All of which the group sees something, what was shared last comes first
+          type: array
+          items: { $ref: '#/components/schemas/SharedClaim' }
+        withdrawn:
+          description: Predictions that somebody has taken back, the last one first
+          type: array
+          items:
+            type: object
+            required: [name, username, sharedAt, withdrawnAt]
+            additionalProperties: false
+            properties:
+              name: { $ref: '#/components/schemas/PersonName' }
+              username: { $ref: '#/components/schemas/PersonUsername' }
+              sharedAt: { $ref: '#/components/schemas/Time' }
+              withdrawnAt: { $ref: '#/components/schemas/Time' }
+
+    SharedClaim:
+      description: One line in the list of a group. The numbers are in `GET /claims/{id}`.
+      type: object
+      required: [id, text, expectedOn, outcomes, result, sharedAt, logs, wager]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        text: { $ref: '#/components/schemas/ClaimText' }
+        expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
+        outcomes:
+          type: array
+          items: { $ref: '#/components/schemas/Outcome' }
+        result:
+          oneOf: [{ $ref: '#/components/schemas/Result' }, { type: 'null' }]
+        sharedAt: { $ref: '#/components/schemas/Time' }
+        logs:
+          description: Whose log the group sees
+          type: array
+          items: { $ref: '#/components/schemas/Party' }
+        wager:
+          description: Null if the group does not see that there is one, or if there is none
+          oneOf:
+            - type: object
+              required: [people, waiting, disputed]
+              additionalProperties: false
+              properties:
+                people: { type: array, items: { $ref: '#/components/schemas/Party' } }
+                waiting: { type: boolean, description: A round waits for people }
+                disputed:
+                  { type: boolean, description: Somebody does not agree with a proposed result }
+            - { type: 'null' }
 
     Person:
       type: object
@@ -2400,7 +2606,7 @@ components:
         participant: { type: integer, description: The id of the participant }
         round:
           type: [integer, 'null']
-          description: The number of the round it belongs to; null for an entry that only the user sees
+          description: The number of the round it belongs to; null outside of one, or if the user does not see the wager
         createdAt: { $ref: '#/components/schemas/Time' }
         madeAt: { $ref: '#/components/schemas/MadeAt' }
         probabilities: { $ref: '#/components/schemas/Probabilities' }
@@ -2518,7 +2724,8 @@ components:
     OfferedClaim:
       description: What somebody sees before joining. The numbers and max bets of the others are hidden.
       type: object
-      required: [text, details, expectedOn, stakes, outcomes, people, invited, earlierRounds, terms]
+      required:
+        [text, details, expectedOn, stakes, outcomes, people, invited, earlierRounds, groups, terms]
       additionalProperties: false
       properties:
         text: { $ref: '#/components/schemas/ClaimText' }
@@ -2546,9 +2753,20 @@ components:
         earlierRounds:
           type: integer
           description: How many there were. Their numbers are visible after the start of the new one.
+        groups:
+          description: Those that will see all of it too. Whoever joins agrees to that.
+          type: array
+          items:
+            type: object
+            required: [name, members, member]
+            additionalProperties: false
+            properties:
+              name: { $ref: '#/components/schemas/GroupName' }
+              members: { type: integer, description: How many there are }
+              member: { type: boolean, description: Whether the user is one }
         terms:
           type: string
-          description: Stands for text, details, outcomes and unit. It comes back when joining.
+          description: Stands for text, details, outcomes, unit and groups. It comes back when joining.
 
     Round:
       type: object
@@ -2652,11 +2870,11 @@ components:
 
     Party:
       type: object
-      description: Who makes or gets a payment
+      description: Somebody in a wager
       required: [kind, name, username]
       additionalProperties: false
       properties:
-        kind: { type: string, enum: [account, guest, deleted] }
+        kind: { $ref: '#/components/schemas/PersonKind' }
         name: { type: [string, 'null'] }
         username: { type: [string, 'null'] }
 
@@ -2695,6 +2913,9 @@ components:
         - manageRound
         - startRound
         - withdrawRound
+        - shareLog
+        - shareLogAnywhere
+        - proposeShare
       additionalProperties: false
       properties:
         addEntry: { type: boolean }
@@ -2733,6 +2954,15 @@ components:
           type: boolean
           description: |
             Whoever manages the waiting round. After 7 days also everybody with a bet in an earlier one.
+        shareLog:
+          type: boolean
+          description: Let the groups that see the wager see the own log too
+        shareLogAnywhere: { type: boolean, description: Let each own group see it }
+        proposeShare:
+          type: boolean
+          description: |
+            Propose that a group sees the wager, or not any more. If nobody else with an account takes part, that is
+            done at once.
 
     Error:
       type: object
@@ -2784,6 +3014,8 @@ components:
         - log_moved
         - cancel_proposed
         - change_proposed
+        - share_proposed
+        - wager_not_shared
         - round_held
         - round_over
         - round_waits

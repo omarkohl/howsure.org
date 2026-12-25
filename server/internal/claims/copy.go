@@ -10,7 +10,7 @@ import (
 
 // Copy makes a private claim of one in which others take part, and returns its id. The log of the user goes on there:
 // private entries move, and those of the rounds that have started are copied. The rounds stay binding here, but only the
-// copy counts for the score of the user. A second request with the same key gets the same copy.
+// copy counts for the score of the user. Groups that see the log see it there. A second request with the same key gets the same copy.
 func (c *Claims) Copy(ctx context.Context, viewer int64, id string, k Key) (copied string, err error) {
 	copied = k.claimID(viewer)
 	err = c.store.Write(ctx, func(tx *store.Tx) error {
@@ -46,7 +46,10 @@ func (c *Claims) Copy(ctx context.Context, viewer int64, id string, k Key) (copi
 				return err
 			}
 		}
-		return errors.Join(tx.MoveLog(found.participant(viewer), copied), tx.SkipReminders(copied, c.now()))
+		return errors.Join(
+			tx.MoveLog(found.participant(viewer), copied),
+			tx.MoveShares(found.participant(viewer), copied, participant),
+			tx.SkipReminders(copied, c.now()))
 	})
 	return copied, err
 }

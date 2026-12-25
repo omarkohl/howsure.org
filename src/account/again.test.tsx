@@ -18,7 +18,7 @@ import {
   UNCHANGED,
   visit,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 import type { Claim } from './claims'
 
 /** The same bet or prediction once more, after its result */
@@ -27,6 +27,7 @@ const STARTED = Date.parse('2026-10-10T12:00:00Z') / 1000
 const people = [5, 6, 7, 8]
 
 const WAGER: Claim = {
+  ...NOT_SHARED,
   ...{ id: 'SNOW', text: 'It snows on 24 December 2026', details: 'In Berlin' },
   ...{ expectedOn: '2026-12-24', createdAt: STARTED },
   ...UNCHANGED,

@@ -83,7 +83,7 @@ func onlyOwnerMarks(from, to store.Participant) bool {
 
 func (c claim) viewOfSettlements(viewer int64) []Settlement {
 	list := []Settlement{}
-	if c.isNew(viewer) {
+	if !c.seesRounds(viewer) {
 		return list
 	}
 	for _, s := range c.settlements {

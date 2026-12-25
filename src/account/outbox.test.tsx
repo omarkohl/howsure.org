@@ -16,9 +16,10 @@ import {
   visit,
 } from '../test/fakeServer'
 import type { Claim } from './claims'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 
 const RAIN: Claim = {
+  ...NOT_SHARED,
   id: 'RAIN',
   text: 'It rains',
   details: '',

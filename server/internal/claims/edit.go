@@ -134,7 +134,7 @@ func (c *Claims) updateOutcomes(tx *store.Tx, viewer int64, found claim, may Rig
 	if err := checkNumbers(*change.Entry, len(outcomes)); err != nil {
 		return err
 	}
-	if err := tx.DeleteEntry(found.entries[0].ID); err != nil {
+	if err := c.deleteEntry(tx, found, found.entries[0]); err != nil {
 		return err
 	}
 	return c.addEntry(tx, found.participant(viewer), *change.Entry, change.Waited, outcomes)

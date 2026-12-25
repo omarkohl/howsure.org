@@ -26,7 +26,7 @@ export default function VoteDialog({
   // Its text stays while it fades out
   const [last, setLast] = useState(asked)
   if (asked && asked !== last) setLast(asked)
-  const texts = last && TEXTS[last.proposal.kind](last)
+  const texts = last && last.proposal.kind !== 'share' ? TEXTS[last.proposal.kind](last) : null
   const { result, change } = last?.proposal ?? {}
   const round = last?.claim.rounds.find(r => r.number === last.proposal.round)
   return (
@@ -148,7 +148,7 @@ function textsOf({ claim, proposal, action }: AskedVote): Texts {
   }
 }
 
-const TEXTS: Record<Proposal['kind'], (asked: AskedVote) => Texts> = {
+const TEXTS: Record<Exclude<Proposal['kind'], 'share'>, (asked: AskedVote) => Texts> = {
   result: textsOf,
   cancel: textsToCancel,
   change: textsToChange,

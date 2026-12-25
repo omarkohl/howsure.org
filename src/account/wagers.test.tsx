@@ -14,9 +14,10 @@ import {
   visit,
   UNCHANGED,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS, OPEN } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED, OPEN } from '../test/noRound'
 
 const PREDICTION: Claim = {
+  ...NOT_SHARED,
   id: 'RAIN',
   text: 'It rains',
   details: '',
@@ -498,6 +499,7 @@ describe('the page of a wager', () => {
           delete: false,
         },
         ...{ answer: true, leaveRound: true, manageRound: false, startRound: false },
+        ...{ shareLog: true, shareLogAnywhere: false, proposeShare: true },
         addGuests: false,
         withdrawRound: false,
       },

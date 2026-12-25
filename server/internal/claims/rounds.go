@@ -55,6 +55,7 @@ type NewRound struct {
 	Own         Bet             `json:"own"`
 	Guests      []Guest         `json:"guests"`
 	Invitations []NewInvitation `json:"invitations"`
+	Groups      []string        `json:"groups"` // that see the wager. Only with the first round: later, all have to agree
 }
 
 // Bet is what one person says and risks. The lowest max bet of a round counts for everybody.
@@ -120,8 +121,8 @@ func (c *Claims) addFirstRound(tx *store.Tx, viewer int64, found claim, r NewRou
 			return err
 		}
 	}
-	if len(r.Invitations) == 0 {
-		return nil
+	if err := c.shareWith(tx, viewer, found.ID, r.Groups); err != nil || len(r.Invitations) == 0 {
+		return err
 	}
 	return c.invite(tx, viewer, found.ID, r.Invitations)
 }
@@ -131,6 +132,9 @@ func (c *Claims) addFirstRound(tx *store.Tx, viewer int64, found claim, r NewRou
 func (c *Claims) addLaterRound(tx *store.Tx, viewer int64, found claim, r NewRound) error {
 	if r.Stakes != "" && r.Stakes != found.Stakes {
 		return invalid("All rounds of a wager have the same unit.")
+	}
+	if len(r.Groups) > 0 {
+		return invalid("Only the first round decides which groups see the wager. Propose others.")
 	}
 	if err := checkBet("You", r.Own, len(found.outcomes)); err != nil {
 		return err

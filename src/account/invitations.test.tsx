@@ -20,7 +20,7 @@ import {
   visit,
   type Answer,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS } from '../test/noRound'
+import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 import { WHEN_IT_STARTS } from './startRule'
 
 const LATER = 4_000_000_000
@@ -30,6 +30,7 @@ const entry = (id: number, participant: number, round: number | null, yes: numbe
 })
 
 const PREDICTION: Claim = {
+  ...NOT_SHARED,
   ...{ id: 'RAIN', text: 'It rains', details: '', expectedOn: null, createdAt: 1_790_000_000 },
   ...UNCHANGED,
   stakes: null,
@@ -89,6 +90,7 @@ const WAITING: Claim = {
     },
     ...{ setResult: false, delete: false, answer: true, leaveRound: false },
     ...{ manageRound: true, startRound: true, withdrawRound: true },
+    ...{ shareLog: true, shareLogAnywhere: false, proposeShare: true },
   },
 }
 
@@ -127,7 +129,7 @@ const OFFER = {
       { kind: 'guest', name: 'Devi', username: null, leftAt: null },
     ],
     invited: ['Emil'],
-    ...{ terms: 'TERMS1', earlierRounds: 0 },
+    ...{ terms: 'TERMS1', earlierRounds: 0, groups: [] },
   },
 }
 
