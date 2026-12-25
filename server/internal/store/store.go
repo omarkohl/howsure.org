@@ -7,7 +7,9 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/url"
+	"os"
 	"path/filepath"
 
 	_ "modernc.org/sqlite"
@@ -28,6 +30,29 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	db, err := connect(path, "on")
 	if err != nil {
 		return nil, fmt.Errorf("database %s: %w", path, err)
+	}
+	return &Store{db, []byte(rand.Text())}, nil
+}
+
+// OpenExisting is for a command beside the server, which may be of another version: it changes no tables.
+func OpenExisting(ctx context.Context, path string) (*Store, error) {
+	if _, err := os.Stat(path); err != nil {
+		return nil, err // to connect would make a new file
+	}
+	db, err := connect(path, "on")
+	if err != nil {
+		return nil, fmt.Errorf("database %s: %w", path, err)
+	}
+	names, err := fs.Glob(migrations(), "*.sql")
+	var version int
+	if err == nil {
+		err = db.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version)
+	}
+	if err == nil && version != len(names) {
+		err = fmt.Errorf("the server is of another version than this program (%d, not %d). Use the one that runs", version, len(names))
+	}
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("database %s: %w", path, err), db.Close())
 	}
 	return &Store{db, []byte(rand.Text())}, nil
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -268,6 +269,37 @@ func TestMigrationsRunOnceWithTwoProcesses(t *testing.T) {
 		})
 	}
 	wg.Wait()
+}
+
+// A command of a newer version must not change the database under a server that runs.
+func TestOpeningForACommandChangesNothing(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "db")
+	if _, err := OpenExisting(t.Context(), path); err == nil {
+		t.Error("no error without a database")
+	}
+	if _, err := os.Stat(path); err == nil {
+		t.Error("it has made a database")
+	}
+	s := open(t, path)
+	existing, err := OpenExisting(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(existing.Ping(t.Context()), existing.Close()); err != nil {
+		t.Error(err)
+	}
+	present := queryString(t, s.db, `PRAGMA user_version`)
+	for _, version := range []string{"1", "1000"} {
+		if _, err := s.db.ExecContext(t.Context(), `PRAGMA user_version = `+version); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := OpenExisting(t.Context(), path); err == nil || !strings.Contains(err.Error(), "another version") {
+			t.Errorf("version %s, not %s: %v", version, present, err)
+		}
+		if got := queryString(t, s.db, `PRAGMA user_version`); got != version {
+			t.Errorf("version %s has become %s", version, got)
+		}
+	}
 }
 
 // user_version counts the migrations, so a gap or a duplicate would skip one.

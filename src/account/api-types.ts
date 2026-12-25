@@ -1786,6 +1786,361 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/groups': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    /** The groups of the user, by name */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description The groups */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              groups: {
+                id: string
+                name: components['schemas']['GroupName']
+                /** @description How many there are */
+                members: number
+                admin: components['schemas']['IsAdmin']
+              }[]
+            }
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    /**
+     * Make a group, with the user as its first admin
+     * @description Somebody can be in 50 groups (`too_many_groups`).
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['GroupName']
+      responses: {
+        200: components['responses']['Group']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/groups/{id}': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['GroupId']
+      }
+      cookie?: never
+    }
+    /**
+     * A group with its members
+     * @description Only for members. All others get the same answer as for a group that does not exist.
+     */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['GroupId']
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Group']
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Rename a group
+     * @description Only for admins
+     */
+    patch: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['GroupId']
+        }
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['GroupName']
+      responses: {
+        200: components['responses']['Group']
+        default: components['responses']['Error']
+      }
+    }
+    trace?: never
+  }
+  '/groups/{id}/link': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['GroupId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Make a new link to join, for 7 days
+     * @description Only for admins. The link before does not work any more.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['GroupId']
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Group']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/groups/{id}/members/{member}': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['GroupId']
+        /** @description The id of the member, as usernames can change */
+        member: number
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Remove a member, or leave
+     * @description With the own id the user leaves, which everybody may. Only admins can remove others. The link to join ends
+     *     then, as the person may have it, also if they have left already, which is no error.
+     *
+     *     If no admin is left, the member who joined first becomes one. A group without members is deleted.
+     */
+    delete: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['GroupId']
+          /** @description The id of the member, as usernames can change */
+          member: number
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Group']
+        /** @description The user has left */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    /**
+     * Make a member an admin
+     * @description Only for admins. Nobody can take it away again, but any admin can remove any member.
+     */
+    patch: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['GroupId']
+          /** @description The id of the member, as usernames can change */
+          member: number
+        }
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @constant */
+            admin: true
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Group']
+        default: components['responses']['Error']
+      }
+    }
+    trace?: never
+  }
+  '/groups/lookup': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * What a link to join leads to
+     * @description Works also without a login, but then it only says that the link works. Unknown, replaced and expired ones
+     *     get `invitation_over`.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['GroupToken']
+      responses: {
+        /** @description The link works */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              /** @description The id of the group if the user is in it already */
+              joined: string | null
+              /** @description Null without a login, or before there is a username */
+              group: {
+                name: components['schemas']['GroupName']
+                members: components['schemas']['Person'][]
+              } | null
+            }
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/groups/join': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Join a group with its link
+     * @description No error for somebody who is in the group already. A group can have 100 members (`group_full`), and
+     *     somebody can be in 50 groups (`too_many_groups`).
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['GroupToken']
+      responses: {
+        200: components['responses']['Group']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/wagers': {
     parameters: {
       query?: never
@@ -2422,6 +2777,18 @@ export interface components {
         expiresAt: components['schemas']['Moment']
         declinedAt: components['schemas']['MomentOrNull']
       }[]
+      /** @description Without the links to join, as whoever has the file could use them */
+      groups: {
+        name: components['schemas']['GroupName']
+        createdAt: components['schemas']['Moment']
+        joinedAt: components['schemas']['Moment']
+        admin: components['schemas']['IsAdmin']
+        members: {
+          name: components['schemas']['PersonName']
+          username: components['schemas']['PersonUsername']
+          admin: boolean
+        }[]
+      }[]
     }
     ExportedClaim: {
       id: string
@@ -2889,6 +3256,31 @@ export interface components {
     PersonName: string | null
     /** @description Null for a guest and for a deleted account. Only this one is unique. */
     PersonUsername: string | null
+    /** @description 1 to 50 characters. The server joins spaces and removes what nobody can see. */
+    GroupName: string
+    /** @description Whether the user is an admin of the group */
+    IsAdmin: boolean
+    /** @description From the link. It works for several people, and never belongs into an address or a log. */
+    GroupToken: string
+    Group: {
+      id: string
+      name: components['schemas']['GroupName']
+      admin: components['schemas']['IsAdmin']
+      /** @description In the order of joining */
+      members: {
+        /** @description Stays the same while the person is in the group */
+        id: number
+        name: components['schemas']['PersonName']
+        username: components['schemas']['PersonUsername']
+        admin: boolean
+        you: boolean
+      }[]
+      /** @description To join. Null if there is none that works, and for whoever is no admin. */
+      link: {
+        token: components['schemas']['GroupToken']
+        expiresAt: components['schemas']['Time']
+      } | null
+    }
     Person: {
       name: components['schemas']['PersonName']
       username: components['schemas']['PersonUsername']
@@ -3146,6 +3538,7 @@ export interface components {
       | 'confirmation_over'
       | 'conflict'
       | 'cross_origin'
+      | 'group_full'
       | 'has_result'
       | 'has_round'
       | 'internal'
@@ -3179,6 +3572,7 @@ export interface components {
       | 'takes_part'
       | 'too_few'
       | 'too_large'
+      | 'too_many_groups'
       | 'too_many_invitations'
       | 'too_many_mails'
       | 'unavailable'
@@ -3187,6 +3581,15 @@ export interface components {
       | 'wrong_code'
   }
   responses: {
+    /** @description The group as the user sees it, after the change */
+    Group: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/json': components['schemas']['Group']
+      }
+    }
     /** @description People with an account */
     People: {
       headers: {
@@ -3221,6 +3624,7 @@ export interface components {
     /** @description The key of the account that the page shows */
     Account: string
     ClaimId: string
+    GroupId: string
     /** @description The number of the round that waits */
     Round: number
     ProposalId: number
@@ -3231,6 +3635,20 @@ export interface components {
     SeenVersion: number
   }
   requestBodies: {
+    GroupName: {
+      content: {
+        'application/json': {
+          name: components['schemas']['GroupName']
+        }
+      }
+    }
+    GroupToken: {
+      content: {
+        'application/json': {
+          token: components['schemas']['GroupToken']
+        }
+      }
+    }
     Stamp: {
       content: {
         'application/json': {

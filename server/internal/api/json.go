@@ -13,6 +13,7 @@ import (
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
+	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/reminders"
 )
 
@@ -149,6 +150,18 @@ var answers = map[error]answer{
 		"Nobody has this username."},
 	claims.ErrTakesPart: {http.StatusConflict, "takes_part",
 		"You take part already."},
+	groups.ErrNotFound: {http.StatusNotFound, "not_found",
+		"This group does not exist, or you are not in it."},
+	groups.ErrNotAllowed: {http.StatusForbidden, "not_allowed",
+		"Only an admin of the group can do this."},
+	groups.ErrNoMember: {http.StatusNotFound, "not_found",
+		"This person is not in the group."},
+	groups.ErrLinkOver: {http.StatusGone, "invitation_over",
+		"This link does not work any more. Ask for a new one."},
+	groups.ErrFull: {http.StatusConflict, "group_full",
+		"This group has 100 members already. That is the most."},
+	groups.ErrTooManyGroups: {http.StatusConflict, "too_many_groups",
+		"You are in 50 groups already. That is the most."},
 	claims.ErrOutcomesFixed: {http.StatusConflict, "outcomes_fixed",
 		"Outcomes can only be added or removed before there is a second entry or a bet."},
 }

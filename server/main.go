@@ -18,6 +18,7 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/api"
 	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
+	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/reminders"
 	"github.com/omarkohl/howsure.org/server/internal/store"
@@ -142,6 +143,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 		Store:           data,
 		Auth:            logins,
 		Claims:          wagers,
+		Groups:          groups.New(data, time.Now),
 		Reminders:       mails,
 		InvitationMails: invitations,
 		RoundMails:      rounds,

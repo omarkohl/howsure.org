@@ -39,7 +39,9 @@ export const operations = Object.entries(document.paths).flatMap(([path, methods
 
 /** The path in openapi.yaml for an address, such as "/claims/{id}". */
 export function pathOf(url: string): string | undefined {
-  const parts = new URL(url).pathname.replace(/^\/api/, '').split('/')
+  const pathname = new URL(url).pathname.replace(/^\/api/, '')
+  if (pathname in document.paths) return pathname // "/groups/join" is no "/groups/{id}"
+  const parts = pathname.split('/')
   return Object.keys(document.paths).find(path => {
     const template = path.split('/')
     return (

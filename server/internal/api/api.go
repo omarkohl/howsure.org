@@ -9,6 +9,7 @@ import (
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
+	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/reminders"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
@@ -20,6 +21,7 @@ type Config struct {
 	Store     *store.Store
 	Auth      *auth.Auth
 	Claims    *claims.Claims
+	Groups    *groups.Groups
 	Reminders *reminders.Reminders
 	// These two have to run, or nothing is sent.
 	InvitationMails, RoundMails, ResultMails *reminders.Queue
@@ -108,6 +110,15 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"POST /api/results/off":                                     a.turnResultMailsOff,
 		"POST /api/wagers":                                          a.member(a.createWager),
 		"GET /api/me/offline":                                       a.member(a.getOffline),
+		"GET /api/groups":                                           a.member(a.listGroups),
+		"POST /api/groups":                                          a.member(a.createGroup),
+		"GET /api/groups/{id}":                                      a.member(a.getGroup),
+		"PATCH /api/groups/{id}":                                    a.member(a.renameGroup),
+		"POST /api/groups/{id}/link":                                a.member(a.newGroupLink),
+		"PATCH /api/groups/{id}/members/{member}":                   a.member(a.appointAdmin),
+		"DELETE /api/groups/{id}/members/{member}":                  a.member(a.removeMember),
+		"POST /api/groups/lookup":                                   a.memberOrNobody(a.lookUpGroup),
+		"POST /api/groups/join":                                     a.member(a.joinGroup),
 		"GET /api/me/stats":                                         a.member(a.getStats),
 	}
 }

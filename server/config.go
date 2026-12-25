@@ -26,7 +26,7 @@ func readConfig(getenv func(string) string) (config, error) {
 	cfg := config{
 		addr:        listenAddress(getenv),
 		appDir:      cmp.Or(getenv("HOWSURE_APP_DIR"), "/app"),
-		db:          cmp.Or(getenv("HOWSURE_DB"), "/data/db"),
+		db:          databasePath(getenv),
 		mailDir:     getenv("HOWSURE_MAIL_DIR"),
 		proxyHeader: getenv("HOWSURE_PROXY_HEADER"),
 	}
@@ -80,6 +80,10 @@ func (c config) warnings() []string {
 
 func listenAddress(getenv func(string) string) string {
 	return cmp.Or(getenv("HOWSURE_ADDR"), ":8080")
+}
+
+func databasePath(getenv func(string) string) string {
+	return cmp.Or(getenv("HOWSURE_DB"), "/data/db")
 }
 
 var headerName = regexp.MustCompile(`^[A-Za-z0-9-]*$`)

@@ -65,11 +65,16 @@ func (c *Claims) setBlocked(ctx context.Context, user int64, username string, se
 func personsOf(known []store.Known) []Person {
 	list := []Person{}
 	for _, k := range known {
-		name := k.DisplayName
-		if name == "" {
-			name = k.Username
-		}
-		list = append(list, Person{Name: &name, Username: &k.Username})
+		list = append(list, PersonOf(k))
 	}
 	return list
+}
+
+// PersonOf is somebody with an account.
+func PersonOf(k store.Known) Person {
+	name := k.DisplayName
+	if name == "" {
+		name = k.Username
+	}
+	return Person{Name: &name, Username: &k.Username}
 }

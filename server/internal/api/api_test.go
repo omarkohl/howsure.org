@@ -18,6 +18,7 @@ import (
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
+	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/reminders"
 	"github.com/omarkohl/howsure.org/server/internal/store"
@@ -59,6 +60,7 @@ func newSite(t *testing.T, change ...func(*Config)) *site {
 	s.auth = auth.New(s.store, s, cfg.BaseURL, s.time)
 	cfg.Auth = s.auth
 	cfg.Claims = claims.New(s.store, s.time)
+	cfg.Groups = groups.New(s.store, s.time)
 	cfg.Reminders = reminders.New(s.store, s, cfg.BaseURL, s.time)
 	s.invitationMails = reminders.NewInvitations(s.store, s, cfg.BaseURL, s.time)
 	cfg.InvitationMails = s.invitationMails

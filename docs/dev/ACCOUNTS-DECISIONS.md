@@ -320,5 +320,13 @@ may well see differently.
   belongs to the others.
 - **Admins can remove members.** Not in the requirements, but a forwarded link would otherwise let
   somebody in for good.
+- **To remove a member ends the link of the group.** Otherwise the person could come back with it at once. Leaving does not
+  end it.
+- **A block has no effect in groups.** The requirements only say that users can be blocked. Whoever blocks somebody still
+  sees them in a group, and they see nothing of the block. A group is private, and nobody gets mails from it.
+- **Nobody can take the role of an admin away**, except by removing the person. The requirements only say "appoint".
+- **All admins are equal**, so one can also remove the person who has made the group.
+- **At most 100 members in a group, and 50 groups for one user.** The requirements name no limits.
+- **Without a login, the link of a group says only that it works**, not who has sent it, as it belongs to all admins.
 - **The ranking of personal predictions uses the whole log**, also the time before it was shared.
 - **"Shared before the result"** compares with the date the result became known, not with the click.

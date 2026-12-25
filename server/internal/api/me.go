@@ -2,10 +2,12 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
 	"github.com/omarkohl/howsure.org/server/internal/claims"
+	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
@@ -138,11 +140,15 @@ func (a *API) confirmDeletion(w http.ResponseWriter, r *http.Request, user store
 	if !readJSON(w, r, &body) {
 		return
 	}
-	if err := a.Auth.Delete(r.Context(), user, body.Confirmation, body.Code, a.Claims.RemoveUser); err != nil {
+	if err := a.Auth.Delete(r.Context(), user, body.Confirmation, body.Code, a.removeUser); err != nil {
 		fail(w, r, err)
 		return
 	}
 	a.endSession(w)
+}
+
+func (a *API) removeUser(tx *store.Tx, user int64) error {
+	return errors.Join(a.Claims.RemoveUser(tx, user), a.Groups.RemoveUser(tx, user))
 }
 
 // export is written for a person to read.
@@ -151,6 +157,7 @@ type export struct {
 	Claims  []claims.Exported `json:"claims"`
 	// Invitations are those that the user has got and not accepted.
 	Invitations []claims.ExportedReceived `json:"invitations"`
+	Groups      []groups.Exported         `json:"groups"`
 }
 
 type exportedAccount struct {
@@ -202,6 +209,11 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 		fail(w, r, err)
 		return
 	}
+	memberships, err := a.Groups.Export(r.Context(), user.ID)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
 	account := exportedAccount{
 		me: meOf(user), CreatedAt: records.CreatedAt.UTC(),
 		Sessions: []exportedSession{}, Mails: []exportedMail{}, Reminders: []exportedReminder{},
@@ -230,5 +242,5 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 	for _, b := range records.Blocked {
 		account.Blocked = append(account.Blocked, exportedBlock{b.Username, b.Since.UTC()})
 	}
-	writeJSON(w, http.StatusOK, export{account, all, received})
+	writeJSON(w, http.StatusOK, export{account, all, received, memberships})
 }

@@ -834,6 +834,157 @@ paths:
         '200': { $ref: '#/components/responses/People' }
         default: { $ref: '#/components/responses/Error' }
 
+  /groups:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: The groups of the user, by name
+      responses:
+        '200':
+          description: The groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                additionalProperties: false
+                properties:
+                  groups:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, members, admin]
+                      additionalProperties: false
+                      properties:
+                        id: { type: string }
+                        name: { $ref: '#/components/schemas/GroupName' }
+                        members: { type: integer, description: How many there are }
+                        admin: { $ref: '#/components/schemas/IsAdmin' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      summary: Make a group, with the user as its first admin
+      description: 'Somebody can be in 50 groups (`too_many_groups`).'
+      requestBody: { $ref: '#/components/requestBodies/GroupName' }
+      responses:
+        '200': { $ref: '#/components/responses/Group' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /groups/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/GroupId' }
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: A group with its members
+      description: Only for members. All others get the same answer as for a group that does not exist.
+      responses:
+        '200': { $ref: '#/components/responses/Group' }
+        default: { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Rename a group
+      description: Only for admins
+      requestBody: { $ref: '#/components/requestBodies/GroupName' }
+      responses:
+        '200': { $ref: '#/components/responses/Group' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /groups/{id}/link:
+    parameters:
+      - { $ref: '#/components/parameters/GroupId' }
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Make a new link to join, for 7 days
+      description: Only for admins. The link before does not work any more.
+      responses:
+        '200': { $ref: '#/components/responses/Group' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /groups/{id}/members/{member}:
+    parameters:
+      - { $ref: '#/components/parameters/GroupId' }
+      - name: member
+        in: path
+        required: true
+        description: The id of the member, as usernames can change
+        schema: { type: integer }
+      - { $ref: '#/components/parameters/Account' }
+    patch:
+      summary: Make a member an admin
+      description: Only for admins. Nobody can take it away again, but any admin can remove any member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [admin]
+              additionalProperties: false
+              properties:
+                admin: { const: true }
+      responses:
+        '200': { $ref: '#/components/responses/Group' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Remove a member, or leave
+      description: |
+        With the own id the user leaves, which everybody may. Only admins can remove others. The link to join ends
+        then, as the person may have it, also if they have left already, which is no error.
+
+        If no admin is left, the member who joined first becomes one. A group without members is deleted.
+      responses:
+        '200': { $ref: '#/components/responses/Group' }
+        '204':
+          description: The user has left
+        default: { $ref: '#/components/responses/Error' }
+
+  /groups/lookup:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: What a link to join leads to
+      description: |
+        Works also without a login, but then it only says that the link works. Unknown, replaced and expired ones
+        get `invitation_over`.
+      requestBody: { $ref: '#/components/requestBodies/GroupToken' }
+      responses:
+        '200':
+          description: The link works
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [joined, group]
+                additionalProperties: false
+                properties:
+                  joined:
+                    type: [string, 'null']
+                    description: The id of the group if the user is in it already
+                  group:
+                    description: Null without a login, or before there is a username
+                    oneOf:
+                      - type: object
+                        required: [name, members]
+                        additionalProperties: false
+                        properties:
+                          name: { $ref: '#/components/schemas/GroupName' }
+                          members:
+                            type: array
+                            items: { $ref: '#/components/schemas/Person' }
+                      - type: 'null'
+        default: { $ref: '#/components/responses/Error' }
+
+  /groups/join:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Join a group with its link
+      description: |
+        No error for somebody who is in the group already. A group can have 100 members (`group_full`), and
+        somebody can be in 50 groups (`too_many_groups`).
+      requestBody: { $ref: '#/components/requestBodies/GroupToken' }
+      responses:
+        '200': { $ref: '#/components/responses/Group' }
+        default: { $ref: '#/components/responses/Error' }
+
   /wagers:
     parameters:
       - { $ref: '#/components/parameters/Account' }
@@ -1096,6 +1247,12 @@ components:
       required: true
       schema: { type: string }
 
+    GroupId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+
     Round:
       name: round
       in: path
@@ -1117,6 +1274,26 @@ components:
       schema: { type: integer }
 
   requestBodies:
+    GroupName:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            additionalProperties: false
+            properties:
+              name: { $ref: '#/components/schemas/GroupName' }
+    GroupToken:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [token]
+            additionalProperties: false
+            properties:
+              token: { $ref: '#/components/schemas/GroupToken' }
     Stamp:
       required: true
       content:
@@ -1129,6 +1306,11 @@ components:
               version: { $ref: '#/components/schemas/Version' }
 
   responses:
+    Group:
+      description: The group as the user sees it, after the change
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Group' }
     People:
       description: People with an account
       content:
@@ -1215,7 +1397,7 @@ components:
         Amounts are in whole units of the stakes and probabilities in percent, not in hundredths as
         elsewhere. People and outcomes have their names instead of ids.
       type: object
-      required: [account, claims, invitations]
+      required: [account, claims, invitations, groups]
       additionalProperties: false
       properties:
         account:
@@ -1321,6 +1503,28 @@ components:
               createdAt: { $ref: '#/components/schemas/Moment' }
               expiresAt: { $ref: '#/components/schemas/Moment' }
               declinedAt: { $ref: '#/components/schemas/MomentOrNull' }
+        groups:
+          description: Without the links to join, as whoever has the file could use them
+          type: array
+          items:
+            type: object
+            required: [name, createdAt, joinedAt, admin, members]
+            additionalProperties: false
+            properties:
+              name: { $ref: '#/components/schemas/GroupName' }
+              createdAt: { $ref: '#/components/schemas/Moment' }
+              joinedAt: { $ref: '#/components/schemas/Moment' }
+              admin: { $ref: '#/components/schemas/IsAdmin' }
+              members:
+                type: array
+                items:
+                  type: object
+                  required: [name, username, admin]
+                  additionalProperties: false
+                  properties:
+                    name: { $ref: '#/components/schemas/PersonName' }
+                    username: { $ref: '#/components/schemas/PersonUsername' }
+                    admin: { type: boolean }
 
     ExportedClaim:
       type: object
@@ -2120,6 +2324,52 @@ components:
       description: Null for a guest and for a deleted account. Only this one is unique.
       type: [string, 'null']
 
+    GroupName:
+      type: string
+      description: |
+        1 to 50 characters. The server joins spaces and removes what nobody can see.
+
+    IsAdmin:
+      type: boolean
+      description: Whether the user is an admin of the group
+
+    GroupToken:
+      type: string
+      description: |
+        From the link. It works for several people, and never belongs into an address or a log.
+
+    Group:
+      type: object
+      required: [id, name, admin, members, link]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { $ref: '#/components/schemas/GroupName' }
+        admin: { $ref: '#/components/schemas/IsAdmin' }
+        members:
+          description: In the order of joining
+          type: array
+          items:
+            type: object
+            required: [id, name, username, admin, you]
+            additionalProperties: false
+            properties:
+              id: { type: integer, description: Stays the same while the person is in the group }
+              name: { $ref: '#/components/schemas/PersonName' }
+              username: { $ref: '#/components/schemas/PersonUsername' }
+              admin: { type: boolean }
+              you: { type: boolean }
+        link:
+          description: To join. Null if there is none that works, and for whoever is no admin.
+          oneOf:
+            - type: object
+              required: [token, expiresAt]
+              additionalProperties: false
+              properties:
+                token: { $ref: '#/components/schemas/GroupToken' }
+                expiresAt: { $ref: '#/components/schemas/Time' }
+            - type: 'null'
+
     Person:
       type: object
       required: [name, username]
@@ -2506,6 +2756,7 @@ components:
         - confirmation_over
         - conflict
         - cross_origin
+        - group_full
         - has_result
         - has_round
         - internal
@@ -2539,6 +2790,7 @@ components:
         - takes_part
         - too_few
         - too_large
+        - too_many_groups
         - too_many_invitations
         - too_many_mails
         - unavailable

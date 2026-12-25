@@ -4,15 +4,16 @@ How [ACCOUNTS-REQUIREMENTS.md](ACCOUNTS-REQUIREMENTS.md) works. The requirements
 this document fixes the values they left open. The first part is release 1 (accounts, personal
 predictions, wagers with guests) and what all releases share. [Release 2](#release-2-shared-wagers)
 adds wagers between people with an account. Both are built.
-[Release 3](#release-3-groups-and-rankings) is a plan: nothing of it is built.
+Of [release 3](#release-3-groups-and-rankings), only the groups themselves are built, on the server and without
+screens. The rest is a plan.
 
 ## Layout
 
 - `server/`: Go module. `main.go`, `config.go` (config, start), `internal/store` (SQLite,
   migrations), `internal/web` (the built app), `internal/auth`, `internal/claims` (rules for claims;
-  `rightsOf` alone decides who sees one and may do what, `maySee` whose numbers), `internal/api`, `internal/scoring`,
+  `rightsOf` alone decides who sees one and may do what, `maySee` whose numbers), `internal/groups` (rules for groups), `internal/api`, `internal/scoring`,
   `internal/mail`, `internal/reminders`. `jobs.go` runs what is done every hour, `commands.go` has the
-  commands `health`, `test-mail` and `version`.
+  commands `health`, `test-mail`, `group-admin` and `version`.
 - `server/openapi.yaml` describes the API; the TypeScript types are generated from it.
 - `shared/scoring-cases.json`: test cases that both Vitest and `go test` run.
 - `src/account/`: the screens and API client of the account area.
@@ -1309,27 +1310,33 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 
 ## Release 3: groups and rankings
 
-Not built.
+Built are the tables, the rules and the requests of [groups](#groups), without screens. Not built are
+[sharing](#sharing), [rankings](#rankings) and their tables.
 
 ### Tables
 
 ```sql
+-- 0014
 CREATE TABLE groups (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,                           -- at most 50 characters
   created_at INTEGER NOT NULL,
-  invite_token TEXT UNIQUE,
-  invite_expires_at INTEGER
+  invite_token TEXT UNIQUE,                     -- not a hash: admins see the link again. Null: there is none
+  invite_expires_at INTEGER,
+  CHECK ((invite_token IS NULL) = (invite_expires_at IS NULL))
 ) STRICT;
 
 CREATE TABLE group_members (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,         -- the order of joining, also within a second; never used again
   group_id TEXT NOT NULL REFERENCES groups ON DELETE CASCADE,
   user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
   is_admin INTEGER NOT NULL DEFAULT 0,
   joined_at INTEGER NOT NULL,
-  PRIMARY KEY (group_id, user_id)
-) STRICT, WITHOUT ROWID;
+  UNIQUE (group_id, user_id)
+) STRICT;
+CREATE INDEX group_members_user ON group_members (user_id);
 
+-- Not built
 CREATE TABLE shares (
   id INTEGER PRIMARY KEY,
   group_id TEXT NOT NULL REFERENCES groups ON DELETE CASCADE,
@@ -1352,13 +1359,23 @@ ALTER TABLE entries ADD COLUMN deleted_at INTEGER; -- shared log: the values and
 ### Groups
 
 - The join link `/groups/join#<token>` works for several people, 7 days long. Any admin can make a
-  new one, which ends the old one. It shows the name of the group and who is in it only after
-  logging in.
+  new one, which ends the old one, and all admins see it. It shows the name of the group and who is in it only after
+  logging in; before that, only that it works. A new group has no link.
+- Members see each other's names and usernames, who is an admin, and the order in which they have joined. For everybody
+  else, a group answers 404, like one that does not exist.
 - Admins rename the group, appoint admins and remove members (the link may have been forwarded).
-  Removing has the same effect as leaving.
+  Removing has the same effect as leaving, and also ends the link, or the person could come back with it. That
+  is also so if they have just left.
+- A page names a member by an id that stays the same while the person is in the group. Usernames can change, and an old
+  page must not remove or appoint somebody else.
+- All admins are equal: they can also remove each other, and whoever has made the group.
 - When the last admin leaves, is removed or deletes the account, the member who joined first
   becomes admin. The last member takes the group along.
-- `howsure group-admin <group id> <username>` makes a member an admin, for the operator.
+- A block has no effect in a group: both see each other there, and can join. Anything else would tell of the block.
+- 100 members in a group, and 50 groups for one user. To look up links has no limit, as with invitations: nobody can guess one.
+- The export has the groups with their members and the day of joining, but no link.
+- `howsure group-admin <group id> <username>` makes a member an admin, for the operator. It works beside the running
+  server, and refuses if the database is of another version: it would leave tables that the server does not know.
 
 ### Sharing
 
@@ -1405,12 +1422,14 @@ the year of `known_on`; the server's clock in UTC decides which year is now.
 | Request                                          | Does                          |
 | ------------------------------------------------ | ----------------------------- |
 | `GET`, `POST /groups`                            | Own groups; create            |
-| `GET`, `PATCH /groups/{id}`                      | Members, shared items; rename |
+| `GET`, `PATCH /groups/{id}`                      | Members; rename               |
 | `POST /groups/{id}/link`                         | New join link                 |
 | `POST /groups/lookup`, `/groups/join`            | Token                         |
-| `PATCH`, `DELETE /groups/{id}/members/{user}`    | Appoint; remove, or leave     |
+| `PATCH`, `DELETE /groups/{id}/members/{member}`  | Appoint; remove, or leave     |
 | `GET /groups/{id}/rankings?period=year` or `all` | Both rankings                 |
 | `PUT`, `DELETE /claims/{id}/shares/{group}`      | Share or withdraw the own log |
+
+Not built: the last two, the shared items in `GET /groups/{id}`, and the screens.
 
 - `/groups` lists the groups; `/groups/<id>` has the tabs Shared, Rankings and Members.
 - `/claims/<id>` shows group members the same tabs, without actions.

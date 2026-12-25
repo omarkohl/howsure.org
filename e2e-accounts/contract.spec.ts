@@ -46,6 +46,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', '/payments')
   await send('GET', '/people')
   await send('GET', '/blocks')
+  await send('GET', '/groups')
   await send('PUT', '/blocks/nobody')
   await send('DELETE', '/blocks/nobody')
   await send('GET', '/me/export')
@@ -276,6 +277,43 @@ test('the server answers every request as in openapi.yaml', async ({
       await send('GET', third, undefined, browser)
     }
   }
+
+  // A group, which the friend joins, is removed from, joins again and leaves
+  await send('POST', '/groups', { name: '' })
+  await send('GET', '/groups')
+  const group = await (await send('POST', '/groups', { name: 'Friends' })).json()
+  const inGroup = `/groups/${group.id}`
+  const member = async () => {
+    const { members } = await (await send('GET', inGroup)).json()
+    return `${inGroup}/members/${members.at(-1).id}`
+  }
+  await send('GET', inGroup)
+  await send('GET', inGroup, undefined, others)
+  await send('PATCH', inGroup, { name: 'Good friends' })
+  await send('PATCH', inGroup, { name: 'Mine' }, others)
+  await send('POST', `${inGroup}/link`, undefined, others)
+  await send('PATCH', `${inGroup}/members/1`, { admin: true }, others)
+  await send('DELETE', `${inGroup}/members/1`, undefined, others)
+  const join = async () => {
+    const { link } = await (await send('POST', `${inGroup}/link`)).json()
+    const outside = await newBrowser()
+    for (const browser of [outside, request, others]) {
+      await send('POST', '/groups/lookup', { token: link.token }, browser)
+    }
+    await outside.dispose()
+    await send('POST', '/groups/join', { token: link.token }, others)
+  }
+  for (const wrong of ['lookup', 'join']) {
+    await send('POST', `/groups/${wrong}`, { token: 'unknown' })
+  }
+  await join()
+  await send('GET', inGroup, undefined, others)
+  await send('GET', '/groups', undefined, others)
+  await send('GET', '/me/export', undefined, others)
+  await send('DELETE', await member())
+  await join()
+  await send('PATCH', await member(), { admin: true })
+  await send('DELETE', await member(), undefined, others)
 
   const calculated = {
     ...draft,
