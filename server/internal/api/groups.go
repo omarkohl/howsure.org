@@ -50,6 +50,15 @@ func (a *API) getGroup(w http.ResponseWriter, r *http.Request, user store.User) 
 	answerGroup(w, r, group, err)
 }
 
+func (a *API) getRankings(w http.ResponseWriter, r *http.Request, user store.User) {
+	rankings, err := a.Groups.Rankings(r.Context(), user.ID, r.PathValue("id"))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rankings)
+}
+
 func (a *API) renameGroup(w http.ResponseWriter, r *http.Request, user store.User) {
 	var body groupName
 	if !readJSON(w, r, &body) {

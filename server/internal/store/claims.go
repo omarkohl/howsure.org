@@ -416,7 +416,9 @@ func (t *Tx) ClaimIDsOf(user int64) ([]string, error) {
 // ResolvedEntry is an entry of a user for a claim that has a valid result.
 type ResolvedEntry struct {
 	ClaimID string
+	UserID  int64
 	Outcome int // the position of the one that happened
+	KnownOn string
 	KnownAt time.Time
 	// HasMoved: it counts in a copy of the claim, not here
 	HasMoved bool
@@ -425,22 +427,61 @@ type ResolvedEntry struct {
 
 // ResolvedEntriesOf returns the entries for one claim after the other, each in the order in which they were made.
 func (t *Tx) ResolvedEntriesOf(user int64) ([]ResolvedEntry, error) {
-	return many(t, `SELECT claims.id, position, known_at, log_moved_to IS NOT NULL, entries.id, entries.created_at, entries.made_at, (
+	return t.resolvedEntries(`participants`, `user_id = ?`, user)
+}
+
+// ResolvedEntriesIn returns those of the logs that a group has seen before the result was known.
+func (t *Tx) ResolvedEntriesIn(group string) ([]ResolvedEntry, error) {
+	return t.resolvedEntries(`shares JOIN participants ON participants.id = shares.participant_id`,
+		`group_id = ? AND shares.created_at < known_at`, group)
+}
+
+func (t *Tx) resolvedEntries(from, where string, arg any) ([]ResolvedEntry, error) {
+	return many(t, `SELECT claims.id, ifnull(user_id, 0), position, known_on, known_at, log_moved_to IS NOT NULL,
+			entries.id, entries.created_at, entries.made_at, (
 			SELECT json_group_array(probability ORDER BY position)
 			FROM entry_values JOIN outcomes ON outcomes.id = outcome_id WHERE entry_id = entries.id)
-		FROM participants
+		FROM `+from+`
 		JOIN claims ON claims.id = participants.claim_id
 		JOIN outcomes ON outcomes.id = result_outcome_id
-		JOIN entries ON participant_id = participants.id
-		WHERE user_id = ? ORDER BY claims.id, ifnull(entries.made_at, entries.created_at), ifnull(entered_as, entries.id)`, []any{user},
+		JOIN entries ON entries.participant_id = participants.id
+		WHERE `+where+` ORDER BY claims.id, participants.id,
+			ifnull(entries.made_at, entries.created_at), ifnull(entered_as, entries.id)`, []any{arg},
 		func(rows *sql.Rows) (e ResolvedEntry, err error) {
 			var known, created int64
 			var made sql.NullInt64
 			var probabilities []byte
-			if err := rows.Scan(&e.ClaimID, &e.Outcome, &known, &e.HasMoved, &e.ID, &created, &made, &probabilities); err != nil {
+			if err := rows.Scan(&e.ClaimID, &e.UserID, &e.Outcome, &e.KnownOn, &known, &e.HasMoved,
+				&e.ID, &created, &made, &probabilities); err != nil {
 				return e, err
 			}
 			e.KnownAt, e.CreatedAt, e.MadeAt = time.Unix(known, 0), time.Unix(created, 0), timeOrZero(made)
 			return e, json.Unmarshal(probabilities, &e.Probabilities)
+		})
+}
+
+// ResolvedBet is what somebody with an account, or whose account was deleted, has scored in a round.
+type ResolvedBet struct {
+	ClaimID string
+	RoundID int64
+	UserID  int64 // 0: deleted
+	KnownOn string
+	Brier   int64
+}
+
+// ResolvedBetsIn returns those of the wagers that a group has seen before the result was known, one round after the other.
+// Guests are left out. Only a round that counts, of a claim with a valid result, has scores.
+func (t *Tx) ResolvedBetsIn(group string) ([]ResolvedBet, error) {
+	return many(t, `SELECT claims.id, rounds.id, ifnull(user_id, 0), known_on, brier
+		FROM shares
+		JOIN claims ON claims.id = shares.claim_id
+		JOIN rounds ON rounds.claim_id = claims.id
+		JOIN round_participants ON round_id = rounds.id
+		JOIN participants ON participants.id = round_participants.participant_id
+		WHERE group_id = ? AND shares.participant_id IS NULL AND shares.created_at < known_at
+			AND brier IS NOT NULL AND guest_name IS NULL
+		ORDER BY claims.id, rounds.id, participants.id`, []any{group},
+		func(rows *sql.Rows) (b ResolvedBet, err error) {
+			return b, rows.Scan(&b.ClaimID, &b.RoundID, &b.UserID, &b.KnownOn, &b.Brier)
 		})
 }

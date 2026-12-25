@@ -358,3 +358,10 @@ may well see differently.
 - **Without a login, the link of a group says only that it works**, not who has sent it, as it belongs to all admins.
 - **The ranking of personal predictions uses the whole log**, also the time before it was shared.
 - **"Shared before the result"** compares with the date the result became known, not with the click.
+  Whoever withdraws something and shares it again after the result takes it out of the ranking for good.
+- **Scores are compared as they are shown, in hundredths**: what looks the same has the same rank. The requirements name no rule
+  for ties.
+- **The others in a wager are all with an account, also those who are not in the group.** Otherwise the same wager would give
+  other scores in each group.
+- **A wager with guests only is not in the ranking**, as there is nobody to compare with.
+- **Everybody in the group is listed, also with too few results**, with their number.

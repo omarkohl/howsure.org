@@ -149,9 +149,11 @@ func history(e store.Entry) scoring.Entry {
 // claimHistory is all that a user thought about a claim with a valid result.
 type claimHistory struct {
 	claim   string
+	user    int64
 	entries []scoring.Entry // none if they count in a copy
 	outcome int             // the position of the one that happened
-	known   int64           // since when
+	knownOn string
+	known   int64 // since when
 }
 
 // score is false if the result was known before the first entry.
@@ -159,18 +161,24 @@ func (h claimHistory) score() (float64, bool) {
 	return scoring.TimeWeightedBrier(h.entries, h.outcome, h.known)
 }
 
-func historiesOf(tx *store.Tx, user int64) (histories []claimHistory, err error) {
+func historiesOf(tx *store.Tx, user int64) ([]claimHistory, error) {
 	entries, err := tx.ResolvedEntriesOf(user)
-	for _, e := range entries { // those for one claim are together
-		if n := len(histories); n == 0 || histories[n-1].claim != e.ClaimID {
-			histories = append(histories, claimHistory{claim: e.ClaimID, outcome: e.Outcome, known: e.KnownAt.Unix()})
+	return historiesFrom(entries), err
+}
+
+func historiesFrom(entries []store.ResolvedEntry) (histories []claimHistory) {
+	for _, e := range entries { // those of one log are together
+		if n := len(histories); n == 0 || histories[n-1].claim != e.ClaimID || histories[n-1].user != e.UserID {
+			histories = append(histories, claimHistory{
+				claim: e.ClaimID, user: e.UserID, outcome: e.Outcome, knownOn: e.KnownOn, known: e.KnownAt.Unix(),
+			})
 		}
 		last := &histories[len(histories)-1]
 		if !e.HasMoved {
 			last.entries = append(last.entries, history(e.Entry))
 		}
 	}
-	return histories, err
+	return histories
 }
 
 // Stats are the finished claims of a user with a valid result, those whose result was known first come

@@ -1323,7 +1323,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 
 ## Release 3: groups and rankings
 
-Built are [groups](#groups) and [sharing](#sharing). Not built are the [rankings](#rankings).
+Built are [groups](#groups) and [sharing](#sharing). The [rankings](#rankings) are only on the server.
 
 ### Tables
 
@@ -1519,29 +1519,33 @@ so, and nothing takes its place.
 
 ### Rankings
 
-Calculated when read, from the stored Brier scores. Listed are the present members. "This year" is
-the year of `known_on`; the server's clock in UTC decides which year is now.
+Two for each group, for this year and for all time (`GET /groups/{id}/rankings` has all four). They are calculated when read, from
+what the group sees and nothing else: a member could work them out from the pages of the shared claims. Listed are the present
+members. "This year" is the year of `known_on`; the server's clock in UTC decides which year is now.
 
-- **Wagers**: counted are wagers shared with the group before `known_at`, with a valid result. Per
-  round (revealed, not cancelled, `counts = 1`): average Brier score of the other participants without
-  guests, minus the own one. Deleted accounts count as others. A wager is the average of its rounds, the
-  rank the average of the wagers, from 5 wagers on. More is better.
-- **Personal predictions**: the personal Brier score over the member's logs shared with the group
-  before `known_at`, from 10 on. Less is better. The whole log counts, also from before the sharing:
-  if not, sharing late would be an advantage.
-- Members below the minimum are listed without a number: "3 of 5 wagers".
-- Equal values share a rank.
+- **Wagers**: counted are wagers that the group saw before `known_at`, with a valid result. For each round with a score (started,
+  not cancelled, `counts = 1`): the average Brier score of the others minus the own one. The others are all with an account, also
+  outside of the group, and deleted accounts, but no guests. Without others, a round gives nothing. A wager is the average of its
+  rounds, the score the average of the wagers, from 5 wagers on. More is better, 0 is as good as the others.
+- **Personal predictions**: the average of the personal Brier scores of the logs that the group saw before `known_at`, from 10
+  on. Less is better. The whole log counts, also from before the sharing: if not, sharing late would be an advantage.
+- `shares.created_at` says since when a group sees something. After "withdraw and share again" it is the last time, so this can
+  take something out of the ranking, but not bring it in after the result.
+- Members below the minimum are listed without a rank: "3 of 5 wagers", those with more first.
+- Scores are rounded to hundredths, as shown, and then compared. The same scores share a rank, and the next ones stay free (1, 1, 3).
+  Within a rank, the order of joining decides.
+- 100 members with 10,000 logs of 5 entries and 2,000 wagers of 10 people take about 0.5 s.
 
 ### API and screens
 
-| Request                                          | Does                          |
-| ------------------------------------------------ | ----------------------------- |
-| `GET`, `POST /groups`                            | Own groups; create            |
-| `GET`, `PATCH /groups/{id}`                      | Members; rename               |
-| `POST /groups/{id}/link`                         | New join link                 |
-| `POST /groups/lookup`, `/groups/join`            | Token                         |
-| `PATCH`, `DELETE /groups/{id}/members/{member}`  | Appoint; remove, or leave     |
-| `GET /groups/{id}/rankings?period=year` or `all` | Both rankings                 |
-| `PUT`, `DELETE /claims/{id}/shares/{group}`      | Share or withdraw the own log |
+| Request                                         | Does                          |
+| ----------------------------------------------- | ----------------------------- |
+| `GET`, `POST /groups`                           | Own groups; create            |
+| `GET`, `PATCH /groups/{id}`                     | Members; rename               |
+| `POST /groups/{id}/link`                        | New join link                 |
+| `POST /groups/lookup`, `/groups/join`           | Token                         |
+| `PATCH`, `DELETE /groups/{id}/members/{member}` | Appoint; remove, or leave     |
+| `GET /groups/{id}/rankings`                     | Both rankings, both periods   |
+| `PUT`, `DELETE /claims/{id}/shares/{group}`     | Share or withdraw the own log |
 
-Not built: the rankings, and their tab in `/groups/<id>`.
+Not built: the tab with the rankings in `/groups/<id>`.

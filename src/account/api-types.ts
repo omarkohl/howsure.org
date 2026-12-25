@@ -1991,6 +1991,56 @@ export interface paths {
     }
     trace?: never
   }
+  '/groups/{id}/rankings': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['GroupId']
+      }
+      cookie?: never
+    }
+    /**
+     * Compare the members
+     * @description Counted is what the group has seen before the result was known, for "this year" by the day of the result.
+     */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['GroupId']
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description Both rankings, for this year and for all time */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['Rankings']
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/groups/{id}/link': {
     parameters: {
       query?: never
@@ -3669,6 +3719,39 @@ export interface components {
       to: components['schemas']['Party']
       /** @description In hundredths of the unit */
       amount: number
+    }
+    Rankings: {
+      /** @description The present one, in UTC */
+      year: number
+      thisYear: components['schemas']['RankingTables']
+      allTime: components['schemas']['RankingTables']
+    }
+    RankingTables: {
+      /**
+       * @description The score is by how much the others with an account had the worse Brier score, on average over the rounds of
+       *     a wager, and then over the wagers: from -2 to 2, more is better
+       */
+      wagers: components['schemas']['Ranking']
+      /** @description The average personal Brier score: from 0 to 2, less is better */
+      predictions: components['schemas']['Ranking']
+    }
+    Ranking: {
+      /** @description Whoever has fewer has no rank */
+      minimum: number
+      /** @description Of all members, those with a rank first */
+      places: {
+        /** @description The id, as in `members` of the group */
+        member: number
+        name: string | null
+        username: string | null
+        you: boolean
+        /** @description How many wagers or predictions count */
+        count: number
+        /** @description The same scores share one */
+        rank: number | null
+        /** @description In hundredths, as it is shown */
+        score: number | null
+      }[]
     }
     /** @description Somebody in a wager */
     Party: {

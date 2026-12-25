@@ -116,6 +116,7 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"POST /api/groups":                                          a.member(a.createGroup),
 		"GET /api/groups/{id}":                                      a.member(a.getGroup),
 		"PATCH /api/groups/{id}":                                    a.member(a.renameGroup),
+		"GET /api/groups/{id}/rankings":                             a.member(a.getRankings),
 		"POST /api/groups/{id}/link":                                a.member(a.newGroupLink),
 		"PATCH /api/groups/{id}/members/{member}":                   a.member(a.appointAdmin),
 		"DELETE /api/groups/{id}/members/{member}":                  a.member(a.removeMember),

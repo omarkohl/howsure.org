@@ -918,6 +918,22 @@ paths:
         '200': { $ref: '#/components/responses/Group' }
         default: { $ref: '#/components/responses/Error' }
 
+  /groups/{id}/rankings:
+    parameters:
+      - { $ref: '#/components/parameters/GroupId' }
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: Compare the members
+      description: |
+        Counted is what the group has seen before the result was known, for "this year" by the day of the result.
+      responses:
+        '200':
+          description: Both rankings, for this year and for all time
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rankings' }
+        default: { $ref: '#/components/responses/Error' }
+
   /groups/{id}/link:
     parameters:
       - { $ref: '#/components/parameters/GroupId' }
@@ -2882,6 +2898,63 @@ components:
         from: { $ref: '#/components/schemas/Party' }
         to: { $ref: '#/components/schemas/Party' }
         amount: { type: integer, minimum: 1, description: In hundredths of the unit }
+
+    Rankings:
+      type: object
+      required: [year, thisYear, allTime]
+      additionalProperties: false
+      properties:
+        year:
+          description: The present one, in UTC
+          type: integer
+        thisYear: { $ref: '#/components/schemas/RankingTables' }
+        allTime: { $ref: '#/components/schemas/RankingTables' }
+
+    RankingTables:
+      type: object
+      required: [wagers, predictions]
+      additionalProperties: false
+      properties:
+        wagers:
+          description: |
+            The score is by how much the others with an account had the worse Brier score, on average over the rounds of
+            a wager, and then over the wagers: from -2 to 2, more is better
+          allOf: [{ $ref: '#/components/schemas/Ranking' }]
+        predictions:
+          description: 'The average personal Brier score: from 0 to 2, less is better'
+          allOf: [{ $ref: '#/components/schemas/Ranking' }]
+
+    Ranking:
+      type: object
+      required: [minimum, places]
+      additionalProperties: false
+      properties:
+        minimum:
+          description: Whoever has fewer has no rank
+          type: integer
+        places:
+          description: Of all members, those with a rank first
+          type: array
+          items:
+            type: object
+            required: [member, name, username, you, count, rank, score]
+            additionalProperties: false
+            properties:
+              member:
+                description: The id, as in `members` of the group
+                type: integer
+              name: { type: [string, 'null'] }
+              username: { type: [string, 'null'] }
+              you: { type: boolean }
+              count:
+                description: How many wagers or predictions count
+                type: integer
+              rank:
+                description: The same scores share one
+                type: [integer, 'null']
+              score:
+                description: In hundredths, as it is shown
+                type: [number, 'null']
 
     Party:
       type: object

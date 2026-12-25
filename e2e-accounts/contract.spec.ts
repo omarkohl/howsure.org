@@ -314,6 +314,9 @@ test('the server answers every request as in openapi.yaml', async ({
   await join()
   await send('PATCH', await member(), { admin: true })
 
+  await send('GET', `${inGroup}/rankings`)
+  await send('GET', '/groups/unknown/rankings')
+
   // It sees a log, a new wager, and one about which both have to agree
   const log = `/claims/${(await (await send('POST', '/claims', draft)).json()).id}`
   await send('PUT', `${log}/shares/unknown`)
