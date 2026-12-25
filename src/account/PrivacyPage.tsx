@@ -98,8 +98,9 @@ export default function PrivacyPage() {
             A wager, if everybody in it agrees: all who take part and guests with their numbers,
             amounts and notes, the result, who does not agree to it, and who has paid. If its text
             changes after that, they go on seeing the earlier one. You see its groups, their names
-            and how many people are in them, before you join. While a round waits, they see only
-            that. The groups of a wager change only if everybody in it agrees.
+            and how many people are in them, before you join. Before the start, they see what it is
+            about and who has made it, but no numbers. Of a later round that waits, they see only
+            that it does. The groups of a wager change only if everybody in it agrees.
           </li>
           <li>
             If you leave the group, your predictions are gone from it. A wager stays there if

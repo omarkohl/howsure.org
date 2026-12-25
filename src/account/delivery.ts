@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { getAccount, getOwner, subscribeToAccount } from './account'
-import { ApiError, call } from './api'
+import { addressOf, ApiError, call } from './api'
 import { fillInBet } from './bets'
 import { problemOf } from './checks'
 import { isSavedAs, newKey, toNewClaim, withoutLinks, type Claim, type NewDraft } from './claims'
@@ -18,6 +18,7 @@ import {
   type ClaimChange,
   type Waiting,
 } from './outbox'
+import { keepCopy, tick } from './keepCopy'
 import { rebased } from './rebase'
 import { asUser } from './session'
 import { forgetTry } from './usePrivateAddress'
@@ -54,6 +55,12 @@ const stampOf = ({ key, madeAt }: Waiting) => {
 const roundIsOver = () =>
   new ApiError('round_over', 'The round has started or ended in the meantime.')
 
+const groupIsGone = () =>
+  new ApiError(
+    'not_found',
+    'The wager has not started: you are not in one of its groups any more, or the prediction is gone.'
+  )
+
 function request(stamp: ReturnType<typeof stampOf>, change: ClaimChange): Promise<Claim> {
   const path = { id: change.claim.id }
   const seen = { ...stamp, version: change.claim.version }
@@ -63,7 +70,14 @@ function request(stamp: ReturnType<typeof stampOf>, change: ClaimChange): Promis
     case 'edit':
       return call('patch', '/claims/{id}', { path, body: { ...seen, ...change.body } })
     case 'bet':
-      return call('post', '/claims/{id}/rounds', { path, body: { ...seen, ...change.body } })
+      return call('post', '/claims/{id}/rounds', { path, body: { ...seen, ...change.body } }).catch(
+        error => {
+          if (error instanceof ApiError && error.code === 'not_found' && change.body.groups) {
+            throw groupIsGone()
+          }
+          throw error
+        }
+      )
     case 'answer':
       if (!change.claim.waiting) return Promise.reject(roundIsOver())
       return call('put', '/claims/{id}/rounds/{round}/answer', {
@@ -173,10 +187,11 @@ function finish(waiting: Waiting, result: Result): void {
     if (findWaiting(waiting.key)) putWaiting({ ...waiting, problem: { code, message } })
   }
   if (result.kind !== 'saved') return
+  const { claim } = result
+  void keepCopy(addressOf('/claims/{id}', { path: { id: claim.id } }), claim, tick())
   settle(waiting, result)
   if (waiting.change.kind === 'new') {
     const { key, change } = waiting
-    const { claim } = result
     forgetTry(key)
     dropNew<NewDraft>(key, typed => isSavedAs(claim, typed))
     // An earlier try with another text was saved, whose answer was lost

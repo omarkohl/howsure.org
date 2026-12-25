@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import type { Claim } from './claims'
-import { groupsSee, youSeeIt } from './sharing'
+import { groupsSee, namesSee, youSeeIt } from './sharing'
 import {
   inRound,
   leaveName,
@@ -54,6 +54,7 @@ function textsOf({ claim, action }: AskedAction): {
   const round = roundName(claim)
   const isLater = claim.waiting!.number > 1
   const see = groupsSee(claim)
+  const ofWager = claim.groups
   switch (action.kind) {
     case 'start':
       return {
@@ -66,7 +67,7 @@ function textsOf({ claim, action }: AskedAction): {
         title: `Withdraw the ${round}?`,
         message: isLater
           ? `Earlier rounds stay as they are. Everybody who takes part in one keeps their new numbers, as ${see ? 'an' : 'a private'} entry in the log.${see ? ` ${see} yours there.` : ''} Those who have joined for this round leave, and all links stop working.`
-          : `It becomes a prediction again, with your numbers in the log: only ${youSeeIt(claim)}. What the others have entered is deleted, and all links stop working.`,
+          : `It becomes a prediction again, with your numbers in the log: only ${youSeeIt(claim)}. What the others have entered is deleted, and all links stop working.${ofWager.length > 0 ? ` ${namesSee(ofWager)} nothing of the wager any more.` : ''}`,
         confirm: 'Withdraw',
       }
     case 'leave':
@@ -75,7 +76,7 @@ function textsOf({ claim, action }: AskedAction): {
         message:
           claim.rounds.length > 0
             ? `Earlier rounds stay as they are. The others see that you do not take part in this one. ${withoutMeInWords(claim)}`
-            : 'Your numbers are deleted, with your amount and your note, and you do not see this wager any more. Whoever has invited you sees that you do not take part.',
+            : `Your numbers are deleted, with your amount and your note, and you do not take part in this wager any more. Whoever has invited you sees that you do not take part.${see ? ` ${see} that you have withdrawn a prediction.` : ''}`,
         confirm: 'Do not take part',
       }
     case 'renew':

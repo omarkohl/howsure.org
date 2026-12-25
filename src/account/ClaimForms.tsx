@@ -12,6 +12,7 @@ import {
   type Claim,
   type ClaimDraft,
 } from './claims'
+import { ApiError } from './api'
 import { save } from './delivery'
 import { ExpectedField, MoreFields, NumbersField } from './fields'
 import { focusOnMount } from './focusOnMount'
@@ -161,6 +162,7 @@ export function ClaimForm({
   onNotSaved,
   onCancel,
   onConflict,
+  onRefused,
   ...page
 }: FormProps &
   PageProps & {
@@ -170,12 +172,17 @@ export function ClaimForm({
     clear: () => void
     /** Can keep the form open: then it throws what the user has to read */
     onConflict?: (key: string) => Promise<void>
+    /** For a list that is out of date. The form shows the error itself. */
+    onRefused?: (error: ApiError) => void
   }) {
   const { busy, error, run } = useRequest()
   const isOpen = useIsOpen()
   const send = async () => {
     const result = await save(change, async key => {
       if (isOpen()) await onConflict?.(key)
+    }).catch(error => {
+      if (error instanceof ApiError) onRefused?.(error)
+      throw error
     })
     if (isOpen()) clear()
     if (result.kind === 'saved') onSaved(result.claim, isOpen())

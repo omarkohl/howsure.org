@@ -18,9 +18,11 @@ import NewPeople from './NewPeople'
 import { toHundredths } from './ownNumbers'
 import { WHEN_IT_STARTS } from './startRule'
 import { toNextOnEnter } from './toNumbersOnEnter'
+import GroupsField from './GroupsField'
 import GroupsSeeIt from './GroupsSeeIt'
 import { TextArea } from './ui'
 import { useDraft } from './useDraft'
+import { useOwnGroups } from './useOwnGroups'
 import { usePresentNumbers } from './useWaiting'
 
 /**
@@ -30,7 +32,8 @@ import { usePresentNumbers } from './useWaiting'
 export function BetForm(props: FormProps) {
   const { claim } = props
   const { draft, change, clear } = useDraft(betDraftName(claim), newBetDraft, basisOfBet)
-  const bet = completed(claim, draft, usePresentNumbers(claim))
+  const ownGroups = useOwnGroups(draft.groups)
+  const bet = completed(claim, { ...draft, groups: ownGroups.kept }, usePresentNumbers(claim))
   const { outcomes, own, guests, invited, stakes } = bet
   const others = guests.length + invited.length
   const invites = invited.length > 0
@@ -47,7 +50,15 @@ export function BetForm(props: FormProps) {
       submitLabel={invites ? 'Send invitations' : 'Start wager'}
       onEnter={toNextOnEnter}
       startsInField={startsInField}
-      change={{ kind: 'bet', claim, body: toRound(bet) }}
+      change={{
+        kind: 'bet',
+        claim,
+        body: toRound(bet),
+        ...(ownGroups.kept.length > 0 && { groups: ownGroups.kept.map(g => g.name) }),
+      }}
+      onRefused={({ code }) => {
+        if (code === 'not_found') ownGroups.retry()
+      }}
       clear={clear}
       {...props}
     >
@@ -103,6 +114,7 @@ export function BetForm(props: FormProps) {
           {rounding(1 + others, stakes)}
         </p>
       </div>
+      <GroupsField own={ownGroups} invites={invites} onChange={groups => change({ groups })} />
       {!invites && (
         <PayoutPreview
           {...toWager(draftBetters(bet))}

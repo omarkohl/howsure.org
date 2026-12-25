@@ -3148,11 +3148,6 @@ export interface components {
       wagers: components['schemas']['ClaimSummary'][]
       tasks: components['schemas']['Tasks']
       payments: components['schemas']['PaymentList']
-      /**
-       * @description The ids of all claims of which a group of the user sees something. If a kept claim of somebody else is not
-       *     among them, it is not shared any more
-       */
-      inGroups: string[]
     }
     Tasks: {
       /**
@@ -3458,7 +3453,12 @@ export interface components {
       result: components['schemas']['Result'] | null
       sharedAt: components['schemas']['Time']
       /** @description Whose log the group sees */
-      logs: components['schemas']['Party'][]
+      logs: {
+        participant: number
+        kind: components['schemas']['PersonKind']
+        name: string | null
+        username: string | null
+      }[]
       /** @description Null if the group does not see that there is one, or if there is none */
       wager: {
         people: components['schemas']['Party'][]

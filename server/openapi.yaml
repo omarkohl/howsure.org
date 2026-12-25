@@ -2045,7 +2045,7 @@ components:
 
     Offline:
       type: object
-      required: [open, predictions, wagers, tasks, payments, inGroups]
+      required: [open, predictions, wagers, tasks, payments]
       additionalProperties: false
       properties:
         open:
@@ -2059,12 +2059,6 @@ components:
           items: { $ref: '#/components/schemas/ClaimSummary' }
         tasks: { $ref: '#/components/schemas/Tasks' }
         payments: { $ref: '#/components/schemas/PaymentList' }
-        inGroups:
-          description: |
-            The ids of all claims of which a group of the user sees something. If a kept claim of somebody else is not
-            among them, it is not shared any more
-          type: array
-          items: { type: string }
 
     Tasks:
       type: object
@@ -2574,7 +2568,15 @@ components:
         logs:
           description: Whose log the group sees
           type: array
-          items: { $ref: '#/components/schemas/Party' }
+          items:
+            type: object
+            required: [participant, kind, name, username]
+            additionalProperties: false
+            properties:
+              participant: { type: integer }
+              kind: { $ref: '#/components/schemas/PersonKind' }
+              name: { type: [string, 'null'] }
+              username: { type: [string, 'null'] }
         wager:
           description: Null if the group does not see that there is one, or if there is none
           oneOf:

@@ -6,6 +6,7 @@ import { bettersOf, toWager } from './bets'
 import {
   asOutcomes,
   hasOthers,
+  isWager,
   orNone,
   peopleOf,
   resultInWords,
@@ -13,13 +14,16 @@ import {
   type ClaimSummary,
 } from './claims'
 
-/** What needs the consent of others: the result of a wager, to cancel a round of it, or to change its text. */
+/**
+ * What needs the consent of others: the result of a wager, to cancel a round of it, to change its text, or who sees it.
+ */
 export type Proposal = Claim['proposals'][number]
 export type ProposalOfResult = Proposal & { result: NonNullable<Proposal['result']> }
 /** `round`: the number of the one to cancel. `endsAt`: without a yes of all until then, it is over */
 export type ProposalToCancel = Proposal & { round: number; endsAt: number }
 export type Text = NonNullable<Proposal['change']>
 export type ProposalToChange = Proposal & { change: Text; endsAt: number }
+export type ProposalToShare = Proposal & { share: NonNullable<Proposal['share']>; endsAt: number }
 export type Round = Claim['rounds'][number]
 export type Voter = Proposal['voters'][number]
 /** What decides about the payouts. A result that is known since now has no time yet. */
@@ -34,9 +38,19 @@ export const proposalOf = ({ proposals }: Claim) =>
 export const cancelOf = ({ proposals }: Claim) =>
   proposals.find((p): p is ProposalToCancel => p.kind === 'cancel')
 
-/** Nor this one, and only one of the two at a time */
+/** Nor one of these, and only one of the three at a time */
 export const changeOf = ({ proposals }: Claim) =>
   proposals.find((p): p is ProposalToChange => p.kind === 'change')
+export const shareOf = ({ proposals }: Claim) =>
+  proposals.find((p): p is ProposalToShare => p.kind === 'share' && p.share !== null)
+
+/** What all have to decide before there can be another question, or null */
+export function whatIsAsked(claim: Claim): string | null {
+  const toCancel = cancelOf(claim)
+  if (toCancel) return `whether to cancel ${nameOfRound(claim, toCancel.round)}`
+  if (changeOf(claim)) return 'whether to change the text'
+  return shareOf(claim) ? 'who sees the wager' : null
+}
 
 /** "round 2", or "the bet" if there is only one */
 export const nameOfRound = ({ rounds }: Claim, number: number) =>
@@ -143,15 +157,18 @@ const nameOf = (claim: Claim, participant: number | null) =>
 /** "Bob proposes", "You propose", "Somebody who has left proposes" */
 export function whoProposes(claim: Claim, { proposer, kind }: Proposal): string {
   const person = nameOf(claim, proposer)
-  // Only that kind is also for those who can leave: they are in no round that has started
-  if (!person && kind === 'change') return 'Somebody who has left proposes'
+  // Only these kinds are also for those who can leave: they are in no round that has started
+  if (!person && (kind === 'change' || kind === 'share')) return 'Somebody who has left proposes'
   if (!person) return 'Somebody with a deleted account proposes'
   return person.isYou ? 'You propose' : `${person.name} proposes`
 }
 
 /** What others or the user have done about a proposal, between two states of the page. */
 export const newsOf = (before: Claim, now: Claim): string | null =>
-  newsOfResult(before, now) ?? newsOfCancelling(before, now) ?? newsOfChange(before, now)
+  newsOfResult(before, now) ??
+  newsOfCancelling(before, now) ??
+  newsOfChange(before, now) ??
+  newsOfSharing(before, now)
 
 function newsOfCancelling(before: Claim, now: Claim): string | null {
   const isNew = ({ number, cancelledAt }: Round) =>
@@ -183,6 +200,26 @@ function newsOfChange(before: Claim, now: Claim): string | null {
   if (open) return newVotes(now, old!, open)
   return old ? 'The text stays as it is: the proposal is over.' : null
 }
+
+function newsOfSharing(before: Claim, now: Claim): string | null {
+  const without = (a: Claim, b: Claim) =>
+    a.groups.find(g => !b.groups.some(({ id }) => id === g.id))
+  const added = without(now, before)
+  if (added && isWager(before)) return `${added.name} sees this wager now.`
+  const removed = without(before, now)
+  if (removed && isWager(now)) return `${removed.name} does not see this wager any more.`
+  const old = shareOf(before)
+  const open = shareOf(now)
+  if (open && open.id !== old?.id) {
+    return `${whatIsProposed(now, open)}.${isOwn(now, open) ? ' It counts when all have agreed.' : ''}`
+  }
+  if (open) return newVotes(now, old!, open)
+  return old ? 'Nothing changes about who sees the wager: the proposal is over.' : null
+}
+
+/** "Bob proposes to show this wager to Choir" */
+export const whatIsProposed = (claim: Claim, proposal: ProposalToShare) =>
+  `${whoProposes(claim, proposal)} ${proposal.share.withdraw ? 'that this wager is not shown any more to' : 'to show this wager to'} ${proposal.share.name}`
 
 const upper = (text: string) => text[0].toUpperCase() + text.slice(1)
 
@@ -239,6 +276,19 @@ export const proposeToChange = ({ id, version }: Claim, change: Text, key: strin
     call('post', '/claims/{id}/proposals', {
       path: { id },
       body: { key, version, kind: 'change', change },
+    })
+  )
+
+/** `claim` is what the user has seen. If nobody else has an account, it counts at once. */
+export const proposeToShare = (
+  { id, version }: Claim,
+  share: { group: string; withdraw: boolean },
+  key: string
+) =>
+  asUser(
+    call('post', '/claims/{id}/proposals', {
+      path: { id },
+      body: { key, version, kind: 'share', share },
     })
   )
 
@@ -320,12 +370,23 @@ export type ProposalState =
   | 'waitsToCancel'
   | 'askedToChange'
   | 'waitsToChange'
+  | 'askedToShare'
+  | 'waitsToShare'
+
+/** Of these, the start page shows which ones need an answer. */
+export const ASKED: (ProposalState | null)[] = [
+  'asked',
+  'askedToCancel',
+  'askedToChange',
+  'askedToShare',
+]
 
 /** The same for a claim in a list. Null if nothing is proposed */
 export function stateInList({ proposals: [open] }: ClaimSummary): ProposalState | null {
   if (!open) return null
   if (open.kind === 'cancel') return open.voted ? 'waitsToCancel' : 'askedToCancel'
   if (open.kind === 'change') return open.voted ? 'waitsToChange' : 'askedToChange'
+  if (open.kind === 'share') return open.voted ? 'waitsToShare' : 'askedToShare'
   if (open.disputed) return 'disputed'
   return open.voted ? 'waits' : 'asked'
 }
@@ -334,6 +395,7 @@ export function stateOf(claim: Claim, proposal: Proposal): ProposalState {
   const isAsked = ownVote(claim, proposal)?.agrees === null
   if (proposal.kind === 'cancel') return isAsked ? 'askedToCancel' : 'waitsToCancel'
   if (proposal.kind === 'change') return isAsked ? 'askedToChange' : 'waitsToChange'
+  if (proposal.kind === 'share') return isAsked ? 'askedToShare' : 'waitsToShare'
   if (isDisputed(proposal)) return 'disputed'
   return isAsked ? 'asked' : 'waits'
 }

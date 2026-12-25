@@ -134,7 +134,7 @@ function NewForm({
       {isAgain && (
         <p className="mt-2 text-gray-700">
           {draft.isOfGroup
-            ? 'Filled in with a prediction from a group. Not saved yet.'
+            ? 'Filled in with the text from a group. Not saved yet.'
             : `Filled in with an earlier ${again ? 'wager' : 'prediction'}. Change what is different this time, for example a date in the text. Not saved yet.`}
         </p>
       )}

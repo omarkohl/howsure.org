@@ -82,7 +82,11 @@ func inGroup(g groups.View) string {
 		return strings.Join(all, " ")
 	}
 	for _, s := range g.Shared {
-		text := s.Text + " (" + names(s.Logs)
+		var owners []claims.Party
+		for _, log := range s.Logs {
+			owners = append(owners, log.Party)
+		}
+		text := s.Text + " (" + names(owners)
 		if s.Wager != nil {
 			text += "; " + names(s.Wager.People)
 			if s.Wager.Waiting {
@@ -359,6 +363,26 @@ func TestWhatAGroupSeesOfAWager(t *testing.T) {
 	want(t, "the people", namesIn(seen), "omar ? eve")
 	if all := devi.seenIn(g, c); strings.Contains(all, "chau") {
 		t.Errorf("still something of chau: %s", all)
+	}
+}
+
+// Before a start, a group sees only who asks.
+func TestTheOwnerIsGoneBeforeTheStart(t *testing.T) {
+	s := newSite(t)
+	omar, devi, eve := s.user("omar"), s.user("devi"), s.user("eve")
+	g := s.groupOf(omar, devi, eve)
+	offer := func() claims.View {
+		c := omar.offer(omar.create(rain),
+			with(roundWith("", byLink("Devi"), byLink("Chau")), fmt.Sprintf(`"groups":[%q]`, g.ID)))
+		return devi.join(token(c, 0), devisBet).claim(t)
+	}
+	withdrawn, waiting := offer(), offer()
+	want(t, "the people", namesIn(eve.get(waiting)), "omar")
+	omar.withdraw(withdrawn)
+	omar.deleteAccount("omar")
+	want(t, "the people", namesIn(eve.get(waiting)), "devi")
+	for _, b := range []*browser{devi, eve} {
+		b.wantGone(withdrawn)
 	}
 }
 
@@ -677,6 +701,10 @@ func TestLeavingAGroupTakesTheLogsAlong(t *testing.T) {
 			omar, devi, chau, eve := s.user("omar"), s.user("devi"), s.user("chau"), s.user("eve")
 			g := s.groupOf(omar, devi, eve)
 			group := fmt.Sprintf(`"groups":[%q]`, g.ID)
+			omars := omar.create(strings.Replace(rain, "It rains", "It thaws", 1))
+			omar.share(omars, g).claim(t)
+			devi.get(omars)
+			s.wait(time.Minute)
 			log := devi.create(strings.Replace(rain, "It rains", "It hails", 1))
 			devi.share(log, g).claim(t)
 			devi.say(log, 6000).claim(t)
@@ -698,7 +726,7 @@ func TestLeavingAGroupTakesTheLogsAlong(t *testing.T) {
 			devi.join(token(asked, 0), devisBet).claim(t)
 			devi.propose(asked, toShare(g, false)).claim(t)
 			want(t, "before", inGroup(eve.getGroup(g)),
-				"It snows tomorrow (; chau devi), It rains tomorrow (devi; omar devi), It hails tomorrow (devi)")
+				"It snows tomorrow (; chau devi), It rains tomorrow (devi; omar devi), It hails tomorrow (devi), It thaws tomorrow (omar)")
 
 			leave(omar, devi, omar.getGroup(g))
 			after := eve.getGroup(g)
@@ -706,12 +734,15 @@ func TestLeavingAGroupTakesTheLogsAlong(t *testing.T) {
 			if how == "deleted" {
 				name = "?"
 			}
-			want(t, "after", inGroup(after), "It rains tomorrow (; omar "+name+")")
+			want(t, "after", inGroup(after), "It rains tomorrow (; omar "+name+"), It thaws tomorrow (omar)")
 			if len(after.Withdrawn) != 0 {
 				t.Errorf("a line stays: %+v", after.Withdrawn)
 			}
 			eve.wantGone(log)
 			eve.wantGone(goes)
+			if how != "deleted" {
+				devi.wantGone(omars)
+			}
 			wantShown(t, "eve", eve.everything(stays), "omar")
 			if after := chau.get(goes); len(after.Groups) != 0 || len(chau.get(asked).Proposals) != 0 {
 				t.Errorf("chau sees %+v %+v", after.Groups, chau.get(asked).Proposals)
@@ -719,12 +750,12 @@ func TestLeavingAGroupTakesTheLogsAlong(t *testing.T) {
 			if how == "deleted" {
 				rows := s.query(`SELECT (SELECT count(*) FROM shares WHERE participant_id IS NOT NULL),
 					(SELECT count(*) FROM deleted_entries), (SELECT count(*) FROM withdrawals)`)
-				want(t, "logs, deleted entries, withdrawals", rows[0], "0 0 0")
+				want(t, "logs, deleted entries, withdrawals", rows[0], "1 0 0") // the log of omar
 				return
 			}
 			// Nothing comes back with the person
 			devi.send("POST", "/api/groups/join", omar.linkTo(g)).group(t)
-			want(t, "back again", inGroup(eve.getGroup(g)), "It rains tomorrow (; omar devi)")
+			want(t, "back again", inGroup(eve.getGroup(g)), "It rains tomorrow (; omar devi), It thaws tomorrow (omar)")
 		})
 	}
 }

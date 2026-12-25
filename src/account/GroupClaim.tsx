@@ -7,9 +7,12 @@ import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
 import ClaimTabs from './ClaimTabs'
 import { TABS, WIDTH } from './claimViews'
-import { hashOfAgain, resultInWords, type Claim } from './claims'
+import { hashOfAgain, isWager, resultInWords, type Claim } from './claims'
 import KindBadge from './KindBadge'
 import { CopyNote, type Copy } from './notes'
+import ProposalBadge from './ProposalBadge'
+import { proposalOf, stateOf } from './proposals'
+import ResultProposal from './ResultProposal'
 import { logsSeen } from './sharing'
 import { useShortcuts } from './shortcuts'
 import { Button } from './ui'
@@ -29,6 +32,8 @@ export default function GroupClaim({
 }) {
   const { view, show } = useHashView(TABS)
   useWhenVisible(onLook)
+  const isOfWager = isWager(claim)
+  const proposal = proposalOf(claim) // the only kind that a group sees
   const again = () => navigate(pathFor('new', import.meta.env.BASE_URL) + hashOfAgain(claim))
   const againName = claim.result ? 'Predict again' : 'Predict this too'
   useShortcuts([{ keys: 'a', label: againName, run: again }])
@@ -42,23 +47,22 @@ export default function GroupClaim({
           {claim.text}
         </h1>
         <p className="mt-1 text-xs text-gray-600">
-          <KindBadge isWager={false}>
-            {claim.result ? 'Finished' : 'Open'} prediction
+          <KindBadge isWager={isOfWager}>
+            {claim.result ? 'Finished' : 'Open'} {isOfWager ? 'wager' : 'prediction'}
             {claim.result && `: ${resultInWords(claim.outcomes, claim.result)}`}
-          </KindBadge>
+          </KindBadge>{' '}
+          {proposal && <ProposalBadge state={stateOf(claim, proposal)} />}
         </p>
+        {isOfWager && (
+          <p className="mt-2 text-sm wrap-anywhere text-gray-900">
+            You see this wager in <GroupLinks groups={claim.groups} />. You take no part in it, so
+            you can only read it.
+          </p>
+        )}
         {logsSeen(claim).map(({ person, groups }) => (
           <p key={person.id} className="mt-2 text-sm wrap-anywhere text-gray-900">
-            {person.name} shares this with{' '}
-            {groups.map(({ id, name }, i) => (
-              <span key={id}>
-                {i > 0 && (i === groups.length - 1 ? ' and ' : ', ')}
-                <Link to="groups" suffix={`/${id}`}>
-                  {name}
-                </Link>
-              </span>
-            ))}
-            . You can only read it.
+            {person.name} shares {isOfWager ? 'all numbers for it' : 'this'} with{' '}
+            <GroupLinks groups={groups} />.{!isOfWager && ' You can only read it.'}
           </p>
         ))}
         <CopyNote {...copy} />
@@ -67,7 +71,18 @@ export default function GroupClaim({
           view={view}
           onShow={show}
           content={{
-            now: <ClaimNow claim={claim} />,
+            now: (
+              <ClaimNow claim={claim}>
+                {proposal && (
+                  <ResultProposal
+                    claim={claim}
+                    proposal={proposal}
+                    canAct={false}
+                    onAsk={() => {}}
+                  />
+                )}
+              </ClaimNow>
+            ),
             log: <ClaimLog claim={claim} />,
             chart: <Chart claim={claim} />,
             details: <ClaimFacts claim={claim} />,
@@ -83,4 +98,15 @@ export default function GroupClaim({
       </div>
     </div>
   )
+}
+
+function GroupLinks({ groups }: { groups: Claim['groups'] }) {
+  return groups.map(({ id, name }, i) => (
+    <span key={id}>
+      {i > 0 && (i === groups.length - 1 ? ' and ' : ', ')}
+      <Link to="groups" suffix={`/${id}`}>
+        {name}
+      </Link>
+    </span>
+  ))
 }

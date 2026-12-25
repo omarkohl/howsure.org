@@ -31,10 +31,25 @@ export function readCopy<T>(owner: string, address: string): Promise<Copy<T> | n
   })
 }
 
+function addressIn({ url }: Request): string {
+  const { pathname, search } = new URL(url)
+  return pathname + search
+}
+
+/** The addresses of all copies */
+export async function keptAddresses(owner: string): Promise<string[]> {
+  const kept = await ifPossible(async () => {
+    const name = nameFor(owner)
+    // To open a store that has just been deleted would make it anew
+    return (await caches.has(name)) ? (await caches.open(name)).keys() : []
+  })
+  return (kept ?? []).map(addressIn)
+}
+
 /** Deletes the copies of these addresses. `isGone` can also read them. */
 export function dropPages(
   owner: string,
-  isGone: (path: string, read: () => Promise<unknown>) => boolean | Promise<boolean>
+  isGone: (address: string, read: () => Promise<unknown>) => boolean | Promise<boolean>
 ): Promise<unknown> {
   return ifPossible(async () => {
     const copies = await caches.open(nameFor(owner))
@@ -44,7 +59,7 @@ export function dropPages(
           const found = await copies.match(request)
           return found && ((await found.json()) as Copy<unknown>).data
         }
-        if (await isGone(new URL(request.url).pathname, read)) await copies.delete(request)
+        if (await isGone(addressIn(request), read)) await copies.delete(request)
       })
     )
   })

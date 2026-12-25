@@ -17,6 +17,7 @@ import {
 } from './claims'
 import { writeDraft } from './drafts'
 import { ME, numbersFor, ownNumber, toHundredths } from './ownNumbers'
+import type { Chosen } from './useOwnGroups'
 
 /** Bets with people who are all here: one person types everything, with one amount for all. */
 export interface BetDraft {
@@ -25,6 +26,8 @@ export interface BetDraft {
   note: string
   guests: GuestDraft[]
   invited: InvitedDraft[]
+  /** Those that see the wager */
+  groups: Chosen[]
   maxBet: Decimal
   /** Null: the same as last time, in the calculator too */
   stakes: string | null
@@ -55,13 +58,14 @@ export const newBetDraft = (): BetDraft => ({
   note: '',
   guests: [newGuest(1)],
   invited: [],
+  groups: [],
   maxBet: new Decimal(0),
   stakes: null,
 })
 
 export const betDraftName = ({ id }: Claim) => `bet.${id}`
 
-/** Drafts of an earlier version of the app do not have `invited` */
+/** Drafts of an earlier version of the app do not have `invited` and `groups` */
 export const basisOfBet = ({ guests, maxBet, note, own, stakes }: BetDraft) => ({
   ...{ own, note, guests, maxBet, stakes },
 })
@@ -102,6 +106,7 @@ export function toRound({
   note,
   guests,
   invited,
+  groups,
   maxBet,
   stakes,
 }: ReturnType<typeof completed>): {
@@ -109,6 +114,7 @@ export function toRound({
   own: components['schemas']['Bet'] & { note: string }
   guests: (components['schemas']['Guest'] & { name: string })[]
   invitations?: NewInvitation[]
+  groups?: string[]
 } {
   const amount = toAmount(maxBet)
   return {
@@ -122,6 +128,7 @@ export function toRound({
     ...(invited.length > 0 && {
       invitations: invited.map(({ kind, text }) => ({ kind, text: cleanName(text) })),
     }),
+    ...(groups.length > 0 && { groups: groups.map(g => g.id) }),
   }
 }
 

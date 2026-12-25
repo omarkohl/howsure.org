@@ -37,7 +37,8 @@ export const isNew = (change: Change): change is NewChange =>
 export type ClaimChange = { claim: Claim } & (
   | { kind: 'numbers'; body: ReturnType<typeof toEntry> }
   | { kind: 'edit'; body: ReturnType<typeof toChange> }
-  | { kind: 'bet'; body: ReturnType<typeof toRound> }
+  /** `groups`: the names of those in the body */
+  | { kind: 'bet'; body: ReturnType<typeof toRound>; groups?: string[] }
   /** Other numbers for a round that waits */
   | { kind: 'answer'; body: ReturnType<typeof toAnswer> }
   | { kind: 'result'; body: { outcome: number | null; knownOn: string; knownAt?: number } }

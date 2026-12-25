@@ -8,6 +8,8 @@ const TEXTS: Record<ProposalState, string> = {
   waitsToCancel: 'Cancelling proposed',
   askedToChange: 'Your answer is missing',
   waitsToChange: 'Change proposed',
+  askedToShare: 'Your answer is missing',
+  waitsToShare: 'Question about a group',
 }
 
 const LOOKS: Record<ProposalState, string> = {
@@ -18,6 +20,8 @@ const LOOKS: Record<ProposalState, string> = {
   waitsToCancel: 'bg-gray-200 text-gray-900',
   askedToChange: 'bg-red-100 text-red-900',
   waitsToChange: 'bg-gray-200 text-gray-900',
+  askedToShare: 'bg-red-100 text-red-900',
+  waitsToShare: 'bg-gray-200 text-gray-900',
 }
 
 export default function ProposalBadge({ state }: { state: ProposalState }) {

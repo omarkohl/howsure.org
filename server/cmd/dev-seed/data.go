@@ -23,6 +23,7 @@ type claim struct {
 	proposed      *proposed // instead of a result, in a wager with another account
 	cancelled     *cancelled
 	changed       *changed
+	showing       *showing
 	copied        *copied
 	shared        []shared  // the log of the owner, from before a bet
 	deleted       int       // days ago, the last of the numbers, which were too much
@@ -44,6 +45,7 @@ type bet struct {
 	own    numbers
 	guests []guest
 	places []place
+	groups []string // of the owner, that see the wager
 	later  []round
 }
 
@@ -111,6 +113,12 @@ type changed struct {
 	text, details string
 }
 
+// showing says when somebody wanted a group to see the wager. It stays open without a vote.
+type showing struct {
+	cancelled
+	group string
+}
+
 // copied is a private copy of a wager in which the log of the owner goes on.
 type copied struct {
 	ago  int
@@ -152,7 +160,7 @@ var accounts = []account{
 		email:    "mia@demo.example",
 		username: "mia-demo",
 		name:     "Mia",
-		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a new text to agree to, open payments, one of them to a deleted account, a copy of a wager, a wager that she has left, a blocked person, a group that she leads, one with another admin and one for her alone, predictions that people share in them, one that somebody has withdrawn",
+		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a new text to agree to, open payments, one of them to a deleted account, a copy of a wager, a wager that she has left, a blocked person, a group that she leads, one with another admin and one for her alone, predictions that people share in them, one that somebody has withdrawn, wagers that a group sees, also those of others, and one of which Ben wants that",
 		claims:   miasClaims,
 		blocks:   "zoe@demo.example",
 	},
@@ -160,7 +168,7 @@ var accounts = []account{
 		email:    "ben@demo.example",
 		username: "ben-demo",
 		name:     "Ben",
-		about:    "a few predictions of his own, and wagers with Mia: the same rounds from the other side; in a group without being its admin, with predictions that he shares, and the numbers that Mia shares of a wager",
+		about:    "a few predictions of his own, and wagers with Mia: the same rounds from the other side; in a group without being its admin, with predictions that he shares, and the numbers that Mia shares of a wager; wagers with Zoe that the choir sees",
 		claims: []claim{
 			{
 				text:    "The chess club finds a new room before the winter",
@@ -169,8 +177,30 @@ var accounts = []account{
 				numbers: []numbers{yes(6, 40, "")},
 				bet: &bet{
 					stakes: "eur", most: 5, own: yes(2, 35, "The library has said no"),
-					places: []place{{email: "mia@demo.example"}},
+					places: []place{{email: "mia@demo.example"}}, groups: []string{"Tuesday choir"},
 				},
+			},
+			// Wagers of others, for Mia to look at
+			{
+				text:    "The theatre group plays outside this summer",
+				details: "At least one evening in the park.",
+				due:     in(65),
+				numbers: []numbers{yes(18, 45, ""), yes(7, 80, "I have seen the chairs in the park")},
+				shared:  []shared{{"Tuesday choir", 17, 0}},
+				bet: &bet{
+					stakes: "eur", most: 5, own: yes(16, 60, "The last one was sold out"), guests: []guest{says("Nora", 70)},
+					places: []place{joined("zoe@demo.example", yes(15, 25, "The park wants money for it"))},
+					groups: []string{"Tuesday choir"},
+				},
+			},
+			{
+				text:    "The bus to the lake runs on Sundays again",
+				numbers: []numbers{yes(28, 50, "")},
+				bet: &bet{
+					stakes: "eur", most: 10, own: yes(27, 70, "They look for drivers"),
+					places: []place{joined("zoe@demo.example", yes(26, 40, ""))}, groups: []string{"Tuesday choir"},
+				},
+				proposed: &proposed{result: result{ago: 11, known: 11, outcome: 1}, votes: []vote{{10, "zoe@demo.example", true}}},
 			},
 			{
 				text:    "I finish my thesis on time",
@@ -207,7 +237,7 @@ var accounts = []account{
 		email:    "zoe@demo.example",
 		username: "zoe-demo",
 		name:     "Zoe",
-		about:    "Mia has blocked her: her invitation waits, and she does not notice",
+		about:    "Mia has blocked her: her invitation waits, and she does not notice; wagers with Ben that the choir sees, and those of Mia and Ben at which she can only look",
 		claims: []claim{{
 			text:    "The film festival sells out on the first day",
 			numbers: []numbers{yes(4, 60, "")},
@@ -243,6 +273,7 @@ var miasClaims = []claim{
 			stakes: "eur", most: 10, own: yes(4, 55, "They have put up the signs"),
 			guests: []guest{says("Nora", 30)},
 			places: []place{joined("ben@demo.example", yes(3, 20, "They said so last year too")), {name: "Tom"}},
+			groups: []string{"Tuesday choir"},
 		},
 	},
 	{
@@ -269,7 +300,7 @@ var miasClaims = []claim{
 		numbers: []numbers{yes(16, 50, "")},
 		bet: &bet{
 			stakes: "eur", most: 5, own: yes(15, 80, "I heard it bark"),
-			places: []place{joined("ben@demo.example", yes(14, 25, "That was a TV"))},
+			places: []place{joined("ben@demo.example", yes(14, 25, "That was a TV"))}, groups: []string{"Tuesday choir"},
 		},
 		proposed: &proposed{
 			result: result{ago: 4, known: 4, outcome: 0}, votes: []vote{{3, "ben@demo.example", false}},
@@ -409,6 +440,17 @@ var miasClaims = []claim{
 			cancelled{ago: 15, votes: []vote{{14, "ben@demo.example", true}}},
 			"There is snow on the market square on 25 December", "In the morning, and it has to stay until noon.",
 		},
+	},
+	// Ben wants the choir to see it
+	{
+		text:    "The youth hostel gets new beds",
+		due:     in(75),
+		numbers: []numbers{yes(10, 55, "")},
+		bet: &bet{
+			stakes: "eur", most: 5, own: yes(9, 60, "They have shown us a catalogue"),
+			places: []place{joined("ben@demo.example", yes(8, 35, "They say that every year"))},
+		},
+		showing: &showing{cancelled{ago: 1, by: "ben@demo.example"}, "Tuesday choir"},
 	},
 	// Mia's log goes on in a copy, on which she has not bet with anybody yet
 	{

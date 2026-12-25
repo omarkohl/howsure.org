@@ -335,6 +335,8 @@ may well see differently.
 - **When a wager with others is withdrawn from a group, the logs in it are too**, as they could not be shared without it.
 - **Who leaves a group takes the lines about withdrawn predictions along.** They are only of interest while the person is there.
 - **A proposed result ends the question who sees the wager**, like all other questions. It can be asked again after the result.
+- **"Bet again" does not fill in the groups**, and the short forms cannot choose any: showing a wager to others is a choice of
+  its own each time.
 - **Admins can remove members.** Not in the requirements, but a forwarded link would otherwise let
   somebody in for good.
 - **To remove a member ends the link of the group.** Otherwise the person could come back with it at once. Leaving does not
@@ -345,8 +347,12 @@ may well see differently.
 - **All admins are equal**, so one can also remove the person who has made the group.
 - **At most 100 members in a group, and 50 groups for one user.** The requirements name no limits.
 - **Groups and what is shared in them are not loaded ahead for reading offline**, only kept once they were opened. It can be
-  a lot, and is not about the user. What was withdrawn stays readable in such a copy until the next visit with a connection:
-  the ids of what is still shared come along with what is loaded ahead. The user reads that before sharing.
+  a lot, and is not about the user. What was withdrawn stays readable in such a copy until the next visit with a connection.
+  The user reads that before sharing.
+- **At each visit the browser loads all copies again in which there can be somebody else.** To compare them with what the
+  server says needs a rule for every way in which something can disappear. That is one request for each page that was opened, but
+  not for predictions with a result that nobody else has to do with: these become many. If one is changed or deleted on another
+  device, the old copy stays until it is opened, or until the logout.
 - **Members can predict the same thing at any time**, not only after the result: that is what a group is for.
 - **Without a login, the link of a group says only that it works**, not who has sent it, as it belongs to all admins.
 - **The ranking of personal predictions uses the whole log**, also the time before it was shared.

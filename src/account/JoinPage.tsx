@@ -15,6 +15,7 @@ import { claimPath, formatDay, fullName, inWords, toEntry, type Claim } from './
 import { dropDraft, readDraft, writeDraft } from './drafts'
 import { AmountField, NumbersField } from './fields'
 import { focusOnMount } from './focusOnMount'
+import { inMembers } from './groups'
 import { invalid } from './invalid'
 import { draftOf, needsLogin, whichOf } from './invitationLink'
 import { keepForAnswer } from './keepForAnswer'
@@ -426,6 +427,26 @@ function JoinForm({
             ))}
           </ul>
         </div>
+        {claim.groups.length > 0 && (
+          <div className="space-y-1">
+            <p id="groups" className="text-gray-600">
+              Which groups see this wager
+            </p>
+            <ul aria-labelledby="groups" className="wrap-anywhere">
+              {claim.groups.map(({ name, members, member }, i) => (
+                <li key={i}>
+                  {name}, {inMembers(members)}
+                  {member && ', you are one of them'}
+                </li>
+              ))}
+            </ul>
+            <p>
+              Everybody in {claim.groups.length === 1 ? 'it' : 'them'}, now or later, sees all
+              numbers, notes and amounts, also yours, after the start, and who has to pay. If you
+              take part, you agree to that.
+            </p>
+          </div>
+        )}
       </section>
       <OfflineNote>
         You can only take part with one. What you type stays here until you close this tab.
@@ -465,8 +486,8 @@ function JoinForm({
         <p className="text-sm text-gray-700">
           Nobody sees your numbers, amount and note before the{' '}
           {claim.earlierRounds > 0 ? 'round' : 'wager'} starts. Until then you can change them or
-          leave. After that, all who take part see them, and the bet counts.{' '}
-          {whenItStarts(claim.earlierRounds + 1)}
+          leave. After that, all who take part {claim.groups.length > 0 && 'and the groups above '}
+          see them, and the bet counts. {whenItStarts(claim.earlierRounds + 1)}
         </p>
         {hasAccount(account) && (
           <p className="text-sm wrap-anywhere text-gray-700">

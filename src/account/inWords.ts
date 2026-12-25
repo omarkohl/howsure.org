@@ -61,6 +61,7 @@ export function linesOf(change: Change): Line[] {
           invited ? 'You bet at most' : 'Everyone bets at most',
           amountInWords(own.maxBet, stakes),
         ] as Line,
+        ['Groups that see it', change.groups?.join(', ') ?? ''] as Line,
         ['Why', own.note] as Line,
       ].filter(isLine)
     }

@@ -65,7 +65,7 @@ it('says what others in a wager see, and what stays of invitations and blocks', 
   expect(group).toMatch(/they go on seeing the earlier one/)
   expect(group).toMatch(/you have withdrawn one and when, but not which one/)
   expect(group).toMatch(
-    /A wager, if everybody in it agrees.*While a round waits, they see only that/
+    /A wager, if everybody in it agrees.*Before the start, they see what it is about and who has made it, but no numbers/
   )
   const deletion = about('Can I take my data with me, or delete it?')
   expect(about('Which mails do I get?')).toMatch(/proposes the result of a wager.*after 5 days/)

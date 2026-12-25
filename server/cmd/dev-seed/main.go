@@ -302,7 +302,15 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 		}
 		later = later[before:]
 		at(c.bet.own.ago)
-		view, err := service.AddRound(ctx, user, view.ID, c.bet.toAPI(users))
+		round := c.bet.toAPI(users)
+		for _, name := range c.bet.groups {
+			group, err := s.groupOf(ctx, user, name)
+			if err != nil {
+				return err
+			}
+			round.Groups = append(round.Groups, group)
+		}
+		view, err := service.AddRound(ctx, user, view.ID, round)
 		if err != nil {
 			return err
 		}
@@ -399,6 +407,13 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 			Text: n.text, Details: n.details, Outcomes: view.Outcomes,
 		}})
 	}
+	if n := c.showing; n != nil {
+		group, err := s.groupOf(ctx, find(users, n.by).ID, n.group)
+		if err != nil {
+			return err
+		}
+		return ask(n.cancelled, claims.NewProposal{Kind: store.ShareProposal, Share: &claims.NewShare{Group: group}})
+	}
 	if c.proposed == nil {
 		return nil
 	}
@@ -426,15 +441,23 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 	return propose(*c.corrected)
 }
 
+// groupOf finds a group of the user by its name.
+func (s *seeder) groupOf(ctx context.Context, user int64, name string) (string, error) {
+	list, err := groups.New(s.Store, s.now).List(ctx, user)
+	if err != nil {
+		return "", err
+	}
+	return list[slices.IndexFunc(list, func(g groups.Summary) bool { return g.Name == name })].ID, nil
+}
+
 // share lets a group see the log of the user, perhaps only for some days.
 func (s *seeder) share(
 	ctx context.Context, service *claims.Claims, user int64, claim string, with shared, at func(ago int),
 ) error {
-	list, err := groups.New(s.Store, s.now).List(ctx, user)
+	group, err := s.groupOf(ctx, user, with.group)
 	if err != nil {
 		return err
 	}
-	group := list[slices.IndexFunc(list, func(g groups.Summary) bool { return g.Name == with.group })].ID
 	at(with.ago)
 	if _, err = service.ShareLog(ctx, user, claim, group); err != nil || with.until == 0 {
 		return err

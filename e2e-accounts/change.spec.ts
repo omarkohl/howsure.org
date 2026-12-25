@@ -100,7 +100,9 @@ test('one no keeps the text, and a payment stays as it is after a yes', async ({
   await button(page, 'Propose').click()
   await other.reload()
   await tab(other, 'Details').click()
-  await expect(other.getByText(/While a result is proposed, nobody can change/)).toBeVisible()
+  await expect(
+    other.getByText(/While a result is proposed, nobody can change the text/)
+  ).toBeVisible()
   await tab(other, 'Now').click()
   await button(other, 'Agree').click()
   await confirm(other, 'Agree')

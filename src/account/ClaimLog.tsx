@@ -18,7 +18,7 @@ import {
 import { CARD, NOTE } from './looks'
 import { isUnsent } from './outbox'
 import { formatScore } from './score'
-import { cancelOf, changeOf, isInRound, nameOfRound, proposalOf, type Round } from './proposals'
+import { cancelOf, isInRound, proposalOf, whatIsAsked, type Round } from './proposals'
 import { asUser } from './session'
 import { groupsSee, isOwn, whoSees } from './sharing'
 import { Button, ErrorText } from './ui'
@@ -300,13 +300,13 @@ function RoundCard({
 function WhyNotCancel({ claim, round }: { claim: Claim; round: Round }) {
   const open = cancelOf(claim)
   if (round.cancelledAt !== null || !isInRound(claim, round)) return null
-  const why = open
-    ? open.round === round.number
+  const asked = whatIsAsked(claim)
+  const why =
+    open?.round === round.number
       ? 'It is proposed to cancel this round: see “Now”.'
-      : `First all have to decide whether to cancel ${nameOfRound(claim, open.round)}. After that, you can propose it for this one.`
-    : changeOf(claim)
-      ? 'First all have to decide whether to change the text: see “Now”. After that, you can propose to cancel this round.'
-      : proposalOf(claim) &&
-        'While a result is proposed, nobody can cancel a round. If you want that, do not agree, or withdraw the proposal.'
+      : asked
+        ? `First all have to decide ${asked}: see “Now”. After that, you can propose to cancel this round.`
+        : proposalOf(claim) &&
+          'While a result is proposed, nobody can cancel a round. If you want that, do not agree, or withdraw the proposal.'
   return why && <p className="mt-2 text-sm text-gray-700">{why}</p>
 }

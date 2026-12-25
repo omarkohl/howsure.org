@@ -126,7 +126,7 @@ export default function RoundForm({
         <NumbersField outcomes={outcomes} numbers={draft.own} onChange={own => change({ own })} />
       </div>
       <TextArea label="Why?" optional value={draft.note} onChange={note => change({ note })} />
-      <GroupsSeeIt claim={claim} />
+      <GroupsSeeIt claim={claim} inRound />
       {claim.may.addGuests && (
         <KnownGuests
           claim={claim}

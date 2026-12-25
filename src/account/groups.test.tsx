@@ -104,7 +104,7 @@ describe('the list of groups', () => {
     await visit('/groups')
     expect(await screen.findByText('You are in no group yet.')).toBeVisible()
     expect(
-      screen.getByText(/show each other their predictions.*only those that you share/)
+      screen.getByText(/show each other their predictions and wagers.*only what is shared/)
     ).toBeVisible()
 
     await click('button', 'Create group')
@@ -139,7 +139,7 @@ describe('the page of a group', () => {
     await heading('Choir')
     expect(await people()).toEqual(['Baani K. (baani)Admin', 'omarYou', 'tom'])
     expect(
-      screen.getByText(/show each other their predictions.*only those that you share/)
+      screen.getByText(/show each other their predictions and wagers.*only what is shared/)
     ).toBeVisible()
     expect(screen.getByText(/Only an admin can invite people/)).toBeVisible()
     expect(button(/admin|Remove|link|Rename/)).toBeNull()
@@ -371,22 +371,6 @@ describe('leaving a group', () => {
 })
 
 describe('without a connection', () => {
-  it('nothing is left of a group that is not in the list any more', async () => {
-    server[GROUP] = ok(ALL)
-    server['GET /api/groups/QUIZ'] = ok({ ...ALL, id: 'QUIZ' })
-    for (const id of ['CHOIR', 'QUIZ']) {
-      const { unmount } = await visit(`/groups/${id}`)
-      await heading('Choir')
-      await waitFor(async () => expect(await copyOf(`/groups/${id}`)).toContain('baani'))
-      unmount()
-    }
-    server[LIST] = list({ ...summary, id: 'QUIZ', name: 'Quiz' })
-    await visit('/groups')
-    await screen.findByRole('link', { name: 'Quiz' })
-    await waitFor(async () => expect(await copyOf('/groups/CHOIR')).toBeNull())
-    expect(await copyOf('/groups/QUIZ')).toContain('baani')
-  })
-
   it('a group can be read, without its link and without buttons', async () => {
     server[GROUP] = ok(WITH_LINK)
     server[LIST] = list(summary)

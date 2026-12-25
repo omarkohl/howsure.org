@@ -22,6 +22,12 @@ async function check(page: Page): Promise<void> {
   expect(width).toBeLessThanOrEqual(PHONE.width)
 }
 
+/** A dialog fades in, and so its colours are paler at first. */
+const comesIn = (page: Page) =>
+  page.getByRole('dialog').evaluate(async dialog => {
+    await Promise.all(dialog.getAnimations({ subtree: true }).map(a => a.finished))
+  })
+
 /** As in offline.spec.ts */
 async function setOffline(context: BrowserContext, offline: boolean): Promise<void> {
   if (context.browser()!.browserType().name() !== 'firefox') return context.setOffline(offline)
@@ -41,6 +47,139 @@ async function linkOfNewGroup(page: Page): Promise<string> {
   await button(page, `Copy link for ${GROUP}`).click()
   return page.getByRole('textbox', { name: `Link for ${GROUP}` }).inputValue()
 }
+
+/** Opens the claim from the page of the group. */
+async function openInGroup(page: Page, group: string, claim: string): Promise<void> {
+  await goByMenu(page, 'My groups')
+  await page.getByRole('link', { name: group }).click()
+  await page.getByRole('link', { name: new RegExp(claim) }).click()
+  await expect(title(page)).toHaveText(claim)
+}
+
+const bets = async (page: Page, amount: string) =>
+  page.getByRole('spinbutton', { name: /bets? at most/ }).fill(amount)
+
+test('a wager that a group sees, for which all in it agree', async ({
+  page,
+  address,
+  openDevice,
+}) => {
+  test.slow() // three people, and axe
+  const [other, third] = [await openDevice(), await openDevice()]
+  await other.setViewportSize(PHONE)
+  await third.setViewportSize(PHONE)
+  const omar = await signUp(page, address)
+  const link = await linkOfNewGroup(page)
+  await signUp(third, `chau-${address}`)
+  await third.goto(link)
+  await button(third, 'Join the group').click()
+  await expect(title(third)).toHaveText(GROUP)
+
+  // Omar chooses the group with the bet, and invites somebody who is not in it
+  await predict(page, CLAIM, '70')
+  await button(page, 'Make it a wager').click()
+  await button(page, '+ Invite someone').click()
+  await button(page, 'Only a link').click()
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Baani')
+  await bets(page, '10')
+  const choice = page.getByRole('checkbox', { name: `${GROUP}, 2 members` })
+  await expect(choice).not.toBeChecked()
+  await choice.check()
+  await expect(main(page)).toContainText('the numbers, notes and amounts of everybody')
+  await check(page)
+  await button(page, 'Send invitations').click()
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed'))
+  })
+  await button(page, 'Copy link for Baani').click()
+  const invitation = await page.getByRole('textbox', { name: 'Link for Baani' }).inputValue()
+  await expect(main(page)).toContainText(`Participants and ${GROUP} see it`)
+
+  // The group sees only that it waits
+  await openInGroup(third, GROUP, CLAIM)
+  await expect(main(third)).toContainText('The wager waits for answers.')
+  await expect(main(third)).not.toContainText('70%')
+  await check(third)
+
+  // Baani reads who will see it before she takes part
+  const baani = await signUp(other, `baani-${address}`)
+  await other.goto(invitation)
+  await expect(other.getByRole('list', { name: 'Which groups see this wager' })).toHaveText(
+    `${GROUP}, 2 members`
+  )
+  await expect(main(other)).toContainText('If you take part, you agree to that.')
+  await check(other)
+  await other.getByRole('spinbutton', { name: 'Your probability for Yes' }).fill('20')
+  await bets(other, '10')
+  await button(other, 'Take part').click()
+  await expect(other.getByText(/the wager has started/)).toBeVisible()
+
+  // Chau can read all of it, and nothing more
+  await third.reload()
+  await expect(main(third)).toContainText(`You see this wager in ${GROUP}.`)
+  await expect(main(third)).toContainText('Each of them risks at most 10.00')
+  await expect(main(third)).toContainText('70% Yes')
+  await expect(main(third)).toContainText('20% Yes')
+  await expect(button(third, 'Predict this too')).toBeVisible()
+  await expect(button(third, 'Propose the result')).toBeHidden()
+  await check(third)
+
+  // To take it back needs a yes of Baani too. At first she says no
+  await page.reload()
+  const takeBack = async () => {
+    await tab(page, 'Details').click()
+    await button(page, `Do not show it to ${GROUP} any more`).click()
+    await expect(page.getByRole('dialog')).toContainText(`${baani} has to say yes within 7 days`)
+    await confirm(page, 'Propose')
+    await expect(page.getByText(/^You propose .* It counts when all have agreed\.$/)).toBeVisible()
+  }
+  await takeBack()
+  await tab(page, 'Now').click()
+  await check(page)
+  await other.reload()
+  await expect(main(other)).toContainText('Your answer is missing')
+  await button(other, 'I do not agree').click()
+  await confirm(other, 'I do not agree')
+  await expect(other.getByText(/^Nothing changes about who sees the wager/)).toBeVisible()
+  await page.reload()
+  await takeBack()
+  await other.reload()
+  await button(other, 'Agree').click()
+  await confirm(other, 'Agree')
+  await expect(other.getByText(`${GROUP} does not see this wager any more.`)).toBeVisible()
+  await third.reload()
+  await expect(title(third)).toHaveText('Page not found')
+
+  // Omar shows it again, and Baani finds the question on the start page
+  await page.reload()
+  await tab(page, 'Details').click()
+  await button(page, 'Show the wager to a group').click()
+  await expect(title(page)).toHaveText('Show the wager to a group')
+  await expect(page.getByRole('radio', { name: GROUP })).toBeChecked()
+  await check(page)
+  await button(page, 'Propose').click()
+  await expect(page.getByText(`You propose to show this wager to ${GROUP}.`)).toBeVisible()
+  await other.goto('/')
+  await other
+    .getByRole('region', { name: 'Do you agree?' })
+    .getByRole('link', { name: new RegExp(CLAIM) })
+    .click()
+  await expect(main(other)).toContainText(`${omar} proposes to show this wager to ${GROUP}`)
+  await expect(main(other)).toContainText('You are not in it.')
+  await button(other, 'Agree').click()
+  await expect(other.getByRole('dialog')).toContainText('it counts at once')
+  await comesIn(other)
+  await check(other)
+  await confirm(other, 'Agree')
+  await expect(other.getByText(`${GROUP} sees this wager now.`)).toBeVisible()
+
+  await goByMenu(third, 'My groups')
+  await third.getByRole('link', { name: GROUP }).click()
+  const line = third.getByRole('list', { name: 'Shared predictions and wagers' })
+  await expect(line).toContainText(omar)
+  await expect(line).toContainText(baani)
+  await check(third)
+})
 
 test('a prediction that a group sees, until it is withdrawn', async ({
   page,
@@ -128,7 +267,7 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   // A prediction of her own starts with nothing but the text
   await button(other, 'Predict this too').click()
   await expect(other.getByRole('textbox', { name: 'Claim' })).toHaveValue(CLAIM)
-  await expect(main(other)).toContainText('Filled in with a prediction from a group.')
+  await expect(main(other)).toContainText('Filled in with the text from a group.')
   await expect(other.getByRole('textbox', { name: 'Why? (optional)' })).toHaveValue('')
   await other.goto(claimUrl)
   await expect(title(other)).toHaveText(CLAIM)
@@ -137,10 +276,7 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   await tab(page, 'Details').click()
   await button(page, `Stop sharing with ${GROUP}`).click()
   await expect(page.getByRole('dialog')).toContainText('The group sees that you have withdrawn')
-  // It comes in, and so its colours are paler at first
-  await page.getByRole('dialog').evaluate(async dialog => {
-    await Promise.all(dialog.getAnimations({ subtree: true }).map(a => a.finished))
-  })
+  await comesIn(page)
   await check(page)
   await confirm(page, 'Stop sharing')
   await expect(page.getByText(`${GROUP} does not see this any more.`)).toBeVisible()

@@ -234,7 +234,7 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 		}
 	}
 	slices.Sort(openStakes)
-	if !slices.Equal(openStakes, []string{"cookies", "cookies", "cookies", "cookies", "cookies", "cookies", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "hugs"}) || paid == 0 {
+	if !slices.Equal(openStakes, []string{"cookies", "cookies", "cookies", "cookies", "cookies", "cookies", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "hugs"}) || paid == 0 {
 		t.Errorf("open wagers for %q, %d with several settlements", openStakes, paid)
 	}
 	if most != 3 {
@@ -274,20 +274,22 @@ func TestWagersBetweenAccounts(t *testing.T) {
 		if !slices.ContainsFunc(tasks[0].Rounds, func(c claims.Summary) bool { return c.Asked }) {
 			t.Error("no round waits for Mia")
 		}
-		asked, disputed, toCancel, toChange := 0, 0, 0, 0
+		asked, disputed, toCancel, toChange, toShare := 0, 0, 0, 0, 0
 		for _, c := range tasks[0].Proposals {
 			if c.Proposals[0].Kind == store.CancelProposal {
 				toCancel++
 			} else if c.Proposals[0].Kind == store.ChangeProposal {
 				toChange++
+			} else if c.Proposals[0].Kind == store.ShareProposal {
+				toShare++
 			} else if c.Proposals[0].Disputed {
 				disputed++
 			} else if !c.Proposals[0].Voted {
 				asked++
 			}
 		}
-		if asked != 1 || disputed != 1 || toCancel != 1 || toChange != 1 {
-			t.Errorf("Mia has %d results to agree to, %d disputed ones, %d rounds to cancel, %d texts to change", asked, disputed, toCancel, toChange)
+		if asked != 1 || disputed != 1 || toCancel != 1 || toChange != 1 || toShare != 1 {
+			t.Errorf("Mia has %d results to agree to, %d disputed ones, %d rounds to cancel, %d texts to change, %d groups to agree to", asked, disputed, toCancel, toChange, toShare)
 		}
 		if got := tasks[0].Invitations[0].Inviter.Username; got == nil || *got != "ben-demo" {
 			t.Errorf("invited by %v", got)
@@ -571,7 +573,7 @@ func TestOldTables(t *testing.T) {
 	}
 }
 
-func TestPredictionsInGroups(t *testing.T) {
+func TestWhatGroupsSee(t *testing.T) {
 	d := newDevSite(t)
 	d.seed()
 	s, _, _ := d.open()
@@ -593,7 +595,7 @@ func TestPredictionsInGroups(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		own, deleted := 0, 0
+		own, deleted, wagers, waiting, disputed := 0, 0, 0, 0, 0
 		for _, c := range view.Shared {
 			found, err := service.Get(t.Context(), mia.ID, c.ID)
 			if err != nil {
@@ -602,14 +604,24 @@ func TestPredictionsInGroups(t *testing.T) {
 			if found.TakesPart {
 				own++
 			}
+			if c.Wager != nil {
+				wagers++
+				if c.Wager.Waiting {
+					waiting++
+				}
+				if c.Wager.Disputed {
+					disputed++
+				}
+			}
 			deleted += len(found.DeletedEntries)
 		}
-		seen[g.Name] = fmt.Sprintf("%d, own %d, deleted entries %d, withdrawn %d", len(view.Shared), own, deleted, len(view.Withdrawn))
+		seen[g.Name] = fmt.Sprintf("%d, own %d, deleted entries %d, withdrawn %d, wagers %d, waiting %d, disputed %d",
+			len(view.Shared), own, deleted, len(view.Withdrawn), wagers, waiting, disputed)
 	}
 	for name, want := range map[string]string{
-		"Tuesday choir": "2, own 0, deleted entries 1, withdrawn 1",
-		"Quiz night":    "2, own 1, deleted entries 0, withdrawn 0",
-		"Family":        "0, own 0, deleted entries 0, withdrawn 0",
+		"Tuesday choir": "7, own 2, deleted entries 1, withdrawn 1, wagers 5, waiting 2, disputed 1",
+		"Quiz night":    "2, own 1, deleted entries 0, withdrawn 0, wagers 0, waiting 0, disputed 0",
+		"Family":        "0, own 0, deleted entries 0, withdrawn 0, wagers 0, waiting 0, disputed 0",
 	} {
 		if seen[name] != want {
 			t.Errorf("%s: %s, want %s", name, seen[name], want)

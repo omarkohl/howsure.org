@@ -1,8 +1,8 @@
 import { useId } from 'react'
 import { formatTime, inTimes, type Claim } from './claims'
 import { CARD } from './looks'
-import { isOwn, ownVote, whoProposes, type ProposalToChange, type VoteAction } from './proposals'
-import { Button } from './ui'
+import { whoProposes, type ProposalToChange, type VoteAction } from './proposals'
+import OwnAnswer from './OwnAnswer'
 import Voters from './Voters'
 import WhatChanges from './WhatChanges'
 
@@ -32,16 +32,7 @@ export default function ChangeProposal({
         one no ends the proposal, as does a proposed result.
       </p>
       <p>Proposed: {inTimes(proposal.createdAt, proposal.madeAt)}</p>
-      {canAct && isOwn(claim, proposal) && (
-        <Button look="quiet" onClick={() => onAsk('withdraw')}>
-          Withdraw the proposal
-        </Button>
-      )}
-      {canAct && !isOwn(claim, proposal) && ownVote(claim, proposal)?.agrees && (
-        <Button look="quiet" onClick={() => onAsk('dispute')}>
-          I do not agree any more
-        </Button>
-      )}
+      {canAct && <OwnAnswer claim={claim} proposal={proposal} onAsk={onAsk} />}
     </section>
   )
 }

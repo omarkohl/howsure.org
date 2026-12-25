@@ -532,7 +532,10 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 - Offline reading: the app itself keeps the last answer for each list, claim and the statistics in the
   Cache API. So that nothing has to be opened first, it also loads all open claims and the lists with one
   request (`GET /me/offline`, `preload.ts`): when it is opened or looked at, at most every 5 minutes, and after
-  each change. The copies are in a store for each account and version of the API. It shows this copy, with its time, if
+  each change. Then it loads every other copy again that it has not heard of for 5 minutes, 4 at a time (`loadKept`): the new
+  answer replaces the copy, and `not_found` or `not_allowed` deletes it. So nothing stays that others have changed, withdrawn or deleted.
+  A page that fails is tried again the next time. Predictions with a result, with nobody else in them and in no group, are left
+  out, as these become many over the years. The copies are in a store for each account and version of the API. It shows this copy, with its time, if
   the server cannot be reached or has not answered after 3 seconds. A logout,
   another account and an answer 401 delete the copies; deleting a claim deletes its copy and those of all
   lists.
@@ -1310,8 +1313,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 
 ## Release 3: groups and rankings
 
-Built are [groups](#groups) and [sharing](#sharing), but wagers only on the server. Not built are the screens for these and
-the [rankings](#rankings).
+Built are [groups](#groups) and [sharing](#sharing). Not built are the [rankings](#rankings).
 
 ### Tables
 
@@ -1398,12 +1400,12 @@ In the browser:
   belongs to the account that has opened it, and is in no offline copy. Whoever is in the group already gets
   straight to it. There is nothing to decline.
 - Offline, one can read the list and the groups that were opened before, without the link and without actions. Leaving
-  deletes the copy of the group, and so does the answer that it is gone, or a list without it. The copies of all claims go with
+  deletes the copy of the group at once, and so does its page if the group is gone. The copies of all claims go with
   it that have to do with the group (`groupsIn`).
 
 ### Sharing
 
-The server has all of this. There are no screens yet to share a wager. A group can see two things of a claim, and also both:
+A group can see two things of a claim, and also both:
 
 - **A log**, by its owner, at any time, also after the result (`PUT /claims/{id}/shares/{group}`). While others with an
   account take part, only with a group that sees the wager (`wager_not_shared`), as the text belongs to them too; for
@@ -1466,8 +1468,7 @@ gives a claim only to those who take part, and all changes go through it; `look`
 
 `GET /groups/{id}` lists the claims (`shared`), with people, result and state, but without numbers: these are one click away. It
 is made from whole claims, about 0.5 ms for each. The export has the groups of each claim, the deleted entries and the own
-withdrawals. Shared claims of others are not in it, nor in the lists and the statistics. `GET /me/offline` has only their ids
-(`inGroups`). A member who takes no part does not get `createdAt`: a copy is younger than its entries, which would tell of
+withdrawals. Shared claims of others are not in it, nor in the lists and the statistics. A member who takes no part does not get `createdAt`: a copy is younger than its entries, which would tell of
 the original.
 
 In the browser, for a log:
@@ -1482,10 +1483,29 @@ In the browser, for a log:
   "New" with the text, the details and the outcomes only.
 - Whoever takes part and sees the log of somebody else in a group finds it in the page of the wager, as "not part of the bet".
 - The list of a group has no numbers. Below it are the lines about what was withdrawn.
-- A claim of a group that was opened can be read offline. The copy goes when the server says that it is gone, when the list of
-  the group or `inGroups` does not have it any more, and with the group. So the next visit with a connection deletes it. Until
-  then it stays on the device, which the forms and /privacy say.
-- The form keeps to the group that the user has seen chosen. If that is gone from the list, it says so, and nothing is chosen.
+- A claim of a group that was opened can be read offline. The next visit with a connection loads it again, or deletes it if it is
+  gone (see "Browser"). Until then the copy stays on the device, which the forms and /privacy say.
+
+In the browser, for a wager:
+
+- **The form for the first round** has the groups of the user as boxes to tick, none at first, with what these will see. "Bet
+  again" ticks none either, and the short forms have no groups. A bet that waits on the device names its groups; if the user has
+  left one by the time it is sent, the server refuses it (`not_found`), and nothing is started.
+- **Before joining** (`/join`), people read the names and sizes of the groups, that these see everything after the start, and
+  that taking part is the yes to it. If a group is new since then, the page says that the wager has changed (`terms`).
+- **"Groups that see this wager"**, under "Details", is for all who take part. "Show the wager to a group" (`#show`) and "Do not
+  show it any more" say who has to agree before they propose it, or do it at once if nobody else has an account. "Groups that see all
+  my numbers" is the part for the own log.
+- **The open question** is a card in "Now" with the group, its size, whether the user is in it, what follows, and who has
+  answered; the answers are at the bottom, also beside a round that waits. Lists show it as "Question about a group", or as "Your
+  answer is missing". The start page has it under "Do you agree?" or "Waiting for others to agree". It needs a connection.
+- **A member who takes no part** sees the page of a wager (`GroupClaim`) with rounds, payments and a proposed result with its
+  votes, without any action except "Predict this too". Of a round that waits, they read only that. The list of the
+  group has the people, "A round waits for answers" and "Result disputed".
+- Forms for a round say that these groups will see the numbers, the amount and the note.
+
+A choice of a group stays with the one that the user has seen (`useOwnGroups`). If that is gone from the list, the form says
+so, and nothing takes its place.
 
 ### Rankings
 
@@ -1514,8 +1534,4 @@ the year of `known_on`; the server's clock in UTC decides which year is now.
 | `GET /groups/{id}/rankings?period=year` or `all` | Both rankings                 |
 | `PUT`, `DELETE /claims/{id}/shares/{group}`      | Share or withdraw the own log |
 
-Not built: the rankings, and these parts of the screens:
-
-- the tab Rankings in `/groups/<id>`;
-- all about a shared wager: choosing the groups with the first round, showing them before joining, the `share` proposal, and
-  the page of the wager for members who take no part.
+Not built: the rankings, and their tab in `/groups/<id>`.

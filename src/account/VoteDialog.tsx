@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { formatDay, resultInWords, type Claim } from './claims'
 import { isLastVote, nameOfRound, whoProposes, type Proposal, type VoteAction } from './proposals'
+import { WhatIsShared } from './ShareProposal'
 import WhatChanges from './WhatChanges'
 import WhatFollows from './WhatFollows'
 import WhatIsCancelled from './WhatIsCancelled'
@@ -26,8 +27,8 @@ export default function VoteDialog({
   // Its text stays while it fades out
   const [last, setLast] = useState(asked)
   if (asked && asked !== last) setLast(asked)
-  const texts = last && last.proposal.kind !== 'share' ? TEXTS[last.proposal.kind](last) : null
-  const { result, change } = last?.proposal ?? {}
+  const texts = last && TEXTS[last.proposal.kind](last)
+  const { result, change, share } = last?.proposal ?? {}
   const round = last?.claim.rounds.find(r => r.number === last.proposal.round)
   return (
     <ConfirmDialog
@@ -42,6 +43,7 @@ export default function VoteDialog({
     >
       {last?.action === 'agree' && round && <WhatIsCancelled claim={last.claim} round={round} />}
       {last?.action === 'agree' && change && <WhatChanges claim={last.claim} change={change} />}
+      {last?.action === 'agree' && share && <WhatIsShared share={share} />}
       {last?.action === 'agree' && result && (
         <div className="space-y-1 text-sm wrap-anywhere text-gray-700">
           <p>Known since {formatDay(result.knownOn)}</p>
@@ -148,8 +150,40 @@ function textsOf({ claim, proposal, action }: AskedVote): Texts {
   }
 }
 
-const TEXTS: Record<Exclude<Proposal['kind'], 'share'>, (asked: AskedVote) => Texts> = {
+function textsToShare({ claim, proposal, action }: AskedVote): Texts {
+  const { name, withdraw } = proposal.share!
+  switch (action) {
+    case 'agree':
+      return {
+        title: withdraw
+          ? `Do not show this wager to ${name} any more?`
+          : `Show this wager to ${name}?`,
+        message: `${whoProposes(claim, proposal)} it. ${
+          isLastVote(claim, proposal)
+            ? 'Nobody else is missing, so it counts at once. After that, it only changes if all agree again.'
+            : 'It counts when all have agreed. Until then you can change your answer.'
+        }`,
+        confirm: 'Agree',
+      }
+    case 'dispute':
+      return {
+        title: withdraw ? `Go on showing it to ${name}?` : `Do not show it to ${name}?`,
+        message: `Your no ends the proposal, and nothing changes about who sees the wager.`,
+        confirm: 'I do not agree',
+      }
+    case 'withdraw':
+      return {
+        title: 'Withdraw the proposal?',
+        message:
+          'All answers to it are gone, and nothing changes about who sees the wager. It can be proposed again.',
+        confirm: 'Withdraw',
+      }
+  }
+}
+
+const TEXTS: Record<Proposal['kind'], (asked: AskedVote) => Texts> = {
   result: textsOf,
   cancel: textsToCancel,
   change: textsToChange,
+  share: textsToShare,
 }

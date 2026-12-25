@@ -153,9 +153,15 @@ type Shared struct {
 	Result     *Result         `json:"result"`
 	SharedAt   int64           `json:"sharedAt"` // the first part of it
 	// Logs are the people whose log the group sees.
-	Logs []Party `json:"logs"`
+	Logs []LogOwner `json:"logs"`
 	// Wager is null if the group does not see that there is one.
 	Wager *SharedWager `json:"wager"`
+}
+
+// LogOwner is a Party with its id in the claim.
+type LogOwner struct {
+	Participant int64 `json:"participant"`
+	Party
 }
 
 type SharedWager struct {
@@ -178,7 +184,7 @@ func (c *Claims) SharedWith(tx *store.Tx, viewer int64, group string) ([]Shared,
 		}
 		s := Shared{
 			ID: id, Text: found.Text, ExpectedOn: orNull(found.ExpectedOn), Outcomes: found.outcomes, Result: viewOf(found.Result),
-			Logs: []Party{},
+			Logs: []LogOwner{},
 		}
 		for _, share := range found.shares {
 			if share.GroupID != group {
@@ -192,7 +198,7 @@ func (c *Claims) SharedWith(tx *store.Tx, viewer int64, group string) ([]Shared,
 				continue
 			}
 			p := found.participantWith(share.ParticipantID)
-			s.Logs = append(s.Logs, Party{kindOf(p, viewer), personOf(p)})
+			s.Logs = append(s.Logs, LogOwner{p.ID, Party{kindOf(p, viewer), personOf(p)}})
 		}
 		list = append(list, s)
 	}

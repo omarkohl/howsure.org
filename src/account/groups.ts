@@ -21,7 +21,7 @@ export function checkedName(typed: string): string {
 }
 
 export const WHAT_FOR =
-  'In a group, people show each other their predictions. The others see only those that you share with the group.'
+  'In a group, people show each other their predictions and wagers. The others see only what is shared with the group.'
 
 export const inMembers = (members: number) => (members === 1 ? '1 member' : `${members} members`)
 

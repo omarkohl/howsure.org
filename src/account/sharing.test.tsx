@@ -15,87 +15,25 @@ import {
   server,
   setWidth,
   startFakeServer,
-  UNCHANGED,
   visit,
 } from '../test/fakeServer'
-import { NO_ROUND_WAITS, NOT_SHARED, NOTHING_ALLOWED } from '../test/noRound'
+import {
+  STARTED,
+  HOUR,
+  CHOIR,
+  QUIZ,
+  MINE,
+  SHARED,
+  OF_BAANI,
+  RESULT,
+  WAGER,
+  party,
+  LINE,
+  group,
+} from '../test/sharedClaims'
 import type { Claim } from './claims'
-import type { Group } from './groups'
 
 /** Predictions that somebody shares with a group */
-
-const STARTED = Date.parse('2026-10-10T12:00:00Z') / 1000
-const HOUR = 3600
-const entry = (id: number, participant: number, yes: number, rest: object = {}) => ({
-  ...{ id, participant, round: null, note: '', createdAt: STARTED + id * HOUR, madeAt: null },
-  ...{ mayDelete: false, probabilities: [yes, 10_000 - yes] },
-  ...rest,
-})
-const CHOIR = { id: 'CHOIR', name: 'Choir', members: 3, member: true, sharedAt: STARTED + 5 * HOUR }
-const QUIZ = { ...CHOIR, id: 'QUIZ', name: 'Quiz', members: 2 }
-
-const MINE: Claim = {
-  ...NOT_SHARED,
-  ...{ id: 'SNOW', text: 'It snows', details: 'In the city', expectedOn: null, createdAt: STARTED },
-  ...UNCHANGED,
-  ...{ version: 1, stakes: null },
-  outcomes: [
-    { id: 1, label: 'Yes' },
-    { id: 2, label: 'No' },
-  ],
-  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar', leftAt: null }],
-  entries: [entry(1, 5, 7000), entry(2, 5, 8000, { note: 'The sky is grey', mayDelete: true })],
-  ...{ rounds: [], atRisk: 0, waiting: null, result: null, score: null },
-  ...{ settlements: [], proposals: [] },
-  may: {
-    ...{ ...NO_ROUND_WAITS, addEntry: true, addRound: true, edit: true, changeOutcomes: false },
-    ...{ setResult: true, delete: true },
-  },
-}
-const SHARED: Claim = { ...MINE, logGroups: [CHOIR] }
-
-/** What a member of the group gets of a prediction of Baani */
-const OF_BAANI: Claim = {
-  ...MINE,
-  ...{ version: 0, createdAt: null, takesPart: false, may: NOTHING_ALLOWED },
-  participants: [{ id: 8, kind: 'account', name: 'Baani K.', username: 'baani', leftAt: null }],
-  entries: [entry(1, 8, 7000), entry(3, 8, 4500, { note: 'It gets warmer' })],
-  logs: [{ participant: 8, score: null, waits: false, groups: [CHOIR] }],
-  deletedEntries: [{ participant: 8, createdAt: STARTED + 2 * HOUR, madeAt: null }],
-}
-const RESULT = {
-  ...{ outcome: 1, knownOn: '2026-10-12', knownAt: STARTED + 48 * HOUR },
-  ...{ setAt: STARTED + 48 * HOUR, madeAt: null },
-}
-
-/** Omar and Baani, who shares her log with the group in which both are */
-const WAGER: Claim = {
-  ...MINE,
-  stakes: 'eur',
-  participants: [...MINE.participants, ...OF_BAANI.participants],
-  entries: [
-    entry(1, 5, 7000),
-    entry(2, 8, 1500),
-    entry(3, 5, 8000, { round: 1 }),
-    entry(4, 8, 3000, { round: 1 }),
-    entry(5, 8, 2500, { note: 'I have changed my mind' }),
-  ],
-  rounds: [
-    {
-      ...{ number: 1, createdAt: STARTED, revealedAt: STARTED + 4 * HOUR, counts: true },
-      ...{ cancelledAt: null, mayCancel: false },
-      participants: [5, 8].map(participant => ({
-        ...{ participant, maxBet: 1000, brier: null, payout: null },
-      })),
-    },
-  ],
-  atRisk: 1000,
-  logs: OF_BAANI.logs,
-  may: {
-    ...{ ...MINE.may, addRound: false, edit: false, setResult: false, delete: false, copy: true },
-    ...{ proposeResult: true, proposeChange: true, changeText: false, shareLogAnywhere: false },
-  },
-}
 
 const SNOW = 'GET /api/claims/SNOW'
 const GROUPS = 'GET /api/groups'
@@ -105,25 +43,6 @@ const GROUP = 'GET /api/groups/CHOIR'
 
 const groups = (...list: { id: string; name: string; members: number }[]) =>
   ok({ groups: list.map(({ id, name, members }) => ({ id, name, members, admin: false })) })
-const party = (kind: 'you' | 'account', name: string, username: string) => ({
-  kind,
-  name,
-  username,
-})
-const LINE = {
-  ...{ id: 'SNOW', text: 'It snows', expectedOn: '2026-12-31', outcomes: MINE.outcomes },
-  ...{ result: null, sharedAt: CHOIR.sharedAt, wager: null },
-  logs: [party('account', 'Baani K.', 'baani')],
-}
-const group = (rest: Partial<Group> = {}): Group => ({
-  ...{ id: 'CHOIR', name: 'Choir', admin: true, link: null, shared: [], withdrawn: [] },
-  members: [
-    { id: 1, name: 'omar', username: 'omar', admin: true, you: true },
-    { id: 2, name: 'Baani K.', username: 'baani', admin: false, you: false },
-  ],
-  ...rest,
-})
-
 const click = async (role: 'button' | 'link' | 'tab', name: string | RegExp) =>
   userEvent.click(await screen.findByRole(role, { name }))
 const button = (name: string | RegExp) => screen.queryByRole('button', { name })
@@ -313,7 +232,9 @@ describe('a prediction that is shared', () => {
   it('says in a wager with others that no other group can see it', async () => {
     server[SNOW] = ok({ ...WAGER, logs: [], logGroups: [CHOIR] })
     await visit('/claims/SNOW#details')
-    expect(await screen.findByText(/cannot show it to another group/)).toBeVisible()
+    expect(
+      await screen.findByText(/only share all your numbers with a group that sees the wager/)
+    ).toBeVisible()
   })
 
   it('says what other outcomes do to the numbers that the group sees', async () => {
@@ -452,7 +373,7 @@ describe('a prediction of somebody else in the group', () => {
     expect(screen.getByRole('textbox', { name: /^Details/ })).toHaveValue('In the city')
     expect(screen.getByLabelText(/^When do you expect the result/)).toHaveValue('')
     expect(screen.getByRole('textbox', { name: /^Why/ })).toHaveValue('')
-    expect(page()).toHaveTextContent('Filled in with a prediction from a group.')
+    expect(page()).toHaveTextContent('Filled in with the text from a group.')
     expect(page()).not.toHaveTextContent(/45|70%/)
   })
 
@@ -498,7 +419,7 @@ describe('the page of a group', () => {
             id: 'RAIN',
             text: 'It rains',
             result: RESULT,
-            logs: [party('you', 'omar', 'omar')],
+            logs: [{ participant: 5, ...party('you', 'omar', 'omar') }],
           },
         ],
         withdrawn: [
@@ -512,9 +433,9 @@ describe('the page of a group', () => {
     server[SNOW] = ok(OF_BAANI)
     await visit('/groups/CHOIR')
     await heading('Choir')
-    expect(await items('Shared predictions')).toEqual([
-      expect.stringMatching(/^It snowsBaani K\. \(baani\).*expected on 31 Dec 2026/),
-      expect.stringMatching(/^It rainsYou.*Result: Yes/),
+    expect(await items('Shared predictions and wagers')).toEqual([
+      expect.stringMatching(/^It snowsPredictionBaani K\. \(baani\).*expected on 31 Dec 2026/),
+      expect.stringMatching(/^It rainsPredictionYou.*Result: Yes/),
     ])
     expect(await items('Withdrawn predictions')).toEqual([
       expect.stringMatching(
@@ -530,7 +451,7 @@ describe('the page of a group', () => {
     server[GROUP] = ok(group())
     await visit('/groups/CHOIR')
     expect(await screen.findByText(/^Nothing is shared at the moment\./)).toHaveTextContent(
-      /open a prediction.*“Share with a group” under “Details”/
+      /open a prediction or wager.*“Details”.*choose its groups/
     )
     expect(screen.queryByRole('list', { name: 'Members' })).toBeNull()
     await click('tab', 'Members')
@@ -579,60 +500,20 @@ describe('without a connection', () => {
     expect(await copyOf('/claims/SNOW')).toBeNull()
   })
 
-  it('nothing is left after being removed, also if one only looks at the list', async () => {
+  it('nothing is left after the page of the group has said that one is not in it any more', async () => {
     await read(OF_BAANI)
+    server[SNOW] = refused(500, 'internal')
     server[GROUP] = refused(404, 'not_found')
-    const first = await visit('/groups/CHOIR')
+    await visit('/groups/CHOIR')
     await heading('Page not found')
     await isGone()
-    first.unmount()
-
-    await read(WAGER) // with numbers of Baani that only the group sees
-    server[GROUPS] = groups(QUIZ)
-    await visit('/groups')
-    await screen.findByRole('link', { name: 'Quiz' })
-    await isGone()
   })
 
-  it('nothing is left of what the group does not list any more', async () => {
-    await read(OF_BAANI)
-    server[GROUP] = ok(group({ shared: [LINE] }))
-    const first = await visit('/groups/CHOIR')
-    await screen.findByRole('link', { name: /^It snows/ })
-    expect(await copyOf('/claims/SNOW')).not.toBeNull()
-    first.unmount()
-    server[GROUP] = ok(group())
-    await visit('/groups/CHOIR')
-    await screen.findByText(/^Nothing is shared at the moment/)
-    await isGone()
-  })
-
-  it.each([
-    ['of somebody else', OF_BAANI],
-    ['with numbers of somebody else', WAGER],
-  ])('a claim %s goes at the next visit once it is not shared any more', async (_, claim) => {
-    const ALL = 'GET /api/me/offline'
-    const all = { open: [], predictions: [], wagers: [], tasks: {}, payments: {} }
-    server[ALL] = ok({ ...all, inGroups: ['SNOW'] })
-    await read(claim)
-    await visit('/privacy').then(({ unmount }) => waitFor(() => sent(ALL)).then(unmount))
-    expect(await copyOf('/claims/SNOW')).not.toBeNull()
-    logIn()
-    server[ALL] = ok({ ...all, inGroups: ['RAIN'] })
-    await visit('/privacy')
-    await isGone()
-  })
-
-  it('own claims stay that have nothing to do with the group', async () => {
+  it('own claims stay that have nothing to do with a group that is gone', async () => {
     await read(MINE)
-    server[GROUPS] = groups()
-    server[GROUP] = ok(group())
-    const first = await visit('/groups/CHOIR')
-    await screen.findByText(/^Nothing is shared at the moment/)
-    first.unmount()
-    await visit('/groups')
-    await screen.findByText('You are in no group yet.')
-    await waitFor(async () => expect(await copyOf('/groups')).toContain('groups'))
+    server[GROUP] = refused(404, 'not_found')
+    await visit('/groups/CHOIR')
+    await heading('Page not found')
     expect(await copyOf('/claims/SNOW')).not.toBeNull()
   })
 

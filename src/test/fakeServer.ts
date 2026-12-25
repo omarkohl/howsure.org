@@ -65,6 +65,7 @@ function fakeCaches() {
         delete: async (request: Request) => entries.delete(pathOf(request)),
       }
     },
+    has: async (name: string) => all.has(name),
     keys: async () => [...all.keys()],
     delete: async (name: string) => all.delete(name),
   }
@@ -103,6 +104,7 @@ export function startFakeServer() {
     // Whatever a test has not opened is not there without a connection, unless it says so
     'GET /api/me/offline': refused(500, 'internal'),
     'GET /api/blocks': ok({ people: [] }),
+    'GET /api/groups': ok({ groups: [] }),
     'GET /api/tasks': ok({
       invitations: [],
       rounds: [],

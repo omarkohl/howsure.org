@@ -32,6 +32,7 @@ const OUT_OF_DATE: (ErrorCode | 'offline')[] = [
   'round_held',
   'round_over',
   'round_waits',
+  'share_proposed',
   'too_few',
   'wager_not_shared',
 ]

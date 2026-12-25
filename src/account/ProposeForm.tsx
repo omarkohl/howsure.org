@@ -11,6 +11,7 @@ import {
   lateRounds,
   proposalOf,
   proposeName,
+  shareOf,
   whoProposes,
 } from './proposals'
 import { orPresentState } from './roundActions'
@@ -125,6 +126,12 @@ export default function ProposeForm({
       {changeOf(claim) && (
         <p className="text-sm text-gray-700">
           It is proposed to change the text. That ends with your proposal: the present text counts.
+        </p>
+      )}
+      {shareOf(claim) && (
+        <p className="text-sm text-gray-700">
+          It is proposed to change which group sees the wager. That ends with your proposal: nothing
+          changes about it.
         </p>
       )}
       <div className="space-y-2">

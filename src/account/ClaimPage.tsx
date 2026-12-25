@@ -46,14 +46,16 @@ import {
   cancelOf,
   changeOf,
   hasOtherVote,
-  nameOfRound,
   newsOf,
   ownVote,
   proposalOf,
   proposeName,
   proposeToCancel,
+  proposeToShare,
+  shareOf,
   stateOf,
   vote,
+  whatIsAsked,
   type VoteAction,
 } from './proposals'
 import ResultPanel from './ResultPanel'
@@ -74,8 +76,9 @@ import {
 } from './roundActions'
 import RoundForm from './RoundForm'
 import GroupClaim from './GroupClaim'
-import ShareForm from './ShareForm'
-import SharedWith from './SharedWith'
+import ShareForm, { type Part } from './ShareForm'
+import ShareProposal from './ShareProposal'
+import SharedWith, { type SharedGroup } from './SharedWith'
 import { canShare, groupsSee, logsSeen, updateName, whoSeesClaim, youSeeIt } from './sharing'
 import RoundDialog, { type AskedAction } from './RoundDialog'
 import { useShortcuts } from './shortcuts'
@@ -114,6 +117,7 @@ const FORMS = [
   'round',
   'change',
   'share',
+  'show',
 ] as const
 const VIEWS = [...TABS, ...FORMS] as const
 type View = (typeof VIEWS)[number]
@@ -133,6 +137,7 @@ function possible(view: View, claim: Claim): boolean {
   if (view === 'round') return may.proposeRound
   if (view === 'change') return may.proposeChange
   if (view === 'share') return canShare(claim)
+  if (view === 'show') return may.proposeShare
   return true
 }
 
@@ -263,7 +268,8 @@ function ClaimView({
   const ofResult = proposalOf(loaded)
   const toCancel = cancelOf(loaded)
   const toChange = changeOf(loaded)
-  const proposal = ofResult ?? toCancel ?? toChange // never more than one
+  const toShare = shareOf(loaded)
+  const proposal = ofResult ?? toCancel ?? toChange ?? toShare // never more than one
   const waitsForOthers = loaded.waiting !== null || proposal !== undefined
   useWhenVisible(
     () => {
@@ -349,9 +355,19 @@ function ClaimView({
       void preload()
       headingRef.current?.focus() // the button is gone
     })
-  const stopSharing = ({ id: group, name }: Claim['logGroups'][number]) =>
+  const withShareKey = useTryKey()
+  const stopSharing = (part: Part, { id: group, name }: SharedGroup) =>
     void run(async () => {
       setMessage('')
+      if (part === 'wager') {
+        const sent = withShareKey([group, claim.version], key =>
+          proposeToShare(claim, { group, withdraw: true }, key)
+        )
+        onChange(await orPresentState(claim, sent, onChange)) // the page says what has become of it
+        void preload()
+        headingRef.current?.focus()
+        return
+      }
       const path = { id: claim.id, group }
       onChange(await asUser(call('delete', '/claims/{id}/shares/{group}', { path })))
       setMessage(`${name} does not see this any more.`)
@@ -445,6 +461,9 @@ function ClaimView({
         {toChange && (
           <ChangeProposal claim={shown} proposal={toChange} canAct={canVote} onAsk={askVote} />
         )}
+        {toShare && (
+          <ShareProposal claim={shown} proposal={toShare} canAct={canVote} onAsk={askVote} />
+        )}
         {shown.waiting && (
           <WaitingRound
             claim={shown}
@@ -479,7 +498,7 @@ function ClaimView({
         onPropose={() => openForm('change')}
         onReload={onChange}
         onLeave={() => setLeft(true)}
-        onShare={() => openForm('share')}
+        onShare={part => openForm(part === 'wager' ? 'show' : 'share')}
         onStopSharing={stopSharing}
       />
     ),
@@ -530,17 +549,24 @@ function ClaimView({
             if (!now.may.proposeResult) setRefusal('What you have chosen in the form is not sent.')
           }}
         />
-      ) : view === 'share' ? (
+      ) : view === 'share' || view === 'show' ? (
         <ShareForm
+          key={view}
           claim={claim}
+          part={view === 'show' ? 'wager' : 'log'}
           onShared={(shared, group, formIsOpen) => {
             onChange(shared)
-            setMessage(`${group} sees this now.`)
+            // Of the wager, the page itself says what is new
+            if (view === 'share') {
+              setMessage(
+                isWager(shared) ? `${group} sees all your numbers now.` : `${group} sees this now.`
+              )
+            } else void preload()
             if (formIsOpen) close()
           }}
           onReload={now => {
             onChange(now)
-            if (!canShare(now)) setRefusal('It is not shared.')
+            if (!possible(view, now)) setRefusal('It is not shared.')
           }}
           onCancel={close}
         />
@@ -780,11 +806,10 @@ function Actions({
 
 /** For somebody who could propose a change at another time */
 function whyNoChange(claim: Claim): string {
-  const toCancel = cancelOf(claim)
   if (changeOf(claim)) return 'It is proposed to change the text: see “Now”.'
-  if (toCancel) {
-    return `First all have to decide whether to cancel ${nameOfRound(claim, toCancel.round)}. After that, you can propose to change the text.`
-  }
+  const asked = whatIsAsked(claim)
+  if (asked)
+    return `First all have to decide ${asked}. After that, you can propose to change the text.`
   return proposalOf(claim)
     ? 'While a result is proposed, nobody can change the text. If you want that, do not agree, or withdraw the proposal.'
     : // Somebody who joins with a later round does not see what is proposed for an earlier one
@@ -809,8 +834,8 @@ function Details({
   /** The claim as it is now, if it has changed */
   onReload: (claim: Claim) => void
   onLeave: () => void
-  onShare: () => void
-  onStopSharing: (group: Claim['logGroups'][number]) => void
+  onShare: (part: Part) => void
+  onStopSharing: (part: Part, group: SharedGroup) => void
 }) {
   const kind = isWager(claim) ? 'wager' : 'prediction'
   const [asked, setAsked] = useState(false)

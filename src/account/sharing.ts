@@ -7,11 +7,13 @@ const isShared = (claim: Claim) => claim.logGroups.length > 0
 
 const groupsOf = (claim: Claim) => listed(claim.logGroups.map(g => g.name))
 
+/** "Choir sees", or "Choir and Quiz see" */
+export const namesSee = (groups: { name: string }[], still = '') =>
+  `${listed(groups.map(g => g.name))} ${still}${groups.length === 1 ? 'sees' : 'see'}`
+
 /** For a sentence that goes on: "Choir sees" or "Choir and Quiz still see", or null if no group does */
 export const groupsSee = (claim: Claim, still = '') =>
-  isShared(claim)
-    ? `${groupsOf(claim)} ${still}${claim.logGroups.length === 1 ? 'sees' : 'see'}`
-    : null
+  isShared(claim) ? namesSee(claim.logGroups, still) : null
 
 /** "you see it", or "you and Choir see it" */
 export const youSeeIt = (claim: Claim) =>
@@ -20,9 +22,12 @@ export const youSeeIt = (claim: Claim) =>
 /** Who sees the claim, for its page */
 export function whoSeesClaim(claim: Claim, hasOthers: boolean): string {
   if (!isWager(claim)) return `Only ${youSeeIt(claim)}`
-  // The groups see nothing of the wager
+  const { groups } = claim
+  const who = [hasOthers ? 'Participants' : 'You', ...groups.map(g => g.name)]
+  const base = !hasOthers && groups.length === 0 ? 'Only you see it' : `${listed(who)} see it`
+  // That is another matter: a group of the log alone sees nothing of the wager
   const sees = groupsSee(claim)
-  return `${hasOthers ? 'Participants see it' : 'Only you see it'}${sees ? ` · ${sees} your numbers` : ''}`
+  return base + (sees ? ` · ${sees} ${groups.length > 0 ? 'all ' : ''}your numbers` : '')
 }
 
 /** For an entry that not all in the wager see, or null */
@@ -50,3 +55,11 @@ export const logsSeen = (claim: Claim) =>
     score,
     groups,
   }))
+
+/** Before the user asks the others who sees the wager */
+export function whoHasToAgree(claim: Claim): string {
+  const others = peopleOf(claim).filter(({ id }) =>
+    claim.participants.some(p => p.id === id && p.kind === 'account')
+  )
+  return `${listed(others.map(p => p.name))} ${others.length === 1 ? 'has' : 'have'} to say yes within 7 days${claim.waiting ? ', and also whoever joins until then' : ''}. Silence is not a yes, and one no ends the proposal.`
+}

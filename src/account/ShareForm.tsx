@@ -2,58 +2,74 @@ import { useState } from 'react'
 import Link from '../Link'
 import { ApiError, call } from './api'
 import { FormPage } from './ClaimForms'
-import { isWager, type Claim } from './claims'
+import { hasOthers, isWager, type Claim } from './claims'
 import { focusOnMount } from './focusOnMount'
+import GoneGroups from './GoneGroups'
 import { inMembers } from './groups'
 import { invalid } from './invalid'
+import { proposeToShare } from './proposals'
 import { orPresentState } from './roundActions'
 import { asUser } from './session'
+import { whoHasToAgree } from './sharing'
 import { Button, ErrorText, Page } from './ui'
 import { useIsOpen } from './useIsOpen'
-import { useLoad } from './useLoad'
+import { useOwnGroups, type Chosen } from './useOwnGroups'
 import { useRequest } from './useRequest'
+import { useTryKey } from './useTryKey'
+import WhatTheGroupSees from './WhatTheGroupSees'
 
-const TITLE = 'Share with a group'
+/** What a group will see: all numbers of the user, or the wager, to which all others have to agree */
+export type Part = 'log' | 'wager'
 
-/** Says what a group will see before the user shows it their log. */
+/** Says what a group will see before the user shows it to them. */
 export default function ShareForm({
   claim,
+  part,
   onShared,
   onReload,
   onCancel,
 }: {
   claim: Claim
+  part: Part
   onShared: (claim: Claim, group: string, isOpen: boolean) => void
   /** The claim as it is now, if it has changed */
   onReload: (claim: Claim) => void
   onCancel: () => void
 }) {
-  const { data, error: loadError, retry } = useLoad('/groups', undefined)
-  const [chosen, setChosen] = useState<{ id: string; name: string } | null>(null)
+  const [chosen, setChosen] = useState<Chosen | null>(null)
+  const { groups: own, error: loadError, retry, gone } = useOwnGroups(chosen ? [chosen] : [])
   const { busy, error, run } = useRequest()
   const isOpen = useIsOpen()
+  const withKey = useTryKey()
 
+  const isOfWager = part === 'wager'
+  const asks = isOfWager && hasOthers(claim)
   // In a wager with others, only those that see the wager
-  const possible = (data?.groups ?? []).filter(
-    ({ id }) => claim.may.shareLogAnywhere || claim.groups.some(g => g.id === id)
+  const possible = (own ?? []).filter(
+    ({ id }) => isOfWager || claim.may.shareLogAnywhere || claim.groups.some(g => g.id === id)
   )
-  const groups = possible.filter(({ id }) => !claim.logGroups.some(g => g.id === id))
+  const seeIt = isOfWager ? claim.groups : claim.logGroups
+  const groups = possible.filter(({ id }) => !seeIt.some(g => g.id === id))
   // Kept, so that no other list can put another one in its place
   if (!chosen && groups.length === 1) setChosen(groups[0])
   const group = groups.find(g => g.id === chosen?.id)
-  const isGone = data && chosen && !group
+  const title = isOfWager
+    ? 'Show the wager to a group'
+    : isWager(claim)
+      ? 'Share my numbers with a group'
+      : 'Share with a group'
 
-  if (!data || groups.length === 0) {
+  if (groups.length === 0) {
     return (
-      <Page title={TITLE} headingRef={focusOnMount}>
+      <Page title={title} headingRef={focusOnMount}>
         <div className="mt-4 space-y-4 text-gray-900">
-          {isGone && <Gone {...chosen} />}
+          <GoneGroups groups={gone} />
           {loadError ? (
             <>
               <ErrorText>{loadError}</ErrorText>
               <Button onClick={retry}>Try again</Button>
             </>
-          ) : !data ? (
+          ) : !own ? (
             <p>Loading…</p>
           ) : possible.length > 0 ? (
             <p>All your groups see it already.</p>
@@ -71,28 +87,35 @@ export default function ShareForm({
     )
   }
 
+  const request = (group: string) =>
+    isOfWager
+      ? withKey([claim.version, group], key =>
+          proposeToShare(claim, { group, withdraw: false }, key)
+        )
+      : asUser(call('put', '/claims/{id}/shares/{group}', { path: { id: claim.id, group } }))
   const share = () =>
     run(async () => {
       if (!group) throw invalid('Choose a group.')
-      const path = { id: claim.id, group: group.id }
-      const sent = asUser(call('put', '/claims/{id}/shares/{group}', { path })).catch(error => {
+      const sent = request(group.id).catch(error => {
         if (!(error instanceof ApiError && error.code === 'not_found')) throw error
         retry()
-        throw new ApiError('not_found', 'It is not shared: the group or the prediction is gone.')
+        const what = isWager(claim) ? 'wager' : 'prediction'
+        throw new ApiError('not_found', `It is not shared: the group or the ${what} is gone.`)
       })
       onShared(await orPresentState(claim, sent, onReload), group.name, isOpen())
     })
   return (
     <FormPage
-      title={TITLE}
-      submitLabel="Share"
+      title={title}
+      submitLabel={asks ? 'Propose' : 'Share'}
       claim={claim}
-      withoutConnection="You can only share it with one."
+      withoutConnection={`You can only ${asks ? 'propose something' : 'share it'} with one.`}
       busy={busy}
       error={error}
       onSubmit={() => void share()}
       onCancel={onCancel}
     >
+      {asks && <p className="text-sm wrap-anywhere text-gray-700">{whoHasToAgree(claim)}</p>}
       <fieldset className="space-y-1">
         <legend className="text-sm font-medium text-gray-900">Which group?</legend>
         {groups.map(({ id, name, members }) => (
@@ -109,43 +132,37 @@ export default function ShareForm({
             </span>
           </label>
         ))}
-        {isGone && <Gone {...chosen} />}
+        <GoneGroups groups={gone} />
       </fieldset>
-      <WhatTheySee claim={claim} />
+      <div className="space-y-2 text-sm text-gray-700">
+        <h2 className="font-medium text-gray-900">What the group sees</h2>
+        {isOfWager ? <WhatTheGroupSees /> : <OfTheLog claim={claim} />}
+      </div>
     </FormPage>
   )
 }
 
-const Gone = ({ name }: { name: string }) => (
-  <p role="status" className="text-sm wrap-anywhere text-red-700">
-    You are not in {name} any more.
-  </p>
-)
-
-function WhatTheySee({ claim }: { claim: Claim }) {
+function OfTheLog({ claim }: { claim: Claim }) {
   const seesWager = claim.groups.length > 0
   return (
-    <div className="space-y-2 text-sm text-gray-700">
-      <h2 className="font-medium text-gray-900">What the group sees</h2>
-      <ul className="list-disc space-y-1 pl-5">
+    <ul className="list-disc space-y-1 pl-5">
+      <li>
+        All your numbers and notes for this, with their times: the earlier ones, and those that you
+        add later. Also the text, the details, the result and your score.
+      </li>
+      {isWager(claim) && (
         <li>
-          All your numbers and notes for this, with their times: the earlier ones, and those that
-          you add later. Also the text, the details, the result and your score.
+          Your numbers and notes of your bets too, once a round has started, or has ended without a
+          start.
+          {!seesWager && ' But nothing else of the wager, and not that there is one.'}
         </li>
-        {isWager(claim) && (
-          <li>
-            Your numbers and notes of your bets too, once a round has started, or has ended without
-            a start.
-            {!seesWager && ' But nothing else of the wager, and not that there is one.'}
-          </li>
-        )}
-        <li>Everybody in the group can read it, also people who join later.</li>
-        <li>
-          If you delete a number later, they see that there was one, and when. If you stop sharing,
-          they see that you have withdrawn a prediction, but not which one. What somebody has opened
-          can stay on their device until they use this app there again with a connection.
-        </li>
-      </ul>
-    </div>
+      )}
+      <li>Everybody in the group can read it, also people who join later.</li>
+      <li>
+        If you delete a number later, they see that there was one, and when. If you stop sharing,
+        they see that you have withdrawn a prediction, but not which one. What somebody has opened
+        can stay on their device until they use this app there again with a connection.
+      </li>
+    </ul>
   )
 }

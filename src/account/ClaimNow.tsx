@@ -53,13 +53,26 @@ export default function ClaimNow({
         </Fragment>
       ))}
       {isSeveral && <AllBets claim={claim} />}
-      {claim.rounds.length > 0 && !claim.result && !proposalOf(claim) && hasOthers(claim) && (
-        <p className="text-sm text-gray-700">
-          Others with an account take part, so nobody can set the result alone. Whoever knows what
-          happened proposes it, and it counts when all have agreed.
-        </p>
+      {claim.rounds.length > 0 &&
+        !claim.result &&
+        !proposalOf(claim) &&
+        claim.takesPart &&
+        hasOthers(claim) && (
+          <p className="text-sm text-gray-700">
+            Others with an account take part, so nobody can set the result alone. Whoever knows what
+            happened proposes it, and it counts when all have agreed.
+          </p>
+        )}
+      {!claim.waiting ? (
+        <Latest claim={claim} />
+      ) : (
+        !claim.takesPart && (
+          <p className="text-sm text-gray-700">
+            {claim.rounds.length > 0 ? 'Another round' : 'The wager'} waits for answers. You see its
+            numbers once it has started.
+          </p>
+        )
       )}
-      {!claim.waiting && <Latest claim={claim} />}
     </>
   )
 }
@@ -105,7 +118,11 @@ function ResultCard({
         </p>
       ))}
       {!claim.takesPart ? (
-        <p>0 is perfect, 2 is the worst. Each number counts for as long as it was the last one.</p>
+        claim.logs.length > 0 && (
+          <p>
+            0 is perfect, 2 is the worst. Each number counts for as long as it was the last one.
+          </p>
+        )
       ) : claim.score !== null ? (
         <>
           <p className="pt-2 text-gray-900">
@@ -154,10 +171,12 @@ function MadeOffline({ claim, round }: { claim: Claim; round: Claim['rounds'][nu
           {formatTime(round.createdAt)}.
         </p>
       )}
-      <p className="mt-2">
-        The first time counts. It comes from the device, so it could be faked. If you do not trust
-        it, you can cancel the bet under “Rounds”{hasOthers(claim) && ', if all in it agree'}.
-      </p>
+      {claim.takesPart && (
+        <p className="mt-2">
+          The first time counts. It comes from the device, so it could be faked. If you do not trust
+          it, you can cancel the bet under “Rounds”{hasOthers(claim) && ', if all in it agree'}.
+        </p>
+      )}
     </section>
   )
 }
@@ -184,9 +203,10 @@ function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }
     return (
       <div className="space-y-2">
         <p className="text-gray-900">
-          You risk at most <strong>{amountInWords(stakeOf(round), stakes)}</strong>.
+          {claim.takesPart ? 'You risk' : 'Each of them risks'} at most{' '}
+          <strong>{amountInWords(stakeOf(round), stakes)}</strong>.
           {rounding(round.participants.length, stakes)}
-          <WithWaiting claim={claim} />
+          {claim.takesPart && <WithWaiting claim={claim} />}
         </p>
         <PayoutPreview
           {...toWager(bettersOf(claim, round))}
@@ -308,7 +328,7 @@ function AllBets({ claim }: { claim: Claim }) {
   )
   return (
     <div className="space-y-2">
-      {!result && (
+      {!result && claim.takesPart && (
         <p className="text-gray-900">
           You risk at most <strong>{amountInWords(riskBefore(claim), stakes)}</strong>
           {own > 1 && ` in ${own} rounds together`}.

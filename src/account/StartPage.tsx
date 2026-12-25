@@ -13,7 +13,7 @@ import { today } from './days'
 import { CopyNote } from './notes'
 import { withNumbersInList } from './outbox'
 import QuickEntry from './QuickEntry'
-import { stateInList, type ProposalState } from './proposals'
+import { ASKED, stateInList, type ProposalState } from './proposals'
 import { whenItStarts } from './startRule'
 import { Button, ErrorText, Page } from './ui'
 import { useLoad } from './useLoad'
@@ -168,9 +168,7 @@ function Claims(tasks: {
   // The numbers of a bet do not change, so nothing on the device is newer
   const proposed = (state: ProposalState) =>
     tasks.proposals.filter(claim => stateInList(claim) === state)
-  const asked = tasks.proposals.filter(claim =>
-    ['asked', 'askedToCancel', 'askedToChange'].includes(stateInList(claim)!)
-  )
+  const asked = tasks.proposals.filter(claim => ASKED.includes(stateInList(claim)))
   const disputed = proposed('disputed')
   const isDue = (claim: ClaimSummary) => claim.expectedOn! <= today()
   const due = results.filter(isDue)
@@ -195,7 +193,7 @@ function Claims(tasks: {
       )}
       <Section
         title="Do you agree?"
-        hint="Somebody says what happened, or wants to cancel a round or to change the text. Open it to see what follows, then agree or not."
+        hint="Somebody says what happened, or wants to cancel a round, to change the text, or to change which group sees the wager. Open it to see what follows, then agree or not."
         claims={asked}
       />
       <Section
@@ -218,9 +216,9 @@ function Claims(tasks: {
       <OpenPayments {...tasks.payments} />
       <Section
         title="Waiting for others to agree"
-        hint="Only then the result counts, the round is cancelled, or the text changes."
-        claims={tasks.proposals.filter(claim =>
-          ['waits', 'waitsToCancel', 'waitsToChange'].includes(stateInList(claim)!)
+        hint="Only then the result counts, the round is cancelled, the text changes, or another group sees the wager."
+        claims={tasks.proposals.filter(
+          claim => !asked.includes(claim) && !disputed.includes(claim)
         )}
       />
       <Section
