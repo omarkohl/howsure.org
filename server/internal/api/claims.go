@@ -94,6 +94,20 @@ func (a *API) copyClaim(w http.ResponseWriter, r *http.Request, user store.User)
 	writeJSON(w, http.StatusOK, copied{id})
 }
 
+func (a *API) leave(w http.ResponseWriter, r *http.Request, user store.User) {
+	var stamp claims.Stamp
+	if !readJSON(w, r, &stamp) {
+		return
+	}
+	claim, err := a.Claims.Leave(r.Context(), user.ID, r.PathValue("id"), stamp)
+	answerClaim(w, r, claim, err)
+}
+
+func (a *API) comeBack(w http.ResponseWriter, r *http.Request, user store.User) {
+	claim, err := a.Claims.ComeBack(r.Context(), user.ID, r.PathValue("id"))
+	answerClaim(w, r, claim, err)
+}
+
 func (a *API) addEntry(w http.ResponseWriter, r *http.Request, user store.User) {
 	var entry claims.NewEntry
 	if !readJSON(w, r, &entry) {

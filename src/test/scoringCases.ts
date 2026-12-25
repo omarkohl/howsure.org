@@ -353,6 +353,7 @@ function settle(input: ClaimInput): ClaimCase {
     outcomes: ['Yes', 'No'].map((label, i) => ({ id: i + 1, label })),
     participants: Array.from({ length: people }, (_, i) => ({
       ...{ id: i + 1, kind: 'account' as const, name: `person${i}`, username: `person${i}` },
+      leftAt: null,
     })),
     entries: rounds.flatMap(({ bets }, i) =>
       bets.map(({ person, predictions }) => ({

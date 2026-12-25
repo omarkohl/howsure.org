@@ -94,6 +94,7 @@ type Participant struct {
 	ID   int64  `json:"id"`
 	Kind string `json:"kind"`
 	Person
+	LeftAt *int64 `json:"leftAt"` // null: has not left the wager
 }
 
 // Person has the display name if there is one, else the username. As anybody can choose any display name, the
@@ -131,6 +132,7 @@ type Rights struct {
 	// For the waiting round
 	Answer      bool `json:"answer"`
 	LeaveRound  bool `json:"leaveRound"`
+	Leave       bool `json:"leave"`       // the wager
 	ManageRound bool `json:"manageRound"` // invite, renew
 	StartRound  bool `json:"startRound"`
 	// WithdrawRound is also for others if a later round has waited for long
@@ -161,11 +163,13 @@ func rightsOf(viewer int64, c claim, now time.Time) (may Rights, visible bool) {
 	waiting := c.waiting()
 	me := c.participant(viewer)
 	manages := waiting != nil && c.managerOf(*waiting) == viewer
+	isHere := c.participantOf(viewer).LeftAt.IsZero()
 	may = Rights{
 		AddEntry:      open && c.participantOf(viewer).LogMovedTo == "",                 // it would not count
 		Copy:          open && c.hasBet(me) && c.participantOf(viewer).LogMovedTo == "", // without a bet, nothing would be left
-		ProposeRound:  open && waiting == nil && !c.isFrozen() && c.hasBet(me),
-		Answer:        waiting != nil && !c.isFrozen(),
+		ProposeRound:  open && waiting == nil && !c.isFrozen() && c.hasBet(me) && isHere,
+		Answer:        waiting != nil && !c.isFrozen() && isHere,
+		Leave:         isHere && c.whyNotLeave(viewer) == nil,
 		ProposeChange: c.whyNoChange(viewer) == nil,
 		ProposeResult: !c.decidesAlone(viewer) && c.whyNoResult(viewer) == nil,
 		LeaveRound: waiting != nil && !c.isFrozen() && waiting.ProposerID != me && !slices.Contains(waiting.Declined, me) &&
@@ -344,7 +348,7 @@ func (c claim) view(viewer int64, may Rights, now time.Time) View {
 	authors := map[int64]store.Participant{}
 	for _, p := range c.participants {
 		authors[p.ID] = p
-		v.Participants = append(v.Participants, Participant{p.ID, kindOf(p, viewer), personOf(p)})
+		v.Participants = append(v.Participants, Participant{p.ID, kindOf(p, viewer), personOf(p), secondsOf(p.LeftAt)})
 	}
 	for _, e := range c.entries {
 		if !c.maySee(viewer, authors[e.ParticipantID], e.RoundID) {
@@ -537,6 +541,7 @@ type Summary struct {
 	// MayWithdraw: the round of somebody else has waited for so long that the viewer can withdraw it
 	MayWithdraw bool `json:"mayWithdraw"`
 	Shared      bool `json:"shared"` // somebody else with an account takes part
+	Left        bool `json:"left"`   // the viewer has left it
 	// Proposals wait for somebody, not always for the viewer.
 	Proposals []store.OpenProposal `json:"proposals"`
 }
@@ -589,6 +594,7 @@ func (c *Claims) listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, err
 			Score:         scores[s.ID],
 			Waiting:       s.Waits,
 			Shared:        s.Shared,
+			Left:          s.Left,
 			Asked:         s.Asked,
 			Proposals:     s.Proposals,
 			HasBet:        s.HasBet,

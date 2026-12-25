@@ -28,7 +28,7 @@ const PREDICTION: Claim = {
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
   ],
-  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar' }],
+  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar', leftAt: null }],
   entries: [
     {
       id: 11,
@@ -74,8 +74,8 @@ const WAGER: Claim = {
   stakes: 'eur',
   participants: [
     ...PREDICTION.participants,
-    { id: 6, kind: 'guest', name: 'Baani', username: null },
-    { id: 7, kind: 'guest', name: 'Chau', username: null },
+    { id: 6, kind: 'guest', name: 'Baani', username: null, leftAt: null },
+    { id: 7, kind: 'guest', name: 'Chau', username: null, leftAt: null },
   ],
   entries: [
     { ...PREDICTION.entries[0], mayDelete: true },
@@ -481,7 +481,14 @@ describe('the page of a wager', () => {
         startsAfter: null,
       },
       may: {
-        ...{ addEntry: true, copy: false, addRound: false, proposeRound: false, edit: false },
+        ...{
+          addEntry: true,
+          copy: false,
+          leave: false,
+          addRound: false,
+          proposeRound: false,
+          edit: false,
+        },
         ...{
           changeText: false,
           proposeChange: true,
@@ -542,7 +549,10 @@ describe('the page of a wager', () => {
   it('does not take a guest for the user, whatever the name is', async () => {
     server['GET /api/claims/RAIN'] = ok({
       ...FINISHED,
-      participants: [WAGER.participants[0], { id: 6, kind: 'guest', name: 'You', username: null }],
+      participants: [
+        WAGER.participants[0],
+        { id: 6, kind: 'guest', name: 'You', username: null, leftAt: null },
+      ],
       entries: WAGER.entries.slice(0, 3),
       settlements: [{ ...OPEN, id: 4, from: 6, to: 5, amount: 270 }],
       rounds: [

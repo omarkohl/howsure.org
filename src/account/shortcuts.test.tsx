@@ -30,7 +30,7 @@ const claim = (id: string): Claim => ({
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
   ],
-  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar' }],
+  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar', leftAt: null }],
   entries: [
     {
       ...{
@@ -63,6 +63,7 @@ const summary = (id: string): ClaimSummary => ({
     hasBet: true,
     mayWithdraw: false,
     shared: false,
+    left: false,
     proposals: [],
     outcomes: claim(id).outcomes,
     probabilities: [7000, 3000],

@@ -23,6 +23,7 @@ type claim struct {
 	cancelled     *cancelled
 	changed       *changed
 	copied        *copied
+	left          int       // days ago, by the owner
 	received      int       // days ago, all payments that the result has led to
 	corrected     *proposed // after that
 }
@@ -133,7 +134,7 @@ var accounts = []account{
 		email:    "mia@demo.example",
 		username: "mia-demo",
 		name:     "Mia",
-		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a new text to agree to, open payments, a copy of a wager, a blocked person",
+		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a new round, a round to cancel, a new text to agree to, open payments, a copy of a wager, a wager that she has left, a blocked person",
 		claims:   miasClaims,
 		blocks:   "zoe@demo.example",
 	},
@@ -368,6 +369,17 @@ var miasClaims = []claim{
 			places: []place{joined("ben@demo.example", yes(17, 30, "They want a sauna"))},
 		},
 		copied: &copied{ago: 12, says: []numbers{yes(3, 75, "I have seen the slide on a truck")}},
+	},
+	// Mia has left it, so it is under "Left"
+	{
+		text:    "Our street gets trees",
+		due:     in(200),
+		numbers: []numbers{yes(43, 35, "")},
+		bet: &bet{
+			stakes: "eur", most: 5, own: yes(42, 30, "They want to keep the parking spaces"),
+			places: []place{joined("ben@demo.example", yes(41, 65, "There was a petition"))},
+		},
+		left: 9,
 	},
 	// Wagers with guests
 	{

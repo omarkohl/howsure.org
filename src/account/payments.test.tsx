@@ -37,8 +37,8 @@ const WON: Claim = {
     { id: 2, label: 'No' },
   ],
   participants: [
-    { id: 5, kind: 'you', name: 'omar', username: 'omar' },
-    { id: 7, kind: 'account', name: 'Chau', username: 'chau' },
+    { id: 5, kind: 'you', name: 'omar', username: 'omar', leftAt: null },
+    { id: 7, kind: 'account', name: 'Chau', username: 'chau', leftAt: null },
   ],
   entries: [numbers(5, 80), numbers(7, 30)],
   rounds: [
@@ -118,7 +118,10 @@ describe('the payments of a wager', () => {
   it('are called paid by whoever pays a guest', async () => {
     server[CLAIM] = ok({
       ...WON,
-      participants: [WON.participants[0], { id: 7, kind: 'guest', name: 'Baani', username: null }],
+      participants: [
+        WON.participants[0],
+        { id: 7, kind: 'guest', name: 'Baani', username: null, leftAt: null },
+      ],
       settlements: [{ ...WON.settlements[0], from: 5, to: 7 }],
     })
     await visit('/claims/RAIN')
@@ -235,7 +238,7 @@ describe('groups of payments', () => {
   })
 
   it('mix neither deleted accounts nor units that only the details name', () => {
-    const deleted = { kind: 'deleted', name: null, username: null } as const
+    const deleted = { kind: 'deleted', name: null, username: null, leftAt: null } as const
     expect(totals([deleted, deleted])).toHaveLength(2)
     expect(totals([{ stakes: 'other' }, { stakes: 'other', claim: 'SNOW' }])).toHaveLength(2)
   })

@@ -41,9 +41,9 @@ const WAGER: Claim = {
     { id: 2, label: 'No' },
   ],
   participants: [
-    { id: 5, kind: 'you', name: 'omar', username: 'omar' },
-    { id: 7, kind: 'account', name: 'Chau', username: 'chau' },
-    { id: 8, kind: 'account', name: 'Devi', username: 'devi' },
+    { id: 5, kind: 'you', name: 'omar', username: 'omar', leftAt: null },
+    { id: 7, kind: 'account', name: 'Chau', username: 'chau', leftAt: null },
+    { id: 8, kind: 'account', name: 'Devi', username: 'devi', leftAt: null },
   ],
   entries: [
     ...[entry(11, 5, 1, 8000), entry(12, 7, 1, 3000), entry(13, 8, 1, 5000)],
@@ -305,6 +305,7 @@ describe('the start page', () => {
       hasBet: true,
       mayWithdraw: false,
       shared: true,
+      left: false,
     },
     proposals: [{ kind: 'cancel', disputed: false, voted }],
   })

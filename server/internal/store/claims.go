@@ -48,6 +48,7 @@ type Participant struct {
 	HasDisputed bool  // once, any result of this claim
 	// LogMovedTo is the claim in which the log goes on, or empty
 	LogMovedTo string
+	LeftAt     time.Time // zero: has not left the wager
 }
 
 // Name is what the others call them, empty for a deleted user.
@@ -79,6 +80,7 @@ type Summary struct {
 	Asked         bool   // it waits for this user too, who takes part in earlier ones
 	HasBet        bool   // the user takes part in a round that has started
 	Shared        bool   // somebody else with an account takes part
+	Left          bool   // the user has left it
 	Proposals     []OpenProposal
 }
 
@@ -253,6 +255,11 @@ func (t *Tx) DeleteParticipant(id int64) error {
 	return t.exec(`DELETE FROM participants WHERE id = ?`, id)
 }
 
+// SetLeft takes zero for somebody who has come back.
+func (t *Tx) SetLeft(participant int64, at time.Time) error {
+	return t.exec(`UPDATE participants SET left_at = ? WHERE id = ?`, orNull(at), participant)
+}
+
 // MoveLog says where the log of a participant goes on, or with an empty id that it is here. Only they see that.
 func (t *Tx) MoveLog(participant int64, to string) error {
 	return t.exec(`UPDATE participants SET log_moved_to = nullif(?, ''), version = version + 1 WHERE id = ?`, to, participant)
@@ -281,11 +288,14 @@ func (t *Tx) ForgetThoughts(participant int64) error {
 
 func (t *Tx) Participants(claim string) ([]Participant, error) {
 	return many(t, `SELECT participants.id, ifnull(user_id, 0), ifnull(username, ''),
-			ifnull(display_name, ''), ifnull(guest_name, ''), version, has_disputed, ifnull(log_moved_to, '')
+			ifnull(display_name, ''), ifnull(guest_name, ''), version, has_disputed, ifnull(log_moved_to, ''), left_at
 		FROM participants LEFT JOIN users ON users.id = user_id
 		WHERE claim_id = ? ORDER BY participants.id`, []any{claim},
 		func(rows *sql.Rows) (p Participant, err error) {
-			return p, rows.Scan(&p.ID, &p.UserID, &p.Username, &p.DisplayName, &p.GuestName, &p.Version, &p.HasDisputed, &p.LogMovedTo)
+			var left sql.NullInt64
+			err = rows.Scan(&p.ID, &p.UserID, &p.Username, &p.DisplayName, &p.GuestName, &p.Version, &p.HasDisputed, &p.LogMovedTo, &left)
+			p.LeftAt = timeOrZero(left)
+			return p, err
 		})
 }
 
@@ -359,7 +369,7 @@ func (t *Tx) ClaimsOf(user int64, wagers bool, endAfter time.Time) ([]Summary, e
 			EXISTS (SELECT 1 FROM round_participants JOIN rounds ON rounds.id = round_id
 				WHERE participant_id = participants.id AND revealed_at IS NOT NULL),
 			EXISTS (SELECT 1 FROM participants AS others WHERE others.claim_id = claims.id
-				AND others.user_id <> participants.user_id), (
+				AND others.user_id <> participants.user_id), left_at IS NOT NULL, (
 				SELECT json_group_array(json_object('kind', kind,
 					'disputed', json(iif(EXISTS (SELECT 1 FROM votes WHERE proposal_id = proposals.id AND NOT agree), 'true', 'false')),
 					'voted', json(iif(EXISTS (SELECT 1 FROM votes WHERE proposal_id = proposals.id
@@ -381,7 +391,7 @@ func (t *Tx) ClaimsOf(user int64, wagers bool, endAfter time.Time) ([]Summary, e
 			var others, outcomes, probabilities, proposals []byte
 			if err := rows.Scan(&s.ID, &s.OwnerID, &s.Text, &s.Details, &s.ExpectedOn, &s.Stakes, &created,
 				&result.outcome, &result.knownOn, &result.knownAt, &result.set, &result.made, &updated, &s.Payout, &others, &outcomes,
-				&probabilities, &s.Waits, &s.Asked, &s.HasBet, &s.Shared, &proposals); err != nil {
+				&probabilities, &s.Waits, &s.Asked, &s.HasBet, &s.Shared, &s.Left, &proposals); err != nil {
 				return s, err
 			}
 			s.CreatedAt, s.UpdatedAt, s.Result = time.Unix(created, 0), time.Unix(updated, 0), result.result()

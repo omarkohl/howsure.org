@@ -34,7 +34,7 @@ function saveNewClaims() {
   server['POST /api/claims'] = body => {
     const { key, text, details, outcomes, probabilities } = body as NewClaim
     const participants: Claim['participants'] = [
-      { id: 1, kind: 'you', name: 'omar', username: 'omar' },
+      { id: 1, kind: 'you', name: 'omar', username: 'omar', leftAt: null },
     ]
     saved[key!] ??= {
       ...{

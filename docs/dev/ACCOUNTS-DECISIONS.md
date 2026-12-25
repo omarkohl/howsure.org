@@ -291,6 +291,14 @@ may well see differently.
 - **Deleting a copy gives the other entries back to the original**, also those of its later rounds. Only what was
   entered in the copy is lost.
 - **Original and copy need a result each.** The text of the copy can be different by then.
+- **The others see who has left.** Else nobody would know why somebody is not in a new round.
+- **Whoever has left cannot propose a round**, but everything about earlier rounds stays possible, private entries too.
+  Coming back is one click.
+- **Whoever has proposed the round that waits cannot leave before it has started or is withdrawn.** Nobody else could do
+  that for them.
+- **An owner who leaves stays the owner**, and speaks for the guests. Handing the wager over would be hard to undo when
+  they come back.
+- **Wagers that one has left are not in "All"**, as the requirements say that they disappear from the lists.
 
 ## Release 3
 

@@ -175,7 +175,7 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 		t.Fatal(err)
 	}
 	var openStakes []string
-	paid, late, cancelled, changed, copied, most := 0, 0, 0, 0, 0, 0
+	paid, late, cancelled, changed, copied, left, most := 0, 0, 0, 0, 0, 0, 0
 	list, err := service.List(t.Context(), mia.ID, true)
 	if err != nil {
 		t.Fatal(err)
@@ -192,6 +192,9 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 		}
 		most = max(most, len(wager.Rounds))
 		changed += len(wager.Versions)
+		if c.Left {
+			left++
+		}
 		if wager.LogMovedTo != nil {
 			copied++
 			if mine, err := service.Get(t.Context(), mia.ID, *wager.LogMovedTo); err != nil || len(mine.Entries) != 4 {
@@ -205,14 +208,14 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 		}
 	}
 	slices.Sort(openStakes)
-	if !slices.Equal(openStakes, []string{"cookies", "cookies", "cookies", "cookies", "cookies", "cookies", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "hugs"}) || paid == 0 {
+	if !slices.Equal(openStakes, []string{"cookies", "cookies", "cookies", "cookies", "cookies", "cookies", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "hugs"}) || paid == 0 {
 		t.Errorf("open wagers for %q, %d with several settlements", openStakes, paid)
 	}
 	if most != 3 {
 		t.Errorf("%d rounds at most", most)
 	}
-	if late != 1 || cancelled != 1 || changed != 1 || copied != 1 {
-		t.Errorf("%d rounds that do not count, %d cancelled ones, %d changed texts, %d copies", late, cancelled, changed, copied)
+	if late != 1 || cancelled != 1 || changed != 1 || copied != 1 || left != 1 {
+		t.Errorf("%d rounds that do not count, %d cancelled ones, %d changed texts, %d copies, %d left", late, cancelled, changed, copied, left)
 	}
 }
 

@@ -18,7 +18,7 @@ import { keepForAnswer } from './keepForAnswer'
 import KnownGuests from './KnownGuests'
 import NewPeople from './NewPeople'
 import { ME, numbersFor } from './ownNumbers'
-import { HAS_CHANGED, listed, orPresentState, roomIn } from './roundActions'
+import { HAS_CHANGED, listed, orPresentState, roomIn, whoHasLeft } from './roundActions'
 import { asUser } from './session'
 import { whenItStarts } from './startRule'
 import { toNextOnEnter } from './toNumbersOnEnter'
@@ -57,8 +57,9 @@ export default function RoundForm({
   const outcomes = asOutcomes(claim)
   const stakes = claim.stakes!
   const asked = peopleOf(claim).filter(({ id }) =>
-    claim.participants.some(p => p.id === id && p.kind === 'account')
+    claim.participants.some(p => p.id === id && p.kind === 'account' && p.leftAt === null)
   )
+  const left = whoHasLeft(claim)
   const waits = asked.length + invited.length > 0
   const people = 1 + asked.length + guests.length + newGuests.length + invited.length
   const body = toLaterRound(claim, draft)
@@ -116,6 +117,7 @@ export default function RoundForm({
       <p className="text-sm wrap-anywhere text-gray-700">
         {asked.length > 0 &&
           `${listed(asked.map(p => p.name))} ${asked.length === 1 ? 'is' : 'are'} asked to take part, and can decline. `}
+        {left && `${left} left the wager, and will not be asked. `}
         Earlier rounds stay as they are, and all rounds add up.
       </p>
       <div>

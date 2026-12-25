@@ -37,8 +37,8 @@ const WAGER: Claim = {
     { id: 2, label: 'No' },
   ],
   participants: [
-    { id: 5, kind: 'you', name: 'omar', username: 'omar' },
-    { id: 7, kind: 'account', name: 'Chau', username: 'chau' },
+    { id: 5, kind: 'you', name: 'omar', username: 'omar', leftAt: null },
+    { id: 7, kind: 'account', name: 'Chau', username: 'chau', leftAt: null },
   ],
   entries: [entry(11, 5, 1, 8000), entry(12, 7, 1, 3000)],
   rounds: [

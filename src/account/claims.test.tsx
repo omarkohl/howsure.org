@@ -39,7 +39,7 @@ const RAIN: Claim = {
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
   ],
-  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar' }],
+  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar', leftAt: null }],
   entries: [
     {
       id: 11,

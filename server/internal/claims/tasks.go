@@ -75,6 +75,11 @@ func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary
 		due := s.ExpectedOn != nil && *s.ExpectedOn <= lastDay && s.Result == nil && (!s.Waiting || s.HasBet)
 		hasMore := s.Asked || due
 		switch {
+		case s.Left:
+			// Only what needs their vote
+			if slices.ContainsFunc(s.Proposals, func(p store.OpenProposal) bool { return !p.Voted }) {
+				tasks.Proposals = append(tasks.Proposals, s)
+			}
 		case slices.ContainsFunc(s.Proposals, func(p store.OpenProposal) bool {
 			return p.Kind == store.ResultProposal || !p.Voted || !hasMore
 		}):

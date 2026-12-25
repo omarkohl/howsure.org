@@ -532,6 +532,7 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"participants.result_mail_at":       "the same as in sent_mails, which is in the export",
 		"participants.id":                   number,
 		"participants.log_moved_to":         exported,
+		"participants.left_at":              exported,
 		"participants.user_id":              number,
 		"participants.version":              "only a count of the changes",
 		"proposal_mails.done_at":            "the mails that went out are in the export",

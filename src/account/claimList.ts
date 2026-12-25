@@ -1,9 +1,10 @@
 import type { ClaimSummary } from './claims'
 
 /**
- * Which claims a list shows, the usual ones first. "Due" are the open ones whose result was expected by now.
+ * Which claims a list shows, the usual ones first. "Due" are the open ones whose result was expected by now, "left" are
+ * those that the user has left: they are in no other view.
  */
-export const VIEWS = ['open', 'due', 'finished', 'all'] as const
+export const VIEWS = ['open', 'due', 'finished', 'all', 'left'] as const
 export type ListView = (typeof VIEWS)[number]
 
 export const ORDERS = {
@@ -22,7 +23,7 @@ export function ordersFor(view: ListView, wagers: boolean): Order[] {
   if (view === 'finished') return ['newest', ...ofResult]
   // The numbers of a bet do not change
   const open: Order[] = wagers ? ['newest', 'expected'] : ['newest', 'expected', 'updated']
-  return view === 'all' ? [...open, ...ofResult] : open
+  return view === 'all' || view === 'left' ? [...open, ...ofResult] : open
 }
 
 /** Not while the first round of the user waits: until it starts, there can be no result. Nor if somebody has proposed one already. */
@@ -63,6 +64,7 @@ const isIn: Record<ListView, (claim: ClaimSummary, today: string) => boolean> = 
   due: isDue,
   finished: claim => claim.result !== null,
   all: () => true,
+  left: () => true,
 }
 
 /** What a list shows of the claims that the server has sent, the newest first. */
@@ -70,4 +72,7 @@ export const arrange = (
   claims: ClaimSummary[],
   { view, search, order, today }: { view: ListView; search: string; order: Order; today: string }
 ): ClaimSummary[] =>
-  claims.filter(claim => isIn[view](claim, today) && matches(claim, search)).sort(COMPARE[order])
+  claims
+    .filter(claim => !claim.left === (view !== 'left'))
+    .filter(claim => isIn[view](claim, today) && matches(claim, search))
+    .sort(COMPARE[order])

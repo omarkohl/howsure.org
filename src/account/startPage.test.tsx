@@ -47,6 +47,7 @@ const claim = (text: string, expectedOn: string): ClaimSummary => ({
     hasBet: true,
     mayWithdraw: false,
     shared: false,
+    left: false,
     proposals: [],
   },
   outcomes: [
@@ -258,7 +259,7 @@ describe('the form on the start page', () => {
           ...UNCHANGED,
         },
         outcomes: outcomes.map((label, i) => ({ id: i + 1, label })),
-        participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar' }],
+        participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar', leftAt: null }],
         entries: [
           {
             id: 1,

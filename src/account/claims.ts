@@ -86,7 +86,14 @@ export const withoutServer = (claim: Claim): Claim => ({
   rounds: claim.rounds.map(round => ({ ...round, mayCancel: false })),
   may: {
     ...claim.may,
-    ...{ copy: false, delete: false, leaveRound: false, manageRound: false, startRound: false },
+    ...{
+      copy: false,
+      leave: false,
+      delete: false,
+      leaveRound: false,
+      manageRound: false,
+      startRound: false,
+    },
     withdrawRound: false,
     proposeResult: false,
     proposeChange: false,

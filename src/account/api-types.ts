@@ -880,6 +880,77 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/claims/{id}/leave': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Leave the wager
+     * @description Only while `may.leave`. The user is not asked to join new rounds any more, and a round that waits goes on
+     *     without them, or ends. The rounds that have started stay valid: the user still sees them and still has a
+     *     say in the result, in cancelling them and in another text. A second time changes nothing.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            version?: components['schemas']['Version']
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    /**
+     * Come back into the wager
+     * @description The user can answer in a round that still waits.
+     */
+    delete: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/claims/{id}/entries': {
     parameters: {
       query?: never
@@ -2363,6 +2434,7 @@ export interface components {
         kind: 'you' | 'guest' | 'account' | 'deleted'
         name: string | null
         username: string | null
+        leftAt: components['schemas']['MomentOrNull']
       }[]
       entries: {
         participant: string | null
@@ -2665,6 +2737,8 @@ export interface components {
       mayWithdraw: boolean
       /** @description Somebody else with an account takes part, so nobody can set the result alone. */
       shared: boolean
+      /** @description The user has left the wager */
+      left: boolean
       proposals: {
         kind: components['schemas']['ProposalKind']
         /** @description Somebody does not agree */
@@ -2809,6 +2883,8 @@ export interface components {
       kind: components['schemas']['PersonKind']
       name: components['schemas']['PersonName']
       username: components['schemas']['PersonUsername']
+      /** @description When the person left the wager; null if they have not, or have come back */
+      leftAt: components['schemas']['Time'] | null
     }
     Entry: {
       id: number
@@ -3033,6 +3109,8 @@ export interface components {
       answer: boolean
       /** @description Not take part in the waiting round */
       leaveRound: boolean
+      /** @description Leave the whole wager */
+      leave: boolean
       /** @description Invite, renew and withdraw invitations, and see the links */
       manageRound: boolean
       /** @description At least two people are ready */

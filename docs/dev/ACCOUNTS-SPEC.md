@@ -496,7 +496,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   a menu, which has all pages of the account; the groups of release 3 go there too. No bar at the bottom: the
   page of a claim has its actions there. Account, Stats, "How sure are
   you?", "Calculator without saving" and "Keyboard shortcuts" are in the footer.
-- The server sends all predictions or all wagers. The browser filters (open, due, finished or all), searches and
+- The server sends all predictions or all wagers. The browser filters (open, due, finished, all, or left for wagers), searches and
   sorts them, so this works offline too. The search stays
   in memory for coming back; neither the address nor the history has it, and another user does not get it.
 - Keyboard: `shortcuts.ts` has the rules. Components offer shortcuts for as long as they are on the page, and
@@ -830,11 +830,7 @@ CREATE INDEX participants_log_moved_to ON participants (log_moved_to) WHERE log_
 -- No foreign key: that claim can be deleted while its entries go on
 ALTER TABLE entries ADD COLUMN entered_in TEXT;
 ALTER TABLE entries ADD COLUMN entered_as INTEGER;
-```
 
-Not built yet:
-
-```sql
 ALTER TABLE participants ADD COLUMN left_at INTEGER;
 ```
 
@@ -1070,16 +1066,27 @@ no part of the bet: the owner can always change it.
     which claim it was made (`entered_in`), so this also works through several copies. If the log had gone on in a further
     copy already, it stays there, and the original points to that one. The question before deleting says which it is.
   - Entries of the same second keep their order on every way (`entered_as`), as the last one counts.
-- **Leave**: the claim disappears from the lists (filter "Left"). The person is not asked to join
-  new rounds, a waiting round goes on without them. Open rounds stay valid, so they are still asked
-  about the result, and their vote is still needed to cancel a round or change the text. "Come
-  back" undoes it.
+- **Leave** (`may.leave`): for whoever has a bet in a round that has started, if somebody else has an account. Before that
+  one leaves or withdraws the round, and alone one deletes the wager. A second time changes nothing.
+  - The wager is only in the list "Left" then, and on the start page only if the user has not answered to a proposal.
+    There is no mail when the expected day has come.
+  - The user is not asked to join new rounds: they have declined each from the start, and get no mail. The user cannot
+    propose one either.
+  - A round that waits goes on as if the user had declined it, so it may start or end then. If the user is the owner, the
+    guests leave it too. Whoever has proposed it has to start or withdraw it first. Who is in it cannot leave while a result
+    is proposed, as with declining.
+  - The rounds that have started stay valid: the user still sees them, is asked and gets mails about results, cancelling
+    and another text, can propose these, marks payments and makes private entries. The statistics count the wager.
+  - The others see who has left (`leftAt`), in "Details" and in the form for a new round.
+  - The owner stays the owner. If the account of the owner is deleted, those who have not left come first.
+  - **Come back** undoes it. If a round waits, the user can still answer. The link of an invitation to a wager that the user
+    has left leads to the wager, where they can come back.
 - **Delete**: only while no other person with an account takes part. Open invitations end.
 - **Account deletion**: claims without another account are deleted. In the others the participant
   becomes "Deleted user": their submission to a waiting round, their notes and private entries are
   deleted, their votes are removed, and everything that waited for them is checked again. The first other
   person who joined becomes the owner. Whoever has only answered the waiting round leaves the claim, and cannot
-  become the owner: they have not seen the earlier rounds. If nobody else is left, the claim is deleted.
+  become the owner: they have not seen the earlier rounds. Whoever has left the wager comes last. If nobody else is left, the claim is deleted.
   If it was the owner, the guests leave the waiting round too, and the claim if they have no other round:
   nobody else has typed their numbers or may see them. The invitation with which the person had joined is
   deleted, as it can have the username. One that they have not used stays until the round starts or ends: the
@@ -1151,13 +1158,13 @@ no part of the bet: the owner can always change it.
 | `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                           |
 | `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                               |
 | `POST /claims/{id}/copy`                              | Returns the new id; `key` as for a new claim       |
-| `POST`, `DELETE /claims/{id}/leave`                   | Leave; come back                                   |
+| `POST`, `DELETE /claims/{id}/leave`                   | Leave, with `version`; come back                   |
 | `GET /payments`                                       | Open payments                                      |
 | `POST /invitations/off`, `/results/off`               | Token from the link in a mail; needs no login      |
 | `GET /people`                                         | People of earlier wagers                           |
 | `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them            |
 
-Tokens travel in the body, never in a path, so they do not reach server logs. Not built yet: leave.
+Tokens travel in the body, never in a path, so they do not reach server logs.
 
 ### Screens
 
@@ -1261,7 +1268,9 @@ Tokens travel in the body, never in a path, so they do not reach server logs. No
   copy opens. The page of the original says that the log is in the copy and links to it, and the copy links back. While
   changes of the claim wait on the device, the button is missing: they would not be in the copy.
 
-In a later step, "Details" gets leave.
+- **Leave**: "Details" has "Leave the wager", or why that is not possible now. The question before it says what becomes of
+  a round that waits. After that, the page says at the top that the user has left, with "Come back". "My wagers" has the
+  filter "Left" (`l`); no other filter shows these wagers, "All" neither.
 
 ## Release 3: groups and rankings
 

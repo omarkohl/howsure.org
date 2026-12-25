@@ -34,6 +34,7 @@ import {
 import { CopyNote, OfflineNote, type Copy } from './notes'
 import { dropWaitingFor, withNumbers, withWaiting } from './outbox'
 import { forgetClaim } from './keepCopy'
+import { LeaveButton, YouHaveLeft } from './Leaving'
 import InviteForm from './InviteForm'
 import KindBadge from './KindBadge'
 import { mark, markName, paysInWords, transferInWords } from './payments'
@@ -60,10 +61,15 @@ import ResultPanel from './ResultPanel'
 import ResultProposal from './ResultProposal'
 import {
   answerName,
+  comeBack,
   hasChanged,
+  hasLeft,
+  leave,
   missingOf,
   orPresentState,
   request,
+  whoHasLeft,
+  whyNotLeave,
   type Joined,
   type RoundAction,
 } from './roundActions'
@@ -339,6 +345,14 @@ function ClaimView({
       void preload()
       headingRef.current?.focus() // the button is gone
     })
+  const setLeft = (leaves: boolean) =>
+    void run(async () => {
+      setMessage('')
+      onChange(await orPresentState(claim, leaves ? leave(claim) : comeBack(claim), onChange))
+      setMessage(leaves ? 'You have left the wager.' : 'You are back in the wager.')
+      void preload()
+      headingRef.current?.focus() // the button is gone
+    })
   const ask = (action: RoundAction) => {
     setMessage('')
     // Without a link that works, there is nothing to lose
@@ -452,6 +466,7 @@ function ClaimView({
         onEdit={() => openForm('edit')}
         onPropose={() => openForm('change')}
         onReload={onChange}
+        onLeave={() => setLeft(true)}
       />
     ),
   }
@@ -515,7 +530,10 @@ function ClaimView({
             <p className="mb-2 text-sm">
               <Link
                 to="claims"
-                suffix={(isWager(claim) ? WAGERS : '') + (claim.result ? '#finished' : '')}
+                suffix={
+                  (isWager(claim) ? WAGERS : '') +
+                  (hasLeft(claim) ? '#left' : claim.result ? '#finished' : '')
+                }
               >
                 {isWager(claim) ? 'My wagers' : 'My predictions'}
               </Link>
@@ -540,6 +558,7 @@ function ClaimView({
               · {hasOthers(claim) || claim.waiting ? 'Participants see it' : 'Only you see it'} ·
               Saved in your account
             </p>
+            <YouHaveLeft claim={claim} onComeBack={isCopy ? undefined : () => setLeft(false)} />
             <WhereTheLogIs claim={claim} />
             {isCopy ? (
               <CopyNote {...copy}>{withoutConnection}</CopyNote>
@@ -822,6 +841,7 @@ function Details({
   onEdit,
   onPropose,
   onReload,
+  onLeave,
 }: {
   claim: Claim
   isCopy: boolean
@@ -830,6 +850,7 @@ function Details({
   onPropose: () => void
   /** The claim as it is now, if it has changed */
   onReload: (claim: Claim) => void
+  onLeave: () => void
 }) {
   const kind = isWager(claim) ? 'wager' : 'prediction'
   const [asked, setAsked] = useState(false)
@@ -849,6 +870,15 @@ function Details({
       }
     })
   const why = hasOthers(claim) && !isCopy && !claim.may.proposeChange && whyNoChange(claim)
+  const canLeaveLater =
+    hasOthers(claim) &&
+    claim.rounds.some(r =>
+      r.participants.some(p => peopleOf(claim).find(q => q.id === p.participant)!.isYou)
+    ) &&
+    !isCopy &&
+    !claim.may.leave &&
+    !hasLeft(claim)
+  const left = whoHasLeft(claim)
   const rows = [
     ['Details', orNone(claim.details)],
     ['Outcomes', claim.outcomes.map(o => o.label).join(', ')],
@@ -863,17 +893,20 @@ function Details({
     ...(claim.editedAt === null
       ? []
       : [['Last edited', inTimes(claim.editedAt, claim.editedMadeAt)]]),
+    ...(left ? [['Has left the wager', left]] : []),
   ]
   return (
     <>
       <Rows rows={rows} />
       <EarlierTexts {...claim} />
       {why && <p className="text-sm text-gray-700">{why}</p>}
+      {canLeaveLater && <p className="text-sm text-gray-700">{whyNotLeave(claim)}</p>}
       {error && <ErrorText>{error}</ErrorText>}
       <div className="flex flex-wrap gap-3">
         {claim.may.edit && <Button onClick={onEdit}>Edit</Button>}
         {claim.may.proposeChange && <Button onClick={onPropose}>Propose a change</Button>}
         {claim.may.copy && <CopyButton claim={claim} run={run} onReload={onReload} />}
+        {claim.may.leave && <LeaveButton claim={claim} onLeave={onLeave} />}
         {claim.may.delete && <Button onClick={() => setAsked(true)}>Delete {kind}</Button>}
       </div>
       <ConfirmDialog

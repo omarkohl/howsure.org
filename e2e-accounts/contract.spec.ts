@@ -245,6 +245,14 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', third)
   await send('GET', '/me/export')
 
+  // Leaving and coming back
+  await send('POST', `${third}/leave`, { version: 0 })
+  await send('POST', `${third}/leave`, {})
+  await send('GET', '/claims?kind=wagers')
+  await send('GET', '/me/export')
+  await send('DELETE', `${third}/leave`)
+  await send('DELETE', '/claims/unknown/leave')
+
   // Both have to agree about the result
   const propose = (allRounds: boolean) =>
     send('POST', `${third}/proposals`, {

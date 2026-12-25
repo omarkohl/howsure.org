@@ -37,7 +37,7 @@ const PREDICTION: Claim = {
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
   ],
-  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar' }],
+  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar', leftAt: null }],
   entries: [entry(11, 5, null, 7000)],
   ...{ rounds: [], waiting: null, result: null, score: null, settlements: [] },
   proposals: [],
@@ -54,8 +54,8 @@ const WAITING: Claim = {
   stakes: 'eur',
   participants: [
     PREDICTION.participants[0],
-    { id: 6, kind: 'guest', name: 'Devi', username: null },
-    { id: 7, kind: 'account', name: 'Chau', username: 'chau' },
+    { id: 6, kind: 'guest', name: 'Devi', username: null, leftAt: null },
+    { id: 7, kind: 'account', name: 'Chau', username: 'chau', leftAt: null },
   ],
   entries: [...PREDICTION.entries, entry(12, 5, 1, 8000, 'Dark clouds'), entry(13, 6, 1, 4000)],
   waiting: {
@@ -77,6 +77,7 @@ const WAITING: Claim = {
     ...{
       addEntry: true,
       copy: false,
+      leave: false,
       addRound: false,
       proposeRound: false,
       addGuests: true,
@@ -122,8 +123,8 @@ const OFFER = {
     ...{ text: 'It rains', details: 'In Berlin', expectedOn: '2026-12-31', stakes: 'eur' },
     outcomes: ['Yes', 'No'],
     people: [
-      { kind: 'account', name: 'Baani', username: 'baani77' },
-      { kind: 'guest', name: 'Devi', username: null },
+      { kind: 'account', name: 'Baani', username: 'baani77', leftAt: null },
+      { kind: 'guest', name: 'Devi', username: null, leftAt: null },
     ],
     invited: ['Emil'],
     ...{ terms: 'TERMS1', earlierRounds: 0 },
@@ -510,7 +511,7 @@ describe('a wager that waits for people', () => {
     expect(await dialog()).toHaveTextContent('Devi and Chau')
     const joined = structuredClone(WAITING)
     joined.version = 5
-    joined.participants.push({ id: 8, kind: 'account', name: 'Bo', username: 'bo' })
+    joined.participants.push({ id: 8, kind: 'account', name: 'Bo', username: 'bo', leftAt: null })
     joined.waiting!.people.push({ participant: 8, state: 'ready', maxBet: null })
     joined.waiting!.invitations = [
       { id: 3, label: 'Zoe', state: 'waiting', token: 'Z', expiresAt: LATER },
@@ -672,8 +673,8 @@ describe('a wager that waits for people', () => {
     const guest: Claim = {
       ...WAITING,
       participants: [
-        { id: 5, kind: 'account', name: 'Baani', username: 'baani' },
-        { id: 7, kind: 'you', name: 'omar', username: 'omar' },
+        { id: 5, kind: 'account', name: 'Baani', username: 'baani', leftAt: null },
+        { id: 7, kind: 'you', name: 'omar', username: 'omar', leftAt: null },
       ],
       entries: [entry(14, 7, 1, 1000)],
       waiting: {

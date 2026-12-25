@@ -126,7 +126,7 @@ func (c *Claims) addFirstRound(tx *store.Tx, viewer int64, found claim, r NewRou
 	return c.invite(tx, viewer, found.ID, r.Invitations)
 }
 
-// addLaterRound asks all participants with an account, and whom the user invites. If there is nobody to ask, the
+// addLaterRound asks all participants with an account who have not left, and whom the user invites. If there is nobody to ask, the
 // round starts at once.
 func (c *Claims) addLaterRound(tx *store.Tx, viewer int64, found claim, r NewRound) error {
 	if r.Stakes != "" && r.Stakes != found.Stakes {
@@ -136,12 +136,7 @@ func (c *Claims) addLaterRound(tx *store.Tx, viewer int64, found claim, r NewRou
 		return err
 	}
 	me := found.participant(viewer)
-	var others []int64
-	for _, p := range found.participants {
-		if p.UserID != 0 && p.ID != me {
-			others = append(others, p.ID)
-		}
-	}
+	others := found.here(me)
 	if 1+len(others)+len(r.Guests)+len(r.Invitations) < minPeople {
 		return tooMany
 	}
@@ -156,8 +151,16 @@ func (c *Claims) addLaterRound(tx *store.Tx, viewer int64, found claim, r NewRou
 	if err := c.setGuests(tx, viewer, found, store.Round{ID: id}, r.Guests, r.Waited); err != nil {
 		return err
 	}
-	for _, p := range others {
-		if err := tx.AddRoundMail(id, p); err != nil {
+	for _, p := range found.accounts() {
+		if p.ID == me {
+			continue
+		}
+		if p.LeftAt.IsZero() {
+			err = tx.AddRoundMail(id, p.ID)
+		} else {
+			err = tx.DeclineRound(id, p.ID) // they can still come back and answer
+		}
+		if err != nil {
 			return err
 		}
 	}

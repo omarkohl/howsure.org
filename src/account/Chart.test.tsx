@@ -21,7 +21,7 @@ const claim = (change: Partial<Claim> = {}): Claim => ({
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
   ],
-  participants: [{ id: 1, kind: 'you', name: 'omar', username: 'omar' }],
+  participants: [{ id: 1, kind: 'you', name: 'omar', username: 'omar', leftAt: null }],
   entries: [entry(1, 1, '2026-12-01', 4000), entry(2, 1, '2026-12-11', 7000)],
   rounds: [],
   waiting: null,
@@ -161,9 +161,9 @@ describe('Chart', () => {
       <Chart
         claim={claim({
           participants: [
-            { id: 1, kind: 'you', name: 'omar', username: 'omar' },
-            { id: 2, kind: 'guest', name: 'Baani', username: null },
-            { id: 3, kind: 'deleted', name: null, username: null },
+            { id: 1, kind: 'you', name: 'omar', username: 'omar', leftAt: null },
+            { id: 2, kind: 'guest', name: 'Baani', username: null, leftAt: null },
+            { id: 3, kind: 'deleted', name: null, username: null, leftAt: null },
           ],
           entries: [
             entry(1, 1, '2026-12-01', 4000),
@@ -204,8 +204,8 @@ describe('Chart', () => {
       <Chart
         claim={claim({
           participants: [
-            { id: 1, kind: 'you', name: 'omar', username: 'omar' },
-            { id: 2, kind: 'guest', name: 'Baani', username: null },
+            { id: 1, kind: 'you', name: 'omar', username: 'omar', leftAt: null },
+            { id: 2, kind: 'guest', name: 'Baani', username: null, leftAt: null },
           ],
           entries: [
             entry(1, 1, '2026-12-01', 4000),
@@ -249,8 +249,8 @@ describe('Chart', () => {
       <Chart
         claim={claim({
           participants: [
-            { id: 1, kind: 'you', name: 'omar', username: 'omar' },
-            { id: 2, kind: 'guest', name: 'Baani', username: null },
+            { id: 1, kind: 'you', name: 'omar', username: 'omar', leftAt: null },
+            { id: 2, kind: 'guest', name: 'Baani', username: null, leftAt: null },
           ],
           rounds: [
             {
@@ -282,6 +282,7 @@ describe('Chart', () => {
     const people = [1, 2, 3, 4, 5].map(id => ({
       ...{ id, kind: id === 2 ? ('you' as const) : ('guest' as const), name: `P${id}` },
       username: null,
+      leftAt: null,
     }))
     const entries = people.map(({ id }) => entry(id, id, '2026-12-01', id * 1000))
     render(<Chart claim={claim({ participants: people, entries })} />)

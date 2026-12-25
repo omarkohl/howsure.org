@@ -46,7 +46,8 @@
         {
           "kind": "you",
           "name": "omar",
-          "username": "omar"
+          "username": "omar",
+          "leftAt": null
         }
       ],
       "entries": [
@@ -86,12 +87,14 @@
         {
           "kind": "you",
           "name": "omar",
-          "username": "omar"
+          "username": "omar",
+          "leftAt": null
         },
         {
           "kind": "guest",
           "name": "Baani",
-          "username": null
+          "username": null,
+          "leftAt": null
         }
       ],
       "entries": [

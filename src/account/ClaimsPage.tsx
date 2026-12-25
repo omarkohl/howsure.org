@@ -24,8 +24,11 @@ const VIEW_NAMES: Record<ListView, string> = {
   due: 'Result due',
   finished: 'Finished',
   all: 'All',
+  left: 'Left',
 }
 const BUTTONS: ListView[] = ['all', 'open', 'due', 'finished']
+/** Only of wagers, as nobody leaves a prediction */
+const WITH_LEFT: ListView[] = [...BUTTONS, 'left']
 
 /** What the user looks for, besides the view. */
 interface Filter {
@@ -68,7 +71,7 @@ function useFilter() {
 
 /** The claims of the user: predictions, or wagers with other people. */
 export default function ClaimsPage({ wagers }: { wagers: boolean }) {
-  const { view, show } = useHashView(VIEWS)
+  const { view, show } = useHashView(VIEWS, view => wagers || view !== 'left')
   const { filter, change } = useFilter()
   const searchRef = useRef<HTMLInputElement>(null)
   const focusSearch = () => {
@@ -81,6 +84,7 @@ export default function ClaimsPage({ wagers }: { wagers: boolean }) {
     { keys: 'o', label: 'Open ones', run: () => show('open') },
     { keys: 'd', label: 'Those whose result is due', run: () => show('due') },
     { keys: 'f', label: 'Finished ones', run: () => show('finished') },
+    ...(wagers ? [{ keys: 'l', label: 'Those that you have left', run: () => show('left') }] : []),
   ])
   const orders = ordersFor(view, wagers)
   const order = orders.includes(filter.order) ? filter.order : orders[0]
@@ -95,7 +99,7 @@ export default function ClaimsPage({ wagers }: { wagers: boolean }) {
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Pills
           label="Show"
-          options={BUTTONS.map(v => ({ value: v, name: VIEW_NAMES[v] }))}
+          options={(wagers ? WITH_LEFT : BUTTONS).map(v => ({ value: v, name: VIEW_NAMES[v] }))}
           value={view}
           onChange={v => show(v === view ? 'all' : v)}
         />
@@ -173,12 +177,14 @@ const EMPTY = {
     due: 'No result is due. A prediction appears here on the day on which you expect its result.',
     finished: 'None of your predictions has a result yet.',
     all: 'You have no predictions yet. What do you think will happen?',
+    left: '',
   },
   wagers: {
     open: 'You have no open wagers. A wager starts with a prediction.',
     due: 'No result is due. A wager appears here on the day on which you expect its result.',
     finished: 'None of your wagers has a result yet.',
     all: 'You have no wagers yet. A wager starts with a prediction.',
+    left: 'You have not left any wager.',
   },
 }
 
@@ -247,7 +253,9 @@ function Claims({
         </div>
       ) : search ? (
         <div className="mt-2 flex flex-wrap gap-3">
-          {view !== 'all' && <Button onClick={() => onShow('all')}>Search all {kind}s</Button>}
+          {view !== 'all' && view !== 'left' && (
+            <Button onClick={() => onShow('all')}>Search all {kind}s</Button>
+          )}
           <Button onClick={onClear}>Clear the search</Button>
         </div>
       ) : (

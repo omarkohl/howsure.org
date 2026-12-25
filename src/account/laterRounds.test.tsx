@@ -34,9 +34,9 @@ const ASKED: Claim = {
     { id: 2, label: 'No' },
   ],
   participants: [
-    { id: 5, kind: 'you', name: 'omar', username: 'omar' },
-    { id: 7, kind: 'account', name: 'Chau', username: 'chau' },
-    { id: 8, kind: 'account', name: 'Devi', username: 'devi' },
+    { id: 5, kind: 'you', name: 'omar', username: 'omar', leftAt: null },
+    { id: 7, kind: 'account', name: 'Chau', username: 'chau', leftAt: null },
+    { id: 8, kind: 'account', name: 'Devi', username: 'devi', leftAt: null },
   ],
   entries: [entry(11, 5, 1, 8000), entry(12, 7, 1, 3000), entry(13, 8, 1, 4000)],
   rounds: [
@@ -260,7 +260,7 @@ describe('another round that waits', () => {
   })
 
   it('counts the guests of the owner, for whom others do not speak', async () => {
-    const guest = { id: 9, kind: 'guest' as const, name: 'Baani', username: null }
+    const guest = { id: 9, kind: 'guest' as const, name: 'Baani', username: null, leftAt: null }
     const people = [
       { participant: 5, state: 'waiting' as const, maxBet: null },
       { participant: 7, state: 'out' as const, maxBet: null },
@@ -374,7 +374,10 @@ describe('another round that waits', () => {
     server[CLAIM] = ok({
       ...mine,
       version: 4,
-      participants: [...mine.participants, { id: 9, kind: 'guest', name: 'Baani', username: null }],
+      participants: [
+        ...mine.participants,
+        { id: 9, kind: 'guest', name: 'Baani', username: null, leftAt: null },
+      ],
       entries: [...mine.entries, entry(21, 9, 2, 1000)],
       waiting: {
         ...mine.waiting!,
@@ -510,6 +513,7 @@ describe('a new round', () => {
       kind: 'guest' as const,
       name,
       username: null,
+      leftAt: null,
     })
     const guestsOnly: Claim = {
       ...FREE,
@@ -540,7 +544,10 @@ describe('a new round', () => {
   it('needs somebody else', async () => {
     server[CLAIM] = ok({
       ...FREE,
-      participants: [FREE.participants[0], { id: 7, kind: 'guest', name: 'Baani', username: null }],
+      participants: [
+        FREE.participants[0],
+        { id: 7, kind: 'guest', name: 'Baani', username: null, leftAt: null },
+      ],
       rounds: [{ ...FREE.rounds[0], participants: FREE.rounds[0].participants.slice(0, 2) }],
       entries: FREE.entries.filter(e => e.participant !== 8),
     })
@@ -556,7 +563,13 @@ describe('a new round', () => {
 it('lets only the owner answer for guests, who can stop or begin', async () => {
   const mine = answered(ASKED)
   const guests = [9, 10].map(id => ({
-    ...{ id, kind: 'guest' as const, name: id === 9 ? 'Baani' : 'Nora', username: null },
+    ...{
+      id,
+      kind: 'guest' as const,
+      name: id === 9 ? 'Baani' : 'Nora',
+      username: null,
+      leftAt: null,
+    },
   }))
   const waiting = { ...mine.waiting!, people: [...mine.waiting!.people] }
   waiting.people.push({ participant: 9, state: 'ready', maxBet: 500 })

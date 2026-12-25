@@ -17,6 +17,7 @@ const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
     hasBet: false,
     mayWithdraw: false,
     shared: false,
+    left: false,
     proposals: [],
   },
   outcomes: [
@@ -56,6 +57,14 @@ describe('arrange', () => {
     expect(names(both, {})).toEqual(['B'])
     expect(names(both, { view: 'finished' })).toEqual(['A'])
     expect(names(both, { view: 'all' })).toEqual(['A', 'B'])
+  })
+
+  it('shows those that the user has left only on their own', () => {
+    const some = [claim('A'), claim('B', { left: true, ...known('2026-02-01') })]
+    expect(names(some, {})).toEqual(['A'])
+    expect(names(some, { view: 'finished' })).toEqual([])
+    expect(names(some, { view: 'all' })).toEqual(['A'])
+    expect(names(some, { view: 'left' })).toEqual(['B'])
   })
 
   it('finds what is due, today included', () => {

@@ -33,6 +33,7 @@ const wager = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
     hasBet: false,
     mayWithdraw: false,
     shared: false,
+    left: false,
     proposals: [],
   },
   outcomes: [
@@ -182,7 +183,7 @@ it('lets the user block whoever invites, before they answer', async () => {
 describe('a round that waits', () => {
   const CLAIMS = [
     wager('It rains'),
-    wager('It snows', { others: ['Tom'], shared: true, proposals: [] }),
+    wager('It snows', { others: ['Tom'], shared: true, left: false, proposals: [] }),
   ]
 
   it('is on the start page', async () => {
@@ -258,7 +259,14 @@ it('says when others have to agree to the result', async () => {
 describe('a proposed result', () => {
   const proposed = (text: string, disputed: boolean, voted: boolean, rest = {}) =>
     wager(text, {
-      ...{ waiting: false, shared: true, others: ['Tom'], expectedOn: '2020-01-01', ...rest },
+      ...{
+        waiting: false,
+        shared: true,
+        left: false,
+        others: ['Tom'],
+        expectedOn: '2020-01-01',
+        ...rest,
+      },
       proposals: [{ kind: 'result', disputed, voted }],
     })
   const ASKED = proposed('It rains', false, false)

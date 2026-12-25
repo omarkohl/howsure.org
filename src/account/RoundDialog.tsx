@@ -1,16 +1,15 @@
 import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
-import { peopleOf, type Claim } from './claims'
+import type { Claim } from './claims'
 import {
   inRound,
   leaveName,
-  isHeld,
   listed,
   missingOf,
   roundName,
-  withoutMe,
+  textOf,
+  withoutMeInWords,
   withoutOne,
-  type Next,
   type RoundAction,
 } from './roundActions'
 
@@ -46,33 +45,6 @@ export default function RoundDialog({
   )
 }
 
-/** What becomes of the round without somebody */
-const textOf = (claim: Claim, next: Next) =>
-  ({
-    waits: `The ${roundName(claim)} goes on waiting${isHeld(claim) ? '' : ' for the others'}.`,
-    starts: `Nobody else is missing then, so the ${roundName(claim)} starts at once, and everybody who takes part sees all numbers.`,
-    ends:
-      claim.waiting!.number > 1
-        ? 'Too few people are left then, so the round ends. Earlier rounds stay as they are.'
-        : 'Nobody else is left then, so it becomes a prediction again.',
-  })[next]
-
-/** Nobody else can speak for the guests of whoever does not take part. */
-function withoutGuests(claim: Claim): string {
-  const names = peopleOf(claim)
-    .filter(({ id }) => claim.participants.find(p => p.id === id)!.kind === 'guest')
-    .filter(({ id }) => claim.waiting!.people.some(p => p.participant === id))
-    .map(p => p.name)
-  // Only the owner has any, and only the owner sees their amounts
-  const areOwn = claim.waiting!.people.some(
-    p =>
-      p.maxBet !== null &&
-      claim.participants.find(({ id }) => id === p.participant)!.kind === 'guest'
-  )
-  if (!areOwn) return ''
-  return `The numbers that you have entered for ${listed(names)} are deleted, as nobody else can speak for them. `
-}
-
 function textsOf({ claim, action }: AskedAction): {
   title: string
   message: string
@@ -100,7 +72,7 @@ function textsOf({ claim, action }: AskedAction): {
         title: `${leaveName(claim)}?`,
         message:
           claim.rounds.length > 0
-            ? `Earlier rounds stay as they are. The others see that you do not take part in this one. ${withoutGuests(claim)}${textOf(claim, withoutMe(claim))}`
+            ? `Earlier rounds stay as they are. The others see that you do not take part in this one. ${withoutMeInWords(claim)}`
             : 'Your numbers are deleted, with your amount and your note, and you do not see this wager any more. Whoever has invited you sees that you do not take part.',
         confirm: 'Do not take part',
       }

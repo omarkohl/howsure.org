@@ -35,6 +35,7 @@ type Exported struct {
 type ExportedPerson struct {
 	Kind string `json:"kind"`
 	Person
+	LeftAt *time.Time `json:"leftAt"`
 }
 
 type ExportedEntry struct {
@@ -188,7 +189,7 @@ func exportOf(v View) Exported {
 	names := map[int64]*string{}
 	for _, p := range v.Participants {
 		names[p.ID] = p.Name
-		e.Participants = append(e.Participants, ExportedPerson{p.Kind, p.Person})
+		e.Participants = append(e.Participants, ExportedPerson{p.Kind, p.Person, momentOrNull(p.LeftAt)})
 	}
 	for _, entry := range v.Entries {
 		probabilities := map[string]float64{}

@@ -57,7 +57,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             Nobody sees the numbers and notes that you saved for yourself, before or after it. If
-            you make your own copy of a wager, only you see that, and what is in it.
+            you make your own copy of a wager, only you see that, and what is in it. If you leave a
+            wager, the others in it see that you have left.
           </li>
           <li>Nobody sees your email address.</li>
           <li>

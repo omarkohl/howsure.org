@@ -1,6 +1,7 @@
 package claims
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -203,19 +204,15 @@ func (c *Claims) LeaveRound(ctx context.Context, viewer int64, id string, number
 			return ErrNotAllowed
 		}
 		participant := found.participant(viewer)
-		stays := found.hasBet(participant)
-		if stays {
-			err = errors.Join(tx.DeclineRound(round.ID, participant), follow(tx, id, 0))
-			if viewer == found.OwnerID { // who speaks for the guests
-				err = errors.Join(err, guestsLeaveWaiting(tx, found))
-			}
-		} else {
-			err = errors.Join(tx.GiveBackInvitation(participant, c.now()), tx.DeleteParticipant(participant))
-		}
-		if err := errors.Join(err, tx.RaiseVersion(id)); err != nil {
+		if err := tx.RaiseVersion(id); err != nil {
 			return err
 		}
-		if err := errors.Join(c.conclude(tx, id, c.now()), c.decide(tx, id, time.Time{})); err != nil || !stays {
+		if !found.hasBet(participant) {
+			return errors.Join(
+				tx.GiveBackInvitation(participant, c.now()), tx.DeleteParticipant(participant),
+				c.conclude(tx, id, c.now()), c.decide(tx, id, time.Time{}))
+		}
+		if err := c.declineRound(tx, found, round, viewer); err != nil {
 			return err
 		}
 		after, may, err := c.load(tx, viewer, id)
@@ -378,7 +375,8 @@ func (c *Claims) RemoveUser(tx *store.Tx, user int64) error {
 		if len(others) == 0 {
 			continue
 		}
-		if found.OwnerID == user { // whoever joined first
+		if found.OwnerID == user { // whoever joined first, if possible of those who have not left
+			slices.SortStableFunc(others, func(a, b store.Participant) int { return cmp.Compare(hasLeft(a), hasLeft(b)) })
 			if err := tx.SetOwner(id, others[0].UserID); err != nil {
 				return err
 			}

@@ -96,6 +96,13 @@ export function request(claim: Claim, action: RoundAction): Promise<Claim | null
   }
 }
 
+/** From then on, the user is not asked to join new rounds. */
+export const leave = ({ id, version }: Claim) =>
+  asUser(call('post', '/claims/{id}/leave', { path: { id }, body: { version } }))
+
+export const comeBack = ({ id }: Claim) =>
+  asUser(call('delete', '/claims/{id}/leave', { path: { id } }))
+
 /** Who takes part, for the forms: what the user decides there depends on it. */
 export function statesInWords(claim: Claim): string {
   return [
@@ -166,5 +173,55 @@ export const answerName = (claim: Claim) =>
 export const leaveName = (claim: Claim) =>
   hasAnswered(claim) ? 'Do not take part any more' : 'Do not take part'
 
+/** Whether the user has left the wager */
+export const hasLeft = (claim: Claim) =>
+  claim.participants.some(p => p.kind === 'you' && p.leftAt !== null)
+
 /** The first round is the wager itself. */
 export const roundName = ({ waiting }: Claim) => (waiting!.number > 1 ? 'round' : 'wager')
+
+/** What becomes of the round without somebody */
+export const textOf = (claim: Claim, next: Next) =>
+  ({
+    waits: `The ${roundName(claim)} goes on waiting${isHeld(claim) ? '' : ' for the others'}.`,
+    starts: `Nobody else is missing then, so the ${roundName(claim)} starts at once, and everybody who takes part sees all numbers.`,
+    ends:
+      claim.waiting!.number > 1
+        ? 'Too few people are left then, so the round ends. Earlier rounds stay as they are.'
+        : 'Nobody else is left then, so it becomes a prediction again.',
+  })[next]
+
+/** What becomes of the round without the user */
+export const withoutMeInWords = (claim: Claim) =>
+  withoutGuests(claim) + textOf(claim, withoutMe(claim))
+
+/** Nobody else can speak for the guests of whoever does not take part. */
+function withoutGuests(claim: Claim): string {
+  const names = peopleOf(claim)
+    .filter(({ id }) => claim.participants.find(p => p.id === id)!.kind === 'guest')
+    .filter(({ id }) => claim.waiting!.people.some(p => p.participant === id))
+    .map(p => p.name)
+  // Only the owner has any, and only the owner sees their amounts
+  const areOwn = claim.waiting!.people.some(
+    p =>
+      p.maxBet !== null &&
+      claim.participants.find(({ id }) => id === p.participant)!.kind === 'guest'
+  )
+  if (!areOwn) return ''
+  return `The numbers that you have entered for ${listed(names)} are deleted, as nobody else can speak for them. `
+}
+
+/** For somebody who could leave at another time */
+export function whyNotLeave(claim: Claim): string {
+  return claim.may.manageRound
+    ? 'If you want to leave this wager, first start the round that waits, or withdraw it.'
+    : 'If you want to leave this wager, first wait for the proposed result: until then, nobody can change who takes part in the round.'
+}
+
+/** The names of the others who have left */
+export const whoHasLeft = (claim: Claim) =>
+  listed(
+    peopleOf(claim)
+      .filter(({ id, isYou }) => !isYou && claim.participants.find(p => p.id === id)!.leftAt)
+      .map(p => p.name)
+  )

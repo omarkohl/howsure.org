@@ -51,8 +51,8 @@ const SAVED: Claim = {
     { id: 2, label: 'No' },
   ],
   participants: [
-    { id: 5, kind: 'guest', name: 'Artem', username: null },
-    { id: 6, kind: 'you', name: 'omar', username: 'omar' },
+    { id: 5, kind: 'guest', name: 'Artem', username: null, leftAt: null },
+    { id: 6, kind: 'you', name: 'omar', username: 'omar', leftAt: null },
   ],
   entries: [5, 6].map(participant => ({
     id: participant,
@@ -114,6 +114,7 @@ function saveWagers() {
         kind: p.name === null ? 'you' : 'guest',
         name: p.name ?? 'omar',
         username: p.name === null ? 'omar' : null,
+        leftAt: null,
       })),
       entries: participants.map((p, i) => ({
         ...SAVED.entries[0],

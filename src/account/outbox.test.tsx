@@ -30,7 +30,7 @@ const RAIN: Claim = {
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
   ],
-  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar' }],
+  participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar', leftAt: null }],
   entries: [
     {
       id: 11,
@@ -430,7 +430,10 @@ describe('the two times of what has waited', () => {
     server[READ] = ok({
       ...RAIN,
       stakes: 'eur',
-      participants: [...RAIN.participants, { id: 6, kind: 'guest', name: 'Baani', username: null }],
+      participants: [
+        ...RAIN.participants,
+        { id: 6, kind: 'guest', name: 'Baani', username: null, leftAt: null },
+      ],
       entries: [5, 6].map(participant => ({
         ...RAIN.entries[0],
         id: participant,

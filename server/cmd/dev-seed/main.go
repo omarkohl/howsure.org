@@ -277,6 +277,11 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 		}
 		return addNumbers(c.copied.says)
 	}
+	if c.left > 0 {
+		at(c.left)
+		_, err = service.Leave(ctx, user, view.ID, claims.Stamp{})
+		return err
+	}
 	if c.result != nil {
 		at(c.result.ago)
 		if _, err = service.SetResult(ctx, user, view.ID, c.result.toAPI(view, s.today.Add(-timeOfDay))); err != nil {

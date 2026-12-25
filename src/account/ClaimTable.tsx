@@ -105,7 +105,7 @@ function columnsFor(wagers: boolean, view: ListView): Column[] {
   const numbers = wagers ? [WITH, NUMBERS] : [NUMBERS]
   const result = wagers ? [RESULT, SCORE, PAYOUT] : [RESULT, SCORE]
   if (view === 'finished') return [...numbers, ...result, KNOWN]
-  if (view === 'all') return [...numbers, EXPECTED, ...result]
+  if (view === 'all' || view === 'left') return [...numbers, EXPECTED, ...result]
   return wagers ? [...numbers, EXPECTED] : [...numbers, EXPECTED, CHANGED]
 }
 
@@ -114,6 +114,7 @@ const VIEW_NAMES: Record<ListView, string> = {
   due: 'Open',
   finished: 'Finished',
   all: 'All',
+  left: 'Left',
 }
 
 /** One of the lists, where there is room for columns. `ClaimRows` shows the same on a phone. */
