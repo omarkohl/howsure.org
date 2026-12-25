@@ -92,6 +92,7 @@ export default function OutcomesList({
                 onChange={e => handleLabelChange(index, e.target.value, outcome.label)}
                 onFocus={e => e.target.select()}
                 placeholder="Outcome label"
+                aria-label={`Outcome ${index + 1}`}
                 className={`w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none ${!outcome.touched ? 'text-gray-500' : ''}`}
               />
             </div>
