@@ -6,6 +6,7 @@ import { OfflineNote } from './notes'
 import { isSameEmail } from './returnAddress'
 import { asUser, refreshAccount } from './session'
 import { Button, ErrorText, Form, FormButtons, Page, TextField } from './ui'
+import { useIsOpen } from './useIsOpen'
 import { useMailedCode } from './useMailedCode'
 
 /** Asks for the new address, then for the code that was sent there. */
@@ -17,6 +18,7 @@ export default function ChangeAddress({
   onCancel: () => void
 }) {
   const mail = useMailedCode('email')
+  const isOpen = useIsOpen()
   const { sentTo, busy, problem } = mail
   const [email, setEmail] = useState(sentTo ?? '')
 
@@ -35,7 +37,7 @@ export default function ChangeAddress({
         const account = getAccount()
         if (account.kind === 'out' || !isSameEmail(account.email, sentTo!)) throw error
       }
-      onChanged(sentTo!)
+      if (isOpen()) onChanged(sentTo!)
     })
   const cancel = () => {
     mail.forget()

@@ -118,6 +118,20 @@ describe('the account page', () => {
       expect(localStorage.getItem('howsure.account')).toContain('baani2')
     })
 
+    it('leaves the page alone that is open when it is saved', async () => {
+      await openForm()
+      const { answer, arrive } = delayed({ ...OMAR, username: 'omar2' })
+      server['PATCH /api/me'] = answer
+      await userEvent.type(await field('Username'), '2{Enter}')
+      await userEvent.click(screen.getByRole('link', { name: 'Calculator without saving' }))
+      await heading('Wager Calculator')
+      const { hash } = window.location
+      expect(hash).toMatch(/^#v=2/)
+      await arrive()
+      expect(button('Account of omar2')).toBeVisible()
+      expect(window.location.hash).toBe(hash)
+    })
+
     it('can be left as it is', async () => {
       await openForm()
       await userEvent.click(button('Cancel'))
@@ -208,6 +222,20 @@ describe('the account page', () => {
       expect(sent('POST /api/me/email/confirm')).toEqual([CODE, CODE])
       expect(window.location.hash).toBe('')
       expect(stored()).not.toContain('howsure.code')
+    })
+
+    it('leaves the page alone that is open when it is saved', async () => {
+      const { answer, arrive } = delayed({ ...OMAR, email: NEW })
+      server['POST /api/me/email/confirm'] = answer
+      await visit('/account')
+      await askForCode()
+      await userEvent.keyboard('123456{Enter}')
+      await userEvent.click(screen.getByRole('link', { name: 'Calculator without saving' }))
+      await heading('Wager Calculator')
+      const { hash } = window.location
+      await arrive()
+      await waitFor(() => expect(stored()).not.toContain('howsure.code'))
+      expect(window.location.hash).toBe(hash)
     })
 
     it('still waits for the code after a restart, but not for another user nor for too long', async () => {

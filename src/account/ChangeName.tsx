@@ -5,6 +5,7 @@ import { DisplayNameField, UsernameField } from './nameFields'
 import { OfflineNote } from './notes'
 import { asUser } from './session'
 import { Button, ErrorText, Form, FormButtons, Page } from './ui'
+import { useIsOpen } from './useIsOpen'
 import { useRequest } from './useRequest'
 
 const KINDS = {
@@ -26,13 +27,14 @@ export default function ChangeName({
 }) {
   const [name, setName] = useState(present)
   const { busy, error, run } = useRequest()
+  const isOpen = useIsOpen()
   const { title, Field } = KINDS[kind]
   const save = () =>
     run(async () => {
       // Only spaces are no name either
       const me = await asUser(call('patch', '/me', { body: { [kind]: name.trim() } }))
       checkMe(me)
-      onChanged(me[kind] ?? '')
+      if (isOpen()) onChanged(me[kind] ?? '')
     })
   return (
     <Page title={title}>
