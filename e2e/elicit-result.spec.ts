@@ -70,6 +70,7 @@ test.describe('Elicitation result', () => {
   test('answers that do not hang together lead with "sharpen the claim"; a drop recomputes; a re-run starts fresh', async ({
     page,
   }) => {
+    test.slow() // many answers and axe, in WebKit close to the limit when all workers are busy
     await startRun(page, 'Thorough')
     await answerAll(page, false)
 
