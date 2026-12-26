@@ -163,6 +163,7 @@ Test these scenarios in each browser:
 - [ ] Write a prediction without a connection, close the app, save it later
 - [ ] Send the link of an invitation with a messenger, open it there, log in, and take part
 - [ ] With two phones: propose a result on one, agree on the other
+- [ ] With two phones: send the link of a group, join, share a prediction, read it on the other, stop sharing
 
 #### Edge Cases
 

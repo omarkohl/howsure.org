@@ -262,6 +262,11 @@ export default function PrivacyPage() {
           </li>
           <li>The backups of this site, until whoever runs it deletes them.</li>
           <li>
+            The devices of others can hold copies with your name, numbers and notes. These are
+            brought up to date, or deleted, when they use this app there again with a connection. A
+            logout deletes all of them.
+          </li>
+          <li>
             What is on your other devices, as after “Log out on all devices”. To delete it there
             too, log out on each of them.
           </li>

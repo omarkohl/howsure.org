@@ -19,7 +19,7 @@ calculator), one repo.
 
 - The audience overlaps; a tool switcher inside one shell is where discoverability happens.
 - Components and conventions are shared (probability input, decimal.js, URL state, PWA shell, FAQ).
-- A later backend (wagers per user) needs one account, one session and one sync layer. Separate
+- The build with accounts needs one account, one session and one sync layer. Separate
   origins would mean cookie scoping, CORS, and several deploys that must agree on auth.
 - Splitting a repo with clean tool boundaries later is easy; merging deployed apps is not.
 

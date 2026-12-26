@@ -11,8 +11,8 @@ All three are built.
 - `server/`: Go module. `main.go`, `config.go` (config, start), `internal/store` (SQLite,
   migrations), `internal/web` (the built app), `internal/auth`, `internal/claims` (rules for claims;
   `rightsOf` alone decides who sees one and may do what, `maySee` whose numbers), `internal/groups` (rules for groups), `internal/api`, `internal/scoring`,
-  `internal/mail`, `internal/reminders`. `jobs.go` runs what is done every hour, `commands.go` has the
-  commands `health`, `test-mail`, `group-admin` and `version`.
+  `internal/names` (what a name may be), `internal/mail`, `internal/reminders` (when each mail goes out). `jobs.go` runs
+  what is done every hour, `commands.go` has the commands `health`, `test-mail`, `group-admin` and `version`.
 - `server/openapi.yaml` describes the API; the TypeScript types are generated from it.
 - `shared/scoring-cases.json`: test cases that both Vitest and `go test` run.
 - `src/account/`: the screens and API client of the account area.
@@ -1183,7 +1183,7 @@ no part of the bet: the owner can always change it.
 | Request                                               | Does                                               |
 | ----------------------------------------------------- | -------------------------------------------------- |
 | `GET /tasks`                                          | Also invitations, waiting rounds, votes, payments  |
-| `POST /claims/{id}/rounds`                            | Also with invitations; or a later round (version)  |
+| `POST /claims/{id}/rounds`                            | Also with invitations, groups; or a later round    |
 | `PUT /claims/{id}/rounds/{n}/answer`                  | Submit or replace own numbers (owner: and guests)  |
 | `DELETE /claims/{id}/rounds/{n}/answer?version=`      | Decline (200); in the own first round: leave (204) |
 | `POST /claims/{id}/rounds/{n}/start`                  | Reveal without the missing people                  |
@@ -1193,7 +1193,7 @@ no part of the bet: the owner can always change it.
 | `POST /invitations/lookup`                            | Token: who invites; logged in: also the claim      |
 | `POST /invitations/join`                              | Token or id, with `terms` and numbers              |
 | `POST /invitations/decline`                           | Token, or id with a login                          |
-| `POST /claims/{id}/proposals`                         | A result, a round to cancel or a text (version)    |
+| `POST /claims/{id}/proposals`                         | A result, a round to cancel, a text or a group     |
 | `PUT /claims/{id}/proposals/{p}/vote`                 | Agree or not                                       |
 | `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                           |
 | `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                               |
@@ -1526,7 +1526,8 @@ members. "This year" is the year of `known_on`; the server's clock in UTC decide
   outside of the group, and deleted accounts, but no guests. Without others, a round gives nothing. A wager is the average of its
   rounds, the score the average of the wagers, from 5 wagers on. More is better, 0 is as good as the others.
 - **Personal predictions**: the average of the personal Brier scores of the logs that the group saw before `known_at`, from 10
-  on. Less is better. A log out of a wager counts like any other: the group does not hear that there is a wager. The whole log counts, also from before the sharing: if not, sharing late would be an advantage.
+  on. Less is better. A log out of a wager counts like any other: the group does not hear that there is a wager. The whole log
+  counts, also from before the sharing: if not, sharing late would be an advantage.
 - `shares.created_at` says since when a group sees something. After "withdraw and share again" it is the last time, so this can
   take something out of the ranking, but not bring it in after the result.
 - Members below the minimum are listed without a rank: "3 of 5 wagers", those with more first.
@@ -1540,12 +1541,12 @@ a connection there are none, and no copy stays on the device: others can withdra
 
 ### API and screens
 
-| Request                                         | Does                          |
-| ----------------------------------------------- | ----------------------------- |
-| `GET`, `POST /groups`                           | Own groups; create            |
-| `GET`, `PATCH /groups/{id}`                     | Members; rename               |
-| `POST /groups/{id}/link`                        | New join link                 |
-| `POST /groups/lookup`, `/groups/join`           | Token                         |
-| `PATCH`, `DELETE /groups/{id}/members/{member}` | Appoint; remove, or leave     |
-| `GET /groups/{id}/rankings`                     | Both rankings, both periods   |
-| `PUT`, `DELETE /claims/{id}/shares/{group}`     | Share or withdraw the own log |
+| Request                                         | Does                            |
+| ----------------------------------------------- | ------------------------------- |
+| `GET`, `POST /groups`                           | Own groups; create              |
+| `GET`, `PATCH /groups/{id}`                     | Members, what is shared; rename |
+| `POST /groups/{id}/link`                        | New join link                   |
+| `POST /groups/lookup`, `/groups/join`           | Token                           |
+| `PATCH`, `DELETE /groups/{id}/members/{member}` | Appoint; remove, or leave       |
+| `GET /groups/{id}/rankings`                     | Both rankings, both periods     |
+| `PUT`, `DELETE /claims/{id}/shares/{group}`     | Share or withdraw the own log   |

@@ -88,6 +88,9 @@ it('names all places that hold something after a deletion or a logout elsewhere'
   expect(deletion).toMatch(/backups/)
   expect(deletion).toMatch(/other devices/)
   expect(deletion).toMatch(
+    /devices of others.*your name.*up to date, or deleted, when they use this app there again/
+  )
+  expect(deletion).toMatch(
     /Nobody can take your username again, nor an earlier one.*a code that is made from each name/
   )
   expect(deletion).toMatch(/For a day, a code that is made from your address/)

@@ -48,7 +48,8 @@ mails. `scripts/mailpit.sh` has the version.
 
 `make dev-seed` fills the database with demo accounts, with or without the server running: one with
 predictions and wagers of 18 months, one that has common wagers with it, a new one, and one that the first has
-blocked. Three of them have groups: one as an admin, one without being one, and one group has a link to join. A fifth one is deleted, but its wager with the first one is still there. It prints a login link for each of the
+blocked. Three of them have groups: one as an admin, one without being one. One group has a link to join, and one enough results
+for its rankings. A fifth account is deleted, but its wager with the first one is still there. It prints a login link for each of the
 others. Running it again replaces their claims, also those with other people, and their groups with
 the same ones as of today and leaves other accounts alone. One prediction is expected today, so after noon (UTC) the
 server sends a reminder, at its start or within an hour. It also sends mails about an invitation and a proposed result. The data is in
@@ -129,7 +130,7 @@ VITE_GITHUB_REPO_URL=https://github.com/yourusername/howsure.org bun run build
 
 GoatCounter site name for analytics tracking. If set, tracking code will be injected during build.
 
-**Privacy:** Only page views are tracked (route paths such as `/`, `/wager`, `/elicit`; FAQ pages as `/faq/<id>`). Wager data in the URL hash and the title of the tab, which holds the claim, are never sent to analytics. With accounts, all claims count as `/claims`, without their id.
+**Privacy:** Only page views are tracked (route paths such as `/`, `/wager`, `/elicit`; FAQ pages as `/faq/<id>`). Wager data in the URL hash and the title of the tab, which holds the claim, are never sent to analytics. With accounts, all claims count as `/claims` and all groups as `/groups`, without their id.
 
 **GitHub Actions:**
 

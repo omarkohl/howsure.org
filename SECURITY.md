@@ -43,7 +43,7 @@ If you discover a security vulnerability in HowSure Tools, please report it resp
 
 ### With accounts, on your own server
 
-- The server stores mail addresses, predictions and wagers, readable for whoever runs it. The page "Accounts and privacy" of the site says what, and for how long
+- The server stores mail addresses, predictions, wagers and groups, readable for whoever runs it. The page "Accounts and privacy" of the site says what, and for how long
 - How login, sessions and limits work: [ACCOUNTS-SPEC.md](docs/dev/ACCOUNTS-SPEC.md#login)
 
 ### Dependency Security
