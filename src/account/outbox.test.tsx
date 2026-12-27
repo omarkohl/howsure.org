@@ -142,7 +142,7 @@ beforeEach(() => {
 describe('a new prediction without a connection', () => {
   const predict = async (text: string) => {
     await userEvent.type(await claimField(), text)
-    await userEvent.click(button('Save'))
+    await userEvent.click(button('Save prediction'))
     await waiting()
   }
 

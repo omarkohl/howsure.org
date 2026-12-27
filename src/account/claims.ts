@@ -12,12 +12,6 @@ export type Entry = components['schemas']['Entry']
 type Labelled = components['schemas']['Outcome']
 type Result = components['schemas']['Result']
 
-/** The query of the list of wagers. Without it, `/claims` lists predictions. */
-export const WAGERS = '?kind=wagers'
-
-/** Which of the two lists the present address means. */
-export const isWagers = () => window.location.search === WAGERS
-
 export const claimPath = (id: string) => `${pathFor('claims', import.meta.env.BASE_URL)}/${id}`
 
 /** Details, which can be empty */
@@ -213,9 +207,12 @@ export function isEmpty(draft: NewDraft): boolean {
   return written(draft) === written(newDraft())
 }
 
-/** Whether the short form on the start page has a field for everything that is written. */
+/** Whether the short form above the table has a field for everything that is written. */
 export const fitsQuickForm = ({ outcomes, details, note, bet }: NewDraft): boolean =>
-  !details && !note && !bet?.people.length && outcomes.map(o => o.label).join('\n') === 'Yes\nNo'
+  !details &&
+  !note &&
+  !bet?.isOfOthers &&
+  outcomes.map(o => o.label).join() === [t('Yes'), t('No')].join()
 
 /** A result of "How sure are you?" as it is handed over to a wager: the first person is the user. */
 export function draftOfResult({ claim, details, participants, outcomes, predictions }: Wager) {

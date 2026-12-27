@@ -98,8 +98,8 @@ describe('leaving a wager', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
     expect(screen.getByText(/You have left this wager/)).toBeVisible()
     expect(
-      within(screen.getByRole('main')).getByRole('link', { name: 'My wagers' })
-    ).toHaveAttribute('href', expect.stringMatching(/#left$/))
+      within(screen.getByRole('main')).getByRole('link', { name: 'Wagers and predictions' })
+    ).toHaveAttribute('href', expect.stringMatching(/#is:left$/))
     expect(button('Leave the wager')).toBeNull()
 
     await click('Come back')
@@ -133,23 +133,20 @@ describe('the list', () => {
     ...{ shared: true, left, proposals: [] },
   })
 
-  it('has those that the user has left only under "Left"', async () => {
+  it('has those that the user has left only where they look for them', async () => {
     server['GET /api/claims?kind=wagers'] = ok({
       claims: [summary('It rains', true), summary('It snows', false)],
     })
-    await visit('/claims?kind=wagers')
+    await visit('/claims')
     expect(await screen.findByRole('link', { name: /It snows/ })).toBeVisible()
     await click('All')
     expect(screen.queryByRole('link', { name: /It rains/ })).toBeNull()
-    await click('Left')
+    await click('More filters')
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: 'Whose' }),
+      'those that I have left'
+    )
     expect(screen.getByRole('link', { name: /It rains/ })).toBeVisible()
     expect(screen.queryByRole('link', { name: /It snows/ })).toBeNull()
-  })
-
-  it('has no such view for predictions', async () => {
-    server['GET /api/claims?kind=predictions'] = ok({ claims: [] })
-    await visit('/claims#left')
-    expect(await screen.findByText(/no open predictions/)).toBeVisible()
-    expect(button('Left')).toBeNull()
   })
 })

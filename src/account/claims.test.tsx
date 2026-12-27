@@ -469,10 +469,12 @@ describe('the lists', () => {
     server[list('predictions')] = ok({ claims: [summaryOf(RAIN)] })
     server[list('wagers')] = ok({ claims: [] })
     await visit('/claims')
-    expect(await heading('My predictions')).toBeVisible()
+    expect(await heading('Wagers and predictions')).toBeVisible()
     await openMenu()
     const nav = within(screen.getByRole('navigation', { name: 'Main' }))
-    expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent('My predictions')
+    for (const link of nav.getAllByRole('link', { current: 'page' })) {
+      expect(link).toHaveTextContent('Wagers and predictions')
+    }
     await userEvent.keyboard('{Escape}')
     const link = await screen.findByRole('link', { name: /It rains/ })
     expect(link).toHaveTextContent('Yes 42.5%')
@@ -480,14 +482,9 @@ describe('the lists', () => {
     expect(link).toHaveAttribute('href', '/claims/RAIN')
 
     await userEvent.click(button('Finished'))
-    expect(await screen.findByText('None of your predictions has a result yet.')).toBeVisible()
+    expect(await screen.findByText('Nothing matches this search.')).toBeVisible()
     expect(button('Finished')).toHaveAttribute('aria-pressed', 'true')
-
-    await goByMenu('My wagers')
-    expect(await heading('My wagers')).toHaveFocus()
-    await waitFor(() => expect(document.title).toBe('My wagers – HowSure Tools'))
-    expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent('My wagers')
-    expect(await screen.findByText(/You have no open wagers/)).toBeVisible()
+    await waitFor(() => expect(document.title).toBe('Wagers and predictions – HowSure Tools'))
   })
 
   it('can be asked for again after a failure', async () => {
@@ -496,7 +493,7 @@ describe('the lists', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Message of internal')
     server[list('predictions')] = ok({ claims: [] })
     await userEvent.click(button('Try again'))
-    expect(await screen.findByRole('link', { name: 'New prediction' })).toBeVisible()
+    expect(await screen.findByText(/^There is nothing yet/)).toBeVisible()
   })
 })
 
@@ -510,7 +507,7 @@ describe('the page of a claim', () => {
     expect(announced()).toContain('It rains')
 
     server['GET /api/claims/RAIN'] = refused(500, 'internal')
-    await goByMenu('My predictions')
+    await goByMenu('Wagers and predictions')
     await userEvent.click(await screen.findByRole('link', { name: /It rains/ }))
     expect(await heading('This page could not be loaded')).toHaveFocus()
     server['GET /api/claims/RAIN'] = ok(RAIN)
@@ -527,7 +524,7 @@ describe('the page of a claim', () => {
     server['GET /api/claims/RAIN'] = { status: 200, body: RAIN, after }
     await visit('/claims')
     await userEvent.click(await screen.findByRole('link', { name: /It rains/ }))
-    const wagers = screen.getByRole('link', { name: 'My wagers' })
+    const [wagers] = screen.getAllByRole('link', { name: 'Wagers and predictions' })
     wagers.focus()
     arrive()
     expect(await heading('It rains')).toBeVisible()
@@ -865,7 +862,7 @@ describe('the page of a claim', () => {
       server['GET /api/claims?kind=predictions'] = ok({
         claims: [summaryOf(FINISHED)],
       })
-      await visit('/claims#finished')
+      await visit('/claims#is:finished')
       expect(await screen.findByRole('link', { name: /It rains/ })).toHaveTextContent('Result: Yes')
     })
   })
@@ -886,7 +883,7 @@ describe('the page of a claim', () => {
     expect(await screen.findByText(/cannot be reached/)).toBeVisible()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await remove()
-    expect(await heading('My predictions')).toHaveFocus()
+    expect(await heading('Wagers and predictions')).toHaveFocus()
   })
 
   it('says the same for an unknown claim as for one of somebody else', async () => {

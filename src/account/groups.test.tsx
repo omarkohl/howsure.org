@@ -373,10 +373,10 @@ describe('leaving a group', () => {
     server[memberPath('DELETE', 1)] = answer
     server['GET /api/claims?kind=predictions'] = ok({ claims: [] })
     await confirm('Leave')
-    await goByMenu('My predictions')
-    await heading('My predictions')
+    await goByMenu('Wagers and predictions')
+    await heading('Wagers and predictions')
     await arrive()
-    await heading('My predictions')
+    await heading('Wagers and predictions')
   })
 })
 

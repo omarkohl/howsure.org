@@ -7,9 +7,9 @@ import { pathFor } from '../routes'
 import { hasAccount, nameOf, useAccount } from './account'
 import type { ResultOf } from './api'
 import BlockButton from './BlockButton'
-import { arrange } from './claimList'
+import { finishedOnes, openOnes } from './claimList'
 import ClaimRows from './ClaimRows'
-import { formatTime, fullName, isOfOthers, WAGERS, type ClaimSummary } from './claims'
+import { formatTime, fullName, isOfOthers, type ClaimSummary } from './claims'
 import { today } from './days'
 import type { Group } from './groups'
 import { invitationHash } from './invitationLink'
@@ -45,6 +45,7 @@ import Outsiders from './table/Outsiders'
 import Unsaved from './Unsaved'
 import { useDraft } from './useDraft'
 import { useLoad } from './useLoad'
+import { hashOfQuery } from './useQuery'
 import { useUnsaved } from './useUnsaved'
 import { useWaiting } from './useWaiting'
 import { useWhenVisible } from './useWhenVisible'
@@ -273,11 +274,6 @@ const waitingFor = ({ invitations, proposals, results }: Tasks) => [
 /** How many of the finished ones; the list has them all */
 const LAST = 4
 
-const openOnes = (claims: ClaimSummary[]) =>
-  arrange(claims, { view: 'open', search: '', order: 'newest', today: today() })
-const finishedOnes = (claims: ClaimSummary[]) =>
-  arrange(claims, { view: 'finished', search: '', order: 'known', today: today() })
-
 /** Of a group: the wagers in which the user takes no part */
 const between = (group: Group | null, own: ClaimSummary[]) =>
   group?.shared.filter(
@@ -336,7 +332,7 @@ function Overview({
       />
       <Section title={t('Open predictions')} claims={predictions} />
       <Section title={t('Latest results')} claims={finished}>
-        <Link to="claims" suffix={`${WAGERS}#finished`}>
+        <Link to="claims" suffix={hashOfQuery('is:finished')}>
           {t('All results, as a table')}
         </Link>
       </Section>

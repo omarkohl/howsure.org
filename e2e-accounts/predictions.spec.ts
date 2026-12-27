@@ -60,7 +60,7 @@ test.describe('Predictions', () => {
     await expect(page.getByText('31 Dec 2027')).toBeVisible()
 
     // The list, and the end
-    await goByMenu(page, 'My predictions')
+    await goByMenu(page, 'Wagers and predictions')
     const item = page.getByRole('row', { name: /It will snow in Berlin/ })
     await expect(item).toContainText('Yes 31%')
     await item.getByRole('link').click()
@@ -70,7 +70,7 @@ test.describe('Predictions', () => {
       .getByRole('dialog', { name: 'Delete this prediction?' })
       .getByRole('button', { name: 'Delete' })
       .click()
-    await expect(page.getByText('You have no open predictions.')).toBeVisible()
+    await expect(page.getByText('There is nothing yet.')).toBeVisible()
   })
 
   test('with three outcomes', async ({ page, address }) => {
@@ -180,8 +180,8 @@ test.describe('Predictions', () => {
 
     await page.getByRole('button', { name: 'OK', exact: true }).click()
     await predict(page, 'My own', '60')
-    await goByMenu(page, 'My predictions')
-    await expect(page.getByRole('main').getByRole('link')).toHaveText(['My own'])
+    await goByMenu(page, 'Wagers and predictions')
+    await expect(page.getByRole('main').getByRole('link')).toHaveText([/^My own/])
   })
 
   test('after "Log out on all devices", the others do not show what was typed', async ({
@@ -241,7 +241,7 @@ test.describe('Predictions', () => {
     address,
   }) => {
     await signUp(page, address)
-    await goByMenu(page, 'My predictions')
+    await goByMenu(page, 'Wagers and predictions')
     await predict(page, 'It will rain', '60')
     await tab(page, 'Now').focus()
     await page.keyboard.press('ArrowRight')
@@ -257,7 +257,7 @@ test.describe('Predictions', () => {
     await page.goBack()
     await expect(tab(page, 'Log')).toHaveAttribute('aria-selected', 'true')
     await page.goBack()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('My predictions')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wagers and predictions')
   })
 
   test('after the login, the page that asked for it opens', async ({
@@ -297,11 +297,11 @@ test.describe('Results', () => {
     await page.getByRole('button', { name: 'Change result' }).click()
     await page.getByRole('button', { name: 'No', exact: true }).click()
     await expect(card).toContainText('Your score: 0.98. Worse than a blind guess')
-    await goByMenu(page, 'My predictions')
-    await expect(page.getByText('You have no open predictions.')).toBeVisible()
+    await goByMenu(page, 'Wagers and predictions')
+    await expect(page.getByText('Nothing matches this search.')).toBeVisible()
     await page.getByRole('button', { name: 'Finished' }).click()
     await page
-      .getByRole('row', { name: /It will rain Yes 70% No/ })
+      .getByRole('row', { name: /^It will rain.* Yes 70% .* No/ })
       .getByRole('link')
       .click()
 
@@ -441,11 +441,11 @@ test.describe('Accessibility', () => {
     await signUp(page, address)
     await check(page)
     await page.getByRole('button', { name: /^Menu/ }).click()
-    await expect(page.getByRole('link', { name: 'My predictions' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'My statistics' })).toBeVisible()
     await check(page)
     await page.keyboard.press('Escape')
-    await goByMenu(page, 'My wagers')
-    await expect(page.getByText('You have no open wagers.')).toBeVisible()
+    await goByMenu(page, 'Wagers and predictions')
+    await expect(page.getByText('There is nothing yet.')).toBeVisible()
     await check(page)
     await predict(page, `The ${LONG} is found`, '20', LONG)
     await page.getByRole('button', { name: 'Update my numbers' }).click()
@@ -465,8 +465,8 @@ test.describe('Accessibility', () => {
     await expect(page.getByRole('heading', { name: 'Delete this entry?' })).toBeVisible()
     await check(page)
     await page.getByRole('button', { name: 'Cancel' }).click()
-    await goByMenu(page, 'My predictions')
-    await expect(page.getByRole('main').getByRole('link')).toHaveCount(1)
+    await goByMenu(page, 'Wagers and predictions')
+    await expect(page.getByRole('main').getByRole('list').getByRole('link')).toHaveCount(1)
     await check(page)
     await page.goto('/claims/UNKNOWN')
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()

@@ -11,6 +11,10 @@ type groupList struct {
 	Groups []groups.Summary `json:"groups"`
 }
 
+type seenList struct {
+	Groups []groups.Seen `json:"groups"`
+}
+
 type groupName struct {
 	Name string `json:"name"`
 }
@@ -34,6 +38,15 @@ func (a *API) listGroups(w http.ResponseWriter, r *http.Request, user store.User
 		return
 	}
 	writeJSON(w, http.StatusOK, groupList{list})
+}
+
+func (a *API) listShared(w http.ResponseWriter, r *http.Request, user store.User) {
+	list, err := a.Groups.Seen(r.Context(), user.ID)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, seenList{list})
 }
 
 func (a *API) createGroup(w http.ResponseWriter, r *http.Request, user store.User) {

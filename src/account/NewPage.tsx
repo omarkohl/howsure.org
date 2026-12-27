@@ -1,24 +1,12 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { DEFAULT_STAKES } from '../domain/defaults'
 import { listOf, t } from '../i18n'
 import Trans from '../i18n/Trans'
 import Link from '../Link'
 import { redirect } from '../navigation'
 import { pathFor } from '../routes'
-import { getSavedStakes } from '../storage/stakesPreference'
 import { decodeWagerFromHash } from '../storage/urlHash'
 import { getOwner } from './account'
-import { ApiError } from './api'
-import {
-  betDraftOf,
-  betDraftName,
-  cleanName,
-  completed,
-  MAX_OTHERS,
-  toAmount,
-  toRound,
-} from './bets'
-import { problemOfInvitation } from './checks'
+import { MAX_OTHERS } from './bets'
 import {
   againInHash,
   claimPath,
@@ -28,14 +16,11 @@ import {
   fitsQuickForm,
   newBet,
   newDraft,
-  toNewClaim,
   type Claim,
-  type GuestBet,
   type NewBet,
   type NewDraft,
 } from './claims'
-import { save as saveChange } from './delivery'
-import { dropDraft, dropNew, openKept, readDraft, writeDraft } from './drafts'
+import { openKept, readDraft, writeDraft } from './drafts'
 import { ExpectedField, MoreFields, NumbersField } from './fields'
 import Why from '../learn/Why'
 import { OfflineNote } from './notes'
@@ -44,18 +29,9 @@ import SavedBefore from './SavedBefore'
 import { GroupChoice, StakeFields } from './table/BetFields'
 import PassDevice from './table/PassDevice'
 import PeopleSheet, { ROW } from './table/PeopleSheet'
-import {
-  fittingGroups,
-  groupAtFirst,
-  isGuest,
-  outsidersOf,
-  planFor,
-  seated,
-  stranger,
-  type Friend,
-} from './table/people'
+import { isGuest, outsidersOf, seated, type Friend } from './table/people'
+import { waysToInvite } from './table/invite'
 import WhyNot from './table/WhyNot'
-import { toHundredths } from './ownNumbers'
 import RoundTable, { PLACES } from './table/RoundTable'
 import Certainty from './Certainty'
 import Split from '../ui/Split'
@@ -64,9 +40,8 @@ import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, Page, TextArea } from '../ui'
 import Unsaved from './Unsaved'
 import { useLoad } from './useLoad'
-import { useIsOpen } from './useIsOpen'
-import { QUICK, useNewPrediction } from './useNewPrediction'
-import { useRequest } from './useRequest'
+import { useNewClaim, type Done } from './useNewClaim'
+import { QUICK } from './useNewPrediction'
 import { usePrivateAddress } from './usePrivateAddress'
 import { useWaiting } from './useWaiting'
 import Waiting from './Waiting'
@@ -168,6 +143,15 @@ function LoadBefore({ id, onLoaded }: { id: string; onLoaded: (claim: Claim) => 
   )
 }
 
+/** "Back" must not lead to an empty form. */
+function leave({ id, notStarted }: Done): void {
+  if (id === undefined) {
+    redirect(pathFor('landing', import.meta.env.BASE_URL)) // it is in the list there
+  } else if (notStarted) {
+    redirect(`${claimPath(id)}#bet`, { notStarted } satisfies NotStarted)
+  } else redirect(claimPath(id))
+}
+
 function NewForm({
   name,
   start,
@@ -180,92 +164,30 @@ function NewForm({
   /** Filled in with something that is over, or that somebody else shares */
   isAgain?: boolean
 }) {
-  const { draft, change, busy, error, earlier, save } = useNewPrediction({ name, start, isResult })
-  const { bet = newBet(), again } = draft
-  const changeBet = (what: Partial<NewBet>) => change({ bet: { ...bet, ...what } })
-  const { groups, known } = useKnown()
-  const { people } = bet
-  const guests = people.filter(isGuest)
-  const plan = planFor(people, !bet.isOfOthers)
+  const {
+    draft,
+    change,
+    bet,
+    changeBet,
+    people,
+    guests,
+    plan,
+    stakes,
+    groups,
+    known,
+    fitting,
+    seenBy,
+    busy,
+    error,
+    earlier,
+    send,
+    sendAtOnce,
+  } = useNewClaim({ name, start, isResult, onDone: leave })
+  const { again } = draft
   const isBet = plan === 'bet'
   const isBetween = plan === 'between'
-  const fitting = isBet ? fittingGroups(groups, people) : []
-  const first = isBet ? groupAtFirst(groups, people, bet.table) : undefined
-  // A choice of the user stays as long as it is possible
-  const seenBy = bet.groups
-    ? fitting.filter(g => bet.groups!.some(chosen => chosen.id === g.id))
-    : first
-      ? [first]
-      : []
-  const stakes = bet.stakes ?? getSavedStakes() ?? DEFAULT_STAKES
-
-  const starting = useRequest()
-  const isOpen = useIsOpen()
   const [isPassing, setIsPassing] = useState(false)
   const [problem, setProblem] = useState('')
-
-  /** The claim is there. If the bet does not start, the form for it goes on: saving has filled it in. */
-  const startBet = (claim: Claim, bet: NewBet) =>
-    starting.run(async () => {
-      const url = claimPath(claim.id)
-      try {
-        const body = toRound(completed(claim, betDraftOf(claim, bet)))
-        const names = bet.groups?.map(g => g.name) ?? []
-        await saveChange({
-          ...{ kind: 'bet', claim, body },
-          ...(names.length > 0 && { groups: names }),
-        })
-        dropDraft(betDraftName(claim))
-        if (isOpen()) redirect(url)
-      } catch (error) {
-        if (!(error instanceof ApiError)) throw error
-        if (isOpen()) redirect(`${url}#bet`, { notStarted: error.message } satisfies NotStarted)
-      }
-    })
-
-  /** Only guests have a bet, so there are no numbers of the user to save first. */
-  const sendOfOthers = (guestBets: Record<string, GuestBet>) =>
-    starting.run(async () => {
-      const { text, details, expectedOn, outcomes } = toNewClaim(draft)
-      const participants = guests.map(({ key, name }) => ({
-        name: cleanName(name),
-        probabilities: toHundredths(guestBets[key].numbers),
-        maxBet: toAmount(guestBets[key].maxBet),
-      }))
-      const result = await saveChange({
-        kind: 'wager',
-        // Not the key of the draft: that may have become a prediction before
-        body: {
-          key: `${draft.key} others`,
-          text,
-          details,
-          expectedOn,
-          outcomes,
-          stakes,
-          participants,
-        },
-      })
-      dropNew(draft.key)
-      if (!isOpen()) return
-      redirect(
-        result.kind === 'saved'
-          ? claimPath(result.claim.id)
-          : pathFor('landing', import.meta.env.BASE_URL)
-      )
-    })
-
-  const send = (what: Partial<NewBet> = {}) => {
-    const sent = { ...bet, ...what, groups: seenBy.map(({ id, name }) => ({ id, name })) }
-    void save(
-      result => {
-        if (result.kind === 'saved' && people.length > 0) void startBet(result.claim, sent)
-        // "Back" must not lead to an empty form
-        else if (result.kind === 'saved') redirect(claimPath(result.claim.id))
-        else redirect(pathFor('landing', import.meta.env.BASE_URL)) // it is in the list there
-      },
-      { bet: people.length > 0 ? sent : undefined }
-    )
-  }
 
   const submit = () => {
     setProblem('')
@@ -279,7 +201,6 @@ function NewForm({
   }
 
   const canSend = plan === 'prediction' || isBet || isBetween
-  const isBusy = busy || starting.busy
   const waits = useWaiting().some(({ key }) => key === draft.key)
   if (isPassing && guests.length > 0) {
     return (
@@ -288,9 +209,9 @@ function NewForm({
         outcomes={draft.outcomes}
         guests={guests}
         stakes={stakes}
-        busy={isBusy}
-        error={error || starting.error}
-        onDone={guestBets => (isBetween ? void sendOfOthers(guestBets) : send({ guestBets }))}
+        busy={busy}
+        error={error}
+        onDone={guestBets => (isBetween ? void sendAtOnce(guestBets) : send({ guestBets }))}
         onCancel={() => setIsPassing(false)}
       />
     )
@@ -319,7 +240,7 @@ function NewForm({
           <WhyNot plan={plan} people={people} />
           {canSend && (
             <Button submit look="primary" wide>
-              {isBusy
+              {busy
                 ? t('Saving…')
                 : plan === 'prediction'
                   ? t('Save')
@@ -441,9 +362,7 @@ function NewForm({
             onChange={groups => changeBet({ groups })}
           />
         )}
-        {(problem || error || starting.error) && (
-          <ErrorText>{problem || error || starting.error}</ErrorText>
-        )}
+        {(problem || error) && <ErrorText>{problem || error}</ErrorText>}
         {earlier && (
           <SavedBefore id={earlier}>
             {t('Your first try was saved, without your last changes.')}
@@ -557,7 +476,7 @@ function TableOfPeople({
   )
 }
 
-/** For somebody with whom the user has never bet: by username, by mail, or with a link to send in a chat */
+/** For somebody with whom the user has never bet */
 function Strangers({ typed, onInvite }: { typed: string; onInvite: (friend: Friend) => void }) {
   if (!typed) {
     return (
@@ -566,28 +485,9 @@ function Strangers({ typed, onInvite }: { typed: string; onInvite: (friend: Frie
       </p>
     )
   }
-  const isMail = typed.includes('@')
-  const username = typed.toLowerCase()
-  const isUsername = problemOfInvitation({ kind: 'username', text: username }) === null
   return (
     <ul aria-label={t('Invite')} className="-mx-2">
-      {(isMail
-        ? [{ friend: stranger('email', typed), text: t('Invite {name} by mail', { name: typed }) }]
-        : [
-            {
-              friend: stranger('link', typed),
-              text: t('Invite {name} with a link', { name: typed }),
-            },
-            ...(isUsername
-              ? [
-                  {
-                    friend: { key: `@${username}`, name: username, username },
-                    text: t('Invite the user {name}', { name: username }),
-                  },
-                ]
-              : []),
-          ]
-      ).map(({ friend, text }) => (
+      {waysToInvite(typed).map(({ friend, text }) => (
         <li key={friend.key}>
           <button type="button" onClick={() => onInvite(friend)} className={ROW}>
             <span className="font-medium wrap-anywhere text-blue-700 underline">{text}</span>

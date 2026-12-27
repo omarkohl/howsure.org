@@ -45,8 +45,8 @@ test('a day at the desk without a mouse', async ({ page, address }) => {
   await expect(region(page, 'Now')).toContainText('80% Yes')
 
   await page.keyboard.press('g')
-  await page.keyboard.press('p')
-  await expect(title(page)).toHaveText('My predictions')
+  await page.keyboard.press('t')
+  await expect(title(page)).toHaveText('Wagers and predictions')
   await expect(page.getByRole('row', { name: /It will rain/ })).toContainText('Due')
   await page.keyboard.press('j')
   await expect(claims(page)).toBeFocused()
@@ -62,26 +62,47 @@ test('a day at the desk without a mouse', async ({ page, address }) => {
   await expect(title(page)).toHaveText('My statistics')
 })
 
-test('the lists can be searched, and remember it', async ({ page, address }) => {
+test('one table has everything, can be searched, and remembers it', async ({ page, address }) => {
   await signUp(page, address)
   await save(page, { text: 'The café opens', expectedOn: '2020-01-01' })
   await save(page, { text: 'It snows' })
   await save(page, { text: 'We win the quiz', expectedOn: '2199-01-01' })
   await page.goto('/claims')
   await expect(claims(page)).toHaveCount(3)
-  await page.getByRole('combobox', { name: 'Sort by' }).selectOption('Result expected soonest')
-  await expect(claims(page)).toHaveText(['The café opens', 'We win the quiz', 'It snows'])
+  await page.getByRole('button', { name: 'Day', exact: true }).click()
+  await expect(claims(page)).toHaveText([/^The café opens/, /^We win the quiz/, /^It snows/])
 
+  // Predictions and wagers are together, and one kind is a click away
+  const wager = await page.request.post('/api/wagers', {
+    data: {
+      ...{ key: 'a wager for the table', text: 'Tom runs', details: '', expectedOn: null },
+      ...{ outcomes: ['Yes', 'No'], stakes: 'eur' },
+      participants: [
+        { name: null, probabilities: [7000, 3000], maxBet: 500 },
+        { name: 'Nora', probabilities: [2000, 8000], maxBet: 500 },
+      ],
+    },
+  })
+  expect(wager.ok()).toBe(true)
+  await page.reload()
+  await expect(claims(page)).toHaveCount(4)
+  await page.getByRole('button', { name: 'Wagers', exact: true }).click()
+  await expect(claims(page)).toHaveText([/^Tom runs/])
+  await page.getByRole('button', { name: 'Both', exact: true }).click()
+  await page.getByRole('combobox', { name: 'With', exact: true }).selectOption('Nora')
+  await expect(claims(page)).toHaveText([/^Tom runs/])
+
+  await page.getByRole('searchbox', { name: 'Search' }).fill('')
   await page.keyboard.press('Escape')
   await title(page).click()
   await page.keyboard.press('/')
   await page.keyboard.type('CAFE')
-  await expect(claims(page)).toHaveText(['The café opens'])
+  await expect(claims(page)).toHaveText([/^The café opens/])
   await page.getByRole('row', { name: /café/ }).getByText('Yes 70%').click()
   await expect(title(page)).toHaveText('The café opens')
   await page.goBack()
-  await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('CAFE')
-  await expect(claims(page)).toHaveText(['The café opens'])
+  await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('CAFE ')
+  await expect(claims(page)).toHaveText([/^The café opens/])
 })
 
 test.describe('Accessibility', () => {

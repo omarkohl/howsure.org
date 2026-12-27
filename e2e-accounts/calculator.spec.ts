@@ -88,8 +88,8 @@ test.describe('Calculator and account', () => {
     await button(page, 'Save').click()
     await expect(page.getByText('Finished wager: Cy')).toBeVisible()
     await expect(payouts(page)).toHaveText(shown)
-    await goByMenu(page, 'My wagers')
-    await expect(page.getByText('You have no open wagers.')).toBeVisible()
+    await goByMenu(page, 'Wagers and predictions')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wagers and predictions')
   })
 
   test('a wager that cannot be saved says why', async ({ page, address }) => {
@@ -177,7 +177,7 @@ test.describe('Calculator and account', () => {
       await button(tab, 'Save').click()
       await expect(title(tab)).toHaveText('It will rain')
     }
-    await page.goto('/claims?kind=wagers')
+    await page.goto('/claims')
     await expect(page.getByRole('link', { name: /It will rain/ })).toHaveCount(1)
   })
 

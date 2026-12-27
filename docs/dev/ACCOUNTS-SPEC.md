@@ -318,11 +318,11 @@ it is an error (404).
   click there: programs that check mails open links). A change of the address ends the links in older mails.
 - The start page is a table with the friends of the user, see [Layouts](#layouts). "New prediction"
   opens the form without other people.
-- The list of predictions has a short form for yes or no at the top: claim, number, day. Enter saves, and the next one can
-  follow at once. "More fields" goes on in "New" with the same draft. What does not fit the short form any more is kept on the
-  device and listed as not saved. The short form there and that of the wagers can be closed;
-  `localStorage` remembers it for each. The list of wagers has one for the usual wager: yes or no,
-  with one other person, and one amount for both. It creates claim and bet at once (`POST /wagers`).
+- The table of claims has one short form for yes or no at the top (`QuickEntry.tsx`): claim, number, people, day. Without people it
+  is a prediction, with them a wager with one amount for all. The field for people searches everybody whom the user knows, and
+  adds a new name as a guest. Enter saves, and the next one can follow at once. "More fields" goes on in "New" with the same
+  draft. What does not fit the short form any more is kept on the device and listed as not saved. The form can be closed;
+  `localStorage` remembers it. With guests only and no group, claim and bet are one request (`POST /wagers`), so it can wait for a connection.
 - `GET /tasks` has the claims whose day has come and those that come next together, and the page decides with the clock of
   the user; so a copy that is read offline on the next day is right too. It loads again when somebody comes back to it.
   The open predictions are in a list of their own as long as only the user is chosen.
@@ -507,19 +507,20 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 
 ## Browser
 
-- Routes: `/login`, `/learn`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/groups`, `/groups/<id>`,
+- Routes: `/login`, `/learn`, `/new`, `/claims` (the table with everything), `/claims/<id>`, `/groups`, `/groups/<id>`,
   `/groups/join`, `/guest`, `/payments`, `/stats`,
-  `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/results`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
-  (a tab, a form, open, due or finished claims) is in the hash, so it survives a reload and coming back.
+  `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/results`, `/privacy`. Which part of a page is open
+  (a tab, a form, the search of the table) is in the hash, so it survives a reload and coming back.
 - No menu bar and no footer when logged in. The top of each page is yellow (`TopBar.tsx`) and has the icon of the site, which leads to the start page, what the page puts there
   (`InTopBar`), the lists as an icon, and the own face. These three have the same place on every page. The face opens the menu with all pages, the shortcuts, the language and the
   version (`SiteMenu.tsx`). Visitors have the same with fewer pages, "Log in", and one line at the bottom with privacy and language.
 - **Look**: a yellow background, white sheets on it, the font Fredoka from this site (nobody else learns who visits it). The start page
   and "New" have the table on the left and a sheet on the right (`ui/Split.tsx`), on a phone below each other. The main button
   stays at the bottom of the sheet.
-- The server sends all predictions or all wagers. The browser filters (open, due, finished, all, or left for wagers), searches and
-  sorts them, so this works offline too. The search stays
-  in memory for coming back; neither the address nor the history has it, and another user does not get it.
+- The server sends all predictions, all wagers and what the groups of the user see (`GET /shared`). The browser filters and sorts
+  them, so this works offline too. The search is a text such as `is:open with:bob` (`claimQuery.ts`); the buttons and selects
+  write the same text. It is in the address behind the #, for bookmarks and for coming back: no server and no visit counter gets
+  it, but the history of the browser has it.
 - Keyboard: `shortcuts.ts` has the rules. Components offer shortcuts for as long as they are on the page, and
   the help (`?`) lists exactly these. Single keys do nothing in text fields, in dialogs and with Ctrl, Alt or
   Cmd, and can be turned off on each device (WCAG 2.1.4). Ctrl or Cmd with Enter saves a form.
@@ -610,7 +611,8 @@ final look.
 **Width**: from 1024 px, lists, statistics, the start page, "New" and the page of a claim use up to 1152 px, with
 two columns. Other forms and texts stay narrow, as long lines are hard to read.
 
-**Lists**: a table from 896 px, cards below. "My predictions" and "My wagers" say in one line what they are.
+**Lists**: one table for predictions, wagers and the wagers of others in the own groups, from 896 px; cards below. A click on the head
+of a column sorts, and columns without content are left out.
 Where both kinds are in one list, and on the page of a claim, each has a badge with its own color and icon.
 
 **Page of a claim**: tabs for Now, Log, Chart and Details, with the actions
@@ -1279,8 +1281,8 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   reload and a login, like any other text in "New". A form that nobody has changed leaves no entry in "Not saved yet".
   - After a wager, the people sit at the table of the form already, and the form says who took part but is not there.
 
-- **Leave**: "Details" has "Leave the wager", once it has started. After that, the page says at the top that the user has left, with "Come back". "My wagers" has the
-  filter "Left" (`l`); no other filter shows these wagers, "All" neither.
+- **Leave**: "Details" has "Leave the wager", once it has started. After that, the page says at the top that the user has left, with "Come back". The table shows
+  these wagers only with the filter "those that I have left" (`is:left`).
 
 ## Release 3: groups and rankings
 
@@ -1458,7 +1460,7 @@ In the browser, for a log:
 In the browser, for a wager:
 
 - **The form for the round** has the groups of the user as boxes to tick, none at first, with what these will see. "Bet
-  again" ticks none either, and the short forms have no groups. A bet that waits on the device names its groups; if the user has
+  again" ticks none either. A bet that waits on the device names its groups; if the user has
   left one by the time it is sent, the server refuses it (`not_found`), and nothing is started.
 - **Before joining** (`/join`), people read the names and sizes of the groups, that these see everything after the start, and
   that taking part is the yes to it. If a group is new since then, the page says that the wager has changed (`terms`).
@@ -1505,6 +1507,7 @@ a connection there are none, and no copy stays on the device: others can withdra
 | ----------------------------------------------- | ------------------------------- |
 | `GET`, `POST /groups`                           | Own groups; create              |
 | `GET`, `PATCH /groups/{id}`                     | Members, what is shared; rename |
+| `GET /shared`                                   | What all own groups see         |
 | `POST /groups/{id}/link`                        | New join link                   |
 | `POST /groups/lookup`, `/groups/join`           | Token                           |
 | `PATCH`, `DELETE /groups/{id}/members/{member}` | Appoint; remove, or leave       |

@@ -33,8 +33,8 @@ test('analytics never get a claim', async ({ page, address, analytics }) => {
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page).toHaveTitle(/^Our secret/)
   await page.getByRole('tab', { name: 'Log' }).click()
-  await goByMenu(page, 'My wagers')
-  await expect(page.getByText('You have no open wagers.')).toBeVisible()
+  await goByMenu(page, 'Wagers and predictions')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wagers and predictions')
   await expect
     .poll(() => analytics.map(({ path, title }) => [path, title]))
     .toEqual(['/login', '/', '/new', '/claims'].map(path => [path, path]))

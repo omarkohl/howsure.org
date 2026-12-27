@@ -159,6 +159,34 @@ func TestASharedLog(t *testing.T) {
 	want(t, "eve", yesOf(eve.get(c)), "7000 6000")
 }
 
+// For the table with everything: one request, whatever the number of groups.
+func TestWhatAllGroupsSee(t *testing.T) {
+	s := newSite(t)
+	omar, devi, eve := s.user("omar"), s.user("devi"), s.user("eve")
+	g := s.groupOf(omar, devi)
+	other := omar.newGroup("Others")
+	c := omar.create(rain)
+	omar.share(c, g).claim(t)
+	omar.share(c, other).claim(t)
+	seen := func(b *browser) string {
+		t.Helper()
+		var body struct{ Groups []groups.View }
+		if err := json.Unmarshal([]byte(b.send("GET", "/api/shared", "").body), &body); err != nil {
+			t.Fatal(err)
+		}
+		var list []string
+		for _, g := range body.Groups {
+			list = append(list, g.Name+": "+inGroup(g))
+		}
+		return strings.Join(list, "; ")
+	}
+	want(t, "omar", seen(omar), g.Name+": It rains tomorrow (omar); Others: It rains tomorrow (omar)")
+	want(t, "devi", seen(devi), g.Name+": It rains tomorrow (omar)")
+	want(t, "eve", seen(eve), "")
+	omar.unshare(c, g).claim(t)
+	want(t, "devi", seen(devi), g.Name+": ")
+}
+
 func unknownGroup(id string) groups.View { return groups.View{ID: id} }
 
 func TestAGroupCanOnlyRead(t *testing.T) {

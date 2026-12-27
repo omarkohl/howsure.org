@@ -340,12 +340,17 @@ describe('the short form above the predictions', () => {
     setWidth(1280)
     await visit('/claims')
     await userEvent.click(claimField())
-    const fields = [number(), screen.getByLabelText('Result expected (optional)')]
+    const fields = [
+      number(),
+      screen.getByRole('combobox', { name: 'Who bets with you? (optional)' }),
+      screen.getByLabelText('Result expected (optional)'),
+    ]
     for (const field of fields) {
       await userEvent.tab()
       expect(field).toHaveFocus() // not the slider, which says the same as the number
     }
-    for (const field of [claimField(), ...fields]) {
+    // In the list of people, Escape closes that first
+    for (const field of [claimField(), fields[0], fields[2]]) {
       await userEvent.click(field)
       await userEvent.keyboard('{Escape}')
       expect(document.body).toHaveFocus()
@@ -380,7 +385,7 @@ describe('the short form above the predictions', () => {
     await userEvent.type(text(), ' again')
 
     act(() => window.history.back())
-    await heading('My predictions')
+    await heading('Wagers and predictions')
     expect(claimField()).toHaveValue('It snows again')
 
     // The short form has no field for this one
@@ -390,7 +395,7 @@ describe('the short form above the predictions', () => {
       'Clouds'
     )
     act(() => window.history.back())
-    await heading('My predictions')
+    await heading('Wagers and predictions')
     expect(claimField()).toHaveValue('')
     const waiting = await section('Not saved yet')
     await userEvent.click(waiting.getByRole('link', { name: 'It snows again' }))
@@ -400,8 +405,8 @@ describe('the short form above the predictions', () => {
     )
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await heading('It snows again')).toBeVisible()
-    await goByMenu('My predictions')
-    await heading('My predictions')
+    await goByMenu('Wagers and predictions')
+    await heading('Wagers and predictions')
     expect(claimField()).toHaveValue('')
     expect(screen.queryByRole('region', { name: 'Not saved yet' })).toBeNull()
   })

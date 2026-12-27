@@ -26,9 +26,10 @@ test('somebody leaves a wager, and can come back', async ({ page, address, openD
 
   await leave(other)
 
-  await goByMenu(other, 'My wagers')
-  await expect(other.getByText('You have no open wagers.')).toBeVisible()
-  await button(other, 'Left').click()
+  await goByMenu(other, 'Wagers and predictions')
+  await expect(other.getByText('Nothing matches this search.')).toBeVisible()
+  await button(other, 'More filters').click()
+  await other.getByRole('combobox', { name: 'Whose' }).selectOption('those that I have left')
   await expect(other.getByRole('link', { name: 'It snows' })).toBeVisible()
 
   await page.reload()
@@ -48,7 +49,7 @@ test('somebody leaves a wager, and can come back', async ({ page, address, openD
 
   await button(other, 'Come back').click()
   await expect(other.getByText('You are back in the wager.')).toBeVisible()
-  await other.getByRole('main').getByRole('link', { name: 'My wagers' }).click()
+  await other.getByRole('main').getByRole('link', { name: 'Wagers and predictions' }).click()
   await expect(other.getByRole('link', { name: 'It snows' })).toBeVisible()
 })
 
@@ -67,8 +68,9 @@ test.describe('Accessibility', () => {
     await leave(page)
     await expect(dialog(page)).toBeHidden()
     await check()
-    await page.getByRole('main').getByRole('link', { name: 'My wagers' }).click()
-    await expect(button(page, 'Left')).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('main').getByRole('link', { name: 'Wagers and predictions' }).click()
+    await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('is:left ')
+    await expect(page.getByRole('link', { name: /It snows/ })).toBeVisible()
     await check()
   })
 })

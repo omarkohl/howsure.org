@@ -60,7 +60,7 @@ test('the start page shows what waits for the user', async ({ page, address }) =
 test('predictions are written down quickly, one after the other', async ({ page, address }) => {
   await page.setViewportSize(PHONE)
   await signUp(page, address)
-  await goByMenu(page, 'My predictions')
+  await goByMenu(page, 'Wagers and predictions')
   const claim = page.getByRole('textbox', { name: 'What do you think will happen?' })
   await claim.click()
   await page.keyboard.type('It will snow')
@@ -81,7 +81,7 @@ test('predictions are written down quickly, one after the other', async ({ page,
   await expect(page.getByRole('textbox', { name: 'Claim' })).toHaveValue('Who wins?')
   await page.goBack()
   await expect(claim).toHaveValue('Who wins?')
-  await button(page, 'Save').click()
+  await button(page, 'Save prediction').click()
   await page.getByRole('link', { name: 'bet on it' }).click()
   await expect(title(page)).toHaveText('What do the others think?')
 })

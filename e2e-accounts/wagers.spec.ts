@@ -162,9 +162,7 @@ test.describe('Wagers with people who are here', () => {
     await tab(page, 'Chart').click()
     await expect(page.getByText('only you see it', { exact: true })).toBeVisible()
 
-    await goByMenu(page, 'My predictions')
-    await expect(page.getByText('You have no open predictions.')).toBeVisible()
-    await goByMenu(page, 'My wagers')
+    await goByMenu(page, 'Wagers and predictions')
     await page
       .getByRole('row', { name: /It will snow Baani Yes 50%/ })
       .getByRole('link')
@@ -172,7 +170,7 @@ test.describe('Wagers with people who are here', () => {
     await tab(page, 'Details').click()
     await button(page, 'Delete wager').click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
-    await expect(page.getByText('You have no open wagers.')).toBeVisible()
+    await expect(page.getByText('There is nothing yet.')).toBeVisible()
   })
 
   test('going back from the guests leads out, and coming back finds them', async ({
@@ -180,7 +178,7 @@ test.describe('Wagers with people who are here', () => {
     address,
   }) => {
     await signUp(page, address)
-    await goByMenu(page, 'My predictions')
+    await goByMenu(page, 'Wagers and predictions')
     await goByMenu(page, 'New bet')
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will rain')
     await button(page, 'Save').click()
@@ -194,24 +192,23 @@ test.describe('Wagers with people who are here', () => {
     await button(page, 'Start wager').click()
     await expect(page.getByText('The wager has started.')).toBeVisible()
     await page.goBack()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('My predictions')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wagers and predictions')
   })
 })
 
-test('a wager can start above the list, with only the keyboard', async ({ page, address }) => {
+test('a wager can start above the table, with only the keyboard', async ({ page, address }) => {
   await signUp(page, address)
-  await goByMenu(page, 'My wagers')
-  await page.getByRole('textbox', { name: 'What do you bet on?' }).click()
+  await goByMenu(page, 'Wagers and predictions')
+  await page.getByRole('textbox', { name: 'What do you think will happen?' }).click()
   await page.keyboard.type('It will snow')
   await page.keyboard.press('Enter')
   await page.keyboard.type('70')
-  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab') // to the people
   await page.keyboard.type('Baani')
+  await expect(page.getByRole('option', { name: 'Add Baani as a guest' })).toBeVisible()
   await page.keyboard.press('Enter')
+  await page.getByRole('spinbutton', { name: 'How likely is it for Baani, in percent?' }).focus()
   await page.keyboard.type('20')
-  await page.keyboard.press('Enter') // to the day, which may stay empty
-  await page.keyboard.press('Enter')
-  await page.keyboard.type('5')
   await page.keyboard.press('Enter')
   await expect(page.getByText(/^“It will snow” is saved/)).toBeVisible()
   await page
@@ -243,7 +240,7 @@ test.describe('A lost answer', () => {
     await loseAnswerTo('**/api/claims')
     await button(page, 'Save').click()
     // It is sent again on its own
-    await goByMenu(page, 'My predictions')
+    await goByMenu(page, 'Wagers and predictions')
     await expect(page.getByRole('link', { name: /It will rain/ })).toHaveCount(1)
     await expect(page.getByRole('region', { name: 'Waiting to be sent' })).toHaveCount(0)
     await page.getByRole('link', { name: /It will rain/ }).click()
@@ -257,10 +254,8 @@ test.describe('A lost answer', () => {
     await button(page, 'Try again').click()
     await expect(page.getByText('You risk at most 5.00')).toBeVisible()
 
-    await goByMenu(page, 'My wagers')
+    await goByMenu(page, 'Wagers and predictions')
     await expect(page.getByRole('link', { name: /It will rain/ })).toHaveCount(1)
-    await goByMenu(page, 'My predictions')
-    await expect(page.getByText('You have no open predictions.')).toBeVisible()
   })
 })
 
@@ -312,7 +307,7 @@ test.describe('Accessibility', () => {
     await tab(page, 'Now').click()
     await expect(page.getByText(`Chau pays ${long}`)).toBeVisible()
     await check(page)
-    await page.goto('/claims?kind=wagers#finished')
+    await page.goto('/claims?kind=wagers#is:finished')
     await expect(page.getByRole('link', { name: new RegExp(`With ${long}, Chau`) })).toBeVisible()
     await check(page)
   })

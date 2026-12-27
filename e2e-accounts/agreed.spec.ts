@@ -203,7 +203,7 @@ test('the start page and the list say what waits for whom', async ({
 
   await other.goto('/')
   await expect(region(other, 'Do you agree?')).toContainText('Your answer is missing')
-  await goByMenu(other, 'My wagers')
+  await goByMenu(other, 'Wagers and predictions')
   await expect(other.getByRole('link', { name: /It snows/ })).toContainText(
     'Your answer is missing'
   )
@@ -219,7 +219,7 @@ test('the start page and the list say what waits for whom', async ({
   await page.reload()
   await region(page, 'Disputed results').getByRole('link').click()
   await expect(card(page, 'You propose a result')).toContainText(`${bob}: does not agree`)
-  await goByMenu(page, 'My wagers')
+  await goByMenu(page, 'Wagers and predictions')
   await expect(page.getByRole('link', { name: /It snows/ })).toContainText('Result disputed')
 })
 
@@ -300,7 +300,7 @@ test.describe('Accessibility', () => {
     await confirm(other, 'I do not agree')
     await expect(other.getByText('Result disputed')).toBeVisible()
     await check(other)
-    await goByMenu(other, 'My wagers')
+    await goByMenu(other, 'Wagers and predictions')
     await expect(other.getByText('Result disputed')).toBeVisible()
     await check(other)
     await other.goBack()

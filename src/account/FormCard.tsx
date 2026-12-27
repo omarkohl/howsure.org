@@ -2,47 +2,36 @@ import { ChevronDownIcon } from '@heroicons/react/20/solid'
 import { useId, useState, type ReactNode } from 'react'
 import { useShortcuts } from './shortcuts'
 
-/** The pages with a short form: each one remembers on its own whether it is open. */
-export type FormPlace = 'start' | 'predictions' | 'wagers'
+const SETTING = 'howsure.form'
 
-const settingOf = (place: FormPlace) => `howsure.form.${place}`
-
-function isCollapsed(place: FormPlace): boolean {
+function isCollapsed(): boolean {
   try {
-    return localStorage.getItem(settingOf(place)) === 'collapsed'
+    return localStorage.getItem(SETTING) === 'collapsed'
   } catch {
     return false // Private mode
   }
 }
 
-function remember(place: FormPlace, isOpen: boolean): void {
+function remember(isOpen: boolean): void {
   try {
-    if (isOpen) localStorage.removeItem(settingOf(place))
-    else localStorage.setItem(settingOf(place), 'collapsed')
+    if (isOpen) localStorage.removeItem(SETTING)
+    else localStorage.setItem(SETTING, 'collapsed')
   } catch {
     // Private mode: nothing can be stored
   }
 }
 
 /** A short form above a list. Who only wants to read can close it; what was typed stays. */
-export default function FormCard({
-  title,
-  place,
-  children,
-}: {
-  title: string
-  place: FormPlace
-  children: ReactNode
-}) {
+export default function FormCard({ title, children }: { title: string; children: ReactNode }) {
   const id = useId()
-  const [isOpen, setIsOpen] = useState(() => !isCollapsed(place))
+  const [isOpen, setIsOpen] = useState(() => !isCollapsed())
   const toggle = () => {
-    remember(place, !isOpen)
+    remember(!isOpen)
     setIsOpen(!isOpen)
   }
   useShortcuts([{ keys: 'c', label: 'Open or close the form', run: toggle }])
   return (
-    <div className="mt-6 rounded-lg border border-gray-200 bg-white">
+    <div className="mt-6 rounded-2xl border border-gray-200 bg-white">
       <h2>
         <button
           type="button"

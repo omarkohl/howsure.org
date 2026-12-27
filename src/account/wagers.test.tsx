@@ -460,7 +460,7 @@ describe('the page of a wager', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Delete this wager?' })
     expect(dialog).toHaveTextContent('who pays whom')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
-    expect(await heading('My wagers')).toBeVisible()
+    expect(await heading('Wagers and predictions')).toBeVisible()
   })
 
   it('shows the own numbers while a round waits for others', async () => {
@@ -524,7 +524,7 @@ describe('the page of a wager', () => {
       hasBet: true,
     }
     server['GET /api/claims?kind=wagers'] = ok({ claims: [open] })
-    await visit('/claims?kind=wagers')
+    await visit('/claims')
     expect(await screen.findByRole('link', { name: /It rains/ })).toHaveTextContent(
       /It rainsWith Baani, Deleted account · You say Yes 80%$/
     )
@@ -538,7 +538,7 @@ describe('the page of a wager', () => {
       ],
     })
     cleanup()
-    await visit('/claims?kind=wagers#finished')
+    await visit('/claims#is:finished')
     const links = await screen.findAllByRole('link', { name: /It rains/ })
     expect(links.map(link => link.textContent!.replace(/^.*Result: /, ''))).toEqual([
       'Yes. You win 5.43 €.Your score: 0.08',

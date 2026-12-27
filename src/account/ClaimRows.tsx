@@ -5,6 +5,7 @@ import { isDue } from './claimList'
 import { DELETED, formatDay, inWords, isOfOthers, resultInWords, type ClaimSummary } from './claims'
 import { today } from './days'
 import DueBadge from './DueBadge'
+import KindBadge from './KindBadge'
 import ProposalBadge from './ProposalBadge'
 import { stateInList } from './proposals'
 import { formatScore } from './score'
@@ -28,19 +29,42 @@ export default function ClaimRows({
     <ul className={isHot ? 'space-y-2' : '-mx-3'}>
       {claims.map(claim => (
         <li key={claim.id}>
-          <Link
-            to="claims"
-            suffix={`/${claim.id}`}
-            className={`${ROW} ${isHot ? 'bg-glow hover:brightness-95' : 'hover:bg-gray-50'}`}
-          >
-            <Faces people={isOfOthers(claim) ? friendsIn(claim) : [null, ...friendsIn(claim)]} />
-            <span className="min-w-0 flex-1">
-              <Row claim={claim} mixed={mixed} />
-            </span>
-          </Link>
+          <ClaimRow {...{ claim, mixed, isHot }} />
         </li>
       ))}
     </ul>
+  )
+}
+
+/** One of them */
+export function ClaimRow({
+  claim,
+  mixed = false,
+  isHot = false,
+  hasKind = false,
+}: {
+  claim: ClaimSummary
+  mixed?: boolean
+  isHot?: boolean
+  /** Predictions and wagers are not apart */
+  hasKind?: boolean
+}) {
+  return (
+    <Link
+      to="claims"
+      suffix={`/${claim.id}`}
+      className={`${ROW} ${isHot ? 'bg-glow hover:brightness-95' : 'hover:bg-gray-50'}`}
+    >
+      <Faces people={isOfOthers(claim) ? friendsIn(claim) : [null, ...friendsIn(claim)]} />
+      <span className="min-w-0 flex-1">
+        {hasKind && claim.stakes === null && (
+          <span className="float-right ml-3">
+            <KindBadge isWager={false} />
+          </span>
+        )}
+        <Row claim={claim} mixed={mixed} />
+      </span>
+    </Link>
   )
 }
 

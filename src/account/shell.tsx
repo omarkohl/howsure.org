@@ -11,7 +11,7 @@ import { pathFor, type RouteId } from '../routes'
 import { freshWager } from '../storage/freshWager'
 import { encodeWagerToHash } from '../storage/urlHash'
 import { dismissNotice, getAccount, hasAccount, nameOf, useAccount } from './account'
-import { claimPath, isWagers, WAGERS } from './claims'
+import { claimPath } from './claims'
 import { loadNewVersion, useOutdated } from './connection'
 import LogOut from './LogOut'
 import { LogOutItem } from './MenuParts'
@@ -48,12 +48,11 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
     <>
       <Link
         to="claims"
-        suffix={WAGERS}
-        current={isWagers() ? current : undefined}
+        current={current}
         className="flex size-11 shrink-0 items-center justify-center rounded-xl text-gray-900 hover:bg-white/50 aria-[current=page]:bg-gray-900 aria-[current=page]:text-white"
       >
         <TableCellsIcon aria-hidden="true" className="size-7" />
-        <span className="sr-only">{t('My wagers')}</span>
+        <span className="sr-only">{t('Wagers and predictions')}</span>
       </Link>
       <SiteMenu
         current={current}
@@ -62,8 +61,7 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
         groups={[
           [
             { to: 'new', name: 'New bet' },
-            { to: 'claims', name: 'My predictions', isCurrent: !isWagers() },
-            { to: 'claims', suffix: WAGERS, name: 'My wagers', isCurrent: isWagers() },
+            { to: 'claims', name: 'Wagers and predictions' },
             { to: 'groups', name: 'My groups' },
             { to: 'payments', name: 'Open payments' },
             { to: 'stats', name: 'My statistics' },

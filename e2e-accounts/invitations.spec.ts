@@ -236,7 +236,7 @@ test('whoever has joined can leave again, and the inviter decides on the present
   await expect(page.getByRole('dialog')).toContainText(baani)
   await button(other, 'Do not take part any more').click()
   await confirm(other, 'Do not take part')
-  await expect(title(other)).toHaveText('My wagers')
+  await expect(title(other)).toHaveText('Wagers and predictions')
 
   // What the dialog said is not true any more, so nothing happens before the user has seen that
   await confirm(page, 'Start')

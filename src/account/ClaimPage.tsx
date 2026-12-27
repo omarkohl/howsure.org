@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
@@ -27,7 +28,6 @@ import {
   peopleOf,
   resultInWords,
   withoutServer,
-  WAGERS,
   type Claim,
 } from './claims'
 import type { NotStarted } from './NewPage'
@@ -86,6 +86,7 @@ import { Button, ErrorText, Page } from '../ui'
 import { useArrival } from './useArrival'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
+import { hashOfQuery } from './useQuery'
 import { useIsOpen } from './useIsOpen'
 import { useWaiting } from './useWaiting'
 import { useWhenVisible } from './useWhenVisible'
@@ -287,7 +288,7 @@ function ClaimView({
         dropWaitingFor(getOwner()!, seen.id)
         await forgetClaim(seen.id) // before the page of the list keeps a new one
         void preload()
-        if (isOpen()) redirect(pathFor('claims', import.meta.env.BASE_URL) + WAGERS)
+        if (isOpen()) redirect(pathFor('claims', import.meta.env.BASE_URL))
         return
       }
       onChange(next)
@@ -559,12 +560,11 @@ function ClaimView({
             <p className="mb-2 text-sm">
               <Link
                 to="claims"
-                suffix={
-                  (isWager(claim) ? WAGERS : '') +
-                  (hasLeft(claim) ? '#left' : claim.result ? '#finished' : '')
-                }
+                suffix={hashOfQuery(
+                  hasLeft(claim) ? 'is:left' : claim.result ? 'is:finished' : 'is:open'
+                )}
               >
-                {isWager(claim) ? 'My wagers' : 'My predictions'}
+                {t('Wagers and predictions')}
               </Link>
             </p>
             <h1
@@ -809,7 +809,7 @@ function Details({
       await forgetClaim(claim.id) // before the page of the list keeps a new one
       void preload()
       if (isOpen()) {
-        redirect(pathFor('claims', import.meta.env.BASE_URL) + (isWager(claim) ? WAGERS : ''))
+        redirect(pathFor('claims', import.meta.env.BASE_URL))
       }
     })
   const why = hasOthers(claim) && !isCopy && !claim.may.proposeChange && whyNoChange(claim)

@@ -10,7 +10,6 @@ import JoinPage from './account/JoinPage'
 import LearnPage from './learn/LearnPage'
 import LoginPage from './account/LoginPage'
 import ClaimPage from './account/ClaimPage'
-import { isWagers } from './account/claims'
 import ClaimsPage from './account/ClaimsPage'
 import GroupJoinPage from './account/GroupJoinPage'
 import GuestPage from './account/GuestPage'
@@ -173,8 +172,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'groups') return `${t('My groups')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'privacy') return `${t('Accounts and privacy')} – ${SITE_NAME}`
   if (route === 'learn') return `${t('Good thinking')} – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'claims')
-    return `${isWagers() ? t('My wagers') : t('My predictions')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'claims') return `${t('Wagers and predictions')} – ${SITE_NAME}`
   switch (route) {
     case 'elicit':
       return `${t('How sure are you?')} – ${SITE_NAME}`
@@ -361,8 +359,8 @@ function Site() {
       break
     case 'claims':
       page = __ACCOUNTS__ && (
-        <MembersOnly title={isWagers() ? t('My wagers') : t('My predictions')}>
-          <ClaimsPage key={address} wagers={isWagers()} />
+        <MembersOnly title={t('Wagers and predictions')}>
+          <ClaimsPage key={address} />
         </MembersOnly>
       )
       break

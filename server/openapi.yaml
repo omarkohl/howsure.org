@@ -976,6 +976,36 @@ paths:
         '200': { $ref: '#/components/responses/Group' }
         default: { $ref: '#/components/responses/Error' }
 
+  /shared:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: What all groups of the user can see, also what the user has shared
+      responses:
+        '200':
+          description: The groups by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                additionalProperties: false
+                properties:
+                  groups:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, shared]
+                      additionalProperties: false
+                      properties:
+                        id: { type: string }
+                        name: { $ref: '#/components/schemas/GroupName' }
+                        shared:
+                          description: What was shared last comes first
+                          type: array
+                          items: { $ref: '#/components/schemas/SharedClaim' }
+        default: { $ref: '#/components/responses/Error' }
+
   /groups/{id}:
     parameters:
       - { $ref: '#/components/parameters/GroupId' }

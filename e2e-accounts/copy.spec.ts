@@ -62,7 +62,7 @@ test('the log goes on in the copy, and back when that is deleted', async ({
   await button(page, 'Delete prediction').click()
   await expect(dialog(page)).toContainText('What you did not enter here goes back to the wager')
   await dialog(page).getByRole('button', { name: 'Delete' }).click()
-  await goByMenu(page, 'My wagers')
+  await goByMenu(page, 'Wagers and predictions')
   await page.getByRole('link', { name: 'It snows' }).click()
   await button(page, 'More').click()
   await expect(button(page, 'Add a private entry')).toBeVisible()

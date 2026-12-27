@@ -1,209 +1,183 @@
+import { ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/16/solid'
 import type { MouseEvent, ReactNode } from 'react'
 import PayoutAmount from '../components/PayoutAmount'
 import Link from '../Link'
-import { isDue, type ListView } from './claimList'
-import { t } from '../i18n'
-import { DELETED, formatDay, inWords, percent, resultInWords, type ClaimSummary } from './claims'
-import { dayOf, today } from './days'
+import { listOf, t, translated, type Text } from '../i18n'
+import { choose, dayOfRow, type Query, type Row, type Sort } from './claimQuery'
+import { DELETED, formatDay, inWords, resultInWords } from './claims'
 import DueBadge from './DueBadge'
 import KindBadge from './KindBadge'
 import ProposalBadge from './ProposalBadge'
-import { stateInList } from './proposals'
 import { againstGuess, blindGuess, comparedToGuess, formatScore } from './score'
 
 interface Column {
-  name: string
-  cell: (claim: ClaimSummary) => ReactNode
+  sort: Sort
+  name: Text
+  /** Null: nothing to say. A column in which no row says something is not there. */
+  cell: (row: Row) => ReactNode
   /** For what is short and should stay in one line */
   short?: boolean
 }
 
-const KIND: Column = {
-  name: 'Kind',
-  short: true,
-  cell: ({ stakes }) => <KindBadge isWager={stakes !== null} />,
-}
-const NUMBERS: Column = { name: 'My numbers', cell: claim => <Numbers claim={claim} /> }
-const WITH: Column = {
-  name: 'With',
-  cell: claim => {
-    const names = claim.others.map(name => name ?? DELETED).join(', ')
-    const state = stateInList(claim)
-    if (!claim.waiting && !state) return names
-    return (
-      <>
-        {names && <p>{names}</p>}
-        {claim.waiting && (
-          <p className="font-medium text-gray-900">{t('Waiting for others to answer')}</p>
-        )}
-        {state && <ProposalBadge state={state} />}
-      </>
-    )
-  },
-}
-const EXPECTED: Column = {
-  name: 'Result expected',
-  short: true,
-  cell: claim =>
-    claim.expectedOn && (
-      <>
-        {formatDay(claim.expectedOn)} {isDue(claim, today()) && <DueBadge />}
-      </>
-    ),
-}
-const CHANGED: Column = {
-  name: 'Last changed',
-  short: true,
-  cell: ({ updatedAt }) => formatDay(dayOf(updatedAt)),
-}
-const RESULT: Column = {
-  name: 'Result',
-  cell: ({ outcomes, result }) => (
-    <span className="font-medium text-gray-900">{result && resultInWords(outcomes, result)}</span>
-  ),
-}
-const KNOWN: Column = {
-  name: 'Known since',
-  short: true,
-  cell: ({ result }) => result && formatDay(result.knownOn),
-}
 /** Above zero is good. The number itself says the same. */
 const colorOf = (n: number) => (n > 0 ? 'text-green-800' : n < 0 ? 'text-red-800' : '')
-const SCORE: Column = {
-  name: 'My score',
-  short: true,
-  cell: ({ outcomes, score }) => {
-    if (score === null) return null
-    const guess = blindGuess(outcomes.length)
-    return (
-      <span
-        title={comparedToGuess(score, guess)}
-        className={`font-medium ${colorOf(-againstGuess(score, guess))}`}
-      >
-        {formatScore(score)}
-      </span>
-    )
+
+const COLUMNS: Column[] = [
+  {
+    sort: 'with',
+    name: 'People',
+    cell: row => {
+      if (row.people.length === 0 && !row.waiting && !row.state) return null
+      return (
+        <>
+          {row.people.length > 0 && (
+            <p>{listOf(row.people.map(p => p.name ?? p.username ?? translated(DELETED)))}</p>
+          )}
+          {row.waiting && (
+            <p className="font-medium text-gray-900">{t('Waiting for others to answer')}</p>
+          )}
+          {row.state && <ProposalBadge state={row.state} />}
+        </>
+      )
+    },
   },
-}
-const PAYOUT: Column = {
-  name: 'I win or lose',
-  short: true,
-  cell: ({ payout, stakes }) =>
-    payout !== null && (
-      <span className={`font-medium ${colorOf(payout)}`}>
-        <PayoutAmount amount={payout / 100} stakes={stakes!} />
-      </span>
-    ),
+  {
+    sort: 'numbers',
+    name: 'You say',
+    cell: ({ outcomes, numbers }) => inWords(outcomes, numbers) || null,
+  },
+  {
+    sort: 'day',
+    name: 'Day',
+    short: true,
+    cell: row => {
+      const day = dayOfRow(row)
+      return (
+        day && (
+          <span title={row.result ? t('Result known') : t('Result expected')}>
+            {formatDay(day)} {row.isDue && <DueBadge />}
+          </span>
+        )
+      )
+    },
+  },
+  {
+    sort: 'result',
+    name: 'Result',
+    cell: ({ outcomes, result }) =>
+      result && (
+        <span className="font-medium text-gray-900">{resultInWords(outcomes, result)}</span>
+      ),
+  },
+  {
+    sort: 'score',
+    name: 'Your score',
+    short: true,
+    cell: ({ outcomes, score }) => {
+      if (score === null) return null
+      const guess = blindGuess(outcomes.length)
+      return (
+        <span
+          title={comparedToGuess(score, guess)}
+          className={`font-medium ${colorOf(-againstGuess(score, guess))}`}
+        >
+          {formatScore(score)}
+        </span>
+      )
+    },
+  },
+  {
+    sort: 'payout',
+    name: 'You win or lose',
+    short: true,
+    cell: ({ payout, stakes }) =>
+      payout !== null && stakes !== null ? (
+        <span className={`font-medium ${colorOf(payout)}`}>
+          <PayoutAmount amount={payout / 100} stakes={stakes} />
+        </span>
+      ) : null,
+  },
+]
+
+/** What one click on the head of a column does: up, down, and back to the newest first. */
+function nextSort(query: Query, sort: Sort): Query {
+  if (query.sort !== sort) return choose(query, { sort, down: false })
+  return query.down ? choose(query, { sort: null, down: false }) : choose(query, { down: true })
 }
 
-function columnsFor(wagers: boolean, view: ListView): Column[] {
-  const numbers = wagers ? [WITH, NUMBERS] : [NUMBERS]
-  const result = wagers ? [RESULT, SCORE, PAYOUT] : [RESULT, SCORE]
-  if (view === 'finished') return [...numbers, ...result, KNOWN]
-  if (view === 'all' || view === 'left') return [...numbers, EXPECTED, ...result]
-  return wagers ? [...numbers, EXPECTED] : [...numbers, EXPECTED, CHANGED]
-}
-
-const VIEW_NAMES: Record<ListView, string> = {
-  open: 'Open',
-  due: 'Open',
-  finished: 'Finished',
-  all: 'All',
-  left: 'Left',
-}
-
-/** One of the lists, where there is room for columns. `ClaimRows` shows the same on a phone. */
+/** Everything that was found, where there is room for columns. A list shows the same on a phone. */
 export default function ClaimTable({
-  claims,
-  wagers,
-  view,
+  rows,
+  query,
+  onQuery,
 }: {
-  claims: ClaimSummary[]
-  wagers: boolean
-  view: ListView
+  rows: Row[]
+  query: Query
+  onQuery: (query: Query) => void
 }) {
-  const columns = columnsFor(wagers, view)
+  const columns = COLUMNS.filter(({ cell }) => rows.some(row => cell(row) !== null))
+  const head = (sort: Sort, name: Text) => {
+    const isSorted = query.sort === sort
+    const Icon = query.down ? ChevronDownIcon : ChevronUpIcon
+    return (
+      <th
+        key={sort}
+        scope="col"
+        aria-sort={isSorted ? (query.down ? 'descending' : 'ascending') : undefined}
+        className={`p-0 whitespace-nowrap ${sort === 'claim' ? 'w-2/5' : ''}`}
+      >
+        <button
+          type="button"
+          onClick={() => onQuery(nextSort(query, sort))}
+          className="flex min-h-10 w-full items-center gap-1 px-3 text-left font-semibold hover:bg-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset lg:px-4"
+        >
+          {t(name)}
+          {isSorted && <Icon aria-hidden="true" className="size-4" />}
+        </button>
+      </th>
+    )
+  }
   return (
-    <Table name={`${VIEW_NAMES[view]} ${wagers ? 'wagers' : 'predictions'}`} columns={columns}>
-      <Rows claims={claims} columns={columns} />
-    </Table>
-  )
-}
-
-const MIXED = [KIND, NUMBERS, WITH, EXPECTED]
-/** Of the claim and these, so that the columns of several tables on a page are below each other */
-const MIXED_WIDTHS = ['', 'w-31', 'w-[20%]', 'w-[13%]', 'w-[18%]']
-
-/** Open claims of both kinds. `name` is what the page calls them. */
-export function MixedTable({ name, claims }: { name: string; claims: ClaimSummary[] }) {
-  return (
-    <Table name={name} columns={MIXED} widths={MIXED_WIDTHS}>
-      <Rows claims={claims} columns={MIXED} />
-    </Table>
-  )
-}
-
-function Table({
-  name,
-  columns,
-  widths,
-  children,
-}: {
-  name: string
-  columns: Column[]
-  /** Fixed ones, first that of the claim. Else the content decides. */
-  widths?: string[]
-  children: ReactNode
-}) {
-  return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-      <table className={`w-full text-left text-sm text-gray-700 ${widths ? 'table-fixed' : ''}`}>
-        <caption className="sr-only">{name}</caption>
-        <thead className="border-b border-gray-200 bg-gray-100 text-xs text-gray-700">
+    <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
+      <table className="w-full text-left text-sm text-gray-700">
+        <caption className="sr-only">{t('Wagers and predictions')}</caption>
+        <thead className="border-b border-gray-200 bg-gray-100 text-xs text-gray-900">
           <tr>
-            {['Claim', ...columns.map(c => c.name)].map((name, i) => (
-              <th
-                key={name}
-                scope="col"
-                className={`px-3 py-2 font-medium whitespace-nowrap lg:px-4 ${(widths ?? ['w-2/5'])[i] ?? ''}`}
-              >
-                {name}
-              </th>
-            ))}
+            {head('claim', 'Claim')}
+            {columns.map(({ sort, name }) => head(sort, name))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-200">{children}</tbody>
+        <tbody className="divide-y divide-gray-200">
+          {rows.map(row => (
+            <tr
+              key={row.id}
+              onClick={followLink}
+              className="cursor-pointer align-top focus-within:bg-blue-50 hover:bg-gray-50"
+            >
+              <th scope="row" className="p-0 font-medium">
+                <Link
+                  to="claims"
+                  suffix={`/${row.id}`}
+                  className="block min-w-40 px-3 py-3 wrap-anywhere text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset lg:px-4"
+                >
+                  <span className="line-clamp-3">{row.text}</span>
+                  {!row.isWager && <KindBadge isWager={false} />}
+                </Link>
+              </th>
+              {columns.map(({ sort, cell, short }) => (
+                <td key={sort} className="px-3 py-3 lg:px-4">
+                  {/* Without a least width, a narrow column breaks after each letter */}
+                  <div className={short ? 'whitespace-nowrap' : 'min-w-24 wrap-anywhere'}>
+                    {cell(row) ?? <span className="text-gray-600">–</span>}
+                  </div>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
       </table>
     </div>
   )
-}
-
-function Rows({ claims, columns }: { claims: ClaimSummary[]; columns: Column[] }) {
-  return claims.map(claim => (
-    <tr
-      key={claim.id}
-      onClick={followLink}
-      className="cursor-pointer align-top focus-within:bg-blue-50 hover:bg-gray-50"
-    >
-      <th scope="row" className="p-0 font-medium">
-        <Link
-          to="claims"
-          suffix={`/${claim.id}`}
-          className="block min-w-40 px-3 py-3 wrap-anywhere text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset lg:px-4"
-        >
-          <span className="line-clamp-3">{claim.text}</span>
-        </Link>
-      </th>
-      {columns.map(({ name, cell, short }) => (
-        <td key={name} className="px-3 py-3 lg:px-4">
-          {/* Without a least width, a narrow column breaks after each letter */}
-          <div className={short ? 'whitespace-nowrap' : 'min-w-24 wrap-anywhere'}>
-            {cell(claim) || <span className="text-gray-600">–</span>}
-          </div>
-        </td>
-      ))}
-    </tr>
-  ))
 }
 
 /** The whole row leads to the page, for the mouse. For everything else there is the link in it. */
@@ -219,22 +193,5 @@ function followLink(event: MouseEvent<HTMLTableRowElement>): void {
       metaKey,
       shiftKey,
     })
-  )
-}
-
-/** With two outcomes also as a bar, to compare the rows at a glance. */
-function Numbers({ claim: { outcomes, probabilities } }: { claim: ClaimSummary }) {
-  const text = inWords(outcomes, probabilities)
-  if (outcomes.length > 2) return text
-  return (
-    <span className="flex items-center gap-2">
-      <span aria-hidden="true" className="hidden h-2 w-16 shrink-0 rounded bg-gray-200 xl:block">
-        <span
-          className="block h-2 rounded bg-blue-600"
-          style={{ width: percent(probabilities[0]) }}
-        />
-      </span>
-      <span className="min-w-0 flex-1 xl:min-w-16">{text}</span>
-    </span>
   )
 }

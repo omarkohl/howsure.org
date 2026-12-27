@@ -101,16 +101,14 @@ describe('the keyboard', () => {
   it('leads to the pages', async () => {
     await visit('/')
     await heading(/^Hello/)
-    await keyboard('gp')
-    expect(await heading('My predictions')).toHaveFocus()
-    await keyboard('gw')
-    expect(await heading('My wagers')).toHaveFocus()
+    await keyboard('gt')
+    expect(await heading('Wagers and predictions')).toHaveFocus()
     await keyboard('n')
     const field = await screen.findByRole('textbox', { name: 'Claim' })
     expect(field).toHaveFocus()
     expect(field).toHaveValue('') // not the letter
-    await keyboard('gp?')
-    expect(field).toHaveValue('gp?')
+    await keyboard('gt?')
+    expect(field).toHaveValue('gt?')
   })
 
   it('goes through a list, and on from the same claim after coming back', async () => {
@@ -124,7 +122,7 @@ describe('the keyboard', () => {
     expect(await link('It is B')).toHaveFocus()
     await keyboard('{Enter}')
     expect(await heading('It is B')).toHaveFocus()
-    await keyboard('gp')
+    await keyboard('gt')
     await link('It is B')
     await keyboard('j')
     expect(await link('It is B')).toHaveFocus()
@@ -169,8 +167,8 @@ describe('the keyboard', () => {
     await keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
 
-    await keyboard('gw')
-    await heading('My wagers')
+    await keyboard('gt')
+    await heading('Wagers and predictions')
     await keyboard('?')
     expect(await help()).toHaveTextContent('Next in the list')
     expect(await help()).not.toHaveTextContent('Resolve')
@@ -207,7 +205,8 @@ describe('on a wide screen', () => {
     expect(screen.queryByRole('tab')).toBeNull()
     for (const name of ['Now', 'Log', 'Chart', 'Details'])
       expect(screen.getByRole('region', { name })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'My predictions' })).toHaveAttribute('href', '/claims')
+    for (const link of screen.getAllByRole('link', { name: 'Wagers and predictions' }))
+      expect(link).toHaveAttribute('href', '/claims')
   })
 
   it('a new prediction says that a wager can follow', async () => {

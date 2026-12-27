@@ -707,7 +707,7 @@ describe('a wager that waits for people', () => {
     await click('Do not take part any more')
     expect(await dialog()).toHaveTextContent('Your numbers are deleted')
     await confirm('Do not take part')
-    expect(await heading('My wagers')).toBeVisible()
+    expect(await heading('Wagers and predictions')).toBeVisible()
     expect(await stored()).not.toContain('It rains')
   })
 

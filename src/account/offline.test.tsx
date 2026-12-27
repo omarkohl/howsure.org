@@ -181,7 +181,7 @@ describe('reading without a connection', () => {
       expect(within(last).queryByRole('button')).toBeNull()
       expect(before).toHaveTextContent('Yes 70%')
 
-      await userEvent.click(screen.getByRole('link', { name: 'My predictions' }))
+      await userEvent.click(screen.getAllByRole('link', { name: 'Wagers and predictions' })[0])
       expect(await screen.findByRole('link', { name: /It rains.*Yes 45%/ })).toBeVisible()
       cleanup()
       await visit('/')
@@ -195,14 +195,14 @@ describe('reading without a connection', () => {
       server['POST /api/claims'] = ok(RAIN)
       await visit('/')
       await isKept('/claims/RAIN')
-      await goByMenu('My predictions')
+      await goByMenu('Wagers and predictions')
       await screen.findByRole('link', { name: /It rains/ })
       expect(sent(ALL)).toHaveLength(1)
       await userEvent.type(
         screen.getByRole('textbox', { name: 'What do you think will happen?' }),
         'It rains'
       )
-      await userEvent.click(button('Save'))
+      await userEvent.click(button('Save prediction'))
       await waitFor(() => expect(sent(ALL)).toHaveLength(2))
     })
 
@@ -215,7 +215,7 @@ describe('reading without a connection', () => {
       await userEvent.click(
         within(await screen.findByRole('dialog')).getByRole('button', { name: /^Delete/ })
       )
-      await heading('My predictions')
+      await heading('Wagers and predictions')
       server[ALL] = refused(500, 'internal')
       await late.arrive()
       const [name] = await kept()
@@ -307,7 +307,7 @@ describe('reading without a connection', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Delete prediction' }))
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
-    await heading('My predictions')
+    await heading('Wagers and predictions')
     cleanup()
     connect(false)
     for (const url of ['/claims/RAIN', '/']) {
@@ -370,7 +370,7 @@ describe('the copies for reading', () => {
     const { answer, arrive } = delayed(LIST)
     server[OPEN] = answer
     await visit('/claims')
-    await heading('My predictions')
+    await heading('Wagers and predictions')
     inAnotherTab(null, false) // this page has not noticed
     await arrive()
     await screen.findByRole('link', { name: /It rains/ })
@@ -380,7 +380,9 @@ describe('the copies for reading', () => {
   it('are not made of the answer to a request from before the session has ended', async () => {
     const { answer, arrive } = delayed(LIST)
     server[OPEN] = answer
-    server['GET /api/me'] = NOT_LOGGED_IN
+    for (const path of ['me', 'claims?kind=wagers', 'shared', 'groups', 'people']) {
+      server[`GET /api/${path}`] = NOT_LOGGED_IN
+    }
     await visit('/claims')
     await note('Your session has ended')
     await arrive()

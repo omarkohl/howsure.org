@@ -64,7 +64,7 @@ test('an invitation goes from the mail over the start page to the common wager',
   await expect(rounds(other)).toContainText('23%')
   await expect(other.getByRole('main')).not.toContainText('71%')
   await expect(invitations(other)).toHaveCount(0)
-  await goByMenu(page, 'My wagers')
+  await goByMenu(page, 'Wagers and predictions')
   await expect(page.getByText('Waiting for others to answer')).toBeVisible()
   await expect(page.getByRole('main')).not.toContainText('23%')
 
@@ -179,7 +179,7 @@ test.describe('Accessibility', () => {
     await goByMenu(page, 'Home')
     await expect(rounds(page)).toBeVisible()
     await check(page)
-    await goByMenu(page, 'My wagers')
+    await goByMenu(page, 'Wagers and predictions')
     await expect(page.getByText('Waiting for others to answer')).toBeVisible()
     await check(page)
 

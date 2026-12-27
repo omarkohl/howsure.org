@@ -160,6 +160,33 @@ func (g *Groups) List(ctx context.Context, user int64) (list []Summary, err erro
 	return list, err
 }
 
+// Seen is what a group shows its members.
+type Seen struct {
+	ID     string          `json:"id"`
+	Name   string          `json:"name"`
+	Shared []claims.Shared `json:"shared"`
+}
+
+// Seen lists what all groups of the user show, also what the user has shared.
+func (g *Groups) Seen(ctx context.Context, user int64) (list []Seen, err error) {
+	list = []Seen{}
+	err = g.store.Read(ctx, func(tx *store.Tx) error {
+		all, err := tx.GroupsOf(user)
+		if err != nil {
+			return err
+		}
+		for _, m := range all {
+			shared, err := g.claims.SharedWith(tx, user, m.GroupID)
+			if err != nil {
+				return err
+			}
+			list = append(list, Seen{m.GroupID, m.Name, shared})
+		}
+		return nil
+	})
+	return list, err
+}
+
 func (g *Groups) Get(ctx context.Context, user int64, id string) (v View, err error) {
 	err = g.store.Read(ctx, func(tx *store.Tx) error {
 		v, err = g.load(tx, user, id)

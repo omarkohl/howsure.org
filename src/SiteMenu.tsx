@@ -13,8 +13,6 @@ export interface MenuPage {
   to: PageId
   suffix?: string
   name: Text
-  /** One of two pages with the same route */
-  isCurrent?: boolean
 }
 
 /** All pages of the site, and what else belongs to no page. */
@@ -56,7 +54,7 @@ export default function SiteMenu({
                       key={page.name}
                       to={page.to}
                       suffix={page.suffix}
-                      current={page.isCurrent === false ? undefined : current}
+                      current={current}
                       className={MENU_ITEM}
                     >
                       {t(page.name)}

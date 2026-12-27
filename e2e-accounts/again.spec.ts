@@ -67,7 +67,7 @@ test('a finished wager starts once more with the same people', async ({
   await expect(other.getByText(/the wager has started/)).toBeVisible()
 
   // The first one is as it was. Whoever took part in it can start one too, but does not speak for the guest
-  await other.goto('/claims?kind=wagers#finished')
+  await other.goto('/claims#is:finished')
   await other.getByRole('link', { name: 'Snow in May' }).click()
   await expect(other.getByText(/^Finished wager/)).toBeVisible()
   await expect(other.getByRole('region', { name: 'Result', exact: true })).toContainText('Yes')
@@ -92,7 +92,7 @@ test('a finished prediction starts once more', async ({ page, address }) => {
   await page.keyboard.press('Enter')
   await expect(title(page)).toHaveText('Rain on Tuesday')
   await expect(page.getByText('Open prediction', { exact: true })).toBeVisible()
-  await page.goto('/claims#finished')
+  await page.goto('/claims#is:finished')
   await expect(page.getByRole('link', { name: 'Rain on Monday' })).toBeVisible()
 })
 

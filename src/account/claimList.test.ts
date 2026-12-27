@@ -1,26 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { arrange, ordersFor } from './claimList'
+import { finishedOnes, isDue, openOnes } from './claimList'
+import { matchesQuery, parseQuery } from './claimQuery'
 import type { ClaimSummary } from './claims'
+import { toRows, type Shared } from './rows'
 
 const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => ({
-  ...{
-    id: text,
-    text,
-    expectedOn: null,
-    others: [],
-    usernames: [],
-    result: null,
-    stakes: null,
-    payout: null,
-    score: null,
-    waiting: false,
-
-    hasBet: false,
-
-    shared: false,
-    left: false,
-    proposals: [],
-  },
+  ...{ id: text, text, expectedOn: null, others: [], usernames: [], result: null, stakes: null },
+  ...{ payout: null, score: null, waiting: false, hasBet: false, shared: false, left: false },
+  proposals: [],
   outcomes: [
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
@@ -32,69 +19,61 @@ const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
 const known = (knownOn: string) => ({
   result: { outcome: 1, knownOn, knownAt: 0, setAt: 1, madeAt: null },
 })
+const TODAY = '2026-12-24'
 
-const ALL = { view: 'open', search: '', order: 'newest', today: '2026-12-24' } as const
-const names = (claims: ClaimSummary[], how: Partial<Parameters<typeof arrange>[1]>) =>
-  arrange(claims, { ...ALL, ...how }).map(c => c.text)
-
-describe('arrange', () => {
-  const claims = [
-    claim('Later', { expectedOn: '2027-01-01', updatedAt: 5 }),
-    claim('Some day', { updatedAt: 9 }),
-    claim('Today', { expectedOn: '2026-12-24', updatedAt: 7 }),
-    claim('Long ago', { expectedOn: '2026-01-01', updatedAt: 6 }),
-  ]
-
-  it('keeps the order of the server unless asked for another one', () => {
-    expect(names(claims, {})).toEqual(['Later', 'Some day', 'Today', 'Long ago'])
-    expect(names(claims, { order: 'expected' })).toEqual(['Long ago', 'Today', 'Later', 'Some day'])
-    expect(names(claims, { order: 'updated' })).toEqual(['Some day', 'Today', 'Long ago', 'Later'])
-    const finished = [claim('A', known('2026-02-01')), claim('B', known('2026-03-01'))]
-    expect(names(finished, { view: 'finished', order: 'known' })).toEqual(['B', 'A'])
-  })
-
-  it('tells open claims from finished ones', () => {
-    const both = [claim('A', known('2026-02-01')), claim('B')]
-    expect(names(both, {})).toEqual(['B'])
-    expect(names(both, { view: 'finished' })).toEqual(['A'])
-    expect(names(both, { view: 'all' })).toEqual(['A', 'B'])
-  })
-
-  it('shows those that the user has left only on their own', () => {
-    const some = [claim('A'), claim('B', { left: true, ...known('2026-02-01') })]
-    expect(names(some, {})).toEqual(['A'])
-    expect(names(some, { view: 'finished' })).toEqual([])
-    expect(names(some, { view: 'all' })).toEqual(['A'])
-    expect(names(some, { view: 'left' })).toEqual(['B'])
-  })
-
-  it('finds what is due, today included', () => {
-    expect(names(claims, { view: 'due' })).toEqual(['Today', 'Long ago'])
-  })
-
-  it('searches for all words in the claim, the outcomes and the people', () => {
-    const wagers = [
-      claim('Which cake is gone first?', {
-        outcomes: [
-          { id: 1, label: 'Käsekuchen' },
-          { id: 2, label: 'Apple pie' },
-        ],
-        others: ['Jürgen', null],
-        usernames: [null, null],
-      }),
-      claim('Tom runs', { others: ['Tom'], usernames: [null] }),
+describe('the lists of the user', () => {
+  it('tell open claims from finished ones, without what the user has left', () => {
+    const all = [
+      claim('A', known('2026-02-01')),
+      claim('B'),
+      claim('C', known('2026-03-01')),
+      claim('D', { left: true }),
     ]
-    expect(names(wagers, { search: 'jurgen CAKE' })).toEqual(['Which cake is gone first?'])
-    expect(names(wagers, { search: ' kasek ' })).toEqual(['Which cake is gone first?'])
-    expect(names(wagers, { search: 'tom cake' })).toEqual([])
-    expect(names(wagers, { search: 'null' })).toEqual([])
-    expect(names(wagers, { search: '  ' })).toHaveLength(2)
+    expect(openOnes(all).map(c => c.text)).toEqual(['B'])
+    expect(finishedOnes(all).map(c => c.text)).toEqual(['C', 'A'])
+  })
+
+  it('know what is due, today included', () => {
+    const due = (rest: Partial<ClaimSummary>) => isDue(claim('A', rest), TODAY)
+    expect(due({ expectedOn: TODAY })).toBe(true)
+    expect(due({ expectedOn: '2026-12-25' })).toBe(false)
+    expect(due({})).toBe(false)
+    expect(due({ expectedOn: TODAY, waiting: true })).toBe(false)
+    expect(due({ expectedOn: TODAY, ...known(TODAY) })).toBe(false)
   })
 })
 
-it('offers only orders that change something', () => {
-  expect(ordersFor('open', false)).toContain('updated')
-  expect(ordersFor('due', true)).toEqual(['newest', 'expected'])
-  expect(ordersFor('finished', false)).toEqual(['newest', 'known', 'best', 'worst'])
-  expect(ordersFor('all', true)).toEqual(['newest', 'expected', 'known', 'best', 'worst'])
+describe('the rows with everything', () => {
+  const shared = (id: string, rest: Partial<Shared> = {}): Shared => ({
+    ...{ id, text: id, expectedOn: null, result: null, sharedAt: 5, logs: [] },
+    outcomes: claim('').outcomes,
+    wager: {
+      people: [
+        { kind: 'account', name: null, username: 'bob' },
+        { kind: 'account', name: 'Tom', username: 'tom' },
+      ],
+      ...{ waiting: false, disputed: false },
+    },
+    ...rest,
+  })
+
+  it('have each claim once, with all groups that see it', () => {
+    const rows = toRows(
+      [claim('Mine', { stakes: 'eur', updatedAt: 9 }), claim('Old')],
+      [
+        { id: 'G', name: 'Quiz', shared: [shared('Mine'), shared('Theirs')] },
+        { id: 'H', name: 'Choir', shared: [shared('Theirs')] },
+      ],
+      TODAY
+    )
+    expect(rows.map(r => [r.id, r.isMine, r.groups.map(g => g.name)])).toEqual([
+      ['Mine', true, ['Quiz']],
+      ['Theirs', false, ['Quiz', 'Choir']],
+      ['Old', true, []],
+    ])
+    const search = (text: string) =>
+      rows.filter(r => matchesQuery(r, parseQuery(text))).map(r => r.id)
+    expect(search('with:bob with:tom')).toEqual(['Theirs'])
+    expect(search('group:quiz is:mine')).toEqual(['Mine'])
+  })
 })

@@ -61,78 +61,71 @@ const RAIN: Claim = {
 
 const PREDICTIONS = 'GET /api/claims?kind=predictions'
 const WAGERS = 'GET /api/claims?kind=wagers'
-const form = (name: string) => screen.findByRole('form', { name })
+const NAME = 'New prediction or wager'
+const form = async () => within(await screen.findByRole('form', { name: NAME }))
+const claimField = () => screen.getByRole('textbox', { name: 'What do you think will happen?' })
+const people = () => screen.getByRole('combobox', { name: 'Who bets with you? (optional)' })
+const add = async (typed: string, option: string) => {
+  await userEvent.type(people(), typed)
+  await userEvent.click(await screen.findByRole('option', { name: new RegExp(`^${option}`) }))
+}
+const number = (name: string) => screen.getByRole('spinbutton', { name })
+const button = (name: string) => screen.getByRole('button', { name })
 
 beforeEach(() => {
   const stop = startFakeServer()
   logIn()
-  server[PREDICTIONS] = ok({ claims: [] })
-  server[WAGERS] = ok({ claims: [] })
+  server['GET /api/people'] = ok({ people: [{ name: 'Baani', username: 'baani' }] })
   setWidth(1280)
   return stop
 })
 
-describe('a short form', () => {
-  const toggle = (name: string) => screen.findByRole('button', { name })
-
-  it('stays closed on its own page, until the user opens it again', async () => {
+describe('the short form above the table', () => {
+  it('stays closed until the user opens it again', async () => {
     await visit('/claims')
-    expect(await toggle('New prediction')).toHaveAttribute('aria-expanded', 'true')
-    await userEvent.type(
-      screen.getByRole('textbox', { name: 'What do you think will happen?' }),
-      'It snows'
-    )
-    await userEvent.click(await toggle('New prediction'))
+    const toggle = () => screen.findByRole('button', { name: NAME })
+    expect(await toggle()).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.type(claimField(), 'It snows')
+    await userEvent.click(await toggle())
     expect(screen.queryByRole('form')).toBeNull()
-
-    cleanup()
-    await visit('/claims?kind=wagers')
-    expect(await form('New wager')).toBeVisible()
-
     cleanup()
     await visit('/claims')
-    expect(await toggle('New prediction')).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('form')).toBeNull()
+    expect(await toggle()).toHaveAttribute('aria-expanded', 'false')
     await userEvent.keyboard('c')
-    expect(screen.getByRole('textbox', { name: 'What do you think will happen?' })).toHaveValue(
-      'It snows'
-    )
-    cleanup()
-    await visit('/claims')
-    expect(await form('New prediction')).toBeVisible()
+    expect(claimField()).toHaveValue('It snows')
   })
-})
 
-describe('the short form above the predictions', () => {
-  it('saves one, and the list follows', async () => {
+  it('saves a prediction without other people, with only the keyboard', async () => {
     server['POST /api/claims'] = ok(RAIN)
     await visit('/claims')
-    await within(await form('New prediction')).findByRole('spinbutton')
-    await userEvent.click(screen.getByRole('textbox', { name: 'What do you think will happen?' }))
+    await form()
+    await userEvent.click(claimField())
     await userEvent.keyboard('It rains{Enter}70{Enter}')
     expect(await screen.findByText(/^“It rains” is saved\. Only you see it/)).toBeVisible()
     expect(sent('POST /api/claims')).toMatchObject([
       { text: 'It rains', probabilities: [7000, 3000] },
     ])
+    expect(claimField()).toHaveValue('')
+    expect(claimField()).toHaveFocus()
+    expect(screen.getByRole('link', { name: 'bet on it' })).toHaveAttribute(
+      'href',
+      '/claims/RAIN#bet'
+    )
     await waitFor(() => expect(sent(PREDICTIONS)).toHaveLength(2))
   })
-})
 
-describe('the short form above the wagers', () => {
-  const type = async () => {
-    const wager = within(await form('New wager'))
-    await userEvent.click(wager.getByRole('textbox', { name: 'What do you bet on?' }))
-    await userEvent.keyboard('It rains{Enter}70{Enter}Baani{Enter}20{Enter}{Enter}5')
-    expect(sent('POST /api/wagers')).toEqual([])
-  }
-
-  it('starts one with only the keyboard, and the list follows', async () => {
+  it('bets with a new guest in one request', async () => {
     server['POST /api/wagers'] = ok(RAIN)
-    await visit('/claims?kind=wagers')
-    await type()
-    expect(screen.getByText('What does Baani say?')).toBeVisible()
-    await userEvent.keyboard('{Enter}')
-    expect(await screen.findByText(/^“It rains” is saved/)).toBeVisible()
+    await visit('/claims')
+    await form()
+    await userEvent.click(claimField())
+    await userEvent.keyboard('It rains{Enter}70')
+    await add('Nora', 'Add Nora as a guest')
+    expect(button('Remove Nora')).toBeVisible()
+    await userEvent.clear(number('How likely is it for Nora, in percent?'))
+    await userEvent.type(number('How likely is it for Nora, in percent?'), '20')
+    await userEvent.click(button('Bet with Nora'))
+    expect(await screen.findByText(/^“It rains” is saved\./)).toBeVisible()
     expect(sent('POST /api/wagers')).toEqual([
       {
         key: expect.any(String),
@@ -143,69 +136,88 @@ describe('the short form above the wagers', () => {
         stakes: expect.any(String),
         participants: [
           { name: null, probabilities: [7000, 3000], maxBet: 500 },
-          { name: 'Baani', probabilities: [2000, 8000], maxBet: 500 },
+          { name: 'Nora', probabilities: [2000, 8000], maxBet: 500 },
         ],
       },
     ])
-    expect(screen.getByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/claims/RAIN')
-    const claim = screen.getByRole('textbox', { name: 'What do you bet on?' })
-    expect(claim).toHaveValue('')
-    expect(claim).toHaveFocus()
-    await waitFor(() => expect(sent(WAGERS)).toHaveLength(2))
+    expect(sent('POST /api/claims')).toEqual([])
+    expect(screen.queryByRole('button', { name: 'Remove Nora' })).toBeNull()
+    await waitFor(() => expect(sent(WAGERS).length).toBeGreaterThan(1))
+  })
+
+  it('finds somebody with an account, who says their own number', async () => {
+    server['POST /api/claims'] = ok(RAIN)
+    server['POST /api/claims/RAIN/rounds'] = ok(RAIN)
+    await visit('/claims')
+    await form()
+    await userEvent.type(claimField(), 'It rains{Enter}70')
+    await userEvent.type(people(), 'baa')
+    expect(await screen.findByRole('option', { name: /^Baani/ })).toBeVisible()
+    await userEvent.keyboard('{Enter}')
+    expect(button('Remove Baani')).toBeVisible()
+    expect(screen.queryByRole('spinbutton', { name: /for Baani/ })).toBeNull()
+    await userEvent.click(button('Invite Baani'))
+    await screen.findByText(/^“It rains” is saved\./)
+    expect(sent('POST /api/claims/RAIN/rounds')).toMatchObject([
+      { guests: [], invitations: [{ kind: 'username', text: 'baani' }] },
+    ])
+  })
+
+  it('becomes a prediction again without the people', async () => {
+    await visit('/claims')
+    await form()
+    expect(button('Save prediction')).toBeVisible()
+    await add('Nora', 'Add Nora as a guest')
+    await userEvent.click(button('Remove Nora'))
+    expect(button('Save prediction')).toBeVisible()
   })
 
   it('works without a connection', async () => {
     connect(false)
-    await visit('/claims?kind=wagers')
-    await type()
-    await userEvent.keyboard('{Enter}')
+    await visit('/claims')
+    await form()
+    await userEvent.type(claimField(), 'It rains')
+    await add('Nora', 'Add Nora as a guest')
+    await userEvent.click(button('Bet with Nora'))
     const waiting = await screen.findByRole('region', { name: 'Waiting to be sent' })
-    expect(waiting).toHaveTextContent('It rainsNew wager: You: Yes 70%; Baani: Yes 20%')
+    expect(waiting).toHaveTextContent('It rainsNew wager: You: Yes 50%; Nora: Yes 50%')
     server['POST /api/wagers'] = ok(RAIN)
     connect(true)
     await waitFor(() => expect(sent('POST /api/wagers')).toHaveLength(1))
-    await waitFor(() =>
-      expect(screen.queryByRole('region', { name: 'Waiting to be sent' })).toBeNull()
-    )
   })
 
   it('says what is missing', async () => {
-    await visit('/claims?kind=wagers')
-    const wager = within(await form('New wager'))
-    const start = wager.getByRole('button', { name: 'Start wager' })
+    await visit('/claims')
+    await form()
+    await add('Omar', 'Add Omar as a guest')
+    const start = button('Bet with Omar')
     const says = async (text: string) => {
       await userEvent.click(start)
       expect(await screen.findByRole('alert')).toHaveTextContent(text)
     }
-    await says('The claim is empty.')
-    await userEvent.type(wager.getByRole('textbox', { name: 'What do you bet on?' }), 'It rains')
-    await says('The other person needs a name.')
-    const name = wager.getByRole('textbox', { name: 'Name of the other person' })
-    await userEvent.type(name, 'Omar')
+    await says('Say what the bet is about.')
+    await userEvent.type(claimField(), 'It rains')
     await says('Another person cannot have your name.')
-    await userEvent.clear(name)
-    await userEvent.type(name, 'Baani')
-    await says('The amount must be between 0.01 and 99,999,999.99.')
     expect(sent('POST /api/wagers')).toEqual([])
   })
 
-  it('goes on in "New" for more people or outcomes', async () => {
-    await visit('/claims?kind=wagers')
-    await type()
-    await userEvent.click(
-      screen.getByRole('link', { name: 'Invite somebody, more people or outcomes' })
-    )
+  it('goes on in "New" for more outcomes, with the people', async () => {
+    await visit('/claims')
+    await form()
+    await userEvent.type(claimField(), 'It rains')
+    await add('Nora', 'Add Nora as a guest')
+    await userEvent.click(screen.getByRole('link', { name: 'More fields' }))
     await heading('What do you think will happen?')
     expect(screen.getByRole('textbox', { name: 'Claim' })).toHaveValue('It rains')
-    expect(screen.getByRole('spinbutton', { name: 'Your probability for Yes' })).toHaveValue(70)
+    expect(button('Bet with Nora')).toBeVisible()
   })
 
   it('is one field on a phone until somebody uses it', async () => {
     setWidth(390)
-    await visit('/claims?kind=wagers')
-    const wager = within(await form('New wager'))
-    expect(wager.queryByRole('button', { name: 'Start wager' })).toBeNull()
-    await userEvent.click(wager.getByRole('textbox', { name: 'What do you bet on?' }))
-    wager.getByRole('button', { name: 'Start wager' })
+    await visit('/claims')
+    await form()
+    expect(screen.queryByRole('button', { name: 'Save prediction' })).toBeNull()
+    await userEvent.click(claimField())
+    button('Save prediction')
   })
 })

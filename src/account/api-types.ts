@@ -2078,6 +2078,56 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/shared': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    /** What all groups of the user can see, also what the user has shared */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description The groups by name */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              groups: {
+                id: string
+                name: components['schemas']['GroupName']
+                /** @description What was shared last comes first */
+                shared: components['schemas']['SharedClaim'][]
+              }[]
+            }
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/groups/{id}': {
     parameters: {
       query?: never

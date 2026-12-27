@@ -328,10 +328,9 @@ describe('with accounts', () => {
       await userEvent.click(menu)
       expect(navLinks()).toEqual([
         'Home',
-        'My wagers', // the icon
+        'Wagers and predictions', // the icon
         'New bet',
-        'My predictions',
-        'My wagers',
+        'Wagers and predictions',
         'My groups',
         'Open payments',
         'My statistics',
@@ -479,8 +478,8 @@ describe('with accounts', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended')
       // The same user logs in in another tab, which changes nothing in the storage
       server['GET /api/claims?kind=predictions'] = ok({ claims: [] })
-      await goByMenu('My predictions')
-      expect(await screen.findByText(/^You have no open predictions/)).toBeVisible()
+      await goByMenu('Wagers and predictions')
+      expect(await screen.findByText(/^There is nothing yet/)).toBeVisible()
       expect(screen.queryByRole('alert')).toBeNull()
     })
 
@@ -511,9 +510,11 @@ describe('with accounts', () => {
       const { answer, arrive } = delayed(OMAR)
       server['GET /api/me'] = answer
       server['GET /api/claims?kind=predictions'] = NOT_LOGGED_IN
+      server['GET /api/claims?kind=wagers'] = NOT_LOGGED_IN
+      server['GET /api/shared'] = NOT_LOGGED_IN
       await visit('/')
       await waitFor(() => expect(sent('GET /api/me')).toHaveLength(1))
-      await goByMenu('My predictions')
+      await goByMenu('Wagers and predictions')
       expect(await screen.findByText(/session has ended/)).toBeVisible()
       await arrive()
       expect(screen.getByText(/session has ended/)).toBeVisible()
