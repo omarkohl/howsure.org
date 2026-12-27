@@ -1,3 +1,4 @@
+import { t, translated } from '../i18n'
 import Link from '../Link'
 import { payoutInWords } from './bets'
 import { isDue } from './claimList'
@@ -56,8 +57,9 @@ function Row({ claim, mixed }: { claim: ClaimSummary; mixed: boolean }) {
         )}
       </span>
       <span className="mt-1 block text-sm text-gray-700">
-        {isWager && 'You say '}
-        {inWords(claim.outcomes, claim.probabilities)}
+        {isWager
+          ? t('You say {numbers}', { numbers: inWords(claim.outcomes, claim.probabilities) })
+          : inWords(claim.outcomes, claim.probabilities)}
       </span>
       {claim.waiting && (
         <span className="mt-1 block text-sm font-medium text-gray-900">{waitsInWords(claim)}</span>
@@ -69,25 +71,27 @@ function Row({ claim, mixed }: { claim: ClaimSummary; mixed: boolean }) {
       )}
       {claim.others.length > 0 && (
         <span className="mt-1 block text-sm text-gray-700">
-          With {claim.others.map(name => name ?? DELETED).join(', ')}
+          {t('With {names}', {
+            names: claim.others.map(name => name ?? translated(DELETED)).join(', '),
+          })}
         </span>
       )}
       {claim.result ? (
         <span className="mt-1 block text-sm font-medium text-gray-900">
-          Result: {resultInWords(claim.outcomes, claim.result)}
+          {t('Result: {result}', { result: resultInWords(claim.outcomes, claim.result) })}
           {claim.payout !== null && `. ${payoutInWords(claim.payout, claim.stakes!)}`}
         </span>
       ) : (
         claim.expectedOn && (
           <span className="mt-1 block text-sm text-gray-600">
-            Result expected on {formatDay(claim.expectedOn)}{' '}
+            {t('Result expected on {day}', { day: formatDay(claim.expectedOn) })}{' '}
             {!mixed && isDue(claim, today()) && <DueBadge />}
           </span>
         )
       )}
       {claim.score !== null && !mixed && (
         <span className="mt-1 block text-sm text-gray-700">
-          Your score: {formatScore(claim.score)}
+          {t('Your score: {score}', { score: formatScore(claim.score) })}
         </span>
       )}
     </>

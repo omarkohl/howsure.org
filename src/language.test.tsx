@@ -14,7 +14,7 @@ it('speaks the language that the user chooses in the footer, and says that some 
   render(<Site />)
   const footer = () => within(screen.getByRole('contentinfo'))
   await userEvent.click(footer().getByRole('button', { name: 'Deutsch' }))
-  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^Wetten sind/)
+  expect(await screen.findByRole('heading', { name: /^Wetten sind/ })).toBeVisible()
   expect(screen.getByRole('link', { name: 'Gutes Denken' })).toBeVisible()
   expect(footer().getByText('Einige Seiten sind noch auf Englisch.')).toBeVisible()
 

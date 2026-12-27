@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { call } from './api'
@@ -29,16 +30,18 @@ export default function BlockButton({
   return (
     <>
       <Button look="quiet" onClick={() => setIsAsked(true)}>
-        Block {username}
+        {t('Block {name}', { name: username })}
       </Button>
       {error && <ErrorText>{error}</ErrorText>}
       <ConfirmDialog
         isOpen={isAsked}
         onClose={() => setIsAsked(false)}
         onConfirm={() => void block()}
-        title={`Block ${fullName(person)}?`}
-        message="All their open invitations go from your start page, and you get no mails about new ones. They do not notice. Wagers that you have together go on, and a link that they send you still works. You can undo this on your account page."
-        confirmLabel="Block"
+        title={t('Block {name}?', { name: fullName(person) })}
+        message={t(
+          'All their open invitations go from your start page, and you get no mails about new ones. They do not notice. Wagers that you have together go on, and a link that they send you still works. You can undo this on your account page.'
+        )}
+        confirmLabel={t('Block')}
       />
     </>
   )

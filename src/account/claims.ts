@@ -1,4 +1,4 @@
-import { locale } from '../i18n'
+import { locale, t } from '../i18n'
 import Decimal from 'decimal.js'
 import type { Outcome, Prediction, Wager } from '../domain/wager'
 import { pathFor } from '../routes'
@@ -33,7 +33,7 @@ export const percent = (hundredths: number) => `${hundredths / 100}%`
 
 /** What happened, in the words of the claim. */
 export const resultInWords = (outcomes: Labelled[], result: Pick<Result, 'outcome'>) =>
-  outcomes.find(o => o.id === result.outcome)?.label ?? 'no valid result'
+  outcomes.find(o => o.id === result.outcome)?.label ?? t('no valid result')
 
 /** When the user made it, as their device says, even if the server got it later. */
 export const countsFrom = ({ createdAt, madeAt }: Pick<Entry, 'createdAt' | 'madeAt'>) =>
@@ -269,15 +269,15 @@ export const DELETED = 'Deleted account'
 
 /** In a list, for a wager whose round waits */
 export function waitsInWords({ asked, mayWithdraw }: ClaimSummary): string {
-  if (asked) return 'Waiting for your answer'
+  if (asked) return t('Waiting for your answer')
   return mayWithdraw
-    ? 'Waiting for others for 7 days: you can withdraw the round'
-    : 'Waiting for others to answer'
+    ? t('Waiting for others for 7 days: you can withdraw the round')
+    : t('Waiting for others to answer')
 }
 
 /** Several people can have the same name, but not the same username. */
 export const fullName = ({ name, username }: { name: string | null; username: string | null }) =>
-  username && name !== username ? `${name} (${username})` : (name ?? DELETED)
+  username && name !== username ? `${name} (${username})` : (name ?? t(DELETED))
 
 export const peopleOf = (claim: Claim): Person[] =>
   claim.participants.map((p, i) => ({
@@ -287,7 +287,7 @@ export const peopleOf = (claim: Claim): Person[] =>
         ? 'You'
         : claim.participants.some(other => other !== p && other.name === p.name)
           ? fullName(p)
-          : (p.name ?? DELETED),
+          : (p.name ?? t(DELETED)),
     isYou: p.kind === 'you',
     color: COLORS[i % COLORS.length],
     shape: i,

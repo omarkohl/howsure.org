@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import Decimal from 'decimal.js'
 import { DEFAULT_STAKES } from '../domain/defaults'
 import { formatPayout, isDiscreteStake } from '../domain/stakes'
@@ -349,8 +350,9 @@ export function rounding(people: number, stakes: string): string {
 
 /** What the user has won or lost, as a sentence. */
 export function payoutInWords(payout: number, stakes: string): string {
-  if (payout === 0) return 'You win and lose nothing.'
-  return `You ${payout > 0 ? 'win' : 'lose'} ${amountInWords(Math.abs(payout), stakes)}.`
+  if (payout === 0) return t('You win and lose nothing.')
+  const amount = amountInWords(Math.abs(payout), stakes)
+  return payout > 0 ? t('You win {amount}.', { amount }) : t('You lose {amount}.', { amount })
 }
 
 /** An amount from the server, such as "3.20 €" or "3 cookies (from 3.20)". */

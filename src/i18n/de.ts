@@ -238,6 +238,45 @@ const de = {
   Invitation: 'Einladung',
   'Some pages are still in English.': 'Einige Seiten sind noch auf Englisch.',
 
+  // Predictions and wagers in lists
+  'You say {numbers}': 'Du sagst {numbers}',
+  'Result: {result}': 'Ergebnis: {result}',
+  'Result expected on {day}': 'Ergebnis erwartet am {day}',
+  'Your score: {score}': 'Deine Punktzahl: {score}',
+  'Nothing is shared at the moment. To share something, open a prediction or wager of yours and look under “Details”. For a new wager, you can also choose its groups in the form.':
+    'Im Moment ist nichts geteilt. Um etwas zu teilen, öffne eine Vorhersage oder Wette von dir und schau unter „Details“. Bei einer neuen Wette kannst du ihre Gruppen auch im Formular wählen.',
+  'Shared predictions and wagers': 'Geteilte Vorhersagen und Wetten',
+  'Withdrawn predictions': 'Zurückgezogene Vorhersagen',
+  '{name} withdrew a prediction on {time}. It was shared since {start}.':
+    '{name} hat am {time} eine Vorhersage zurückgezogen. Sie war seit {start} geteilt.',
+  '{names}, since {time}': '{names}, seit {time}',
+  'With all numbers of {names}': 'Mit allen Zahlen von {names}',
+  you: 'dir',
+  'A round waits for answers': 'Eine Runde wartet auf Antworten',
+  Wager: 'Wette',
+  Prediction: 'Vorhersage',
+  'Result disputed': 'Ergebnis strittig',
+  'Your answer is missing': 'Deine Antwort fehlt',
+  'Result proposed': 'Ergebnis vorgeschlagen',
+  'Cancelling proposed': 'Absage vorgeschlagen',
+  'Change proposed': 'Änderung vorgeschlagen',
+  'Question about a group': 'Frage zu einer Gruppe',
+  Due: 'Fällig',
+  'Block {name}': '{name} blockieren',
+  'Block {name}?': '{name} blockieren?',
+  Block: 'Blockieren',
+  'All their open invitations go from your start page, and you get no mails about new ones. They do not notice. Wagers that you have together go on, and a link that they send you still works. You can undo this on your account page.':
+    'Alle ihre offenen Einladungen verschwinden von deiner Startseite, und du bekommst keine Mails über neue. Sie merken nichts davon. Gemeinsame Wetten gehen weiter, und ein Link, den sie dir schicken, funktioniert noch. Du kannst das auf deiner Kontoseite rückgängig machen.',
+  'no valid result': 'kein gültiges Ergebnis',
+  'Waiting for your answer': 'Wartet auf deine Antwort',
+  'Waiting for others for 7 days: you can withdraw the round':
+    'Wartet seit 7 Tagen auf andere: Du kannst die Runde zurückziehen',
+  'Waiting for others to answer': 'Wartet auf die Antwort der anderen',
+  'Deleted account': 'Gelöschtes Konto',
+  'You win and lose nothing.': 'Du gewinnst und verlierst nichts.',
+  'You win {amount}.': 'Du gewinnst {amount}.',
+  'You lose {amount}.': 'Du verlierst {amount}.',
+
   // Good thinking
   'Good thinking': 'Gutes Denken',
   'Good thinking, in 30 seconds': 'Gutes Denken, in 30 Sekunden',

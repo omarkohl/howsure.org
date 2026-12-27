@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { LightBulbIcon, ScaleIcon } from '@heroicons/react/16/solid'
 import type { ReactNode } from 'react'
 
@@ -9,7 +10,7 @@ const LOOKS = {
 /** Tells predictions from wagers, the same way everywhere. `children` can say more than the kind. */
 export default function KindBadge({
   isWager,
-  children = isWager ? 'Wager' : 'Prediction',
+  children = isWager ? t('Wager') : t('Prediction'),
 }: {
   isWager: boolean
   children?: ReactNode

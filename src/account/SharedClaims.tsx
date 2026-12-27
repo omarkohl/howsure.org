@@ -1,13 +1,13 @@
+import { listOf, t } from '../i18n'
 import Link from '../Link'
 import { formatDay, formatTime, fullName, resultInWords } from './claims'
 import type { Group } from './groups'
 import KindBadge from './KindBadge'
 import ProposalBadge from './ProposalBadge'
-import { listed } from './roundActions'
 
 type Party = NonNullable<Group['shared'][number]['wager']>['people'][number]
 
-const nameOf = (person: Party) => (person.kind === 'you' ? 'You' : fullName(person))
+const nameOf = (person: Party) => (person.kind === 'you' ? t('You') : fullName(person))
 
 /** What the members of a group show each other. The numbers are on the page of each claim. */
 export default function SharedClaims({ group: { shared, withdrawn } }: { group: Group }) {
@@ -15,11 +15,12 @@ export default function SharedClaims({ group: { shared, withdrawn } }: { group: 
     <>
       {shared.length === 0 ? (
         <p className="text-gray-900">
-          Nothing is shared at the moment. To share something, open a prediction or wager of yours
-          and look under “Details”. For a new wager, you can also choose its groups in the form.
+          {t(
+            'Nothing is shared at the moment. To share something, open a prediction or wager of yours and look under “Details”. For a new wager, you can also choose its groups in the form.'
+          )}
         </p>
       ) : (
-        <ul aria-label="Shared predictions and wagers" className="space-y-3">
+        <ul aria-label={t('Shared predictions and wagers')} className="space-y-3">
           {shared.map(claim => (
             <li key={claim.id}>
               <SharedRow claim={claim} />
@@ -28,11 +29,14 @@ export default function SharedClaims({ group: { shared, withdrawn } }: { group: 
         </ul>
       )}
       {withdrawn.length > 0 && (
-        <ul aria-label="Withdrawn predictions" className="space-y-2 text-sm text-gray-700">
+        <ul aria-label={t('Withdrawn predictions')} className="space-y-2 text-sm text-gray-700">
           {withdrawn.map((line, i) => (
             <li key={i} className="wrap-anywhere">
-              {fullName(line)} withdrew a prediction on {formatTime(line.withdrawnAt)}. It was
-              shared since {formatTime(line.sharedAt)}.
+              {t('{name} withdrew a prediction on {time}. It was shared since {start}.', {
+                name: fullName(line),
+                time: formatTime(line.withdrawnAt),
+                start: formatTime(line.sharedAt),
+              })}
             </li>
           ))}
         </ul>
@@ -62,16 +66,21 @@ export function SharedRow({
         )}
       </span>
       <span className="mt-1 block text-sm text-gray-700">
-        {listed((wager?.people ?? logs).map(nameOf))}, since {formatTime(sharedAt)}
+        {t('{names}, since {time}', {
+          names: listOf((wager?.people ?? logs).map(nameOf)),
+          time: formatTime(sharedAt),
+        })}
       </span>
       {wager && logs.length > 0 && (
         <span className="mt-1 block text-sm text-gray-700">
-          With all numbers of {listed(logs.map(p => (p.kind === 'you' ? 'you' : nameOf(p))))}
+          {t('With all numbers of {names}', {
+            names: listOf(logs.map(p => (p.kind === 'you' ? t('you') : nameOf(p)))),
+          })}
         </span>
       )}
       {wager?.waiting && (
         <span className="mt-1 block text-sm font-medium text-gray-900">
-          A round waits for answers
+          {t('A round waits for answers')}
         </span>
       )}
       {wager?.disputed && (
@@ -81,12 +90,12 @@ export function SharedRow({
       )}
       {result ? (
         <span className="mt-1 block text-sm font-medium text-gray-900">
-          Result: {resultInWords(outcomes, result)}
+          {t('Result: {result}', { result: resultInWords(outcomes, result) })}
         </span>
       ) : (
         expectedOn && (
           <span className="mt-1 block text-sm text-gray-600">
-            Result expected on {formatDay(expectedOn)}
+            {t('Result expected on {day}', { day: formatDay(expectedOn) })}
           </span>
         )
       )}

@@ -1,6 +1,7 @@
+import { t, type Text } from '../i18n'
 import type { ProposalState } from './proposals'
 
-const TEXTS: Record<ProposalState, string> = {
+const TEXTS: Record<ProposalState, Text> = {
   disputed: 'Result disputed',
   asked: 'Your answer is missing',
   waits: 'Result proposed',
@@ -29,7 +30,7 @@ export default function ProposalBadge({ state }: { state: ProposalState }) {
     <span
       className={`inline-block rounded px-1.5 py-0.5 align-middle text-xs font-medium ${LOOKS[state]}`}
     >
-      {TEXTS[state]}
+      {t(TEXTS[state])}
     </span>
   )
 }
