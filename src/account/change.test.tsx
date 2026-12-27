@@ -111,7 +111,7 @@ const dialog = () => screen.findByRole('dialog')
 const confirm = async (name: string) =>
   userEvent.click(within(await dialog()).getByRole('button', { name }))
 const card = (name: string) => screen.findByRole('region', { name })
-const openTab = async (name: string) => userEvent.click(await screen.findByRole('tab', { name }))
+const openTab = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
 const comeBack = () => act(() => void document.dispatchEvent(new Event('visibilitychange')))
 
 beforeEach(() => {
@@ -153,8 +153,8 @@ describe('proposing another text', () => {
     await click('Propose')
     expect(await screen.findByText(/^You propose to change the text\./)).toBeVisible()
     expect(sent(PROPOSE)).toMatchObject([{ kind: 'change', version: 3, change: NEW }])
-    await openTab('Details')
-    expect(await screen.findByText(/It is proposed to change the text: see “Now”/)).toBeVisible()
+    // The details are still open, as before the form
+    expect(await screen.findByText(/It is proposed to change the text: see/)).toBeVisible()
     await openTab('Log')
     expect(
       (await screen.findAllByText(/First all have to decide whether to change the text/))[0]
@@ -264,7 +264,7 @@ describe('a change that somebody proposes', () => {
 
   it('is news on an open page', async () => {
     await visit('/claims/RAIN')
-    await screen.findByRole('tab', { name: 'Log' })
+    await screen.findByRole('button', { name: 'Log' })
     server[CLAIM] = ok(toChange(null))
     comeBack()
     expect(await screen.findByText('Chau proposes to change the text.')).toBeVisible()

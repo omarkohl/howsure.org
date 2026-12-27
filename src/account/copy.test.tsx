@@ -75,6 +75,14 @@ const MINE: Claim = {
   },
 }
 
+/** The bet in a copy that has become a wager */
+const BET = {
+  stakes: 'eur',
+  participants: WAGER.participants,
+  rounds: WAGER.rounds,
+  entries: [...MINE.entries, ...WAGER.entries.slice(1)],
+}
+
 const CLAIM = 'GET /api/claims/RAIN'
 const COPY = 'POST /api/claims/RAIN/copy'
 
@@ -184,16 +192,13 @@ describe('after that', () => {
   })
 
   it('says it also if the copy is a wager by now', async () => {
-    const message = await messageOnDelete({ ...MINE, stakes: 'eur', rounds: WAGER.rounds }, 'wager')
+    const message = await messageOnDelete({ ...MINE, ...BET }, 'wager')
     expect(message).toHaveTextContent('who pays whom will be gone')
     expect(message).toHaveTextContent(BACK)
   })
 
   it('says that nothing goes back if there is a further copy', async () => {
-    const message = await messageOnDelete(
-      { ...MINE, stakes: 'eur', rounds: WAGER.rounds, logMovedTo: 'NEXT' },
-      'wager'
-    )
+    const message = await messageOnDelete({ ...MINE, ...BET, logMovedTo: 'NEXT' }, 'wager')
     expect(message).toHaveTextContent('Your own numbers and notes stay in the copy')
     expect(message).not.toHaveTextContent(BACK)
   })

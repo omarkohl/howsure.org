@@ -42,7 +42,15 @@ const UNSHARE = 'DELETE /api/claims/SNOW/shares/CHOIR'
 const GROUP = 'GET /api/groups/CHOIR'
 
 const groups = (...list: { id: string; name: string; members: number }[]) =>
-  ok({ groups: list.map(({ id, name, members }) => ({ id, name, members, admin: false })) })
+  ok({
+    groups: list.map(({ id, name, members }) => ({
+      id,
+      name,
+      members,
+      admin: false,
+      usernames: [],
+    })),
+  })
 const click = async (role: 'button' | 'link' | 'tab', name: string | RegExp) =>
   userEvent.click(await screen.findByRole(role, { name }))
 const button = (name: string | RegExp) => screen.queryByRole('button', { name })
@@ -75,7 +83,7 @@ describe('sharing a prediction', () => {
     server[SHARE] = ok(SHARED)
     await visit('/claims/SNOW')
     expect(await screen.findByText(/Only you see it/)).toBeVisible()
-    await click('tab', 'Details')
+    await click('button', 'Details')
     expect(screen.getByText('No group sees this.')).toBeVisible()
     await click('button', 'Share with a group')
 
@@ -276,7 +284,7 @@ describe('a prediction that is shared', () => {
     await click('button', /^Delete the entry/)
     expect(await dialog()).toHaveTextContent('Choir still sees that there was an entry, and when.')
     await userEvent.keyboard('{Escape}')
-    await click('tab', 'Details')
+    await click('button', 'Details')
     await click('button', 'Delete prediction')
     await waitFor(async () =>
       expect(await dialog()).toHaveTextContent('Choir sees that you have withdrawn a prediction.')
@@ -289,7 +297,7 @@ describe('a prediction that is shared', () => {
       deletedEntries: [{ participant: 5, createdAt: STARTED + 1.5 * HOUR, madeAt: null }],
     })
     await visit('/claims/SNOW#log')
-    const log = await screen.findByRole('tabpanel')
+    const log = await screen.findByRole('region', { name: 'Log' })
     const texts = within(log)
       .getAllByRole('listitem')
       .map(item => item.textContent)
@@ -308,6 +316,7 @@ describe('a prediction that is shared', () => {
     await visit('/claims/SNOW')
     await heading('It snows')
     expect(page()).toHaveTextContent('Participants see it · Choir sees your numbers')
+    await click('button', 'Log')
     expect(page()).toHaveTextContent('only you and Choir see it')
     expect(page()).not.toHaveTextContent('only you see it')
     await click('button', 'More')
@@ -330,26 +339,29 @@ describe('a prediction of somebody else in the group', () => {
     expect(link).toHaveAttribute('href', '/groups/CHOIR')
     expect(page()).toHaveTextContent('45% Yes')
     expect(page()).toHaveTextContent('It gets warmer')
+    await click('button', 'Details')
     expect(page()).toHaveTextContent('In the city')
-    expect(page()).toHaveTextContent(/Entry of 10 Oct 2026, \d\d:00 deleted/)
     // Nothing that is for the owner, or that tells of a wager. It has no date: a copy is younger than its entries.
     expect(page()).not.toHaveTextContent('Created')
+    const isNeutral = () => {
+      expect(page()).not.toHaveTextContent(/wager|bet|round|only you|my predictions|participants/i)
+      expect(page()).not.toHaveTextContent(/shared with|saved in your account/i)
+    }
+    isNeutral()
+    await click('button', 'Log')
+    expect(page()).toHaveTextContent(/Entry of 10 Oct 2026, \d\d:00 deleted/)
+    isNeutral()
     expect(
       within(page())
         .getAllByRole('button')
         .map(b => b.textContent)
-    ).toEqual(['Predict this too'])
-    expect(page()).not.toHaveTextContent(/wager|bet|round|only you|my predictions|participants/i)
-    expect(page()).not.toHaveTextContent(/shared with|saved in your account/i)
+    ).toEqual(['Log', 'Details', 'Predict this too'])
   })
 
-  it('has tabs on a phone, but no form', async () => {
+  it('has no form', async () => {
     server[SNOW] = ok(OF_BAANI)
     await visit('/claims/SNOW#update')
     await heading('It snows')
-    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
-      ...['Now', 'Log', 'Chart', 'Details'],
-    ])
     expect(button('Save')).toBeNull()
   })
 
@@ -399,6 +411,7 @@ describe('a wager in which somebody shares their numbers with a group of the use
     await visit('/claims/SNOW')
     await heading('It snows')
     expect(page()).toHaveTextContent('You see all numbers of Baani K. in Choir.')
+    await click('button', 'Log')
     const list = within(screen.getByRole('region', { name: 'Log' })).getAllByRole('listitem')
     const card = list.find(item => item.textContent!.includes('changed my mind'))!
     expect(card).toHaveTextContent('Baani K.')

@@ -615,18 +615,15 @@ two columns. Other forms and texts stay narrow, as long lines are hard to read.
 of a column sorts, and columns without content are left out.
 Where both kinds are in one list, and on the page of a claim, each has a badge with its own color and icon.
 
-**Page of a claim**: tabs for Now, Log, Chart and Details, with the actions
-always at the bottom. Rejected: one long timeline with a 0-100% scale per round, and a chart at
-the top as the navigation.
+**Page of a claim**: the table with those who take part (`WagerTable.tsx`), each with their number, or "ready" and "hm…" as long as
+the numbers are hidden. In the middle is what they say together, or the result. The sheet has only what matters now: all on a line
+from 0 to 100% (`Spread.tsx`), who differs most from the user, the reasons, and the stake. The actions stay at the bottom.
+"Log" and "Details" are closed below that (`Folds.tsx`), one at a time, and the address has which one is open.
 
-![Page of a claim: Now, Rounds, Chart, finished](mockups/claim-page.png)
-
-- From 1024 px there are no tabs: all four parts are there at once. The actions stay at the bottom.
-
-- A number stays valid until it is changed, so the chart draws steps. Entries only the user can
-  see have hollow dots.
-- In a wager, Now shows the numbers of the bet, and below the user's own a newer private one. With a
-  result it says first who pays whom, then the Brier score and the payout of each person. Before that
+- The log has a chart only if somebody has changed their mind (`hasHistory`). A number stays valid until it is changed, so the
+  chart draws steps. Entries only the user can see have hollow dots.
+- In a wager, the table and the line show the numbers of the bet, and the reasons also a newer private one. With a result the page
+  says first who was closest, then who pays whom, then the Brier score and the payout of each person. Before that
   it shows the most the user can lose, and the preview of the calculator.
 - With more than two outcomes, the user picks the one the chart shows.
 - The chart ends when the result was known; before that on the day of the expected result, or now if
@@ -636,6 +633,9 @@ the top as the navigation.
 - With several people, the names below the chart are buttons that bring one line to the front and make the others pale.
   With more than 4 people, the user's own line starts in front. The numbers of a cancelled bet stay in the chart, as
   they count for the own score.
+
+**Groups**: the list has the faces of the members. The page of a group is the same table with its members, and beside it what is
+shared, the rankings and the members. What only admins do is under "Members".
 
 **Start page**: a kitchen table, with up to 7 seats. The user sits in front, then come the friends with whom they had a
 wager last. The seat after them opens the list of all, with a search, and adds a guest.

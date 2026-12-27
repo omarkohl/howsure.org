@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { linkOfNewGroup } from './helpers/group'
-import { expect, goByMenu, predict, signUp, test } from './helpers/test'
+import { expect, goByMenu, predict, signUp, test, openPart } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 // axe adds styles of its own, which the policy blocks. Other tests check that one.
@@ -16,7 +16,7 @@ const ranking = (page: Page, name: string) => page.getByRole('table', { name, ex
 
 async function openRankings(page: Page): Promise<void> {
   await goByMenu(page, 'My groups')
-  await page.getByRole('link', { name: GROUP }).click()
+  await page.getByRole('link', { name: new RegExp(GROUP) }).click()
   await tab(page, 'Rankings').click()
 }
 
@@ -34,7 +34,7 @@ test('a group sees who predicts best', async ({ page, address, openDevice }) => 
   const claims: string[] = []
   for (let game = 1; game <= GAMES; game++) {
     await predict(page, `We win game ${game}`, '70')
-    await tab(page, 'Details').click()
+    await openPart(page, 'Details')
     await button(page, 'Share with a group').click()
     await button(page, 'Share').click()
     await expect(page.getByRole('main')).toContainText(`Only you and ${GROUP} see it`)

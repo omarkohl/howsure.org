@@ -15,7 +15,9 @@ import {
   type Entry,
   type Person,
 } from './claims'
+import Chart from './Chart'
 import { CARD, NOTE } from './looks'
+import { hasHistory } from './shownNumbers'
 import { isUnsent } from './outbox'
 import { formatScore } from './score'
 import { cancelOf, isInRound, proposalOf, whatIsAsked, type Round } from './proposals'
@@ -55,6 +57,7 @@ export default function ClaimLog({
   return (
     <>
       {error && <ErrorText>{error}</ErrorText>}
+      {hasHistory(claim) && <Chart claim={claim} />}
       <ol reversed className="space-y-3">
         {items.reverse().map((item, i) => {
           const { entry } = item
@@ -283,9 +286,9 @@ function WhyNotCancel({ claim, round }: { claim: Claim; round: Round }) {
   const asked = whatIsAsked(claim)
   const why =
     open?.round === round.number
-      ? 'It is proposed to cancel the bet: see “Now”.'
+      ? 'It is proposed to cancel the bet: see above.'
       : asked
-        ? `First all have to decide ${asked}: see “Now”. After that, you can propose to cancel the bet.`
+        ? `First all have to decide ${asked}: see above. After that, you can propose to cancel the bet.`
         : proposalOf(claim) &&
           'While a result is proposed, nobody can cancel the bet. If you want that, do not agree, or withdraw the proposal.'
   return why && <p className="mt-2 text-sm text-gray-700">{why}</p>

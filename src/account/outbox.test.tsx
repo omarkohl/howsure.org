@@ -286,7 +286,7 @@ describe('a change of a claim without a connection', () => {
       { version: 2, probabilities: [9000, 1000] },
     ])
     expect(state.claim.entries).toHaveLength(3)
-    await waitFor(() => expect(screen.getByRole('tabpanel')).toHaveTextContent('90% Yes'))
+    await waitFor(() => expect(screen.getByRole('main')).toHaveTextContent('90% Yes'))
     expect(screen.getByText('Saved.')).toBeVisible()
   })
 
@@ -353,7 +353,7 @@ describe('a change of a claim without a connection', () => {
     expect(state.claim.entries).toHaveLength(2)
 
     await userEvent.click(button('Load the version of the server'))
-    await waitFor(() => expect(screen.getByRole('tabpanel')).toHaveTextContent('10% Yes'))
+    await waitFor(() => expect(screen.getByRole('main')).toHaveTextContent('10% Yes'))
     expect(screen.queryByRole('region', { name: 'Not saved' })).toBeNull()
     button('Update my numbers')
     expect(onDevice()).not.toContain('waiting')
@@ -418,14 +418,16 @@ describe('the two times of what has waited', () => {
     })
     await visit('/claims/RAIN')
     expect(await screen.findByRole('region', { name: 'Result' })).toHaveTextContent(BOTH)
-    await userEvent.click(screen.getByRole('tab', { name: 'Log' }))
-    const [last, first] = within(screen.getByRole('tabpanel')).getAllByRole('listitem')
+    await userEvent.click(screen.getByRole('button', { name: 'Log' }))
+    const [last, first] = within(screen.getByRole('region', { name: 'Log' })).getAllByRole(
+      'listitem'
+    )
     expect(last).toHaveTextContent(
       `${BOTH}. The first time counts. It comes from the device, so it could be faked.`
     )
     expect(first).not.toHaveTextContent('without a connection')
-    await userEvent.click(screen.getByRole('tab', { name: 'Details' }))
-    expect(screen.getByRole('tabpanel')).toHaveTextContent(`Last edited${BOTH}`)
+    await userEvent.click(screen.getByRole('button', { name: 'Details' }))
+    expect(screen.getByRole('main')).toHaveTextContent(`Last edited${BOTH}`)
   })
 
   it('are both shown for a wager', async () => {
@@ -465,7 +467,7 @@ describe('the two times of what has waited', () => {
       'made on 24 Dec 2026, 14:00 without a connection. The server got it on 24 Dec 2026, 16:00.'
     )
     expect(note).toHaveTextContent('could be faked. If you do not trust it, you can cancel the bet')
-    await userEvent.click(screen.getByRole('tab', { name: 'Log' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Log' }))
     expect(screen.getByText(new RegExp(BOTH))).toBeVisible()
   })
 })

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, goByMenu, signUp, test } from './helpers/test'
+import { expect, goByMenu, signUp, test, openPart } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -47,7 +47,7 @@ test('the start page shows what waits for the user', async ({ page, address }) =
   await page.goBack()
   await due(page).getByRole('link').click()
   await expect(title(page)).toHaveText('The café opens')
-  await page.getByRole('tab', { name: 'Details' }).click()
+  await openPart(page, 'Details')
   await button(page, 'Edit').click()
   await day(page).fill(await inDays(page, 7))
   await button(page, 'Save').click()

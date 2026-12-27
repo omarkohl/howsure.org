@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, predict, signUp, test } from './helpers/test'
+import { expect, openPart, predict, signUp, test } from './helpers/test'
 
 test.use({ viewport: { width: 1280, height: 800 } })
 
@@ -29,12 +29,9 @@ test('a day at the desk without a mouse', async ({ page, address }) => {
   await expect(page.getByText(/You can still bet on it later/)).toBeVisible()
   await page.keyboard.press('Control+Enter')
 
-  // Everything about the claim is there at once
   await expect(title(page)).toHaveText('It will rain on Sunday, right?')
-  await expect(region(page, 'Now')).toContainText('70% Yes')
-  await expect(region(page, 'Details')).toContainText('1 Jan 2020')
-  await expect(region(page, 'Log').getByRole('listitem')).toHaveCount(1)
-  await expect(region(page, 'Chart').getByRole('img')).toBeVisible()
+  await expect(page.getByRole('main')).toContainText('70% Yes')
+  await expect(page.getByRole('main')).toContainText('Known by 1 Jan 2020')
 
   await page.keyboard.press('u')
   await expect(title(page)).toHaveText('Update my numbers')
@@ -42,7 +39,9 @@ test('a day at the desk without a mouse', async ({ page, address }) => {
   await number.focus()
   await page.keyboard.type('80')
   await page.keyboard.press('Control+Enter')
-  await expect(region(page, 'Now')).toContainText('80% Yes')
+  await expect(page.getByRole('main')).toContainText('80% Yes')
+  await openPart(page, 'Log')
+  await expect(region(page, 'Log').getByRole('img')).toBeVisible()
 
   await page.keyboard.press('g')
   await page.keyboard.press('t')

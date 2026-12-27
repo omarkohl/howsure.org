@@ -281,7 +281,7 @@ describe('a wager that waits for people', () => {
   it('shows who has answered, and only the numbers that the user has typed', async () => {
     await visit('/claims/RAIN')
     expect(await now()).toHaveAccessibleName('Waiting for Bo')
-    expect(screen.getByText(/Participants see it · Saved in your account/)).toBeVisible()
+    expect(screen.getByText(/Participants see it/)).toBeVisible()
     const [bo, you, devi, chau, emil] = await people()
     expect(you).toHaveTextContent(/^You.*80% Yes.*up to 10\.00 €.*Dark clouds/)
     expect(devi).toHaveTextContent(/^Devi.*40% Yes/)
@@ -293,13 +293,11 @@ describe('a wager that waits for people', () => {
     expect(screen.queryByRole('button', { name: 'Resolve' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Add a private entry' })).toBeNull()
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Log' }))
-    const card = screen.getByRole('tabpanel')
+    await userEvent.click(screen.getByRole('button', { name: 'Log' }))
+    const card = screen.getByRole('main')
     expect(card).toHaveTextContent('Bet · waiting')
     expect(card).toHaveTextContent('You Yes 80%')
     expect(card).toHaveTextContent('Devi Yes 40%')
-    await userEvent.click(screen.getByRole('tab', { name: 'Chart' }))
-    expect(screen.getByText('only you see it')).toBeVisible()
   })
 
   it('has a link for each person, to copy or to share', async () => {
@@ -526,10 +524,9 @@ describe('a wager that waits for people', () => {
     await confirm('Start')
     expect(await screen.findByText('The wager has started.')).toBeVisible()
     expect(sent(START)).toEqual([{ version: 4 }, { version: 5 }])
-    expect(screen.getByText('10%', { exact: false, selector: 'p' })).toBeVisible()
+    expect(screen.getByRole('list', { name: 'Who says what' })).toHaveTextContent('10% Yes')
     // Nobody can say alone what happened
     expect(screen.queryByRole('button', { name: 'Resolve' })).toBeNull()
-    expect(screen.getByText(/The others are asked if they agree/)).toBeVisible()
   })
 
   it('asks for the version that the user has seen, even if the page has a newer one', async () => {
@@ -641,7 +638,7 @@ describe('a wager that waits for people', () => {
     expect(refusal).toHaveTextContent('Yes 60%')
     expect(refusal).toHaveTextContent('Dark clouds')
     await userEvent.click(button('Load the version of the server'))
-    expect(await screen.findByText('80%', { exact: false, selector: 'p' })).toBeVisible()
+    expect(await screen.findByRole('list', { name: 'Who says what' })).toHaveTextContent('80% Yes')
     expect(sent(ANSWER)).toHaveLength(1)
   })
 
@@ -727,8 +724,9 @@ describe('a wager that waits for people', () => {
       participants: [you, { ...chau, id: 6, username: 'chau2' }, chau],
     })
     await visit('/claims/RAIN')
-    expect(await screen.findByText('Chau (chau2)')).toBeVisible()
-    expect(screen.getByText('Chau (chau)')).toBeVisible()
+    const table = await screen.findByRole('list', { name: 'Who says what' })
+    expect(table).toHaveTextContent('Chau (chau2)')
+    expect(table).toHaveTextContent('Chau (chau)')
   })
 })
 

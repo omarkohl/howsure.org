@@ -167,3 +167,10 @@ export async function goByMenu(page: Page, name: string): Promise<void> {
   const bar = page.getByRole('navigation', { name: 'Main' })
   await bar.getByRole('link', { name, exact: true }).last().click()
 }
+
+/** Opens the log or the details of a claim. A click on what is open would close it. */
+export async function openPart(page: Page, name: 'Log' | 'Details'): Promise<void> {
+  const part = page.getByRole('button', { name, exact: true })
+  if ((await part.getAttribute('aria-expanded')) === 'false') await part.click()
+  await expect(part).toHaveAttribute('aria-expanded', 'true')
+}

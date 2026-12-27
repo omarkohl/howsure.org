@@ -60,7 +60,7 @@ test('a group from its first link to its last member', async ({ page, address, o
   await other.getByRole('textbox', { name: 'Username' }).fill(baani)
   await button(other, 'Save').click()
   await expect(title(other)).toHaveText('You are invited to the group “Tuesday choir”')
-  await expect(members(other)).toHaveText([omar])
+  await expect(members(other)).toContainText([omar])
   await button(other, 'Join the group').click()
   await expect(title(other)).toHaveText('Tuesday choir')
   await expect(other.getByText('You are in the group now.')).toBeVisible()
@@ -121,7 +121,7 @@ test.describe('Accessibility', () => {
     await newLink(page, 'Quiz')
     await check()
 
-    await button(page, 'Rename').click()
+    await button(page, 'Rename the group').click()
     const long = 'Donaudampfschifffahrtsgesellschaftskapitänsmützen'
     await page.getByRole('textbox', { name: 'Name of the group' }).fill(long)
     await check()
@@ -131,7 +131,7 @@ test.describe('Accessibility', () => {
     await check()
     const groupUrl = page.url()
     await goByMenu(page, 'My groups')
-    await expect(page.getByRole('link', { name: long })).toBeVisible()
+    await expect(page.getByRole('link', { name: new RegExp(long) })).toBeVisible()
     await check()
 
     await setOffline(context, true)

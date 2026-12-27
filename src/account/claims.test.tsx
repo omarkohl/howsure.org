@@ -167,7 +167,7 @@ describe('a new prediction', () => {
     await userEvent.click(button('Save'))
 
     expect(await heading('It rains')).toHaveFocus()
-    expect(screen.getByText(/Only you see it · Saved in your account/)).toBeVisible()
+    expect(screen.getByText(/Only you see it/)).toBeVisible()
     expect(window.location.hash).toBe('')
     expect(window.location.pathname).toBe('/claims/RAIN')
     expect(sent('POST /api/claims')).toEqual([
@@ -595,24 +595,25 @@ describe('the page of a claim', () => {
     })
   })
 
-  it('keeps the open tab for coming back', async () => {
+  it('keeps the log open for coming back', async () => {
     server['GET /api/claims/RAIN'] = ok(RAIN)
     const { unmount } = await visit('/claims/RAIN')
     expect(await heading('It rains')).toBeVisible()
     await waitFor(() => expect(document.title).toBe('It rains – HowSure Tools'))
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('42.5% Yes')
+    expect(screen.getByRole('main')).toHaveTextContent('42.5% Yes')
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Now' }))
-    await userEvent.keyboard('{ArrowRight}')
-    expect(screen.getByRole('tab', { name: 'Log' })).toHaveFocus()
-    const entries = within(screen.getByRole('tabpanel')).getAllByRole('listitem')
+    await userEvent.click(screen.getByRole('button', { name: 'Log' }))
+    const entries = within(screen.getByRole('region', { name: 'Log' })).getAllByRole('listitem')
     expect(entries.map(e => /Yes [\d.]+%/.exec(e.textContent)![0])).toEqual([
       'Yes 42.5%',
       'Yes 70%',
     ])
     unmount()
     await visit(window.location.pathname + window.location.hash)
-    expect(await screen.findByRole('tab', { name: 'Log' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('button', { name: 'Log' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    )
   })
 
   it('takes new numbers, starting with the last ones', async () => {
@@ -634,7 +635,7 @@ describe('the page of a claim', () => {
     await userEvent.click(button('Save'))
     expect(await heading('It rains')).toHaveFocus()
     expect(screen.getByText('Saved.')).toBeVisible()
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('10% Yes')
+    expect(screen.getByRole('main')).toHaveTextContent('10% Yes')
     expect(sent('POST /api/claims/RAIN/entries')).toEqual([
       { key: expect.any(String), version: 1, probabilities: [1000, 9000], note: 'Sun' },
       { key: expect.any(String), version: 1, probabilities: [1000, 9000], note: 'Sun' },
@@ -811,7 +812,8 @@ describe('the page of a claim', () => {
       server['GET /api/claims/RAIN'] = ok(early)
       server['DELETE /api/claims/RAIN/result'] = ok(RAIN)
       await visit('/claims/RAIN#log')
-      const late = await screen.findByText(TOO_LATE)
+      const log = await screen.findByRole('region', { name: 'Log' })
+      const late = within(log).getByText(TOO_LATE)
       expect(late.closest('li')).toHaveTextContent('Yes 42.5%')
       await userEvent.click(button('More'))
       await userEvent.click(button('Change result'))
@@ -824,13 +826,13 @@ describe('the page of a claim', () => {
       expect(button('Update my numbers')).toBeVisible()
     })
 
-    it('says also in “Now” that the last number came too late', async () => {
+    it('says also above the log that the last number came too late', async () => {
       server['GET /api/claims/RAIN'] = ok({
         ...FINISHED,
         result: { ...YES, knownAt: 1_790_050_000 },
       })
       await visit('/claims/RAIN')
-      const now = await screen.findByRole('tabpanel', { name: 'Now' })
+      const now = await screen.findByRole('main')
       expect(within(now).getByText(TOO_LATE)).toBeVisible()
     })
 
@@ -841,7 +843,7 @@ describe('the page of a claim', () => {
       expect(screen.queryByRole('heading', { name: 'Update my numbers' })).toBeNull()
       expect(window.location.hash).toBe('') // it would open on its own once the result is gone
 
-      await userEvent.click(screen.getByRole('tab', { name: 'Details' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Details' }))
       await userEvent.click(button('Edit'))
       expect(screen.getByText(/not add or remove any: there is a result\./)).toBeVisible()
     })
@@ -972,6 +974,7 @@ describe('the statistics', () => {
   })
 
   it('can be filtered by kind and time, also with keys, and remember it', async () => {
+    localStorage.setItem('howsure.shortcuts', 'on')
     server[STATS] = ok({
       claims: [
         finished({ knownOn: '2025-06-01' }),

@@ -36,7 +36,7 @@ function OfWager({ claim, isCopy, onShare, onStop }: Props) {
   const asks = hasOthers(claim)
   const asked = whatIsAsked(claim)
   const why = asked
-    ? `First all have to decide ${asked}: see “Now”. After that, you can propose another group.`
+    ? `First all have to decide ${asked}: see above. After that, you can propose another group.`
     : proposalOf(claim)
       ? 'While a result is proposed, nobody can change who sees the wager.'
       : ''

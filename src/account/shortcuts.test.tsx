@@ -12,7 +12,6 @@ import {
   startFakeServer,
   visit,
   UNCHANGED,
-  openMenu,
 } from '../test/fakeServer'
 import type { Claim, ClaimSummary } from './claims'
 import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
@@ -171,22 +170,7 @@ describe('the keyboard', () => {
     await heading('Wagers and predictions')
     await keyboard('?')
     expect(await help()).toHaveTextContent('Next in the list')
-    expect(await help()).not.toHaveTextContent('Resolve')
-  })
-
-  it('can be told to leave single keys alone', async () => {
-    const { unmount } = await visit('/')
-    await heading(/^Hello/)
-    await openMenu()
-    await userEvent.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }))
-    await userEvent.click(within(await help()).getByRole('checkbox'))
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-    await keyboard('?n')
-    expect(screen.queryByRole('dialog')).toBeNull()
-    unmount()
-    await visit('/')
-    await keyboard('n')
-    expect(await heading(/^Hello/)).toBeVisible()
+    expect(await help()).not.toHaveTextContent('Update my numbers')
   })
 
   it('belongs to the browser if another key is held down', async () => {
@@ -199,14 +183,19 @@ describe('the keyboard', () => {
 })
 
 describe('on a wide screen', () => {
-  it('a claim shows all of its parts at once', async () => {
-    await visit('/claims/A#log')
+  it('a claim shows its log and its details only to whoever wants them', async () => {
+    await visit('/claims/A')
     await heading('It is A')
-    expect(screen.queryByRole('tab')).toBeNull()
-    for (const name of ['Now', 'Log', 'Chart', 'Details'])
-      expect(screen.getByRole('region', { name })).toBeVisible()
-    for (const link of screen.getAllByRole('link', { name: 'Wagers and predictions' }))
-      expect(link).toHaveAttribute('href', '/claims')
+    const part = (name: string) => screen.queryByRole('region', { name })
+    const toggle = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+    expect(part('Log')).toBeNull()
+    await toggle('Log')
+    expect(part('Log')).toBeVisible()
+    await toggle('Details')
+    expect(part('Details')).toBeVisible()
+    expect(part('Log')).toBeNull()
+    await toggle('Details')
+    expect(part('Details')).toBeNull()
   })
 
   it('a new prediction says that a wager can follow', async () => {

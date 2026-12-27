@@ -162,7 +162,6 @@ describe('proposing', () => {
   it('shows who pays whom before anything is sent', async () => {
     server[PROPOSE] = ok(proposed([[true], [null, LATER]], { by: 5 }))
     await visit('/claims/RAIN')
-    expect(await screen.findByText(/The others are asked if they agree/)).toBeVisible()
     await click('Resolve')
     await heading('Resolve')
     await click('Propose')

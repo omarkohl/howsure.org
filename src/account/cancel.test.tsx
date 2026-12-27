@@ -88,7 +88,7 @@ const dialog = () => screen.findByRole('dialog')
 const confirm = async (name: string) =>
   userEvent.click(within(await dialog()).getByRole('button', { name }))
 const card = (name: string) => screen.findByRole('region', { name })
-const openRounds = async () => userEvent.click(await screen.findByRole('tab', { name: 'Log' }))
+const openRounds = async () => userEvent.click(await screen.findByRole('button', { name: 'Log' }))
 const comeBack = () => act(() => void document.dispatchEvent(new Event('visibilitychange')))
 
 beforeEach(() => {
@@ -170,7 +170,7 @@ describe('proposing to cancel a round', () => {
     server[CLAIM] = ok(toCancel(null))
     await confirm('Propose it')
     expect(await screen.findByRole('alert')).toHaveTextContent('decide again')
-    expect(await screen.findByText(/^Chau proposes to cancel the bet/)).toBeVisible()
+    expect((await screen.findAllByText(/^Chau proposes to cancel the bet/))[0]).toBeVisible()
     expect(sent(PROPOSE)).toHaveLength(1)
   })
 
@@ -222,7 +222,7 @@ describe('a round that somebody wants to cancel', () => {
 
   it('is news on an open page', async () => {
     await visit('/claims/RAIN')
-    await screen.findByRole('tab', { name: 'Log' })
+    await screen.findByRole('button', { name: 'Log' })
     server[CLAIM] = ok(toCancel(null))
     comeBack()
     expect(await screen.findByText('Chau proposes to cancel the bet.')).toBeVisible()

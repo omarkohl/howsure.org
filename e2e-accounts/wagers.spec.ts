@@ -1,11 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, signUp, test, goByMenu } from './helpers/test'
+import { expect, signUp, test, goByMenu, openPart } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const tab = (page: Page, name: string) => page.getByRole('tab', { name })
 const names = (page: Page) => page.getByRole('textbox', { name: /^Name of/ })
 const number = (page: Page, whose: string, outcome: string) =>
   page.getByRole('spinbutton', { name: `${whose} probability for ${outcome}` })
@@ -147,19 +146,18 @@ test.describe('Wagers with people who are here', () => {
     await number(page, 'Baani’s', 'Yes').fill('20')
     await button(page, 'Start wager').click()
     await expect(page.getByText('You risk at most 5 cookies.')).toBeVisible()
-    await expect(page.getByRole('tabpanel')).not.toContainText('Do not tell Baani')
+    await expect(page.getByRole('main')).not.toContainText('Do not tell Baani')
 
     await button(page, 'More').click()
     await button(page, 'Add a private entry').click()
     await number(page, 'Your', 'Yes').fill('90')
     await button(page, 'Save').click()
-    await expect(page.getByRole('tabpanel')).toContainText('you say Yes 90%. Only you see it')
-    await tab(page, 'Log').click()
-    await expect(page.getByRole('tabpanel').getByRole('heading')).toHaveText(
+    await expect(page.getByRole('main')).toContainText('you say Yes 90%. Only you see it')
+    await openPart(page, 'Log')
+    await expect(page.getByRole('region', { name: 'Log' }).getByRole('heading')).toHaveText(
       'Bet · up to 5 cookies each'
     )
     await expect(button(page, 'Make it a wager')).toHaveCount(0)
-    await tab(page, 'Chart').click()
     await expect(page.getByText('only you see it', { exact: true })).toBeVisible()
 
     await goByMenu(page, 'Wagers and predictions')
@@ -167,7 +165,7 @@ test.describe('Wagers with people who are here', () => {
       .getByRole('row', { name: /It will snow Baani Yes 50%/ })
       .getByRole('link')
       .click()
-    await tab(page, 'Details').click()
+    await openPart(page, 'Details')
     await button(page, 'Delete wager').click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
     await expect(page.getByText('There is nothing yet.')).toBeVisible()
@@ -297,17 +295,16 @@ test.describe('Accessibility', () => {
     await button(page, 'Add a private entry').click()
     await check(page)
     await button(page, 'Save').click()
-    for (const name of ['Now', 'Log', 'Chart', 'Details']) {
-      await tab(page, name).click()
+    for (const name of ['Log', 'Details'] as const) {
+      await openPart(page, name)
       await check(page)
     }
     await button(page, 'Resolve').click()
     await button(page, LONG).click()
     await expect(page.getByText(`Finished wager: ${LONG}`)).toBeVisible()
-    await tab(page, 'Now').click()
     await expect(page.getByText(`Chau pays ${long}`)).toBeVisible()
     await check(page)
-    await page.goto('/claims?kind=wagers#is:finished')
+    await page.goto('/claims#is:finished')
     await expect(page.getByRole('link', { name: new RegExp(`With ${long}, Chau`) })).toBeVisible()
     await check(page)
   })

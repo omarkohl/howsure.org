@@ -50,13 +50,22 @@ export default function WaitingRound({
       <h2 id={titleId} className="font-semibold wrap-anywhere text-gray-900">
         {missing.length > 0 ? `Waiting for ${listed(missing)}` : 'Nobody is missing'}
       </h2>
-      <p className="text-sm text-gray-700">
-        Nobody sees the numbers, amounts and notes of the others before the start. {WHEN_IT_STARTS}
-      </p>
-      <p className="text-sm text-gray-700">
-        You can change your own numbers until then. New private numbers are possible again after the
-        start, so that nobody takes them for the answer.
-      </p>
+      <p className="text-sm text-gray-700">All numbers stay hidden until everybody is ready.</p>
+      <details className="text-sm text-gray-700">
+        <summary className="min-h-8 cursor-pointer content-center text-blue-700">
+          When does it start?
+        </summary>
+        <div className="space-y-2">
+          <p>
+            Nobody sees the numbers, amounts and notes of the others before the start.{' '}
+            {WHEN_IT_STARTS}
+          </p>
+          <p>
+            You can change your own numbers until then. New private numbers are possible again after
+            the start, so that nobody takes them for the answer.
+          </p>
+        </div>
+      </details>
       {may.manageRound && hasUnsent && (
         <p className="text-sm text-gray-900">
           Your last numbers are not sent yet. Until they are, you cannot start the wager or withdraw

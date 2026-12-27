@@ -130,7 +130,6 @@ const names = () => screen.getAllByRole('textbox', { name: /^Name of/ })
 const number = (whose: string, outcome = 'Yes') =>
   screen.getByRole('spinbutton', { name: `${whose} probability for ${outcome}` })
 const amount = () => screen.getByRole('spinbutton', { name: 'Everyone bets at most' })
-const panel = () => screen.getByRole('tabpanel')
 
 async function enter(element: HTMLElement, text: string) {
   await userEvent.clear(element)
@@ -341,10 +340,11 @@ describe('the page of a wager', () => {
     await visit('/claims/RAIN')
     expect(await screen.findByText('Open wager')).toBeVisible()
     expect(
-      within(panel())
+      within(screen.getByRole('list', { name: 'Who says what' }))
         .getAllByRole('listitem')
         .map(li => li.textContent)
-    ).toEqual(['You80% Yes', 'Baani40% Yes', 'Chau10% YesLook at the sky'])
+    ).toEqual(['YouYou 80% Yes', 'BBaani guest 40% Yes', 'CChau guest 10% Yes'])
+    expect(screen.getByRole('list', { name: 'Reasons' })).toHaveTextContent('Look at the sky')
     expect(screen.getByText(/^You risk at most/)).toHaveTextContent(
       'You risk at most 10.00 €. Rounding can add up to 0.01 €.'
     )
@@ -370,10 +370,11 @@ describe('the page of a wager', () => {
     await enter(number('Your'), '5')
     await userEvent.click(button('Save'))
     expect(await screen.findByText(/^Since /)).toHaveTextContent(/you say Yes 5%\. Only you see/)
-    expect(screen.getByText('80%', { exact: false, selector: 'p' })).toBeVisible()
+    expect(screen.getByRole('list', { name: 'Who says what' })).toHaveTextContent('80% Yes')
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Log' }))
-    const items = within(panel()).getAllByRole('list')[0].children
+    await userEvent.click(screen.getByRole('button', { name: 'Log' }))
+    const items = within(screen.getByRole('region', { name: 'Log' })).getAllByRole('list')[0]
+      .children
     expect([...items].map(li => li.textContent!.replace(/^.*?, \d\d:\d\d/, ''))).toEqual([
       ' · only you see itDeleteYes 5%Clouds',
       'Bet · up to 10.00 € eachYou Yes 80%Baani Yes 40%Chau Yes 10%Look at the sky',
@@ -381,8 +382,6 @@ describe('the page of a wager', () => {
     ])
     expect(screen.getAllByRole('button', { name: /^Delete the entry/ })).toHaveLength(2)
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Chart' }))
-    expect(screen.getByText('only you see it')).toBeVisible()
     fireEvent.click(screen.getByText('The numbers as a table'))
     expect(screen.getAllByRole('cell', { name: 'You (only you see it)' })).toHaveLength(2)
     expect(screen.getAllByRole('cell', { name: 'You' })).toHaveLength(1)
@@ -440,7 +439,7 @@ describe('the page of a wager', () => {
     await visit('/claims/RAIN')
     expect(await screen.findByText(/^You have no score of your own/)).toBeVisible()
     expect(screen.getAllByText(/^Counts for the bet, but not for your own score/)).toHaveLength(1)
-    await userEvent.click(screen.getByRole('tab', { name: 'Chart' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Log' }))
     expect(screen.getByText(/^The numbers of the bet are not here/)).toBeVisible()
     expect(screen.queryByText(/before the first number/)).toBeNull()
     await userEvent.click(button('More'))
@@ -455,7 +454,7 @@ describe('the page of a wager', () => {
     await visit('/claims/RAIN#edit')
     expect(await screen.findByText(/people have bet on them/)).toBeVisible()
     await userEvent.click(button('Cancel'))
-    await userEvent.click(screen.getByRole('tab', { name: 'Details' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Details' }))
     await userEvent.click(button('Delete wager'))
     const dialog = await screen.findByRole('dialog', { name: 'Delete this wager?' })
     expect(dialog).toHaveTextContent('who pays whom')
@@ -503,11 +502,11 @@ describe('the page of a wager', () => {
       },
     } satisfies Claim)
     await visit('/claims/RAIN')
-    expect(await screen.findByText('80%')).toBeVisible()
+    expect((await screen.findAllByText('80%'))[0]).toBeVisible()
     expect(screen.getByText('Open wager')).toBeVisible()
-    for (const tab of ['Log', 'Chart', 'Details']) {
-      await userEvent.click(screen.getByRole('tab', { name: tab }))
-      expect(screen.getByRole('tabpanel', { name: tab })).toBeVisible()
+    for (const tab of ['Log', 'Details']) {
+      await userEvent.click(screen.getByRole('button', { name: tab }))
+      expect(screen.getByRole('region', { name: tab })).toBeVisible()
     }
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
   })

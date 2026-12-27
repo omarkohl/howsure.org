@@ -1,12 +1,14 @@
-import { Fragment, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { listOf, t } from '../i18n'
 import PayoutAmount from '../components/PayoutAmount'
 import PayoutPreview from '../components/PayoutPreview'
 import Link from '../Link'
 import { amountInWords, bettersOf, entryIn, rounding, stakeOf, toWager } from './bets'
 import Apart from './Apart'
-import { Name, Numbers, Times, TooLate } from './claimParts'
+import { Name, Times, TooLate } from './claimParts'
 import {
   asOutcomes,
+  countsFor,
   countsFrom,
   formatDay,
   formatTime,
@@ -16,16 +18,22 @@ import {
   isWager,
   lastEntryOf,
   peopleOf,
+  percent,
   resultInWords,
   type Claim,
+  type Entry,
+  type Person,
 } from './claims'
-import { CARD, NOTE } from './looks'
-import { proposalOf } from './proposals'
+import Face from '../ui/Face'
+import { CARD } from './looks'
+import { isInRound } from './proposals'
 import PaymentsNow, { type OnMark } from './PaymentsNow'
 import { logsSeen, youSeeIt } from './sharing'
 import { blindGuess, comparedToGuess, formatScore } from './score'
+import { closestTo, faceOf, shownNumbers } from './shownNumbers'
+import Spread from './Spread'
 
-/** What happened, and the last numbers of everybody. `children` is about what waits for somebody. */
+/** What everybody thinks, or what happened. `children` is about what waits for somebody. */
 export default function ClaimNow({
   claim,
   onMark = null,
@@ -35,6 +43,8 @@ export default function ClaimNow({
   onMark?: OnMark | null
   children?: ReactNode
 }) {
+  const [round] = claim.rounds
+  const numbers = claim.waiting ? [] : shownNumbers(claim)
   return (
     <>
       {children}
@@ -46,32 +56,71 @@ export default function ClaimNow({
           <p>The result is cleared. What is received counts for the next result.</p>
         </section>
       )}
-      {claim.rounds.map(round => (
-        <Fragment key={round.number}>
-          <MadeOffline claim={claim} round={round} />
-          <Bets claim={claim} round={round} />
-        </Fragment>
-      ))}
+      {round && <MadeOffline claim={claim} round={round} />}
+      {numbers.length === 1 && !claim.result && <OnlyOne claim={claim} {...numbers[0]} />}
+      {(numbers.length > 1 || (numbers.length === 1 && claim.outcomes.length > 2)) && (
+        <Spread claim={claim} />
+      )}
       <Apart claim={claim} />
-      {claim.rounds.length > 0 &&
-        !claim.result &&
-        !proposalOf(claim) &&
-        claim.takesPart &&
-        hasOthers(claim) && (
-          <p className="text-sm text-gray-700">
-            Whoever knows what happened resolves it. The others are asked if they agree.
-          </p>
-        )}
-      {!claim.waiting ? (
-        <Latest claim={claim} />
-      ) : (
-        !claim.takesPart && (
-          <p className="text-sm text-gray-700">
-            The wager waits for answers. You see its numbers once it has started.
-          </p>
-        )
+      <Reasons claim={claim} />
+      {round && <Bets claim={claim} round={round} />}
+      {claim.waiting && !claim.takesPart && (
+        <p className="text-sm text-gray-700">
+          The wager waits for answers. You see its numbers once it has started.
+        </p>
       )}
     </>
+  )
+}
+
+function OnlyOne({ claim, person, entry }: { claim: Claim; person: Person; entry: Entry }) {
+  const says = inWords(claim.outcomes, entry.probabilities)
+  return (
+    <p className="text-lg wrap-anywhere text-gray-900">
+      {person.isYou ? t('You say') : t('{name} says', { name: person.name })}{' '}
+      <strong>{says}</strong>.
+    </p>
+  )
+}
+
+/** Who was right, in words. The money comes after it. */
+function Closest({ claim }: { claim: Claim }) {
+  const best = closestTo(claim)
+  const outcome = claim.outcomes.findIndex(o => o.id === claim.result?.outcome)
+  if (outcome < 0) return null
+  const own = shownNumbers(claim).find(({ person }) => person.isYou)
+  const given = own && own.entry.probabilities[outcome] / 100
+  const number = best.length > 0 && percent(best[0].entry.probabilities[outcome])
+  const isYou = best.length === 1 && best[0].person.isYou
+  return (
+    <div className="space-y-1 text-base wrap-anywhere text-gray-900">
+      {number && (
+        <p>
+          {isYou
+            ? t('You were closest, with {number} for what happened.', { number })
+            : best.length > 1
+              ? t('{names} were closest, with {number} for what happened.', {
+                  names: listOf(best.map(({ person }) => person.name)),
+                  number,
+                })
+              : t('{name} was closest, with {number} for what happened.', {
+                  name: best[0].person.name,
+                  number,
+                })}
+        </p>
+      )}
+      {given !== undefined && (
+        <p>
+          {given < 35
+            ? t('You gave it only {given}%. What did you miss? A surprise is a good teacher.', {
+                given,
+              })
+            : given < 60
+              ? t('You gave it {given}%. You were unsure, and that was reasonable.', { given })
+              : t('You gave it {given}%. You saw it coming.', { given })}
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -91,7 +140,7 @@ function ResultCard({
       <p className="text-2xl font-semibold wrap-anywhere text-gray-900 first-letter:uppercase">
         {resultInWords(claim.outcomes, result)}
       </p>
-      <p>Known since {formatDay(result.knownOn)}</p>
+      <Closest claim={claim} />
       {result.madeAt !== null && (
         <p>
           {result.madeAt === result.knownAt ? (
@@ -127,11 +176,16 @@ function ResultCard({
             Your score: <strong>{formatScore(claim.score)}</strong>.{' '}
             {comparedToGuess(claim.score, blindGuess(claim.outcomes.length))}
           </p>
-          <p>
-            0 is perfect, 2 is the worst. Each of your numbers counts for as long as you kept it
-            {isWager(claim) && ', also those outside of the bet'}.{' '}
-            <Link to="stats">My statistics</Link>
-          </p>
+          <details>
+            <summary className="min-h-8 cursor-pointer content-center text-blue-700">
+              {t('What does the score mean?')}
+            </summary>
+            <p>
+              0 is perfect, 2 is the worst. Each of your numbers counts for as long as you kept it
+              {isWager(claim) && ', also those outside of the bet'}.{' '}
+              <Link to="stats">My statistics</Link>
+            </p>
+          </details>
         </>
       ) : (
         <p className="pt-2">
@@ -142,6 +196,7 @@ function ResultCard({
               : `${isWager(claim) ? 'You have no score of your own' : 'There is no score'}: the result was known before your first number.`}
         </p>
       )}
+      <p className="pt-1 text-xs text-gray-600">Known since {formatDay(result.knownOn)}</p>
     </section>
   )
 }
@@ -194,7 +249,7 @@ function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }
     return (
       <div className="space-y-2">
         <p className="text-gray-900">
-          {claim.takesPart ? 'You risk' : 'Each of them risks'} at most{' '}
+          {isInRound(claim, round) ? 'You risk' : 'Each of them risks'} at most{' '}
           <strong>{amountInWords(stakeOf(round), stakes)}</strong>.
           {rounding(round.participants.length, stakes)}
         </p>
@@ -252,40 +307,39 @@ function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }
   )
 }
 
-/** The last numbers of everybody. In a wager those of the bet, as the others are not what counts. */
-function Latest({ claim }: { claim: Claim }) {
-  const isCancelled = (number: number | null) =>
-    claim.rounds.some(r => r.number === number && r.cancelledAt !== null)
+/** Why they think so, and what is new since the bet. Nothing for whoever has only given a number. */
+function Reasons({ claim }: { claim: Claim }) {
+  if (claim.waiting) return null
+  const lines = shownNumbers(claim).flatMap(({ person, entry }) => {
+    const last = lastEntryOf(claim, person.id)
+    const newer = last && last !== entry && last.round === null ? last : null
+    const late = <TooLate claim={claim} entry={entry} />
+    return entry.note || newer || !countsFor(claim, entry) ? [{ person, entry, newer, late }] : []
+  })
+  if (lines.length === 0) return null
   return (
-    <ul className="space-y-3">
-      {peopleOf(claim).map(person => {
-        const last = lastEntryOf(claim, person.id)
-        const entry = isWager(claim)
-          ? (claim.entries
-              .filter(e => e.participant === person.id && e.round !== null && !isCancelled(e.round))
-              .pop() ?? last)
-          : last
+    <ul aria-label={t('Reasons')} className="space-y-3">
+      {lines.map(({ person, entry, newer, late }) => {
+        const face = faceOf(claim, person)
         return (
-          entry && (
-            <li key={person.id} className={CARD}>
-              <p className="flex items-center justify-between gap-4 text-sm wrap-anywhere text-gray-700">
-                <Name person={person} />
-              </p>
-              <Numbers claim={claim} probabilities={entry.probabilities} color={person.color} />
-              {entry.note && <p className={NOTE}>{entry.note}</p>}
-              <TooLate claim={claim} entry={entry} />
-              {last && last !== entry && last.round === null && (
-                <p className="mt-2 text-sm wrap-anywhere text-gray-700">
-                  Since {formatTime(countsFrom(last))}{' '}
+          <li key={person.id} className="flex gap-3">
+            <Face person={person.isYou ? null : face.person} isGuest={face.isGuest} />
+            <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-gray-100 px-3.5 py-2 text-gray-900">
+              <p className="text-xs font-medium wrap-anywhere text-gray-600">{person.name}</p>
+              {entry.note && <p className="wrap-anywhere whitespace-pre-wrap">{entry.note}</p>}
+              {late}
+              {newer && (
+                <p className="text-sm wrap-anywhere">
+                  Since {formatTime(countsFrom(newer))}{' '}
                   {person.isYou ? 'you say' : `${person.name} says`}{' '}
-                  <strong>{inWords(claim.outcomes, last.probabilities)}</strong>.{' '}
+                  <strong>{inWords(claim.outcomes, newer.probabilities)}</strong>.{' '}
                   {person.isYou
                     ? `Only ${youSeeIt(claim)}: the bet stays as it is.`
                     : 'The bet stays as it is.'}
                 </p>
               )}
-            </li>
-          )
+            </div>
+          </li>
         )
       })}
     </ul>

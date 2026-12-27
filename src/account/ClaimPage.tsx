@@ -1,4 +1,3 @@
-import { t } from '../i18n'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
@@ -15,13 +14,13 @@ import { amountInWords } from './bets'
 import CancelProposal from './CancelProposal'
 import ChangeForm from './ChangeForm'
 import ChangeProposal from './ChangeProposal'
-import Chart from './Chart'
 import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
 import ClaimFacts from './ClaimFacts'
-import ClaimTabs from './ClaimTabs'
-import { TABS, WIDTH, type TabName } from './claimViews'
+import Folds from './Folds'
+import { PARTS, type Part as PagePart } from './claimViews'
 import {
+  formatDay,
   hasOthers,
   hashOfAgain,
   isWager,
@@ -66,7 +65,6 @@ import {
   ANSWER,
   comeBack,
   hasChanged,
-  hasLeft,
   leave,
   listed,
   missingOf,
@@ -83,10 +81,11 @@ import { canShare, groupsSee, logsSeen, updateName, whoSeesClaim, youSeeIt } fro
 import RoundDialog, { type AskedAction } from './RoundDialog'
 import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from '../ui'
+import Split from '../ui/Split'
+import WagerTable from './WagerTable'
 import { useArrival } from './useArrival'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
-import { hashOfQuery } from './useQuery'
 import { useIsOpen } from './useIsOpen'
 import { useWaiting } from './useWaiting'
 import { useWhenVisible } from './useWhenVisible'
@@ -122,10 +121,10 @@ const FORMS = [
   'share',
   'show',
 ] as const
-const VIEWS = [...TABS, ...FORMS] as const
+const VIEWS = [...PARTS, ...FORMS] as const
 type View = (typeof VIEWS)[number]
 
-const isTab = (view: View): view is TabName => !isForm(view)
+const isTab = (view: View): view is PagePart => !isForm(view)
 const isForm = (view: View) => (FORMS as readonly View[]).includes(view)
 
 /** The address can be older than the claim. */
@@ -146,7 +145,7 @@ function possible(view: View, claim: Claim): boolean {
 /** What has become of the round that waited, between two states of the page */
 function newsOfRound(before: Claim, now: Claim): string | null {
   if ((before.waiting === null) === (now.waiting === null)) return null
-  if (now.waiting) return 'The invitations are made. “Now” has a link for each person.'
+  if (now.waiting) return 'The invitations are made. Below is a link for each person.'
   return now.rounds.length > before.rounds.length
     ? 'The wager has started.'
     : 'The wager has not started. It is a prediction again.'
@@ -234,6 +233,7 @@ function ClaimView({
   const waiting = useWaiting(loaded.id)
   const isCopy = copy.copiedAt !== null
   const claim = withWaiting(isCopy ? withoutServer(loaded) : loaded, waiting)
+  const [asksResult, setAsksResult] = useState(false)
   const { view, show, open, close } = useHashView(VIEWS, asked => possible(asked, claim))
   const [message, setMessageOnly] = useState(() => messageOnArrival(loaded))
   /** Why a form has closed that is not sent */
@@ -242,7 +242,6 @@ function ClaimView({
     setMessageOnly(text)
     setRefusal('')
   }
-  const [asksResult, setAsksResult] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   const inTabs = isTab(view)
@@ -387,7 +386,7 @@ function ClaimView({
   }
   const onSaved = (saved: Claim, formIsOpen: boolean) => {
     onChange(saved)
-    if (view === 'invite') setMessage('The invitation is made. “Now” has the link.')
+    if (view === 'invite') setMessage('The invitation is made. The link is below.')
     else if (view !== 'bet') setMessage('Saved.')
     else if (!saved.waiting) setMessage('The wager has started.')
     if (formIsOpen) close()
@@ -415,9 +414,9 @@ function ClaimView({
     setAsksResult(true)
   }
 
+  const { may } = claim
   const again = () => navigate(pathFor('new', import.meta.env.BASE_URL) + hashOfAgain(claim))
 
-  const { may } = claim
   const mustVote = canVote && ownVote(claim, proposal)?.agrees === null
   const canAct = inTabs && !asksResult
   useShortcuts([
@@ -475,7 +474,6 @@ function ClaimView({
         }}
       />
     ),
-    chart: <Chart claim={shown} />,
     details: (
       <Details
         claim={claim}
@@ -498,134 +496,82 @@ function ClaimView({
         ? ' But you need one to propose something or to answer to a proposal.'
         : ''
   }`
-  return (
-    <div className="flex flex-1 flex-col">
-      <div
-        role="status"
-        className={`mx-auto w-full px-4 text-sm text-gray-900 ${inTabs ? WIDTH : 'max-w-2xl'}`}
-      >
-        {shownMessage && <p className="pt-4">{shownMessage}</p>}
+  if (!inTabs) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <div role="status" className="mx-auto w-full max-w-2xl px-4 text-sm text-gray-900">
+          {shownMessage && <p className="pt-4">{shownMessage}</p>}
+        </div>
+        {view === 'update' ? (
+          <UpdateForm {...form} />
+        ) : view === 'edit' ? (
+          <EditForm {...form} />
+        ) : view === 'bet' ? (
+          <BetForm {...form} />
+        ) : view === 'answer' ? (
+          <AnswerForm {...form} onReload={onChange} />
+        ) : view === 'invite' ? (
+          <InviteForm {...form} onReload={onChange} />
+        ) : view === 'propose' ? (
+          <ProposeForm
+            {...form}
+            onReload={now => {
+              onChange(now)
+              // This closes the form, which could have said it
+              if (!now.may.proposeResult)
+                setRefusal('What you have chosen in the form is not sent.')
+            }}
+          />
+        ) : view === 'share' || view === 'show' ? (
+          <ShareForm
+            key={view}
+            claim={claim}
+            part={view === 'show' ? 'wager' : 'log'}
+            onShared={(shared, group, formIsOpen) => {
+              onChange(shared)
+              // Of the wager, the page itself says what is new
+              if (view === 'share') {
+                setMessage(
+                  isWager(shared)
+                    ? `${group} sees all your numbers now.`
+                    : `${group} sees this now.`
+                )
+              } else void preload()
+              if (formIsOpen) close()
+            }}
+            onReload={now => {
+              onChange(now)
+              if (!possible(view, now)) setRefusal('It is not shared.')
+            }}
+            onCancel={close}
+          />
+        ) : view === 'change' ? (
+          <ChangeForm
+            {...form}
+            onReload={now => {
+              onChange(now)
+              if (!now.may.proposeChange) setRefusal('Your change is not sent.')
+            }}
+          />
+        ) : null}
       </div>
-      {view === 'update' ? (
-        <UpdateForm {...form} />
-      ) : view === 'edit' ? (
-        <EditForm {...form} />
-      ) : view === 'bet' ? (
-        <BetForm {...form} />
-      ) : view === 'answer' ? (
-        <AnswerForm {...form} onReload={onChange} />
-      ) : view === 'invite' ? (
-        <InviteForm {...form} onReload={onChange} />
-      ) : view === 'propose' ? (
-        <ProposeForm
-          {...form}
-          onReload={now => {
-            onChange(now)
-            // This closes the form, which could have said it
-            if (!now.may.proposeResult) setRefusal('What you have chosen in the form is not sent.')
-          }}
-        />
-      ) : view === 'share' || view === 'show' ? (
-        <ShareForm
-          key={view}
-          claim={claim}
-          part={view === 'show' ? 'wager' : 'log'}
-          onShared={(shared, group, formIsOpen) => {
-            onChange(shared)
-            // Of the wager, the page itself says what is new
-            if (view === 'share') {
-              setMessage(
-                isWager(shared) ? `${group} sees all your numbers now.` : `${group} sees this now.`
-              )
-            } else void preload()
-            if (formIsOpen) close()
-          }}
-          onReload={now => {
-            onChange(now)
-            if (!possible(view, now)) setRefusal('It is not shared.')
-          }}
-          onCancel={close}
-        />
-      ) : view === 'change' ? (
-        <ChangeForm
-          {...form}
-          onReload={now => {
-            onChange(now)
-            if (!now.may.proposeChange) setRefusal('Your change is not sent.')
-          }}
-        />
-      ) : (
-        <>
-          <div className={`mx-auto w-full flex-1 px-4 py-4 ${WIDTH}`}>
-            <p className="mb-2 text-sm">
-              <Link
-                to="claims"
-                suffix={hashOfQuery(
-                  hasLeft(claim) ? 'is:left' : claim.result ? 'is:finished' : 'is:open'
-                )}
-              >
-                {t('Wagers and predictions')}
-              </Link>
-            </p>
-            <h1
-              ref={headingRef}
-              tabIndex={-1}
-              className="text-lg font-bold wrap-anywhere text-gray-900 focus:outline-none lg:text-2xl"
-            >
-              {claim.text}
-            </h1>
-            <p className="mt-1 text-xs text-gray-600">
-              <KindBadge isWager={isWager(claim)}>
-                {claim.result ? 'Finished' : 'Open'} {isWager(claim) ? 'wager' : 'prediction'}
-                {claim.result && `: ${resultInWords(claim.outcomes, claim.result)}`}
-              </KindBadge>{' '}
-              {proposal && (
-                <>
-                  <ProposalBadge state={stateOf(claim, proposal)} />{' '}
-                </>
-              )}
-              · {whoSeesClaim(claim, hasOthers(claim) || claim.waiting !== null)} · Saved in your
-              account
-            </p>
-            <YouHaveLeft claim={claim} onComeBack={isCopy ? undefined : () => setLeft(false)} />
-            <WhereTheLogIs claim={claim} />
-            {logsSeen(claim).map(({ person, groups }) => (
-              <p key={person.id} className="mt-2 text-sm wrap-anywhere text-gray-900">
-                You see all numbers of {person.name} in {listed(groups.map(g => g.name))}.
-              </p>
-            ))}
-            {isCopy ? (
-              <CopyNote {...copy}>{withoutConnection}</CopyNote>
-            ) : (
-              <OfflineNote>{withoutConnection}</OfflineNote>
-            )}
-            <Waiting claimId={claim.id} />
-            <ClaimTabs
-              view={view}
-              onShow={tab => {
-                setMessage('')
-                show(tab)
-              }}
-              content={content}
-            />
-          </div>
-          <div
-            hidden={
-              !asksResult &&
-              !roundError &&
-              !mustVote &&
-              ![
-                claim.askAgain,
-                may.addEntry,
-                may.setResult,
-                may.proposeResult,
-                may.addRound,
-                may.answer,
-              ].some(Boolean)
-            }
-            className="sticky bottom-0 border-t border-gray-200 bg-white"
-          >
-            <div className={`mx-auto p-4 ${WIDTH}`}>
+    )
+  }
+  const hasFoot =
+    asksResult ||
+    roundError !== null ||
+    mustVote ||
+    [claim.askAgain, may.addEntry, may.setResult, may.proposeResult, may.addRound, may.answer].some(
+      Boolean
+    )
+  return (
+    <>
+      <Split
+        table={<WagerTable claim={shown} />}
+        foot={
+          hasFoot && (
+            <>
+              {' '}
               {asksResult ? (
                 <ResultPanel
                   claim={claim}
@@ -647,18 +593,64 @@ function ClaimView({
                 />
               )}
               {roundError && <ErrorText>{roundError}</ErrorText>}
-            </div>
-          </div>
-          <RoundDialog asked={asked} onClose={() => setAsked(null)} onConfirm={decide} />
-          <VoteDialog asked={askedVote} onClose={() => setAskedVote(null)} onConfirm={decideVote} />
-          <CancelDialog
-            asked={askedCancel}
-            onClose={() => setAskedCancel(null)}
-            onConfirm={cancelRound}
-          />
-        </>
-      )}
-    </div>
+            </>
+          )
+        }
+      >
+        <div id="message" role="status" className="text-sm text-gray-900">
+          {shownMessage && <p className="pb-3">{shownMessage}</p>}
+        </div>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          aria-describedby="message"
+          className="text-2xl font-semibold wrap-anywhere text-gray-900 focus:outline-none lg:text-3xl"
+        >
+          {claim.text}
+        </h1>
+        <p className="mt-1 text-xs text-gray-600">
+          <KindBadge isWager={isWager(claim)}>
+            {claim.result ? 'Finished' : 'Open'} {isWager(claim) ? 'wager' : 'prediction'}
+            {claim.result && `: ${resultInWords(claim.outcomes, claim.result)}`}
+          </KindBadge>{' '}
+          {proposal && (
+            <>
+              <ProposalBadge state={stateOf(claim, proposal)} />{' '}
+            </>
+          )}
+          {whoSeesClaim(claim, hasOthers(claim) || claim.waiting !== null)}
+          {!claim.result && claim.expectedOn && ` · Known by ${formatDay(claim.expectedOn)}`}
+        </p>
+        <YouHaveLeft claim={claim} onComeBack={isCopy ? undefined : () => setLeft(false)} />
+        <WhereTheLogIs claim={claim} />
+        {logsSeen(claim).map(({ person, groups }) => (
+          <p key={person.id} className="mt-2 text-sm wrap-anywhere text-gray-900">
+            You see all numbers of {person.name} in {listed(groups.map(g => g.name))}.
+          </p>
+        ))}
+        {isCopy ? (
+          <CopyNote {...copy}>{withoutConnection}</CopyNote>
+        ) : (
+          <OfflineNote>{withoutConnection}</OfflineNote>
+        )}
+        <Waiting claimId={claim.id} />
+        <Folds
+          view={view}
+          onShow={tab => {
+            setMessage('')
+            show(tab)
+          }}
+          content={content}
+        />
+      </Split>
+      <RoundDialog asked={asked} onClose={() => setAsked(null)} onConfirm={decide} />
+      <VoteDialog asked={askedVote} onClose={() => setAskedVote(null)} onConfirm={decideVote} />
+      <CancelDialog
+        asked={askedCancel}
+        onClose={() => setAskedCancel(null)}
+        onConfirm={cancelRound}
+      />
+    </>
   )
 }
 
@@ -764,7 +756,7 @@ function Actions({
 
 /** For somebody who could propose a change at another time */
 function whyNoChange(claim: Claim): string {
-  if (changeOf(claim)) return 'It is proposed to change the text: see “Now”.'
+  if (changeOf(claim)) return 'It is proposed to change the text: see above.'
   const asked = whatIsAsked(claim)
   if (asked)
     return `First all have to decide ${asked}. After that, you can propose to change the text.`
@@ -815,6 +807,7 @@ function Details({
   const why = hasOthers(claim) && !isCopy && !claim.may.proposeChange && whyNoChange(claim)
   return (
     <>
+      <p className="text-sm text-gray-700">Saved in your account</p>
       <ClaimFacts claim={claim} />
       <SharedWith claim={claim} isCopy={isCopy} onShare={onShare} onStop={onStopSharing} />
       {why && <p className="text-sm text-gray-700">{why}</p>}

@@ -71,9 +71,9 @@ test('an invitation goes from the mail over the start page to the common wager',
   await page.getByRole('link', { name: /The bridge opens in May/ }).click()
   await button(page, 'Start without Chau').click()
   await confirm(page, 'Start')
-  await expect(page.getByRole('tabpanel')).toContainText('23%')
+  await expect(page.getByRole('main')).toContainText('23%')
   await rounds(other).getByRole('link').click()
-  await expect(other.getByRole('tabpanel')).toContainText('71%')
+  await expect(other.getByRole('main')).toContainText('71%')
 })
 
 test('the link in a mail turns the mails about invitations off', async ({

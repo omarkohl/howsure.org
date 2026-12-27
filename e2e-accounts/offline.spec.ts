@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { BrowserContext, Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { askForMail, expect, goByMenu, predict, signUp, test } from './helpers/test'
+import { askForMail, expect, goByMenu, predict, signUp, test, openPart } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 const lost = (page: Page) => page.getByText('No connection to the server.')
@@ -60,10 +60,10 @@ test.describe('Offline', () => {
     await page.getByRole('link', { name: /It will snow/ }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'It will snow' })).toBeVisible()
     await expect(lost(page)).toContainText('What you change is sent when there is a connection.')
-    await expect(page.getByRole('tabpanel')).toContainText('30% Yes')
+    await expect(page.getByRole('main')).toContainText('30% Yes')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.getByRole('tab', { name: 'Chart' }).click()
-    await expect(page.getByRole('img', { name: /^Probability of “Yes” over time/ })).toBeVisible()
+    await openPart(page, 'Log')
+    await expect(page.getByRole('region', { name: 'Log' }).getByRole('listitem')).toHaveCount(1)
 
     await page.goto('/claims/NEVEROPENED')
     await expect(page.getByRole('alert')).toContainText('This is not on this device yet')
@@ -96,7 +96,7 @@ test.describe('Offline', () => {
     await expect(later.getByRole('heading', { name: 'Open predictions' })).toBeVisible()
     await expect(waiting(later)).toHaveCount(0)
     await later.getByRole('link', { name: /The train will be late/ }).click()
-    await expect(later.getByRole('tabpanel')).toContainText('80% Yes')
+    await expect(later.getByRole('main')).toContainText('80% Yes')
   })
 
   test('a bet that was made offline says so, and that the time could be faked', async ({
@@ -127,8 +127,8 @@ test.describe('Offline', () => {
     await expect(note).toContainText('could be faked')
     await expect(note).toContainText('you can cancel the bet under “Log”')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.getByRole('tab', { name: 'Log' }).click()
-    await expect(page.getByRole('tabpanel')).toContainText(/Made .* without a connection, received/)
+    await openPart(page, 'Log')
+    await expect(page.getByRole('main')).toContainText(/Made .* without a connection, received/)
   })
 
   test('a prediction that was never opened can be updated', async ({ page, context, address }) => {
@@ -148,8 +148,8 @@ test.describe('Offline', () => {
     await page.getByRole('link', { name: /The train will be late/ }).click()
     await update(page, '60')
     await expect(waiting(page)).toContainText('New numbers: Yes 60%')
-    await expect(page.getByRole('tabpanel')).toContainText('60% Yes')
-    await page.getByRole('main').getByRole('link', { name: 'Wagers and predictions' }).click()
+    await expect(page.getByRole('main')).toContainText('60% Yes')
+    await goByMenu(page, 'Wagers and predictions')
     await expect(page.getByRole('link', { name: /The train will be late.*Yes 60%/ })).toBeVisible()
 
     await setOffline(context, false)
@@ -170,7 +170,7 @@ test.describe('Offline', () => {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await setOffline(context, false)
     await page.reload()
-    await expect(page.getByRole('tabpanel')).toContainText('60% Yes')
+    await expect(page.getByRole('main')).toContainText('60% Yes')
     await expect(waiting(page)).toHaveCount(0)
   })
 
@@ -203,12 +203,12 @@ test.describe('Offline', () => {
     const conflict = page.getByRole('region', { name: 'Not saved' })
     await expect(conflict).toContainText('Changed on the server in the meantime')
     await expect(conflict).toContainText('New numbers: Yes 60%')
-    await expect(page.getByRole('tabpanel')).toContainText('10% Yes')
+    await expect(page.getByRole('main')).toContainText('10% Yes')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await conflict.getByRole('button', { name: 'Load the version of the server' }).click()
     await expect(conflict).toHaveCount(0)
     await update(page, '20')
-    await expect(page.getByRole('tabpanel')).toContainText('20% Yes')
+    await expect(page.getByRole('main')).toContainText('20% Yes')
   })
 
   test('two texts from two tabs both wait', async ({ page, context, address }) => {

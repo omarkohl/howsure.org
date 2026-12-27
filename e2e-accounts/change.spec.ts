@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, goByMenu, test } from './helpers/test'
+import { expect, goByMenu, test, openPart } from './helpers/test'
 import { commonWager } from './helpers/wager'
 
 /** Once somebody else has bet on a text, all have to agree to another one. */
@@ -14,11 +14,10 @@ const card = (page: Page, name: string) => page.getByRole('region', { name, exac
 const dialog = (page: Page) => page.getByRole('dialog')
 const confirm = (page: Page, name: string) =>
   dialog(page).getByRole('button', { name, exact: true }).click()
-const tab = (page: Page, name: string) => page.getByRole('tab', { name })
 const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true })
 
 async function proposeText(page: Page, text: string): Promise<void> {
-  await tab(page, 'Details').click()
+  await openPart(page, 'Details')
   await button(page, 'Propose a change').click()
   await field(page, 'Claim').fill(text)
   await button(page, 'Propose').click()
@@ -36,12 +35,12 @@ test('both agree to another text, and the old one is still there', async ({
   const { omar, bob } = await commonWager(page, other, address, 'It snows')
 
   // The owner cannot do it alone any more
-  await tab(page, 'Details').click()
+  await openPart(page, 'Details')
   await button(page, 'Edit').click()
   await expect(page.getByText(/only the day can change here/)).toBeVisible()
   await button(page, 'Cancel').click()
 
-  await tab(page, 'Details').click()
+  await openPart(page, 'Details')
   await button(page, 'Propose a change').click()
   await expect(page.getByText(`So ${bob} is asked.`)).toBeVisible()
   await field(page, 'Claim').fill('It snows in Berlin')
@@ -70,10 +69,9 @@ test('both agree to another text, and the old one is still there', async ({
 
   await card(page, 'Waiting for others to agree').getByRole('link').click()
   await expect(title(page)).toHaveText('It snows in Berlin')
-  await tab(page, 'Details').click()
+  await openPart(page, 'Details')
   await expect(page.getByRole('list', { name: 'Earlier texts' })).toContainText('It snows')
   // The numbers are those of before
-  await tab(page, 'Now').click()
   await expect(page.getByText('71%').first()).toBeVisible()
 })
 
@@ -89,7 +87,6 @@ test('one no keeps the text, and a payment stays as it is after a yes', async ({
   await other.reload()
   await proposeText(other, 'The bridge opens in June')
   await page.reload()
-  await tab(page, 'Now').click()
   await button(page, 'I do not agree').click()
   await confirm(page, 'I do not agree')
   await expect(page.getByText(/The text stays as it is/)).toBeVisible()
@@ -99,18 +96,16 @@ test('one no keeps the text, and a payment stays as it is after a yes', async ({
   await button(page, 'Yes').click()
   await button(page, 'Propose').click()
   await other.reload()
-  await tab(other, 'Details').click()
+  await openPart(other, 'Details')
   await expect(
     other.getByText(/While a result is proposed, nobody can change the text/)
   ).toBeVisible()
-  await tab(other, 'Now').click()
   await button(other, 'Agree').click()
   await confirm(other, 'Agree')
   await expect(card(other, 'Result')).toContainText('5.09 $')
 
   await proposeText(other, 'The bridge opens in spring')
   await page.reload()
-  await tab(page, 'Now').click()
   await expect(card(page, `${bob} proposes to change the text`)).toContainText(
     'and so does who pays whom'
   )
@@ -130,7 +125,7 @@ test('a day that was changed without a connection does not undo a new text', asy
   await commonWager(page, other, address, 'It snows')
   await proposeText(page, 'It rains')
   await page.context().setOffline(true)
-  await tab(page, 'Details').click()
+  await openPart(page, 'Details')
   await button(page, 'Edit').click()
   await page.getByLabel(/^When do you expect the result/).fill('2099-12-31')
   await button(page, 'Save').click()
@@ -142,11 +137,11 @@ test('a day that was changed without a connection does not undo a new text', asy
   await expect(title(other)).toHaveText('It rains')
   await page.context().setOffline(false)
   await expect(title(page)).toHaveText('It rains')
-  await expect(page.getByText('31 Dec 2099')).toBeVisible()
+  await expect(page.getByText('31 Dec 2099', { exact: true })).toBeVisible()
   await other.reload()
-  await tab(other, 'Details').click()
+  await openPart(other, 'Details')
   await expect(title(other)).toHaveText('It rains')
-  await expect(other.getByText('31 Dec 2099')).toBeVisible()
+  await expect(other.getByText('31 Dec 2099', { exact: true })).toBeVisible()
 })
 
 test.describe('Accessibility', () => {
@@ -167,14 +162,13 @@ test.describe('Accessibility', () => {
     const other = await openDevice()
     await other.setViewportSize(PHONE)
     await commonWager(page, other, address, 'Donaudampfschiff'.repeat(9))
-    await tab(page, 'Details').click()
+    await openPart(page, 'Details')
     await button(page, 'Propose a change').click()
     await field(page, 'Claim').fill('Dampfschifffahrt'.repeat(9))
     await expect(card(page, 'What changes')).toBeVisible()
     await check(page)
     await button(page, 'Propose').click()
     await expect(page.getByText(/^You propose to change the text\./)).toBeVisible()
-    await tab(page, 'Now').click()
     await check(page)
     await other.reload()
     await expect(button(other, 'Agree')).toBeVisible()
@@ -184,7 +178,7 @@ test.describe('Accessibility', () => {
     await check(other)
     await confirm(other, 'Agree')
     await expect(other.getByText('The text is changed.')).toBeVisible()
-    await tab(other, 'Details').click()
+    await openPart(other, 'Details')
     await expect(other.getByRole('list', { name: 'Earlier texts' })).toBeVisible()
     await check(other)
   })

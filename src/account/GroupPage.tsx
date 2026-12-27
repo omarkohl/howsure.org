@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
-import { redirect } from '../navigation'
+import { t } from '../i18n'
+import { navigate, redirect } from '../navigation'
 import { pathFor } from '../routes'
 import { ApiError, call } from './api'
 import { formatTime, fullName } from './claims'
@@ -10,7 +11,6 @@ import {
   checkedName,
   me,
   messageOnArrival,
-  WHAT_FOR,
   whatFollows,
   type Arrival,
   type Group,
@@ -19,7 +19,7 @@ import {
 import InviteLink from './InviteLink'
 import { forgetGroup } from './keepCopy'
 import LoadFailed from './LoadFailed'
-import { CARD } from './looks'
+import type { NewWith } from './NewPage'
 import { preload } from './preload'
 import Rankings from './Rankings'
 import SharedClaims from './SharedClaims'
@@ -27,7 +27,11 @@ import Tabs from './Tabs'
 import { CopyNote, OfflineNote, type Copy } from './notes'
 import { Section } from './Section'
 import { asUser } from './session'
+import { account, guest } from './table/people'
 import { Button, ErrorText, Form, FormButtons, Page } from '../ui'
+import Face from '../ui/Face'
+import Split from '../ui/Split'
+import TableOf from '../ui/TableOf'
 import { useArrival } from './useArrival'
 import { useHashView } from './useHashView'
 import { useIsOpen } from './useIsOpen'
@@ -134,25 +138,25 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
     )
   }
   return (
-    <Page title={group.name} headingRef={headingRef}>
+    <Split
+      table={<TableOfGroup group={group} />}
+      foot={
+        <Button look="primary" wide onClick={() => betIn(group)}>
+          {t('New bet')}
+        </Button>
+      }
+    >
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-2xl font-semibold wrap-anywhere text-gray-900 focus:outline-none lg:text-3xl"
+      >
+        {group.name}
+      </h1>
       <div role="status" className="text-sm text-gray-900">
         {message && <p className="mt-2">{message}</p>}
       </div>
-      <p className="mt-2 text-sm text-gray-700">{WHAT_FOR}</p>
       <CopyNote {...copy}>You cannot change the group without it.</CopyNote>
-      {canManage && (
-        <div className="mt-2">
-          <Button
-            look="quiet"
-            onClick={() => {
-              setMessage('')
-              open('rename')
-            }}
-          >
-            Rename
-          </Button>
-        </div>
-      )}
       <Tabs
         label="Parts of the group"
         selected={view}
@@ -170,6 +174,16 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
               <>
                 {canManage && <Invite {...changes} />}
                 <Members {...changes} canManage={canManage} />
+                {canManage && (
+                  <Button
+                    onClick={() => {
+                      setMessage('')
+                      open('rename')
+                    }}
+                  >
+                    Rename the group
+                  </Button>
+                )}
                 {canChange && !group.admin && (
                   <p className="text-sm text-gray-700">
                     Only an admin can invite people, with a link to this group.
@@ -181,7 +195,32 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
           },
         ]}
       />
-    </Page>
+    </Split>
+  )
+}
+
+/** The form for a new bet, at the table of the group */
+function betIn({ id }: Group) {
+  const state: NewWith = { with: [], isYouIn: true, table: id }
+  navigate(pathFor('new', import.meta.env.BASE_URL), state)
+}
+
+const personOf = (member: Member) =>
+  member.username ? account(member.username, member.name) : guest(fullName(member))
+
+function TableOfGroup({ group }: { group: Group }) {
+  return (
+    <TableOf
+      label={t('At the table')}
+      seats={group.members.map(member => ({
+        ...{ id: String(member.id), name: member.name ?? fullName(member), isYou: member.you },
+        person: personOf(member),
+      }))}
+    >
+      <p aria-hidden="true" className="text-6xl font-semibold lg:text-8xl">
+        ?
+      </p>
+    </TableOf>
   )
 }
 
@@ -323,10 +362,11 @@ function Members({ canManage, ...changes }: Changes & { canManage: boolean }) {
         {busy ? 'Saving…' : message}
       </p>
       {error && <ErrorText>{error}</ErrorText>}
-      <ul aria-label="Members" className={`${CARD} divide-y divide-gray-200 py-0`}>
+      <ul aria-label="Members" className="space-y-1">
         {group.members.map(member => (
-          <li key={member.id} className="py-2 text-gray-900">
-            <span className="flex flex-wrap items-center gap-x-3">
+          <li key={member.id} className="flex items-center gap-3 py-1.5 text-gray-900">
+            <Face person={member.you ? null : personOf(member)} className="size-10 text-sm" />
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
               <span className="min-w-0 wrap-anywhere">{fullName(member)}</span>
               {member.you && <Tag>You</Tag>}
               {member.admin && <Tag>Admin</Tag>}

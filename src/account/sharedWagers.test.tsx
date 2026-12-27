@@ -96,7 +96,15 @@ const FOR_MEMBER: Claim = {
 }
 
 const groups = (...list: { id: string; name: string; members: number }[]) =>
-  ok({ groups: list.map(({ id, name, members }) => ({ id, name, members, admin: false })) })
+  ok({
+    groups: list.map(({ id, name, members }) => ({
+      id,
+      name,
+      members,
+      admin: false,
+      usernames: [],
+    })),
+  })
 const click = async (role: 'button' | 'link' | 'tab', name: string | RegExp) =>
   userEvent.click(await screen.findByRole(role, { name }))
 const button = (name: string | RegExp) => screen.queryByRole('button', { name })
@@ -314,7 +322,6 @@ describe('showing a wager to a group later', () => {
       })
     ).toBeVisible()
     expect(sent(PROPOSALS)[0]).toMatchObject({ share: { group: 'CHOIR', withdraw: true } })
-    await click('tab', 'Now')
     expect(await screen.findByText(/each of them has withdrawn a prediction/)).toBeVisible()
   })
 
@@ -332,7 +339,7 @@ describe('showing a wager to a group later', () => {
     await screen.findByText(/can be out of date/)
     expect(page()).toHaveTextContent('Baani K. proposes to show this wager to Quiz')
     expect(button('Agree')).toBeNull()
-    await click('tab', 'Details')
+    await click('button', 'Details')
     expect(button(/Show the wager|Do not show/)).toBeNull()
   })
 })
@@ -352,6 +359,7 @@ describe('the question who sees a wager', () => {
       /If you do not answer, that counts as a yes.*One no ends the proposal/
     )
     expect(page()).toHaveTextContent('Your answer is missing')
+    await click('button', 'Details')
     expect(page()).toHaveTextContent(/First all have to decide who sees the wager.*change the text/)
     expect(page()).toHaveTextContent(/who sees the wager.*you can propose another group/)
     await click('button', 'Agree')
@@ -431,7 +439,7 @@ describe('a wager for a member of the group who takes no part', () => {
     expect(page()).toHaveTextContent('Omar K.')
     expect(page()).not.toHaveTextContent(/you risk|your numbers|you say|only you|Created/i)
     expect(page()).not.toHaveTextContent(/The others are asked if they agree/)
-    expect(actions()).toEqual(['Predict this too'])
+    expect(actions()).toEqual(['Log', 'Details', 'Predict this too'])
   })
 
   it('shows who pays and who disagrees, without anything to mark or to answer', async () => {
@@ -460,7 +468,7 @@ describe('a wager for a member of the group who takes no part', () => {
     expect(page()).toHaveTextContent('Result disputed')
     expect(page()).toHaveTextContent('Omar K.: does not agree')
     expect(page()).toHaveTextContent('Baani K. shares all numbers for it with Choir.')
-    expect(actions()).toEqual(['Predict again'])
+    expect(actions()).toEqual(['Log', 'Details', 'Predict again'])
   })
 
   it('says only that a round waits', async () => {

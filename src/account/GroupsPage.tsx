@@ -1,3 +1,4 @@
+import { ChevronRightIcon } from '@heroicons/react/20/solid'
 import { useState } from 'react'
 import Link from '../Link'
 import { navigate } from '../navigation'
@@ -11,10 +12,12 @@ import {
   WHAT_FOR,
   type Arrival,
 } from './groups'
-import { CARD } from './looks'
+import { ROW } from './looks'
 import { CopyNote } from './notes'
 import { Section } from './Section'
 import { asUser } from './session'
+import { account } from './table/people'
+import { Faces } from '../ui/Face'
 import { Button, ErrorText, Form, Page } from '../ui'
 import { useIsOpen } from './useIsOpen'
 import { useLoad } from './useLoad'
@@ -25,12 +28,13 @@ export default function GroupsPage() {
   const loaded = useLoad('/groups', undefined)
   const [message] = useState(messageOnArrival)
   const { data, error, retry } = loaded
+  const [isAdding, setIsAdding] = useState(false)
   return (
     <Page title="My groups">
       <div role="status" className="text-sm text-gray-900">
         {message && <p className="mt-2">{message}</p>}
       </div>
-      <p className="mt-2 text-sm text-gray-700">{WHAT_FOR}</p>
+      {data?.groups.length === 0 && <p className="mt-2 text-gray-700">{WHAT_FOR}</p>}
       <CopyNote {...loaded}>You cannot make a group without it.</CopyNote>
       {error ? (
         <div className="mt-6 space-y-3">
@@ -42,26 +46,40 @@ export default function GroupsPage() {
       ) : data.groups.length === 0 ? (
         <p className="mt-6 text-gray-900">You are in no group yet.</p>
       ) : (
-        <ul aria-label="Groups" className="mt-6 space-y-2">
-          {data.groups.map(({ id, name, members, admin }) => (
-            <li key={id} className={`${CARD} wrap-anywhere`}>
-              <Link to="groups" suffix={`/${id}`}>
-                {name}
+        <ul aria-label="Groups" className="-mx-3 mt-4 space-y-1">
+          {data.groups.map(({ id, name, members, usernames, admin }) => (
+            <li key={id}>
+              <Link to="groups" suffix={`/${id}`} className={`${ROW} py-3.5 hover:bg-gray-50`}>
+                <Faces people={[null, ...usernames.map(username => account(username))]} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-lg font-semibold text-gray-900">{name}</span>
+                  <span className="block text-sm text-gray-700">
+                    {inMembers(members)}
+                    {admin && '. You are an admin.'}
+                  </span>
+                </span>
+                <ChevronRightIcon
+                  aria-hidden="true"
+                  className="size-5 shrink-0 self-center text-gray-500"
+                />
               </Link>
-              <p className="text-sm text-gray-700">
-                {inMembers(members)}
-                {admin && '. You are an admin.'}
-              </p>
             </li>
           ))}
         </ul>
       )}
-      <NewGroup onSilence={retry} />
+      {data && data.groups.length > 0 && !isAdding && (
+        <div className="mt-6">
+          <Button onClick={() => setIsAdding(true)}>New group</Button>
+        </div>
+      )}
+      {(error || data?.groups.length === 0 || isAdding) && (
+        <NewGroup onSilence={retry} hasFocus={isAdding} />
+      )}
     </Page>
   )
 }
 
-function NewGroup({ onSilence }: { onSilence: () => void }) {
+function NewGroup({ onSilence, hasFocus }: { onSilence: () => void; hasFocus: boolean }) {
   const [name, setName] = useState('')
   const { busy, error, run } = useRequest()
   const isOpen = useIsOpen()
@@ -81,7 +99,7 @@ function NewGroup({ onSilence }: { onSilence: () => void }) {
         Others get in with a link that you send them. To join one of their groups, ask them for it.
       </p>
       <Form onSubmit={() => void create()}>
-        <GroupNameField value={name} onChange={setName} />
+        <GroupNameField value={name} onChange={setName} autoFocus={hasFocus} />
         {error && <ErrorText>{error}</ErrorText>}
         <Button submit look="primary">
           {busy ? 'Saving…' : 'Create group'}

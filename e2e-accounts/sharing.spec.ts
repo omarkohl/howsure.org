@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { BrowserContext, Page } from '@playwright/test'
 import { linkOfNewGroup } from './helpers/group'
-import { expect, goByMenu, predict, signUp, test } from './helpers/test'
+import { expect, goByMenu, predict, signUp, test, openPart } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 // axe adds styles of its own, which the policy blocks. Other tests check that one.
@@ -12,7 +12,6 @@ const GROUP = 'Tuesday choir'
 
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true })
 const main = (page: Page) => page.getByRole('main')
 const confirm = (page: Page, name: string) =>
   page.getByRole('dialog').getByRole('button', { name, exact: true }).click()
@@ -39,7 +38,7 @@ async function setOffline(context: BrowserContext, offline: boolean): Promise<vo
 /** Opens the claim from the page of the group. */
 async function openInGroup(page: Page, group: string, claim: string): Promise<void> {
   await goByMenu(page, 'My groups')
-  await page.getByRole('link', { name: group }).click()
+  await page.getByRole('link', { name: new RegExp(group) }).click()
   await page.getByRole('link', { name: new RegExp(claim) }).click()
   await expect(title(page)).toHaveText(claim)
 }
@@ -115,14 +114,13 @@ test('a wager that a group sees, for which all in it agree', async ({
   // To take it back needs a yes of Baani too. At first she says no
   await page.reload()
   const takeBack = async () => {
-    await tab(page, 'Details').click()
+    await openPart(page, 'Details')
     await button(page, `Do not show it to ${GROUP} any more`).click()
     await expect(page.getByRole('dialog')).toContainText(`${baani} is asked`)
     await confirm(page, 'Propose')
     await expect(page.getByText(/^You propose .* It counts when all have agreed\.$/)).toBeVisible()
   }
   await takeBack()
-  await tab(page, 'Now').click()
   await check(page)
   await other.reload()
   await expect(main(other)).toContainText('Your answer is missing')
@@ -140,7 +138,7 @@ test('a wager that a group sees, for which all in it agree', async ({
 
   // Omar shows it again, and Baani finds the question on the start page
   await page.reload()
-  await tab(page, 'Details').click()
+  await openPart(page, 'Details')
   await button(page, 'Show the wager to a group').click()
   await expect(title(page)).toHaveText('Show the wager to a group')
   await expect(page.getByRole('radio', { name: GROUP })).toBeChecked()
@@ -162,7 +160,7 @@ test('a wager that a group sees, for which all in it agree', async ({
   await expect(other.getByText(`${GROUP} sees this wager now.`)).toBeVisible()
 
   await goByMenu(third, 'My groups')
-  await third.getByRole('link', { name: GROUP }).click()
+  await third.getByRole('link', { name: new RegExp(GROUP) }).click()
   const line = third.getByRole('list', { name: 'Shared predictions and wagers' })
   await expect(line).toContainText(omar)
   await expect(line).toContainText(baani)
@@ -181,7 +179,7 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   await expect(main(page)).toContainText('Only you see it')
 
   // Omar reads what the group will see, and shares it
-  await tab(page, 'Details').click()
+  await openPart(page, 'Details')
   await expect(main(page)).toContainText('No group sees this.')
   await button(page, 'Share with a group').click()
   await expect(title(page)).toHaveText('Share with a group')
@@ -195,7 +193,6 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   await expect(main(page)).toContainText(`Only you and ${GROUP} see it`)
 
   // Another number, and one by mistake
-  await tab(page, 'Now').click()
   for (const number of ['55', '5']) {
     await button(page, 'Update my numbers').click()
     await expect(main(page)).toContainText(`${GROUP} sees your numbers and your note too.`)
@@ -213,7 +210,7 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   await other.goto(link)
   await button(other, 'Join the group').click()
   await expect(title(other)).toHaveText(GROUP)
-  await expect(tab(other, 'Shared')).toHaveAttribute('aria-selected', 'true')
+  await expect(other.getByRole('tab', { name: 'Shared' })).toHaveAttribute('aria-selected', 'true')
   await other.getByRole('link', { name: new RegExp(CLAIM) }).click()
   await expect(title(other)).toHaveText(CLAIM)
   await expect(title(other)).toBeFocused()
@@ -224,7 +221,7 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   await check(other)
 
   // Omar deletes the wrong one, of which a line stays
-  await tab(page, 'Log').click()
+  await openPart(page, 'Log')
   await page
     .getByRole('button', { name: /^Delete the entry/ })
     .first()
@@ -237,11 +234,11 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   await check(page)
   await other.reload()
   await expect(main(other)).toContainText('55% Yes')
-  await tab(other, 'Log').click()
-  await expect(other.getByRole('tabpanel')).toContainText('The new engine is there')
-  await expect(other.getByRole('tabpanel')).toContainText(/Entry of .* deleted/)
-  await expect(other.getByRole('tabpanel')).not.toContainText(/\b5%/)
-  await expect(main(other).getByRole('button')).toHaveText(['Predict this too'])
+  await openPart(other, 'Log')
+  await expect(other.getByRole('main')).toContainText('The new engine is there')
+  await expect(other.getByRole('main')).toContainText(/Entry of .* deleted/)
+  await expect(other.getByRole('main')).not.toContainText(/\b5%/)
+  await expect(main(other).getByRole('button')).toHaveText(['Log', 'Details', 'Predict this too'])
   const claimUrl = other.url()
 
   // It is there without a connection too
@@ -263,7 +260,7 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   await expect(title(other)).toHaveText(CLAIM)
 
   // Omar takes it back: only a line stays
-  await tab(page, 'Details').click()
+  await openPart(page, 'Details')
   await button(page, `Stop sharing with ${GROUP}`).click()
   await expect(page.getByRole('dialog')).toContainText('The group sees that you have withdrawn')
   await comesIn(page)
@@ -273,7 +270,7 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   await other.reload()
   await expect(title(other)).toHaveText('Page not found')
   await goByMenu(other, 'My groups')
-  await other.getByRole('link', { name: GROUP }).click()
+  await other.getByRole('link', { name: new RegExp(GROUP) }).click()
   await expect(other.getByRole('list', { name: 'Withdrawn predictions' })).toContainText(
     `${omar} withdrew a prediction`
   )

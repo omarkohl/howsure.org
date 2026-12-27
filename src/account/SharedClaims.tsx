@@ -4,6 +4,7 @@ import { formatDay, formatTime, fullName, resultInWords } from './claims'
 import type { Group } from './groups'
 import { ROW } from './looks'
 import { account, guest } from './table/people'
+import { hashOfQuery } from './useQuery'
 import { Faces } from '../ui/Face'
 import KindBadge from './KindBadge'
 import ProposalBadge from './ProposalBadge'
@@ -21,7 +22,9 @@ const faceOf = (person: Party) =>
       : guest(fullName(person))
 
 /** What the members of a group show each other. The numbers are on the page of each claim. */
-export default function SharedClaims({ group: { shared, withdrawn } }: { group: Group }) {
+export default function SharedClaims({ group: { name, shared, withdrawn } }: { group: Group }) {
+  // What is still open comes first
+  const claims = [...shared.filter(c => !c.result), ...shared.filter(c => c.result)]
   return (
     <>
       {shared.length === 0 ? (
@@ -31,13 +34,20 @@ export default function SharedClaims({ group: { shared, withdrawn } }: { group: 
           )}
         </p>
       ) : (
-        <ul aria-label={t('Shared predictions and wagers')} className="space-y-3">
-          {shared.map(claim => (
+        <ul aria-label={t('Shared predictions and wagers')} className="-mx-3 space-y-1">
+          {claims.map(claim => (
             <li key={claim.id}>
               <SharedRow claim={claim} />
             </li>
           ))}
         </ul>
+      )}
+      {shared.length > 0 && (
+        <p>
+          <Link to="claims" suffix={hashOfQuery(`group:"${name.replace(/"/g, '')}"`)}>
+            {t('Search and filter in the table')}
+          </Link>
+        </p>
       )}
       {withdrawn.length > 0 && (
         <ul aria-label={t('Withdrawn predictions')} className="space-y-2 text-sm text-gray-700">

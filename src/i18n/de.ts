@@ -272,6 +272,31 @@ const de = {
   'If this is not you, there is nothing to do.': 'Wenn du das nicht bist, musst du nichts tun.',
   'Some pages are still in English.': 'Einige Seiten sind noch auf Englisch.',
 
+  // Page of a claim
+  'At the table': 'Am Tisch',
+  'Search and filter in the table': 'In der Tabelle suchen und filtern',
+  'Who says what': 'Wer was sagt',
+  ready: 'bereit',
+  'hm…': 'hm…',
+  together: 'zusammen',
+  happened: 'eingetreten',
+  Log: 'Verlauf',
+  Reasons: 'Gründe',
+  '{name} says': '{name} sagt',
+  'You were closest, with {number} for what happened.':
+    'Du warst am nächsten dran, mit {number} für das, was passiert ist.',
+  '{names} were closest, with {number} for what happened.':
+    '{names} waren am nächsten dran, mit {number} für das, was passiert ist.',
+  '{name} was closest, with {number} for what happened.':
+    '{name} war am nächsten dran, mit {number} für das, was passiert ist.',
+  'You gave it only {given}%. What did you miss? A surprise is a good teacher.':
+    'Du hast dem nur {given} % gegeben. Was hast du übersehen? Aus Überraschungen lernt man am meisten.',
+  'You gave it {given}%. You were unsure, and that was reasonable.':
+    'Du hast dem {given} % gegeben. Du warst unsicher, und das war vernünftig.',
+  'You gave it {given}%. You saw it coming.':
+    'Du hast dem {given} % gegeben. Du hast es kommen sehen.',
+  'What does the score mean?': 'Was bedeutet die Punktzahl?',
+  Details: 'Details',
   // The table with everything
   People: 'Personen',
   Day: 'Tag',

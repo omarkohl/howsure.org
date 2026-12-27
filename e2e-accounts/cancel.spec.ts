@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, goByMenu, test } from './helpers/test'
+import { expect, goByMenu, test, openPart } from './helpers/test'
 import { commonWager } from './helpers/wager'
 
 /** To cancel a bet that has started, all in it have to agree. */
@@ -14,10 +14,9 @@ const card = (page: Page, name: string) => page.getByRole('region', { name, exac
 const dialog = (page: Page) => page.getByRole('dialog')
 const confirm = (page: Page, name: string) =>
   dialog(page).getByRole('button', { name, exact: true }).click()
-const tab = (page: Page, name: string) => page.getByRole('tab', { name })
 
 async function proposeToCancel(page: Page): Promise<void> {
-  await tab(page, 'Log').click()
+  await openPart(page, 'Log')
   await button(page, 'Cancel the bet').click()
   await confirm(page, 'Propose it')
   await expect(page.getByText(/^You propose to cancel the bet\./)).toBeVisible()
@@ -32,7 +31,7 @@ test('both agree to cancel a bet, and it is still there afterwards', async ({
   const other = await openDevice()
   await other.setViewportSize(PHONE)
   const { omar, bob } = await commonWager(page, other, address, 'It snows')
-  await tab(page, 'Log').click()
+  await openPart(page, 'Log')
   await button(page, 'Cancel the bet').click()
   await expect(dialog(page)).toContainText(`needs a yes of ${bob} within 7 days`)
   await confirm(page, 'Back')
@@ -54,12 +53,11 @@ test('both agree to cancel a bet, and it is still there afterwards', async ({
 
   await card(page, 'Waiting for others to agree').getByRole('link').click()
   await expect(page.getByText(/Nobody pays anything for it/)).toBeVisible()
-  await tab(page, 'Log').click()
+  await openPart(page, 'Log')
   await expect(page.getByRole('heading', { name: /^Bet.*cancelled$/ })).toBeVisible()
-  await expect(page.getByRole('tabpanel').getByText('Yes 23%').first()).toBeVisible()
+  await expect(page.getByRole('main').getByText('Yes 23%').first()).toBeVisible()
 
   // Its result pays nothing
-  await tab(page, 'Now').click()
   await button(page, 'Resolve').click()
   await button(page, 'Yes').click()
   await expect(card(page, 'What follows')).toContainText('Nobody has to pay.')
@@ -79,7 +77,6 @@ test('one no keeps the bet, also after the result', async ({ page, address, open
   await button(other, 'Yes').click()
   await button(other, 'Propose').click()
   await page.reload()
-  await tab(page, 'Now').click()
   await button(page, 'Agree').click()
   await confirm(page, 'Agree')
   await expect(card(page, 'Result')).toContainText(`${bob} pays you 5.09 $`)
@@ -112,13 +109,12 @@ test('nobody can agree to what is withdrawn, or without a connection', async ({
   await other.context().setOffline(false)
 
   await button(other, 'Agree').click()
-  await tab(page, 'Now').click()
   await button(page, 'Withdraw the proposal').click()
   await confirm(page, 'Withdraw')
   await expect(page.getByText(/The bet is not cancelled/)).toBeVisible()
   await confirm(other, 'Agree')
   await expect(other.getByRole('alert')).toContainText('This is how it is now: decide again.')
-  await tab(other, 'Log').click()
+  await openPart(other, 'Log')
   await expect(button(other, 'Cancel the bet')).toBeVisible()
 })
 
@@ -136,7 +132,7 @@ test.describe('Accessibility', () => {
     const other = await openDevice()
     await other.setViewportSize(PHONE)
     await commonWager(page, other, address, 'Donaudampfschiff'.repeat(9))
-    await tab(page, 'Log').click()
+    await openPart(page, 'Log')
     await check(page)
     await button(page, 'Cancel the bet').click()
     await expect(button(page, 'Propose it')).toBeVisible()
@@ -156,7 +152,7 @@ test.describe('Accessibility', () => {
     await confirm(other, 'Agree')
     await expect(other.getByText('The bet is cancelled.')).toBeVisible()
     await check(other)
-    await tab(other, 'Log').click()
+    await openPart(other, 'Log')
     await check(other)
   })
 })

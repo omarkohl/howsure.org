@@ -18,11 +18,11 @@ export default function Tabs<T extends string>({
       selectedIndex={tabs.findIndex(t => t.id === selected)}
       onChange={i => onSelect(tabs[i].id)}
     >
-      <TabList aria-label={label} className="mt-2 flex border-b border-gray-200">
+      <TabList aria-label={label} className="mt-4 flex gap-1 rounded-2xl bg-gray-100 p-1">
         {tabs.map(({ id, name }) => (
           <Tab
             key={id}
-            className="min-h-11 flex-1 border-b-2 border-transparent text-sm text-gray-600 focus:outline-none data-[focus]:ring-2 data-[focus]:ring-blue-500 data-[selected]:border-blue-600 data-[selected]:font-semibold data-[selected]:text-gray-900"
+            className="min-h-11 flex-1 rounded-xl text-sm font-medium text-gray-900 hover:bg-white/60 focus:outline-none data-[focus]:ring-2 data-[focus]:ring-blue-500 data-[selected]:bg-gray-900 data-[selected]:text-white"
           >
             {name}
           </Tab>

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, goByMenu, test } from './helpers/test'
+import { expect, goByMenu, test, openPart } from './helpers/test'
 import { commonWager } from './helpers/wager'
 
 /** The own log of a wager goes on in a private copy. */
@@ -11,10 +11,9 @@ test.use({ viewport: PHONE })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const dialog = (page: Page) => page.getByRole('dialog')
-const tab = (page: Page, name: string) => page.getByRole('tab', { name })
 
 async function makeCopy(page: Page): Promise<void> {
-  await tab(page, 'Details').click()
+  await openPart(page, 'Details')
   await button(page, 'Make my own copy').click()
   await dialog(page).getByRole('button', { name: 'Make a copy' }).click()
   await expect(page.getByText('This is your own copy. Only you see it.')).toBeVisible()
@@ -31,7 +30,7 @@ test('the log goes on in the copy, and back when that is deleted', async ({
   await makeCopy(page)
   await expect(title(page)).toHaveText('It snows')
   await expect(page.getByText('Open prediction', { exact: true })).toBeVisible()
-  await tab(page, 'Log').click()
+  await openPart(page, 'Log')
   await expect(page.getByRole('listitem').filter({ hasText: 'Yes 71%' })).toHaveCount(2)
 
   await page.getByRole('link', { name: 'Open the wager' }).click()
@@ -58,7 +57,7 @@ test('the log goes on in the copy, and back when that is deleted', async ({
   await expect(other.getByRole('region', { name: 'Result' })).toBeHidden()
 
   await page.goBack()
-  await tab(page, 'Details').click()
+  await openPart(page, 'Details')
   await button(page, 'Delete prediction').click()
   await expect(dialog(page)).toContainText('What you did not enter here goes back to the wager')
   await dialog(page).getByRole('button', { name: 'Delete' }).click()
@@ -81,7 +80,7 @@ test.describe('Accessibility', () => {
     }
     const other = await openDevice()
     await commonWager(page, other, address, 'Donaudampfschiff'.repeat(9))
-    await tab(page, 'Details').click()
+    await openPart(page, 'Details')
     await button(page, 'Make my own copy').click()
     await expect(dialog(page).getByRole('button', { name: 'Make a copy' })).toBeVisible()
     await check()

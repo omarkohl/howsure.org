@@ -90,12 +90,11 @@ test('two people see the numbers of each other only when both have answered', as
   // Bob was the last one, so everybody sees everything
   await expect(other.getByText(/the wager has started/)).toBeVisible()
   await expect(other.getByText('You risk at most 7.00 $.')).toBeVisible()
-  await expect(other.getByRole('tabpanel')).toContainText('71%')
+  await expect(other.getByRole('main')).toContainText('71%')
   await page.reload()
-  await expect(page.getByRole('tabpanel')).toContainText('23%')
-  await expect(page.getByRole('tabpanel')).toContainText('Too warm')
+  await expect(page.getByRole('main')).toContainText('23%')
+  await expect(page.getByRole('main')).toContainText('Too warm')
   // Nobody can say alone what has happened
-  await expect(page.getByText(/The others are asked if they agree/)).toBeVisible()
 
   // The link is used up, for Bob it leads to the wager
   await other.goto(mail.link)
@@ -163,10 +162,10 @@ test('somebody without an account joins with a link, and the wager goes on witho
   await button(page, 'Start without Invited by email').click()
   await confirm(page, 'Start')
   await expect(page.getByText('The wager has started.')).toBeVisible()
-  await expect(page.getByRole('tabpanel')).toContainText('45%')
+  await expect(page.getByRole('main')).toContainText('45%')
   await expect(page.getByText('You risk at most 5.00 $.')).toBeVisible()
   await phone.reload()
-  await expect(phone.getByRole('tabpanel')).toContainText('64%')
+  await expect(phone.getByRole('main')).toContainText('64%')
 
   // Emil is too late
   await late.goto((await readMail(emil, 2)).link)

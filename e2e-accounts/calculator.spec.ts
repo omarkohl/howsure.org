@@ -61,7 +61,7 @@ test.describe('Calculator and account', () => {
     await button(page, 'Save').click()
 
     await expect(title(page)).toHaveText('Who wins?')
-    await expect(page.getByText('Only you see it · Saved in your account')).toBeVisible()
+    await expect(page.getByText(/Only you see it/)).toBeVisible()
     await expect(page.getByText('You risk at most 100.00 €.')).toBeVisible()
     await button(page, 'Resolve').click()
     await button(page, 'Bo').click()

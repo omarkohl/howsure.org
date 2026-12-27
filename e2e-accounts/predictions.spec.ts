@@ -1,20 +1,20 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { askForMail, expect, goByMenu, predict, signUp, test } from './helpers/test'
+import { askForMail, expect, goByMenu, predict, signUp, test, openPart } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
-const tab = (page: Page, name: string) => page.getByRole('tab', { name })
+const tab = (page: Page, name: string) => page.getByRole('button', { name })
 
 test.describe('Predictions', () => {
   test('from the first number to the last one', async ({ page, address }) => {
     await signUp(page, address)
     await predict(page, 'It will snow in Berlin on New Year’s Eve', '30', 'It rarely does')
-    await expect(page.getByText('Only you see it · Saved in your account')).toBeVisible()
-    await expect(page.getByRole('tabpanel')).toContainText('30% Yes')
-    await expect(page.getByRole('tabpanel')).toContainText('It rarely does')
+    await expect(page.getByText(/Only you see it/)).toBeVisible()
+    await expect(page.getByRole('main')).toContainText('30% Yes')
+    await expect(page.getByRole('main')).toContainText('It rarely does')
 
     // A new number, with the slider
     await page.getByRole('button', { name: 'Update my numbers' }).click()
@@ -27,11 +27,11 @@ test.describe('Predictions', () => {
       .fill('A cold front is coming')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
-    await expect(page.getByRole('tabpanel')).toContainText('31% Yes')
+    await expect(page.getByRole('main')).toContainText('31% Yes')
 
     // The log has both, and loses the first one
-    await tab(page, 'Log').click()
-    const entries = page.getByRole('tabpanel').getByRole('listitem')
+    await openPart(page, 'Log')
+    const entries = page.getByRole('region', { name: 'Log' }).getByRole('listitem')
     await expect(entries).toHaveText([/Yes 31%.*A cold front/s, /Yes 30%.*It rarely does/s])
     await entries
       .last()
@@ -44,27 +44,24 @@ test.describe('Predictions', () => {
     await expect(entries).toHaveText([/Yes 31%/])
     await expect(page.getByRole('button', { name: /^Delete the entry/ })).toHaveCount(0)
 
-    // The chart has the same number
-    await tab(page, 'Chart').click()
-    await expect(page.getByRole('img', { name: /^Probability of “Yes” over time/ })).toBeVisible()
-    await page.getByText('The numbers as a table').click()
-    await expect(page.getByRole('table').getByRole('cell')).toHaveText([/\d{4}/, '31%'])
+    // One number needs no chart
+    await expect(page.getByRole('img', { name: /over time/ })).toHaveCount(0)
 
     // Another text and a date
-    await tab(page, 'Details').click()
+    await openPart(page, 'Details')
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will snow in Berlin')
     await page.getByLabel('When do you expect the result? (optional)').fill('2027-12-31')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('It will snow in Berlin')
-    await expect(page.getByText('31 Dec 2027')).toBeVisible()
+    await expect(page.getByText('31 Dec 2027', { exact: true })).toBeVisible()
 
     // The list, and the end
     await goByMenu(page, 'Wagers and predictions')
     const item = page.getByRole('row', { name: /It will snow in Berlin/ })
     await expect(item).toContainText('Yes 31%')
     await item.getByRole('link').click()
-    await tab(page, 'Details').click()
+    await openPart(page, 'Details')
     await page.getByRole('button', { name: 'Delete prediction' }).click()
     await page
       .getByRole('dialog', { name: 'Delete this prediction?' })
@@ -94,29 +91,24 @@ test.describe('Predictions', () => {
     await number('Snow').fill('20')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
 
-    const panel = page.getByRole('tabpanel')
-    await expect(panel.getByRole('listitem').getByRole('listitem')).toHaveText([
-      'Sun50%',
-      'Rain30%',
-      'Snow20%',
+    const panel = page.getByRole('main')
+    for (const [outcome, said] of [
+      ['Sun', '50%'],
+      ['Rain', '30%'],
+      ['Snow', '20%'],
     ])
-
-    // The chart shows one of them
-    await tab(page, 'Chart').click()
-    await page.getByRole('button', { name: 'Snow' }).click()
-    await page.getByText('The numbers as a table').click()
-    const table = page.getByRole('table', { name: 'Probability of “Snow”' })
-    await expect(table.getByRole('cell').last()).toHaveText('20%')
+      await expect(panel.getByRole('list', { name: outcome })).toContainText(said)
 
     // Without rain, the numbers are asked for again
-    await tab(page, 'Details').click()
+    await openPart(page, 'Details')
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await page.getByRole('button', { name: 'Remove Rain' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
     await number('Sun').fill('66.67')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await tab(page, 'Log').click()
-    await expect(panel.getByRole('listitem')).toHaveText([/Sun 66\.67%/])
+    await expect(panel.getByRole('list', { name: 'Rain' })).toHaveCount(0)
+    await openPart(page, 'Log')
+    await expect(page.getByRole('region', { name: 'Log' })).toContainText('Sun 66.67%')
   })
 
   test('a long outcome fits on a phone', async ({ page, address }) => {
@@ -130,7 +122,7 @@ test.describe('Predictions', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await page.getByRole('button', { name: 'Update my numbers' }).click()
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await tab(page, 'Log').click()
+    await openPart(page, 'Log')
     await page
       .getByRole('button', { name: /^Delete the entry/ })
       .first()
@@ -236,26 +228,24 @@ test.describe('Predictions', () => {
     expect(await other.getByRole('main').innerText()).toBe(text)
   })
 
-  test('going back keeps the tab, closes a form, and skips the empty form', async ({
+  test('going back keeps the log open, closes a form, and skips the empty form', async ({
     page,
     address,
   }) => {
     await signUp(page, address)
     await goByMenu(page, 'Wagers and predictions')
     await predict(page, 'It will rain', '60')
-    await tab(page, 'Now').focus()
-    await page.keyboard.press('ArrowRight')
-    await expect(tab(page, 'Log')).toBeFocused()
+    await openPart(page, 'Log')
 
     await page.getByRole('button', { name: 'Update my numbers' }).click()
     await expect(page.getByRole('heading', { name: 'Update my numbers' })).toBeFocused()
     await page.goBack()
-    await expect(tab(page, 'Log')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab(page, 'Log')).toHaveAttribute('aria-expanded', 'true')
 
     await goByMenu(page, 'Home')
     await expect(page.getByRole('heading', { name: /^Hello/ })).toBeVisible()
     await page.goBack()
-    await expect(tab(page, 'Log')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab(page, 'Log')).toHaveAttribute('aria-expanded', 'true')
     await page.goBack()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wagers and predictions')
   })
@@ -316,8 +306,6 @@ test.describe('Results', () => {
     await page.getByLabel('Known since').fill(yesterday)
     await page.getByRole('button', { name: 'Yes', exact: true }).click()
     await expect(card).toContainText('the result was known before your first number')
-    await tab(page, 'Chart').click()
-    await expect(page.getByText('The result was known before the first number.')).toBeVisible()
 
     await page.getByRole('button', { name: 'More', exact: true }).click()
     await page.getByRole('button', { name: 'Change result' }).click()
@@ -383,6 +371,10 @@ test.describe('Results', () => {
     await page.getByRole('button', { name: 'Yes', exact: true }).click()
     await page
       .getByRole('region', { name: 'Result' })
+      .getByText('What does the score mean?')
+      .click()
+    await page
+      .getByRole('region', { name: 'Result' })
       .getByRole('link', { name: 'My statistics' })
       .click()
     // Seven times 0.18 and three times 0.98
@@ -425,10 +417,9 @@ test.describe('Accessibility', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByText('Open prediction')).toBeVisible()
     await check(page)
-    await tab(page, 'Chart').click()
-    await page.getByText('The numbers as a table').click()
+    await openPart(page, 'Log')
     await check(page)
-    await tab(page, 'Details').click()
+    await openPart(page, 'Details')
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await check(page)
     await page.getByRole('button', { name: 'Cancel' }).click()
@@ -450,8 +441,8 @@ test.describe('Accessibility', () => {
     await predict(page, `The ${LONG} is found`, '20', LONG)
     await page.getByRole('button', { name: 'Update my numbers' }).click()
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    for (const name of ['Now', 'Details', 'Log']) {
-      await tab(page, name).click()
+    for (const name of ['Details', 'Log'] as const) {
+      await openPart(page, name)
       await check(page)
     }
     await page.getByRole('button', { name: 'Resolve' }).click()

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { askForMail, expect, signUp, test, goByMenu } from './helpers/test'
+import { askForMail, expect, signUp, test, goByMenu, openPart } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -55,7 +55,7 @@ test.describe('"How sure are you?" and the account', () => {
     await button(page, 'Start wager').click()
     await expect(title(page)).toHaveText('The bridge opens on time')
     await expect(page.getByText('62.25%').first()).toBeVisible()
-    await page.getByRole('tab', { name: 'Details' }).click()
+    await openPart(page, 'Details')
     await expect(page.getByText('Open by noon')).toBeVisible()
 
     await goByMenu(page, 'New bet')

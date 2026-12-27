@@ -1,5 +1,5 @@
 import { readMail } from './helpers/mail'
-import { askForMail, expect, signUp, test, goByMenu } from './helpers/test'
+import { askForMail, expect, signUp, test, goByMenu, openPart } from './helpers/test'
 
 // Behind a service worker, WebKit hides the requests from the test
 test.use({ serviceWorkers: 'block' })
@@ -32,7 +32,7 @@ test('analytics never get a claim', async ({ page, address, analytics }) => {
   await page.getByRole('textbox', { name: 'Claim' }).fill('Our secret')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page).toHaveTitle(/^Our secret/)
-  await page.getByRole('tab', { name: 'Log' }).click()
+  await openPart(page, 'Log')
   await goByMenu(page, 'Wagers and predictions')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wagers and predictions')
   await expect
