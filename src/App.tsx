@@ -1,3 +1,5 @@
+import { t } from './i18n'
+import Trans from './i18n/Trans'
 import { useState, useEffect, useMemo } from 'react'
 import ActionBar from './components/ActionBar'
 import InlineEdit from './components/InlineEdit'
@@ -90,7 +92,9 @@ function App() {
   // Reflect the claim in the tab title so open tabs, history and bookmarks are identifiable
   useEffect(() => {
     const trimmedClaim = claim.trim()
-    document.title = trimmedClaim ? `${trimmedClaim} – Wager Calculator` : 'Wager Calculator'
+    document.title = trimmedClaim
+      ? t('{trimmedClaim} – Wager Calculator', { trimmedClaim })
+      : t('Wager Calculator')
   }, [claim])
 
   // Auto-hide the toast
@@ -157,7 +161,7 @@ function App() {
     const isTouchDevice = window.matchMedia?.('(pointer: coarse)').matches ?? false
     if (typeof navigator.share === 'function' && isTouchDevice) {
       try {
-        await navigator.share({ title: claim.trim() || 'Wager Calculator', url })
+        await navigator.share({ title: claim.trim() || t('Wager Calculator'), url })
         return
       } catch (error) {
         // The user dismissed the share sheet
@@ -168,10 +172,10 @@ function App() {
 
     try {
       await navigator.clipboard.writeText(url)
-      setToastMessage('URL copied to clipboard')
+      setToastMessage(t('URL copied to clipboard'))
     } catch (error) {
       console.error('Failed to copy URL to clipboard:', error)
-      setToastMessage('Could not copy automatically. Copy the URL from the address bar.')
+      setToastMessage(t('Could not copy automatically. Copy the URL from the address bar.'))
     }
   }
 
@@ -181,8 +185,8 @@ function App() {
         <div className="mb-4 flex items-center gap-3 sm:gap-4">
           <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-12 shrink-0" />
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Wager Calculator</h1>
-            <p className="text-gray-700">Betting is a tax on bullshit</p>
+            <h1 className="text-2xl font-bold text-gray-900">{t('Wager Calculator')}</h1>
+            <p className="text-gray-700">{t('Betting is a tax on bullshit')}</p>
           </div>
         </div>
 
@@ -199,13 +203,13 @@ function App() {
           <div className="space-y-8">
             <div>
               <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
-                <h2 className="font-semibold text-gray-900">Claim</h2>
+                <h2 className="font-semibold text-gray-900">{t('Claim')}</h2>
                 <Why lesson="question" text="What is a good question?" />
               </div>
               <InlineEdit
                 value={claim}
                 onChange={claim => updateWager({ claim })}
-                placeholder="What are you betting on?"
+                placeholder={t('What are you betting on?')}
                 displayClassName="text-lg font-semibold"
                 autoFocus={shouldAutoFocusClaim}
               />
@@ -213,25 +217,28 @@ function App() {
 
             <div>
               <h2 className="mb-2 font-semibold text-gray-900">
-                Details <span className="font-normal text-gray-600">(Optional)</span>
+                <Trans
+                  text="Details {part}"
+                  part={<span className="font-normal text-gray-600">{t('(Optional)')}</span>}
+                />
               </h2>
               <InlineEdit
                 value={details}
                 onChange={details => updateWager({ details })}
-                placeholder="Add resolution criteria or context..."
+                placeholder={t('Add resolution criteria or context...')}
                 multiline
                 displayClassName="text-sm"
               />
             </div>
 
             <div>
-              <h2 className="mb-2 font-semibold text-gray-900">Stakes</h2>
+              <h2 className="mb-2 font-semibold text-gray-900">{t('Stakes')}</h2>
               <StakesSelector value={stakes} onChange={handleStakesChange} />
             </div>
 
             <div>
               <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
-                <h2 className="font-semibold text-gray-900">Participants & Max Bets</h2>
+                <h2 className="font-semibold text-gray-900">{t('Participants & Max Bets')}</h2>
                 <Why lesson="why" text="Why a stake?" />
               </div>
               <ParticipantsList
@@ -244,7 +251,7 @@ function App() {
             </div>
 
             <div>
-              <h2 className="mb-2 font-semibold text-gray-900">Outcomes</h2>
+              <h2 className="mb-2 font-semibold text-gray-900">{t('Outcomes')}</h2>
               <OutcomesList
                 outcomes={outcomes}
                 predictions={predictions}
@@ -255,7 +262,7 @@ function App() {
 
             <div>
               <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
-                <h2 className="font-semibold text-gray-900">Predictions</h2>
+                <h2 className="font-semibold text-gray-900">{t('Predictions')}</h2>
                 <Why lesson="honest" text="Can I win more with another number?" />
               </div>
               <PredictionsGrid
@@ -268,7 +275,7 @@ function App() {
             </div>
 
             <div>
-              <h2 className="mb-2 font-semibold text-gray-900">Resolution</h2>
+              <h2 className="mb-2 font-semibold text-gray-900">{t('Resolution')}</h2>
               <Resolution
                 outcomes={outcomes}
                 participants={participants}
@@ -310,9 +317,11 @@ function App() {
         isOpen={isResetConfirmOpen}
         onClose={() => setIsResetConfirmOpen(false)}
         onConfirm={confirmReset}
-        title="Reset Form?"
-        message="This will clear all your data and return the form to its default state. This action cannot be undone."
-        confirmLabel="Reset"
+        title={t('Reset Form?')}
+        message={t(
+          'This will clear all your data and return the form to its default state. This action cannot be undone.'
+        )}
+        confirmLabel={t('Reset')}
       />
 
       {toastMessage && (

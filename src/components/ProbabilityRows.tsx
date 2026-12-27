@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import Decimal from 'decimal.js'
 import {
   isCompleteTotal,
@@ -63,7 +64,7 @@ export default function ProbabilityRows({
                 step="1"
                 value={prediction.probability.toNumber()}
                 onChange={e => handleChange(outcome.id, new Decimal(e.target.value))}
-                aria-label={`${whose} probability for ${outcome.label}`}
+                aria-label={t('{whose} probability for {label}', { whose, label: outcome.label })}
                 className={`h-8 min-w-0 flex-1 cursor-pointer ${!prediction.touched ? 'opacity-40' : ''}`}
               />
 
@@ -74,7 +75,7 @@ export default function ProbabilityRows({
                   min={0}
                   max={100}
                   step={1}
-                  aria-label={`${whose} probability for ${outcome.label}`}
+                  aria-label={t('{whose} probability for {label}', { whose, label: outcome.label })}
                   // On a phone there is no room for the arrows beside "33.33"
                   className={`w-12 rounded-md border border-gray-300 px-1 py-1 text-sm placeholder:text-gray-600 focus:outline-none data-[focus]:border-blue-500 data-[focus]:ring-1 data-[focus]:ring-blue-500 max-sm:[appearance:textfield] sm:w-24 sm:px-2 max-sm:[&::-webkit-inner-spin-button]:appearance-none ${!prediction.touched ? 'text-gray-500' : ''}`}
                 />
@@ -87,7 +88,7 @@ export default function ProbabilityRows({
 
       <div className="mt-4 flex items-center justify-between">
         <div className="text-sm">
-          <span className="font-medium text-gray-700">Total: </span>
+          <span className="font-medium text-gray-700">{t('Total:')} </span>
           <span className={showWarning ? 'font-semibold text-amber-600' : 'text-gray-900'}>
             {total.toDecimalPlaces(2).toString()}%
           </span>
@@ -95,12 +96,12 @@ export default function ProbabilityRows({
 
         {showWarning && (
           <div className="flex items-center gap-3">
-            <span className="text-sm text-amber-600">Probabilities must sum to 100%</span>
+            <span className="text-sm text-amber-600">{t('Probabilities must sum to 100%')}</span>
             <Button
               onClick={() => onChange(normalizePredictions(predictions, participantId, outcomes))}
               look="primary"
             >
-              Normalize
+              {t('Normalize')}
             </Button>
           </div>
         )}

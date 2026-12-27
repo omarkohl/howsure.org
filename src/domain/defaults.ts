@@ -1,4 +1,5 @@
 import Decimal from 'decimal.js'
+import { t } from '../i18n'
 import type { Wager } from './wager'
 
 export const DEFAULT_PARTICIPANT_NAMES = [
@@ -40,7 +41,7 @@ export function createDefaultWager(): Wager {
       maxBet: new Decimal(0),
       touched: false,
     })),
-    outcomes: DEFAULT_OUTCOME_LABELS.slice(0, 2).map(label => ({
+    outcomes: [t('Yes'), t('No')].map(label => ({
       id: crypto.randomUUID(),
       label,
       touched: false,

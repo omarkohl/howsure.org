@@ -1,8 +1,11 @@
+import calculator from './de/calculator'
+
 /**
  * One entry for each English text. Where the number matters, there is one text for each form of the language, as
  * `Intl.PluralRules` names them.
  */
 const de = {
+  ...calculator,
   Language: 'Sprache',
   '{others} and {last}': '{others} und {last}',
 
@@ -236,6 +239,7 @@ const de = {
   'Save to my account': 'In meinem Konto speichern',
   Reminders: 'Erinnerungen',
   Invitation: 'Einladung',
+  Group: 'Gruppe',
   'Copy link': 'Link kopieren',
   'Copy link for {name}': 'Link kopieren für {name}',
   'Share link': 'Link teilen',

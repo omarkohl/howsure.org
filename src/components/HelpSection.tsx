@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState, useEffect, useRef } from 'react'
 import {
   Dialog,
@@ -65,9 +66,9 @@ export default function HelpModal({
         <DialogPanel className="mx-auto max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
           <div className="mb-4 flex items-start justify-between">
             <DialogTitle className="text-2xl font-bold text-gray-900">
-              Frequently Asked Questions
+              {t('Frequently Asked Questions')}
             </DialogTitle>
-            <IconButton onClick={onClose} name="Close help dialog">
+            <IconButton onClick={onClose} name={t('Close help dialog')}>
               <XMarkIcon className="h-6 w-6" aria-hidden="true" />
             </IconButton>
           </div>
@@ -88,7 +89,7 @@ export default function HelpModal({
                         }}
                         className="flex flex-1 items-center justify-between rounded-2xl px-4 py-3 hover:bg-blue-100 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
                       >
-                        <span className="text-left">{entry.question}</span>
+                        <span className="text-left">{t(entry.question)}</span>
                         <ChevronDownIcon
                           className={`h-5 w-5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
                         />
@@ -97,14 +98,14 @@ export default function HelpModal({
                         type="button"
                         onClick={e => handleCopyLink(entry.id, e)}
                         className="mr-2 rounded p-1 text-blue-700 transition-colors hover:bg-blue-200 hover:text-blue-600 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                        aria-label="Copy link to this question"
-                        title={copiedFaqId === entry.id ? 'Copied!' : 'Copy link'}
+                        aria-label={t('Copy link to this question')}
+                        title={copiedFaqId === entry.id ? t('Copied!') : t('Copy link')}
                       >
                         <LinkIcon className="h-4 w-4" />
                       </button>
                     </div>
                     <DisclosurePanel className="px-4 pt-3 pb-3 text-sm text-gray-700">
-                      {entry.answer}
+                      {entry.answer()}
                     </DisclosurePanel>
                   </>
                 )}
@@ -117,7 +118,7 @@ export default function HelpModal({
       {/* Toast for copied confirmation */}
       {copiedFaqId && (
         <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-md bg-gray-900 px-4 py-2 text-sm text-white shadow-lg">
-          Link copied to clipboard
+          {t('Link copied to clipboard')}
         </div>
       )}
     </Dialog>

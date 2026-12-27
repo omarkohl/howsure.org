@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+import Trans from '../i18n/Trans'
 import { useId, useState } from 'react'
 import Decimal from 'decimal.js'
 import type { Outcome, Participant, Prediction } from '../domain/wager'
@@ -55,21 +57,19 @@ export default function HonestyExplorer({
   const isHonest = belief.equals(reportedValue)
   const lossIsInvisible = formatPayout(loss.toNumber(), stakes).roundedAmount === 0
 
-  const name = participant.name || 'This participant'
+  const name = participant.name || t('This participant')
 
   return (
     <div className="space-y-3 text-sm text-gray-700">
       <p>
-        Brier scoring rewards honesty: the expected payout is highest when you report exactly what
-        you believe. This experiment takes the probabilities entered above as the participant's true
-        beliefs and lets you try a "strategic" deviation here, without changing the wager: slide the
-        reported probability away from the belief and watch the expected payout drop. The other
-        outcomes are scaled so the total stays at 100%.
+        {t(
+          'Brier scoring rewards honesty: the expected payout is highest when you report exactly what you believe. This experiment takes the probabilities entered above as the participant\'s true beliefs and lets you try a "strategic" deviation here, without changing the wager: slide the reported probability away from the belief and watch the expected payout drop. The other outcomes are scaled so the total stays at 100%.'
+        )}
       </p>
 
       <div className="flex flex-wrap gap-4">
         <label className="flex items-center gap-2">
-          Participant
+          {t('Participant')}
           <select
             value={participant.id}
             onChange={e => {
@@ -80,7 +80,7 @@ export default function HonestyExplorer({
           >
             {participants.map(p => (
               <option key={p.id} value={p.id}>
-                {p.name || 'Unnamed participant'}
+                {p.name || t('Unnamed participant')}
               </option>
             ))}
           </select>
@@ -88,7 +88,7 @@ export default function HonestyExplorer({
 
         {outcomes.length > 2 && (
           <label className="flex items-center gap-2">
-            Outcome
+            {t('Outcome')}
             <select
               value={outcome.id}
               onChange={e => {
@@ -109,9 +109,16 @@ export default function HonestyExplorer({
 
       <div>
         <label htmlFor={`${id}-reported`} className="block">
-          Reported probability for <span className="font-medium">{outcome.label}</span>:{' '}
-          <span className="tabular-nums">{reportedValue}%</span>{' '}
-          <span className="text-gray-500">(true belief: {belief.toString()}%)</span>
+          <Trans
+            text="Reported probability for {part}: {part2} {part3}"
+            part={<span className="font-medium">{outcome.label}</span>}
+            part2={<span className="tabular-nums">{reportedValue}%</span>}
+            part3={
+              <span className="text-gray-500">
+                <Trans text="(true belief: {belief}%)" belief={belief.toString()} />
+              </span>
+            }
+          />
         </label>
         <input
           id={`${id}-reported`}
@@ -128,23 +135,34 @@ export default function HonestyExplorer({
       <p aria-live="polite">
         {isHonest ? (
           <>
-            Expected payout for {name}:{' '}
-            <PayoutAmount amount={honest.toNumber()} stakes={stakes} signed />. That is the best
-            possible, because it is the honest belief.
+            <Trans
+              text="Expected payout for {name}: {part}. That is the best possible, because it is the honest belief."
+              name={name}
+              part={<PayoutAmount amount={honest.toNumber()} stakes={stakes} signed />}
+            />
           </>
         ) : (
           <>
-            Expected payout for {name}:{' '}
-            <PayoutAmount amount={shaded.toNumber()} stakes={stakes} signed /> instead of{' '}
-            <PayoutAmount amount={honest.toNumber()} stakes={stakes} signed /> when honest, so{' '}
-            {lossIsInvisible ? (
-              <>a hair less (under 0.01)</>
-            ) : (
-              <>
-                <PayoutAmount amount={loss.negated().toNumber()} stakes={stakes} signed /> less
-              </>
-            )}
-            .
+            <Trans
+              text="Expected payout for {name}: {part} instead of {part2} when honest, so {signed}."
+              name={name}
+              part={<PayoutAmount amount={shaded.toNumber()} stakes={stakes} signed />}
+              part2={<PayoutAmount amount={honest.toNumber()} stakes={stakes} signed />}
+              signed={
+                lossIsInvisible ? (
+                  <>{t('a hair less (under 0.01)')}</>
+                ) : (
+                  <>
+                    <Trans
+                      text="{part} less"
+                      part={
+                        <PayoutAmount amount={loss.negated().toNumber()} stakes={stakes} signed />
+                      }
+                    />
+                  </>
+                )
+              }
+            />
           </>
         )}
       </p>

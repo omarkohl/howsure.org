@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import { PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import type { Outcome, Prediction } from '../domain/wager'
@@ -64,7 +65,7 @@ export default function OutcomesList({
       outcome.touched || predictions.some(p => p.outcomeId === outcome.id && p.touched)
 
     if (hasModifications) {
-      setDeleteConfirm({ index, label: outcome.label || 'this outcome' })
+      setDeleteConfirm({ index, label: outcome.label || t('this outcome') })
     } else {
       confirmRemoveOutcome(index)
     }
@@ -93,8 +94,8 @@ export default function OutcomesList({
                 value={outcome.label}
                 onChange={e => handleLabelChange(index, e.target.value, outcome.label)}
                 onFocus={e => e.target.select()}
-                placeholder="Outcome label"
-                aria-label={`Outcome ${index + 1}`}
+                placeholder={t('Outcome label')}
+                aria-label={t('Outcome {index}', { index: index + 1 })}
                 className={`w-full ${PLAIN_FIELD} ${!outcome.touched ? 'text-gray-500' : ''}`}
               />
             </div>
@@ -103,7 +104,7 @@ export default function OutcomesList({
                 isDanger
                 onClick={() => handleRemoveOutcome(index)}
                 disabled={outcomes.length <= 2}
-                name={`Remove ${outcome.label || 'outcome'}`}
+                name={t('Remove {label}', { label: outcome.label || t('outcome') })}
               >
                 <TrashIcon className="h-5 w-5" aria-hidden="true" />
               </IconButton>
@@ -115,7 +116,7 @@ export default function OutcomesList({
       {!fixed && outcomes.length < 8 && (
         <Button onClick={handleAddOutcome} look="add">
           <PlusIcon className="h-5 w-5" />
-          Add Outcome
+          {t('Add Outcome')}
         </Button>
       )}
 
@@ -124,9 +125,12 @@ export default function OutcomesList({
           isOpen={true}
           onClose={() => setDeleteConfirm(null)}
           onConfirm={() => confirmRemoveOutcome(deleteConfirm.index)}
-          title="Delete Outcome?"
-          message={`Are you sure you want to delete "${deleteConfirm.label}"? This will remove all predictions for this outcome.`}
-          confirmLabel="Delete"
+          title={t('Delete Outcome?')}
+          message={t(
+            'Are you sure you want to delete "{label}"? This will remove all predictions for this outcome.',
+            { label: deleteConfirm.label }
+          )}
+          confirmLabel={t('Delete')}
         />
       )}
     </div>

@@ -29,7 +29,7 @@ Brier scoring calculator for friendly wagers. PWA with React + TypeScript + Tail
 - `src/storage/` - Browser persistence: the URL hash format (`urlHash.ts`) and the remembered stakes preference (`stakesPreference.ts`); for tool 2 the stake and yes/no runs, invites and result links (`elicitation.ts`), the runs of several outcomes and numbers (`multiRun.ts`, `continuousRun.ts`), their answers codec with replay (`multiAnswers.ts`), their result links (`multiShare.ts`) and the age of a stored run (`runAge.ts`)
 - `src/ui/` - The shared look: page, buttons, fields, faces, sheets, the table. All tools use it
 - `src/learn/` - Short lessons on belief and bets (`/learn`), and `Why`, which opens one beside a field
-- `src/i18n/` - Languages: the English text is the key (`t`, `plural`, `Trans`), `de.ts` has the German ones
+- `src/i18n/` - Languages: the English text is the key (`t`, `plural`, `Trans`), `de.ts` and `de/` have the German ones
 - `src/components/` - React UI components; FAQ content lives in `components/faq.tsx`; the screens of tool 2 are in `components/elicit/` (FAQ in `elicit/faq.tsx`)
 - `src/Site.tsx`, `src/routes.ts`, `src/routeTable.ts` - The site shell: path routes (landing page, wager calculator, tool 2); route names live only in `routeTable.ts`
 - `src/App.tsx` - Holds the single `Wager` state and wires components to it

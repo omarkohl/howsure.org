@@ -310,14 +310,14 @@ function Site() {
       break
     case 'groups':
       page = __ACCOUNTS__ && (
-        <MembersOnly title="My groups">
+        <MembersOnly title={t('My groups')}>
           <GroupsPage />
         </MembersOnly>
       )
       break
     case 'group':
       page = __ACCOUNTS__ && (
-        <MembersOnly title="Group">
+        <MembersOnly title={t('Group')}>
           <GroupPage
             key={address}
             id={groupIdFromPath(window.location.pathname, BASE)!}
@@ -334,49 +334,49 @@ function Site() {
       break
     case 'account':
       page = __ACCOUNTS__ && (
-        <MembersOnly title="Account" isForNew canLogOut>
+        <MembersOnly title={t('Account')} isForNew canLogOut>
           <AccountPage />
         </MembersOnly>
       )
       break
     case 'new':
       page = __ACCOUNTS__ && (
-        <MembersOnly title="New prediction">
+        <MembersOnly title={t('New prediction')}>
           <NewPage key={address} />
         </MembersOnly>
       )
       break
     case 'stats':
       page = __ACCOUNTS__ && (
-        <MembersOnly title="My statistics">
+        <MembersOnly title={t('My statistics')}>
           <StatsPage />
         </MembersOnly>
       )
       break
     case 'payments':
       page = __ACCOUNTS__ && (
-        <MembersOnly title="Open payments">
+        <MembersOnly title={t('Open payments')}>
           <PaymentsPage />
         </MembersOnly>
       )
       break
     case 'save':
       page = __ACCOUNTS__ && (
-        <MembersOnly title="Save to my account">
+        <MembersOnly title={t('Save to my account')}>
           <SavePage key={address} />
         </MembersOnly>
       )
       break
     case 'claims':
       page = __ACCOUNTS__ && (
-        <MembersOnly title={isWagers() ? 'My wagers' : 'My predictions'}>
+        <MembersOnly title={isWagers() ? t('My wagers') : t('My predictions')}>
           <ClaimsPage key={address} wagers={isWagers()} />
         </MembersOnly>
       )
       break
     case 'claim':
       page = __ACCOUNTS__ && (
-        <MembersOnly title="Prediction">
+        <MembersOnly title={t('Prediction')}>
           <ClaimPage
             key={address}
             id={claimIdFromPath(window.location.pathname, BASE)!}

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import Decimal from 'decimal.js'
 import { useState } from 'react'
 import { DEFAULT_STAKES } from '../domain/defaults'
@@ -51,7 +52,7 @@ function toWagerBody(draft: Draft, stakes: string): Omit<NewWager, 'key'> {
     text: draft.text.trim(),
     details: '',
     expectedOn: draft.expectedOn || null,
-    outcomes: ['Yes', 'No'],
+    outcomes: [t('Yes'), t('No')],
     stakes,
     participants: [
       { name: null, probabilities: toHundredths(draft.own), maxBet },

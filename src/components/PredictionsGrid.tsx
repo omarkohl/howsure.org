@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { Participant, Outcome, Prediction } from '../domain/wager'
 import Face from '../ui/Face'
 import ProbabilityRows from './ProbabilityRows'
@@ -24,19 +25,19 @@ export default function PredictionsGrid({
         <div
           key={participant.id}
           role="group"
-          aria-label={participant.name || 'Unnamed participant'}
+          aria-label={participant.name || t('Unnamed participant')}
           className="rounded-2xl border border-gray-200 bg-white p-4"
         >
           <h3 className="mb-4 flex items-center gap-2 font-semibold text-gray-900">
             <Face person={{ key: participant.id, name: participant.name || '?' }} isGuest />
-            {participant.name || 'Unnamed participant'}
+            {participant.name || t('Unnamed participant')}
           </h3>
           {provenance && participantIndex === 0 && (
             <p className="-mt-2 mb-3 text-sm text-gray-600">{provenance}</p>
           )}
           <ProbabilityRows
             participantId={participant.id}
-            whose={participant.name || 'Participant'}
+            whose={participant.name || t('Participant')}
             outcomes={outcomes}
             predictions={predictions}
             onChange={onChange}

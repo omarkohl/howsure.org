@@ -1,3 +1,5 @@
+import { t, translated } from '../i18n'
+
 export interface StakeOption {
   id: string
   label: string
@@ -324,7 +326,7 @@ export function isDiscreteStake(stakesId: string): boolean {
 
 export function getStakeName(stakesId: string): string {
   const option = getStakeOption(stakesId)
-  return option?.name || stakesId
+  return option ? translated(option.name) : stakesId
 }
 
 export function formatPayout(amount: number, stakesId: string): PayoutFormat {
@@ -364,7 +366,7 @@ export function formatPayout(amount: number, stakesId: string): PayoutFormat {
     symbol = option?.symbol || stakesId
     const rawFormatted = absRaw.toFixed(2)
     const unitRounded = absRounded === 1 ? option?.unitSingular : option?.unitPlural
-    const unitDisplay = unitRounded || stakesId
+    const unitDisplay = unitRounded ? translated(unitRounded) : stakesId
 
     // Compact amount without symbol (for separate rendering with tooltip)
     compactAmount = amount === 0 ? '0' : `${signRaw}${rawFormatted}`
@@ -376,8 +378,10 @@ export function formatPayout(amount: number, stakesId: string): PayoutFormat {
     verbose = amount === 0 ? `0 ${unitDisplay}` : `${signRaw}${rawFormatted} ${unitDisplay}`
 
     // Settlement shows rounded amount (what people actually exchange)
-    const roundingNote = wasRounded ? ` (from ${rawFormatted})` : ''
-    settlement = `${absRounded} ${unitDisplay}${roundingNote}`
+    const rounded = `${absRounded} ${unitDisplay}`
+    settlement = wasRounded
+      ? t('{amount} (from {exact})', { amount: rounded, exact: rawFormatted })
+      : rounded
   } else {
     symbol = option?.symbol || ''
     const formatted = absRaw.toFixed(2)

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState, useRef, useEffect } from 'react'
 
 interface InlineEditProps {
@@ -13,7 +14,7 @@ interface InlineEditProps {
 export default function InlineEdit({
   value,
   onChange,
-  placeholder = 'Click to edit',
+  placeholder = t('Click to edit'),
   multiline = false,
   className = '',
   displayClassName = '',
@@ -113,7 +114,7 @@ export default function InlineEdit({
       tabIndex={0}
       role="button"
       aria-label={isPlaceholder ? placeholder : undefined}
-      title="Click to edit"
+      title={t('Click to edit')}
       className={`cursor-text rounded px-3 py-2 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:outline-none ${displayClassName} ${
         isPlaceholder ? 'text-gray-500' : ''
       } ${multiline ? 'whitespace-pre-wrap' : ''}`}

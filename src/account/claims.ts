@@ -187,7 +187,7 @@ export const againInHash = (hash: string) =>
   hash.startsWith(AGAIN) ? hash.slice(AGAIN.length) : null
 
 export function newDraft(): NewDraft {
-  const outcomes = ['Yes', 'No'].map(label => ({ id: label, label, touched: true }))
+  const outcomes = [t('Yes'), t('No')].map(label => ({ id: label, label, touched: true }))
   return {
     key: newKey(),
     text: '',

@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+import Trans from '../i18n/Trans'
 import { Listbox, ListboxButton, ListboxOptions, ListboxOption } from '@headlessui/react'
 import { CheckIcon, ChevronUpDownIcon } from '@heroicons/react/20/solid'
 import type { Outcome, Participant, Prediction, CalculationResult } from '../domain/wager'
@@ -42,7 +44,7 @@ function Resolution({
   const getInvalidProbabilityParticipants = (): Array<{ name: string; total: number }> => {
     return participants
       .map(participant => ({
-        name: participant.name || 'Unknown',
+        name: participant.name || t('Unknown'),
         total: participantTotal(predictions, participant.id),
       }))
       .filter(p => !isCompleteTotal(p.total))
@@ -51,7 +53,7 @@ function Resolution({
 
   // Get participants with max bet of 0
   const getZeroMaxBetParticipants = (): string[] => {
-    return participants.filter(p => p.maxBet.equals(0)).map(p => p.name || 'Unknown')
+    return participants.filter(p => p.maxBet.equals(0)).map(p => p.name || t('Unknown'))
   }
 
   const invalidProbabilityParticipants = resolvedOutcomeId
@@ -71,7 +73,7 @@ function Resolution({
             className={`relative w-full cursor-pointer pr-10 text-left ${PLAIN_FIELD}`}
           >
             <span className="block truncate">
-              {selectedOutcome ? selectedOutcome.label : 'Unresolved'}
+              {selectedOutcome ? selectedOutcome.label : t('Unresolved')}
             </span>
             <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2">
               <ChevronUpDownIcon className="h-5 w-5 text-gray-400" aria-hidden="true" />
@@ -89,7 +91,7 @@ function Resolution({
               {({ selected }) => (
                 <>
                   <span className={`block truncate ${selected ? 'font-medium' : 'font-normal'}`}>
-                    Unresolved
+                    {t('Unresolved')}
                   </span>
                   {selected && (
                     <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-blue-600">
@@ -127,8 +129,10 @@ function Resolution({
       {resolvedOutcomeId && showProbabilityError && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4">
           <p className="mb-2 text-sm text-red-800">
-            <strong>Error:</strong> Probabilities do not add up to 100% for the following
-            participant{invalidProbabilityParticipants.length > 1 ? 's' : ''}:
+            <Trans
+              text="{label} Probabilities do not add up to 100% for:"
+              label={<strong>{t('Error:')}</strong>}
+            />
           </p>
           <ul className="list-inside list-disc space-y-1 text-sm text-red-700">
             {invalidProbabilityParticipants.map((p, idx) => (
@@ -138,7 +142,7 @@ function Resolution({
             ))}
           </ul>
           <p className="mt-2 text-sm text-red-800">
-            Please ensure all predictions sum to exactly 100% before resolving.
+            {t('Please ensure all predictions sum to exactly 100% before resolving.')}
           </p>
         </div>
       )}
@@ -148,48 +152,54 @@ function Resolution({
           {showZeroMaxBetWarning && (
             <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
               <p className="text-sm text-yellow-800">
-                <strong>Warning:</strong> {zeroMaxBetParticipants.join(', ')}{' '}
-                {zeroMaxBetParticipants.length === 1 ? 'has' : 'have'} max bet set to 0. Payouts may
-                not be meaningful.
+                <Trans
+                  text="{label} The max bet is 0 for {names}. Payouts may not be meaningful."
+                  label={<strong>{t('Warning:')}</strong>}
+                  names={zeroMaxBetParticipants.join(', ')}
+                />
               </p>
             </div>
           )}
 
           <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-            <h3 className="mb-3 text-sm font-medium text-gray-900">Payout Summary</h3>
+            <h3 className="mb-3 text-sm font-medium text-gray-900">{t('Payout Summary')}</h3>
             {showIdenticalPredictionsMessage ? (
               <p className="text-sm text-gray-600">
-                All participants have identical predictions. Therefore, all payouts are zero.
+                {t('All participants have identical predictions. Therefore, all payouts are zero.')}
               </p>
             ) : calculationResults ? (
               <div className="space-y-4">
                 <p className="text-sm text-gray-700">
-                  <span className="font-medium">Amount in play:</span>{' '}
+                  <span className="font-medium">{t('Amount in play:')}</span>{' '}
                   {formattedAmountInPlay.settlement
                     .replace(formattedAmountInPlay.symbol, '')
                     .trim()}{' '}
                   <span title={stakeName}>{formattedAmountInPlay.symbol}</span>{' '}
-                  <span className="text-gray-500">(the lowest max bet)</span>
+                  <span className="text-gray-500">{t('(the lowest max bet)')}</span>
                 </p>
 
                 {/* Net Payouts */}
                 <div>
-                  <h4 className="mb-2 text-xs font-medium text-gray-700 uppercase">Net Payouts</h4>
+                  <h4 className="mb-2 text-xs font-medium text-gray-700 uppercase">
+                    {t('Net Payouts')}
+                  </h4>
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-xs text-gray-500">
                         <th scope="col" className="pb-1 text-left font-normal">
-                          Participant
+                          {t('Participant')}
                         </th>
                         <th
                           scope="col"
                           className="pb-1 text-right font-normal"
-                          title="Lower is better: 0 is a perfect prediction, 2 the worst possible"
+                          title={t(
+                            'Lower is better: 0 is a perfect prediction, 2 the worst possible'
+                          )}
                         >
-                          Brier score
+                          {t('Brier score')}
                         </th>
                         <th scope="col" className="pb-1 text-right font-normal">
-                          Payout
+                          {t('Payout')}
                         </th>
                       </tr>
                     </thead>
@@ -207,7 +217,7 @@ function Resolution({
                         return (
                           <tr key={payout.participantId}>
                             <td className="py-0.5 text-gray-700">
-                              {participant?.name || 'Unknown'}
+                              {participant?.name || t('Unknown')}
                             </td>
                             <td className="py-0.5 text-right text-gray-500 tabular-nums">
                               {brierScore ? brierScore.score.toDecimalPlaces(3).toString() : ''}
@@ -235,7 +245,7 @@ function Resolution({
                 {calculationResults.settlements.length > 0 && (
                   <div>
                     <h4 className="mb-2 text-xs font-medium text-gray-700 uppercase">
-                      Simplified Settlements
+                      {t('Simplified Settlements')}
                     </h4>
                     <div className="space-y-1">
                       {calculationResults.settlements.map((settlement, idx) => {
@@ -246,13 +256,22 @@ function Resolution({
 
                         return (
                           <div key={idx} className="text-sm text-gray-700">
-                            <span className="font-medium">{from?.name || 'Unknown'}</span> owes{' '}
-                            <span className="font-medium">{to?.name || 'Unknown'}</span>{' '}
-                            <span className="font-semibold">
-                              {/* Show amount without symbol, then symbol with tooltip */}
-                              {formatted.settlement.replace(formatted.symbol, '').trim()}{' '}
-                              <span title={stakeName}>{formatted.symbol}</span>
-                            </span>
+                            <Trans
+                              text="{part} owes {part2} {part3}"
+                              part={
+                                <span className="font-medium">{from?.name || t('Unknown')}</span>
+                              }
+                              part2={
+                                <span className="font-medium">{to?.name || t('Unknown')}</span>
+                              }
+                              part3={
+                                <span className="font-semibold">
+                                  {/* Show amount without symbol, then symbol with tooltip */}
+                                  {formatted.settlement.replace(formatted.symbol, '').trim()}{' '}
+                                  <span title={stakeName}>{formatted.symbol}</span>
+                                </span>
+                              }
+                            />
                           </div>
                         )
                       })}
@@ -274,24 +293,27 @@ function Resolution({
                 />
 
                 <p className="text-sm text-gray-600 italic">
-                  See the FAQ to understand{' '}
-                  {onOpenFaq ? (
-                    <button
-                      type="button"
-                      onClick={() => onOpenFaq('calculation')}
-                      className="text-blue-600 underline hover:text-blue-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                    >
-                      how these numbers are calculated
-                    </button>
-                  ) : (
-                    'how these numbers are calculated'
-                  )}
-                  .
+                  <Trans
+                    text="See the FAQ to understand {link}."
+                    link={
+                      onOpenFaq ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenFaq('calculation')}
+                          className="text-blue-600 underline hover:text-blue-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                        >
+                          {t('how these numbers are calculated')}
+                        </button>
+                      ) : (
+                        t('how these numbers are calculated')
+                      )
+                    }
+                  />
                 </p>
               </div>
             ) : (
               <p className="text-sm text-gray-600 italic">
-                Error calculating payouts. Please check your inputs.
+                {t('Error calculating payouts. Please check your inputs.')}
               </p>
             )}
           </div>

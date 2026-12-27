@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { QuestionMarkCircleIcon, ArrowPathIcon, ShareIcon } from '@heroicons/react/24/outline'
 import { Button } from '../ui'
 
@@ -16,19 +17,23 @@ export default function ActionBar({ position, onOpenFaq, onReset, onShare }: Act
     <div
       className={`flex flex-wrap justify-end gap-2 sm:gap-3 ${position === 'top' ? 'mb-6' : 'mt-6'}`}
     >
-      <Button onClick={onOpenFaq} name={`Open FAQ (${position})`}>
+      <Button onClick={onOpenFaq} name={t('Open FAQ ({position})', { position: t(position) })}>
         <span className="flex items-center gap-2">
-          <QuestionMarkCircleIcon className={ICON} aria-hidden="true" /> FAQ
+          <QuestionMarkCircleIcon className={ICON} aria-hidden="true" /> {t('FAQ')}
         </span>
       </Button>
-      <Button onClick={onReset} name={`Reset form (${position})`}>
+      <Button onClick={onReset} name={t('Reset form ({position})', { position: t(position) })}>
         <span className="flex items-center gap-2">
-          <ArrowPathIcon className={ICON} aria-hidden="true" /> Reset
+          <ArrowPathIcon className={ICON} aria-hidden="true" /> {t('Reset')}
         </span>
       </Button>
-      <Button onClick={onShare} name={`Share wager (${position})`} look="primary">
+      <Button
+        onClick={onShare}
+        name={t('Share wager ({position})', { position: t(position) })}
+        look="primary"
+      >
         <span className="flex items-center gap-2">
-          <ShareIcon className={ICON} aria-hidden="true" /> Share
+          <ShareIcon className={ICON} aria-hidden="true" /> {t('Share')}
         </span>
       </Button>
     </div>

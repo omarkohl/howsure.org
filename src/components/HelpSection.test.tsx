@@ -67,11 +67,11 @@ describe('HelpModal', () => {
 
   it('shows the entries it is given instead of the default FAQ', async () => {
     const entries = [
-      { id: 'only-one', question: 'Why a tool-specific question?', answer: 'Because.' },
+      { id: 'only-one', question: 'What is a good question?' as const, answer: () => 'Because.' },
     ]
     render(<HelpModal isOpen={true} onClose={vi.fn()} entries={entries} />)
     expect(
-      await screen.findByRole('button', { name: /Why a tool-specific question\?/ })
+      await screen.findByRole('button', { name: /What is a good question\?/ })
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Why use Brier scoring/i })).not.toBeInTheDocument()
   })

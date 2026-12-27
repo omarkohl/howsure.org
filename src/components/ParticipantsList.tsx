@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import Decimal from 'decimal.js'
 import { PlusIcon, DocumentDuplicateIcon, TrashIcon } from '@heroicons/react/24/outline'
@@ -84,7 +85,7 @@ export default function ParticipantsList({
       participant.touched || predictions.some(p => p.participantId === participant.id && p.touched)
 
     if (hasModifications) {
-      setDeleteConfirm({ index, name: participant.name || 'this participant' })
+      setDeleteConfirm({ index, name: participant.name || t('this participant') })
     } else {
       confirmRemoveParticipant(index)
     }
@@ -118,7 +119,7 @@ export default function ParticipantsList({
                 value={participant.name}
                 onChange={e => handleNameChange(index, e.target.value, participant.name)}
                 onFocus={e => e.target.select()}
-                placeholder="Participant name"
+                placeholder={t('Participant name')}
                 className={`w-full ${PLAIN_FIELD} ${!participant.touched ? 'text-gray-500' : ''}`}
               />
             </div>
@@ -129,7 +130,7 @@ export default function ParticipantsList({
                 min={0}
                 step={1}
                 placeholder="0"
-                aria-label={`Max bet for ${participant.name || 'participant'}`}
+                aria-label={t('Max bet for {name}', { name: participant.name || t('participant') })}
                 className={`w-full ${PLAIN_FIELD}`}
               />
               <span
@@ -142,8 +143,10 @@ export default function ParticipantsList({
             {canPropagateMaxBet(participant) ? (
               <IconButton
                 onClick={() => handleUseMaxBetForEveryone(index)}
-                name={`Use ${participant.name || 'this'}'s max bet for everyone`}
-                title="Use this max bet for everyone"
+                name={t("Use {name}'s max bet for everyone", {
+                  name: participant.name || t('participant'),
+                })}
+                title={t('Use this max bet for everyone')}
               >
                 <DocumentDuplicateIcon className="h-5 w-5" aria-hidden="true" />
               </IconButton>
@@ -155,7 +158,7 @@ export default function ParticipantsList({
               isDanger
               onClick={() => handleRemoveParticipant(index)}
               disabled={participants.length <= 2}
-              name={`Remove ${participant.name || 'participant'}`}
+              name={t('Remove {name}', { name: participant.name || t('participant') })}
             >
               <TrashIcon className="h-5 w-5" aria-hidden="true" />
             </IconButton>
@@ -165,15 +168,16 @@ export default function ParticipantsList({
 
       {someoneHasNoMaxBet && (
         <p className="max-w-xl text-sm text-gray-600">
-          Enter the most each person is willing to lose. The lowest max bet is the amount everyone
-          plays for.
+          {t(
+            'Enter the most each person is willing to lose. The lowest max bet is the amount everyone plays for.'
+          )}
         </p>
       )}
 
       {participants.length < 8 && (
         <Button onClick={handleAddParticipant} look="add">
           <PlusIcon className="h-5 w-5" />
-          Add Participant
+          {t('Add Participant')}
         </Button>
       )}
 
@@ -182,9 +186,12 @@ export default function ParticipantsList({
           isOpen={true}
           onClose={() => setDeleteConfirm(null)}
           onConfirm={() => confirmRemoveParticipant(deleteConfirm.index)}
-          title="Delete Participant?"
-          message={`Are you sure you want to delete ${deleteConfirm.name}? This will remove all their predictions.`}
-          confirmLabel="Delete"
+          title={t('Delete Participant?')}
+          message={t(
+            'Are you sure you want to delete {name}? This will remove all their predictions.',
+            { name: deleteConfirm.name }
+          )}
+          confirmLabel={t('Delete')}
         />
       )}
     </div>

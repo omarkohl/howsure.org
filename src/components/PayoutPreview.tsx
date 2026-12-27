@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+import Trans from '../i18n/Trans'
 import { useState } from 'react'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/react'
 import { ChevronRightIcon } from '@heroicons/react/20/solid'
@@ -78,30 +80,33 @@ export default function PayoutPreview({
               className={`h-4 w-4 transition-transform ${open ? 'rotate-90' : ''}`}
               aria-hidden="true"
             />
-            Preview payouts for each outcome
+            {t('Preview payouts for each outcome')}
           </DisclosureButton>
 
           <DisclosurePanel className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700">
             {!ready ? (
               <p>
                 {incomplete.length > 0
-                  ? `To preview payouts, every participant's probabilities need to add up to 100% (${incomplete
-                      .map(p => p.name || 'Unnamed participant')
-                      .join(', ')}).`
+                  ? t(
+                      "To preview payouts, every participant's probabilities need to add up to 100% ({name}).",
+                      { name: incomplete.map(p => p.name || t('Unnamed participant')).join(', ') }
+                    )
                   : noStake
-                    ? 'To preview payouts, give every participant a max bet above 0. The amount in play is the lowest max bet.'
-                    : 'Add at least two participants and one outcome to preview payouts.'}
+                    ? t(
+                        'To preview payouts, give every participant a max bet above 0. The amount in play is the lowest max bet.'
+                      )
+                    : t('Add at least two participants and one outcome to preview payouts.')}
               </p>
             ) : (
               <div className="space-y-4">
-                <p>Net payout for each participant, depending on how the wager resolves:</p>
+                <p>{t('Net payout for each participant, depending on how the wager resolves:')}</p>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-xs text-gray-500">
                         <th scope="col" className="pb-1 text-left font-normal">
-                          Participant
+                          {t('Participant')}
                         </th>
                         {outcomes.map(outcome => (
                           <th
@@ -120,9 +125,11 @@ export default function PayoutPreview({
                         <th
                           scope="col"
                           className="pb-1 pl-6 text-right font-normal"
-                          title="By their own probabilities: each outcome's payout times how likely they think it is, added up"
+                          title={t(
+                            "By their own probabilities: each outcome's payout times how likely they think it is, added up"
+                          )}
                         >
-                          Expected
+                          {t('Expected')}
                         </th>
                       </tr>
                     </thead>
@@ -130,7 +137,7 @@ export default function PayoutPreview({
                       {participants.map(participant => (
                         <tr key={participant.id}>
                           <th scope="row" className="py-0.5 text-left font-normal text-gray-700">
-                            {participant.name || 'Unnamed participant'}
+                            {participant.name || t('Unnamed participant')}
                           </th>
                           {outcomes.map(outcome => (
                             <td
@@ -160,22 +167,24 @@ export default function PayoutPreview({
                 </div>
 
                 <p>
-                  <strong>Expected</strong> is what each participant should expect on average, going
-                  by their own probabilities: each outcome's payout multiplied by how likely they
-                  think it is, added up. Everyone who reports their honest belief expects to come
-                  out ahead. Who actually does depends on what happens.
-                  {onOpenFaq && (
-                    <>
-                      {' '}
-                      <button
-                        type="button"
-                        onClick={() => onOpenFaq('expected-value')}
-                        className={toggleClass}
-                      >
-                        More about expected value
-                      </button>
-                    </>
-                  )}
+                  <Trans
+                    text="{label} is what each participant should expect on average, going by their own probabilities: each outcome's payout multiplied by how likely they think it is, added up. Everyone who reports their honest belief expects to come out ahead. Who actually does depends on what happens.{link}"
+                    label={<strong>{t('Expected')}</strong>}
+                    link={
+                      onOpenFaq && (
+                        <>
+                          {' '}
+                          <button
+                            type="button"
+                            onClick={() => onOpenFaq('expected-value')}
+                            className={toggleClass}
+                          >
+                            {t('More about expected value')}
+                          </button>
+                        </>
+                      )
+                    }
+                  />
                 </p>
 
                 <div className="flex flex-wrap gap-4">
@@ -185,7 +194,7 @@ export default function PayoutPreview({
                     onClick={() => setShowCalculation(v => !v)}
                     className={toggleClass}
                   >
-                    {showCalculation ? 'Hide calculation' : 'Show calculation'}
+                    {showCalculation ? t('Hide calculation') : t('Show calculation')}
                   </button>
                   <button
                     type="button"
@@ -193,20 +202,22 @@ export default function PayoutPreview({
                     onClick={() => setShowHonesty(v => !v)}
                     className={toggleClass}
                   >
-                    Why report honestly?
+                    {t('Why report honestly?')}
                   </button>
                 </div>
 
                 {showCalculation && (
                   <div className="space-y-2">
                     <p className="text-xs text-gray-600">
-                      Expected payout = Σ probability × payout, over every outcome. Amounts in{' '}
-                      {symbol}.
+                      <Trans
+                        text="Expected payout = Σ probability × payout, over every outcome. Amounts in {symbol}."
+                        symbol={symbol}
+                      />
                     </p>
                     <ul className="space-y-1 overflow-x-auto font-mono text-xs whitespace-nowrap">
                       {participants.map(participant => (
                         <li key={participant.id}>
-                          {participant.name || 'Unnamed participant'}:{' '}
+                          {participant.name || t('Unnamed participant')}:{' '}
                           {outcomes
                             .map(
                               outcome =>

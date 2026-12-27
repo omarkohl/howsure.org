@@ -362,7 +362,7 @@ describe('Resolution', () => {
     )
 
     expect(screen.getByText(/Payout Summary/i)).toBeInTheDocument()
-    expect(screen.getByText(/Bob has max bet set to 0/i)).toBeInTheDocument()
+    expect(screen.getByText(/The max bet is 0 for Bob\./)).toBeInTheDocument()
   })
 
   it('does not show warning when all participants have non-zero max bets', () => {
@@ -388,7 +388,7 @@ describe('Resolution', () => {
     )
 
     expect(screen.getByText(/Payout Summary/i)).toBeInTheDocument()
-    expect(screen.queryByText(/has max bet set to 0/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/The max bet is 0/)).not.toBeInTheDocument()
   })
 
   describe('discrete stakes formatting', () => {

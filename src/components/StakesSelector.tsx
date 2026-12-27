@@ -1,3 +1,4 @@
+import { t, translated } from '../i18n'
 import { useState, useEffect, useRef } from 'react'
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
 import { ChevronUpDownIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid'
@@ -49,6 +50,8 @@ export default function StakesSelector({ value, onChange, asField = false }: Sta
       : ALL_OPTIONS.filter(option => {
           const searchLower = query.toLowerCase()
           return (
+            translated(option.label).toLowerCase().includes(searchLower) ||
+            translated(option.name).toLowerCase().includes(searchLower) ||
             option.label.toLowerCase().includes(searchLower) ||
             option.name.toLowerCase().includes(searchLower)
           )
@@ -100,16 +103,16 @@ export default function StakesSelector({ value, onChange, asField = false }: Sta
             }`}
           >
             <span className="block truncate">
-              <span className="sr-only">Stakes: </span>
+              <span className="sr-only">{t('Stakes:')} </span>
               {selectedOption ? (
                 <>
                   {selectedOption.group === 'Non-monetary' && (
                     <span className="mr-2">{selectedOption.symbol}</span>
                   )}
-                  {selectedOption.label}
+                  {translated(selectedOption.label)}
                 </>
               ) : (
-                'Select stakes...'
+                t('Select stakes...')
               )}
             </span>
             <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2">
@@ -123,7 +126,7 @@ export default function StakesSelector({ value, onChange, asField = false }: Sta
             <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-4 py-3 sm:hidden">
               <div className="flex-1 text-center">
                 <div className="mx-auto mb-2 h-1 w-12 rounded-full bg-gray-300"></div>
-                <span className="text-sm font-medium text-gray-900">Select Stakes</span>
+                <span className="text-sm font-medium text-gray-900">{t('Select Stakes')}</span>
               </div>
               <button
                 type="button"
@@ -138,7 +141,7 @@ export default function StakesSelector({ value, onChange, asField = false }: Sta
                   document.activeElement?.dispatchEvent(escapeEvent)
                 }}
                 className="rounded-md p-1 text-gray-400 hover:text-gray-500 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                aria-label="Close"
+                aria-label={t('Close')}
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>
@@ -151,7 +154,7 @@ export default function StakesSelector({ value, onChange, asField = false }: Sta
                   ref={searchInputRef}
                   type="text"
                   className="w-full rounded-md border border-gray-300 py-1.5 pr-3 pl-9 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
-                  placeholder="Search..."
+                  placeholder={t('Search...')}
                   value={query}
                   onChange={e => setQuery(e.target.value)}
                   onClick={e => e.stopPropagation()}
@@ -209,7 +212,7 @@ export default function StakesSelector({ value, onChange, asField = false }: Sta
                           {option.group === 'Non-monetary' && (
                             <span className="mr-3">{option.symbol}</span>
                           )}
-                          {option.label}
+                          {translated(option.label)}
                         </span>
                         {/* Only show secondary text if it differs from label */}
                         {option.name !== option.label && (
@@ -223,7 +226,7 @@ export default function StakesSelector({ value, onChange, asField = false }: Sta
                 </div>
               ))}
               {filteredOptions.length === 0 && query !== '' && (
-                <div className="px-3 py-2 text-sm text-gray-700">No options found.</div>
+                <div className="px-3 py-2 text-sm text-gray-700">{t('No options found.')}</div>
               )}
             </div>
           </ListboxOptions>
