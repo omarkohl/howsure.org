@@ -23,7 +23,9 @@ func load(t *testing.T, index string) *App {
 		"index.html":             {Data: []byte(index)},
 		"sw.js":                  {Data: []byte("worker")},
 		"manifest.webmanifest":   {Data: []byte("{}")},
-		"favicon.png":            {Data: []byte("\x89PNG\r\n\x1a\n")},
+		"icon-192.png":           {Data: []byte("\x89PNG\r\n\x1a\n")},
+		"favicon.ico":            {Data: []byte("ico")},
+		"favicon.svg":            {Data: []byte("<svg/>")},
 		"assets/index-1a2b.js":   {Data: []byte("script")},
 		"assets/index-3c4d.css":  {Data: []byte("style")},
 		"workbox-835c8c05.js":    {Data: []byte("workbox")},
@@ -72,7 +74,9 @@ func TestServesTheBuiltApp(t *testing.T) {
 		{"/index.html", 200, "text/html; charset=utf-8", revalidate, page},
 		{"/sw.js", 200, "text/javascript; charset=utf-8", revalidate, "worker"},
 		{"/manifest.webmanifest", 200, "application/manifest+json", revalidate, "{}"},
-		{"/favicon.png", 200, "image/png", revalidate, "\x89PNG\r\n\x1a\n"},
+		{"/icon-192.png", 200, "image/png", revalidate, "\x89PNG\r\n\x1a\n"},
+		{"/favicon.ico", 200, "image/x-icon", revalidate, "ico"},
+		{"/favicon.svg", 200, "image/svg+xml", revalidate, "<svg/>"},
 		{"/workbox-835c8c05.js", 200, "text/javascript; charset=utf-8", revalidate, "workbox"},
 		{"/assets/index-1a2b.js", 200, "text/javascript; charset=utf-8", immutable, "script"},
 		{"/assets/index-3c4d.css", 200, "text/css; charset=utf-8", immutable, "style"},
@@ -147,7 +151,7 @@ func TestThePageKnowsItsAddress(t *testing.T) {
 }
 
 func TestLoadNeedsAPage(t *testing.T) {
-	_, err := Load(fstest.MapFS{"favicon.png": {}}, origin)
+	_, err := Load(fstest.MapFS{"favicon.ico": {}}, origin)
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("got %v, want fs.ErrNotExist", err)
 	}

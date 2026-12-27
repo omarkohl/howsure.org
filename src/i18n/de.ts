@@ -220,7 +220,6 @@ const de = {
   'Keyboard shortcuts': 'Tastenkürzel',
   Version: 'Version',
   'Report a bug': 'Fehler melden',
-  'Icon by {author}': 'Icon von {author}',
   'Say how sure you are, bet a little with friends, and find out who sees it more clearly.':
     'Sag, wie sicher du bist, wette ein wenig mit Freunden und finde heraus, wer klarer sieht.',
   'Settle a friendly wager fairly, whatever each side believes.':

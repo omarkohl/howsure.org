@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/icon-192.png" width="96" height="96" alt="Logo">
+  <img src="public/icon.svg" width="96" height="96" alt="Logo">
 </p>
 
 <h1 align="center">HowSure Tools</h1>
@@ -94,7 +94,3 @@ Without an account, all calculations are client-side, and there is no data colle
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
-## Attribution
-
-Icon by [Freepik](https://www.freepik.com/icon/handshake_1006657).

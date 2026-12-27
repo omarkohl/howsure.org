@@ -179,11 +179,7 @@ function App() {
     <>
       <div className="mx-auto w-full max-w-4xl px-4 py-4 sm:px-6 lg:px-8">
         <div className="mb-4 flex items-center gap-3 sm:gap-4">
-          <img
-            src={`${import.meta.env.BASE_URL}icon-180.png`}
-            alt=""
-            className="size-12 shrink-0"
-          />
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-12 shrink-0" />
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Wager Calculator</h1>
             <p className="text-gray-700">Betting is a tax on bullshit</p>

@@ -51,13 +51,19 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'og-image.png'],
+      includeAssets: [
+        'favicon.ico',
+        'favicon.svg',
+        'icon.svg',
+        'apple-touch-icon.png',
+        'og-image.png',
+      ],
       manifest: {
         name: 'HowSure Tools',
         short_name: 'HowSure',
         description: 'Calculate fair betting odds for friendly wagers using Brier scoring',
-        theme_color: '#18181b',
-        background_color: '#18181b',
+        theme_color: '#0b5563',
+        background_color: '#fff6dd',
         start_url: basePath,
         scope: basePath,
         display: 'standalone',

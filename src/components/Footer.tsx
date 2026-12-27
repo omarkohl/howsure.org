@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { t } from '../i18n'
-import Trans from '../i18n/Trans'
 import LanguageChooser from '../LanguageChooser'
 
 interface FooterProps {
@@ -36,14 +35,6 @@ export default function Footer({ children, commitDate, commitHash, repoUrl }: Fo
             </span>
           )}
           {hasRepoUrl && <Outside href={`${repoUrl}/issues`}>{t('Report a bug')}</Outside>}
-          <span>
-            <Trans
-              text="Icon by {author}"
-              author={
-                <Outside href="https://www.freepik.com/icon/handshake_1006657">Freepik</Outside>
-              }
-            />
-          </span>
         </div>
       </div>
     </footer>
