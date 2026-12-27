@@ -2428,7 +2428,8 @@ export interface paths {
     /**
      * Save a wager of the calculator, all of it or nothing
      * @description The same as a claim with a round, but without a private entry before it, and with the people in
-     *     the order of the calculator: it decides who gets the rest of a payout.
+     *     the order of the calculator: it decides who gets the rest of a payout. If nobody is the user, they only write
+     *     down a bet of others, and decide about its result.
      */
     post: {
       parameters: {
@@ -3392,8 +3393,11 @@ export interface components {
       others: (string | null)[]
       /** @description Of the same people, in the same order; null for whoever has no account */
       usernames: (string | null)[]
-      /** @description The last numbers of the user; in a wager, those of the bet, also if it waits */
-      probabilities: components['schemas']['Probabilities']
+      /**
+       * @description The last numbers of the user; in a wager, those of the bet, also if it waits. Empty if the user has only
+       *     written down a bet of others.
+       */
+      probabilities: number[]
       /** @description When the user entered them */
       updatedAt: components['schemas']['Time']
       result: components['schemas']['Result'] | null

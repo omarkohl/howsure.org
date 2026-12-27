@@ -47,13 +47,13 @@ describe('with accounts', () => {
   describe('logged out', () => {
     it('adds "Log in" to the navigation and asks the server nothing', async () => {
       await visit('/')
-      expect(navLinks()).toEqual(['Log in'])
+      expect(navLinks()).toEqual(['Home', 'Log in'])
       expect(within(nav()).getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
       expect(await heading('Betting is a tax on bullshit')).toBeVisible()
       await openMenu()
       expect(navLinks()).toEqual([
-        'Log in',
         'Home',
+        'Log in',
         'Wager Calculator',
         'How sure are you?',
         'Good thinking',
@@ -327,9 +327,9 @@ describe('with accounts', () => {
       const inMenu = () => within(nav())
       await userEvent.click(menu)
       expect(navLinks()).toEqual([
+        'Home',
         'My wagers', // the icon
         'New bet',
-        'Home',
         'My predictions',
         'My wagers',
         'My groups',
@@ -359,9 +359,9 @@ describe('with accounts', () => {
       expect(inMenu().queryByRole('link', { name: 'My groups' })).toBeNull()
     })
 
-    it('has a way back, also for whoever has come with a link', async () => {
+    it('has a way to the main screen on every page', async () => {
       await visit('/account')
-      await userEvent.click(await screen.findByRole('button', { name: 'Back' }))
+      await userEvent.click(await screen.findByRole('link', { name: 'Home' }))
       expect(await heading('Hello, omar')).toBeInTheDocument()
     })
 

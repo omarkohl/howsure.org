@@ -1,7 +1,7 @@
 import { useContext, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { t } from './i18n'
-import { goBack } from './navigation'
+import Link from './Link'
 import type { RouteId } from './routes'
 import { TopBarSlot } from './topBarSlot'
 
@@ -10,7 +10,8 @@ export function InTopBar({ children }: { children: ReactNode }) {
   return slot ? createPortal(children, slot) : children
 }
 
-/** On yellow, above every page: the way back, what the page puts there, and `children` at the end. */
+/** On yellow, above every page, with everything always at the same place: the way home, what the page puts there, and
+ * `children` at the end. */
 export default function TopBar({
   current,
   slotRef,
@@ -23,17 +24,16 @@ export default function TopBar({
   return (
     <nav
       aria-label={t('Main')}
-      className="flex min-h-16 items-center gap-2 px-3 py-2 sm:px-5 lg:min-h-18"
+      className="flex min-h-16 items-center gap-2 px-3 py-2 sm:px-5 lg:h-18"
     >
-      {current !== 'landing' && (
-        <button
-          type="button"
-          onClick={goBack}
-          className="min-h-11 shrink-0 rounded-xl bg-white px-4 font-semibold text-gray-900 hover:bg-gray-50 focus:ring-2 focus:ring-blue-600 focus:outline-none"
-        >
-          {t('Back')}
-        </button>
-      )}
+      <Link
+        to="landing"
+        current={current}
+        className="flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-white/50 focus:ring-2 focus:ring-blue-600 focus:outline-none"
+      >
+        <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-10" />
+        <span className="sr-only">{t('Home')}</span>
+      </Link>
       <div ref={slotRef} className="min-w-0 flex-1" />
       {children}
     </nav>

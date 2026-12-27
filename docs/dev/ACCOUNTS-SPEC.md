@@ -316,16 +316,16 @@ it is an error (404).
 - The mail does not say what the claim is, as phones show mails while they are locked. It has a link to
   the claim, and one that turns reminders off without a login, for 90 days (`/reminders#<token>`, after a
   click there: programs that check mails open links). A change of the address ends the links in older mails.
-- The start page is a table with the friends of the user, see [Layouts](#layouts). A tap on the own seat, or "Just for
-  me", opens a short form for yes or no: claim, number, day. Enter saves, and the next one can follow at once. "More fields"
-  goes on in "New" with the same draft. What does not fit the short form any more is kept on the device and listed as not
-  saved.
-- The list of predictions has the same form at the top. The short form there and that of the wagers can be closed;
+- The start page is a table with the friends of the user, see [Layouts](#layouts). "New prediction"
+  opens the form without other people.
+- The list of predictions has a short form for yes or no at the top: claim, number, day. Enter saves, and the next one can
+  follow at once. "More fields" goes on in "New" with the same draft. What does not fit the short form any more is kept on the
+  device and listed as not saved. The short form there and that of the wagers can be closed;
   `localStorage` remembers it for each. The list of wagers has one for the usual wager: yes or no,
   with one other person, and one amount for both. It creates claim and bet at once (`POST /wagers`).
 - `GET /tasks` has the claims whose day has come and those that come next together, and the page decides with the clock of
   the user; so a copy that is read offline on the next day is right too. It loads again when somebody comes back to it.
-  The next three days and the last five other predictions are behind the own seat.
+  The open predictions are in a list of their own as long as only the user is chosen.
 - Every hour the server also deletes confirmations after a day, sessions 90 days after the last visit and
   reminders after 90 days, and empties the write-ahead log of the database: it would still hold what
   was deleted.
@@ -511,8 +511,8 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   `/groups/join`, `/guest`, `/payments`, `/stats`,
   `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/results`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open, due or finished claims) is in the hash, so it survives a reload and coming back.
-- No menu bar and no footer when logged in. The top of each page is yellow (`TopBar.tsx`) and has "Back", what the page puts there
-  (`InTopBar`), the lists as an icon, and the own face, which opens the menu with all pages, the shortcuts, the language and the
+- No menu bar and no footer when logged in. The top of each page is yellow (`TopBar.tsx`) and has the icon of the site, which leads to the start page, what the page puts there
+  (`InTopBar`), the lists as an icon, and the own face. These three have the same place on every page. The face opens the menu with all pages, the shortcuts, the language and the
   version (`SiteMenu.tsx`). Visitors have the same with fewer pages, "Log in", and one line at the bottom with privacy and language.
 - **Look**: a yellow background, white sheets on it, the font Fredoka from this site (nobody else learns who visits it). The start page
   and "New" have the table on the left and a sheet on the right (`ui/Split.tsx`), on a phone below each other. The main button
@@ -640,14 +640,22 @@ wager last. The seat after them opens the list of all, with a search, and adds a
 
 - **Friends** are all people from the wagers, groups and `/people`; nothing else is stored. Someone with an account is a
   full circle, a guest a white one with a dashed line and the word "guest". Guests with the same name are one person.
-- **Whose table**: "Everyone", or a group. It starts with the group that had a wager last. More than 2 groups are in a list
-  that opens, from 9 with a search. At the table of a group, only its members have seats. Whoever else is
-  chosen is below it, as "Not in this group": nobody should think that a choice adds somebody to a group.
-- **Nobody chosen**: what waits for the user, their open wagers, those between the others of the group, the last results. "Just for me" opens "New" without people.
+- **Whose table**: "Everyone", or a group. It starts with the group that had a wager last. Up to 6 groups stand beside each other
+  if there is room for them. Otherwise they are in a list that opens, from 9 with a search. At the table of a group, only its members have seats. Whoever else is
+  chosen is below it, as "Not in this group": nobody should think that a choice adds somebody to a group. The table does not move.
+- **Who is chosen takes part**, with a ring and a tick. The user is chosen at first. Only the user: a prediction. With others: a
+  bet. Without the user: a [bet between guests](#a-bet-between-guests). What cannot start says why (`WhyNot.tsx`).
+- **Only the user chosen**: what waits for the user, their open wagers, those between the others of the group, the last results, their open predictions.
   Each list shows 3 rows first.
 - **Somebody chosen**: all open and finished wagers with all of those people, also those between them which the group sees,
   and how often the user was closer to the truth. "Bet with …" opens "New" with them.
 - **A guest chosen**: "… wants an account" makes a [link for them](#guests-who-get-an-account).
+
+### A bet between guests
+
+The user writes it down for others and takes no part. They own the wager and see it as "Between Nora, Tom", but have no
+numbers, no score and nothing at risk in it. `POST /wagers` takes it if nobody in it is the user and all are guests: whoever has an
+account bets there, as nobody else can enter their numbers. It is not offered to groups. The owner sets the result.
 
 **"New" form**: one page. Without people it is a prediction. With people it is a wager too, and shows the amount and the
 groups.

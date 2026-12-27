@@ -56,6 +56,8 @@ type NewRound struct {
 	Guests      []Guest         `json:"guests"`
 	Invitations []NewInvitation `json:"invitations"`
 	Groups      []string        `json:"groups"` // that see the wager. Later, all have to agree
+	// onlyRecorded: the user has no bet, see Better
+	onlyRecorded bool
 }
 
 // Bet is what one person says and risks. The lowest max bet of a round counts for everybody.

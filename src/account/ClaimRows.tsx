@@ -2,7 +2,7 @@ import { t, translated } from '../i18n'
 import Link from '../Link'
 import { payoutInWords } from './bets'
 import { isDue } from './claimList'
-import { DELETED, formatDay, inWords, resultInWords, type ClaimSummary } from './claims'
+import { DELETED, formatDay, inWords, isOfOthers, resultInWords, type ClaimSummary } from './claims'
 import { today } from './days'
 import DueBadge from './DueBadge'
 import ProposalBadge from './ProposalBadge'
@@ -33,7 +33,7 @@ export default function ClaimRows({
             suffix={`/${claim.id}`}
             className={`${ROW} ${isHot ? 'bg-glow hover:brightness-95' : 'hover:bg-gray-50'}`}
           >
-            <Faces people={[null, ...friendsIn(claim)]} />
+            <Faces people={isOfOthers(claim) ? friendsIn(claim) : [null, ...friendsIn(claim)]} />
             <span className="min-w-0 flex-1">
               <Row claim={claim} mixed={mixed} />
             </span>
@@ -55,10 +55,10 @@ function Row({ claim, mixed }: { claim: ClaimSummary; mixed: boolean }) {
       <span className="block text-sm text-gray-700">
         {[
           claim.others.length > 0 &&
-            t('With {names}', {
+            t(isOfOthers(claim) ? 'Between {names}' : 'With {names}', {
               names: claim.others.map(name => name ?? translated(DELETED)).join(', '),
             }),
-          isWager ? t('You say {numbers}', { numbers }) : numbers,
+          isWager && numbers ? t('You say {numbers}', { numbers }) : numbers,
         ]
           .filter(Boolean)
           .join(' · ')}

@@ -7,7 +7,6 @@ import calculator from './de/calculator'
 const de = {
   ...calculator,
   Language: 'Sprache',
-  '{others} and {last}': '{others} und {last}',
 
   // Used in many places
   Back: 'Zurück',
@@ -34,11 +33,9 @@ const de = {
   'Hello, {name}': 'Hallo, {name}',
   'The table': 'Der Tisch',
   'New bet': 'Neue Wette',
-  'Just for me': 'Nur für mich',
   'Your friends': 'Deine Freunde',
   '{n} open': '{n} offen',
   'open with {names}': 'offen mit {names}',
-  'What do you disagree about?': 'Was seht ihr verschieden?',
   'questions wait for you': { one: 'Frage wartet auf dich', other: 'Fragen warten auf dich' },
   Open: 'Offen',
   'Open between the others': 'Offen zwischen den anderen',
@@ -46,7 +43,6 @@ const de = {
   'All results, as a table': 'Alle Ergebnisse als Tabelle',
   'Latest results of the others': 'Letzte Ergebnisse der anderen',
   'With {names}': 'Mit {names}',
-  'You and {names}': 'Du und {names}',
   'You were closer to the truth in {won} of {all} wagers between the two of you.':
     'In {won} von {all} Wetten zwischen euch beiden warst du näher an der Wahrheit.',
   'A guest has no account: you enter the numbers together, on this device.':
@@ -57,20 +53,14 @@ const de = {
   'No wagers yet. What do you see differently?': 'Noch keine Wetten. Was seht ihr verschieden?',
   'At the table of {groups}, you also see wagers without you.':
     'Am Tisch von {groups} siehst du auch Wetten ohne dich.',
-  'Predictions without a bet. They train your sense for how sure you are, and only you see them.':
-    'Vorhersagen ohne Wette. Sie schulen dein Gefühl dafür, wie sicher du bist, und nur du siehst sie.',
   'Do you know the result?': 'Weißt du, wie es ausging?',
-  'Expected next': 'Demnächst erwartet',
   Latest: 'Neueste',
-  'All my predictions': 'Alle meine Vorhersagen',
   '{name} is blocked.': '{name} ist blockiert.',
   Invitations: 'Einladungen',
   '{name} invites you to a wager': '{name} lädt dich zu einer Wette ein',
   'Until {time}': 'Bis {time}',
   'Look at the invitation': 'Einladung ansehen',
   'of {name}': 'von {name}',
-  'Begin with something whose result you will know soon. Then you see how good your prediction was. Nobody here to bet with? “Just for me” is a good start.':
-    'Fang mit etwas an, dessen Ergebnis du bald kennst. Dann siehst du, wie gut deine Vorhersage war. Niemand zum Wetten da? „Nur für mich“ ist ein guter Anfang.',
   'Nothing waits for you now.': 'Gerade wartet nichts auf dich.',
   'You expected to know it by now. Say what happened, or choose a later day.':
     'Inzwischen wolltest du es wissen. Sag, was passiert ist, oder wähle einen späteren Tag.',
@@ -116,6 +106,7 @@ const de = {
   'Invite {name} with a link': '{name} mit einem Link einladen',
   'Invite the user {name}': 'Benutzer {name} einladen',
 
+  '{others} and {last}': '{others} und {last}',
   // A new prediction or wager
   'This has no result any more.': 'Das hat kein Ergebnis mehr.',
   'Where you differ': 'Wo ihr euch unterscheidet',
@@ -215,7 +206,6 @@ const de = {
   Account: 'Konto',
   Menu: 'Menü',
   'All pages': 'Alle Seiten',
-  'Account of {name}': 'Konto von {name}',
   'Logging out…': 'Abmelden…',
   'Log out': 'Abmelden',
   'Keyboard shortcuts': 'Tastenkürzel',
@@ -439,6 +429,26 @@ const de = {
   'In a year': 'In einem Jahr',
   'No idea': 'Keine Ahnung',
   'Back to the form': 'Zurück zum Formular',
+  'Between {names}': 'Zwischen {names}',
+  'Say what the bet is about.': 'Sag, worum es bei der Wette geht.',
+  'Bet between {names}': 'Wette zwischen {names}',
+  'Next, you give the device to {names}, one after the other.':
+    'Als Nächstes gibst du das Gerät {names}, einem nach dem anderen.',
+  'Tap a friend to bet with them': 'Tippe auf jemanden, um zu wetten',
+  'Open wagers': 'Offene Wetten',
+  'Open predictions': 'Offene Vorhersagen',
+  'Begin with something whose result you will know soon. Then you see how good your prediction was. Nobody here to bet with? Start with a prediction of your own.':
+    'Beginne mit etwas, dessen Ergebnis du bald kennst. Dann siehst du, wie gut deine Vorhersage war. Niemand zum Wetten da? Beginne mit einer eigenen Vorhersage.',
+  'Each of them chooses an amount. The lowest one counts for everybody.':
+    'Alle wählen einen eigenen Betrag. Der niedrigste gilt für alle.',
+  'Nobody is chosen. Tap yourself for a prediction, and others too for a bet.':
+    'Niemand ist ausgewählt. Tippe auf dich für eine Vorhersage, und auch auf andere für eine Wette.',
+  'A bet needs two people. Tap yourself or somebody else.':
+    'Für eine Wette braucht es zwei. Tippe auf dich oder auf jemand anderen.',
+  '{names} have accounts and bet there. Tap yourself to bet with them.': {
+    one: '{names} hat ein eigenes Konto und wettet dort. Tippe auf dich, um mitzuwetten.',
+    other: '{names} haben eigene Konten und wetten dort. Tippe auf dich, um mitzuwetten.',
+  },
 }
 
 export type Dictionary = typeof de

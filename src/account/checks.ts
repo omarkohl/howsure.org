@@ -29,7 +29,8 @@ export function problemOf(change: Change): string | null {
       return problemOfRound(change.claim, change.body)
     case 'wager': {
       const { participants } = change.body
-      const own = { note: '', ...participants.find(p => p.name === null)! }
+      const you = participants.find(p => p.name === null)
+      const own = you && { note: '', ...you }
       const guests = participants.flatMap(({ name, ...bet }) =>
         name === null ? [] : { name, ...bet }
       )
@@ -89,7 +90,8 @@ function problemOfBet({
   invitations = [],
   taken = [],
 }: {
-  own: Parameters<typeof problemOfOwn>[0]
+  /** Not there if the user only writes down a bet of others */
+  own?: Parameters<typeof problemOfOwn>[0]
   /** Without a name: who takes part already */
   guests: { name?: string; probabilities: number[] }[]
   invitations?: NewInvitation[]
@@ -116,7 +118,7 @@ function problemOfBet({
     (invited.some((name, i) => names.includes(name) || invited.indexOf(name) < i)
       ? 'You have the same person twice.'
       : null) ??
-    problemOfOwn(own) ??
+    (own ? problemOfOwn(own) : null) ??
     problemOfAll(guests)
   )
 }

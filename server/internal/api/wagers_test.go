@@ -54,6 +54,29 @@ func TestSaveAWagerOfTheCalculator(t *testing.T) {
 	}
 }
 
+// The user is at the table when two guests bet with each other.
+func TestSaveAWagerOfOthers(t *testing.T) {
+	s := newSite(t)
+	b := s.user("omar")
+	alone := `{"text":"Who wins?","outcomes":["Ann","Bo"],"stakes":"eur","participants":[{"name":"Tom","probabilities":[1000,9000],"maxBet":1000}]}`
+	b.send("POST", "/api/wagers", alone).wantInvalid(t, "A wager is a bet with 2 to 8 people.")
+	c := b.send("POST", "/api/wagers", strings.Replace(alone, `}]}`, `},{"name":"Baani","probabilities":[9000,1000],"maxBet":500}]}`, 1)).claim(t)
+	if !c.TakesPart || !c.May.SetResult || !c.May.Delete || len(c.Entries) != 2 || len(c.Rounds[0].Participants) != 2 || c.AtRisk != 0 {
+		t.Errorf("claim %+v", c)
+	}
+	if list := b.list("wagers", "open"); len(list) != 1 || list[0].HasBet || len(list[0].Probabilities) != 0 || len(list[0].Others) != 2 {
+		t.Errorf("wagers %+v", list)
+	}
+	s.wait(time.Hour)
+	c = b.setResult(c, 0)
+	if got := money(c); got != "Tom 1.62 -400, Baani 0.02 400; Tom Baani 400" || c.Score != nil {
+		t.Errorf("%s, score %v", got, c.Score)
+	}
+	if list := b.list("wagers", "finished"); len(list) != 1 || list[0].Payout != nil || list[0].Score != nil {
+		t.Errorf("finished wagers %+v", list)
+	}
+}
+
 func TestSaveAWagerThatIsDecided(t *testing.T) {
 	s := newSite(t)
 	b := s.user("omar")
@@ -86,8 +109,8 @@ func TestWagersOfTheCalculatorThatAreRefused(t *testing.T) {
 		replaced(`" Who wins? "`, `" "`): "The claim is empty.",
 		replaced(`"Bo"`, `"Ann"`):        "Two outcomes have the same name.",
 		replaced(`eur`, `<b>`):           "unit of the wager",
-		replaced(`null`, `"Omar"`):       "Exactly one of the people is you.",
-		replaced(`"Chau"`, `null`):       "Exactly one of the people is you.",
+		replaced(`null`, `"Omar"`):       "A guest cannot have the name Omar",
+		replaced(`"Chau"`, `null`):       "Only one of the people is you.",
 		replaced(`"Chau"`, `"baani"`):    "Somebody else has the name baani",
 		replaced(`1500`, `0`):            "Chau: The amount must be",
 		replaced(`2000`, `0`):            "You: The amount must be",

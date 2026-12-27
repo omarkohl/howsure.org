@@ -8,7 +8,7 @@ const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: true })
 
 async function betWithNora(page: Page) {
-  await button(page, 'New bet').click()
+  await button(page, 'New prediction').click()
   await page.getByRole('textbox', { name: 'Claim' }).fill('It rains on Sunday')
   await page.getByRole('spinbutton', { name: 'Your probability for Yes' }).fill('80')
   await button(page, 'Somebody else').click()
@@ -96,7 +96,7 @@ test.describe('Accessibility', () => {
       )
     }
     await signUp(page, address)
-    await expect(button(page, 'New bet')).toBeVisible()
+    await expect(button(page, 'New prediction')).toBeVisible()
     await check()
     await betWithNora(page)
     await check()
@@ -107,4 +107,39 @@ test.describe('Accessibility', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good thinking')
     await check()
   })
+})
+
+test('a bet between two guests, whom the user has at the table', async ({ page, address }) => {
+  await signUp(page, address)
+  const add = async (name: string) => {
+    await button(page, 'Somebody else').click()
+    await page.getByRole('textbox', { name: 'Search, or type a new name' }).fill(name)
+    await page.getByRole('button', { name: `Add ${name} as a guest` }).click()
+  }
+  await button(page, 'You').click()
+  await expect(page.getByText(/^Nobody is chosen/)).toBeVisible()
+  await add('Nora')
+  await add('Tom')
+  await button(page, 'Bet between Nora and Tom').click()
+  await page.getByRole('textbox', { name: 'Claim' }).fill('The cat comes home')
+  await button(page, 'Bet between Nora and Tom').click()
+  for (const [name, number, next] of [
+    ['Nora', '80', 'Next person'],
+    ['Tom', '30', 'Show all numbers'],
+  ]) {
+    await expect(page.getByRole('heading', { name: `Give the device to ${name}` })).toBeVisible()
+    await page.getByRole('spinbutton', { name: `${name}’s probability for Yes` }).fill(number)
+    await button(page, '5').click()
+    await button(page, next).click()
+  }
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The cat comes home')
+  await button(page, 'Resolve').click()
+  await button(page, 'Yes').click()
+  await expect(page.getByText('Finished wager: Yes')).toBeVisible()
+  await expect(page.getByText(/Tom pays Nora/)).toBeVisible()
+  await page.getByRole('link', { name: 'Home' }).click()
+  await button(page, 'Nora guest').click()
+  await expect(
+    page.getByRole('region', { name: 'Results of the others' }).getByRole('link')
+  ).toContainText('Between Nora, Tom')
 })

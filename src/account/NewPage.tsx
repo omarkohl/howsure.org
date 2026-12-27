@@ -9,7 +9,15 @@ import { getSavedStakes } from '../storage/stakesPreference'
 import { decodeWagerFromHash } from '../storage/urlHash'
 import { getOwner } from './account'
 import { ApiError } from './api'
-import { betDraftOf, betDraftName, completed, MAX_OTHERS, toRound } from './bets'
+import {
+  betDraftOf,
+  betDraftName,
+  cleanName,
+  completed,
+  MAX_OTHERS,
+  toAmount,
+  toRound,
+} from './bets'
 import { problemOfInvitation } from './checks'
 import {
   againInHash,
@@ -20,12 +28,14 @@ import {
   fitsQuickForm,
   newBet,
   newDraft,
+  toNewClaim,
   type Claim,
+  type GuestBet,
   type NewBet,
   type NewDraft,
 } from './claims'
 import { save as saveChange } from './delivery'
-import { dropDraft, openKept, readDraft, writeDraft } from './drafts'
+import { dropDraft, dropNew, openKept, readDraft, writeDraft } from './drafts'
 import { ExpectedField, MoreFields, NumbersField } from './fields'
 import Why from '../learn/Why'
 import { OfflineNote } from './notes'
@@ -39,10 +49,13 @@ import {
   groupAtFirst,
   isGuest,
   outsidersOf,
+  planFor,
   seated,
   stranger,
   type Friend,
 } from './table/people'
+import WhyNot from './table/WhyNot'
+import { toHundredths } from './ownNumbers'
 import RoundTable, { PLACES } from './table/RoundTable'
 import Certainty from './Certainty'
 import Split from '../ui/Split'
@@ -61,6 +74,7 @@ import Waiting from './Waiting'
 /** Whom the user has chosen at the table, in the history entry of the page */
 export interface NewWith {
   with: Friend[]
+  isYouIn: boolean
   table: string
 }
 
@@ -70,7 +84,8 @@ function peopleFromTable(name: string, owner: string): NewBet | null {
   if (!state?.with || !state.table) return null
   window.history.replaceState(null, '', window.location.href)
   const draft = readDraft<NewDraft>(name, owner, null)
-  const bet = { ...(draft?.bet ?? newBet()), people: state.with, table: state.table, groups: null }
+  const bet = { ...(draft?.bet ?? newBet()), people: state.with, table: state.table }
+  Object.assign(bet, { isOfOthers: state.isYouIn === false, groups: null })
   if (draft) writeDraft(name, owner, null, { ...draft, bet })
   return bet
 }
@@ -171,8 +186,11 @@ function NewForm({
   const { groups, known } = useKnown()
   const { people } = bet
   const guests = people.filter(isGuest)
-  const fitting = people.length > 0 ? fittingGroups(groups, people) : []
-  const first = people.length > 0 ? groupAtFirst(groups, people, bet.table) : undefined
+  const plan = planFor(people, !bet.isOfOthers)
+  const isBet = plan === 'bet'
+  const isBetween = plan === 'between'
+  const fitting = isBet ? fittingGroups(groups, people) : []
+  const first = isBet ? groupAtFirst(groups, people, bet.table) : undefined
   // A choice of the user stays as long as it is possible
   const seenBy = bet.groups
     ? fitting.filter(g => bet.groups!.some(chosen => chosen.id === g.id))
@@ -205,6 +223,37 @@ function NewForm({
       }
     })
 
+  /** Only guests have a bet, so there are no numbers of the user to save first. */
+  const sendOfOthers = (guestBets: Record<string, GuestBet>) =>
+    starting.run(async () => {
+      const { text, details, expectedOn, outcomes } = toNewClaim(draft)
+      const participants = guests.map(({ key, name }) => ({
+        name: cleanName(name),
+        probabilities: toHundredths(guestBets[key].numbers),
+        maxBet: toAmount(guestBets[key].maxBet),
+      }))
+      const result = await saveChange({
+        kind: 'wager',
+        // Not the key of the draft: that may have become a prediction before
+        body: {
+          key: `${draft.key} others`,
+          text,
+          details,
+          expectedOn,
+          outcomes,
+          stakes,
+          participants,
+        },
+      })
+      dropNew(draft.key)
+      if (!isOpen()) return
+      redirect(
+        result.kind === 'saved'
+          ? claimPath(result.claim.id)
+          : pathFor('landing', import.meta.env.BASE_URL)
+      )
+    })
+
   const send = (what: Partial<NewBet> = {}) => {
     const sent = { ...bet, ...what, groups: seenBy.map(({ id, name }) => ({ id, name })) }
     void save(
@@ -220,13 +269,16 @@ function NewForm({
 
   const submit = () => {
     setProblem('')
-    if (people.length > 0 && bet.maxBet.lessThan('0.01')) {
+    if (!canSend) return
+    if (isBetween && !draft.text.trim()) return setProblem(t('Say what the bet is about.'))
+    if (isBet && bet.maxBet.lessThan('0.01')) {
       return setProblem(t('Say how much is at stake.'))
     }
     if (guests.length > 0 && draft.text.trim()) return setIsPassing(true)
     send()
   }
 
+  const canSend = plan === 'prediction' || isBet || isBetween
   const isBusy = busy || starting.busy
   const waits = useWaiting().some(({ key }) => key === draft.key)
   if (isPassing && guests.length > 0) {
@@ -237,8 +289,8 @@ function NewForm({
         guests={guests}
         stakes={stakes}
         busy={isBusy}
-        error={error}
-        onDone={guestBets => send({ guestBets })}
+        error={error || starting.error}
+        onDone={guestBets => (isBetween ? void sendOfOthers(guestBets) : send({ guestBets }))}
         onCancel={() => setIsPassing(false)}
       />
     )
@@ -261,18 +313,26 @@ function NewForm({
           onChange={changeBet}
         />
       }
+      below={<TooMany people={people} />}
       foot={
-        <Button submit look="primary" wide>
-          {isBusy
-            ? t('Saving…')
-            : people.length === 0
-              ? t('Save')
-              : guests.length === people.length
-                ? t('Bet with {names}', { names: listOf(people.map(p => p.name)) })
-                : t('Invite {names}', {
-                    names: listOf(people.filter(p => !isGuest(p)).map(p => p.name)),
-                  })}
-        </Button>
+        <>
+          <WhyNot plan={plan} people={people} />
+          {canSend && (
+            <Button submit look="primary" wide>
+              {isBusy
+                ? t('Saving…')
+                : plan === 'prediction'
+                  ? t('Save')
+                  : isBetween
+                    ? t('Bet between {names}', { names: listOf(people.map(p => p.name)) })
+                    : guests.length === people.length
+                      ? t('Bet with {names}', { names: listOf(people.map(p => p.name)) })
+                      : t('Invite {names}', {
+                          names: listOf(people.filter(p => !isGuest(p)).map(p => p.name)),
+                        })}
+            </Button>
+          )}
+        </>
       }
     >
       <h1 tabIndex={-1} className="text-xl font-semibold text-gray-900 focus:outline-none">
@@ -335,35 +395,37 @@ function NewForm({
             </div>
           </details>
         </div>
-        <div>
-          <h2 className={HEADING}>{t('How likely is it?')}</h2>
-          <NumbersField
-            whose={t('Your')}
-            outcomes={draft.outcomes}
-            numbers={draft.numbers}
-            onChange={numbers => change({ numbers })}
-          />
-          <Certainty numbers={draft.numbers.map(n => n.probability.toNumber())} />
-          <div className="flex flex-wrap gap-x-6">
-            <Why lesson="find" text="How do I find my number?" />
-            {people.length > 0 && (
-              <Why lesson="honest" text="Can I win more with another number?" />
-            )}
-          </div>
-        </div>
-        <TextArea
-          label={t('Why do you think so?')}
-          optional
-          value={draft.note}
-          onChange={note => change({ note })}
-        />
-        {people.length > 0 && <StakeFields bet={bet} stakes={stakes} onChange={changeBet} />}
+        {!bet.isOfOthers && (
+          <>
+            <div>
+              <h2 className={HEADING}>{t('How likely is it?')}</h2>
+              <NumbersField
+                whose={t('Your')}
+                outcomes={draft.outcomes}
+                numbers={draft.numbers}
+                onChange={numbers => change({ numbers })}
+              />
+              <Certainty numbers={draft.numbers.map(n => n.probability.toNumber())} />
+              <div className="flex flex-wrap gap-x-6">
+                <Why lesson="find" text="How do I find my number?" />
+                {isBet && <Why lesson="honest" text="Can I win more with another number?" />}
+              </div>
+            </div>
+            <TextArea
+              label={t('Why do you think so?')}
+              optional
+              value={draft.note}
+              onChange={note => change({ note })}
+            />
+          </>
+        )}
+        {(isBet || isBetween) && <StakeFields bet={bet} stakes={stakes} onChange={changeBet} />}
         <ExpectedField
           hint={t('You are reminded then to say what happened.')}
           draft={draft}
           onChange={change}
         />
-        {people.length > 0 && (
+        {isBet && (
           <GroupChoice
             key={people.map(p => p.key).join()}
             fitting={fitting}
@@ -379,23 +441,31 @@ function NewForm({
             onChange={groups => changeBet({ groups })}
           />
         )}
-        {(problem || error) && <ErrorText>{problem || error}</ErrorText>}
+        {(problem || error || starting.error) && (
+          <ErrorText>{problem || error || starting.error}</ErrorText>
+        )}
         {earlier && (
           <SavedBefore id={earlier}>
             {t('Your first try was saved, without your last changes.')}
           </SavedBefore>
         )}
         <p className="text-sm wrap-anywhere text-gray-700">
-          {people.length === 0
+          {plan === 'prediction'
             ? t(
                 'Nobody is chosen, so this is a prediction just for you. You can still bet on it later.'
               )
-            : guests.length > 0
-              ? t(
-                  'Next, you give the device to {names}. Nobody sees your number and your amount until then.',
-                  { names: listOf(guests.map(p => p.name)) }
-                )
-              : t('Nobody sees your number before the others have said theirs.')}
+            : isBetween
+              ? t('Next, you give the device to {names}, one after the other.', {
+                  names: listOf(people.map(p => p.name)),
+                })
+              : !isBet
+                ? ''
+                : guests.length > 0
+                  ? t(
+                      'Next, you give the device to {names}. Nobody sees your number and your amount until then.',
+                      { names: listOf(guests.map(p => p.name)) }
+                    )
+                  : t('Nobody sees your number before the others have said theirs.')}
         </p>
       </div>
     </Split>
@@ -412,9 +482,16 @@ export interface NotStarted {
   notStarted?: string
 }
 
+const TooMany = ({ people }: { people: Friend[] }) =>
+  people.length >= MAX_OTHERS && (
+    <p role="status" className="text-center text-sm text-gray-900">
+      {t('A wager has room for 8 people, you included.')}
+    </p>
+  )
+
 /** The usual friends. A tap is enough to bet with somebody. */
 function TableOfPeople({
-  bet: { people, table },
+  bet: { people, table, isOfOthers },
   text,
   groups,
   known,
@@ -446,6 +523,8 @@ function TableOfPeople({
         seats={seats}
         more={more}
         chosen={people}
+        isYouOn={!isOfOthers}
+        onYou={() => onChange({ isOfOthers: !isOfOthers })}
         onToggle={toggle}
         onMore={() => setIsSearching(true)}
       >
@@ -453,14 +532,9 @@ function TableOfPeople({
           {text ||
             (people.length === 0
               ? t('Tap whoever sees it differently')
-              : t('You and {names}', { names: listOf(people.map(p => p.name)) }))}
+              : listOf([...(isOfOthers ? [] : [t('You')]), ...people.map(p => p.name)]))}
         </p>
       </RoundTable>
-      {people.length >= MAX_OTHERS && (
-        <p role="status" className="text-sm text-gray-700">
-          {t('A wager has room for 8 people, you included.')}
-        </p>
-      )}
       <PeopleSheet
         title={t('Who bets with you?')}
         isOpen={isSearching}

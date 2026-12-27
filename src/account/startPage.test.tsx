@@ -75,12 +75,6 @@ const TASKS = 'GET /api/tasks'
 const claimField = () => screen.getByRole('textbox', { name: 'What do you think will happen?' })
 const number = () => screen.getByRole('spinbutton', { name: /^How likely is it/ })
 
-/** The seat of the user: predictions without a bet */
-const sitAlone = async () => {
-  await userEvent.click(await screen.findByRole('button', { name: 'You' }))
-  await screen.findByRole('region', { name: 'Just for me' })
-}
-
 const section = async (name: string) => within(await screen.findByRole('region', { name }))
 const links = (inside: Awaited<ReturnType<typeof section>>) =>
   inside.queryAllByRole('link').map((link: HTMLElement) => link.textContent)
@@ -123,12 +117,12 @@ describe('the start page', () => {
       '2questions wait for you'
     )
     expect(due.getByRole('link', { name: /Long ago/ })).toHaveAttribute('href', '/claims/Long ago')
-    await sitAlone()
-    const next = await section('Expected next')
+    const next = await section('Open predictions')
     expect(links(next)).toEqual([
       expect.stringContaining('Tomorrow'),
       expect.stringContaining('Next year'),
       expect.stringContaining('In two years'),
+      expect.stringContaining('In three years'),
     ])
   })
 
@@ -136,15 +130,14 @@ describe('the start page', () => {
     server[TASKS] = tasks()
     await visit('/')
     expect(await screen.findByText(/^Nothing waits for you/)).toBeVisible()
-    expect(screen.getByText('What do you disagree about?')).toBeVisible()
+    expect(screen.getByText('Tap a friend to bet with them')).toBeVisible()
   })
 
   it('shows only what comes next if nothing is due', async () => {
     server[TASKS] = tasks(claim('Tomorrow', day(1)))
     await visit('/')
     expect(await screen.findByText('Nothing waits for you now.')).toBeVisible()
-    await sitAlone()
-    expect(links(await section('Expected next'))).toEqual([expect.stringContaining('Tomorrow')])
+    expect(links(await section('Open predictions'))).toEqual([expect.stringContaining('Tomorrow')])
     expect(screen.queryByRole('region', { name: 'Do you know the result?' })).toBeNull()
   })
 
@@ -161,7 +154,7 @@ describe('the start page', () => {
     await visit('/')
     expect(await screen.findByText(/you see how good your prediction was/)).toBeVisible()
     expect(screen.queryByText(/Nothing waits/)).toBeNull()
-    expect(screen.getByRole('button', { name: 'New bet' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'New prediction' })).toBeVisible()
   })
 
   it('moves what comes next to the tasks when its day comes, also without a connection', async () => {
@@ -227,7 +220,7 @@ describe('the start page', () => {
     server[TASKS] = refused(500, 'internal', 'Something went wrong on the server.')
     await visit('/')
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
-    expect(screen.getByRole('button', { name: 'New bet' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'New prediction' })).toBeVisible()
     server[TASKS] = tasks(claim('Today', day(0)))
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await section('Do you know the result?')

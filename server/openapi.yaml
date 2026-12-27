@@ -1115,7 +1115,8 @@ paths:
       summary: Save a wager of the calculator, all of it or nothing
       description: |
         The same as a claim with a round, but without a private entry before it, and with the people in
-        the order of the calculator: it decides who gets the rest of a payout.
+        the order of the calculator: it decides who gets the rest of a payout. If nobody is the user, they only write
+        down a bet of others, and decide about its result.
       requestBody:
         required: true
         content:
@@ -2257,8 +2258,11 @@ components:
           type: array
           items: { type: [string, 'null'] }
         probabilities:
-          description: The last numbers of the user; in a wager, those of the bet, also if it waits
-          $ref: '#/components/schemas/Probabilities'
+          description: |
+            The last numbers of the user; in a wager, those of the bet, also if it waits. Empty if the user has only
+            written down a bet of others.
+          type: array
+          items: { type: integer, minimum: 0, maximum: 10000 }
         updatedAt:
           description: When the user entered them
           $ref: '#/components/schemas/Time'

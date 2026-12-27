@@ -142,3 +142,15 @@ export const usualTable = (groups: GroupSummary[]) => usualGroup(groups, '')?.id
 /** Whether all of them take part */
 export const hasAll = (people: Friend[], chosen: Friend[]) =>
   chosen.every(c => people.some(p => p.key === c.key))
+
+/**
+ * What those who are chosen can do together. The user can write down a bet of others only if these are guests:
+ * whoever has an account bets there.
+ */
+export type Plan = 'prediction' | 'bet' | 'between' | 'nobody' | 'one' | 'accounts'
+export function planFor(people: Friend[], isYouIn: boolean): Plan {
+  if (isYouIn) return people.length > 0 ? 'bet' : 'prediction'
+  if (people.length === 0) return 'nobody'
+  if (people.some(p => !isGuest(p))) return 'accounts'
+  return people.length === 1 ? 'one' : 'between'
+}

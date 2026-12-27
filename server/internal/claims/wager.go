@@ -22,7 +22,8 @@ type Wager struct {
 	Result       *DecidedBefore `json:"result"`
 }
 
-// Better is the user if there is no name.
+// Better is the user if there is no name. Without such a one, the user only writes down what others bet, and decides about
+// the result.
 type Better struct {
 	Name *string `json:"name"`
 	Bet
@@ -46,9 +47,10 @@ func (w Wager) newRound() (NewRound, error) {
 			round.Guests = append(round.Guests, Guest{Name: *p.Name, Bet: p.Bet})
 		}
 	}
-	if users != 1 {
-		return round, invalid("Exactly one of the people is you.")
+	if users > 1 {
+		return round, invalid("Only one of the people is you.")
 	}
+	round.onlyRecorded = users == 0
 	return round, nil
 }
 
@@ -96,6 +98,11 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 		round, err := tx.AddRound(created.ID, now, now)
 		if err != nil {
 			return err
+		}
+		if checked.onlyRecorded {
+			if _, err := tx.AddParticipant(created.ID, user.ID, 0); err != nil {
+				return err
+			}
 		}
 		guests := checked.Guests
 		for _, p := range w.Participants {

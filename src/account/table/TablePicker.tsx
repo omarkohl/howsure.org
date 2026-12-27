@@ -1,5 +1,5 @@
 import { ChevronDownIcon } from '@heroicons/react/20/solid'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { plural, t } from '../../i18n'
 import Link from '../../Link'
 import type { GroupSummary } from '../groups'
@@ -9,8 +9,8 @@ import { ROW } from './PeopleSheet'
 import { EVERYONE, isFound } from './people'
 import Sheet from '../../ui/Sheet'
 
-/** So many groups fit beside each other on a phone. */
-const FEW = 2
+/** More than that beside each other is confusing, also with a lot of room. */
+const FEW = 6
 /** From here on, one searches rather than looks. */
 const MANY = 8
 
@@ -30,22 +30,20 @@ export default function TablePicker({
   if (groups.length === 0) return null
   const everyone = { id: EVERYONE, name: t('Everyone'), members: null }
   const options = [...groups, everyone]
-  if (groups.length <= FEW) {
-    return (
-      <Pills
-        onSun
-        label={t('Whose table?')}
-        options={options.map(({ id, name }) => ({ value: id, name }))}
-        value={table}
-        onChange={onChange}
-      />
-    )
-  }
+  const pills = (
+    <Pills
+      onSun
+      label={t('Whose table?')}
+      options={options.map(({ id, name }) => ({ value: id, name }))}
+      value={table}
+      onChange={onChange}
+    />
+  )
   const close = () => {
     setIsOpen(false)
     setSearch('')
   }
-  return (
+  const list = (
     <>
       <button
         type="button"
@@ -95,5 +93,32 @@ export default function TablePicker({
         <Link to="groups">{t('New group')}</Link>
       </Sheet>
     </>
+  )
+  return groups.length > FEW ? list : <IfItFits otherwise={list}>{pills}</IfItFits>
+}
+
+/** Measures `children` without showing them, as the names can have any length. */
+function IfItFits({ children, otherwise }: { children: ReactNode; otherwise: ReactNode }) {
+  const boxRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [fits, setFits] = useState(true)
+  useLayoutEffect(() => {
+    const measure = () => setFits(contentRef.current!.offsetWidth <= boxRef.current!.offsetWidth)
+    measure()
+    if (!window.ResizeObserver) return
+    const observer = new ResizeObserver(measure)
+    observer.observe(boxRef.current!)
+    observer.observe(contentRef.current!)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div ref={boxRef} className="relative">
+      <div aria-hidden="true" inert className="invisible absolute h-0 w-full overflow-hidden">
+        <div ref={contentRef} className="w-max">
+          {children}
+        </div>
+      </div>
+      {fits ? children : otherwise}
+    </div>
   )
 }

@@ -1,3 +1,4 @@
+import { CheckIcon } from '@heroicons/react/20/solid'
 import type { CSSProperties, ReactNode } from 'react'
 import { t } from '../../i18n'
 import Face from '../../ui/Face'
@@ -21,14 +22,14 @@ const NAME =
 
 /**
  * Friends around a kitchen table, with the question in the middle. Each seat is a button that is on or off, the user's
- * own too if `onYou` is there.
+ * own too.
  */
 export default function RoundTable({
   label,
   seats,
   more,
   chosen,
-  isYouOn = false,
+  isYouOn,
   onYou,
   onToggle,
   onMore,
@@ -39,8 +40,8 @@ export default function RoundTable({
   /** How many have no seat */
   more: number
   chosen: Friend[]
-  isYouOn?: boolean
-  onYou?: () => void
+  isYouOn: boolean
+  onYou: () => void
   onToggle: (friend: Friend) => void
   /** Opens the list of all, where one can also add somebody */
   onMore: () => void
@@ -51,31 +52,24 @@ export default function RoundTable({
     <div
       role="group"
       aria-label={label}
-      className="relative mx-auto aspect-square w-full max-w-85 sm:max-w-md lg:max-w-[min(38rem,calc(100dvh-8rem))]"
+      className="relative mx-auto aspect-square w-full max-w-85 sm:max-w-md lg:max-w-[min(38rem,calc(100dvh-17rem))]"
     >
       <Wood />
       <div className="pointer-events-none absolute inset-[26%] flex flex-col items-center justify-center text-center text-gray-900 lg:text-xl">
         {children}
       </div>
-      {onYou ? (
-        <button
-          type="button"
-          aria-pressed={isYouOn}
-          onClick={onYou}
-          style={at(0, places)}
-          className={`group ${SEAT}`}
-        >
-          <Ring isOn={isYouOn}>
-            <Face person={null} className={FACE} />
-          </Ring>
-          <span className="sr-only">{t('You')}</span>
-        </button>
-      ) : (
-        <span style={at(0, places)} className={SEAT}>
+      <button
+        type="button"
+        aria-pressed={isYouOn}
+        onClick={onYou}
+        style={at(0, places)}
+        className={`group ${SEAT}`}
+      >
+        <Ring isOn={isYouOn}>
           <Face person={null} className={FACE} />
-          <span className="sr-only">{t('You')}</span>
-        </span>
-      )}
+        </Ring>
+        <span className="sr-only">{t('You')}</span>
+      </button>
       {seats.map((friend, i) => {
         const isOn = chosen.some(c => c.key === friend.key)
         return (
@@ -121,12 +115,21 @@ export default function RoundTable({
   )
 }
 
+/** Whoever takes part has a tick: a ring alone is hard to see around a dark face. */
 const Ring = ({ isOn, children }: { isOn: boolean; children: ReactNode }) => (
   <span
-    className={`rounded-full p-0.5 transition-transform group-hover:scale-110 group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-500 motion-reduce:transition-none ${
-      isOn ? 'scale-110 bg-white p-1 ring-4 ring-gray-900' : ''
+    className={`relative rounded-full p-1 transition-transform group-hover:scale-110 group-focus-visible:outline-3 group-focus-visible:outline-offset-4 group-focus-visible:outline-blue-500 motion-reduce:transition-none ${
+      isOn ? 'bg-white ring-4 ring-blue-600' : ''
     }`}
   >
     {children}
+    {isOn && (
+      <span
+        aria-hidden="true"
+        className="absolute -top-1 -right-1 flex size-6 items-center justify-center rounded-full bg-blue-600 text-white ring-2 ring-white lg:size-8"
+      >
+        <CheckIcon className="size-4 lg:size-5" />
+      </span>
+    )}
   </span>
 )

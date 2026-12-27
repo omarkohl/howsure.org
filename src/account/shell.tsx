@@ -62,7 +62,6 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
         groups={[
           [
             { to: 'new', name: 'New bet' },
-            { to: 'landing', name: 'Home' },
             { to: 'claims', name: 'My predictions', isCurrent: !isWagers() },
             { to: 'claims', suffix: WAGERS, name: 'My wagers', isCurrent: isWagers() },
             { to: 'groups', name: 'My groups' },

@@ -22,7 +22,7 @@ const wager = (text: string, people: (string | null)[], more = {}): ClaimSummary
 const KNOWN = { outcome: 1, knownOn: '2026-09-24', knownAt: 1, setAt: 1, madeAt: null }
 
 const member = (username: string, me = false) => ({
-  ...{ username, displayName: null, admin: me, me, invitedBy: null, joinedAt: 1 },
+  ...{ username, displayName: null, admin: me, you: me, invitedBy: null, joinedAt: 1 },
 })
 const FLAT = { id: 'FLAT', name: 'Flat', members: 3, admin: true }
 const CREW = { id: 'CREW', name: 'Crew', members: 2, admin: false }
@@ -123,6 +123,83 @@ describe('the start page', () => {
     const user = userEvent.setup() // with a clipboard
     await user.click(await button('Copy link for Guest 1'))
     expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/guest#SECRET`)
+  })
+})
+
+describe('who is chosen', () => {
+  const you = () => button('You')
+
+  it('has the user in from the start, and only a prediction without others', async () => {
+    await visit('/')
+    expect(await you()).toHaveAttribute('aria-pressed', 'true')
+    expect(await button('New prediction')).toBeVisible()
+    await click('bob')
+    expect(await you()).toHaveAttribute('aria-pressed', 'true')
+    expect(await button('Bet with bob')).toBeVisible()
+    await click('bob')
+    await click('New prediction')
+    await heading('What do you think will happen?')
+    expect(await you()).toHaveAttribute('aria-pressed', 'true')
+    expect(await button('Save')).toBeVisible()
+  })
+
+  it('can be others without the user, who see their wagers but bet on their own', async () => {
+    await visit('/')
+    await button('bob')
+    await click('You')
+    expect(screen.getByText(/^Nobody is chosen/)).toBeVisible()
+    await click('bob')
+    await click('tom')
+    expect(await screen.findByRole('heading', { level: 2, name: 'bob and tom' })).toBeVisible()
+    expect(rows('Open between the others')).toEqual([expect.stringContaining('The bus is late')])
+    expect(screen.getByText(/^bob and tom have accounts/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: /^Bet/ })).toBeNull()
+  })
+
+  it('can be two guests, whose bet the user writes down', async () => {
+    server['POST /api/wagers'] = ok({ id: 'NEW' })
+    server['GET /api/claims/NEW'] = { status: 500, body: { error: { code: 'x', message: 'x' } } }
+    await visit('/')
+    await click('Everyone')
+    await click('Guest 1 guest')
+    await click('You')
+    expect(screen.getByText(/^A bet needs two people/)).toBeVisible()
+    await click('Somebody else')
+    await userEvent.type(await screen.findByRole('textbox', { name: /^Search/ }), 'Nora')
+    await click(/^Add Nora as a guest/)
+    await click('Bet between Guest 1 and Nora')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'It snows')
+    expect(screen.queryByText('How likely is it?')).toBeNull()
+    await click('Bet between Guest 1 and Nora')
+    await heading('Give the device to Guest 1')
+    await click('5')
+    await click('Next person')
+    await heading('Give the device to Nora')
+    await click('2')
+    await click('Show all numbers')
+    await waitFor(() => expect(sent('POST /api/wagers')).toHaveLength(1))
+    expect(sent('POST /api/wagers')).toMatchObject([
+      {
+        text: 'It snows',
+        participants: [
+          { name: 'Guest 1', probabilities: [5000, 5000], maxBet: 500 },
+          { name: 'Nora', probabilities: [5000, 5000], maxBet: 200 },
+        ],
+      },
+    ])
+  })
+
+  it('lists a bet of guests as one of others', async () => {
+    server['GET /api/claims?kind=wagers'] = ok({
+      claims: [wager('It fogs', [null, null], { hasBet: false, probabilities: [] })],
+    })
+    await visit('/')
+    await click('Everyone')
+    await click('Guest 1 guest')
+    expect(rows('Open between the others')).toEqual([
+      expect.stringMatching(/It fogs.*Between Guest 1, Guest 2$/),
+    ])
+    expect(screen.queryByRole('region', { name: 'Open with you' })).toBeNull()
   })
 })
 

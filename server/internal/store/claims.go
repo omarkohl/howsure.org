@@ -74,7 +74,7 @@ type Summary struct {
 	Outcomes      []Outcome
 	Others        []*string // the names of the other participants, nil for a deleted user
 	Usernames     []*string // of the same people, nil for whoever has no account
-	Probabilities []int64
+	Probabilities []int64   // empty if the user has only written down a bet of others
 	UpdatedAt     time.Time
 	Payout        *int64 // nil without a bet or a valid result
 	Waits         bool   // a round waits for people
@@ -357,7 +357,7 @@ func (t *Tx) Entries(claim string) ([]Entry, error) {
 func (t *Tx) ClaimsOf(user int64, wagers bool, endAfter time.Time) ([]Summary, error) {
 	return many(t, `SELECT claims.id, ifnull(owner_id, 0), text, details, ifnull(expected_on, ''),
 			ifnull(stakes, ''), claims.created_at, result_outcome_id, known_on, known_at,
-			resolved_at, resolved_made_at, ifnull(entries.made_at, entries.created_at), (
+			resolved_at, resolved_made_at, coalesce(entries.made_at, entries.created_at, claims.created_at), (
 				SELECT sum(payout) FROM round_participants WHERE participant_id = participants.id), (
 				SELECT json_group_array(coalesce(display_name, username, guest_name) ORDER BY others.id)
 				FROM participants AS others LEFT JOIN users ON users.id = others.user_id
@@ -384,7 +384,7 @@ func (t *Tx) ClaimsOf(user int64, wagers bool, endAfter time.Time) ([]Summary, e
 						WHERE round_id = payload ->> 'round' AND participant_id = participants.id))))
 		FROM claims
 		JOIN participants ON participants.claim_id = claims.id AND user_id = ?
-		JOIN entries ON entries.id = (
+		LEFT JOIN entries ON entries.id = (
 			SELECT id FROM entries WHERE participant_id = participants.id
 			ORDER BY round_id IS NULL, ifnull(made_at, created_at) DESC, ifnull(entered_as, id) DESC LIMIT 1)
 		WHERE EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id) = ?

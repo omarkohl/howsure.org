@@ -65,11 +65,12 @@ const MOST = 4
 /** Those who take part in something, half behind each other. The names are in the text beside it. */
 export function Faces({ people }: { people: (Person | null)[] }) {
   return (
-    <span aria-hidden="true" className="flex w-19 shrink-0 pt-0.5">
+    <span aria-hidden="true" className="isolate flex w-19 shrink-0 pt-0.5">
       {people.slice(0, MOST).map((person, i) => (
         <span
           key={person?.key ?? 'you'}
-          className={`rounded-full ring-2 ring-white ${i === 0 ? '' : people.length > 3 ? '-ml-4' : '-ml-2'}`}
+          style={{ zIndex: MOST - i }}
+          className={`relative rounded-full ring-2 ring-white ${i === 0 ? '' : people.length > 3 ? '-ml-4' : '-ml-2'}`}
         >
           <Face
             person={person}

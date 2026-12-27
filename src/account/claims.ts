@@ -57,8 +57,13 @@ export const hasOthers = (claim: Claim) => claim.participants.some(p => p.kind =
 export const usernamesOf = (claim: Claim) =>
   claim.participants.flatMap(p => (p.username === null ? [] : [p.username]))
 
+/** The user has no bet in it, and has only written down what others bet */
+export const isOfOthers = (claim: ClaimSummary) =>
+  claim.stakes !== null && !claim.hasBet && !claim.waiting
+
 /** The numbers in one line. With two outcomes, the first one says it all. */
 export function inWords(outcomes: Labelled[], probabilities: number[]): string {
+  if (probabilities.length === 0) return ''
   return outcomes
     .slice(0, outcomes.length === 2 ? 1 : undefined)
     .map((o, i) => `${o.label} ${percent(probabilities[i])}`)
@@ -154,6 +159,8 @@ export interface GuestBet {
 
 export interface NewBet {
   people: Friend[]
+  /** The user has no bet, and only writes down that of guests */
+  isOfOthers?: boolean
   /** Where the user sat when they chose them: the id of a group, or `EVERYONE` */
   table: string
   maxBet: Decimal

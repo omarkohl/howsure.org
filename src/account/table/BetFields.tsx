@@ -5,7 +5,7 @@ import type { Friend } from './people'
 import { isDiscreteStake } from '../../domain/stakes'
 import { rounding } from '../bets'
 import type { NewBet } from '../claims'
-import { AmountField } from '../fields'
+import { AmountField, UnitField } from '../fields'
 import type { GroupSummary } from '../groups'
 import Why from '../../learn/Why'
 import Pills from '../../ui/Pills'
@@ -30,11 +30,21 @@ export function StakeFields({
         <h2 className="font-semibold text-gray-900">{t('What is at stake?')}</h2>
         <Why lesson="why" text="Why a stake?" />
       </div>
-      <AmountPicker maxBet={bet.maxBet} stakes={stakes} onChange={onChange} />
+      {bet.isOfOthers ? (
+        <UnitField stakes={stakes} onChange={stakes => onChange({ stakes })} />
+      ) : (
+        <AmountPicker maxBet={bet.maxBet} stakes={stakes} onChange={onChange} />
+      )}
       <p className="text-sm text-gray-600">
-        {t('Whoever is further off pays the others, up to this amount.')}{' '}
-        {t('The others choose their own amounts. The lowest one counts for everybody.')}
-        {rounding(1 + bet.people.length, stakes)}
+        {bet.isOfOthers ? (
+          t('Each of them chooses an amount. The lowest one counts for everybody.')
+        ) : (
+          <>
+            {t('Whoever is further off pays the others, up to this amount.')}{' '}
+            {t('The others choose their own amounts. The lowest one counts for everybody.')}
+            {rounding(1 + bet.people.length, stakes)}
+          </>
+        )}
       </p>
     </section>
   )

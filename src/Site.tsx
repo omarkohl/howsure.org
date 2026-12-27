@@ -189,7 +189,6 @@ function titleFor(route: RouteId): string {
 
 /** What works without an account */
 const TOOLS: MenuPage[] = [
-  { to: 'landing', name: 'Home' },
   { to: 'wager', name: 'Wager Calculator' },
   { to: 'elicit', name: 'How sure are you?' },
   { to: 'learn', name: 'Good thinking' },

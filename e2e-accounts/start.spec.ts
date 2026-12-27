@@ -9,7 +9,7 @@ const title = (page: Page) => page.getByRole('heading', { level: 1 })
 /** A table, or cards on a phone */
 const group = (page: Page, name: string) => page.getByRole('region', { name })
 const due = (page: Page) => group(page, 'Do you know the result?')
-const next = (page: Page) => group(page, 'Expected next')
+const next = (page: Page) => group(page, 'Open predictions')
 const day = (page: Page) => page.getByLabel('When do you expect the result? (optional)')
 
 /** The day of the user, so many days from now. */
@@ -20,9 +20,6 @@ const inDays = (page: Page, days: number) =>
     const pad = (n: number) => String(n).padStart(2, '0')
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
   }, days)
-
-/** Predictions without a bet */
-const sitAlone = (page: Page) => button(page, 'You').click()
 
 async function expectResult(page: Page, text: string, days: number): Promise<void> {
   await goByMenu(page, 'New bet')
@@ -57,7 +54,6 @@ test('the start page shows what waits for the user', async ({ page, address }) =
   await expect(title(page)).toHaveText('The café opens')
   await goByMenu(page, 'Home')
   await expect(page.getByText('Nothing waits for you now.')).toBeVisible()
-  await sitAlone(page)
   await expect(next(page).getByRole('link')).toHaveText([/The café opens/, /We win the pub quiz/])
 })
 
@@ -121,7 +117,6 @@ test.describe('Accessibility', () => {
     await signUp(page, address)
     await expect(page.getByText(/you see how good your prediction was/)).toBeVisible()
     await check()
-    await sitAlone(page)
     await check()
     await expectResult(page, 'Donaudampfschifffahrtsgesellschaftskapitaensmuetzen'.repeat(3), 0)
     await expectResult(page, 'We win the pub quiz', 40)

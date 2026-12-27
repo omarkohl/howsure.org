@@ -75,14 +75,11 @@ type NewProposedResult struct {
 	AllRounds bool            `json:"allRounds"`
 }
 
-// voters are those who have a bet, or the owner alone before it has started.
+// voters are those who have a bet, and the owner, who can have written down a bet of others.
 func (c claim) voters() []store.Participant {
 	list := slices.DeleteFunc(slices.Clone(c.participants), func(p store.Participant) bool {
-		return p.UserID == 0 || !c.hasBet(p.ID)
+		return p.UserID == 0 || p.UserID != c.OwnerID && !c.hasBet(p.ID)
 	})
-	if len(list) == 0 {
-		list = append(list, c.participantOf(c.OwnerID))
-	}
 	return list
 }
 

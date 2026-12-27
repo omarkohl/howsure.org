@@ -89,18 +89,31 @@ export function AmountField({
           {getStakeName(stakes)}
         </span>
       ) : (
-        <div className="w-44">
-          <StakesSelector
-            asField
-            value={stakes}
-            onChange={next => {
-              if (!next) return
-              saveStakes(next)
-              onChange({ stakes: next })
-            }}
-          />
-        </div>
+        <UnitField stakes={stakes} onChange={stakes => onChange({ stakes })} />
       )}
+    </div>
+  )
+}
+
+/** In what the bet is. The next one starts with it. */
+export function UnitField({
+  stakes,
+  onChange,
+}: {
+  stakes: string
+  onChange: (stakes: string) => void
+}) {
+  return (
+    <div className="w-44">
+      <StakesSelector
+        asField
+        value={stakes}
+        onChange={next => {
+          if (!next) return
+          saveStakes(next)
+          onChange(next)
+        }}
+      />
     </div>
   )
 }

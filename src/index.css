@@ -54,6 +54,10 @@
 }
 
 @layer base {
+  /* Also on a short page: what is at the right edge must not move from page to page */
+  html {
+    overflow-y: scroll;
+  }
   button:not(:disabled),
   summary,
   select,
@@ -71,20 +75,30 @@
 }
 @media (width >= 64rem) {
   .site:has(.split) {
+    --bar: 4.5rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(30rem, 42vw, 38rem);
+    grid-template-rows: var(--bar) 1fr;
   }
   .site:has(.split) main {
     display: contents;
   }
-  .site:has(.split) > header,
-  .split-table {
+  .site:has(.split) > header {
     position: sticky;
     top: 0;
-    grid-area: 1 / 1;
-    align-self: start;
-  }
-  .site:has(.split) > header {
     z-index: 20;
+    grid-column: 1 / -1;
+    background: var(--color-sun);
+  }
+  .split-table {
+    position: sticky;
+    top: var(--bar);
+    grid-area: 2 / 1;
+    align-self: start;
+    height: calc(100dvh - var(--bar));
+  }
+  .split-sheet {
+    grid-area: 2 / 2;
+    min-height: calc(100dvh - var(--bar));
   }
 }
