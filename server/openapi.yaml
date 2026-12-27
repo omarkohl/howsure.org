@@ -832,6 +832,89 @@ paths:
         '200': { $ref: '#/components/responses/People' }
         default: { $ref: '#/components/responses/Error' }
 
+  /guests/link:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: A link with which a guest of the user takes over their wagers with an account
+      description: |
+        For all wagers of the user with a guest of this name, without regard to case. It works for 7 days and one
+        account, and ends the one before for the same guest.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, description: As in the wagers }
+      responses:
+        '200':
+          description: The new link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, expiresAt]
+                additionalProperties: false
+                properties:
+                  token: { type: string }
+                  expiresAt: { $ref: '#/components/schemas/Time' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /guests/lookup:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: What the link for a guest leads to
+      description: |
+        Works also without a login, but then it only says who has sent it. Unknown, replaced, used and expired ones get
+        `invitation_over`.
+      requestBody: { $ref: '#/components/requestBodies/GuestToken' }
+      responses:
+        '200':
+          description: The link works
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [inviter, accepted, guest]
+                additionalProperties: false
+                properties:
+                  inviter: { $ref: '#/components/schemas/Person' }
+                  accepted: { type: boolean, description: The user has accepted it already }
+                  guest:
+                    description: Null without a login, or before there is a username
+                    oneOf:
+                      - type: object
+                        required: [name, wagers]
+                        additionalProperties: false
+                        properties:
+                          name: { type: string }
+                          wagers:
+                            description: |
+                              The texts of those that the user gets, the latest first. Those in which they take part
+                              already are not there: the guest stays in them.
+                            type: array
+                            items: { type: string }
+                      - type: 'null'
+        default: { $ref: '#/components/responses/Error' }
+
+  /guests/accept:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Take over the wagers of a guest
+      description: |
+        The user takes the place of the guest, with their numbers, results and payments. No error for whoever has done it
+        already. The owner cannot do it (`own_guest`).
+      requestBody: { $ref: '#/components/requestBodies/GuestToken' }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+
   /blocks:
     parameters:
       - { $ref: '#/components/parameters/Account' }
@@ -1358,6 +1441,20 @@ components:
             additionalProperties: false
             properties:
               token: { $ref: '#/components/schemas/GroupToken' }
+    GuestToken:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [token]
+            additionalProperties: false
+            properties:
+              token:
+                {
+                  type: string,
+                  description: From the link. It never belongs into an address or a log.,
+                }
     Stamp:
       required: true
       content:
@@ -3123,6 +3220,7 @@ components:
         - takes_part
         - too_few
         - too_large
+        - own_guest
         - too_many_groups
         - too_many_invitations
         - too_many_mails

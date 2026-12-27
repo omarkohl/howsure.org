@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../i18n'
 import { pathFor, type PageId } from '../routes'
 import { Button, TextField } from '../ui'
 
@@ -28,20 +29,26 @@ export default function InviteLink({
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <Button name={`Copy link for ${label}`} onClick={() => void copy()}>
-          Copy link
+        <Button name={t('Copy link for {name}', { name: label })} onClick={() => void copy()}>
+          {t('Copy link')}
         </Button>
         {typeof navigator.share === 'function' && (
-          <Button name={`Share link for ${label}`} onClick={() => void share()}>
-            Share link
+          <Button name={t('Share link for {name}', { name: label })} onClick={() => void share()}>
+            {t('Share link')}
           </Button>
         )}
       </div>
       <p role="status" className="text-sm text-gray-700">
-        {copied !== null && (copied ? 'Copied.' : 'Could not copy it. Select it here:')}
+        {copied !== null && (copied ? t('Copied.') : t('Could not copy it. Select it here:'))}
       </p>
       {copied === false && (
-        <TextField label={`Link for ${label}`} readOnly value={url} onChange={() => {}} wide />
+        <TextField
+          label={t('Link for {name}', { name: label })}
+          readOnly
+          value={url}
+          onChange={() => {}}
+          wide
+        />
       )}
     </>
   )

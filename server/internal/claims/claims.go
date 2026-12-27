@@ -34,6 +34,7 @@ var (
 	// ErrInvitationOver does not say why, nor whether there was one.
 	ErrInvitationOver = errors.New("no such invitation, or not any more")
 	ErrTakesPart      = errors.New("the user takes part already")
+	ErrOwnGuest       = errors.New("the link is for a guest of the user")
 	ErrNobody         = errors.New("no such username")
 
 	// ErrProposed is for a claim about whose result the others have to decide first.

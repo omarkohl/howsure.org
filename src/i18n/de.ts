@@ -235,6 +235,51 @@ const de = {
   'Save to my account': 'In meinem Konto speichern',
   Reminders: 'Erinnerungen',
   Invitation: 'Einladung',
+  'Copy link': 'Link kopieren',
+  'Copy link for {name}': 'Link kopieren für {name}',
+  'Share link': 'Link teilen',
+  'Share link for {name}': 'Link teilen für {name}',
+  'Link for {name}': 'Link für {name}',
+  'Copied.': 'Kopiert.',
+  'Could not copy it. Select it here:': 'Das Kopieren ging nicht. Markiere ihn hier:',
+  'This invitation could not be loaded': 'Diese Einladung konnte nicht geladen werden',
+  'This link does not work any more': 'Dieser Link funktioniert nicht mehr',
+  'An account needs only an email address and costs nothing: see {link}.':
+    'Für ein Konto brauchst du nur eine E-Mail-Adresse, und es kostet nichts: Sieh nach, {link}.',
+  'what is stored, and who can read it': 'was gespeichert wird und wer es lesen kann',
+  'Log in or create an account': 'Anmelden oder Konto anlegen',
+  'No connection to the server.': 'Keine Verbindung zum Server.',
+  'The server has not answered yet.': 'Der Server hat noch nicht geantwortet.',
+  'Trying…': 'Neuer Versuch…',
+  'This is from {time} and can be out of date.':
+    'Das ist der Stand vom {time}, vielleicht ist er veraltet.',
+
+  // A guest gets an account
+  'One moment…': 'Einen Moment…',
+  '{n} wagers': { one: '{n} Wette', other: '{n} Wetten' },
+  '{name} wants an account': '{name} möchte ein Konto',
+  'Send this link to {name} only. Whoever opens it and logs in gets the place of {name} in all your wagers. It works once, until {day}.':
+    'Schick diesen Link nur an {name}. Wer ihn öffnet und sich anmeldet, bekommt den Platz von {name} in allen deinen Wetten. Er funktioniert einmal, bis zum {day}.',
+  'It works once, for 7 days. Ask your friend for a new one.':
+    'Er funktioniert einmal, 7 Tage lang. Bitte um einen neuen.',
+  'Your wagers with {name}': 'Deine Wetten mit {name}',
+  'You have bet as a guest. With an account, these wagers are yours: you see them at any time, and how good your numbers were.':
+    'Du hast als Gast gewettet. Mit einem Konto gehören diese Wetten dir: Du siehst sie jederzeit, und auch, wie gut deine Zahlen waren.',
+  'You see the wagers after you have logged in.':
+    'Du siehst die Wetten, sobald du angemeldet bist.',
+  'These wagers are yours now': 'Diese Wetten gehören jetzt dir',
+  '{name} sees your account in place of the guest. The results count in your statistics.':
+    '{name} sieht jetzt dein Konto anstelle des Gasts. Die Ergebnisse zählen in deiner Statistik.',
+  'Go to the table': 'Zum Tisch',
+  'Are you {name}?': 'Bist du {name}?',
+  'You can only accept with one.': 'Ohne sie kannst du nicht annehmen.',
+  '{name} has bet with you under this name, without an account.':
+    '{name} hat unter diesem Namen mit dir gewettet, ohne Konto.',
+  'You take part in all of these wagers already.': 'Du bist bei allen diesen Wetten schon dabei.',
+  'Your numbers, results and payments in them become part of your account. The people in these wagers see your name. This cannot be undone.':
+    'Deine Zahlen, Ergebnisse und Zahlungen darin werden Teil deines Kontos. Die Leute in diesen Wetten sehen deinen Namen. Das lässt sich nicht rückgängig machen.',
+  'Yes, these are mine': 'Ja, das sind meine',
+  'If this is not you, there is nothing to do.': 'Wenn du das nicht bist, musst du nichts tun.',
   'Some pages are still in English.': 'Einige Seiten sind noch auf Englisch.',
 
   // Predictions and wagers in lists

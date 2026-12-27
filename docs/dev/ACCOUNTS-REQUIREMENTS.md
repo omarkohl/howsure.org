@@ -99,6 +99,8 @@ default.
   message: "if they have an account they will see it, otherwise send them this link". The link
   is valid for 7 days.
 - Everyone with an account enters their own numbers. The creator enters those of guests.
+- A guest who gets an account can take over their old wagers: the creator sends a link, the new user accepts it. The
+  wagers then count in their statistics.
 - **Round numbers, max bets and notes stay hidden, on the server, until all participants
   submitted.** This prevents anchoring; it is not a security feature. The creator can start
   without people who do not answer. Until then, the amount at risk is shown as the user's own

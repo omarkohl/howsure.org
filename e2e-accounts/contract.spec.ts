@@ -175,6 +175,15 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', '/blocks')
   await send('GET', '/me/export')
   await send('DELETE', `/blocks/${username}`)
+  const alone = `/claims/${(await (await send('POST', '/claims', draft)).json()).id}`
+  await send('POST', `${alone}/rounds`, { stakes: 'eur', own: bet, guests: [guest] })
+  await send('POST', '/guests/link', { name: 'Nobody' })
+  const forGuest = await (await send('POST', '/guests/link', { name: guest.name })).json()
+  await send('POST', '/guests/accept', { token: forGuest.token }) // the owner
+  for (const path of ['lookup', 'accept', 'lookup']) {
+    await send('POST', `/guests/${path}`, { token: forGuest.token }, others)
+  }
+  await send('POST', '/guests/lookup', { token: 'unknown' })
   const second = `/claims/${(await (await send('POST', '/claims', draft)).json()).id}`
   const round = { stakes: 'eur', own: bet, invitations: [chau, { ...chau, text: 'Devi' }] }
   const [toDecline] = (await (await send('POST', `${second}/rounds`, round)).json()).waiting

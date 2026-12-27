@@ -11,6 +11,7 @@ import ClaimPage from './account/ClaimPage'
 import { isWagers } from './account/claims'
 import ClaimsPage from './account/ClaimsPage'
 import GroupJoinPage from './account/GroupJoinPage'
+import GuestPage from './account/GuestPage'
 import GroupPage from './account/GroupPage'
 import GroupsPage from './account/GroupsPage'
 import { watchOutbox } from './account/delivery'
@@ -49,7 +50,11 @@ function currentRoute(): RouteId {
 /** Tells apart the pages of one route: two claims or groups, two wagers to save, two links, or the two lists. */
 function currentAddress(): string {
   const route = currentRoute()
-  if (['save', 'new', 'reminders', 'join', 'groupJoin', 'invitations', 'results'].includes(route))
+  if (
+    ['save', 'new', 'reminders', 'join', 'groupJoin', 'guest', 'invitations', 'results'].includes(
+      route
+    )
+  )
     return window.location.hash
   return ['claim', 'claims', 'group'].includes(route)
     ? window.location.pathname + window.location.search
@@ -155,6 +160,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'invitations') return `${t('Invitations')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'results') return `${t('Results')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'join') return `${t('Invitation')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'guest') return `${t('Invitation')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'groupJoin') return `${t('Invitation')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'groups') return `${t('My groups')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'privacy') return `${t('Accounts and privacy')} – ${SITE_NAME}`
@@ -295,6 +301,9 @@ function Site() {
       break
     case 'join':
       page = __ACCOUNTS__ && <JoinPage key={address} onLoaded={announceLate} />
+      break
+    case 'guest':
+      page = __ACCOUNTS__ && <GuestPage key={address} onLoaded={announceLate} />
       break
     case 'groupJoin':
       page = __ACCOUNTS__ && <GroupJoinPage key={address} onLoaded={announceLate} />

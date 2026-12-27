@@ -158,6 +158,8 @@ var answers = map[error]answer{
 		"Nobody has this username."},
 	claims.ErrTakesPart: {http.StatusConflict, "takes_part",
 		"You take part already."},
+	claims.ErrOwnGuest: {http.StatusConflict, "own_guest",
+		"This link is for your guest. Send it to them."},
 	groups.ErrNotFound: {http.StatusNotFound, "not_found",
 		"This group does not exist, or you are not in it."},
 	groups.ErrNotAllowed: {http.StatusForbidden, "not_allowed",

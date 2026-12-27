@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { t } from '../i18n'
 import { formatTime } from './claims'
 import { useOffline, useSlow } from './connection'
 import { refreshAccount } from './session'
@@ -14,7 +15,9 @@ export interface Copy {
 /** How a note starts. The note calls the server "it". */
 function useStart(): string {
   const slow = useSlow()
-  return useOffline() && !slow ? 'No connection to the server.' : 'The server has not answered yet.'
+  return useOffline() && !slow
+    ? t('No connection to the server.')
+    : t('The server has not answered yet.')
 }
 
 /** Always there, so that screen readers notice when the text comes. */
@@ -25,7 +28,7 @@ function Note({ text, busy, retry }: { text: ReactNode; busy: boolean; retry: ()
         <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-gray-900">
           <p>{text}</p>
           <Button look="quiet" onClick={retry}>
-            {busy ? 'Trying…' : 'Try again'}
+            {busy ? t('Trying…') : t('Try again')}
           </Button>
         </div>
       )}
@@ -62,7 +65,9 @@ export function CopyNote({ copiedAt, busy, retry, children }: Copy & { children?
   const start = useStart()
   const text = copiedAt !== null && (
     <>
-      {start} This is from {formatTime(copiedAt / 1000)} and can be out of date. {children}
+      {start}{' '}
+      {t('This is from {time} and can be out of date.', { time: formatTime(copiedAt / 1000) })}{' '}
+      {children}
     </>
   )
   return <Note text={text} busy={busy} retry={retry} />

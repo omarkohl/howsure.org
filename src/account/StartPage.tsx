@@ -36,6 +36,7 @@ import {
 } from './table/people'
 import RoundTable, { PLACES } from './table/RoundTable'
 import TablePicker from './table/TablePicker'
+import GuestLink from './table/GuestLink'
 import { useKnown } from './table/useKnown'
 import { Button, ErrorText, Page } from '../ui'
 import Unsaved from './Unsaved'
@@ -388,10 +389,8 @@ function With({
           })}
         </p>
       )}
-      {chosen.some(isGuest) && (
-        <p className="text-sm text-gray-700">
-          {t('A guest has no account: you enter the numbers together, on this device.')}
-        </p>
+      {chosen.length === 1 && isGuest(chosen[0]) && mine.length > 0 && (
+        <GuestLink key={chosen[0].key} name={chosen[0].name} />
       )}
       <Section title={t('Open with you')} claims={openOnes(mine)} />
       <Shared

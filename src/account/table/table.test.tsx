@@ -99,6 +99,19 @@ describe('the start page', () => {
     expect(screen.getByText(/A guest has no account/)).toBeVisible()
     expect(rows('Open with you')).toEqual([expect.stringContaining('It hails')])
   })
+
+  it('gives a guest a link to get an account', async () => {
+    server['POST /api/guests/link'] = ok({ token: 'SECRET', expiresAt: 1_800_000_000 })
+    await visit('/')
+    await click('Everyone')
+    await click('Guest 1 guest')
+    await click('Guest 1 wants an account')
+    expect(await screen.findByText(/Send this link to Guest 1 only/)).toBeVisible()
+    expect(sent('POST /api/guests/link')).toEqual([{ name: 'Guest 1' }])
+    const user = userEvent.setup() // with a clipboard
+    await user.click(await button('Copy link for Guest 1'))
+    expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/guest#SECRET`)
+  })
 })
 
 describe('a new bet', () => {

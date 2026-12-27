@@ -1758,6 +1758,168 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/guests/link': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * A link with which a guest of the user takes over their wagers with an account
+     * @description For all wagers of the user with a guest of this name, without regard to case. It works for 7 days and one
+     *     account, and ends the one before for the same guest.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @description As in the wagers */
+            name: string
+          }
+        }
+      }
+      responses: {
+        /** @description The new link */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              token: string
+              expiresAt: components['schemas']['Time']
+            }
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/guests/lookup': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * What the link for a guest leads to
+     * @description Works also without a login, but then it only says who has sent it. Unknown, replaced, used and expired ones get
+     *     `invitation_over`.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['GuestToken']
+      responses: {
+        /** @description The link works */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              inviter: components['schemas']['Person']
+              /** @description The user has accepted it already */
+              accepted: boolean
+              /** @description Null without a login, or before there is a username */
+              guest: {
+                name: string
+                /**
+                 * @description The texts of those that the user gets, the latest first. Those in which they take part
+                 *     already are not there: the guest stays in them.
+                 */
+                wagers: string[]
+              } | null
+            }
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/guests/accept': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Take over the wagers of a guest
+     * @description The user takes the place of the guest, with their numbers, results and payments. No error for whoever has done it
+     *     already. The owner cannot do it (`own_guest`).
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['GuestToken']
+      responses: {
+        /** @description Done */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/blocks': {
     parameters: {
       query?: never
@@ -3868,6 +4030,7 @@ export interface components {
       | 'takes_part'
       | 'too_few'
       | 'too_large'
+      | 'own_guest'
       | 'too_many_groups'
       | 'too_many_invitations'
       | 'too_many_mails'
@@ -3943,6 +4106,14 @@ export interface components {
       content: {
         'application/json': {
           token: components['schemas']['GroupToken']
+        }
+      }
+    }
+    GuestToken: {
+      content: {
+        'application/json': {
+          /** @description From the link. It never belongs into an address or a log. */
+          token: string
         }
       }
     }

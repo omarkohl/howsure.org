@@ -1,0 +1,37 @@
+import { useState } from 'react'
+import { t } from '../../i18n'
+import { Button, ErrorText } from '../../ui'
+import { call } from '../api'
+import { formatTime } from '../claims'
+import InviteLink from '../InviteLink'
+import { asUser } from '../session'
+import { useRequest } from '../useRequest'
+
+/** For a guest who has an account by now, or wants one: the old wagers come along. */
+export default function GuestLink({ name }: { name: string }) {
+  const [link, setLink] = useState<{ token: string; expiresAt: number } | null>(null)
+  const { busy, error, run } = useRequest()
+  const make = () =>
+    run(async () => setLink(await asUser(call('post', '/guests/link', { body: { name } }))))
+  return (
+    <div className="mt-3 space-y-2 text-sm text-gray-700">
+      <p>{t('A guest has no account: you enter the numbers together, on this device.')}</p>
+      {link ? (
+        <>
+          <p>
+            {t(
+              'Send this link to {name} only. Whoever opens it and logs in gets the place of {name} in all your wagers. It works once, until {day}.',
+              { name, day: formatTime(link.expiresAt) }
+            )}
+          </p>
+          <InviteLink label={name} token={link.token} to="guest" />
+        </>
+      ) : (
+        <Button look="quiet" onClick={() => void make()}>
+          {busy ? t('One moment…') : t('{name} wants an account', { name })}
+        </Button>
+      )}
+      {error && <ErrorText>{error}</ErrorText>}
+    </div>
+  )
+}

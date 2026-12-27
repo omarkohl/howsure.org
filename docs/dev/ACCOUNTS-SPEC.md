@@ -508,7 +508,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 ## Browser
 
 - Routes: `/login`, `/learn`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/groups`, `/groups/<id>`,
-  `/groups/join`, `/payments`, `/stats`,
+  `/groups/join`, `/guest`, `/payments`, `/stats`,
   `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/results`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open, due or finished claims) is in the hash, so it survives a reload and coming back.
 - Navigation when logged in: Home, Predictions, Wagers, Groups, Stats and New. Below 640 px, Home, Groups and Stats are only in
@@ -645,6 +645,7 @@ wager last. The seat after them opens the list of all, with a search, and adds a
   Each list shows 3 rows first.
 - **Somebody chosen**: all open and finished wagers with all of those people, also those between them which the group sees,
   and how often the user was closer to the truth. "Bet with …" opens "New" with them.
+- **A guest chosen**: "… wants an account" makes a [link for them](#guests-who-get-an-account).
 
 **"New" form**: one page. Without people it is a prediction. With people it is a wager too, and shows the amount and the
 groups.
@@ -876,6 +877,14 @@ CREATE TABLE former_usernames (
 ) STRICT, WITHOUT ROWID;
 
 -- Mails that deleted accounts have got. They count for the limits, for a day.
+CREATE TABLE guest_links (                       -- see "Guests who get an account"
+  token TEXT PRIMARY KEY,
+  owner_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  guest_name TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  user_id INTEGER REFERENCES users ON DELETE CASCADE  -- who has used it
+) STRICT, WITHOUT ROWID;
+
 CREATE TABLE forgotten_mails (
   address_hash BLOB,                            -- as in given_invitations; null: not a mail with a code
   sent_at INTEGER NOT NULL
@@ -925,6 +934,16 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
 - Whoever has joined and sends the request again, as the answer was lost, gets the claim. A second
   invitation to the same claim is refused.
 - Declining a link needs no login: nobody should have to create an account to say no.
+
+### Guests who get an account
+
+- The owner of the wagers makes a link `/guest#<token>` for one guest name, and sends it. It works for 7 days and for one
+  account; a new one ends the one before.
+- Without a login, the page only says who has sent it. After it, the user sees the texts of the wagers and accepts.
+- They take the place of the guest in all wagers of this owner with that name (without regard to case): numbers, results
+  and payments are theirs, count in their statistics, and the owner does not speak for them any more. In a waiting round,
+  the owner does not see their numbers any more. This cannot be undone.
+- Wagers in which the user takes part already keep the guest. Guests of other owners with the same name do not change.
 
 ### Rounds
 
@@ -1221,6 +1240,8 @@ no part of the bet: the owner can always change it.
 | `POST`, `DELETE /claims/{id}/leave`                   | Leave, with `version`; come back                   |
 | `GET /payments`                                       | Open payments                                      |
 | `POST /invitations/off`, `/results/off`               | Token from the link in a mail; needs no login      |
+| `POST /guests/link`                                   | Name of a guest: a new link for them               |
+| `POST /guests/lookup`, `/guests/accept`               | Token                                              |
 | `GET /people`                                         | People of earlier wagers                           |
 | `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them            |
 

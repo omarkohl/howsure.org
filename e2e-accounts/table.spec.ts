@@ -42,6 +42,46 @@ test('friends at one table bet with one phone, and find their bets again', async
   await expect(button(page, 'Nora guest')).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('a guest gets an account and finds the old bets there', async ({
+  page,
+  address,
+  openDevice,
+}) => {
+  await signUp(page, address)
+  await betWithNora(page)
+  await button(page, 'Bet with Nora').click()
+  await page.getByRole('spinbutton', { name: /probability for Yes$/ }).fill('30')
+  await button(page, 'Show all numbers').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('It rains on Sunday')
+  await page.goto('/')
+  await button(page, 'Nora guest').click()
+  await button(page, 'Nora wants an account').click()
+  // One can also select the link if the browser does not let the page copy it
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed'))
+  })
+  await button(page, 'Copy link for Nora').click()
+  const link = await page.getByRole('textbox', { name: 'Link for Nora' }).inputValue()
+
+  const nora = await openDevice()
+  const username = await signUp(nora, `nora-${address}`)
+  await nora.goto(link)
+  await expect(nora.getByRole('heading', { level: 1 })).toHaveText('Are you Nora?')
+  await expect(nora.getByRole('list', { name: '1 wager' })).toHaveText('It rains on Sunday')
+  await button(nora, 'Yes, these are mine').click()
+  await nora.getByRole('main').getByRole('link', { name: 'Go to the table' }).click()
+  await nora
+    .getByRole('main')
+    .getByRole('link', { name: /^It rains on Sunday/ })
+    .click()
+  await expect(nora.getByText('30%').first()).toBeVisible()
+
+  await page.goto('/')
+  await button(page, 'Clear').click()
+  await expect(button(page, 'Nora guest')).toBeHidden()
+  await expect(button(page, username)).toBeVisible()
+})
+
 test.describe('Accessibility', () => {
   // axe adds styles of its own, which the policy blocks
   test.use({ bypassCSP: true })
