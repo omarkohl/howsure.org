@@ -41,6 +41,8 @@ export interface GuestDraft {
   name: string
   /** Empty: not touched yet */
   numbers: Prediction[]
+  /** Not there: the same amount as the user */
+  maxBet?: Decimal
 }
 
 /** Somebody who types their own numbers, on their own device */
@@ -87,10 +89,11 @@ export function betDraftOf(claim: Claim, bet: NewBet): BetDraft {
         ? start.guests
         : guests.map(({ key, name }, i) => ({
             ...{ ...newGuest(i + 1), name },
-            numbers: (bet.guestNumbers[key] ?? []).map((n, k) => ({
+            numbers: (bet.guestBets[key]?.numbers ?? []).map((n, k) => ({
               ...n,
               outcomeId: outcomes[k].id,
             })),
+            maxBet: bet.guestBets[key]?.maxBet,
           })),
     invited: bet.people
       .filter(p => !isGuest(p))
@@ -149,7 +152,7 @@ export function toRound({
     guests: guests.map(g => ({
       name: cleanName(g.name),
       probabilities: toHundredths(g.numbers),
-      maxBet: amount,
+      maxBet: g.maxBet ? toAmount(g.maxBet) : amount,
     })),
     ...(invited.length > 0 && {
       invitations: invited.map(({ kind, text }) => ({ kind, text: cleanName(text) })),
@@ -162,6 +165,8 @@ export function toRound({
 interface KnownGuest {
   id: number
   numbers: Prediction[]
+  /** Not there: the same amount as the user */
+  maxBet?: Decimal
 }
 
 /** The own part in a later round, or in any round that waits, and that of the guests, which the user types too */
@@ -180,14 +185,20 @@ export function answerOf(claim: Claim): AnswerDraft {
   const said = (participant: number) =>
     claim.entries.find(e => e.round === number && e.participant === participant)
   const me = claim.participants.find(p => p.kind === 'you')!.id
+  const amountOf = (participant: number) =>
+    people.find(p => p.participant === participant)?.maxBet ?? 0
   return {
     own: said(me) ? numbersIn(claim, said(me)) : lastNumbers(claim),
     note: said(me)?.note ?? '',
     guests: guestsOf(claim)
       .filter(p => said(p.id))
-      .map(({ id }) => ({ id, numbers: numbersIn(claim, said(id)) })),
+      .map(({ id }) => ({
+        id,
+        numbers: numbersIn(claim, said(id)),
+        ...(amountOf(id) !== amountOf(me) && { maxBet: new Decimal(amountOf(id)).div(100) }),
+      })),
     newGuests: [],
-    maxBet: new Decimal(people.find(p => p.participant === me)?.maxBet ?? 0).div(100),
+    maxBet: new Decimal(amountOf(me)).div(100),
   }
 }
 
@@ -207,10 +218,10 @@ const guestsForServer = (
   { guests, newGuests }: AnswerDraft,
   maxBet: number
 ): components['schemas']['Guest'][] => [
-  ...guests.map(({ id, numbers }) => ({
+  ...guests.map(({ id, numbers, maxBet: own }) => ({
     participant: id,
     probabilities: toHundredths(numbers),
-    maxBet,
+    maxBet: own ? toAmount(own) : maxBet,
   })),
   ...newGuests.map(({ name, numbers }) => ({
     name: cleanName(name),
@@ -246,7 +257,15 @@ export function draftOfAnswer(claim: Claim, body: ReturnType<typeof toAnswer>): 
     own: numbersOf(body.own),
     note: body.own.note,
     guests: body.guests.flatMap(g =>
-      g.participant === undefined ? [] : [{ id: g.participant, numbers: numbersOf(g) }]
+      g.participant === undefined
+        ? []
+        : [
+            {
+              id: g.participant,
+              numbers: numbersOf(g),
+              ...(g.maxBet !== body.own.maxBet && { maxBet: new Decimal(g.maxBet).div(100) }),
+            },
+          ]
     ),
     newGuests: body.guests.flatMap((g, i) =>
       g.name === undefined ? [] : [{ id: i + 1, name: g.name, numbers: numbersOf(g) }]
@@ -313,7 +332,12 @@ export function toWager(betters: Better[]): {
 
 export const draftBetters = ({ own, guests, maxBet }: ReturnType<typeof completed>): Better[] => [
   { id: ME, name: 'You', maxBet, numbers: own },
-  ...guests.map(g => ({ id: `guest-${g.id}`, name: g.name.trim(), maxBet, numbers: g.numbers })),
+  ...guests.map(g => ({
+    id: `guest-${g.id}`,
+    name: g.name.trim(),
+    maxBet: g.maxBet ?? maxBet,
+    numbers: g.numbers,
+  })),
 ]
 
 type Round = Claim['rounds'][number]

@@ -8,7 +8,6 @@ import { AmountField } from '../fields'
 import type { GroupSummary } from '../groups'
 import Why from '../../learn/Why'
 import Pills from '../../ui/Pills'
-import { isGuest } from './people'
 
 const QUICK_MONEY = [2, 5, 10, 20]
 const QUICK_THINGS = [1, 2, 3, 5]
@@ -24,32 +23,39 @@ export function StakeFields({
   stakes: string
   onChange: (change: Partial<NewBet>) => void
 }) {
-  const usual = isDiscreteStake(stakes) ? QUICK_THINGS : QUICK_MONEY
-  const invites = !bet.people.every(isGuest)
   return (
     <section aria-label={t('What is at stake?')} className="space-y-3">
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="font-semibold text-gray-900">{t('What is at stake?')}</h2>
         <Why lesson="why" text="Why a stake?" />
       </div>
-      <Pills
-        label={t('Usual amounts')}
-        options={usual.map(n => ({ value: String(n), name: String(n) }))}
-        value={bet.maxBet.toString()}
-        onChange={n => onChange({ maxBet: new Decimal(n) })}
-      />
-      <AmountField
-        label={invites ? t('You bet at most') : t('Everyone bets at most')}
-        maxBet={bet.maxBet}
-        stakes={stakes}
-        onChange={onChange}
-      />
+      <AmountPicker maxBet={bet.maxBet} stakes={stakes} onChange={onChange} />
       <p className="text-sm text-gray-600">
         {t('Whoever is further off pays the others, up to this amount.')}{' '}
-        {invites && t('The others choose their own amounts. The lowest one counts for everybody.')}
+        {t('The others choose their own amounts. The lowest one counts for everybody.')}
         {rounding(1 + bet.people.length, stakes)}
       </p>
     </section>
+  )
+}
+
+/** What one person bets at most: one tap for a usual amount */
+export function AmountPicker({
+  label = t('You bet at most'),
+  isUnitFixed,
+  ...amount
+}: Parameters<typeof AmountField>[0]) {
+  const usual = isDiscreteStake(amount.stakes) ? QUICK_THINGS : QUICK_MONEY
+  return (
+    <>
+      <Pills
+        label={t('Usual amounts')}
+        options={usual.map(n => ({ value: String(n), name: String(n) }))}
+        value={amount.maxBet.toString()}
+        onChange={n => amount.onChange({ maxBet: new Decimal(n) })}
+      />
+      <AmountField label={label} isUnitFixed={isUnitFixed} {...amount} />
+    </>
   )
 }
 

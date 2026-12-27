@@ -58,7 +58,9 @@ export function linesOf(change: Change): Line[] {
       return [
         ['Wager', invited ? `${bet}; invited: ${invited}` : bet] as Line,
         [
-          invited ? 'You bet at most' : 'Everyone bets at most',
+          invited || guests.some(g => g.maxBet !== own.maxBet)
+            ? 'You bet at most'
+            : 'Everyone bets at most',
           amountInWords(own.maxBet, stakes),
         ] as Line,
         ['Groups that see it', change.groups?.join(', ') ?? ''] as Line,

@@ -37,6 +37,7 @@ export function BetForm(props: FormProps) {
   const { outcomes, own, guests, invited, stakes } = bet
   const others = guests.length + invited.length
   const invites = invited.length > 0
+  const haveOwnAmounts = guests.length > 0 && guests.every(g => g.maxBet)
   // Only at first: from then on, the user opens and closes it
   const [startsOpen] = useState(draft.own !== null || draft.note !== '')
   // Whoever is filled in already needs no name
@@ -97,11 +98,13 @@ export function BetForm(props: FormProps) {
       <div>
         <AmountField
           label={
-            !invites
-              ? undefined
-              : guests.length > 0
-                ? 'You and your guests bet at most'
-                : 'You bet at most'
+            haveOwnAmounts
+              ? 'You bet at most'
+              : !invites
+                ? undefined
+                : guests.length > 0
+                  ? 'You and your guests bet at most'
+                  : 'You bet at most'
           }
           maxBet={draft.maxBet}
           stakes={stakes}
@@ -110,7 +113,7 @@ export function BetForm(props: FormProps) {
         <p className="mt-2 text-sm text-gray-600">
           {invites
             ? `The people you invite choose their own amounts. The lowest one counts for everybody: whoever is further off pays the others, up to that. All numbers, amounts and notes stay hidden until the wager starts. ${WHEN_IT_STARTS}`
-            : 'Whoever is further off pays the others, up to this amount.'}
+            : `Whoever is further off pays the others, up to ${haveOwnAmounts ? 'the lowest amount' : 'this amount'}.`}
           {rounding(1 + others, stakes)}
         </p>
       </div>

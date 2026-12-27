@@ -147,6 +147,13 @@ export interface NewDraft extends ClaimDraft {
   bet?: NewBet
 }
 
+/** What a guest enters on this device. The user should not see it before the start. */
+export interface GuestBet {
+  /** In the order of the outcomes */
+  numbers: Prediction[]
+  maxBet: Decimal
+}
+
 export interface NewBet {
   people: Friend[]
   /** Where the user sat when they chose them: the id of a group, or `EVERYONE` */
@@ -156,12 +163,12 @@ export interface NewBet {
   stakes: string | null
   /** Those that see the wager. Null: the user has not chosen */
   groups: { id: string; name: string }[] | null
-  /** In the order of the outcomes, by the key of each guest who has said them */
-  guestNumbers: Record<string, Prediction[]>
+  /** By the key of each guest who has said something */
+  guestBets: Record<string, GuestBet>
 }
 
 export const newBet = (people: Friend[] = [], table = EVERYONE): NewBet => ({
-  ...{ people, table, stakes: null, groups: null, guestNumbers: {} },
+  ...{ people, table, stakes: null, groups: null, guestBets: {} },
   maxBet: new Decimal(5),
 })
 

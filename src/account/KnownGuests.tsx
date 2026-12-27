@@ -1,7 +1,7 @@
 import type { Outcome } from '../domain/wager'
 import { guestsOf, knownGuest, type AnswerDraft } from './bets'
 import type { Claim } from './claims'
-import { NumbersField } from './fields'
+import { AmountField, NumbersField } from './fields'
 import { Button } from '../ui'
 
 type Guests = AnswerDraft['guests']
@@ -46,6 +46,17 @@ export default function KnownGuests({
             outcomes={outcomes}
             numbers={guest.numbers}
             onChange={numbers => onChange(guests.map(g => (g.id === id ? { ...g, numbers } : g)))}
+          />
+        )}
+        {guest?.maxBet && (
+          <AmountField
+            label={`${name} bets at most`}
+            maxBet={guest.maxBet}
+            stakes={claim.stakes!}
+            isUnitFixed
+            onChange={({ maxBet }) =>
+              maxBet && onChange(guests.map(g => (g.id === id ? { ...g, maxBet } : g)))
+            }
           />
         )}
       </div>

@@ -41,7 +41,8 @@ export default function AnswerForm({
     () => answerOf(claim)
   )
   const outcomes = asOutcomes(claim)
-  const hasGuests = draft.guests.length + draft.newGuests.length > 0
+  // Those who have said another amount have a field for it
+  const hasGuests = draft.guests.some(g => !g.maxBet) || draft.newGuests.length > 0
   const isFirst = !hasAnswered(claim)
   const { number } = claim.waiting!
   const isLater = number > 1

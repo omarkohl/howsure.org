@@ -351,8 +351,8 @@ it is an error (404).
   Before that, adding or removing an outcome needs new numbers: they replace the only entry and count
   from then on, as an entry is never changed.
 - There are no new entries while the claim has a result, as they would not count.
-- A round with guests only is revealed at once. One amount is asked for all: one person
-  types everything and only the lowest max bet counts. It is stored as everyone's max bet. Two guests
+- A round with guests only is revealed at once. Each guest enters an own amount in the ["New" form](#screens); where one
+  person types everything, one amount is asked for all and stored as everyone's max bet. The lowest one counts. Two guests
   cannot have the same name, or nobody could tell who has to pay; nor can one be called "You" or like
   the user. The server joins spaces in names and removes invisible characters.
 - The preview and the open wager say how much the rounding of the payouts can add to the amount: half a
@@ -653,7 +653,8 @@ groups.
 - **People** can also be new: a guest, a username, an email address, or a name for whom there will be a link.
 - **Groups**: only those with every chosen account in them can be chosen; guests do not count. One is preselected: that of
   the table, else the one that had a wager last. With somebody who gets a link or a mail, none is: nobody knows who that is.
-- **Guests** get the device one after the other, before anything is sent, and do not see the other numbers.
+- **Guests** get the device one after the other, before anything is sent. Each
+  enters numbers and the most they want to bet, and does not see those of the others.
 - "Save" sends the claim, then the bet. If the bet is refused or there is no connection, the claim page has the form for it,
   filled in. "Make it a wager" opens that form on an existing prediction. The own numbers are only shown there; they can be
   opened and changed. The unit starts with the last one used, also in the calculator.
@@ -990,7 +991,7 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
   revealed at once.
 - "At risk" is the sum over the revealed rounds of the lowest max bet, plus the user's own max bet
   in a waiting round (`atRisk`). Rounds that do not count are not in it.
-- A round with guests only is revealed at once, with one amount for all.
+- A round with guests only is revealed at once.
 - While the first round waits, there can be no result and no proposal of one: nobody has a bet yet. If the event
   has happened already, the owner withdraws the round, or starts it, and then sets or proposes the result.
 

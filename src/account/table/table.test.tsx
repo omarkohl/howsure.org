@@ -154,13 +154,21 @@ describe('a new bet', () => {
     expect(number).toHaveValue(50) // not that of the user
     await userEvent.clear(number)
     await userEvent.type(number, '20')
+    // The amount of the user is hidden too
+    const amount = () => screen.getByRole('spinbutton', { name: 'You bet at most' })
+    expect(amount()).toHaveValue(0)
+    await click('Show all numbers')
+    expect(screen.getByRole('alert')).toHaveTextContent('Say how much is at stake.')
+    expect(sent(CREATE)).toEqual([])
+    await click('2')
+    expect(amount()).toHaveValue(2)
     await click('Show all numbers')
     await waitFor(() => expect(sent(round)).toHaveLength(1))
     expect(sent(CREATE)).toMatchObject([{ text: 'It snows', probabilities: [5000, 5000] }])
     expect(sent(round)).toMatchObject([
       {
         own: { maxBet: 1000 },
-        guests: [{ name: 'Guest 1', probabilities: [2000, 8000] }],
+        guests: [{ name: 'Guest 1', probabilities: [2000, 8000], maxBet: 200 }],
       },
     ])
   })

@@ -153,8 +153,8 @@ const de = {
   'Invite {names}': '{names} einladen',
   'Nobody is chosen, so this is a prediction just for you. You can still bet on it later.':
     'Niemand ist gewählt, also ist das eine Vorhersage nur für dich. Du kannst später noch darauf wetten.',
-  'Next, you give the device to {names}. Nobody sees your number until then.':
-    'Als Nächstes gibst du das Gerät an {names}. Bis dahin sieht niemand deine Zahl.',
+  'Next, you give the device to {names}. Nobody sees your number and your amount until then.':
+    'Als Nächstes gibst du das Gerät an {names}. Bis dahin sieht niemand deine Zahl und deinen Betrag.',
   'Nobody sees your number before the others have said theirs.':
     'Niemand sieht deine Zahl, bevor die anderen ihre gesagt haben.',
   'A wager has room for 8 people, you included.':
@@ -163,7 +163,8 @@ const de = {
   'Why a stake?': 'Warum ein Einsatz?',
   'Usual amounts': 'Übliche Beträge',
   'You bet at most': 'Du setzt höchstens',
-  'Everyone bets at most': 'Alle setzen höchstens',
+  'Everyone chooses an amount, and nobody sees it. The lowest one counts for everybody.':
+    'Alle wählen einen Betrag, und niemand sieht ihn. Der niedrigste gilt für alle.',
   'Whoever is further off pays the others, up to this amount.':
     'Wer weiter daneben liegt, bezahlt die anderen, bis zu diesem Betrag.',
   'The others choose their own amounts. The lowest one counts for everybody.':

@@ -136,6 +136,7 @@ describe('betting again', () => {
     await click('Invite Chau')
     await heading('Give the device to Baani')
     expect(sent(CREATE)).toEqual([]) // Baani may think of something else
+    await click('5')
     await click('Show all numbers')
     await heading('It snows on 24 December 2027')
     expect(sent(CREATE)).toMatchObject([
@@ -229,6 +230,7 @@ describe('a form that is filled in', () => {
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026!')
     server['GET /api/me'] = NOT_LOGGED_IN
     await click('Invite Chau')
+    await click('5')
     await click('Show all numbers')
     const login = await screen.findByRole('link', { name: 'Log in again' })
     await click('Back')
@@ -246,6 +248,7 @@ describe('a form that is filled in', () => {
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026!')
     server[ROUNDS] = ok({ ...WAGER, id: 'NEXT', askAgain: null, result: null })
     await click('Invite Chau')
+    await click('5')
     await click('Show all numbers')
     await vi.waitFor(() => expect(sent(ROUNDS)).toHaveLength(1))
     await heading('It snows on 24 December 2026!')
@@ -279,6 +282,7 @@ describe('a form that is filled in', () => {
     await click('Bet again')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026')
     await click('Invite Chau')
+    await click('5')
     await click('Show all numbers')
     await heading('Hello, omar')
     expect(sent(CREATE)).toEqual([])

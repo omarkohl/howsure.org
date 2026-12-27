@@ -235,9 +235,10 @@ function NewForm({
         text={draft.text.trim()}
         outcomes={draft.outcomes}
         guests={guests}
+        stakes={stakes}
         busy={isBusy}
         error={error}
-        onDone={guestNumbers => send({ guestNumbers })}
+        onDone={guestBets => send({ guestBets })}
         onCancel={() => setIsPassing(false)}
       />
     )
@@ -380,9 +381,12 @@ function NewForm({
                     'Nobody is chosen, so this is a prediction just for you. You can still bet on it later.'
                   )
                 : guests.length > 0
-                  ? t('Next, you give the device to {names}. Nobody sees your number until then.', {
-                      names: listOf(guests.map(p => p.name)),
-                    })
+                  ? t(
+                      'Next, you give the device to {names}. Nobody sees your number and your amount until then.',
+                      {
+                        names: listOf(guests.map(p => p.name)),
+                      }
+                    )
                   : t('Nobody sees your number before the others have said theirs.')}
             </p>
           </div>
