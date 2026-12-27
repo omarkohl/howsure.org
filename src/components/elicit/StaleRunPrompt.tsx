@@ -1,3 +1,4 @@
+import { locale } from '../../i18n'
 import { useId } from 'react'
 import { Button } from '../../ui'
 
@@ -24,7 +25,7 @@ export default function StaleRunPrompt({
   onStartNew,
 }: StaleRunPromptProps) {
   const headingId = useId()
-  const date = new Date(savedAt).toLocaleDateString(undefined, {
+  const date = new Date(savedAt).toLocaleDateString(locale(), {
     year: 'numeric',
     month: 'long',
     day: 'numeric',

@@ -13,18 +13,12 @@ afterEach(async () => {
 const speaks = (...tags: string[]) => vi.spyOn(navigator, 'languages', 'get').mockReturnValue(tags)
 
 describe('the language', () => {
-  it('is the first one of the browser that the site speaks', () => {
-    speaks('fr-CH', 'de-CH', 'en')
-    expect(preferredLanguage()).toBe('de')
-  })
-
-  it('is English for everybody else', () => {
-    speaks('fr')
+  it('is English until the user chooses another one, as not all pages have another one', () => {
+    speaks('de-CH', 'en')
     expect(preferredLanguage()).toBe('en')
   })
 
   it('is what the user has chosen, also after a reload', async () => {
-    speaks('en')
     await chooseLanguage('de')
     expect(preferredLanguage()).toBe('de')
     expect(document.documentElement.lang).toBe('de')

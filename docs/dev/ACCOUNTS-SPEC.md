@@ -665,7 +665,7 @@ groups.
 that fits. The start page offers one after the other, until the user has read or passed over all.
 
 **Languages**: English and German. The English text is the key, so the type checker finds a missing translation
-(`src/i18n/`). The browser decides at first. Not all pages are translated yet.
+(`src/i18n/`). The user chooses in the footer; until all pages are translated, English is the default for all browsers.
 
 ## Tests
 

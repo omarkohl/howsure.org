@@ -333,6 +333,7 @@ describe('with accounts', () => {
         'My groups',
         'Open payments',
         'My statistics',
+        'Good thinking',
         'Account',
       ])
       expect(inMenu().getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
@@ -404,8 +405,8 @@ describe('with accounts', () => {
       const more = within(screen.getByRole('navigation', { name: 'More' }))
       expect(more.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
         '/account',
-        '/stats',
         '/elicit',
+        '/learn',
         expect.stringMatching(/^\/wager#v=2&/), // without the hash, it would lead to "New"
         '/privacy',
       ])

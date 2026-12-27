@@ -32,7 +32,10 @@ export const locale = () => LANGUAGES[language].locale
 const isLanguage = (value: string | null): value is Language =>
   value !== null && Object.keys(LANGUAGES).includes(value)
 
-/** What the user has chosen, else the first language of the browser that the site speaks. */
+/**
+ * What the user has chosen, else English. Not the language of the browser as long as some pages are only in English:
+ * a mix of two languages is harder to read than one.
+ */
 export function preferredLanguage(): Language {
   try {
     const chosen = localStorage.getItem(KEY)
@@ -40,7 +43,7 @@ export function preferredLanguage(): Language {
   } catch {
     // Private mode: nothing was stored
   }
-  return navigator.languages.map(tag => tag.split('-')[0]).find(isLanguage) ?? 'en'
+  return 'en'
 }
 
 /** Resolves when the texts are there. Without a connection, the language stays as it was. */

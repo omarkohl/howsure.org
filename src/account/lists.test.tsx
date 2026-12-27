@@ -151,7 +151,9 @@ describe('a list', () => {
     await screen.findByText('3 predictions')
     expect(screen.queryByText(/^Scores/)).toBeNull() // there is none yet
     await userEvent.click(button('Finished'))
-    expect(await screen.findByRole('link', { name: /^Good/ })).toHaveTextContent('Your score: 0.08')
+    expect(await screen.findByRole('link', { name: /^Good(?! thinking)/ })).toHaveTextContent(
+      'Your score: 0.08'
+    )
     expect(screen.getByRole('link', { name: /^Too late/ })).not.toHaveTextContent('score')
     const order = screen.getByRole('combobox', { name: 'Sort by' })
     await userEvent.selectOptions(order, 'Best score first')

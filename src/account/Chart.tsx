@@ -1,3 +1,4 @@
+import { locale } from '../i18n'
 import { useState } from 'react'
 import { Mark, Name } from './claimParts'
 import {
@@ -278,14 +279,14 @@ function axisLabels(start: number, end: number, knownOn = dayOf(end)): [string, 
   const to = new Date((wholeDay ? noonOf(knownOn) : end) * 1000)
   if (dayOf(start) === dayOf(to.getTime() / 1000)) {
     const time = (date: Date) =>
-      date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+      date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
     return [time(from), wholeDay ? '24:00' : time(to)]
   }
   const format: Intl.DateTimeFormatOptions =
     from.getFullYear() === to.getFullYear()
       ? { day: 'numeric', month: 'short' }
       : { day: 'numeric', month: 'short', year: 'numeric' }
-  return [from.toLocaleString('en-GB', format), to.toLocaleString('en-GB', format)]
+  return [from.toLocaleString(locale(), format), to.toLocaleString(locale(), format)]
 }
 
 function roundOf({ rounds }: Claim, { round }: Entry): string {

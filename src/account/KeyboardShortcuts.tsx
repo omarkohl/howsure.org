@@ -1,5 +1,6 @@
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
 import { Fragment, useEffect, useState } from 'react'
+import { t } from '../i18n'
 import { navigate } from '../navigation'
 import { pathFor, type PageId } from '../routes'
 import { WAGERS } from './claims'
@@ -68,14 +69,14 @@ export default function KeyboardShortcuts() {
         onClick={open}
         className="hidden font-medium text-blue-700 underline any-pointer-fine:inline"
       >
-        Keyboard shortcuts
+        {t('Keyboard shortcuts')}
       </button>
       <Dialog open={shown !== null} onClose={close} className="relative z-50">
         <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
         <div className="fixed inset-0 flex items-center justify-center p-4">
           <DialogPanel className="max-h-full w-full max-w-2xl space-y-6 overflow-y-auto rounded-lg bg-white p-6 text-left shadow-xl">
             <DialogTitle className="text-lg font-semibold text-gray-900">
-              Keyboard shortcuts
+              {t('Keyboard shortcuts')}
             </DialogTitle>
             <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
               <div className="space-y-6">

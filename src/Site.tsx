@@ -77,7 +77,7 @@ const PAIR = ['Bob', 'Nora'].map(name => ({ key: name, name }))
 
 function Landing() {
   return (
-    <Page title="Betting is a tax on bullshit" wide>
+    <Page title={t('Betting is a tax on bullshit')} wide>
       <div className="mt-4 grid items-center gap-x-16 gap-y-8 lg:grid-cols-2">
         <div
           aria-hidden="true"
@@ -99,24 +99,27 @@ function Landing() {
         </div>
         <div className="space-y-4">
           <p className="text-lg text-gray-900">
-            Say how sure you are, bet a little with friends, and find out who sees it more clearly.
+            {t(
+              'Say how sure you are, bet a little with friends, and find out who sees it more clearly.'
+            )}
           </p>
           <ul className="space-y-4">
             <li className={TOOL}>
               <Link to="wager" className={TOOL_LINK}>
-                Wager Calculator
+                {t('Wager Calculator')}
               </Link>
               <p className="text-gray-700">
-                Settle a friendly wager fairly, whatever each side believes.
+                {t('Settle a friendly wager fairly, whatever each side believes.')}
               </p>
             </li>
             <li className={TOOL}>
               <Link to="elicit" className={TOOL_LINK}>
-                How sure are you?
+                {t('How sure are you?')}
               </Link>
               <p className="text-gray-700">
-                Put a number on how likely you think something is, by comparing it with a spinner or
-                a draw of balls.
+                {t(
+                  'Put a number on how likely you think something is, by comparing it with a spinner or a draw of balls.'
+                )}
               </p>
             </li>
           </ul>
@@ -129,9 +132,10 @@ function Landing() {
 
 function NotFound() {
   return (
-    <Page title="Page not found">
+    <Page title={t('Page not found')}>
       <p className="mt-2 text-gray-700">
-        There is nothing at this address. <Link to="landing">Go to the home page</Link>.
+        {t('There is nothing at this address.')}{' '}
+        <Link to="landing">{t('Go to the home page')}</Link>.
       </p>
     </Page>
   )
@@ -141,29 +145,29 @@ const SITE_NAME = 'HowSure Tools'
 
 /** Tab title of the routes that do not set their own (the calculator shows its claim). */
 function titleFor(route: RouteId): string {
-  if (__ACCOUNTS__ && route === 'login') return `Log in – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'account') return `Account – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'new') return `New prediction – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'payments') return `Open payments – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'stats') return `My statistics – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'save') return `Save to my account – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'reminders') return `Reminders – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'invitations') return `Invitations – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'results') return `Results – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'join') return `Invitation – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'groupJoin') return `Invitation – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'groups') return `My groups – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'privacy') return `Accounts and privacy – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'login') return `${t('Log in')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'account') return `${t('Account')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'new') return `${t('New prediction')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'payments') return `${t('Open payments')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'stats') return `${t('My statistics')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'save') return `${t('Save to my account')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'reminders') return `${t('Reminders')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'invitations') return `${t('Invitations')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'results') return `${t('Results')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'join') return `${t('Invitation')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'groupJoin') return `${t('Invitation')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'groups') return `${t('My groups')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'privacy') return `${t('Accounts and privacy')} – ${SITE_NAME}`
   if (route === 'learn') return `${t('Good thinking')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'claims')
-    return `${isWagers() ? 'My wagers' : 'My predictions'} – ${SITE_NAME}`
+    return `${isWagers() ? t('My wagers') : t('My predictions')} – ${SITE_NAME}`
   switch (route) {
     case 'elicit':
-      return `How sure are you? – ${SITE_NAME}`
+      return `${t('How sure are you?')} – ${SITE_NAME}`
     case 'notFound':
-      return `Page not found – ${SITE_NAME}`
+      return `${t('Page not found')} – ${SITE_NAME}`
     case 'landing':
-      return `Home – ${SITE_NAME}`
+      return `${t('Home')} – ${SITE_NAME}`
     default:
       return SITE_NAME
   }
@@ -173,13 +177,13 @@ function Header({ current }: { current: RouteId }) {
   const links = (
     <>
       <Link to="landing" current={current}>
-        Home
+        {t('Home')}
       </Link>
       <Link to="wager" current={current}>
-        Wager Calculator
+        {t('Wager Calculator')}
       </Link>
       <Link to="elicit" current={current}>
-        How sure are you?
+        {t('How sure are you?')}
       </Link>
       <Link to="learn" current={current}>
         {t('Good thinking')}

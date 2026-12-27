@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import Link from '../Link'
+import { t } from '../i18n'
+import Trans from '../i18n/Trans'
 import NavBar from '../NavBar'
 import { redirect } from '../navigation'
 import { pathFor, type RouteId } from '../routes'
@@ -31,7 +33,7 @@ export function AccountNav({ current, children }: { current: RouteId; children: 
       <NavBar>
         {children}
         <Link to="login" current={current} state={fromCalculator}>
-          Log in
+          {t('Log in')}
         </Link>
       </NavBar>
     )
@@ -40,10 +42,10 @@ export function AccountNav({ current, children }: { current: RouteId; children: 
     <NavBar wide>
       <NavMenu current={current} />
       <Link to="landing" current={current} className={ROOMY_LINK}>
-        Home
+        {t('Home')}
       </Link>
       <Link to="claims" current={isWagers() ? undefined : current} className={NAV_LINK}>
-        Predictions
+        {t('Predictions')}
       </Link>
       <Link
         to="claims"
@@ -51,20 +53,20 @@ export function AccountNav({ current, children }: { current: RouteId; children: 
         current={isWagers() ? current : undefined}
         className={NAV_LINK}
       >
-        Wagers
+        {t('Wagers')}
       </Link>
       <Link to="groups" current={current} className={ROOMY_LINK}>
-        Groups
+        {t('Groups')}
       </Link>
       <Link to="stats" current={current} className={ROOMY_LINK}>
-        Stats
+        {t('Stats')}
       </Link>
       <Link
         to="new"
         current={current}
         className="ml-auto rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
       >
-        New
+        {t('New')}
       </Link>
       <UserMenu name={nameOf(account)} current={current} />
     </NavBar>
@@ -89,14 +91,14 @@ export function MembersOnly({
   if (account.kind === 'new' && isForNew) return <Fragment key={account.key}>{children}</Fragment>
   if (hasAccount(account)) {
     if (!account.unconfirmed) return <Fragment key={account.key}>{children}</Fragment>
-    if (account.kind === 'in') return <Page title="Loading…">{null}</Page>
+    if (account.kind === 'in') return <Page title={t('Loading…')}>{null}</Page>
     return (
       <Page title={title}>
-        <p className="mt-2 text-gray-700">Log in again to see this page.</p>
+        <p className="mt-2 text-gray-700">{t('Log in again to see this page.')}</p>
         {canLogOut && (
           <div className="mt-6 space-y-3">
             <p className="text-gray-700">
-              Logging out deletes what you wrote in this browser and have not saved.
+              {t('Logging out deletes what you wrote in this browser and have not saved.')}
             </p>
             <LogOut />
           </div>
@@ -107,8 +109,8 @@ export function MembersOnly({
   return (
     <Page title={title}>
       <p className="mt-2 text-gray-700">
-        {account.kind === 'new' ? 'You have no username yet. ' : 'You are not logged in. '}
-        <LoginLink>{account.kind === 'new' ? 'Choose a username' : 'Log in'}</LoginLink>
+        {account.kind === 'new' ? t('You have no username yet.') : t('You are not logged in.')}{' '}
+        <LoginLink>{account.kind === 'new' ? t('Choose a username') : t('Log in')}</LoginLink>
       </p>
     </Page>
   )
@@ -143,9 +145,9 @@ export function SessionBanner({ current }: { current: RouteId }) {
   if (useOutdated()) {
     return (
       <Banner>
-        There is a new version of this app. What you have typed stays.{' '}
+        {t('There is a new version of this app. What you have typed stays.')}{' '}
         <Button look="quiet" onClick={() => void loadNewVersion()}>
-          Load it
+          {t('Load it')}
         </Button>
       </Banner>
     )
@@ -153,8 +155,11 @@ export function SessionBanner({ current }: { current: RouteId }) {
   if (account.kind === 'in' && account.insteadOf) {
     return (
       <Banner>
-        This browser is logged in as <strong>{account.username}</strong> now, no longer as{' '}
-        <strong>{account.insteadOf}</strong>.{' '}
+        <Trans
+          text="This browser is logged in as {name} now, no longer as {before}."
+          name={<strong>{account.username}</strong>}
+          before={<strong>{account.insteadOf}</strong>}
+        />{' '}
         <Button look="quiet" onClick={dismissNotice}>
           OK
         </Button>
@@ -164,7 +169,7 @@ export function SessionBanner({ current }: { current: RouteId }) {
   if (account.kind === 'out' && account.isDeleted) {
     return (
       <Banner>
-        Your account is deleted, with everything that was in it.{' '}
+        {t('Your account is deleted, with everything that was in it.')}{' '}
         <Button look="quiet" onClick={dismissNotice}>
           OK
         </Button>
@@ -175,14 +180,14 @@ export function SessionBanner({ current }: { current: RouteId }) {
   if (account.kind === 'expired' && current !== 'login') {
     return (
       <Banner>
-        Your session has ended. <LoginLink>Log in again</LoginLink>
+        {t('Your session has ended.')} <LoginLink>{t('Log in again')}</LoginLink>
       </Banner>
     )
   }
   if (isRefused) {
     return (
       <Banner>
-        Something could not be saved. <Link to="landing">Look at it</Link>
+        {t('Something could not be saved.')} <Link to="landing">{t('Look at it')}</Link>
       </Banner>
     )
   }
@@ -211,30 +216,30 @@ function Banner({ children }: { children: ReactNode }) {
 export function MoreLinks({ current }: { current: RouteId }) {
   const privacy = (
     <Link to="privacy" current={current}>
-      Accounts and privacy
+      {t('Accounts and privacy')}
     </Link>
   )
   const look = 'flex flex-wrap justify-center gap-x-6 gap-y-2'
   if (!hasAccount(useAccount())) {
     return (
-      <nav aria-label="More" className={look}>
+      <nav aria-label={t('More')} className={look}>
         {privacy}
       </nav>
     )
   }
   return (
-    <nav aria-label="More" className={look}>
+    <nav aria-label={t('More')} className={look}>
       <Link to="account" current={current}>
-        Account
-      </Link>
-      <Link to="stats" current={current}>
-        Stats
+        {t('Account')}
       </Link>
       <Link to="elicit" current={current}>
-        How sure are you?
+        {t('How sure are you?')}
+      </Link>
+      <Link to="learn" current={current}>
+        {t('Good thinking')}
       </Link>
       <Link to="wager" suffix={encodeWagerToHash(freshWager())} current={current}>
-        Calculator without saving
+        {t('Calculator without saving')}
       </Link>
       {privacy}
       <KeyboardShortcuts />

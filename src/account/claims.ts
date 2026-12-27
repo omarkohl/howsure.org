@@ -1,3 +1,4 @@
+import { locale } from '../i18n'
 import Decimal from 'decimal.js'
 import type { Outcome, Prediction, Wager } from '../domain/wager'
 import { pathFor } from '../routes'
@@ -68,11 +69,11 @@ const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 
 
 /** A calendar day such as 2026-12-31, the same one everywhere on earth. */
 export function formatDay(day: string): string {
-  return new Date(day).toLocaleDateString('en-GB', { ...DAY, timeZone: 'UTC' })
+  return new Date(day).toLocaleDateString(locale(), { ...DAY, timeZone: 'UTC' })
 }
 
 export function formatTime(seconds: number): string {
-  return new Date(seconds * 1000).toLocaleString('en-GB', {
+  return new Date(seconds * 1000).toLocaleString(locale(), {
     ...DAY,
     hour: '2-digit',
     minute: '2-digit',

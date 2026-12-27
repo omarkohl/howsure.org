@@ -2,6 +2,7 @@ import { navigate } from '../navigation'
 import { pathFor } from '../routes'
 import { useAccount } from './account'
 import { ErrorText } from '../ui'
+import { t } from '../i18n'
 import { useLogOut } from './useLogOut'
 import { useUnsaved } from './useUnsaved'
 import { useWaiting } from './useWaiting'
@@ -28,7 +29,7 @@ export function LogOutItem({ close }: { close: () => void }) {
   return (
     <div className="mt-2 border-t border-gray-200 pt-2">
       <button type="button" onClick={onClick} className={MENU_ITEM}>
-        {busy ? 'Logging out…' : 'Log out'}
+        {busy ? t('Logging out…') : t('Log out')}
       </button>
       {error && (
         <div className="px-4 py-1">

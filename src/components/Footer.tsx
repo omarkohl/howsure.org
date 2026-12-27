@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react'
+import { t } from '../i18n'
+import Trans from '../i18n/Trans'
+import LanguageChooser from '../LanguageChooser'
 
 interface FooterProps {
   children?: ReactNode
@@ -16,10 +19,11 @@ export default function Footer({ children, commitDate, commitHash, repoUrl }: Fo
     <footer className="border-t border-gray-200 bg-white py-6">
       <div className="mx-auto max-w-6xl space-y-4 px-4 text-sm text-gray-600 sm:px-6 lg:px-8">
         {children}
+        <LanguageChooser />
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs">
           {hasVersion && (
             <span>
-              Version:{' '}
+              {t('Version')}:{' '}
               {hasRepoUrl ? (
                 <Outside href={`${repoUrl}/commit/${commitHash}`}>
                   {commitDate} ({commitHash})
@@ -31,9 +35,14 @@ export default function Footer({ children, commitDate, commitHash, repoUrl }: Fo
               )}
             </span>
           )}
-          {hasRepoUrl && <Outside href={`${repoUrl}/issues`}>Report a bug</Outside>}
+          {hasRepoUrl && <Outside href={`${repoUrl}/issues`}>{t('Report a bug')}</Outside>}
           <span>
-            Icon by <Outside href="https://www.freepik.com/icon/handshake_1006657">Freepik</Outside>
+            <Trans
+              text="Icon by {author}"
+              author={
+                <Outside href="https://www.freepik.com/icon/handshake_1006657">Freepik</Outside>
+              }
+            />
           </span>
         </div>
       </div>

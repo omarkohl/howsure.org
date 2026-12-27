@@ -1,16 +1,18 @@
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react'
+import { t, type Text } from '../i18n'
 import Link from '../Link'
 import type { PageId, RouteId } from '../routes'
 import { isWagers, WAGERS } from './claims'
 import { LogOutItem, MENU_ITEM, MENU_PANEL } from './MenuParts'
 
-const PAGES: { to: PageId; suffix?: string; name: string }[] = [
+const PAGES: { to: PageId; suffix?: string; name: Text }[] = [
   { to: 'landing', name: 'Home' },
   { to: 'claims', name: 'My predictions' },
   { to: 'claims', suffix: WAGERS, name: 'My wagers' },
   { to: 'groups', name: 'My groups' },
   { to: 'payments', name: 'Open payments' },
   { to: 'stats', name: 'My statistics' },
+  { to: 'learn', name: 'Good thinking' },
   { to: 'account', name: 'Account' },
 ]
 
@@ -20,7 +22,7 @@ export default function NavMenu({ current }: { current: RouteId }) {
     // Another key for each page, so that going back closes it too
     <Popover key={current + isWagers()} className="relative -ml-2 sm:hidden">
       <PopoverButton
-        aria-label="Menu"
+        aria-label={t('Menu')}
         className="flex size-11 items-center justify-center rounded-md text-gray-900 focus:outline-none data-[focus]:ring-2 data-[focus]:ring-blue-500 data-[open]:bg-gray-100"
       >
         <svg
@@ -39,7 +41,7 @@ export default function NavMenu({ current }: { current: RouteId }) {
         {({ close }) => (
           <>
             {/* A click on the present page leads nowhere, but the menu has to go */}
-            <ul aria-label="All pages" onClick={() => close()}>
+            <ul aria-label={t('All pages')} onClick={() => close()}>
               {PAGES.map(({ to, suffix = '', name }) => (
                 <li key={name}>
                   <Link
@@ -48,7 +50,7 @@ export default function NavMenu({ current }: { current: RouteId }) {
                     current={isWagers() === (suffix === WAGERS) ? current : undefined}
                     className={MENU_ITEM}
                   >
-                    {name}
+                    {t(name)}
                   </Link>
                 </li>
               ))}

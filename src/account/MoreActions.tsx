@@ -12,7 +12,7 @@ export interface Action {
 export default function MoreActions({ actions }: { actions: Action[] }) {
   if (actions.length === 0) return null
   return (
-    <Popover className="relative">
+    <Popover className="relative ml-auto shrink-0 lg:ml-0">
       <PopoverButton as={Button}>{t('More')}</PopoverButton>
       <PopoverPanel className={`${MENU_PANEL} !top-auto right-0 bottom-full mb-2 w-64 lg:left-0`}>
         {({ close }) => (
