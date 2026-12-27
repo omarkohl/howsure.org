@@ -523,7 +523,9 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   it, but the history of the browser has it.
 - Keyboard: `shortcuts.ts` has the rules. Components offer shortcuts for as long as they are on the page, and
   the help (`?`) lists exactly these. Single keys do nothing in text fields, in dialogs and with Ctrl, Alt or
-  Cmd, and can be turned off on each device (WCAG 2.1.4). Ctrl or Cmd with Enter saves a form.
+  Cmd. They are off until the user turns them on for a device, in the account (WCAG 2.1.4); only then the menu has the help.
+  Ctrl or Cmd with Enter always saves a form. In a list, J and K choose a claim, and R asks for its result.
+- "On this device" in the account (`deviceSettings.ts`) can also make the app start with the table in place of the main screen.
 - "Accounts and privacy" (`/privacy`) says for users what an account is for, who can read what, and what is
   stored, mailed and deleted. It is in the menu, below each page for visitors, and on the login page, and has to change with the code. If the
   build has analytics, it says so. The FAQ of the calculator links to it.

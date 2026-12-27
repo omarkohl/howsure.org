@@ -5,6 +5,7 @@ import { checkMe, hasAccount, useAccount } from './account'
 import { call } from './api'
 import ChangeAddress from './ChangeAddress'
 import ChangeName from './ChangeName'
+import DeviceSection from './DeviceSection'
 import DeleteAccount from './DeleteAccount'
 import ExportButton from './ExportButton'
 import LogOut from './LogOut'
@@ -165,6 +166,7 @@ export default function AccountPage() {
           <MailSetting kind="mailResult" isOn={account.mailResult!} onMessage={setMessage} />
         </Section>
       )}
+      <DeviceSection />
       {account.kind === 'in' && <BlockedPeople />}
       <Section title="Log out">
         <Waiting>Logging out deletes this.</Waiting>

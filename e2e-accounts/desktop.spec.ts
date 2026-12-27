@@ -1,10 +1,15 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, openPart, predict, signUp, test } from './helpers/test'
+import { expect, goByMenu, openPart, predict, signUp, test } from './helpers/test'
 
 test.use({ viewport: { width: 1280, height: 800 } })
 
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
+/** They are off until somebody wants them. */
+async function useShortcuts(page: Page): Promise<void> {
+  await goByMenu(page, 'Account')
+  await page.getByRole('checkbox', { name: /^Use keyboard shortcuts/ }).check()
+}
 const claims = (page: Page) => page.getByRole('main').getByRole('table').getByRole('link')
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
 
@@ -18,6 +23,7 @@ async function save(page: Page, claim: { text: string; expectedOn?: string }) {
 
 test('a day at the desk without a mouse', async ({ page, address }) => {
   await signUp(page, address)
+  await useShortcuts(page)
   await page.keyboard.press('n')
   const claim = page.getByRole('textbox', { name: 'Claim' })
   await expect(claim).toBeFocused()
@@ -49,9 +55,8 @@ test('a day at the desk without a mouse', async ({ page, address }) => {
   await expect(page.getByRole('row', { name: /It will rain/ })).toContainText('Due')
   await page.keyboard.press('j')
   await expect(claims(page)).toBeFocused()
-  await page.keyboard.press('Enter')
-  await expect(title(page)).toHaveText('It will rain on Sunday, right?')
   await page.keyboard.press('r')
+  await expect(title(page)).toHaveText('It will rain on Sunday, right?')
   await expect(page.getByRole('region', { name: 'What happened?' })).toBeVisible()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
@@ -61,8 +66,19 @@ test('a day at the desk without a mouse', async ({ page, address }) => {
   await expect(title(page)).toHaveText('My statistics')
 })
 
+test('the app can start with the table', async ({ page, address }) => {
+  await signUp(page, address)
+  await goByMenu(page, 'Account')
+  await page.getByRole('checkbox', { name: /^Start with the table/ }).check()
+  await page.goto('/')
+  await expect(title(page)).toHaveText('Wagers and predictions')
+  await page.getByRole('banner').getByRole('link').first().click()
+  await expect(title(page)).toHaveText(/^Hello/)
+})
+
 test('one table has everything, can be searched, and remembers it', async ({ page, address }) => {
   await signUp(page, address)
+  await useShortcuts(page)
   await save(page, { text: 'The café opens', expectedOn: '2020-01-01' })
   await save(page, { text: 'It snows' })
   await save(page, { text: 'We win the quiz', expectedOn: '2199-01-01' })
@@ -119,6 +135,7 @@ test.describe('Accessibility', () => {
       expect(content).toBeLessThanOrEqual(window)
     }
     await signUp(page, address)
+    await useShortcuts(page)
     await save(page, { text: 'The café opens', expectedOn: '2020-01-01' })
     await predict(page, 'Donaudampfschifffahrtsgesellschaft'.repeat(9), '20')
     await check()

@@ -82,6 +82,7 @@ const links = (inside: Awaited<ReturnType<typeof section>>) =>
 beforeEach(() => {
   const cleanUp = startFakeServer()
   logIn()
+  localStorage.setItem('howsure.shortcuts', 'on')
   return cleanUp
 })
 

@@ -1,5 +1,11 @@
 import { useRef, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { navigate } from '../navigation'
 import { useShortcuts } from './shortcuts'
+
+/** In the history entry: the page of the claim asks for the result at once. */
+export interface Resolving {
+  resolves?: boolean
+}
 
 /** The address of the claim that had the focus last: going back to a list goes on from there. */
 let last: string | null = null
@@ -18,9 +24,15 @@ export default function ClaimKeys({ children }: { children: ReactNode }) {
     next?.focus()
     return next !== undefined
   }
+  const resolve = () => {
+    const link = document.activeElement
+    if (link instanceof HTMLAnchorElement && ref.current!.contains(link))
+      navigate(link.pathname, { resolves: true } satisfies Resolving)
+  }
   useShortcuts([
     { keys: 'j', label: 'Next in the list', run: () => move(1), repeats: true },
     { keys: 'k', label: 'Previous in the list', run: () => move(-1), repeats: true },
+    { keys: 'r', label: 'Resolve the chosen one', run: resolve },
   ])
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key] as 1 | -1 | undefined

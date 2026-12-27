@@ -59,7 +59,7 @@ describe('the account page', () => {
     server['GET /api/me'] = 'offline'
     await visit('/account')
     expect(await heading('Account')).toBeVisible()
-    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: /mail/ })).toBeNull()
   })
 
   it('gives everything as a file', async () => {

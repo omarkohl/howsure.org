@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent } from 'react'
+import { isTurnedOn } from './deviceSettings'
 
 export interface Shortcut {
   /** As in `event.key`. "g p" is one after the other. */
@@ -26,29 +27,6 @@ export function useShortcuts(shortcuts: Shortcut[]): void {
   }, [])
 }
 
-const SETTING = 'howsure.shortcuts'
-
-/**
- * Whoever speaks to the computer, or hits keys by accident, must be able to turn off shortcuts of a single
- * key (WCAG 2.1.4).
- */
-export function areShortcutsOn(): boolean {
-  try {
-    return localStorage.getItem(SETTING) !== 'off'
-  } catch {
-    return true // Private mode
-  }
-}
-
-export function turnShortcuts(on: boolean): void {
-  try {
-    if (on) localStorage.removeItem(SETTING)
-    else localStorage.setItem(SETTING, 'off')
-  } catch {
-    // Private mode: nothing can be stored
-  }
-}
-
 /** Where letters are text, or choose an option */
 const TYPING =
   'input:not([type=range], [type=checkbox], [type=radio]), textarea, select, [contenteditable], [role=listbox]'
@@ -62,7 +40,10 @@ const isField = (target: EventTarget | null): target is HTMLElement =>
 const PATIENCE = 1500 // ms between two keys of one shortcut
 let begun = { keys: '', at: 0 }
 
-/** For the whole page. */
+/**
+ * For the whole page. Off until the user turns it on: whoever hits a key by accident, or speaks to the computer,
+ * would not know what has happened (WCAG 2.1.4).
+ */
 export function handleKey(event: KeyboardEvent): void {
   const { key, target } = event
   if (key === 'Shift') return // on the way to "?"
@@ -70,7 +51,7 @@ export function handleKey(event: KeyboardEvent): void {
   begun = { keys: '', at: 0 }
   if (event.defaultPrevented || event.isComposing) return
   if (key === 'Escape' && isField(target)) return target.blur() // from here on, keys are shortcuts
-  if (event.ctrlKey || event.metaKey || event.altKey || !areShortcutsOn()) return
+  if (event.ctrlKey || event.metaKey || event.altKey || !isTurnedOn('shortcuts')) return
   if (target instanceof Element && target.closest(TYPING)) return
   if (document.querySelector('[role=dialog]')) return
 

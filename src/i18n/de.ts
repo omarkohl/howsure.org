@@ -272,6 +272,17 @@ const de = {
   'If this is not you, there is nothing to do.': 'Wenn du das nicht bist, musst du nichts tun.',
   'Some pages are still in English.': 'Einige Seiten sind noch auf Englisch.',
 
+  // Settings
+  'On this device': 'Auf diesem Gerät',
+  'Start with the table of all wagers and predictions':
+    'Mit der Tabelle aller Wetten und Vorhersagen beginnen',
+  'The icon at the top left still leads to the main screen.':
+    'Das Symbol oben links führt weiterhin zum Hauptbildschirm.',
+  'Use keyboard shortcuts': 'Tastenkürzel benutzen',
+  'Single keys then do something, for example N for a new bet. They do nothing while you type in a field.':
+    'Einzelne Tasten tun dann etwas, zum Beispiel N für eine neue Wette. Während du in ein Feld schreibst, tun sie nichts.',
+  'Show all shortcuts': 'Alle Tastenkürzel zeigen',
+
   // Page of a claim
   'At the table': 'Am Tisch',
   'Search and filter in the table': 'In der Tabelle suchen und filtern',

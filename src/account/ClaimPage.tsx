@@ -14,6 +14,7 @@ import { amountInWords } from './bets'
 import CancelProposal from './CancelProposal'
 import ChangeForm from './ChangeForm'
 import ChangeProposal from './ChangeProposal'
+import type { Resolving } from './ClaimKeys'
 import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
 import ClaimFacts from './ClaimFacts'
@@ -108,6 +109,14 @@ function messageOnArrival(claim: Claim): string {
   return joined === 'earlier'
     ? 'You take part already, with the numbers of your first try. What you have typed since is in this form: “Save” replaces the first numbers.'
     : `You take part.${claim.waiting ? '' : ' Everybody has answered, so the wager has started.'}`
+}
+
+/** Whether to ask for the result at once: a key in a list has led here. If the others have to agree, that is a form. */
+function resolvesOnArrival({ may }: Claim): boolean {
+  if (!(window.history.state as Resolving | null)?.resolves) return false
+  const hash = !may.setResult && may.proposeResult ? '#propose' : window.location.hash
+  window.history.replaceState(null, '', window.location.pathname + hash)
+  return may.setResult
 }
 
 const FORMS = [
@@ -233,7 +242,7 @@ function ClaimView({
   const waiting = useWaiting(loaded.id)
   const isCopy = copy.copiedAt !== null
   const claim = withWaiting(isCopy ? withoutServer(loaded) : loaded, waiting)
-  const [asksResult, setAsksResult] = useState(false)
+  const [asksResult, setAsksResult] = useState(() => resolvesOnArrival(loaded)) // can open a form
   const { view, show, open, close } = useHashView(VIEWS, asked => possible(asked, claim))
   const [message, setMessageOnly] = useState(() => messageOnArrival(loaded))
   /** Why a form has closed that is not sent */

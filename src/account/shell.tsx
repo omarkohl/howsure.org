@@ -19,6 +19,7 @@ import { claimIdOf, type Waiting } from './outbox'
 import { fromCalculator, fromHere } from './returnAddress'
 import { Button, Page } from '../ui'
 import Face from '../ui/Face'
+import { isTurnedOn } from './deviceSettings'
 import { showShortcuts } from './shortcuts'
 import { useWaiting } from './useWaiting'
 
@@ -82,17 +83,19 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
         ]}
         more={close => (
           <div className="break-inside-avoid">
-            <button
-              type="button"
-              onClick={() => {
-                close()
-                showShortcuts()
-              }}
-              // Not on devices that have only a touch screen
-              className={`${MENU_ITEM} not-any-pointer-fine:hidden`}
-            >
-              {t('Keyboard shortcuts')}
-            </button>
+            {isTurnedOn('shortcuts') && (
+              <button
+                type="button"
+                onClick={() => {
+                  close()
+                  showShortcuts()
+                }}
+                // Not on devices that have only a touch screen
+                className={`${MENU_ITEM} not-any-pointer-fine:hidden`}
+              >
+                {t('Keyboard shortcuts')}
+              </button>
+            )}
             <LogOutItem close={close} />
           </div>
         )}

@@ -75,6 +75,7 @@ const button = (name: string) => screen.getByRole('button', { name })
 beforeEach(() => {
   const stop = startFakeServer()
   logIn()
+  localStorage.setItem('howsure.shortcuts', 'on')
   server['GET /api/people'] = ok({ people: [{ name: 'Baani', username: 'baani' }] })
   setWidth(1280)
   return stop

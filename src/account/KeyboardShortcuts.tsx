@@ -1,16 +1,10 @@
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
 import { Fragment, useEffect, useState } from 'react'
 import { t } from '../i18n'
+import { isTurnedOn } from './deviceSettings'
 import { navigate } from '../navigation'
 import { pathFor, type PageId } from '../routes'
-import {
-  activeShortcuts,
-  areShortcutsOn,
-  handleKey,
-  turnShortcuts,
-  useShortcuts,
-  type Shortcut,
-} from './shortcuts'
+import { activeShortcuts, handleKey, useShortcuts, type Shortcut } from './shortcuts'
 import { Button } from '../ui'
 
 const goTo = (page: PageId, suffix = '') => {
@@ -34,21 +28,16 @@ const inForms = () => [
 export default function KeyboardShortcuts() {
   /** Those of the page on which the help was opened; null if it is closed */
   const [shown, setShown] = useState<Shortcut[] | null>(null)
-  const [isOn, setIsOn] = useState(areShortcutsOn)
-  const open = () => {
-    setIsOn(areShortcutsOn()) // another tab may have changed it
-    setShown(activeShortcuts())
-  }
   useShortcuts(
     [
-      { keys: 'n', label: 'New prediction', run: () => goTo('new') },
+      { keys: 'n', label: 'New bet or prediction', run: () => goTo('new') },
       { keys: 'g h', label: 'Go to Home', run: () => goTo('landing') },
       { keys: 'g t', label: 'Go to the table with everything', run: () => goTo('claims') },
       { keys: 'g g', label: 'Go to my groups', run: () => goTo('groups') },
       { keys: 'g s', label: 'Go to my statistics', run: () => goTo('stats') },
       { keys: 'g o', label: 'Go to open payments', run: () => goTo('payments') },
       { keys: 'g a', label: 'Go to my account', run: () => goTo('account') },
-      { keys: '?', label: 'Show this help', run: open },
+      { keys: '?', label: 'Show this help', run: () => setShown(activeShortcuts()) },
     ].map(shortcut => ({ ...shortcut, everywhere: true }))
   )
   useEffect(() => {
@@ -74,24 +63,12 @@ export default function KeyboardShortcuts() {
             </div>
             <Keys title="Everywhere" shortcuts={everywhere} />
           </div>
-          <label className="flex items-start gap-3 text-sm text-gray-900">
-            <input
-              type="checkbox"
-              checked={isOn}
-              onChange={event => {
-                turnShortcuts(event.target.checked)
-                setIsOn(event.target.checked)
-              }}
-              className="mt-0.5 h-4 w-4 shrink-0"
-            />
-            <span>
-              Use shortcuts of single keys on this device
-              <span className="block text-gray-600">
-                They do nothing while you type in a field. Turned off, this help is still at the
-                bottom of each page.
-              </span>
-            </span>
-          </label>
+          <p className="text-sm text-gray-600">
+            Single keys do nothing while you type in a field.{' '}
+            {isTurnedOn('shortcuts')
+              ? 'You can turn them off under “Account”.'
+              : 'They are off: turn them on under “Account”.'}
+          </p>
           <Button onClick={close}>Close</Button>
         </DialogPanel>
       </div>

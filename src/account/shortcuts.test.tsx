@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   heading,
   logIn,
@@ -12,6 +12,7 @@ import {
   startFakeServer,
   visit,
   UNCHANGED,
+  openMenu,
 } from '../test/fakeServer'
 import type { Claim, ClaimSummary } from './claims'
 import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
@@ -88,6 +89,7 @@ beforeEach(() => {
   const cleanUp = startFakeServer()
   logIn()
   setWidth(1280)
+  localStorage.setItem('howsure.shortcuts', 'on')
   server['GET /api/claims?kind=predictions'] = ok({
     claims: ['A', 'B', 'C'].map(summary),
   })
@@ -173,6 +175,40 @@ describe('the keyboard', () => {
     expect(await help()).not.toHaveTextContent('Update my numbers')
   })
 
+  it('does nothing with single keys until that is turned on in the account', async () => {
+    localStorage.removeItem('howsure.shortcuts')
+    server['GET /api/blocks'] = ok({ people: [] })
+    const { unmount } = await visit('/account')
+    await heading('Account')
+    await keyboard('?n')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await openMenu()
+    expect(screen.queryByRole('button', { name: 'Keyboard shortcuts' })).toBeNull()
+    await keyboard('{Escape}')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show all shortcuts' }))
+    expect(await help()).toHaveTextContent('They are off')
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    const box = () => screen.getByRole('checkbox', { name: /^Use keyboard shortcuts/ })
+    await userEvent.click(box())
+    unmount()
+    await visit('/account')
+    await heading('Account')
+    expect(box()).toBeChecked()
+    await keyboard('n')
+    expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveFocus()
+  })
+
+  it('resolves what is chosen in the list', async () => {
+    await visit('/claims')
+    await link('It is A')
+    await keyboard('r') // nothing is chosen yet
+    expect(await heading('Wagers and predictions')).toBeVisible()
+    await keyboard('jjr')
+    expect(await heading('It is B')).toBeVisible()
+    expect(await screen.findByRole('region', { name: 'What happened?' })).toBeVisible()
+  })
+
   it('belongs to the browser if another key is held down', async () => {
     await visit('/')
     await heading(/^Hello/)
@@ -202,5 +238,22 @@ describe('on a wide screen', () => {
     server['POST /api/claims'] = refused(400, 'invalid')
     await visit('/new')
     expect(await screen.findByText(/You can still bet on it later/)).toBeVisible()
+  })
+})
+
+describe('the start of the app', () => {
+  const pathAtStart = async (path: string) => {
+    window.history.replaceState(null, '', path)
+    vi.resetModules()
+    const { openChosenStart } = await import('./deviceSettings')
+    openChosenStart()
+    return window.location.pathname
+  }
+
+  it('is the main screen, or the table for whoever wants it', async () => {
+    expect(await pathAtStart('/')).toBe('/')
+    localStorage.setItem('howsure.startsWithTable', 'on')
+    expect(await pathAtStart('/')).toBe('/claims')
+    expect(await pathAtStart('/groups')).toBe('/groups')
   })
 })
