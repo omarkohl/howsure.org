@@ -293,7 +293,7 @@ describe('a wager that waits for people', () => {
     expect(emil).toHaveTextContent(/^emilNot taking part/)
     expect(within(chau).queryByRole('button')).toBeNull()
     // No result before the start, and nothing private beside the numbers of the round
-    expect(screen.queryByRole('button', { name: 'Set result' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Resolve' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Add a private entry' })).toBeNull()
 
     await userEvent.click(screen.getByRole('tab', { name: 'Rounds' }))
@@ -531,7 +531,7 @@ describe('a wager that waits for people', () => {
     expect(sent(START)).toEqual([{ version: 4 }, { version: 5 }])
     expect(screen.getByText('10%', { exact: false, selector: 'p' })).toBeVisible()
     // Nobody can say alone what happened
-    expect(screen.queryByRole('button', { name: 'Set result' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Resolve' })).toBeNull()
     expect(screen.getByText(/nobody can set the result alone/)).toBeVisible()
   })
 

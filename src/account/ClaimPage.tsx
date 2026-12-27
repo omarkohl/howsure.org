@@ -689,7 +689,7 @@ function ClaimView({
   )
 }
 
-const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Set result')
+const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Resolve')
 const againName = (claim: Claim) => (isWager(claim) ? 'Bet again' : 'Predict again')
 const TO_WAGER = 'Make it a wager'
 const NEW_ROUND = 'New round'

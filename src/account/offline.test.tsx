@@ -226,7 +226,7 @@ describe('reading without a connection', () => {
     await visit('/claims/RAIN')
     await heading('It rains')
     await note('What you change is sent when there is a connection.')
-    for (const name of ['Update my numbers', 'Set result', 'Make it a wager']) button(name)
+    for (const name of ['Update my numbers', 'Resolve', 'Make it a wager']) button(name)
     await userEvent.click(screen.getByRole('tab', { name: 'Log' }))
     expect(screen.queryByRole('button', { name: /Delete/ })).toBeNull()
     await userEvent.click(screen.getByRole('tab', { name: 'Details' }))

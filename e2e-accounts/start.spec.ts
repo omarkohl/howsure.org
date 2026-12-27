@@ -43,7 +43,7 @@ test('the start page shows what waits for the user', async ({ page, address }) =
 
   // One is known, the other one takes longer
   await due(page).getByRole('link', { name: 'My passport' }).click()
-  await button(page, 'Set result').click()
+  await button(page, 'Resolve').click()
   await button(page, 'Yes').click()
   await expect(page.getByText('Finished prediction: Yes')).toBeVisible()
   await page.goBack()

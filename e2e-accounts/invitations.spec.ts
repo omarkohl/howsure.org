@@ -96,7 +96,7 @@ test('two people see the numbers of each other only when both have answered', as
   await expect(page.getByRole('tabpanel')).toContainText('Too warm')
   // Nobody can say alone what has happened
   await expect(page.getByText(/nobody can set the result alone/)).toBeVisible()
-  await expect(button(page, 'Set result')).toHaveCount(0)
+  await expect(button(page, 'Resolve')).toHaveCount(0)
 
   // The link is used up, for Bob it leads to the wager
   await other.goto(mail.link)

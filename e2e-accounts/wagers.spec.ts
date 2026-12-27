@@ -58,7 +58,7 @@ test.describe('Wagers with people who are here', () => {
     await expect(page.getByText('The wager has started.')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'It will rain on Sunday' })).toBeFocused()
     await expect(page.getByText('You risk at most 10.00 $.')).toBeVisible()
-    await button(page, 'Set result').click()
+    await button(page, 'Resolve').click()
     await button(page, 'Yes').click()
     const result = page.getByRole('region', { name: 'Result' })
     await expect(result.getByRole('listitem')).toContainText(['Baani pays you 2.70 $'])
@@ -106,7 +106,7 @@ test.describe('Wagers with people who are here', () => {
     await expect(page.getByText('You risk at most 12.35 €.')).toBeVisible()
     expect(await previewed(page, 3)).toEqual(promised)
 
-    await button(page, 'Set result').click()
+    await button(page, 'Resolve').click()
     await button(page, 'Ann').click()
     await expect(stored(page)).toHaveText(promised[0])
     await button(page, 'Change result').click()
@@ -294,7 +294,7 @@ test.describe('Accessibility', () => {
       await tab(page, name).click()
       await check(page)
     }
-    await button(page, 'Set result').click()
+    await button(page, 'Resolve').click()
     await button(page, LONG).click()
     await expect(page.getByText(`Finished wager: ${LONG}`)).toBeVisible()
     await tab(page, 'Now').click()

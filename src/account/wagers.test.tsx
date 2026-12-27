@@ -391,7 +391,7 @@ describe('the page of a wager', () => {
     server['GET /api/claims/RAIN'] = ok(WAGER)
     server['PUT /api/claims/RAIN/result'] = ok(FINISHED)
     await visit('/claims/RAIN')
-    await userEvent.click(await screen.findByRole('button', { name: 'Set result' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Resolve' }))
     await userEvent.click(button('Yes'))
     const result = within(await screen.findByRole('region', { name: 'Result' }))
     expect(result.getAllByRole('listitem').map(li => li.textContent)).toEqual([

@@ -48,7 +48,7 @@ test('a group sees who predicts best', async ({ page, address, openDevice }) => 
       )
     }
     await page.goto(url)
-    await button(page, 'Set result').click()
+    await button(page, 'Resolve').click()
     await button(page, 'Yes').click()
     await expect(page.getByText(/^Finished prediction/)).toBeVisible()
   }

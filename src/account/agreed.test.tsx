@@ -163,7 +163,7 @@ describe('proposing', () => {
     server[PROPOSE] = ok(proposed([[true], [null, LATER]], { by: 5 }))
     await visit('/claims/RAIN')
     expect(await screen.findByText(/nobody can set the result alone/)).toBeVisible()
-    expect(button('Set result')).toBeNull()
+    expect(button('Resolve')).toBeNull()
     await click('Propose the result')
     await heading('Propose the result')
     await click('Propose')

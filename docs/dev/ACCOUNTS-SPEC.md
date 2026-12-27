@@ -365,7 +365,7 @@ it is an error (404).
   in it to agree on. For the own score, numbers from after that moment do not count, as always.
 - The payouts are calculated with the text as it is when the result is set. Editing the text later does not
   change them.
-- The main action of a wager with guests only is "Set result"; [further rounds](#rounds) are possible. The owner
+- The main action of a wager with guests only is "Resolve"; [further rounds](#rounds) are possible. The owner
   can still add private log entries. The result is set with one click and can
   be cleared again; both rewrite scores, payouts and settlements in one transaction.
 - "Make it a wager" adds the round to an existing prediction. The owner's numbers in the round
@@ -1223,7 +1223,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 - That page looks for answers of the others every 20 seconds, and when it is looked at again. If no answer comes,
   nothing changes on it. What arrives while a form is open is only shown after it. A question ("Start without Chau?") keeps the state that it was asked for: if that has changed, nothing
   happens, and the page shows the new state. The user decides again.
-- **A wager with others who have an account** has "Propose the result" in the place of "Set result", and says why. The form
+- **A wager with others who have an account** has "Propose the result" in the place of "Resolve", and says why. The form
   shows for each choice what follows: who pays whom (`proposals.ts`, calculated as on the server), which rounds started
   too late and so do not count, with the choice to count them, and what silence means.
 - **A proposed result** is on top of "Now": the same consequences, what each person has answered, until when

@@ -151,7 +151,7 @@ describe('the keyboard', () => {
     const here = within(within(await help()).getByRole('region', { name: 'On this page' }))
     expect(here.getAllByRole('definition').map(d => d.textContent)).toEqual([
       'Update my numbers',
-      'Set result',
+      'Resolve',
       'Make it a wager',
       'Edit',
     ])
@@ -164,7 +164,7 @@ describe('the keyboard', () => {
     await heading('My wagers')
     await keyboard('?')
     expect(await help()).toHaveTextContent('Next in the list')
-    expect(await help()).not.toHaveTextContent('Set result')
+    expect(await help()).not.toHaveTextContent('Resolve')
   })
 
   it('can be told to leave single keys alone', async () => {

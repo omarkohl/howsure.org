@@ -211,7 +211,7 @@ test('friends without an account bet again on the same phone', async ({ page, ad
   await expect(page.getByRole('textbox', { name: 'Name of the new person' })).toHaveValue('Chau')
   await button(page, 'Start the round').click()
   await expect(page.getByText('The new round has started.')).toBeVisible()
-  await button(page, 'Set result').click()
+  await button(page, 'Resolve').click()
   await button(page, 'Yes').click()
   await expect(card(page, 'Result')).toContainText(/Baani pays you/)
   await expect(card(page, 'Result')).toContainText(/Chau pays you/)

@@ -42,7 +42,7 @@ test('the log goes on in the copy, and back when that is deleted', async ({
   await page.getByRole('link', { name: 'Open my copy' }).click()
 
   // The user decides alone about the copy
-  await button(page, 'Set result').click()
+  await button(page, 'Resolve').click()
   await button(page, 'Yes').click()
   await expect(page.getByRole('region', { name: 'Result' })).toContainText('Your score')
   await goByMenu(page, 'My statistics')

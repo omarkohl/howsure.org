@@ -63,7 +63,7 @@ test.describe('Calculator and account', () => {
     await expect(title(page)).toHaveText('Who wins?')
     await expect(page.getByText('Only you see it · Saved in your account')).toBeVisible()
     await expect(page.getByText('You risk at most 100.00 €.')).toBeVisible()
-    await button(page, 'Set result').click()
+    await button(page, 'Resolve').click()
     await button(page, 'Bo').click()
     // The people keep their order, as it can decide who gets a rest
     const rows = page.getByRole('table').getByRole('row')

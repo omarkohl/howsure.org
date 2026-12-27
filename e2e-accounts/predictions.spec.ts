@@ -287,7 +287,7 @@ test.describe('Results', () => {
     await signUp(page, address)
     await predict(page, 'It will rain', '70')
     await aMoment(page)
-    await page.getByRole('button', { name: 'Set result' }).click()
+    await page.getByRole('button', { name: 'Resolve' }).click()
     await page.getByRole('button', { name: 'Yes', exact: true }).click()
     await expect(page.getByText('Finished prediction: Yes')).toBeVisible()
     const card = page.getByRole('region', { name: 'Result' })
@@ -330,7 +330,7 @@ test.describe('Results', () => {
       test('today and yesterday are those of the user', async ({ page, address }) => {
         await signUp(page, address)
         await predict(page, 'It will rain', '70')
-        await page.getByRole('button', { name: 'Set result' }).click()
+        await page.getByRole('button', { name: 'Resolve' }).click()
         await page.getByRole('button', { name: 'Yes', exact: true }).click()
         const day = (ago: number) =>
           page.evaluate(ago => {
@@ -375,7 +375,7 @@ test.describe('Results', () => {
 
     await predict(page, 'It will rain', '70')
     await aMoment(page)
-    await page.getByRole('button', { name: 'Set result' }).click()
+    await page.getByRole('button', { name: 'Resolve' }).click()
     await page.getByRole('button', { name: 'Yes', exact: true }).click()
     await page
       .getByRole('region', { name: 'Result' })
@@ -450,7 +450,7 @@ test.describe('Accessibility', () => {
       await tab(page, name).click()
       await check(page)
     }
-    await page.getByRole('button', { name: 'Set result' }).click()
+    await page.getByRole('button', { name: 'Resolve' }).click()
     await page.getByRole('button', { name: 'Another day' }).click()
     await check(page)
     await page.getByRole('button', { name: 'Cancel' }).click()

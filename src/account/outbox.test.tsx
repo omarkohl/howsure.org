@@ -292,10 +292,10 @@ describe('a change of a claim without a connection', () => {
   it('offers nothing that does not fit to what waits', async () => {
     keepClaim()
     await openOffline()
-    await userEvent.click(button('Set result'))
+    await userEvent.click(button('Resolve'))
     await userEvent.click(button('Yes'))
     expect(await waiting()).toHaveTextContent('Result: Yes, known since')
-    for (const name of ['Update my numbers', 'Set result', 'Make it a wager']) {
+    for (const name of ['Update my numbers', 'Resolve', 'Make it a wager']) {
       expect(screen.queryByRole('button', { name })).toBeNull()
     }
   })

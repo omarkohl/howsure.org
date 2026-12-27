@@ -80,7 +80,7 @@ test('a finished wager starts once more with the same people', async ({
 test('a finished prediction starts once more', async ({ page, address }) => {
   await signUp(page, address)
   await predict(page, 'Rain on Monday', '71', 'Clouds')
-  await button(page, 'Set result').click()
+  await button(page, 'Resolve').click()
   await button(page, 'No valid result').click()
   await button(page, 'Predict again').click()
   await expect(field(page, 'Claim')).toHaveValue('Rain on Monday')
