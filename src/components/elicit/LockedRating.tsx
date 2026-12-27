@@ -3,6 +3,7 @@ import { parsePercent } from '../../domain/elicitation/format'
 import { TIERS, type Tier } from '../../domain/elicitation/model'
 import type { MultiRunData } from '../../storage/multiRun'
 import PercentList from './PercentList'
+import { Button } from '../../ui'
 
 interface LockedRatingProps {
   run: MultiRunData
@@ -12,9 +13,6 @@ interface LockedRatingProps {
   /** Every outcome is rated and the user says so. */
   onDone: () => void
 }
-
-const PRIMARY =
-  'rounded-md bg-blue-600 px-5 py-2 text-base font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
 
 /**
  * Rating the outcomes an invite fixes: each into a tier, or with a number of one's own. The
@@ -58,9 +56,9 @@ export default function LockedRating({ run, focusOnShow, onChange, onDone }: Loc
       <p className="text-sm text-gray-700">
         The outcomes come from the invite and cannot be changed. Rate each one.
       </p>
-      <button type="button" className="text-sm text-blue-700 underline" onClick={switchView}>
+      <Button look="quiet" onClick={switchView}>
         {numbers ? 'Use tiers instead of numbers' : 'Use numbers instead of tiers'}
-      </button>
+      </Button>
 
       {numbers ? (
         <PercentList
@@ -96,9 +94,9 @@ export default function LockedRating({ run, focusOnShow, onChange, onDone }: Loc
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className={PRIMARY} disabled={!complete} onClick={onDone}>
+        <Button look="primary" disabled={!complete} onClick={onDone}>
           That is all rated
-        </button>
+        </Button>
         {!complete && <span className="text-sm text-gray-600">Rate every outcome first.</span>}
       </div>
     </div>

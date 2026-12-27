@@ -7,6 +7,7 @@ import {
 } from '../domain/predictions'
 import type { Outcome, Prediction } from '../domain/wager'
 import NumberInput from './NumberInput'
+import { Button } from '../ui'
 
 interface ProbabilityRowsProps {
   participantId: string
@@ -95,13 +96,12 @@ export default function ProbabilityRows({
         {showWarning && (
           <div className="flex items-center gap-3">
             <span className="text-sm text-amber-600">Probabilities must sum to 100%</span>
-            <button
-              type="button"
+            <Button
               onClick={() => onChange(normalizePredictions(predictions, participantId, outcomes))}
-              className="rounded-md bg-blue-600 px-3 py-1 text-sm font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
+              look="primary"
             >
               Normalize
-            </button>
+            </Button>
           </div>
         )}
       </div>

@@ -1,4 +1,4 @@
-import { t } from '../../i18n'
+import { t } from '../i18n'
 import { Page } from '../ui'
 import { LESSON_IDS, LESSONS } from './lessons'
 

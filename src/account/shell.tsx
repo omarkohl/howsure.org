@@ -13,7 +13,7 @@ import LogOut from './LogOut'
 import NavMenu from './NavMenu'
 import { claimIdOf, type Waiting } from './outbox'
 import { fromCalculator, fromHere } from './returnAddress'
-import { Button, Page } from './ui'
+import { Button, Page } from '../ui'
 import UserMenu from './UserMenu'
 import { useWaiting } from './useWaiting'
 

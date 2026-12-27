@@ -5,7 +5,7 @@ import { formatTime, hashOfDraft } from './claims'
 import { noteDelivery } from './delivery'
 import { asText, linesOf, titleOf } from './inWords'
 import { claimIdOf, dropWaiting, type Waiting as Item } from './outbox'
-import { Button } from './ui'
+import { Button } from '../ui'
 import { useWaiting } from './useWaiting'
 
 /** What was saved, but is not on the server yet, or cannot be saved there. */

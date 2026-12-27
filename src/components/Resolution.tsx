@@ -8,6 +8,7 @@ import { explainResults } from '../domain/explanation'
 import { haveIdenticalPredictions, isCompleteTotal, participantTotal } from '../domain/predictions'
 import CalculationDetails from './CalculationDetails'
 import PayoutPreview from './PayoutPreview'
+import { PLAIN_FIELD } from '../ui/looks'
 
 interface ResolutionProps {
   outcomes: Outcome[]
@@ -66,7 +67,9 @@ function Resolution({
     <div className="space-y-4">
       <Listbox value={resolvedOutcomeId} onChange={onChange}>
         <div className="relative max-w-xs">
-          <ListboxButton className="relative w-full cursor-pointer rounded-lg border border-gray-300 bg-white py-2 pr-10 pl-3 text-left focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none sm:text-sm">
+          <ListboxButton
+            className={`relative w-full cursor-pointer pr-10 text-left ${PLAIN_FIELD}`}
+          >
             <span className="block truncate">
               {selectedOutcome ? selectedOutcome.label : 'Unresolved'}
             </span>

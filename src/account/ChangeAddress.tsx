@@ -5,7 +5,7 @@ import CodeField from './CodeField'
 import { OfflineNote } from './notes'
 import { isSameEmail } from './returnAddress'
 import { asUser, refreshAccount } from './session'
-import { Button, ErrorText, Form, FormButtons, Page, TextField } from './ui'
+import { Button, ErrorText, Form, FormButtons, Page, TextField } from '../ui'
 import { useIsOpen } from './useIsOpen'
 import { useMailedCode } from './useMailedCode'
 

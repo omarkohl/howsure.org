@@ -5,7 +5,7 @@ import { formatTime, hasOthers, isWager, type Claim } from './claims'
 import { proposalOf, whatIsAsked } from './proposals'
 import type { Part } from './ShareForm'
 import { canShare, whoHasToAgree } from './sharing'
-import { Button } from './ui'
+import { Button } from '../ui'
 
 export type SharedGroup = Claim['groups'][number]
 

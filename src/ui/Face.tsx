@@ -1,5 +1,4 @@
-import { t } from '../../i18n'
-import { isGuest, type Friend } from './people'
+import { t } from '../i18n'
 
 /** Dark enough for white letters, and away from the colors of the table */
 const COLORS = [
@@ -28,14 +27,16 @@ const colorOf = (key: string) =>
 /** Whoever has an account is a full circle, a guest an empty one with a dashed line. */
 export default function Face({
   person,
+  isGuest = false,
   className = 'size-8 text-xs',
 }: {
   /** Null: the user */
-  person: Friend | null
+  person: { key: string; name: string } | null
+  isGuest?: boolean
   className?: string
 }) {
   const look = `flex shrink-0 items-center justify-center rounded-full font-semibold ${className}`
-  if (person && isGuest(person)) {
+  if (person && isGuest) {
     return (
       <span
         aria-hidden="true"

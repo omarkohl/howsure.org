@@ -5,6 +5,7 @@ import { expectedPayoutIfReporting } from '../domain/expectation'
 import { shiftPrediction } from '../domain/predictions'
 import { formatPayout } from '../domain/stakes'
 import PayoutAmount from './PayoutAmount'
+import { PLAIN_FIELD } from '../ui/looks'
 
 interface HonestyExplorerProps {
   participants: Participant[]
@@ -75,7 +76,7 @@ export default function HonestyExplorer({
               setParticipantId(e.target.value)
               setReported(null)
             }}
-            className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
+            className={PLAIN_FIELD}
           >
             {participants.map(p => (
               <option key={p.id} value={p.id}>
@@ -94,7 +95,7 @@ export default function HonestyExplorer({
                 setOutcomeId(e.target.value)
                 setReported(null)
               }}
-              className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
+              className={PLAIN_FIELD}
             >
               {outcomes.map(o => (
                 <option key={o.id} value={o.id}>

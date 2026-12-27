@@ -4,8 +4,8 @@ import type { Outcome, Prediction } from '../../domain/wager'
 import { NumbersField } from '../fields'
 import { focusOnMount } from '../focusOnMount'
 import { numbersFor } from '../ownNumbers'
-import { Button, ErrorText, FormButtons, Page } from '../ui'
-import Face from './Face'
+import { Button, ErrorText, FormButtons, Page } from '../../ui'
+import Face from '../../ui/Face'
 import type { Friend } from './people'
 
 /** One guest after the other says a number, on this device. Nobody sees the numbers of the others. */
@@ -52,7 +52,7 @@ export default function PassDevice({
         className="mt-6 space-y-6"
       >
         <div className="flex items-center gap-4 rounded-2xl bg-white p-4">
-          <Face person={guest} className="size-14 text-lg" />
+          <Face person={guest} isGuest className="size-14 text-lg" />
           <p className="min-w-0 text-lg font-semibold wrap-anywhere text-gray-900">{text}</p>
         </div>
         <p className="text-gray-700">

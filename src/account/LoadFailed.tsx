@@ -1,5 +1,5 @@
 import type { ApiError } from './api'
-import { Button, ErrorText, Page } from './ui'
+import { Button, ErrorText, Page } from '../ui'
 
 /** In place of a page that needs an answer of the server. */
 export default function LoadFailed({

@@ -43,6 +43,7 @@ import type { ResultTarget } from './resultTargets'
 import SetupGate, { type SetupResult } from './SetupGate'
 import { inviteLink, resultLink } from './shareLinks'
 import { answerQuestion, nextFlowQuestion, questionsLeft, stopRun } from './runFlow'
+import { Button } from '../../ui'
 
 function stakeText(): string | null {
   const stake = getSavedElicitStake()
@@ -68,13 +69,9 @@ function NoResult({
       <p ref={ref} tabIndex={-1} className="text-gray-700 focus:outline-none">
         You stopped before answering, so there is no result.
       </p>
-      <button
-        type="button"
-        onClick={onStartAgain}
-        className="mt-4 rounded-md bg-blue-600 px-5 py-2 text-base font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
-      >
+      <Button onClick={onStartAgain} look="primary">
         Start a new claim
-      </button>
+      </Button>
     </div>
   )
 }
@@ -354,21 +351,17 @@ export default function ElicitPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="font-['Space_Grotesk'] text-3xl font-bold text-gray-900">
-          How sure are you?
-        </h1>
+        <h1 className="text-2xl font-bold text-gray-900">How sure are you?</h1>
         {/* Not during the questions: explaining the method mid-run would colour the answers */}
         {!asking && (
-          <button
-            type="button"
+          <Button
             onClick={() => {
               setFaqId(null)
               setFaqOpen(true)
             }}
-            className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
           >
             How does this work?
-          </button>
+          </Button>
         )}
       </div>
       {shared?.type === 'result' ? (

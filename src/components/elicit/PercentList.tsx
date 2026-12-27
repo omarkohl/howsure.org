@@ -1,6 +1,8 @@
+import { Button } from '../../ui'
 import Decimal from 'decimal.js'
 import { useEffect, useId, useRef, type Ref } from 'react'
 import { parseBar, parsePercent } from '../../domain/elicitation/format'
+import { PLAIN_FIELD } from '../../ui/looks'
 import {
   describeTotal,
   normalizePercents,
@@ -36,10 +38,7 @@ interface PercentListProps {
 const PROBLEM_STRICT = 'Enter a percentage above 0 and below 100, with at most two decimals.'
 const PROBLEM_BARS = 'Enter a percentage from 0 to 100, with at most two decimals.'
 
-const FIELD =
-  'block w-32 rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none'
-const PRIMARY =
-  'rounded-md bg-blue-600 px-5 py-2 text-base font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
+const FIELD = `block w-32 ${PLAIN_FIELD}`
 
 /**
  * A percentage per row with the live total ("12 points too many" / "13 points not yet
@@ -143,9 +142,11 @@ export default function PercentList({
           : (describeTotal(state) ?? 'The numbers add up to 100%.')}
       </p>
       {!anyInvalid && state.kind !== 'ok' && total.gt(0) && (
-        <button ref={normalizeRef} type="button" className={`mt-3 ${PRIMARY}`} onClick={normalize}>
-          Normalize
-        </button>
+        <div className="mt-3">
+          <Button ref={normalizeRef} look="primary" onClick={normalize}>
+            Normalize
+          </Button>
+        </div>
       )}
     </>
   )

@@ -20,6 +20,8 @@ import type { BetItem } from './MultiResult'
 import type { ResultTarget } from './resultTargets'
 import CurveInput from './CurveInput'
 import PercentList from './PercentList'
+import { Button } from '../../ui'
+import { PLAIN_FIELD } from '../../ui/looks'
 
 interface ContinuousInputProps {
   run: ContinuousRunData
@@ -33,12 +35,7 @@ interface ContinuousInputProps {
   onStartAgain: () => void
 }
 
-const FIELD =
-  'block w-full rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none'
-const PRIMARY =
-  'rounded-md bg-blue-600 px-5 py-2 text-base font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
-const SECONDARY =
-  'rounded-md border border-gray-300 bg-white px-4 py-2 text-base font-medium text-gray-700 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
+const FIELD = `block w-full ${PLAIN_FIELD}`
 
 /** Why a typed number was refused: ambiguous commas get their own word. */
 const numberMessage = (text: string, what: string) =>
@@ -115,7 +112,7 @@ export default function ContinuousInput({
         aria-invalid={claimMissing ? true : undefined}
         aria-describedby={claimMissing ? ids.claimError : undefined}
         onChange={e => onChange({ ...run, claim: e.target.value })}
-        className={FIELD}
+        className={`${FIELD} py-2`}
       />
       {claimMissing && (
         <p id={ids.claimError} role="alert" className="mt-1 text-sm text-red-700">
@@ -192,29 +189,20 @@ export default function ContinuousInput({
           />
         )}
         <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            className={PRIMARY}
-            disabled={frozen === null}
-            onClick={startQuestions}
-          >
+          <Button look="primary" disabled={frozen === null} onClick={startQuestions}>
             Start the questions
-          </button>
+          </Button>
           {!run.locked && (
             <>
-              <button
-                type="button"
-                className={SECONDARY}
+              <Button
                 onClick={() => {
                   focusRequest.current = 'bars'
                   onChange({ ...run, view: run.view === 'curve' ? 'bars' : 'curve' })
                 }}
               >
                 {run.view === 'curve' ? 'Use bars instead' : 'Draw a curve instead'}
-              </button>
-              <button
-                type="button"
-                className={SECONDARY}
+              </Button>
+              <Button
                 onClick={() => {
                   focusRequest.current = 'min'
                   // The bars stay with the run: they carry over if the buckets come out the same
@@ -222,12 +210,10 @@ export default function ContinuousInput({
                 }}
               >
                 Change the range
-              </button>
+              </Button>
             </>
           )}
-          <button type="button" className={SECONDARY} onClick={onStartAgain}>
-            Start again
-          </button>
+          <Button onClick={onStartAgain}>Start again</Button>
         </div>
       </div>
     )
@@ -372,17 +358,16 @@ export default function ContinuousInput({
               >
                 {t}
                 {run.unit ? ` ${run.unit}` : ''}
-                <button
-                  type="button"
-                  aria-label={`Remove threshold ${t}`}
+                <Button
+                  name={`Remove threshold ${t}`}
                   onClick={() => {
                     focusRequest.current = 'threshold'
                     onChange({ ...run, thresholds: run.thresholds.filter(x => x !== t) })
                   }}
-                  className="text-sm text-blue-700 underline focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  look="quiet"
                 >
                   Remove
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -412,9 +397,7 @@ export default function ContinuousInput({
               className={FIELD}
             />
           </div>
-          <button type="button" className={SECONDARY} onClick={addThreshold}>
-            Add threshold
-          </button>
+          <Button onClick={addThreshold}>Add threshold</Button>
         </div>
       </fieldset>
 
@@ -424,12 +407,10 @@ export default function ContinuousInput({
         </p>
       )}
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className={PRIMARY}>
+        <Button submit look="primary">
           Draw the distribution
-        </button>
-        <button type="button" className={SECONDARY} onClick={onStartAgain}>
-          Start again
-        </button>
+        </Button>
+        <Button onClick={onStartAgain}>Start again</Button>
       </div>
     </form>
   )

@@ -5,7 +5,7 @@ import { invalid } from './invalid'
 import { preload } from './preload'
 import { Section } from './Section'
 import { asUser } from './session'
-import { Button, ErrorText, Form, TextField } from './ui'
+import { Button, ErrorText, Form, TextField } from '../ui'
 import { useLoad } from './useLoad'
 import { useRequest } from './useRequest'
 

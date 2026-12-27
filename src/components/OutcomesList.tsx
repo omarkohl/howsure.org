@@ -3,6 +3,8 @@ import { PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import type { Outcome, Prediction } from '../domain/wager'
 import ConfirmDialog from './ConfirmDialog'
 import { DEFAULT_OUTCOME_LABELS } from '../domain/defaults'
+import { Button, IconButton } from '../ui'
+import { PLAIN_FIELD } from '../ui/looks'
 
 interface OutcomesListProps {
   outcomes: Outcome[]
@@ -93,33 +95,28 @@ export default function OutcomesList({
                 onFocus={e => e.target.select()}
                 placeholder="Outcome label"
                 aria-label={`Outcome ${index + 1}`}
-                className={`w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none ${!outcome.touched ? 'text-gray-500' : ''}`}
+                className={`w-full ${PLAIN_FIELD} ${!outcome.touched ? 'text-gray-500' : ''}`}
               />
             </div>
             {!fixed && (
-              <button
-                type="button"
+              <IconButton
+                isDanger
                 onClick={() => handleRemoveOutcome(index)}
                 disabled={outcomes.length <= 2}
-                className="rounded-md border p-2 focus:ring-2 focus:ring-offset-2 focus:outline-none enabled:border-red-300 enabled:bg-white enabled:text-red-600 enabled:hover:bg-red-50 enabled:focus:ring-red-500 disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-white disabled:text-gray-500 disabled:hover:bg-white"
-                aria-label={`Remove ${outcome.label || 'outcome'}`}
+                name={`Remove ${outcome.label || 'outcome'}`}
               >
                 <TrashIcon className="h-5 w-5" aria-hidden="true" />
-              </button>
+              </IconButton>
             )}
           </div>
         ))}
       </div>
 
       {!fixed && outcomes.length < 8 && (
-        <button
-          type="button"
-          onClick={handleAddOutcome}
-          className="inline-flex w-full max-w-xl items-center justify-center gap-2 rounded-md border border-dashed border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
-        >
+        <Button onClick={handleAddOutcome} look="add">
           <PlusIcon className="h-5 w-5" />
           Add Outcome
-        </button>
+        </Button>
       )}
 
       {deleteConfirm && (

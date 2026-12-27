@@ -6,6 +6,7 @@ import {
 } from '../../domain/elicitation/comparisons'
 import ListFixes from './ListFixes'
 import { spotChecksOf, type MultiRunData } from '../../storage/multiRun'
+import { Button } from '../../ui'
 
 interface SpotChecksProps {
   run: MultiRunData
@@ -14,11 +15,6 @@ interface SpotChecksProps {
   onChange: (run: MultiRunData) => void
   onStartAgain: () => void
 }
-
-const PRIMARY =
-  'rounded-md bg-blue-600 px-5 py-2 text-base font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
-const SECONDARY =
-  'rounded-md border border-gray-300 bg-white px-4 py-2 text-base font-medium text-gray-700 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
 
 /**
  * The spot checks that the outcomes are disjoint and exhaustive: a few random pairs and one
@@ -53,12 +49,8 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
   /** Always a way out: back to the list, or to the beginning. */
   const exits = (
     <div className="flex flex-wrap gap-3">
-      <button type="button" className={SECONDARY} onClick={changeOutcomes}>
-        Change the outcomes
-      </button>
-      <button type="button" className={SECONDARY} onClick={onStartAgain}>
-        Start again
-      </button>
+      <Button onClick={changeOutcomes}>Change the outcomes</Button>
+      <Button onClick={onStartAgain}>Start again</Button>
     </div>
   )
 
@@ -104,9 +96,8 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
           you keep it as it is, the numbers carry a notice that they mean nothing.
         </p>
         <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            className={PRIMARY}
+          <Button
+            look="primary"
             onClick={() =>
               onChange({
                 ...run,
@@ -119,20 +110,16 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
             }
           >
             Change the outcomes
-          </button>
-          <button
-            type="button"
-            className={SECONDARY}
+          </Button>
+          <Button
             onClick={() => {
               acted.current = true
               onChange({ ...run, phase: 'sketch', kept: true })
             }}
           >
             Keep them as they are
-          </button>
-          <button type="button" className={SECONDARY} onClick={onStartAgain}>
-            Start again
-          </button>
+          </Button>
+          <Button onClick={onStartAgain}>Start again</Button>
         </div>
       </div>
     )
@@ -158,9 +145,7 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
       <div className="flex flex-wrap gap-3">
         {current.type === 'pair' ? (
           <>
-            <button
-              type="button"
-              className={SECONDARY}
+            <Button
               onClick={() =>
                 answer({
                   type: 'pair',
@@ -171,10 +156,8 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
               }
             >
               No, only one can happen
-            </button>
-            <button
-              type="button"
-              className={SECONDARY}
+            </Button>
+            <Button
               onClick={() =>
                 answer({
                   type: 'pair',
@@ -185,24 +168,16 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
               }
             >
               Yes, both can happen
-            </button>
+            </Button>
           </>
         ) : (
           <>
-            <button
-              type="button"
-              className={SECONDARY}
-              onClick={() => answer({ type: 'completeness', couldBeNone: false })}
-            >
+            <Button onClick={() => answer({ type: 'completeness', couldBeNone: false })}>
               No, one of these will happen
-            </button>
-            <button
-              type="button"
-              className={SECONDARY}
-              onClick={() => answer({ type: 'completeness', couldBeNone: true })}
-            >
+            </Button>
+            <Button onClick={() => answer({ type: 'completeness', couldBeNone: true })}>
               Yes, it could
-            </button>
+            </Button>
           </>
         )}
       </div>

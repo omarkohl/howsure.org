@@ -8,7 +8,7 @@ import { orPresentState } from './roundActions'
 import { preload } from './preload'
 import { youSeeIt } from './sharing'
 import { asUser } from './session'
-import { Button } from './ui'
+import { Button } from '../ui'
 import { useIsOpen } from './useIsOpen'
 import { useTryKey } from './useTryKey'
 

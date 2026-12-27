@@ -6,6 +6,9 @@ import { getStakesSymbol, getStakeName } from '../domain/stakes'
 import ConfirmDialog from './ConfirmDialog'
 import NumberInput from './NumberInput'
 import { DEFAULT_PARTICIPANT_NAMES } from '../domain/defaults'
+import { Button, IconButton } from '../ui'
+import Face from '../ui/Face'
+import { PLAIN_FIELD } from '../ui/looks'
 
 interface ParticipantsListProps {
   participants: Participant[]
@@ -103,7 +106,12 @@ export default function ParticipantsList({
     <div className="space-y-4">
       <div className="space-y-3">
         {participants.map((participant, index) => (
-          <div key={participant.id} className="flex max-w-xl items-center gap-3">
+          <div key={participant.id} className="flex max-w-xl items-center gap-1.5 sm:gap-3">
+            <Face
+              person={{ key: participant.id, name: participant.name || '?' }}
+              isGuest
+              className="size-10 text-sm max-sm:hidden"
+            />
             <div className="min-w-0 flex-1">
               <input
                 type="text"
@@ -111,7 +119,7 @@ export default function ParticipantsList({
                 onChange={e => handleNameChange(index, e.target.value, participant.name)}
                 onFocus={e => e.target.select()}
                 placeholder="Participant name"
-                className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none ${!participant.touched ? 'text-gray-500' : ''}`}
+                className={`w-full ${PLAIN_FIELD} ${!participant.touched ? 'text-gray-500' : ''}`}
               />
             </div>
             <div className="flex w-28 shrink-0 items-center gap-1">
@@ -122,7 +130,7 @@ export default function ParticipantsList({
                 step={1}
                 placeholder="0"
                 aria-label={`Max bet for ${participant.name || 'participant'}`}
-                className="w-full rounded-md border border-gray-300 px-2 py-2 text-sm placeholder:text-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none data-[focus]:border-blue-500 data-[focus]:ring-1 data-[focus]:ring-blue-500"
+                className={`w-full ${PLAIN_FIELD}`}
               />
               <span
                 className="w-8 shrink-0 text-center text-sm text-gray-600"
@@ -132,30 +140,25 @@ export default function ParticipantsList({
               </span>
             </div>
             {canPropagateMaxBet(participant) ? (
-              <button
-                type="button"
+              <IconButton
                 onClick={() => handleUseMaxBetForEveryone(index)}
-                className="rounded-md border border-gray-300 bg-white p-2 text-gray-600 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
-                aria-label={`Use ${participant.name || 'this'}'s max bet for everyone`}
+                name={`Use ${participant.name || 'this'}'s max bet for everyone`}
                 title="Use this max bet for everyone"
               >
                 <DocumentDuplicateIcon className="h-5 w-5" aria-hidden="true" />
-              </button>
+              </IconButton>
             ) : (
               // Keep rows aligned whether or not the action applies
-              <div className="invisible shrink-0 rounded-md border p-2" aria-hidden="true">
-                <div className="h-5 w-5" />
-              </div>
+              <div className="size-11 shrink-0" />
             )}
-            <button
-              type="button"
+            <IconButton
+              isDanger
               onClick={() => handleRemoveParticipant(index)}
               disabled={participants.length <= 2}
-              className="rounded-md border p-2 focus:ring-2 focus:ring-offset-2 focus:outline-none enabled:border-red-300 enabled:bg-white enabled:text-red-600 enabled:hover:bg-red-50 enabled:focus:ring-red-500 disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-white disabled:text-gray-500 disabled:hover:bg-white"
-              aria-label={`Remove ${participant.name || 'participant'}`}
+              name={`Remove ${participant.name || 'participant'}`}
             >
               <TrashIcon className="h-5 w-5" aria-hidden="true" />
-            </button>
+            </IconButton>
           </div>
         ))}
       </div>
@@ -168,14 +171,10 @@ export default function ParticipantsList({
       )}
 
       {participants.length < 8 && (
-        <button
-          type="button"
-          onClick={handleAddParticipant}
-          className="inline-flex w-full max-w-xl items-center justify-center gap-2 rounded-md border border-dashed border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
-        >
+        <Button onClick={handleAddParticipant} look="add">
           <PlusIcon className="h-5 w-5" />
           Add Participant
-        </button>
+        </Button>
       )}
 
       {deleteConfirm && (

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Page } from './ui'
+import { Page } from '../ui'
 
 /** Must say what the code does: whoever changes what is stored, sent or deleted changes this too. */
 export default function PrivacyPage() {

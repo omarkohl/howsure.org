@@ -1,5 +1,5 @@
 import { fullName } from './claims'
-import { Button } from './ui'
+import { Button } from '../ui'
 import { useLoad } from './useLoad'
 
 /** As many as fit under the field */

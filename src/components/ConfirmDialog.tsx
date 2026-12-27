@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline'
+import { Button } from '../ui'
 
 interface ConfirmDialogProps {
   isOpen: boolean
@@ -34,9 +35,9 @@ export default function ConfirmDialog({
 
   return (
     <Dialog open={isOpen} onClose={onClose} className="relative z-50">
-      <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
+      <div className="fixed inset-0 bg-black/40" aria-hidden="true" />
       <div className="fixed inset-0 flex items-center justify-center p-4">
-        <DialogPanel className="mx-auto max-h-full max-w-md overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
+        <DialogPanel className="mx-auto max-h-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
           <div className="flex items-start gap-4">
             {!isHarmless && (
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-100">
@@ -50,24 +51,10 @@ export default function ConfirmDialog({
               <p className="mt-2 text-sm wrap-anywhere text-gray-600">{message}</p>
               {children && <div className="mt-3">{children}</div>}
               <div className="mt-6 flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
-                >
-                  {cancelLabel}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirm}
-                  className={`rounded-md px-4 py-2 text-sm font-medium text-white focus:ring-2 focus:ring-offset-2 focus:outline-none ${
-                    isHarmless
-                      ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500'
-                      : 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
-                  }`}
-                >
+                <Button onClick={onClose}>{cancelLabel}</Button>
+                <Button look={isHarmless ? 'primary' : 'danger'} onClick={handleConfirm}>
                   {confirmLabel}
-                </button>
+                </Button>
               </div>
             </div>
           </div>

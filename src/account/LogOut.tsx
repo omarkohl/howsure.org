@@ -1,5 +1,5 @@
 import { useAccount } from './account'
-import { Button, ErrorText } from './ui'
+import { Button, ErrorText } from '../ui'
 import { useLogOut } from './useLogOut'
 
 export default function LogOut() {

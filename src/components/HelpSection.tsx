@@ -8,6 +8,7 @@ import {
   DisclosurePanel,
 } from '@headlessui/react'
 import { ChevronDownIcon, XMarkIcon, LinkIcon } from '@heroicons/react/24/outline'
+import { IconButton } from '../ui'
 import { FAQ_ENTRIES, type FaqEntry } from './faq'
 
 interface HelpModalProps {
@@ -59,21 +60,16 @@ export default function HelpModal({
 
   return (
     <Dialog open={isOpen} onClose={onClose} className="relative z-50">
-      <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
+      <div className="fixed inset-0 bg-black/40" aria-hidden="true" />
       <div className="fixed inset-0 flex items-center justify-center p-4">
-        <DialogPanel className="mx-auto max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
+        <DialogPanel className="mx-auto max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
           <div className="mb-4 flex items-start justify-between">
             <DialogTitle className="text-2xl font-bold text-gray-900">
               Frequently Asked Questions
             </DialogTitle>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close help dialog"
-              className="rounded-md p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-600 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            >
+            <IconButton onClick={onClose} name="Close help dialog">
               <XMarkIcon className="h-6 w-6" aria-hidden="true" />
-            </button>
+            </IconButton>
           </div>
 
           <div className="space-y-3">
@@ -85,12 +81,12 @@ export default function HelpModal({
               >
                 {({ open }) => (
                   <>
-                    <div className="group flex w-full items-center justify-between rounded-lg bg-blue-50 text-left text-sm font-medium text-blue-900">
+                    <div className="group flex w-full items-center justify-between rounded-2xl bg-blue-50 text-left text-sm font-medium text-blue-900">
                       <DisclosureButton
                         ref={el => {
                           questionRefs.current[entry.id] = el
                         }}
-                        className="flex flex-1 items-center justify-between px-4 py-3 hover:bg-blue-100 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
+                        className="flex flex-1 items-center justify-between rounded-2xl px-4 py-3 hover:bg-blue-100 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
                       >
                         <span className="text-left">{entry.question}</span>
                         <ChevronDownIcon
@@ -100,7 +96,7 @@ export default function HelpModal({
                       <button
                         type="button"
                         onClick={e => handleCopyLink(entry.id, e)}
-                        className="mr-2 rounded p-1 text-blue-400 transition-colors hover:bg-blue-200 hover:text-blue-600 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                        className="mr-2 rounded p-1 text-blue-700 transition-colors hover:bg-blue-200 hover:text-blue-600 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                         aria-label="Copy link to this question"
                         title={copiedFaqId === entry.id ? 'Copied!' : 'Copy link'}
                       >

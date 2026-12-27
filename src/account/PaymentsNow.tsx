@@ -1,7 +1,7 @@
 import { amountInWords } from './bets'
 import { formatTime, peopleOf, type Claim } from './claims'
 import { markName, paysInWords, transferInWords } from './payments'
-import { Button } from './ui'
+import { Button } from '../ui'
 
 export type OnMark = (settlement: Claim['settlements'][number], isReceived: boolean) => void
 

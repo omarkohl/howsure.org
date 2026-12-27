@@ -1,13 +1,14 @@
 import { test, expect, type Page } from '@playwright/test'
 
 function getParticipantCard(page: Page, name: string) {
-  return page.locator('div.rounded-lg', { has: page.locator('h3', { hasText: name }) })
+  return page.getByRole('group', { name, exact: true })
 }
 
 async function setPrediction(page: Page, participant: string, outcome: string, value: number) {
   const card = getParticipantCard(page, participant)
-  const row = card.locator('div.flex', { has: page.locator(`label:text-is("${outcome}")`) })
-  await row.locator('input[type="range"]').fill(String(value))
+  await card
+    .getByRole('slider', { name: new RegExp(` probability for ${outcome}$`) })
+    .fill(String(value))
 }
 
 test.describe('Transparency: preview, expected value and calculation details', () => {

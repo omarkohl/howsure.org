@@ -5,7 +5,7 @@ import { isWager, type Claim } from './claims'
 import { today, whenKnown } from './days'
 import { save as saveChange } from './delivery'
 import { focusOnMount } from './focusOnMount'
-import { Button, ErrorText, TextField } from './ui'
+import { Button, ErrorText, TextField } from '../ui'
 import { useRequest } from './useRequest'
 
 /** Asks what happened. One click is enough if it happened today. */

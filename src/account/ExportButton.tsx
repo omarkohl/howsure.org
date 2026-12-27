@@ -2,7 +2,7 @@ import { getAccount, hasAccount } from './account'
 import { call } from './api'
 import { today } from './days'
 import { asUser } from './session'
-import { Button, ErrorText } from './ui'
+import { Button, ErrorText } from '../ui'
 import { useRequest } from './useRequest'
 
 /** Saves a file with everything that the server holds about the user. */

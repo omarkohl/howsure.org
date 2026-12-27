@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { plural, t } from '../../i18n'
 import Link from '../../Link'
 import type { GroupSummary } from '../groups'
-import Pills from '../Pills'
-import { TextField } from '../ui'
+import Pills from '../../ui/Pills'
+import { TextField } from '../../ui'
 import { ROW } from './PeopleSheet'
 import { EVERYONE, isFound } from './people'
-import Sheet from './Sheet'
+import Sheet from '../../ui/Sheet'
 
 /** So many groups fit beside each other on a phone. */
 const FEW = 2

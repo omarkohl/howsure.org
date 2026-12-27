@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { Button } from '../../ui'
 
 interface StaleRunPromptProps {
   /** When the run was last touched. */
@@ -10,9 +11,6 @@ interface StaleRunPromptProps {
   onContinue: () => void
   onStartNew: () => void
 }
-
-const PRIMARY =
-  'rounded-md bg-blue-600 px-5 py-2 text-base font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
 
 /**
  * Shown instead of a stored run that has been left for a while: neither continuing nor starting
@@ -45,12 +43,12 @@ export default function StaleRunPrompt({
         nothing is deleted until you choose to start a new one.
       </p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" className={PRIMARY} onClick={onContinue}>
+        <Button look="primary" onClick={onContinue}>
           Continue
-        </button>
-        <button type="button" className={PRIMARY} onClick={onStartNew}>
+        </Button>
+        <Button look="primary" onClick={onStartNew}>
           Start a new claim
-        </button>
+        </Button>
       </div>
     </section>
   )

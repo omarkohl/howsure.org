@@ -2,7 +2,7 @@ import type { Outcome } from '../domain/wager'
 import { guestsOf, knownGuest, type AnswerDraft } from './bets'
 import type { Claim } from './claims'
 import { NumbersField } from './fields'
-import { Button } from './ui'
+import { Button } from '../ui'
 
 type Guests = AnswerDraft['guests']
 

@@ -19,7 +19,7 @@ import { whenItStarts } from './startRule'
 import { invalid } from './invalid'
 import TotalRisk from './TotalRisk'
 import GroupsSeeIt from './GroupsSeeIt'
-import { TextArea } from './ui'
+import { TextArea } from '../ui'
 import { useDraft } from './useDraft'
 import { useWaiting } from './useWaiting'
 

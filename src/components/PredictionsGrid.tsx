@@ -1,4 +1,5 @@
 import type { Participant, Outcome, Prediction } from '../domain/wager'
+import Face from '../ui/Face'
 import ProbabilityRows from './ProbabilityRows'
 
 interface PredictionsGridProps {
@@ -20,8 +21,14 @@ export default function PredictionsGrid({
   return (
     <div className="space-y-6">
       {participants.map((participant, participantIndex) => (
-        <div key={participant.id} className="rounded-lg border border-gray-200 bg-white p-4">
-          <h3 className="mb-4 text-sm font-semibold text-gray-900">
+        <div
+          key={participant.id}
+          role="group"
+          aria-label={participant.name || 'Unnamed participant'}
+          className="rounded-2xl border border-gray-200 bg-white p-4"
+        >
+          <h3 className="mb-4 flex items-center gap-2 font-semibold text-gray-900">
+            <Face person={{ key: participant.id, name: participant.name || '?' }} isGuest />
             {participant.name || 'Unnamed participant'}
           </h3>
           {provenance && participantIndex === 0 && (

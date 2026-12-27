@@ -21,7 +21,7 @@ import { formatScore } from './score'
 import { cancelOf, isInRound, proposalOf, whatIsAsked, type Round } from './proposals'
 import { asUser } from './session'
 import { groupsSee, isOwn, whoSees } from './sharing'
-import { Button, ErrorText } from './ui'
+import { Button, ErrorText } from '../ui'
 import { useRequest } from './useRequest'
 
 /** All rounds and the entries outside of them, the newest first. */

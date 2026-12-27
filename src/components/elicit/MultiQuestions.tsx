@@ -7,10 +7,11 @@ import {
   type MultiAnswer,
   type MultiRun,
 } from '../../domain/elicitation/multiRun'
-import { ARM, SECONDARY } from './questionStyles'
+import { ARM } from './questionStyles'
 import MultiResult, { type BetItem } from './MultiResult'
 import type { ResultTarget } from './resultTargets'
 import QuestionScreen from './QuestionScreen'
+import { Button } from '../../ui'
 
 interface MultiQuestionsProps {
   /** The claim, as the user wrote it. */
@@ -106,9 +107,7 @@ export default function MultiQuestions({
   // No count of questions left: there is no real estimate for several outcomes
   const footer = (
     <div className="mt-8 flex justify-end border-t border-gray-200 pt-4">
-      <button type="button" onClick={stop} className={SECONDARY}>
-        Stop here
-      </button>
+      <Button onClick={stop}>Stop here</Button>
     </div>
   )
 
@@ -135,9 +134,7 @@ export default function MultiQuestions({
           </button>
         </div>
         <div className="mt-4 flex justify-center">
-          <button type="button" onClick={() => pick('equal')} className={SECONDARY}>
-            About equally likely
-          </button>
+          <Button onClick={() => pick('equal')}>About equally likely</Button>
         </div>
         {footer}
       </section>

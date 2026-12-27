@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import type { ResultOf } from './api'
 import { fullName } from './claims'
-import Pills from './Pills'
+import Pills from '../ui/Pills'
 import { formatScore } from './score'
 import { Section } from './Section'
-import { Button, ErrorText } from './ui'
+import { Button, ErrorText } from '../ui'
 import { useLoad } from './useLoad'
 import { useWhenVisible } from './useWhenVisible'
 

@@ -16,6 +16,7 @@ import KeptNotice from './KeptNotice'
 import ShareLinks from './ShareLinks'
 import PercentList from './PercentList'
 import { ResultTargets, type ResultTarget } from './resultTargets'
+import { Button } from '../../ui'
 
 /** One outcome of a bet: its number, and the range the answers gave for it. */
 export interface BetItem {
@@ -47,11 +48,6 @@ interface MultiResultProps {
   sharedBy?: { onElicitOwn: () => void; kind: 'categorical' | 'continuous' }
   onStartAgain: () => void
 }
-
-const SECONDARY =
-  'rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
-const PRIMARY =
-  'rounded-md bg-blue-600 px-5 py-2 text-base font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
 
 /**
  * The result of a claim with several outcomes: per outcome a band on its probability (the
@@ -238,33 +234,32 @@ export default function MultiResult({
             {formatPercent(offer.combined)}). You can merge them into “Everything else”; nothing is
             merged unless you choose to. Merging, and undoing it, resets your own numbers below.
           </p>
-          <button
-            type="button"
-            className={`mt-2 ${SECONDARY}`}
-            onClick={() => {
-              focusAfter.current = 'undo'
-              onMerged(offer.ids)
-            }}
-          >
-            Merge them into “Everything else”
-          </button>
+          <div className="mt-2">
+            <Button
+              onClick={() => {
+                focusAfter.current = 'undo'
+                onMerged(offer.ids)
+              }}
+            >
+              Merge them into “Everything else”
+            </Button>
+          </div>
         </div>
       )}
       {merged.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 text-sm text-gray-800">
           <span>Some outcomes are merged into “Everything else”.</span>
           {onMerged && (
-            <button
+            <Button
               ref={undoRef}
-              type="button"
-              className={SECONDARY}
+
               onClick={() => {
                 focusAfter.current = 'offer'
                 onMerged([])
               }}
             >
               Undo the merge
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -292,15 +287,15 @@ export default function MultiResult({
             <div>
               <div className="flex flex-wrap gap-3">
                 {targets.map((target, i) => (
-                  <button
+                  <Button
                     key={target.label}
-                    type="button"
-                    className={i === 0 ? PRIMARY : SECONDARY}
+
+                    look={i === 0 ? 'primary' : 'secondary'}
                     onClick={() => bet(target)}
                     aria-describedby={betHint ? betHintId : undefined}
                   >
                     {target.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
               {betHint && (
@@ -356,18 +351,18 @@ export default function MultiResult({
 
       {sharedBy ? (
         <div className="border-t border-gray-200 pt-5">
-          <button type="button" className={PRIMARY} onClick={sharedBy.onElicitOwn}>
+          <Button look="primary" onClick={sharedBy.onElicitOwn}>
             {sharedBy.kind === 'continuous'
               ? 'Rate the same ranges yourself'
               : 'Rate the same outcomes yourself'}
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="border-t border-gray-200 pt-5">
           <p className="mb-2 text-gray-700">Done with this claim?</p>
-          <button type="button" className={PRIMARY} onClick={onStartAgain}>
+          <Button look="primary" onClick={onStartAgain}>
             Start a new claim
-          </button>
+          </Button>
         </div>
       )}
     </section>

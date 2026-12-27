@@ -1,7 +1,7 @@
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
 import type { ReactNode } from 'react'
-import { t } from '../../i18n'
-import { Button } from '../ui'
+import { t } from '../i18n'
+import { Button } from '.'
 
 /** Comes from below on a phone, and in the middle of a larger screen. */
 export default function Sheet({

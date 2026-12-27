@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { Button } from '../../ui'
 
 interface ShareLinksProps {
   /** Built when the button is pressed, so they always match the current result. */
@@ -8,9 +9,6 @@ interface ShareLinksProps {
 }
 
 type Kind = 'invite' | 'result'
-
-const BUTTON =
-  'rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
 
 /**
  * Two ways to share: an invite (claim and criteria, so a friend can elicit their own
@@ -65,14 +63,8 @@ export default function ShareLinks({ invite, result }: ShareLinksProps) {
           : 'The link contains the claim and the outcomes, not your answers.'}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => share('invite')} className={BUTTON}>
-          Copy invite link
-        </button>
-        {result && (
-          <button type="button" onClick={() => share('result')} className={BUTTON}>
-            Copy result link
-          </button>
-        )}
+        <Button onClick={() => share('invite')}>Copy invite link</Button>
+        {result && <Button onClick={() => share('result')}>Copy result link</Button>}
       </div>
       <div role="status" className="mt-2 text-sm text-gray-700">
         {status}

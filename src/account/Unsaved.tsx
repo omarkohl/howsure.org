@@ -3,7 +3,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
 import { formatTime, hashOfDraft } from './claims'
 import { dropNew, type UnsavedDraft } from './drafts'
-import { Button } from './ui'
+import { Button } from '../ui'
 import { useUnsaved } from './useUnsaved'
 
 /** New predictions that are only on this device. `children` say what that means here. */

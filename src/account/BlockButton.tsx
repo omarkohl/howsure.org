@@ -4,7 +4,7 @@ import { call } from './api'
 import { fullName } from './claims'
 import { preload } from './preload'
 import { asUser } from './session'
-import { Button, ErrorText } from './ui'
+import { Button, ErrorText } from '../ui'
 import { useIsOpen } from './useIsOpen'
 import { useRequest } from './useRequest'
 

@@ -15,7 +15,7 @@ import { proposalOf, stateOf } from './proposals'
 import ResultProposal from './ResultProposal'
 import { logsSeen } from './sharing'
 import { useShortcuts } from './shortcuts'
-import { Button } from './ui'
+import { Button } from '../ui'
 import { useHashView } from './useHashView'
 import { useWhenVisible } from './useWhenVisible'
 

@@ -9,7 +9,7 @@ import type { Outcome, Prediction } from '../domain/wager'
 import { saveStakes } from '../storage/stakesPreference'
 import type { ClaimDraft } from './claims'
 import { ME, numbersFor, setFirstOfTwo } from './ownNumbers'
-import { TextArea, TextField } from './ui'
+import { TextArea, TextField } from '../ui'
 
 interface PercentProps {
   /** For screen readers */

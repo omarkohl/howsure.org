@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { formatTime } from './claims'
 import { useOffline, useSlow } from './connection'
 import { refreshAccount } from './session'
-import { Button } from './ui'
+import { Button } from '../ui'
 
 /** What a page shows if the server has not answered, see `useLoad` */
 export interface Copy {

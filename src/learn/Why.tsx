@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { t, type Text } from '../../i18n'
-import Sheet from '../table/Sheet'
+import { t, type Text } from '../i18n'
+import Sheet from '../ui/Sheet'
 import { Button } from '../ui'
 import { LESSON_IDS, LESSONS, type LessonId } from './lessons'
 

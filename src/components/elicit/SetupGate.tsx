@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Decimal from 'decimal.js'
 import { bucketLabels } from '../../domain/elicitation/bucketing'
 import { CURRENCY_OPTIONS } from '../../domain/stakes'
+import { Button } from '../../ui'
+import { PLAIN_FIELD } from '../../ui/looks'
 import {
   getSavedElicitStake,
   type Invite,
@@ -36,8 +38,7 @@ interface SetupGateProps {
 
 const DEFAULT_STAKE: ElicitStake = { amount: '', currency: 'usd' }
 
-const FIELD =
-  'block w-full rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none'
+const FIELD = `block w-full ${PLAIN_FIELD}`
 
 /**
  * The minimal gate in front of an elicitation run: the claim, a stake that makes
@@ -138,7 +139,7 @@ export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: 
           }
           aria-invalid={showErrors && claimError ? true : undefined}
           aria-describedby={showErrors && claimError ? ids.claimError : undefined}
-          className={FIELD}
+          className={`${FIELD} py-2`}
         />
         {showErrors && claimError && (
           <p id={ids.claimError} role="alert" className="mt-1 text-sm text-red-700">
@@ -271,12 +272,9 @@ export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: 
         </fieldset>
       )}
 
-      <button
-        type="submit"
-        className="rounded-md bg-blue-600 px-5 py-2 text-base font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
-      >
+      <Button submit look="primary">
         Start
-      </button>
+      </Button>
     </form>
   )
 }

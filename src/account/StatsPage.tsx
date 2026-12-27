@@ -7,7 +7,7 @@ import { monthsAgo } from './days'
 import KindBadge from './KindBadge'
 import { CARD } from './looks'
 import { CopyNote } from './notes'
-import Pills from './Pills'
+import Pills from '../ui/Pills'
 import { comparedToGuess, formatScore } from './score'
 import ScoreChart, { LEAST_DOTS } from './ScoreChart'
 import { useShortcuts } from './shortcuts'
@@ -23,7 +23,7 @@ import {
   type Kind,
   type Scored,
 } from './stats'
-import { Button, ErrorText, Page } from './ui'
+import { Button, ErrorText, Page } from '../ui'
 import { useHashView } from './useHashView'
 import { useLoad } from './useLoad'
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { pathFor, type PageId } from '../routes'
-import { Button, TextField } from './ui'
+import { Button, TextField } from '../ui'
 
 /** The link of an invitation, to be sent to that person, or of a group. */
 export default function InviteLink({

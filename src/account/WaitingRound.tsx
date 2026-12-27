@@ -15,7 +15,7 @@ import {
 } from './roundActions'
 import { proposalOf } from './proposals'
 import { whenItStarts } from './startRule'
-import { Button } from './ui'
+import { Button } from '../ui'
 
 type Round = NonNullable<Claim['waiting']>
 

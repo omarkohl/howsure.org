@@ -17,6 +17,8 @@ import {
 } from '../../domain/elicitation/model'
 import { MAX_TEXT_LENGTH } from '../../storage/elicitation'
 import type { MultiRunData } from '../../storage/multiRun'
+import { Button } from '../../ui'
+import { PLAIN_FIELD } from '../../ui/looks'
 
 interface ListFixesProps {
   run: MultiRunData
@@ -25,12 +27,7 @@ interface ListFixesProps {
   onChange: (run: MultiRunData) => void
 }
 
-const FIELD =
-  'block w-full rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none'
-const PRIMARY =
-  'rounded-md bg-blue-600 px-4 py-2 text-base font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
-const SECONDARY =
-  'rounded-md border border-gray-300 bg-white px-4 py-2 text-base font-medium text-gray-700 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
+const FIELD = `block w-full ${PLAIN_FIELD}`
 
 type Form = 'rename' | 'merge' | 'else' | null
 
@@ -127,23 +124,16 @@ export default function ListFixes({ run, problem, onChange }: ListFixesProps) {
     <div className="mt-2 space-y-3">
       <div className="flex flex-wrap gap-3">
         {!hasElse && !full && (
-          <button
-            type="button"
-            className={SECONDARY}
+          <Button
             id={`${ids.error}-else`}
             onClick={e => (numbers ? open('else', e.currentTarget) : addElse())}
           >
             Add “{EVERYTHING_ELSE_LABEL}”
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className={SECONDARY}
-          disabled={full}
-          onClick={() => done(run.outcomes)}
-        >
+        <Button disabled={full} onClick={() => done(run.outcomes)}>
           Add another outcome
-        </button>
+        </Button>
       </div>
       {full && (
         <p className="text-sm text-gray-700">
@@ -172,12 +162,10 @@ export default function ListFixes({ run, problem, onChange }: ListFixesProps) {
             </p>
           )}
           <div className="flex gap-3">
-            <button type="submit" className={PRIMARY}>
+            <Button submit look="primary">
               Add it
-            </button>
-            <button type="button" className={SECONDARY} onClick={cancel}>
-              Cancel
-            </button>
+            </Button>
+            <Button onClick={cancel}>Cancel</Button>
           </div>
         </form>
       )}
@@ -253,28 +241,14 @@ function OverlapFixes(p: OverlapProps) {
   return (
     <div className="mt-2 space-y-3">
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          className={SECONDARY}
-          id={`${errorId}-rename`}
-          onClick={e => p.open('rename', e.currentTarget)}
-        >
+        <Button id={`${errorId}-rename`} onClick={e => p.open('rename', e.currentTarget)}>
           Rename “{a}” and “{b}”
-        </button>
-        <button
-          type="button"
-          className={SECONDARY}
-          id={`${errorId}-merge`}
-          onClick={e => p.open('merge', e.currentTarget)}
-        >
+        </Button>
+        <Button id={`${errorId}-merge`} onClick={e => p.open('merge', e.currentTarget)}>
           Merge “{a}” and “{b}”
-        </button>
-        <button type="button" className={SECONDARY} onClick={() => replace(first)}>
-          Replace “{a}” with narrower outcomes
-        </button>
-        <button type="button" className={SECONDARY} onClick={() => replace(second)}>
-          Replace “{b}” with narrower outcomes
-        </button>
+        </Button>
+        <Button onClick={() => replace(first)}>Replace “{a}” with narrower outcomes</Button>
+        <Button onClick={() => replace(second)}>Replace “{b}” with narrower outcomes</Button>
       </div>
       {form === 'rename' && (
         <form onSubmit={rename} noValidate className="space-y-3">
@@ -348,12 +322,10 @@ function FormEnd(props: {
         </p>
       )}
       <div className="flex gap-3">
-        <button type="submit" className={PRIMARY}>
+        <Button submit look="primary">
           {props.submit}
-        </button>
-        <button type="button" className={SECONDARY} onClick={props.cancel}>
-          Cancel
-        </button>
+        </Button>
+        <Button onClick={props.cancel}>Cancel</Button>
       </div>
     </>
   )

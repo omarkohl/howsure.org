@@ -38,11 +38,7 @@ test.describe('Links from before the site had routes', () => {
     await expect(page).toHaveURL(/\/wager#/)
     await expect(page.getByText('Old style claim')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Alice', level: 3 })).toBeVisible()
-    const aliceCard = page.locator('div.rounded-lg', {
-      has: page.locator('h3', { hasText: 'Alice' }),
-    })
-    const yesRow = aliceCard.locator('div.flex', { has: page.locator('label:text-is("Yes")') })
-    await expect(yesRow.locator('input[type="range"]')).toHaveValue('60')
+    await expect(page.getByRole('slider', { name: 'Alice probability for Yes' })).toHaveValue('60')
   })
 
   test('the server falls back to the app for deep links: landing, calculator, unknown path', async ({

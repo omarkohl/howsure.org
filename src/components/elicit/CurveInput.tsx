@@ -4,14 +4,14 @@ import { formatEdge, placesFor } from '../../domain/elicitation/bucketing'
 import { formatPercent } from '../../domain/elicitation/logOdds'
 import { BOTTOM, H, PAD, TOP, toSvgPoint, W } from './curveGeometry'
 import { CURVE_POINTS, curveBucketsOf, type ContinuousRunData } from '../../storage/continuousRun'
+import { PLAIN_FIELD } from '../../ui/looks'
 
 interface CurveInputProps {
   run: ContinuousRunData
   onChange: (run: ContinuousRunData) => void
 }
 
-const FIELD =
-  'block w-24 rounded-md border border-gray-300 px-2 py-1 text-base text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none'
+const FIELD = `block w-24 ${PLAIN_FIELD}`
 
 /**
  * A curve through evenly spaced points [NEEDS PROTOTYPE: SVG with drag, and a number per

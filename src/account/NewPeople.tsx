@@ -10,7 +10,7 @@ import {
 import { NumbersField } from './fields'
 import InviteFields from './InviteFields'
 import { numbersFor } from './ownNumbers'
-import { Button, TextField } from './ui'
+import { Button, TextField } from '../ui'
 
 /** People who are not in the wager yet: guests, whose numbers the user types, and those who are invited. */
 export default function NewPeople({

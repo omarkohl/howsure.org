@@ -1,7 +1,7 @@
 import { navigate } from '../navigation'
 import { pathFor } from '../routes'
 import { useAccount } from './account'
-import { ErrorText } from './ui'
+import { ErrorText } from '../ui'
 import { useLogOut } from './useLogOut'
 import { useUnsaved } from './useUnsaved'
 import { useWaiting } from './useWaiting'

@@ -8,6 +8,7 @@ import {
   parseAdjusted,
 } from '../../domain/elicitation/format'
 import { fromPercent, type Band } from '../../domain/elicitation/logOdds'
+import { PLAIN_FIELD } from '../../ui/looks'
 
 interface AdjustBeliefProps {
   /** What the answers imply; fixed. */
@@ -112,7 +113,7 @@ export default function AdjustBelief({
                 onBlur={handleBlur}
                 aria-invalid={invalid ? true : undefined}
                 aria-describedby={describedBy || undefined}
-                className="mt-1 block w-32 rounded-md border border-gray-300 px-3 py-2 text-2xl font-bold text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                className={`mt-1 block w-32 ${PLAIN_FIELD}`}
               />
               {invalid && (
                 <p id={errorId} role="alert" className="mt-1 text-sm text-red-700">

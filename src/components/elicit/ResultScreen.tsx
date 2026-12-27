@@ -9,6 +9,8 @@ import ShareLinks from './ShareLinks'
 import { buildTrace, type RunTrace, type TraceStep } from '../../domain/elicitation/trace'
 import { MAX_TEXT_LENGTH, type RunData } from '../../storage/elicitation'
 import { ResultTargets, type ResultTarget } from './resultTargets'
+import { Button } from '../../ui'
+import { PLAIN_FIELD } from '../../ui/looks'
 
 interface ResultScreenProps {
   run: RunData
@@ -28,11 +30,6 @@ interface ResultScreenProps {
   /** Set on a shared result: start the gate from its claim. */
   onElicitOwn?: () => void
 }
-
-const BUTTON =
-  'rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
-const PRIMARY =
-  'rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
 
 function buildTraceFor(run: RunData, other: boolean): RunTrace {
   const voice = other ? ('other' as const) : ('own' as const)
@@ -155,7 +152,7 @@ export default function ResultScreen({
         maxLength={MAX_TEXT_LENGTH}
         value={run.criteria}
         onChange={e => onCriteria(e.target.value)}
-        className="block w-full rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+        className={`block w-full py-2 ${PLAIN_FIELD}`}
       />
     </div>
   )
@@ -167,9 +164,11 @@ export default function ResultScreen({
       {onElicitOwn && (
         <div role="note" className="rounded-lg bg-blue-50 p-4 text-gray-800">
           <p>This is a shared result: someone else's answers about this claim.</p>
-          <button type="button" onClick={onElicitOwn} className={`${PRIMARY} mt-3`}>
-            Elicit your own belief on this claim
-          </button>
+          <div className="mt-3">
+            <Button onClick={onElicitOwn} look="primary">
+              Elicit your own belief on this claim
+            </Button>
+          </div>
         </div>
       )}
       <p className="text-gray-800">
@@ -197,9 +196,11 @@ export default function ResultScreen({
           </p>
           <div className="mt-3">{criteriaField}</div>
           {onRerun && (
-            <button type="button" onClick={onRerun} className={`${PRIMARY} mt-3`}>
-              Run it again
-            </button>
+            <div className="mt-3">
+              <Button onClick={onRerun} look="primary">
+                Run it again
+              </Button>
+            </div>
           )}
         </div>
       )}
@@ -361,9 +362,9 @@ export default function ResultScreen({
         <div>
           <div className="flex flex-wrap gap-3">
             {targets.map((target, i) => (
-              <button
+              <Button
                 key={target.label}
-                type="button"
+
                 onClick={() => {
                   if (!textValid) {
                     // The field shows something that is not a value: do not bet on an older one
@@ -381,10 +382,10 @@ export default function ResultScreen({
                   onBet({ probability, band: result.band }, target)
                 }}
                 aria-describedby={blocked ? adjustedHintId : undefined}
-                className={i === 0 ? PRIMARY : BUTTON}
+                look={i === 0 ? 'primary' : 'secondary'}
               >
                 {target.label}
-              </button>
+              </Button>
             ))}
           </div>
           {blocked?.why === 'one-sided' && (
@@ -420,14 +421,13 @@ export default function ResultScreen({
                 <p className="text-sm">
                   Dropped as a misclick.{' '}
                   {onRestore && (
-                    <button
-                      type="button"
+                    <Button
                       onClick={() => onRestore(step.index)}
-                      aria-label={`Bring back ${refer(step)}`}
-                      className="text-blue-700 underline"
+                      name={`Bring back ${refer(step)}`}
+                      look="quiet"
                     >
                       Bring it back
-                    </button>
+                    </Button>
                   )}
                 </p>
               )}
@@ -461,9 +461,9 @@ export default function ResultScreen({
       {onStartAgain && (
         <div className="border-t border-gray-200 pt-5">
           <p className="mb-2 text-gray-700">Done with this claim?</p>
-          <button type="button" onClick={onStartAgain} className={PRIMARY}>
+          <Button onClick={onStartAgain} look="primary">
             Start a new claim
-          </button>
+          </Button>
         </div>
       )}
     </section>
@@ -486,11 +486,10 @@ function ContradictionItem({
       {onDrop && (
         <div className="mt-2 flex flex-wrap gap-2">
           {steps.map((step, k) => (
-            <button
+            <Button
               key={step.index}
-              type="button"
+
               onClick={() => onDrop(step.index)}
-              className={BUTTON}
             >
               That was a misclick, drop it{' '}
               <span className="sr-only">
@@ -500,7 +499,7 @@ function ContradictionItem({
                 {step.answer}
                 {step.choice === 'wedge' ? '' : ` at ${formatPercent(step.wedge)}`}
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       )}

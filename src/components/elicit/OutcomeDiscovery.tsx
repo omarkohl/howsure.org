@@ -25,6 +25,8 @@ import PercentList from './PercentList'
 import SpotChecks from './SpotChecks'
 import { toMultiRun, withAnswers } from '../../storage/multiAnswers'
 import { spotChecksOf, type MultiRunData, type MultiView } from '../../storage/multiRun'
+import { Button } from '../../ui'
+import { PLAIN_FIELD } from '../../ui/looks'
 
 interface OutcomeDiscoveryProps {
   run: MultiRunData
@@ -43,12 +45,7 @@ const PERCENT_PROBLEM = 'Enter a percentage above 0 and below 100, with at most 
 /** The percentage typed for an outcome, or null if it is not a usable one. */
 const percentOf = (run: MultiRunData, id: string) => parsePercent(run.percents[id] ?? '')
 
-const FIELD =
-  'block w-full rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none'
-const PRIMARY =
-  'rounded-md bg-blue-600 px-5 py-2 text-base font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
-const SECONDARY =
-  'rounded-md border border-gray-300 bg-white px-4 py-2 text-base font-medium text-gray-700 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none'
+const FIELD = `block w-full ${PLAIN_FIELD}`
 
 /**
  * Collecting the outcomes of a claim with several outcomes, one at a time, each dropped
@@ -127,7 +124,7 @@ export default function OutcomeDiscovery({
         aria-invalid={claimMissing ? true : undefined}
         aria-describedby={claimMissing ? ids.claimError : undefined}
         onChange={e => onChange({ ...run, claim: e.target.value })}
-        className={FIELD}
+        className={`${FIELD} py-2`}
       />
       {claimMissing && (
         <p id={ids.claimError} role="alert" className="mt-1 text-sm text-red-700">
@@ -156,9 +153,8 @@ export default function OutcomeDiscovery({
                 : o.tier}
             </span>
           </span>
-          <button
-            type="button"
-            aria-label={`Remove ${o.label}`}
+          <Button
+            name={`Remove ${o.label}`}
             onClick={() => {
               focusRequest.current = 'label'
               onChange({
@@ -169,10 +165,10 @@ export default function OutcomeDiscovery({
                 ),
               })
             }}
-            className="text-sm text-blue-700 underline focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            look="quiet"
           >
             Remove
-          </button>
+          </Button>
         </li>
       ))}
     </ul>
@@ -259,17 +255,10 @@ export default function OutcomeDiscovery({
           onChange={percents => onChange({ ...run, percents })}
         />
         <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            className={PRIMARY}
-            disabled={!numbersUsable}
-            onClick={startQuestions}
-          >
+          <Button look="primary" disabled={!numbersUsable} onClick={startQuestions}>
             Start the questions
-          </button>
-          <button
-            type="button"
-            className={SECONDARY}
+          </Button>
+          <Button
             onClick={() => {
               focusRequest.current = 'label'
               setRatingFocus(true)
@@ -277,10 +266,8 @@ export default function OutcomeDiscovery({
             }}
           >
             {run.locked ? 'Change my ratings' : 'Change the outcomes'}
-          </button>
-          <button type="button" className={SECONDARY} onClick={onStartAgain}>
-            Start again
-          </button>
+          </Button>
+          <Button onClick={onStartAgain}>Start again</Button>
         </div>
       </div>
     )
@@ -312,12 +299,10 @@ export default function OutcomeDiscovery({
           ))}
         </ul>
         <div className="flex flex-wrap gap-3">
-          <button type="button" className={PRIMARY} onClick={startQuestions}>
+          <Button look="primary" onClick={startQuestions}>
             Start the questions
-          </button>
-          <button
-            type="button"
-            className={SECONDARY}
+          </Button>
+          <Button
             onClick={() => {
               focusRequest.current = 'label'
               setRatingFocus(true)
@@ -325,10 +310,8 @@ export default function OutcomeDiscovery({
             }}
           >
             {run.locked ? 'Change my ratings' : 'Change the outcomes'}
-          </button>
-          <button type="button" className={SECONDARY} onClick={onStartAgain}>
-            Start again
-          </button>
+          </Button>
+          <Button onClick={onStartAgain}>Start again</Button>
         </div>
       </div>
     )
@@ -412,23 +395,17 @@ export default function OutcomeDiscovery({
             “{EVERYTHING_ELSE_LABEL}” be an outcome too?
           </p>
           <div className="mt-2 flex flex-wrap gap-3">
-            <button
-              type="button"
-              className={PRIMARY}
-              onClick={() => add(EVERYTHING_ELSE_LABEL, 'unlikely')}
-            >
+            <Button look="primary" onClick={() => add(EVERYTHING_ELSE_LABEL, 'unlikely')}>
               Add “{EVERYTHING_ELSE_LABEL}”
-            </button>
-            <button
-              type="button"
-              className={SECONDARY}
+            </Button>
+            <Button
               onClick={() => {
                 focusRequest.current = 'label'
                 onChange({ ...run, declinedElse: true })
               }}
             >
               No, there is nothing else
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -442,13 +419,9 @@ export default function OutcomeDiscovery({
             {items.length === 0 ? 'What is the first outcome?' : 'Is there another outcome?'}
           </h2>
           {items.length === 0 && (
-            <button
-              type="button"
-              className="text-sm text-blue-700 underline focus:ring-2 focus:ring-blue-500 focus:outline-none"
-              onClick={() => switchView(numbersView ? 'tiers' : 'numbers')}
-            >
+            <Button look="quiet" onClick={() => switchView(numbersView ? 'tiers' : 'numbers')}>
               {numbersView ? 'Use tiers instead of numbers' : 'Use numbers instead of tiers'}
-            </button>
+            </Button>
           )}
           <div>
             <label htmlFor={ids.label} className="mb-1 block text-sm font-medium text-gray-700">
@@ -525,16 +498,15 @@ export default function OutcomeDiscovery({
               {error}
             </p>
           )}
-          <button type="submit" className={PRIMARY}>
+          <Button submit look="primary">
             Add outcome
-          </button>
+          </Button>
         </form>
       )}
       {hasEnoughOutcomes(items) && (
         <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            className={atCap ? PRIMARY : SECONDARY}
+          <Button
+            look={atCap ? 'primary' : 'secondary'}
             onClick={() => {
               if (claimMissing) {
                 focusRequest.current = 'claim'
@@ -553,7 +525,7 @@ export default function OutcomeDiscovery({
             }}
           >
             That is all the outcomes
-          </button>
+          </Button>
         </div>
       )}
     </div>

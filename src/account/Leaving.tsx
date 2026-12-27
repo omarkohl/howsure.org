@@ -2,7 +2,7 @@ import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import type { Claim } from './claims'
 import { hasLeft, inRound, withoutMeInWords } from './roundActions'
-import { Button } from './ui'
+import { Button } from '../ui'
 
 /** That the user has left the wager, and the way back */
 export function YouHaveLeft({

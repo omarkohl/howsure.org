@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from '../Link'
 import { call } from './api'
-import { Button, ErrorText, Page } from './ui'
+import { Button, ErrorText, Page } from '../ui'
 import { useRequest } from './useRequest'
 
 const TEXTS = {

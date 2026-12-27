@@ -1,7 +1,7 @@
 import type { NewInvitation } from './bets'
 import EarlierPeople from './EarlierPeople'
-import Pills from './Pills'
-import { TextField } from './ui'
+import Pills from '../ui/Pills'
+import { TextField } from '../ui'
 
 const KINDS: { value: NewInvitation['kind']; name: string }[] = [
   { value: 'username', name: 'Username' },

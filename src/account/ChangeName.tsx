@@ -4,7 +4,7 @@ import { call } from './api'
 import { DisplayNameField, UsernameField } from './nameFields'
 import { OfflineNote } from './notes'
 import { asUser } from './session'
-import { Button, ErrorText, Form, FormButtons, Page } from './ui'
+import { Button, ErrorText, Form, FormButtons, Page } from '../ui'
 import { useIsOpen } from './useIsOpen'
 import { useRequest } from './useRequest'
 

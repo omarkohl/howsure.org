@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { t, type Text } from '../../i18n'
-import Link from '../../Link'
+import { t, type Text } from '../i18n'
+import Link from '../Link'
 import { Exaggeration, Steps, TenThings } from './Parts'
 
 /** Short texts about betting and good thinking. Each one opens where its question comes up. */

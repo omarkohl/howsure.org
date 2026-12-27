@@ -7,7 +7,7 @@ import CodeField from './CodeField'
 import ExportButton from './ExportButton'
 import { OfflineNote } from './notes'
 import { asUser } from './session'
-import { Button, ErrorText, Form, FormButtons, Page } from './ui'
+import { Button, ErrorText, Form, FormButtons, Page } from '../ui'
 import Unsaved from './Unsaved'
 import { useMailedCode } from './useMailedCode'
 

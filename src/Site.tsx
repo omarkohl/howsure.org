@@ -5,7 +5,7 @@ import { t, useLanguage } from './i18n'
 import NavBar from './NavBar'
 import AccountPage from './account/AccountPage'
 import JoinPage from './account/JoinPage'
-import LearnPage from './account/learn/LearnPage'
+import LearnPage from './learn/LearnPage'
 import LoginPage from './account/LoginPage'
 import ClaimPage from './account/ClaimPage'
 import { isWagers } from './account/claims'
@@ -28,6 +28,10 @@ import StartPage from './account/StartPage'
 import Footer from './components/Footer'
 import ElicitPage from './components/elicit/ElicitPage'
 import { ROUTE_CHANGE_EVENT } from './routeTable'
+import LearnCard from './learn/LearnCard'
+import { Page } from './ui'
+import Face from './ui/Face'
+import Wood from './ui/Wood'
 import {
   claimIdFromPath,
   groupIdFromPath,
@@ -61,39 +65,75 @@ function onRouteChange(sync: () => void): () => void {
   }
 }
 
+const TOOL =
+  'relative space-y-1 rounded-3xl border border-gray-200 bg-white p-5 focus-within:ring-2 focus-within:ring-blue-500 hover:border-gray-400'
+
+/** The whole card can be clicked, but only the name is the link. */
+const TOOL_LINK =
+  'text-lg font-semibold text-blue-700 underline after:absolute after:inset-0 focus:outline-none'
+
+/** Two friends who see it differently */
+const PAIR = ['Bob', 'Nora'].map(name => ({ key: name, name }))
+
 function Landing() {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="font-['Space_Grotesk'] text-3xl font-bold text-gray-900">
-        Betting is a tax on bullshit
-      </h1>
-      <ul className="mt-6 space-y-3">
-        <li>
-          <Link to="wager">Wager Calculator</Link>
-          <p className="text-sm text-gray-600">
-            Settle a friendly wager fairly, whatever each side believes.
+    <Page title="Betting is a tax on bullshit" wide>
+      <div className="mt-4 grid items-center gap-x-16 gap-y-8 lg:grid-cols-2">
+        <div
+          aria-hidden="true"
+          className="relative mx-auto aspect-square w-full max-w-72 lg:max-w-md"
+        >
+          <Wood />
+          <Face
+            person={PAIR[0]}
+            className="absolute top-1/2 left-0 size-16 -translate-y-1/2 text-xl"
+          />
+          <Face
+            person={PAIR[1]}
+            className="absolute top-1/2 right-0 size-16 -translate-y-1/2 text-xl"
+          />
+          <p className="absolute inset-0 flex items-center justify-center gap-8 text-xl font-semibold text-gray-900 lg:gap-10 lg:text-3xl">
+            <span>80%</span>
+            <span>45%</span>
           </p>
-        </li>
-        <li>
-          <Link to="elicit">How sure are you?</Link>
-          <p className="text-sm text-gray-600">
-            Put a number on how likely you think something is, by comparing it with a spinner or a
-            draw of balls.
+        </div>
+        <div className="space-y-4">
+          <p className="text-lg text-gray-900">
+            Say how sure you are, bet a little with friends, and find out who sees it more clearly.
           </p>
-        </li>
-      </ul>
-    </div>
+          <ul className="space-y-4">
+            <li className={TOOL}>
+              <Link to="wager" className={TOOL_LINK}>
+                Wager Calculator
+              </Link>
+              <p className="text-gray-700">
+                Settle a friendly wager fairly, whatever each side believes.
+              </p>
+            </li>
+            <li className={TOOL}>
+              <Link to="elicit" className={TOOL_LINK}>
+                How sure are you?
+              </Link>
+              <p className="text-gray-700">
+                Put a number on how likely you think something is, by comparing it with a spinner or
+                a draw of balls.
+              </p>
+            </li>
+          </ul>
+          <LearnCard />
+        </div>
+      </div>
+    </Page>
   )
 }
 
 function NotFound() {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="text-2xl font-bold text-gray-900">Page not found</h1>
+    <Page title="Page not found">
       <p className="mt-2 text-gray-700">
         There is nothing at this address. <Link to="landing">Go to the home page</Link>.
       </p>
-    </div>
+    </Page>
   )
 }
 
@@ -114,7 +154,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'groupJoin') return `Invitation – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'groups') return `My groups – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'privacy') return `Accounts and privacy – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'learn') return `${t('Good thinking')} – ${SITE_NAME}`
+  if (route === 'learn') return `${t('Good thinking')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'claims')
     return `${isWagers() ? 'My wagers' : 'My predictions'} – ${SITE_NAME}`
   switch (route) {
@@ -140,6 +180,9 @@ function Header({ current }: { current: RouteId }) {
       </Link>
       <Link to="elicit" current={current}>
         How sure are you?
+      </Link>
+      <Link to="learn" current={current}>
+        {t('Good thinking')}
       </Link>
     </>
   )
@@ -274,7 +317,7 @@ function Site() {
       page = __ACCOUNTS__ && <PrivacyPage />
       break
     case 'learn':
-      page = __ACCOUNTS__ && <LearnPage />
+      page = <LearnPage />
       break
     case 'account':
       page = __ACCOUNTS__ && (

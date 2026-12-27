@@ -14,7 +14,7 @@ import {
   type Group,
 } from './payments'
 import { preload } from './preload'
-import { Button, ErrorText, Page } from './ui'
+import { Button, ErrorText, Page } from '../ui'
 import { useLoad } from './useLoad'
 import { useRequest } from './useRequest'
 import { useWhenVisible } from './useWhenVisible'

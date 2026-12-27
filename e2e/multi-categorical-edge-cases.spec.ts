@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test'
  * Helper to get a participant's prediction card by their name.
  */
 function getParticipantCard(page: Page, name: string) {
-  return page.locator('div.rounded-lg', { has: page.locator('h3', { hasText: name }) })
+  return page.getByRole('group', { name, exact: true })
 }
 
 /**
@@ -17,8 +17,9 @@ async function setPrediction(
   value: number
 ) {
   const card = getParticipantCard(page, participantName)
-  const row = card.locator('div.flex', { has: page.locator(`label:text-is("${outcomeLabel}")`) })
-  await row.locator('input[type="range"]').fill(String(value))
+  await card
+    .getByRole('slider', { name: new RegExp(` probability for ${outcomeLabel}$`) })
+    .fill(String(value))
 }
 
 test.describe('Multi-categorical with Edge Cases', () => {

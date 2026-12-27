@@ -1,9 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Choice } from '../../domain/elicitation/bandRule'
-import { ARM, SECONDARY } from './questionStyles'
+import { ARM } from './questionStyles'
 import { describeLotteryWin } from '../../domain/elicitation/lottery'
 import ReferenceLottery from './ReferenceLottery'
 import type { FlowQuestion } from './runFlow'
+import { Button } from '../../ui'
 
 interface QuestionScreenProps {
   claim: string
@@ -92,9 +93,7 @@ export default function QuestionScreen({
       </div>
 
       <div className="mt-4 flex justify-center">
-        <button type="button" onClick={() => onAnswer('cant-separate')} className={SECONDARY}>
-          I can&rsquo;t separate these
-        </button>
+        <Button onClick={() => onAnswer('cant-separate')}>I can&rsquo;t separate these</Button>
       </div>
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4">
@@ -111,9 +110,7 @@ export default function QuestionScreen({
         ) : (
           <span />
         )}
-        <button type="button" onClick={onStop} className={SECONDARY}>
-          Stop here
-        </button>
+        <Button onClick={onStop}>Stop here</Button>
       </div>
     </section>
   )

@@ -1,6 +1,6 @@
 import type { Claim } from './claims'
 import { isOwn, ownVote, type Proposal, type VoteAction } from './proposals'
-import { Button } from './ui'
+import { Button } from '../ui'
 
 /** What the user can still do about a proposal that needs a yes of all, after their own answer */
 export default function OwnAnswer({

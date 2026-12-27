@@ -11,7 +11,7 @@ import {
   useShortcuts,
   type Shortcut,
 } from './shortcuts'
-import { Button } from './ui'
+import { Button } from '../ui'
 
 const goTo = (page: PageId, suffix = '') => {
   const url = pathFor(page, import.meta.env.BASE_URL) + suffix

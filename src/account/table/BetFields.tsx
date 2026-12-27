@@ -6,8 +6,8 @@ import { rounding } from '../bets'
 import type { NewBet } from '../claims'
 import { AmountField } from '../fields'
 import type { GroupSummary } from '../groups'
-import Why from '../learn/Why'
-import Pills from '../Pills'
+import Why from '../../learn/Why'
+import Pills from '../../ui/Pills'
 import { isGuest } from './people'
 
 const QUICK_MONEY = [2, 5, 10, 20]

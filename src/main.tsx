@@ -11,8 +11,5 @@ const start = () =>
     </StrictMode>
   )
 
-// Only the build with accounts has other languages. Without the texts, it goes on in English.
-if (__ACCOUNTS__) {
-  document.documentElement.classList.add('kitchen')
-  setLanguage(preferredLanguage()).then(start, start)
-} else start()
+// Without the texts of the language, it goes on in English
+setLanguage(preferredLanguage()).then(start, start)

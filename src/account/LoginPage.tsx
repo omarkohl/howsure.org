@@ -25,7 +25,7 @@ import {
   type Return,
 } from './returnAddress'
 import { asUser, refreshAccount, startSession } from './session'
-import { Button, ErrorText, Form, FormButtons, Page, TextField } from './ui'
+import { Button, ErrorText, Form, FormButtons, Page, TextField } from '../ui'
 import { requireCode } from './useMailedCode'
 import { useRequest } from './useRequest'
 import { DisplayNameField, UsernameField } from './nameFields'

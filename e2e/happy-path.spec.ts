@@ -5,7 +5,7 @@ import { test, expect, type Page } from '@playwright/test'
  * Each participant has a card with their name as an h3 heading.
  */
 function getParticipantCard(page: Page, name: string) {
-  return page.locator('div.rounded-lg', { has: page.locator('h3', { hasText: name }) })
+  return page.getByRole('group', { name, exact: true })
 }
 
 /**
@@ -19,9 +19,9 @@ async function setPrediction(
   value: number
 ) {
   const card = getParticipantCard(page, participantName)
-  // Find the specific row (flex container) that directly contains this outcome's label
-  const row = card.locator('div.flex', { has: page.locator(`label:text-is("${outcomeLabel}")`) })
-  await row.locator('input[type="range"]').fill(String(value))
+  await card
+    .getByRole('slider', { name: new RegExp(` probability for ${outcomeLabel}$`) })
+    .fill(String(value))
 }
 
 test.describe('Complete Happy Path', () => {

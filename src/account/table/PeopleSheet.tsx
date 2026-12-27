@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { t } from '../../i18n'
-import { TextField } from '../ui'
-import Face from './Face'
+import { TextField } from '../../ui'
+import Face from '../../ui/Face'
 import { guest, isFound, isGuest, type Friend } from './people'
-import Sheet from './Sheet'
+import Sheet from '../../ui/Sheet'
 
 export const ROW =
   'flex min-h-13 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-gray-100 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset aria-pressed:bg-gray-100'
@@ -59,7 +59,7 @@ export default function PeopleSheet({
                 onClick={() => onToggle(friend)}
                 className={ROW}
               >
-                <Face person={friend} className="size-10 text-sm" />
+                <Face person={friend} isGuest={isGuest(friend)} className="size-10 text-sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium wrap-anywhere text-gray-900">
                     {friend.name}
@@ -90,7 +90,7 @@ export default function PeopleSheet({
               }}
               className={ROW}
             >
-              <Face person={newGuest} className="size-10 text-sm" />
+              <Face person={newGuest} isGuest className="size-10 text-sm" />
               <span>
                 <span className="block font-medium wrap-anywhere text-gray-900">
                   {t('Add {name} as a guest', { name: typed })}

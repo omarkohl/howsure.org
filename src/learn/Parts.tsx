@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { locale, t, type Text } from '../../i18n'
+import { locale, t, type Text } from '../i18n'
 
 export const Steps = ({ steps }: { steps: { title: Text; text: Text }[] }) => (
   <ol className="list-decimal space-y-2 pl-6">

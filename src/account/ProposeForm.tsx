@@ -3,7 +3,7 @@ import { labelsOf, resultInWords, type Claim } from './claims'
 import { FormPage, type FormProps } from './ClaimForms'
 import { today, whenKnown } from './days'
 import { invalid } from './invalid'
-import Pills from './Pills'
+import Pills from '../ui/Pills'
 import {
   cancelOf,
   changeOf,
@@ -16,7 +16,7 @@ import {
 } from './proposals'
 import { orPresentState } from './roundActions'
 import { asUser } from './session'
-import { Button, TextField } from './ui'
+import { Button, TextField } from '../ui'
 import { useDraft } from './useDraft'
 import { useIsOpen } from './useIsOpen'
 import { useRequest } from './useRequest'

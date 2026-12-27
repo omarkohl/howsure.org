@@ -1,4 +1,12 @@
-import { useId, type FormEvent, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
+import {
+  useId,
+  type ComponentProps,
+  type FormEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+} from 'react'
+import { FIELD } from './looks'
 
 export function Page({
   title,
@@ -35,6 +43,8 @@ const LOOKS = {
   /** A question beside something, which must not stand out */
   hint: 'text-gray-700 underline decoration-dotted underline-offset-4',
   danger: 'bg-red-700 px-4 text-white hover:bg-red-800',
+  /** One more row of a list */
+  add: 'flex w-full max-w-xl items-center justify-center gap-2 border border-dashed border-gray-400 bg-white px-4 text-gray-700 hover:bg-gray-50',
 }
 
 export function Button({
@@ -45,9 +55,9 @@ export function Button({
   wide = false,
   name,
   isBlocked = false,
+  ...rest
 }: {
   children: ReactNode
-  onClick?: () => void
   look?: keyof typeof LOOKS
   submit?: boolean
   /** As wide as the form */
@@ -56,14 +66,40 @@ export function Button({
   name?: string
   /** For a moment, while something else is saved. The focus stays. */
   isBlocked?: boolean
-}) {
+} & Omit<ComponentProps<'button'>, 'className' | 'type' | 'name' | 'aria-label'>) {
   return (
     <button
+      {...rest}
       type={submit ? 'submit' : 'button'}
       onClick={isBlocked ? undefined : onClick}
       aria-disabled={isBlocked || undefined}
       aria-label={name}
-      className={`${wide ? 'w-full' : ''} min-h-11 rounded-md py-2 text-sm font-medium wrap-anywhere focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none aria-disabled:text-gray-500 ${LOOKS[look]}`}
+      className={`${wide ? 'w-full' : ''} min-h-11 rounded-md py-2 text-sm font-medium wrap-anywhere focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:text-gray-500 ${LOOKS[look]}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+/** Only an icon, so it needs a name. */
+export function IconButton({
+  name,
+  isDanger = false,
+  children,
+  ...rest
+}: {
+  name: string
+  isDanger?: boolean
+  children: ReactNode
+} & Omit<ComponentProps<'button'>, 'className' | 'type' | 'name' | 'aria-label'>) {
+  return (
+    <button
+      {...rest}
+      type="button"
+      aria-label={name}
+      className={`flex size-11 shrink-0 items-center justify-center rounded-full focus:ring-2 focus:ring-blue-500 focus:outline-none enabled:hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 ${
+        isDanger ? 'text-red-700' : 'text-gray-700'
+      }`}
     >
       {children}
     </button>
@@ -78,12 +114,9 @@ export function ErrorText({ children }: { children: ReactNode }) {
   )
 }
 
-const FIELD =
-  'mt-1 min-h-11 w-full rounded-md border px-3 text-base focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none'
-
 /** What can stay empty stands back until something is in it. */
 const fieldLook = (stepsBack: boolean) =>
-  `${FIELD} ${stepsBack ? 'border-gray-300 bg-gray-50 text-gray-500 focus:bg-white focus:text-gray-900' : 'border-gray-400 bg-white text-gray-900'}`
+  `mt-1 w-full ${FIELD} ${stepsBack ? 'border-gray-300 bg-gray-50 text-gray-500 focus:bg-white focus:text-gray-900' : 'border-gray-400 bg-white text-gray-900'}`
 
 function Label({ id, optional, children }: { id: string; optional: boolean; children: string }) {
   return (

@@ -21,6 +21,7 @@ import {
 import { fillMissingPredictions } from './domain/predictions'
 import { freshWager } from './storage/freshWager'
 import { saveStakes } from './storage/stakesPreference'
+import Why from './learn/Why'
 import SaveBar from './account/SaveBar'
 
 function loadInitialWager(): { wager: Wager; isFromURL: boolean } {
@@ -181,20 +182,16 @@ function App() {
           <img
             src={`${import.meta.env.BASE_URL}icon-180.png`}
             alt=""
-            className="h-12 w-12 shrink-0 sm:h-16 sm:w-16"
+            className="size-12 shrink-0"
           />
           <div>
-            <h1 className="font-['Space_Grotesk'] text-2xl font-bold text-gray-900 sm:text-4xl">
-              Wager Calculator
-            </h1>
-            <p className="text-xs tracking-[0.12em] text-gray-600 sm:text-sm sm:tracking-[0.25em]">
-              Betting is a tax on bullshit
-            </p>
+            <h1 className="text-2xl font-bold text-gray-900">Wager Calculator</h1>
+            <p className="text-gray-700">Betting is a tax on bullshit</p>
           </div>
         </div>
 
         {__ACCOUNTS__ && <SaveBar wager={wager} />}
-        <section className="rounded-lg bg-white p-6 shadow-sm">
+        <section className="rounded-3xl border border-gray-200 bg-white p-4 sm:p-7">
           <ActionBar
             position="top"
             onOpenFaq={() => openFaq(null)}
@@ -203,9 +200,12 @@ function App() {
           />
 
           {/* Claim & Details Section */}
-          <div className="space-y-6">
+          <div className="space-y-8">
             <div>
-              <h2 className="mb-2 text-sm font-medium text-gray-700">Claim</h2>
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
+                <h2 className="font-semibold text-gray-900">Claim</h2>
+                <Why lesson="question" text="What is a good question?" />
+              </div>
               <InlineEdit
                 value={claim}
                 onChange={claim => updateWager({ claim })}
@@ -216,8 +216,8 @@ function App() {
             </div>
 
             <div>
-              <h2 className="mb-2 text-sm font-medium text-gray-700">
-                Details <span className="text-gray-500">(Optional)</span>
+              <h2 className="mb-2 font-semibold text-gray-900">
+                Details <span className="font-normal text-gray-600">(Optional)</span>
               </h2>
               <InlineEdit
                 value={details}
@@ -229,12 +229,15 @@ function App() {
             </div>
 
             <div>
-              <h2 className="mb-2 text-sm font-medium text-gray-700">Stakes</h2>
+              <h2 className="mb-2 font-semibold text-gray-900">Stakes</h2>
               <StakesSelector value={stakes} onChange={handleStakesChange} />
             </div>
 
             <div>
-              <h2 className="mb-2 text-sm font-medium text-gray-700">Participants & Max Bets</h2>
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
+                <h2 className="font-semibold text-gray-900">Participants & Max Bets</h2>
+                <Why lesson="why" text="Why a stake?" />
+              </div>
               <ParticipantsList
                 participants={participants}
                 predictions={predictions}
@@ -245,7 +248,7 @@ function App() {
             </div>
 
             <div>
-              <h2 className="mb-2 text-sm font-medium text-gray-700">Outcomes</h2>
+              <h2 className="mb-2 font-semibold text-gray-900">Outcomes</h2>
               <OutcomesList
                 outcomes={outcomes}
                 predictions={predictions}
@@ -255,7 +258,10 @@ function App() {
             </div>
 
             <div>
-              <h2 className="mb-2 text-sm font-medium text-gray-700">Predictions</h2>
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
+                <h2 className="font-semibold text-gray-900">Predictions</h2>
+                <Why lesson="honest" text="Can I win more with another number?" />
+              </div>
               <PredictionsGrid
                 participants={participants}
                 outcomes={outcomes}
@@ -266,7 +272,7 @@ function App() {
             </div>
 
             <div>
-              <h2 className="mb-2 text-sm font-medium text-gray-700">Resolution</h2>
+              <h2 className="mb-2 font-semibold text-gray-900">Resolution</h2>
               <Resolution
                 outcomes={outcomes}
                 participants={participants}

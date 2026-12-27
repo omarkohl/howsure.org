@@ -9,7 +9,7 @@ import {
   type ProposalOfResult,
   type VoteAction,
 } from './proposals'
-import { Button } from './ui'
+import { Button } from '../ui'
 import Voters from './Voters'
 import WhatFollows from './WhatFollows'
 

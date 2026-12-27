@@ -7,6 +7,7 @@ export const ROUTE_SEGMENTS = {
   landing: '',
   wager: 'wager',
   elicit: 'elicit',
+  learn: 'learn',
 } as const
 
 /** Exist only in the build with accounts. */
@@ -31,7 +32,6 @@ export const ACCOUNT_SEGMENTS = {
   /** The same for the mails about proposed results */
   results: 'results',
   privacy: 'privacy',
-  learn: 'learn',
 } as const
 
 /** With a page for each id below, such as `/claims/<id>`. The id must never leave the site. */

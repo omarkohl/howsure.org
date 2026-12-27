@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { TextField } from './ui'
+import { TextField } from '../ui'
 
 /** For the code from a mail. `children` say what else matters now. */
 export default function CodeField({

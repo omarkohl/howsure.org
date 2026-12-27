@@ -45,7 +45,13 @@ describe('with accounts', () => {
   describe('logged out', () => {
     it('adds "Log in" to the navigation and asks the server nothing', async () => {
       await visit('/')
-      expect(navLinks()).toEqual(['Home', 'Wager Calculator', 'How sure are you?', 'Log in'])
+      expect(navLinks()).toEqual([
+        'Home',
+        'Wager Calculator',
+        'How sure are you?',
+        'Good thinking',
+        'Log in',
+      ])
       expect(within(nav()).getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
       expect(await heading('Betting is a tax on bullshit')).toBeVisible()
       expect(screen.queryByRole('link', { name: 'Calculator without saving' })).toBeNull()
@@ -538,7 +544,7 @@ describe('the static build', () => {
     remember(OMAR)
     for (const url of ['/', '/login', '/account', '/new', '/claims', '/claims/abc']) {
       const { unmount } = await visit(url)
-      expect(navLinks()).toEqual(['Home', 'Wager Calculator', 'How sure are you?'])
+      expect(navLinks()).toEqual(['Home', 'Wager Calculator', 'How sure are you?', 'Good thinking'])
       expect(screen.queryByText(/log in|hello/i)).toBeNull()
       if (url !== '/')
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Page not found')
