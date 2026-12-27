@@ -4,17 +4,13 @@ test('the Content-Security-Policy allows the app and nothing else', async ({
   page,
   cspViolations,
 }) => {
-  const fonts: string[] = []
-  await page.route(/^https:\/\/fonts\.googleapis\.com\//, async route => {
-    fonts.push(route.request().url())
-    await route.fulfill({ contentType: 'text/css', body: '' })
-  })
   // The second visit runs under the service worker, which loads things on its own
   for (const path of [
     '/',
     '/',
     '/wager',
     '/elicit',
+    '/learn',
     '/login',
     '/account',
     '/new',
@@ -31,7 +27,6 @@ test('the Content-Security-Policy allows the app and nothing else', async ({
     await page.evaluate(() => navigator.serviceWorker?.ready.then(() => null))
   }
   expect(cspViolations).toEqual([])
-  expect(fonts).not.toEqual([])
 
   // What an attacker would try
   await page.evaluate(() => {

@@ -24,8 +24,7 @@ func contentSecurityPolicy(index string) string {
 			script = append(script, "'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'")
 		}
 	}
-	// The service worker fetches the font styles for its cache: for the policy, that is a connection
-	connect := []string{"'self'", "https://fonts.googleapis.com"}
+	connect := []string{"'self'"}
 	img := []string{"'self'"}
 	if match := goatcounter.FindStringSubmatch(index); match != nil {
 		script = append(script, "gc.zgo.at")
@@ -35,10 +34,9 @@ func contentSecurityPolicy(index string) string {
 	return strings.Join([]string{
 		"default-src 'self'",
 		"script-src " + strings.Join(script, " "),
-		"style-src 'self' https://fonts.googleapis.com",
+		"style-src 'self'",
 		// Only the attributes: the message for browsers without JavaScript has them
 		"style-src-attr 'unsafe-inline'",
-		"font-src https://fonts.gstatic.com",
 		"connect-src " + strings.Join(connect, " "),
 		"img-src " + strings.Join(img, " "),
 		"object-src 'none'",
