@@ -199,6 +199,14 @@ type Finished struct {
 	Score *float64 `json:"score"`
 	// Numbers are those of the user, in the order of time.
 	Numbers []Said `json:"numbers"`
+	Duels   []Duel `json:"duels"`
+}
+
+// Duel compares the numbers of the bet with those of one of the others.
+type Duel struct {
+	Name     string  `json:"name"`
+	Username *string `json:"username"` // null: a guest
+	Lead     float64 `json:"lead"`     // of the Brier score of the user; below 0, the other one was closer
 }
 
 // Said is what the user thought from one second on.
@@ -218,6 +226,15 @@ func (c *Claims) Stats(ctx context.Context, user int64) (Stats, error) {
 		if err != nil {
 			return err
 		}
+		found, err := tx.DuelsOf(user)
+		if err != nil {
+			return err
+		}
+		duels := map[string][]Duel{}
+		for _, d := range found {
+			duels[d.ClaimID] = append(duels[d.ClaimID],
+				Duel{Name: d.Name, Username: orNull(d.Username), Lead: float64(d.Lead) / (certain * certain)})
+		}
 		byClaim := map[string]claimHistory{}
 		for _, h := range histories {
 			byClaim[h.claim] = h
@@ -234,6 +251,7 @@ func (c *Claims) Stats(ctx context.Context, user int64) (Stats, error) {
 			stats.Claims = append(stats.Claims, Finished{
 				ID: s.ID, Text: s.Text, Outcome: h.outcome, KnownOn: s.Result.KnownOn, KnownAt: h.known,
 				Stakes: s.Stakes, Payout: s.Payout, Score: s.Score, Numbers: numbers,
+				Duels: append([]Duel{}, duels[s.ID]...), // never null
 			})
 		}
 		slices.SortStableFunc(stats.Claims, func(a, b Finished) int { return cmp.Compare(a.KnownAt, b.KnownAt) })

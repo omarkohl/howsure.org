@@ -13,7 +13,7 @@ afterEach(() => stop())
 
 const finished = (probabilities: number[], outcome: number): Finished => ({
   ...{ id: 'A', text: 'It rains', outcome, knownOn: '2026-12-01', knownAt: 2, stakes: null },
-  ...{ payout: null, score: 0.1, numbers: [{ from: 1, probabilities }] },
+  ...{ payout: null, score: 0.1, duels: [], numbers: [{ from: 1, probabilities }] },
 })
 
 it('counts how often the user was wrong when they were about as sure', () => {

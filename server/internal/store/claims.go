@@ -485,3 +485,28 @@ func (t *Tx) ResolvedBetsIn(group string) ([]ResolvedBet, error) {
 			return b, rows.Scan(&b.ClaimID, &b.RoundID, &b.UserID, &b.KnownOn, &b.Brier)
 		})
 }
+
+// Duel compares a user with one of the others in a bet that has scores.
+type Duel struct {
+	ClaimID  string
+	Name     string
+	Username string // empty: a guest
+	Lead     int64  // how much better the Brier score of the user is; below 0, the other one was closer
+}
+
+// DuelsOf returns the duels of a user, without people whose account was deleted.
+func (t *Tx) DuelsOf(user int64) ([]Duel, error) {
+	return many(t, `SELECT rounds.claim_id, coalesce(display_name, username, participants.guest_name), ifnull(username, ''), other.brier - own.brier
+		FROM participants AS me
+		JOIN round_participants AS own ON own.participant_id = me.id
+		JOIN rounds ON rounds.id = own.round_id
+		JOIN round_participants AS other ON other.round_id = rounds.id AND other.participant_id <> me.id
+		JOIN participants ON participants.id = other.participant_id
+		LEFT JOIN users ON users.id = participants.user_id
+		WHERE me.user_id = ? AND own.brier IS NOT NULL AND other.brier IS NOT NULL
+			AND coalesce(display_name, username, participants.guest_name) IS NOT NULL
+		ORDER BY rounds.claim_id, participants.id`, []any{user},
+		func(rows *sql.Rows) (d Duel, err error) {
+			return d, rows.Scan(&d.ClaimID, &d.Name, &d.Username, &d.Lead)
+		})
+}

@@ -1,5 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
-export const API_VERSION = '8'
+export const API_VERSION = '9'
 export interface paths {
   '/health': {
     parameters: {
@@ -3348,6 +3348,17 @@ export interface components {
       numbers: {
         from: components['schemas']['Time']
         probabilities: components['schemas']['Probabilities']
+      }[]
+      /**
+       * @description The numbers of the bet against those of each of the others. None for a prediction. People whose
+       *     account is deleted are left out
+       */
+      duels: {
+        name: string
+        /** @description Null for a guest */
+        username: string | null
+        /** @description How much better the Brier score of the user is. Below 0, the other one was closer */
+        lead: number
       }[]
     }
     /** @description In hundredths of a percent, in the order of the outcomes. Their sum is 10000. */

@@ -138,8 +138,12 @@ func TestStatsHaveTheFinishedClaims(t *testing.T) {
 		fmt.Sprint(w.Numbers) != "[{1800000000 [7000 3000]} {1800000000 [8000 2000]}]" {
 		t.Errorf("wager %+v", w)
 	}
+	// It did not happen: 80% scores 1.28, and the 40% of the guest 0.32
+	if duels := stats.Claims[0].Duels; len(duels) != 1 || duels[0].Username != nil || math.Abs(duels[0].Lead+0.96) > 1e-9 {
+		t.Errorf("duels %+v", duels)
+	}
 	p := stats.Claims[1]
-	if p.Text != first.Text || p.Outcome != 0 || p.KnownOn != "2027-01-15" || p.KnownAt != 1_800_000_000+3*3600 ||
+	if p.Duels == nil || len(p.Duels) != 0 || p.Text != first.Text || p.Outcome != 0 || p.KnownOn != "2027-01-15" || p.KnownAt != 1_800_000_000+3*3600 ||
 		p.Stakes != nil || p.Payout != nil || fmt.Sprint(p.Numbers) != "[{1800000000 [7000 3000]} {1800003600 [9000 1000]}]" {
 		t.Errorf("prediction %+v", p)
 	}

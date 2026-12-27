@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HowSure
-  version: '8'
+  version: '9'
   description: |
     The API of the server with accounts. All bodies are JSON. The length of a text is its number of
     Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
@@ -2073,7 +2073,7 @@ components:
     FinishedClaim:
       description: A claim with a valid result
       type: object
-      required: [id, text, outcome, knownOn, knownAt, stakes, payout, score, numbers]
+      required: [id, text, outcome, knownOn, knownAt, stakes, payout, score, numbers, duels]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2102,6 +2102,21 @@ components:
             properties:
               from: { $ref: '#/components/schemas/Time' }
               probabilities: { $ref: '#/components/schemas/Probabilities' }
+        duels:
+          description: |
+            The numbers of the bet against those of each of the others. None for a prediction. People whose
+            account is deleted are left out
+          type: array
+          items:
+            type: object
+            required: [name, username, lead]
+            additionalProperties: false
+            properties:
+              name: { type: string }
+              username: { description: Null for a guest, type: [string, 'null'] }
+              lead:
+                description: How much better the Brier score of the user is. Below 0, the other one was closer
+                type: number
 
     Probabilities:
       description: |

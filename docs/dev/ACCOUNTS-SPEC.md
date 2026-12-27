@@ -396,6 +396,9 @@ It is computed when read, as a deleted entry changes it.
 
 ### Statistics page
 
+It starts with one sentence: how sure the user is on average, and how often they are right. Then "You and your friends"
+counts for each person whose numbers of the bet had the better Brier score (`duels`, from the server). The rest is for digging deeper.
+
 The server sends the finished claims with all numbers of the user; the page calculates (`stats.ts`). So the
 filters (kind, and when the result was known) work at once and without a connection, and a new number needs
 no change of the server. Both filters are in the hash. The page shows:
@@ -445,28 +448,28 @@ shows before somebody agrees to a result to what the server then stores. The tes
 JSON over `/api/`, session cookie, errors as `{"error": {"code", "message"}}`. Someone else's
 claim answers 404, like one that does not exist. For shared wagers see [below](#api-1).
 
-| Request                                    | Does                                               |
-| ------------------------------------------ | -------------------------------------------------- |
-| `GET /health`                              | For the container check                            |
-| `POST /login`                              | Sends the mail, returns a confirmation id          |
-| `POST /login/lookup`                       | Token: whose login it is                           |
-| `POST /login/confirm`                      | Id and code, or token; sets the cookie             |
-| `POST /logout`                             | This device, or all with `{"all": true}`           |
-| `GET /me`, `PATCH /me`                     | Account; names, mails on or off                    |
-| `POST /me/email`, `POST /me/email/confirm` | New address: mail to the new, notice to the old    |
-| `GET /me/export`                           | Everything as one JSON file                        |
-| `POST /me/deletion`, and with `/confirm`   | Sends the code; deletes with the code              |
-| `POST /reminders/off`                      | Token from the link in a reminder; needs no login  |
-| `GET /tasks`                               | What waits for the user, for the start page        |
-| `GET /me/offline`                          | Lists and open claims, to use without a connection |
-| `GET /me/stats`                            | Finished claims with all own numbers               |
-| `GET /claims`, `POST /claims`              | List (of one kind); create with numbers            |
-| `GET`, `PATCH`, `DELETE /claims/{id}`      | One claim with entries, rounds and result          |
-| `POST /claims/{id}/entries`                | New log entry                                      |
-| `DELETE /claims/{id}/entries/{entry}`      | Not for entries of a round, nor for the only entry |
-| `POST /claims/{id}/rounds`                 | Guests, invitations, numbers and max bets          |
-| `PUT`, `DELETE /claims/{id}/result`        | Set or clear                                       |
-| `POST /wagers`                             | A wager of the calculator, all of it or nothing    |
+| Request                                    | Does                                                |
+| ------------------------------------------ | --------------------------------------------------- |
+| `GET /health`                              | For the container check                             |
+| `POST /login`                              | Sends the mail, returns a confirmation id           |
+| `POST /login/lookup`                       | Token: whose login it is                            |
+| `POST /login/confirm`                      | Id and code, or token; sets the cookie              |
+| `POST /logout`                             | This device, or all with `{"all": true}`            |
+| `GET /me`, `PATCH /me`                     | Account; names, mails on or off                     |
+| `POST /me/email`, `POST /me/email/confirm` | New address: mail to the new, notice to the old     |
+| `GET /me/export`                           | Everything as one JSON file                         |
+| `POST /me/deletion`, and with `/confirm`   | Sends the code; deletes with the code               |
+| `POST /reminders/off`                      | Token from the link in a reminder; needs no login   |
+| `GET /tasks`                               | What waits for the user, for the start page         |
+| `GET /me/offline`                          | Lists and open claims, to use without a connection  |
+| `GET /me/stats`                            | Finished claims with all own numbers, and the duels |
+| `GET /claims`, `POST /claims`              | List (of one kind); create with numbers             |
+| `GET`, `PATCH`, `DELETE /claims/{id}`      | One claim with entries, rounds and result           |
+| `POST /claims/{id}/entries`                | New log entry                                       |
+| `DELETE /claims/{id}/entries/{entry}`      | Not for entries of a round, nor for the only entry  |
+| `POST /claims/{id}/rounds`                 | Guests, invitations, numbers and max bets           |
+| `PUT`, `DELETE /claims/{id}/result`        | Set or clear                                        |
+| `POST /wagers`                             | A wager of the calculator, all of it or nothing     |
 
 Each change of a claim can carry `key`, `version` and `waited` (seconds), see "Saving without a connection".
 

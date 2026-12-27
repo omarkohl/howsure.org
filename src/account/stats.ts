@@ -154,6 +154,35 @@ export function extremes(scored: Scored[], most = 3) {
   return { best: sorted.slice(0, count), worst: sorted.slice(sorted.length - count).reverse() }
 }
 
+export interface Rival {
+  name: string
+  /** Null: a guest */
+  username: string | null
+  wagers: number
+  /** How often the user was closer to what happened, and how often the other one */
+  closer: number
+  farther: number
+}
+
+/** The user against each of the others, those with the most common wagers first. */
+export function rivals(claims: Finished[]): Rival[] {
+  const all = new Map<string, Rival>()
+  for (const { duels } of claims) {
+    for (const { name, username, lead } of duels) {
+      const key = username === null ? `guest ${name}` : `account ${username}`
+      const rival = all.get(key) ?? { name, username, wagers: 0, closer: 0, farther: 0 }
+      rival.wagers++
+      if (lead > EQUAL) rival.closer++
+      if (lead < -EQUAL) rival.farther++
+      all.set(key, rival)
+    }
+  }
+  return [...all.values()].sort((a, b) => b.wagers - a.wagers || a.name.localeCompare(b.name))
+}
+
+/** The scores are fractions, which are not exact */
+const EQUAL = 1e-9
+
 export interface Balance {
   stakes: string
   won: number

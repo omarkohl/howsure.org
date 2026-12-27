@@ -283,6 +283,22 @@ const de = {
     'Einzelne Tasten tun dann etwas, zum Beispiel N für eine neue Wette. Während du in ein Feld schreibst, tun sie nichts.',
   'Show all shortcuts': 'Alle Tastenkürzel zeigen',
 
+  // Statistics
+  'On average you are {said}% sure, and right {right}% of the time.':
+    'Im Durchschnitt bist du dir zu {said} % sicher und hast in {right} % der Fälle recht.',
+  'You are a bit too sure. Leave more room for surprises.':
+    'Du bist dir etwas zu sicher. Lass mehr Platz für Überraschungen.',
+  'You know more than you think: you can be more sure.':
+    'Du weißt mehr, als du denkst: Du kannst dir sicherer sein.',
+  'That fits well: your numbers mean what they say.':
+    'Das passt gut: Deine Zahlen bedeuten, was sie sagen.',
+  'You and your friends': 'Du und deine Freunde',
+  'Whose number was closer to what happened? The other wagers were a tie.':
+    'Wessen Zahl war näher an dem, was passiert ist? Die übrigen Wetten waren unentschieden.',
+  Friend: 'Person',
+  'You were closer': 'Du warst näher dran',
+  'They were closer': 'Die andere Person war näher dran',
+
   // Page of a claim
   'At the table': 'Am Tisch',
   'Search and filter in the table': 'In der Tabelle suchen und filtern',

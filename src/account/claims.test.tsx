@@ -918,6 +918,7 @@ describe('the statistics', () => {
     payout: null,
     proposals: [],
     score: 0.18,
+    duels: [],
     numbers: [{ from: 100, probabilities: [7000, 3000] }],
     ...change,
   })

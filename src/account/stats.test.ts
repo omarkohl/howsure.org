@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { balances, calibration, extremes, filtered, summary, type Finished } from './stats'
+import { balances, calibration, extremes, filtered, rivals, summary, type Finished } from './stats'
 
 let count = 0
 /** A claim that was known 100 seconds after 100. The numbers are [from, probabilities], in percent. */
@@ -16,6 +16,7 @@ const claim = (
   stakes: null,
   payout: null,
   score: 0.5,
+  duels: [],
   numbers: numbers.map(([from, percent]) => ({ from, probabilities: percent.map(p => p * 100) })),
   ...change,
 })
@@ -23,6 +24,20 @@ const claim = (
 const said = (yes: number, outcome = 0, change?: Partial<Finished>) =>
   claim([[100, [yes, 100 - yes]]], outcome, change)
 const three = (one: () => Finished) => [one(), one(), one()]
+
+describe('the user and the others', () => {
+  it('counts who was closer, for each person', () => {
+    const wager = (...duels: Finished['duels']) => said(70, 0, { stakes: 'eur', duels })
+    const bob = (lead: number) => ({ name: 'Bob', username: 'bob', lead })
+    const guest = { name: 'Bob', username: null, lead: 0.2 }
+    expect(rivals([wager(guest, bob(0.3)), wager(bob(-0.1)), wager(bob(1e-12)), said(60)])).toEqual(
+      [
+        { name: 'Bob', username: 'bob', wagers: 3, closer: 1, farther: 1 },
+        { name: 'Bob', username: null, wagers: 1, closer: 1, farther: 0 },
+      ]
+    )
+  })
+})
 
 describe('the calibration', () => {
   const groups = (claims: Finished[]) =>

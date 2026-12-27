@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { t } from '../i18n'
 import Link from '../Link'
 import { amountInWords } from './bets'
 import Calibration from './Calibration'
@@ -10,6 +11,7 @@ import { CopyNote } from './notes'
 import Pills from '../ui/Pills'
 import { comparedToGuess, formatScore } from './score'
 import ScoreChart, { LEAST_DOTS } from './ScoreChart'
+import { account, guest } from './table/people'
 import { useShortcuts } from './shortcuts'
 import {
   balances,
@@ -20,11 +22,15 @@ import {
   summary,
   type Balance,
   type Finished,
+  rivals,
   type Kind,
+  type Rival,
   type Scored,
 } from './stats'
 import { Button, ErrorText, Page } from '../ui'
 import { useHashView } from './useHashView'
+import Face from '../ui/Face'
+import { hashOfQuery } from './useQuery'
 import { useLoad } from './useLoad'
 
 const KIND_NAMES: Record<Kind, string> = {
@@ -48,6 +54,9 @@ const VIEWS = KINDS.flatMap(kind => PERIODS.map((period): View => `${kind}-${per
 
 /** With fewer results, a score says more about luck. */
 const ENOUGH = 10
+
+/** In percentage points: less is no difference worth a word */
+const MARGIN = 5
 
 /** How good the predictions of the user are. */
 export default function StatsPage() {
@@ -123,6 +132,8 @@ function Statistics({ all }: { all: Finished[] }) {
       <div className="space-y-10">
         {found ? (
           <>
+            <InOneSentence found={found} />
+            <Rivals rivals={rivals(claims)} />
             <Tiles found={found} />
             <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
               <div className="min-w-0 space-y-10 empty:hidden">
@@ -149,6 +160,85 @@ function Statistics({ all }: { all: Finished[] }) {
 
 const inPercent = (part: number) => `${Math.round(part * 100)}%`
 const signed = (text: string, value: number) => (value > 0 ? '+' : value < 0 ? '−' : '') + text
+
+/** What matters most: whether to be more or less sure from now on. */
+function InOneSentence({ found }: { found: NonNullable<ReturnType<typeof summary>> }) {
+  const { favorites } = found
+  if (!favorites) return null
+  const said = Math.round(favorites.said / 100)
+  const right = Math.round((favorites.right / favorites.claims) * 100)
+  return (
+    <div className="max-w-3xl">
+      <p className="mt-4 text-2xl font-semibold text-gray-900 lg:text-3xl">
+        {t('On average you are {said}% sure, and right {right}% of the time.', { said, right })}
+      </p>
+      {favorites.claims >= ENOUGH && (
+        <p className="mt-2 text-lg text-gray-900">
+          {said - right > MARGIN
+            ? t('You are a bit too sure. Leave more room for surprises.')
+            : right - said > MARGIN
+              ? t('You know more than you think: you can be more sure.')
+              : t('That fits well: your numbers mean what they say.')}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** So many are in sight at first */
+const FEW = 5
+
+function Rivals({ rivals }: { rivals: Rival[] }) {
+  const [showsAll, setShowsAll] = useState(false)
+  if (rivals.length === 0) return null
+  const shown = showsAll ? rivals : rivals.slice(0, FEW)
+  return (
+    <section className="max-w-3xl">
+      <h2 className="text-lg font-semibold text-gray-900">{t('You and your friends')}</h2>
+      <p className="mt-1 text-sm text-gray-600">
+        {t('Whose number was closer to what happened? The other wagers were a tie.')}
+      </p>
+      <table className="mt-2 w-full text-sm text-gray-900">
+        <caption className="sr-only">{t('You and your friends')}</caption>
+        <Head names={[t('Friend'), t('Wagers'), t('You were closer'), t('They were closer')]} />
+        <tbody>
+          {shown.map(({ name, username, wagers, closer, farther }) => (
+            <tr key={username ?? `guest ${name}`} className="border-b border-gray-200">
+              <th scope="row" className="w-1/2 min-w-32 py-2 text-left font-medium wrap-break-word">
+                <Link
+                  to="claims"
+                  suffix={hashOfQuery(`with:"${name.replace(/"/g, '')}" is:finished`)}
+                  className="flex min-h-9 items-center gap-3 hover:underline"
+                >
+                  <Face
+                    person={username === null ? guest(name) : account(username, name)}
+                    isGuest={username === null}
+                  />
+                  <span className="min-w-0 wrap-anywhere">
+                    {name}
+                    {username === null && (
+                      <span className="block text-xs font-normal text-gray-600">{t('guest')}</span>
+                    )}
+                  </span>
+                </Link>
+              </th>
+              <td className={CELL}>{wagers}</td>
+              <td className={`${CELL} ${closer > farther ? 'font-semibold' : ''}`}>{closer}</td>
+              <td className={`${CELL} ${farther > closer ? 'font-semibold' : ''}`}>{farther}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rivals.length > shown.length && (
+        <div className="mt-3">
+          <Button look="quiet" onClick={() => setShowsAll(true)}>
+            {t('Show all {n}', { n: rivals.length })}
+          </Button>
+        </div>
+      )}
+    </section>
+  )
+}
 
 function Tiles({ found }: { found: NonNullable<ReturnType<typeof summary>> }) {
   const { score, guess, lead, favorites, updates } = found
@@ -192,8 +282,8 @@ function Tiles({ found }: { found: NonNullable<ReturnType<typeof summary>> }) {
 function verdict({ said, right, claims }: { said: number; right: number; claims: number }) {
   if (claims < ENOUGH) return ''
   const difference = Math.round(said / 100) - Math.round((right / claims) * 100) // as shown
-  if (difference > 5) return ': you are a bit too sure'
-  return difference < -5 ? ': you could be more sure' : ', which fits well'
+  if (difference > MARGIN) return ': you are a bit too sure'
+  return difference < -MARGIN ? ': you could be more sure' : ', which fits well'
 }
 
 function helped({ first, last }: { first: number; last: number }) {
