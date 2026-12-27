@@ -71,10 +71,10 @@ const WITH_GUEST: Claim = {
 
 const PROPOSAL: Proposal = {
   ...{ id: 7, kind: 'share', proposer: 8, createdAt: STARTED + 9 * HOUR, madeAt: null },
-  ...{ round: null, change: null, result: null, endsAt: STARTED + 177 * HOUR },
+  ...{ round: null, change: null, result: null, endsAt: null },
   share: { id: 'QUIZ', name: 'Quiz', members: 2, member: false, withdraw: false },
   voters: [
-    { participant: 5, agrees: null, silentUntil: null },
+    { participant: 5, agrees: null, silentUntil: STARTED + 177 * HOUR },
     { participant: 8, agrees: true, silentUntil: null },
   ],
 }
@@ -252,7 +252,7 @@ describe('showing a wager to a group later', () => {
     await click('button', 'Show the wager to a group')
     await heading('Show the wager to a group')
     expect(page()).toHaveTextContent(
-      /Baani K\. has to say yes within 7 days\. Silence is not a yes/
+      /Baani K\. is asked\. Whoever does not answer for 7 days agrees too/
     )
     expect(page()).toHaveTextContent(/numbers, notes and amounts of everybody/)
     await click('button', 'Propose')
@@ -305,7 +305,7 @@ describe('showing a wager to a group later', () => {
     expect(screen.queryByRole('link', { name: 'Choir' })).toBeNull() // omar is not in it
     await click('button', 'Do not show it to Choir any more')
     expect(await dialog()).toHaveTextContent(
-      /Baani K\. has to say yes.*nor the numbers that people in it share with Choir themselves\. For each of these people, it sees that they have withdrawn a prediction/
+      /Baani K\. is asked.*nor the numbers that people in it share with Choir themselves\. For each of these people, it sees that they have withdrawn a prediction/
     )
     await confirm('Propose')
     expect(
@@ -348,7 +348,9 @@ describe('the question who sees a wager', () => {
     })
     expect(card).toHaveTextContent('Quiz has 2 members. You are not in it.')
     expect(card).toHaveTextContent('You: no answer yet')
-    expect(card).toHaveTextContent(/Silence does not count, and one no ends the proposal/)
+    expect(card).toHaveTextContent(
+      /If you do not answer, that counts as a yes.*One no ends the proposal/
+    )
     expect(page()).toHaveTextContent('Your answer is missing')
     expect(page()).toHaveTextContent(/First all have to decide who sees the wager.*change the text/)
     expect(page()).toHaveTextContent(/who sees the wager.*you can propose another group/)

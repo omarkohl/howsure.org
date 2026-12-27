@@ -43,7 +43,7 @@ test('both agree to another text, and the old one is still there', async ({
 
   await tab(page, 'Details').click()
   await button(page, 'Propose a change').click()
-  await expect(page.getByText(`So ${bob} has to say yes within 7 days.`)).toBeVisible()
+  await expect(page.getByText(`So ${bob} is asked.`)).toBeVisible()
   await field(page, 'Claim').fill('It snows in Berlin')
   await field(page, 'Details (optional)').fill('At least 1 cm')
   await expect(card(page, 'What changes')).toContainText(

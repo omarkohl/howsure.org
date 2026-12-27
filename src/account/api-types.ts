@@ -2421,8 +2421,8 @@ export interface paths {
      *     replaced; as long as nobody disputes it, there can be no other one (`result_proposed`). Not while the
      *     first round waits (`round_waits`).
      *
-     *     For the other kinds, all have to say yes within 7 days: to cancel a round, all with an account in it; to
-     *     change the text, or who sees the wager, all with an account. Only one of them at a time (`cancel_proposed`,
+     *     To cancel a round, all with an account in it have to say yes within 7 days. To change the text, or who sees the
+     *     wager, all with an account are asked, and silence for 7 days is a yes. Only one of them at a time (`cancel_proposed`,
      *     `change_proposed`, `share_proposed`), and not while a result is proposed (`result_proposed`). Whoever can change the text alone does it with
      *     `PATCH /claims/{id}`.
      */
@@ -3397,6 +3397,7 @@ export interface components {
     }
     /**
      * @description It is accepted when all voters agree.
+     *     Silence for 7 days is a yes, after a mail and a reminder. The exceptions are at `silentUntil`.
      *     A result: one no makes it disputed, until that person agrees or somebody makes a new proposal. Until it
      *     is decided, no round starts and no new numbers for one are taken.
      *     To cancel a round, to change the text or who sees the wager: one no is the end of it, and so is a proposed
@@ -3421,8 +3422,8 @@ export interface components {
         agrees: boolean | null
         /**
          * @description From then on, at the earliest, silence is a yes. Null after a vote, and if silence does
-         *     not count: for another kind than a result, for a correction, to count a round that has started after the result was
-         *     known, and for somebody who has said no to a result of this claim before.
+         *     not count: to cancel a round, for a correction, to count a round that has started after the result was
+         *     known, and for a result, if the person has said no to one of this claim before.
          */
         silentUntil: components['schemas']['Time'] | null
       }[]
@@ -3443,7 +3444,7 @@ export interface components {
         /** @description The group will not see the wager any more */
         withdraw: boolean
       } | null
-      /** @description All have to say yes until then. Null for a result. */
+      /** @description All have to say yes until then. Null if silence is a yes, and for a result. */
       endsAt: components['schemas']['Time'] | null
     }
     ProposedResult: {

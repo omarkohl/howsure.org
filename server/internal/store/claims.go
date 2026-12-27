@@ -384,7 +384,7 @@ func (t *Tx) ClaimsOf(user int64, wagers bool, endAfter time.Time) ([]Summary, e
 						AND participant_id = participants.id), 'true', 'false'))) ORDER BY id)
 				FROM proposals WHERE claim_id = claims.id
 					-- Only those in the round decide about cancelling it
-					AND (kind = 'result' OR created_at > ? AND (kind <> 'cancel' OR EXISTS (SELECT 1 FROM round_participants
+					AND (kind = 'result' OR (NOT explicit OR created_at > ?) AND (kind <> 'cancel' OR EXISTS (SELECT 1 FROM round_participants
 						WHERE round_id = payload ->> 'round' AND participant_id = participants.id))))
 		FROM claims
 		JOIN participants ON participants.claim_id = claims.id AND user_id = ?

@@ -85,10 +85,10 @@ const toChange = (agrees: boolean | null, proposer: number | null = 7): Claim =>
     {
       ...{ id: 1, kind: 'change', proposer, createdAt: STARTED, madeAt: null },
       voters: [
-        { participant: 5, agrees, silentUntil: null },
+        { participant: 5, agrees, silentUntil: agrees === null ? LATER : null },
         { participant: 7, agrees: proposer === 7 ? true : null, silentUntil: null },
       ],
-      ...{ result: null, round: null, change: NEW, share: null, endsAt: LATER },
+      ...{ result: null, round: null, change: NEW, share: null, endsAt: null },
     },
   ],
 })
@@ -145,7 +145,9 @@ describe('proposing another text', () => {
     expect(changes).toHaveTextContent('DetailsNow: NoneProposed: More than a drop')
     expect(changes).toHaveTextContent('Outcome 2Now: NoProposed: Dry')
     expect(changes).not.toHaveTextContent('Outcome 1')
-    expect(screen.getByText(/Chau and Devi have to say yes within 7 days/)).toBeVisible()
+    expect(
+      screen.getByText(/Chau and Devi are asked\. Whoever does not answer for 7 days agrees too/)
+    ).toBeVisible()
 
     server[PROPOSE] = ok(toChange(true, 5))
     await click('Propose')
@@ -226,7 +228,9 @@ describe('a change that somebody proposes', () => {
     const proposal = await card('Chau proposes to change the text')
     expect(proposal).toHaveTextContent('ClaimNow: It rainsProposed: It rains in Berlin')
     expect(proposal).toHaveTextContent('You: no answer yet')
-    expect(proposal).toHaveTextContent('Silence does not count')
+    expect(proposal).toHaveTextContent(
+      /If you do not answer, that counts as a yes.*One no ends the proposal/
+    )
     expect(proposal).toHaveTextContent('The numbers and amounts of all stay as they are.')
     await click('Agree')
     expect(await dialog()).toHaveTextContent('so the text changes at once')

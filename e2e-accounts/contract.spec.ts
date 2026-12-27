@@ -262,8 +262,9 @@ test('the server answers every request as in openapi.yaml', async ({
     })
   const proposals = async () => (await (await send('GET', third)).json()).proposals
   await propose(false)
+  // The first question about this wager today: there is only one such mail a day
   const resultMail = await readMail(friend, 3)
-  expect(resultMail.subject).toBe('Do you agree with the result of your wager?')
+  expect(resultMail.subject).toBe('Do you agree with another text for your wager?')
   await send('POST', '/results/off', { token: /\/results#(\S+)/.exec(resultMail.text)![1] })
   await send('DELETE', `${third}/proposals/${(await proposals())[0].id}`)
   await propose(true)

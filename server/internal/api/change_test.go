@@ -53,7 +53,7 @@ func TestChangingTheTextNeedsAll(t *testing.T) {
 	p := c.Proposals[0]
 	if c.Text != oldText || p.Kind != "change" || p.Change == nil || p.Change.Text != newText || p.Change.Details != "More than a drop" ||
 		p.Change.Outcomes[0].Label != "Rain" || p.Result != nil || p.Round != nil || len(p.Voters) != 3 ||
-		p.Voters[0].Agrees != nil || p.Voters[0].SilentUntil != nil || *p.EndsAt != p.CreatedAt+7*24*3600 {
+		p.Voters[0].Agrees != nil || *p.Voters[0].SilentUntil != p.CreatedAt+7*24*3600 || p.EndsAt != nil {
 		t.Errorf("proposal %+v", p)
 	}
 	if c.May.ProposeChange || c.Rounds[0].MayCancel {
@@ -80,8 +80,8 @@ func TestChangingTheTextNeedsAll(t *testing.T) {
 		c.Rounds[0].RevealedAt != before.Rounds[0].RevealedAt {
 		t.Errorf("after it %+v", c)
 	}
-	if len(s.mails) > 0 && strings.Contains(fmt.Sprint(s.mails), "Berlin") {
-		t.Errorf("a mail: %v", s.mails)
+	if strings.Contains(fmt.Sprint(s.mails), "Berlin") {
+		t.Errorf("a text in a mail, which can say anything: %v", s.mails)
 	}
 	omar.vote(c, p.ID, false).wantError(t, 410, "proposal_over")
 	export := chau.send("GET", "/api/me/export", "").body
@@ -133,22 +133,55 @@ func TestOneNoKeepsTheText(t *testing.T) {
 	devi.send("DELETE", path, "").wantError(t, 403, "not_allowed")
 	wantText(t, omar.send("DELETE", path, "").claim(t), false)
 
-	// Silence is no consent, also if the server has not looked yet
+}
+
+func TestSilenceIsAYesToAnotherText(t *testing.T) {
+	s := newSite(t)
+	omar, devi, chau := s.user("omar"), s.user("devi"), s.user("chau")
+	c := s.wagerOf(omar, devi, chau)
+	// Whoever has said no to a result once is asked about each result, but this is another question
+	c = omar.propose(c, s.happened(c, 0)).claim(t)
+	chau.vote(c, c.Proposals[0].ID, false).claim(t)
+	omar.send("DELETE", fmt.Sprintf("/api/claims/%s/proposals/%d", c.ID, c.Proposals[0].ID), "").claim(t)
+	s.pass(day + time.Hour) // a mail a day about one wager
+	s.mails = nil
+
 	c = omar.change(c).claim(t)
 	devi.vote(c, c.Proposals[0].ID, true).claim(t)
+	s.pass(day)
+	if len(s.mails) != 1 || s.mails[0].To != "chau@example.org" || s.mails[0].Subject != "Do you agree with another text for your wager?" ||
+		!strings.Contains(s.mails[0].Body, "The user omar wants to change the text of a wager with you on HowSure.") ||
+		!strings.Contains(s.mails[0].Body, "within 7 days, that counts as a yes") {
+		t.Errorf("mails %v", s.mails)
+	}
 	s.mails = nil
-	s.pass(6 * day)
-	if len(omar.get(c).Proposals) != 1 || len(s.mails) != 0 {
-		t.Errorf("before the end: %+v, mails %v", omar.get(c).Proposals, s.mails)
+	s.pass(5 * day)
+	if len(s.mails) != 1 || !strings.HasPrefix(s.mails[0].Subject, "Reminder: do you agree with another text") {
+		t.Errorf("reminders %v", s.mails)
 	}
-	s.wait(day)
-	wantText(t, omar.get(c), false)
-	if tasks := chau.tasks(); len(tasks.Proposals) != 0 {
-		t.Errorf("tasks %+v", tasks)
+	if len(omar.get(c).Proposals) != 1 {
+		t.Error("too early")
 	}
-	chau.vote(c, c.Proposals[0].ID, true).wantError(t, 410, "proposal_over")
-	s.hourly()
-	wantText(t, omar.get(c), false)
+	s.pass(2 * day)
+	wantText(t, chau.get(c), true)
+	chau.vote(c, c.Proposals[0].ID, false).wantError(t, 410, "proposal_over")
+}
+
+func TestNoYesBySilenceToAnotherTextWithoutTheReminder(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	c := omar.change(s.wagerOf(omar, devi)).claim(t)
+	s.mailError = fmt.Errorf("no connection")
+	s.pass(20 * day)
+	if c = omar.get(c); len(c.Proposals) != 1 || c.Text != oldText {
+		t.Errorf("decided without a mail: %+v", c)
+	}
+	if len(devi.tasks().Proposals) != 1 {
+		t.Error("devi does not see the question any more")
+	}
+	s.mailError = nil
+	s.pass(2*day + 2*time.Hour)
+	wantText(t, omar.get(c), true)
 }
 
 func TestTheOwnerAloneAndTheDay(t *testing.T) {

@@ -238,16 +238,16 @@ test('the link in a mail turns the mails about results off, and only these', asy
   const third = await openDevice()
   await third.setViewportSize(PHONE)
   await third.goto(/\S+\/results#\S+/.exec(text)![0])
-  await expect(title(third)).toHaveText('Turn off mails about proposed results?')
+  await expect(title(third)).toHaveText('Turn off mails about results and other questions?')
   await button(third, 'Turn off').click()
-  await expect(title(third)).toHaveText('Mails about proposed results are off')
+  await expect(title(third)).toHaveText('Mails about results and other questions are off')
 
   await goByMenu(other, 'Account')
   const setting = other.getByRole('checkbox', { name: /proposes the result/ })
   await expect(setting).not.toBeChecked()
   await expect(other.getByRole('checkbox', { name: /invites me/ })).toBeChecked()
   await setting.check()
-  await expect(other.getByText('You get a mail when somebody proposes a result.')).toBeVisible()
+  await expect(other.getByText(/^You get a mail when somebody proposes a result/)).toBeVisible()
 })
 
 test.describe('The address', () => {

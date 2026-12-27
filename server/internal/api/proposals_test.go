@@ -784,7 +784,7 @@ func TestMailsAboutAProposedResult(t *testing.T) {
 		"The user omar has said on HowSure what happened in a wager with you.\n\n" +
 		"See it, and say whether you agree:\n" + s.url + "/claims/" + c.ID + "\n\n" +
 		"If you do not answer within 7 days, that counts as a yes.\n\n" +
-		"To get no more mails about proposed results, open this link:\n" + s.url + "/results#"
+		"To get no more mails about results and other questions, open this link:\n" + s.url + "/results#"
 	if !strings.HasPrefix(text, want) {
 		t.Errorf("mail %q, want %q", text, want)
 	}

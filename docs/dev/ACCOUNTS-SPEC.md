@@ -990,8 +990,8 @@ after a decision. What was decided, withdrawn or replaced is deleted.
 | -------- | ------------------- | ------------------- | ------------------ |
 | `result` | any participant     | all                 | consent            |
 | `cancel` | those in the round  | those in the round  | no consent         |
-| `change` | any participant     | all with an account | no consent         |
-| `share`  | a member of a group | all with an account | no consent         |
+| `change` | any participant     | all with an account | consent            |
+| `share`  | a member of a group | all with an account | consent            |
 
 **Result**
 
@@ -1060,17 +1060,18 @@ account has submitted numbers. New people also accept the present text by joinin
 no part of the bet: the owner can always change it.
 
 - After that, any participant proposes the whole new text (`PATCH` answers `needs_others`), with the version of the claim
-  that they have seen. All with an account have to say yes, also those who only wait for a round: they have entered
+  that they have seen. All with an account are asked, also those who only wait for a round: they have entered
   their numbers for the present text. Whoever joins while the proposal is open accepts the present text by that, and is
   asked about the new one too. `terms` lets nobody join with a text that they have not seen.
-- One no, 7 days (`endsAt`) or a proposed result end it, as for `cancel`: a result is about the text that people have bet on.
+- Silence is a yes, with the same mails and times as for a result, also of somebody who has once said no to a result.
+  Proposals from before 2026-12-27 still need a yes of all within 7 days (`explicit`, `endsAt`).
+- One no or a proposed result end it, as for `cancel`: a result is about the text that people have bet on.
   Nor can it be proposed while a result is proposed or disputed, or while a round is up for cancelling.
 - It neither holds up a round that waits nor starts one. If the round ends, or somebody leaves it, those who came only for
   that round are not asked any more. If only one person with an account is left, the proposal ends without a change:
   that person is free to edit.
 - It is also possible after a confirmed result. Stored scores, payouts and settlements stay as they are, although the text
   and the names of the outcomes decide who gets the rest of a payout. Only a correction calculates them anew.
-- There are no mails about it: the start page has it.
 - Each replaced text stays visible to all participants (`versions`, table `claim_versions`). What the owner has changed
   alone is not kept, as nobody else has agreed to it, and a draft is nobody else's business.
 - An edit that has waited for a connection never undoes a change: a new day is applied to the new text, for anything else
@@ -1160,7 +1161,8 @@ no part of the bet: the owner can always change it.
 - The mail about a new round goes to the participants of earlier ones who have not answered yet, with a link to the
   wager. It counts as an invitation: for the setting, the link that turns it off, the limits of mails and blocking. It is
   not one of the 20 invitations, as it reaches no strangers.
-- The mail about a result says whether silence is a yes for this person. The link in it turns only this kind off
+- The mail about a result, another text or a group says whether silence is a yes for this person, but not the text or the
+  name of the group: these can say anything. The link in it turns only this kind off
   (`/results#<token>`). After a proposal, nobody gets a reminder of the expected date.
 - The mail about an invitation has the link `/join#<token>`, and one that turns such mails off without a login,
   for 90 days (`/invitations#<token>`, after a click there, as with reminders). A change of the address ends the
@@ -1473,11 +1475,11 @@ gives a claim only to those who take part, and all changes go through it; `look`
 
 - A member of the group proposes it. To withdraw, everybody who takes part can. If nobody else with an account takes part, it
   happens at once.
-- All with an account have to say yes, also those who only wait for a round: the group would see their numbers too. Whoever
-  joins in the meantime is asked as well. Silence is no consent: what others have seen cannot be taken back.
-- One no, 7 days or a proposed result end it, and there is only one question at a time, as for `cancel` and `change`
-  (`share_proposed`). There are no mails about it: the start page has it.
-- To withdraw also needs all: else the loser could take every lost wager out of the ranking.
+- All with an account are asked, also those who only wait for a round: the group would see their numbers too. Whoever
+  joins in the meantime is asked as well. Silence is a yes, as for `change`.
+- One no or a proposed result end it, and there is only one question at a time, as for `cancel` and `change`
+  (`share_proposed`).
+- To withdraw also asks all: else the loser could take every lost wager out of the ranking.
 
 **The end of it**
 

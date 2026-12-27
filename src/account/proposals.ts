@@ -19,11 +19,11 @@ import {
  */
 export type Proposal = Claim['proposals'][number]
 export type ProposalOfResult = Proposal & { result: NonNullable<Proposal['result']> }
-/** `round`: the number of the one to cancel. `endsAt`: without a yes of all until then, it is over */
+/** `round`: the number of the one to cancel. `endsAt`: without a yes of all until then, it is over. Null for the other kinds: silence is a yes */
 export type ProposalToCancel = Proposal & { round: number; endsAt: number }
 export type Text = NonNullable<Proposal['change']>
-export type ProposalToChange = Proposal & { change: Text; endsAt: number }
-export type ProposalToShare = Proposal & { share: NonNullable<Proposal['share']>; endsAt: number }
+export type ProposalToChange = Proposal & { change: Text }
+export type ProposalToShare = Proposal & { share: NonNullable<Proposal['share']> }
 export type Round = Claim['rounds'][number]
 export type Voter = Proposal['voters'][number]
 /** What decides about the payouts. A result that is known since now has no time yet. */

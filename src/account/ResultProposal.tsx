@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { formatDay, formatTime, inTimes, resultInWords, type Claim } from './claims'
+import { formatDay, inTimes, resultInWords, type Claim } from './claims'
 import { CARD } from './looks'
 import {
   isDisputed,
@@ -9,6 +9,7 @@ import {
   type ProposalOfResult,
   type VoteAction,
 } from './proposals'
+import { silenceOf } from './silence'
 import { Button } from '../ui'
 import Voters from './Voters'
 import WhatFollows from './WhatFollows'
@@ -73,14 +74,4 @@ export default function ResultProposal({
       )}
     </section>
   )
-}
-
-/** The time is the earliest one: the server can be late with the reminder that comes before. */
-function silenceOf(until: number | null, isYou: boolean): string {
-  const who = isYou ? 'you' : 'they'
-  if (until === null) {
-    return isYou ? 'It needs your answer: silence does not count.' : 'Silence does not count.'
-  }
-  const when = until * 1000 > Date.now() ? `after ${formatTime(until)}` : 'soon'
-  return `If ${who} do not answer, that counts as a yes ${when}.`
 }

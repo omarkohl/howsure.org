@@ -24,12 +24,12 @@ const TEXTS = {
   },
   results: {
     path: '/results/off',
-    question: 'Turn off mails about proposed results?',
+    question: 'Turn off mails about results and other questions?',
     about:
-      'You get a mail when somebody proposes the result of a wager in which you take part, and a reminder if you do not answer. Without these mails, your start page still shows them. If you do not answer for 7 days, that can count as a yes.',
-    done: 'Mails about proposed results are off',
+      'You get a mail when somebody proposes the result of a wager in which you take part, another text for it or who sees it, and a reminder if you do not answer. Without these mails, your start page still shows them. If you do not answer for 7 days, that can count as a yes.',
+    done: 'Mails about results and other questions are off',
     after:
-      'You get no more mails about proposed results. Look at your start page from time to time: if you do not answer for 7 days, that can count as a yes.',
+      'You get no more mails about results and other questions. Look at your start page from time to time: if you do not answer for 7 days, that can count as a yes.',
   },
 } as const
 

@@ -1,9 +1,10 @@
 import { useId } from 'react'
-import { formatTime, inTimes, type Claim } from './claims'
+import { inTimes, type Claim } from './claims'
 import { inMembers } from './groups'
 import { CARD } from './looks'
 import OwnAnswer from './OwnAnswer'
 import { whatIsProposed, type ProposalToShare, type VoteAction } from './proposals'
+import { silenceOf, whenItEnds } from './silence'
 import Voters from './Voters'
 import WhatTheGroupSees from './WhatTheGroupSees'
 
@@ -27,11 +28,14 @@ export default function ShareProposal({
         {whatIsProposed(claim, proposal)}
       </h2>
       <WhatIsShared share={proposal.share} />
-      <Voters claim={claim} proposal={proposal} />
-      <p className="pt-2">
-        All of them have to agree until {formatTime(proposal.endsAt)}. Silence does not count, and
-        one no ends the proposal, as does a proposed result.
-      </p>
+      <Voters claim={claim} proposal={proposal}>
+        {(voter, isYou) =>
+          proposal.endsAt === null && (
+            <p className="text-gray-700">{silenceOf(voter.silentUntil, isYou)}</p>
+          )
+        }
+      </Voters>
+      <p className="pt-2">{whenItEnds(proposal.endsAt)}</p>
       <p>Proposed: {inTimes(proposal.createdAt, proposal.madeAt)}</p>
       {canAct && <OwnAnswer claim={claim} proposal={proposal} onAsk={onAsk} />}
     </section>

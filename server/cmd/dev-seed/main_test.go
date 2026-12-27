@@ -369,7 +369,8 @@ func TestTheServerSendsOneInvitation(t *testing.T) {
 	}
 }
 
-func TestTheServerSendsOneMailAboutAResult(t *testing.T) {
+// About a result, another text and a group
+func TestTheServerSendsOneMailOfEachKind(t *testing.T) {
 	d := newDevSite(t)
 	d.seed()
 	s, _, _ := d.open()
@@ -377,7 +378,7 @@ func TestTheServerSendsOneMailAboutAResult(t *testing.T) {
 	if err := reminders.NewResults(s, &inbox, d.cfg.baseURL, func() time.Time { return d.now }).SendDue(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if inbox.count != 1 || !strings.Contains(inbox.body, "ben-demo") {
+	if inbox.count != 3 || !strings.Contains(inbox.body, "ben-demo") {
 		t.Errorf("%d mails, the last one: %s", inbox.count, inbox.body)
 	}
 }

@@ -61,5 +61,5 @@ export function whoHasToAgree(claim: Claim): string {
   const others = peopleOf(claim).filter(({ id }) =>
     claim.participants.some(p => p.id === id && p.kind === 'account')
   )
-  return `${listed(others.map(p => p.name))} ${others.length === 1 ? 'has' : 'have'} to say yes within 7 days${claim.waiting ? ', and also whoever joins until then' : ''}. Silence is not a yes, and one no ends the proposal.`
+  return `${listed(others.map(p => p.name))} ${others.length === 1 ? 'is' : 'are'} asked${claim.waiting ? ', and also whoever joins until it is decided' : ''}. Whoever does not answer for 7 days agrees too, and one no ends the proposal.`
 }

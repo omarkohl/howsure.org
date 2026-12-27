@@ -103,8 +103,8 @@ export default function ChangeForm({
     >
       <p className="text-sm wrap-anywhere text-gray-700">
         All have bet on the present text. So {listed(others.map(p => p.name))}{' '}
-        {others.length === 1 ? 'has' : 'have'} to say yes within 7 days. Until then, the present
-        text counts.
+        {others.length === 1 ? 'is' : 'are'} asked. Whoever does not answer for 7 days agrees too,
+        and one no ends the proposal. Until it is decided, the present text counts.
       </p>
       <TextField
         label="Claim"

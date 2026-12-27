@@ -196,9 +196,9 @@ const MAILS = {
   },
   mailResult: {
     label:
-      'Send me a mail when somebody proposes the result of a wager in which I take part, and a reminder if I do not answer',
-    on: 'You get a mail when somebody proposes a result.',
-    off: 'You get no mails about proposed results any more. Your start page still shows them. If you do not answer for 7 days, that can count as a yes.',
+      'Send me a mail when somebody proposes the result of a wager in which I take part, another text for it or who sees it, and a reminder if I do not answer',
+    on: 'You get a mail when somebody proposes a result or asks something else about a wager.',
+    off: 'You get no mails about results and other questions any more. Your start page still shows them. If you do not answer for 7 days, that can count as a yes.',
   },
 }
 

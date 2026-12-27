@@ -31,7 +31,7 @@ type Proposal struct {
 	Round     *int64          `json:"round"`  // the number of the one to cancel, for that kind
 	Change    *NewText        `json:"change"` // for that kind
 	Share     *ProposedShare  `json:"share"`  // for that kind
-	EndsAt    *int64          `json:"endsAt"` // null for a result: without a yes of all until then, it is over
+	EndsAt    *int64          `json:"endsAt"` // without a yes of all until then, it is over; null: silence decides
 }
 
 type Voter struct {
@@ -154,9 +154,9 @@ func (c claim) hasStarted() bool {
 }
 
 // silentUntil is when the silence of somebody is a yes, or zero for never. Whoever has said no to a result of
-// this claim is asked about any other one too.
+// this claim is asked about any other one too. For another question that does not matter.
 func silentUntil(p store.Proposal, voter store.Participant, now time.Time) time.Time {
-	if p.Explicit || voter.HasDisputed {
+	if p.Explicit || voter.HasDisputed && p.Kind == store.ResultProposal {
 		return time.Time{}
 	}
 	until := p.CreatedAt.Add(silenceLife)
@@ -198,7 +198,7 @@ func (c claim) viewOfProposals(viewer int64, now time.Time) []Proposal {
 			}
 			view.Voters = append(view.Voters, voter)
 		}
-		if p.Kind != store.ResultProposal {
+		if p.Kind != store.ResultProposal && p.Explicit {
 			view.EndsAt = secondsOf(p.CreatedAt.Add(explicitLife))
 		}
 		switch p.Kind {
@@ -274,16 +274,22 @@ func (c *Claims) Propose(ctx context.Context, viewer int64, id string, n NewProp
 		if err != nil {
 			return err
 		}
-		for _, v := range voters {
-			if v.ID != proposer {
-				err = errors.Join(err, tx.AddProposalMail(proposal, v.ID, false))
-			}
-		}
+		err = tellAbout(tx, proposal, voters, proposer)
 		if round := found.waiting(); round != nil {
 			err = errors.Join(err, tx.FreezeRound(round.ID, now))
 		}
 		return errors.Join(err, tx.SetVote(proposal, proposer, true))
 	})
+}
+
+// tellAbout lets a mail go out to all but the proposer.
+func tellAbout(tx *store.Tx, proposal int64, voters []store.Participant, proposer int64) (err error) {
+	for _, v := range voters {
+		if v.ID != proposer {
+			err = errors.Join(err, tx.AddProposalMail(proposal, v.ID, false))
+		}
+	}
+	return err
 }
 
 // hasThis says whether a proposal would change nothing.
@@ -393,7 +399,7 @@ func (c *Claims) decide(tx *store.Tx, id string, at time.Time) error {
 	}
 	for _, kind := range []string{store.CancelProposal, store.ChangeProposal, store.ShareProposal} {
 		if p := found.proposal(kind); p != nil {
-			return c.decideExplicit(tx, found, *p) // not together with a result
+			return c.decideQuestion(tx, found, *p, at) // not together with a result
 		}
 	}
 	p := found.proposal(store.ResultProposal)
@@ -472,17 +478,18 @@ func remind(tx *store.Tx, id string, at time.Time) error {
 	if err != nil {
 		return err
 	}
-	p := found.proposal(store.ResultProposal)
-	if p == nil || isDisputed(*p) || at.Before(p.CreatedAt.Add(remindAfter)) {
-		return nil
-	}
-	for _, v := range found.voters() {
-		_, voted := p.Votes[v.ID]
-		if _, reminded := p.Reminded[v.ID]; voted || reminded {
+	for _, p := range found.proposals {
+		if p.Kind == store.CancelProposal || isDisputed(p) || at.Before(p.CreatedAt.Add(remindAfter)) {
 			continue
 		}
-		if err := tx.AddProposalMail(p.ID, v.ID, true); err != nil {
-			return err
+		for _, v := range found.votersOf(p) {
+			_, voted := p.Votes[v.ID]
+			if _, reminded := p.Reminded[v.ID]; voted || reminded {
+				continue
+			}
+			if err := tx.AddProposalMail(p.ID, v.ID, true); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

@@ -67,11 +67,12 @@ func (c *Claims) proposeToCancel(tx *store.Tx, viewer int64, found claim, n NewP
 	if len(found.votersIn(round)) == 1 {
 		return c.cancelRound(tx, found, round)
 	}
-	return c.ask(tx, viewer, found, n, roundToCancel{round.ID})
+	return c.ask(tx, viewer, found, n, roundToCancel{round.ID}, true)
 }
 
-// ask is for the kinds to which nobody agrees by silence.
-func (c *Claims) ask(tx *store.Tx, viewer int64, found claim, n NewProposal, content any) error {
+// ask is for everything but a result. Explicit: silence is no consent. Else the others get a mail, as they have to know
+// what their silence means.
+func (c *Claims) ask(tx *store.Tx, viewer int64, found claim, n NewProposal, content any, explicit bool) error {
 	payload, err := json.Marshal(content)
 	if err != nil {
 		return err
@@ -79,10 +80,15 @@ func (c *Claims) ask(tx *store.Tx, viewer int64, found claim, n NewProposal, con
 	now := c.now()
 	proposer := found.participant(viewer)
 	proposal, err := tx.AddProposal(found.ID, store.Proposal{
-		Kind: n.Kind, ProposerID: proposer, Payload: payload, Explicit: true, CreatedAt: now, MadeAt: n.madeAt(now),
+		Kind: n.Kind, ProposerID: proposer, Payload: payload, Explicit: explicit, CreatedAt: now, MadeAt: n.madeAt(now),
 	})
 	if err != nil {
 		return err
+	}
+	if !explicit {
+		if err := tellAbout(tx, proposal, found.accounts(), proposer); err != nil {
+			return err
+		}
 	}
 	return tx.SetVote(proposal, proposer, true)
 }
@@ -104,11 +110,11 @@ func (c *Claims) cancelRound(tx *store.Tx, found claim, r store.Round) error {
 	return after.pay(tx) // the other rounds stay as they were agreed on
 }
 
-// decideExplicit follows each yes, and each person who leaves or deletes the account. If nobody in a round has one any
-// more, nobody has agreed to cancel it either. A yes from too long ago does not count.
-func (c *Claims) decideExplicit(tx *store.Tx, found claim, p store.Proposal) error {
+// decideQuestion is for everything but a result. It follows each yes, and each person who leaves or deletes the account. If
+// nobody in a round has one any more, nobody has agreed to cancel it either. A yes from too long ago does not count.
+func (c *Claims) decideQuestion(tx *store.Tx, found claim, p store.Proposal, at time.Time) error {
 	voters := found.votersOf(p)
-	isMissing := slices.ContainsFunc(voters, func(v store.Participant) bool { return !p.Votes[v.ID] })
+	isMissing := slices.ContainsFunc(voters, func(v store.Participant) bool { return !p.Votes[v.ID] && !isSilent(p, v, at) })
 	// Whoever is left alone can edit the text, and nobody else has agreed to anything
 	isOver := isExpired(p, c.now()) || p.Kind == store.ChangeProposal && len(voters) == 1 ||
 		p.Kind == store.ShareProposal && len(found.rounds) == 0 // not a wager any more
@@ -132,7 +138,7 @@ func (c *Claims) decideExplicit(tx *store.Tx, found claim, p store.Proposal) err
 }
 
 func isExpired(p store.Proposal, at time.Time) bool {
-	return p.Kind != store.ResultProposal && !at.Before(p.CreatedAt.Add(explicitLife))
+	return p.Kind != store.ResultProposal && p.Explicit && !at.Before(p.CreatedAt.Add(explicitLife))
 }
 
 // dropExpired is for a proposal to which not all have agreed in time. The hourly work can be late, so

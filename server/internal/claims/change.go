@@ -98,7 +98,7 @@ func (c *Claims) proposeChange(tx *store.Tx, viewer int64, found claim, n NewPro
 	if after.terms() == before {
 		return invalid("This is the text already.")
 	}
-	return c.ask(tx, viewer, found, n, n.Change)
+	return c.ask(tx, viewer, found, n, n.Change, false)
 }
 
 // changeText leaves the results of all rounds alone, although the text decides who gets the rest of a payout.

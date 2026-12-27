@@ -342,7 +342,7 @@ func (c *Claims) proposeShare(tx *store.Tx, viewer int64, found claim, n NewProp
 	if len(found.accounts()) == 1 {
 		return c.setShare(tx, found, *n.Share)
 	}
-	return c.ask(tx, viewer, found, n, n.Share)
+	return c.ask(tx, viewer, found, n, n.Share, false)
 }
 
 func (c *Claims) setShare(tx *store.Tx, found claim, n NewShare) error {

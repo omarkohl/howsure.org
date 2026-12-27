@@ -411,7 +411,7 @@ func TestWhoeverIsNewSeesNoMoreInAGroup(t *testing.T) {
 	want(t, "chau", yesOf(chau.get(c)), "7000 8123 3456 5555 2222 1234 4141") // with the log of omar
 }
 
-func TestSharingAWagerNeedsAll(t *testing.T) {
+func TestOneNoKeepsAWagerFromAGroup(t *testing.T) {
 	s := newSite(t)
 	omar, devi, chau, eve := s.user("omar"), s.user("devi"), s.user("chau"), s.user("eve")
 	g := s.groupOf(omar, eve)
@@ -440,7 +440,7 @@ func TestSharingAWagerNeedsAll(t *testing.T) {
 	// Chau only waits for the second round, but the group would see those numbers too
 	id := propose()
 	p := devi.get(c).Proposals[0]
-	if p.Kind != "share" || len(p.Voters) != 3 || p.EndsAt == nil || p.Result != nil ||
+	if p.Kind != "share" || len(p.Voters) != 3 || p.EndsAt != nil || p.Voters[2].SilentUntil == nil || p.Result != nil ||
 		*p.Share != (claims.ProposedShare{SeenGroup: claims.SeenGroup{ID: g.ID, Name: "Friends", Members: 2}}) {
 		t.Errorf("the proposal %+v %+v", p, p.Share)
 	}
@@ -449,13 +449,6 @@ func TestSharingAWagerNeedsAll(t *testing.T) {
 	eve.wantGone(c)
 	chau.vote(c, id, false).claim(t)
 	notShared("after a no")
-
-	// Nobody agrees by silence
-	id = propose()
-	devi.vote(c, id, true).claim(t)
-	s.pass(8 * day)
-	notShared("after a week")
-	chau.vote(c, id, true).wantError(t, 410, "proposal_over")
 
 	// One question after the other
 	propose()
@@ -490,6 +483,24 @@ func TestSharingAWagerNeedsAll(t *testing.T) {
 	if got := eve.getGroup(g); len(got.Shared) != 0 || len(got.Withdrawn) != 0 {
 		t.Errorf("the group %+v", got)
 	}
+}
+
+func TestSilenceIsAYesToAGroup(t *testing.T) {
+	s := newSite(t)
+	omar, devi, eve := s.user("omar"), s.user("devi"), s.user("eve")
+	g := s.groupOf(omar, eve)
+	c := omar.propose(s.wagerOf(omar, devi), toShare(g, false)).claim(t)
+	s.mails = nil
+	s.pass(6 * day)
+	eve.wantGone(c)
+	if len(s.mails) != 2 || s.mails[0].Subject != "Do you agree with who sees your wager?" {
+		t.Errorf("mails %v", s.mails)
+	}
+	s.pass(day + time.Hour)
+	if c = devi.get(c); len(c.Proposals) != 0 || groupsOf(c.Groups) != "Friends" {
+		t.Errorf("after a week %+v %+v", c.Proposals, c.Groups)
+	}
+	eve.get(c)
 }
 
 func TestAProposedResultEndsAProposedShare(t *testing.T) {

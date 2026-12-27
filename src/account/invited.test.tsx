@@ -340,7 +340,9 @@ describe('the account page', () => {
     server['PATCH /api/me'] = body => ok({ ...OMAR, ...(body as object) })
     await visit('/account')
     await userEvent.click(await screen.findByRole('checkbox', { name: /proposes the result/ }))
-    expect(await screen.findByText(/no mails about proposed results.*count as a yes/)).toBeVisible()
+    expect(
+      await screen.findByText(/no mails about results and other questions.*count as a yes/)
+    ).toBeVisible()
     expect(sent('PATCH /api/me')).toEqual([{ mailResult: false }])
   })
 
@@ -392,11 +394,11 @@ describe('the link that turns the mails off', () => {
   it('is another one for proposed results', async () => {
     server['POST /api/results/off'] = { status: 204 }
     await visit('/results#TOKEN')
-    await heading('Turn off mails about proposed results?')
+    await heading('Turn off mails about results and other questions?')
     await waitFor(() => expect(document.title).toBe('Results – HowSure Tools'))
     expect(screen.getByText(/can count as a yes/)).toBeVisible()
     await click('button', 'Turn off')
-    await heading('Mails about proposed results are off')
+    await heading('Mails about results and other questions are off')
     expect(sent('POST /api/results/off')).toEqual([{ token: 'TOKEN' }])
   })
 

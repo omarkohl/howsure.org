@@ -173,7 +173,7 @@ same items.
 ## Edge cases
 
 - **Text or outcomes change**: free while alone. Once another person has entered a prediction,
-  all round participants must agree explicitly; silence is not consent. Old versions stay
+  all round participants are asked; after 7 days, silence is consent (2026-12-27, before that it was not). Old versions stay
   visible.
 - **Make my own copy**: gives a private claim and moves the user's log to it, so nothing counts
   twice. Rounds stay in the original and stay binding. Only before the result.

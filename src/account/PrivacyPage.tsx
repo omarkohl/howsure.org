@@ -50,7 +50,8 @@ export default function PrivacyPage() {
           <li>
             If somebody proposes a result, to cancel a round, to change the text of a wager, or
             which groups see it, all who take part see who does it, what they propose, and who
-            agrees, does not agree or has not answered.
+            agrees, does not agree or has not answered. Whoever does not answer for 7 days agrees,
+            except to cancel a round.
           </li>
           <li>
             When all have agreed to another text, everybody in the wager goes on seeing the earlier
@@ -159,9 +160,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             That it sent you a mail, and when: for a day if the mail had a code, for 90 days if it
-            was a reminder, about an invitation, a new round or a proposed result. If the result is
-            not decided by then, until it is. Whose invitation or proposal it was, and how many
-            people you have invited, for a day.
+            was a reminder, about an invitation, a new round, a proposed result or another question.
+            If that is not decided by then, until it is. Whose invitation or proposal it was, and
+            how many people you have invited, for a day.
           </li>
           <li>If you ask for a mail but never log in, your address is deleted after a day.</li>
         </ul>
@@ -185,9 +186,10 @@ export default function PrivacyPage() {
             part. It has their username, but not what it is about.
           </li>
           <li>
-            When somebody proposes the result of a wager in which you take part, and a reminder
-            after 5 days if you have not answered. They say who it was and whether 7 days without an
-            answer count as a yes, but not what the wager is about.
+            When somebody proposes the result of a wager in which you take part, another text for it
+            or who sees it, and a reminder after 5 days if you have not answered. They say who it
+            was and whether 7 days without an answer count as a yes, but not what the wager is
+            about.
           </li>
           <li>
             If somebody else types your address, perhaps by mistake: their code, or a notice that
@@ -196,8 +198,8 @@ export default function PrivacyPage() {
         </ul>
         <p>
           Nothing else. You can turn reminders, mails about invitations and new rounds, and mails
-          about proposed results off, each on their own, under “Account” or with the link in each of
-          them, which works for 90 days. Mail providers can read these mails.
+          about results and other questions off, each on their own, under “Account” or with the link
+          in each of them, which works for 90 days. Mail providers can read these mails.
         </p>
       </Question>
       <Question title="What stays on my device?">

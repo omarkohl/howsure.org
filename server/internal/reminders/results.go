@@ -11,7 +11,7 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
-// NewResults sends the mails about proposed results.
+// NewResults sends the mails about proposed results, and about other questions in a wager.
 func NewResults(s *store.Store, sender mail.Sender, baseURL string, now func() time.Time) *Queue {
 	q := newQueue(s, sender, baseURL, now)
 	q.name, q.kind, q.take = "result mails", store.ResultMails, q.takeResult
@@ -82,10 +82,17 @@ func (q *Queue) resultMessage(m store.ProposalMail, token string) mail.Message {
 	if m.Sender != "" {
 		sender = "The user " + m.Sender
 	}
-	subject := "Do you agree with the result of your wager?"
+	question, about := "do you agree with the result of your wager?", "has said on HowSure what happened in a wager with you"
+	switch m.Kind {
+	case store.ChangeProposal:
+		question, about = "do you agree with another text for your wager?", "wants to change the text of a wager with you on HowSure"
+	case store.ShareProposal:
+		question, about = "do you agree with who sees your wager?", "wants to change on HowSure which group sees a wager with you"
+	}
+	subject := "D" + question[1:]
 	deadline := "within 7 days"
 	if m.IsReminder {
-		subject = "Reminder: do you agree with the result of your wager?"
+		subject = "Reminder: " + question
 		deadline = "within 2 days"
 	}
 	silence := "Nothing is decided without your answer."
@@ -95,9 +102,9 @@ func (q *Queue) resultMessage(m store.ProposalMail, token string) mail.Message {
 	return mail.Message{
 		To:      m.Email,
 		Subject: subject,
-		Body: fmt.Sprintf("%s has said on HowSure what happened in a wager with you.\n\n"+
+		Body: fmt.Sprintf("%s %s.\n\n"+
 			"See it, and say whether you agree:\n%s/claims/%s\n\n%s\n\n"+
-			"To get no more mails about proposed results, open this link:\n%[2]s/results#%[5]s\n",
-			sender, q.baseURL, m.ClaimID, silence, token),
+			"To get no more mails about results and other questions, open this link:\n%[3]s/results#%[6]s\n",
+			sender, about, q.baseURL, m.ClaimID, silence, token),
 	}
 }

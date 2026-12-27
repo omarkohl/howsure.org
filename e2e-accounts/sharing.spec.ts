@@ -117,7 +117,7 @@ test('a wager that a group sees, for which all in it agree', async ({
   const takeBack = async () => {
     await tab(page, 'Details').click()
     await button(page, `Do not show it to ${GROUP} any more`).click()
-    await expect(page.getByRole('dialog')).toContainText(`${baani} has to say yes within 7 days`)
+    await expect(page.getByRole('dialog')).toContainText(`${baani} is asked`)
     await confirm(page, 'Propose')
     await expect(page.getByText(/^You propose .* It counts when all have agreed\.$/)).toBeVisible()
   }
