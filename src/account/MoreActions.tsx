@@ -1,7 +1,7 @@
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react'
 import { Button } from '../ui'
 import { t } from '../i18n'
-import { MENU_ITEM, MENU_PANEL } from './MenuParts'
+import { MENU_ITEM } from '../SiteMenu'
 
 export interface Action {
   name: string
@@ -14,7 +14,9 @@ export default function MoreActions({ actions }: { actions: Action[] }) {
   return (
     <Popover className="relative ml-auto shrink-0 lg:ml-0">
       <PopoverButton as={Button}>{t('More')}</PopoverButton>
-      <PopoverPanel className={`${MENU_PANEL} !top-auto right-0 bottom-full mb-2 w-64 lg:left-0`}>
+      <PopoverPanel
+        className={`absolute right-0 bottom-full z-40 mb-2 w-64 rounded-2xl border border-gray-200 bg-white p-2 shadow-lg focus:outline-none lg:left-0`}
+      >
         {({ close }) => (
           <>
             {actions.map(({ name, run }) => (

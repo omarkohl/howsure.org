@@ -31,7 +31,7 @@ const inForms = () => [
   { keys: 'Esc', label: 'Leave the field, for the other shortcuts' },
 ]
 
-/** Listens to the keys on every page of somebody with an account. Shows a button for the help. */
+/** Listens to the keys on every page of somebody with an account. The menu opens the help too. */
 export default function KeyboardShortcuts() {
   /** Those of the page on which the help was opened; null if it is closed */
   const [shown, setShown] = useState<Shortcut[] | null>(null)
@@ -62,52 +62,42 @@ export default function KeyboardShortcuts() {
   const everywhere = shown?.filter(s => s.everywhere) ?? []
   const close = () => setShown(null)
   return (
-    <>
-      {/* Not on devices that have only a touch screen */}
-      <button
-        type="button"
-        onClick={open}
-        className="hidden font-medium text-blue-700 underline any-pointer-fine:inline"
-      >
-        {t('Keyboard shortcuts')}
-      </button>
-      <Dialog open={shown !== null} onClose={close} className="relative z-50">
-        <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <DialogPanel className="max-h-full w-full max-w-2xl space-y-6 overflow-y-auto rounded-lg bg-white p-6 text-left shadow-xl">
-            <DialogTitle className="text-lg font-semibold text-gray-900">
-              {t('Keyboard shortcuts')}
-            </DialogTitle>
-            <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
-              <div className="space-y-6">
-                {here.length > 0 && <Keys title="On this page" shortcuts={here} />}
-                <Keys title="In forms" shortcuts={inForms()} />
-              </div>
-              <Keys title="Everywhere" shortcuts={everywhere} />
+    <Dialog open={shown !== null} onClose={close} className="relative z-50">
+      <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
+      <div className="fixed inset-0 flex items-center justify-center p-4">
+        <DialogPanel className="max-h-full w-full max-w-2xl space-y-6 overflow-y-auto rounded-lg bg-white p-6 text-left shadow-xl">
+          <DialogTitle className="text-lg font-semibold text-gray-900">
+            {t('Keyboard shortcuts')}
+          </DialogTitle>
+          <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+            <div className="space-y-6">
+              {here.length > 0 && <Keys title="On this page" shortcuts={here} />}
+              <Keys title="In forms" shortcuts={inForms()} />
             </div>
-            <label className="flex items-start gap-3 text-sm text-gray-900">
-              <input
-                type="checkbox"
-                checked={isOn}
-                onChange={event => {
-                  turnShortcuts(event.target.checked)
-                  setIsOn(event.target.checked)
-                }}
-                className="mt-0.5 h-4 w-4 shrink-0"
-              />
-              <span>
-                Use shortcuts of single keys on this device
-                <span className="block text-gray-600">
-                  They do nothing while you type in a field. Turned off, this help is still at the
-                  bottom of each page.
-                </span>
+            <Keys title="Everywhere" shortcuts={everywhere} />
+          </div>
+          <label className="flex items-start gap-3 text-sm text-gray-900">
+            <input
+              type="checkbox"
+              checked={isOn}
+              onChange={event => {
+                turnShortcuts(event.target.checked)
+                setIsOn(event.target.checked)
+              }}
+              className="mt-0.5 h-4 w-4 shrink-0"
+            />
+            <span>
+              Use shortcuts of single keys on this device
+              <span className="block text-gray-600">
+                They do nothing while you type in a field. Turned off, this help is still at the
+                bottom of each page.
               </span>
-            </label>
-            <Button onClick={close}>Close</Button>
-          </DialogPanel>
-        </div>
-      </Dialog>
-    </>
+            </span>
+          </label>
+          <Button onClick={close}>Close</Button>
+        </DialogPanel>
+      </div>
+    </Dialog>
   )
 }
 

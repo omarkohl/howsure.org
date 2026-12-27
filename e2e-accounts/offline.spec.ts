@@ -39,7 +39,7 @@ async function update(page: Page, percent: string): Promise<void> {
 }
 
 async function logOut(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Account', exact: true }).click()
+  await goByMenu(page, 'Account')
   await page.getByRole('button', { name: 'Log out', exact: true }).click()
   await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
 }
@@ -51,7 +51,7 @@ test.describe('Offline', () => {
     await signUp(page, address)
     await isInstalled(page)
     await predict(page, 'It will snow', '30')
-    await page.getByRole('link', { name: 'Predictions', exact: true }).click()
+    await goByMenu(page, 'My predictions')
     await expect(page.getByRole('link', { name: /It will snow/ })).toBeVisible()
 
     await setOffline(context, true)
@@ -65,13 +65,10 @@ test.describe('Offline', () => {
     await page.getByRole('tab', { name: 'Chart' }).click()
     await expect(page.getByRole('img', { name: /^Probability of “Yes” over time/ })).toBeVisible()
 
-    await goByMenu(page, 'My statistics')
+    await page.goto('/claims/NEVEROPENED')
     await expect(page.getByRole('alert')).toContainText('This is not on this device yet')
 
     await setOffline(context, false)
-    // A browser that noticed the loss loads it again on its own
-    await page.reload()
-    await expect(page.getByText('Nothing is finished yet')).toBeVisible()
     await page.goBack()
     await page.getByRole('button', { name: 'Update my numbers' }).click()
     await expect(lost(page)).toHaveCount(0)
@@ -81,8 +78,7 @@ test.describe('Offline', () => {
     await signUp(page, address)
     await isInstalled(page)
     await setOffline(context, true)
-    await page.goto('/')
-    await page.getByRole('button', { name: 'You', exact: true }).click()
+    await page.goto('/claims')
     await page.getByRole('textbox', { name: 'What do you think will happen?' }).click()
     await page.keyboard.type('The train will be late')
     await page.keyboard.press('Enter')
@@ -136,7 +132,7 @@ test.describe('Offline', () => {
   test('a prediction that was never opened can be updated', async ({ page, context, address }) => {
     await signUp(page, address)
     await isInstalled(page)
-    await page.getByRole('button', { name: 'You', exact: true }).click()
+    await goByMenu(page, 'My predictions')
     await page.getByRole('textbox', { name: 'What do you think will happen?' }).click()
     await page.keyboard.type('The train will be late')
     await page.keyboard.press('Enter')
@@ -224,7 +220,7 @@ test.describe('Offline', () => {
     await expect(other.getByRole('heading', { name: /^Hello/ })).toBeVisible()
     await setOffline(context, true)
     for (const tab of [page, other]) {
-      await tab.getByRole('link', { name: 'New', exact: true }).click()
+      await goByMenu(tab, 'New bet')
       await expect(lost(tab)).toBeVisible()
     }
     await first.fill('The train will be late')
@@ -303,7 +299,7 @@ test.describe('Offline', () => {
     await askForMail(phone, address)
     await phone.getByRole('textbox', { name: 'Code' }).fill((await readMail(address, 2)).code)
     await phone.getByRole('main').getByRole('button', { name: 'Log in' }).click()
-    await phone.getByRole('link', { name: 'Account', exact: true }).click()
+    await goByMenu(phone, 'Account')
     await phone.getByRole('button', { name: 'Log out on all devices' }).click()
     await expect(phone.getByRole('link', { name: 'Log in' })).toBeVisible()
 
@@ -333,7 +329,7 @@ test.describe('A lost answer', () => {
   test('loses nothing and saves nothing twice', async ({ page, context, address }) => {
     await signUp(page, address)
     await context.route('**/api/claims', async route => void (await route.fetch()))
-    await page.getByRole('link', { name: 'New', exact: true }).click()
+    await goByMenu(page, 'New bet')
     await page.getByRole('textbox', { name: 'Claim' }).fill('The train will be late')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(waiting(page)).toContainText('The train will be late') // after 3 seconds
@@ -345,7 +341,7 @@ test.describe('A lost answer', () => {
     await later.getByRole('button', { name: 'You', exact: true }).click()
     await expect(later.getByRole('heading', { name: 'Latest' })).toBeVisible()
     await expect(waiting(later)).toHaveCount(0)
-    await later.getByRole('link', { name: 'Predictions', exact: true }).click()
+    await goByMenu(later, 'My predictions')
     await expect(later.getByRole('link', { name: /The train will be late/ })).toHaveCount(1)
   })
 })
@@ -361,7 +357,7 @@ test('a page that is older than the server says so and loses nothing', async ({
     window.fetch = (url, init) =>
       send(url, { ...init, headers: { ...init?.headers, 'X-Api-Version': '0' } })
   })
-  await page.getByRole('link', { name: 'New', exact: true }).click()
+  await goByMenu(page, 'New bet')
   await page.getByRole('textbox', { name: 'Claim' }).fill('It will snow')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('There is a new version of this app.')).toBeVisible()

@@ -85,7 +85,7 @@ test('a finished prediction starts once more', async ({ page, address }) => {
   await button(page, 'More').click()
   await button(page, 'Predict again').click()
   await expect(field(page, 'Claim')).toHaveValue('Rain on Monday')
-  await expect(field(page, 'Why? (optional)')).toHaveValue('')
+  await expect(field(page, 'Why do you think so? (optional)')).toHaveValue('')
   await field(page, 'Claim').fill('Rain on Tuesday')
   await page.keyboard.press('Enter')
   await page.keyboard.type('33')

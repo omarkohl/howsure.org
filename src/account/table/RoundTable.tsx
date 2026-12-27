@@ -5,7 +5,7 @@ import { isGuest, type Friend } from './people'
 import Wood from '../../ui/Wood'
 
 /** The seats around the table, the user in front. With more people, the names would cover each other. */
-export const PLACES = 8
+export const PLACES = 7
 
 const at = (i: number, all: number): CSSProperties => {
   const angle = Math.PI / 2 + (2 * Math.PI * i) / all
@@ -13,10 +13,11 @@ const at = (i: number, all: number): CSSProperties => {
 }
 
 const SEAT =
-  'absolute z-10 flex w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 rounded-xl text-center focus:outline-none'
-const FACE = 'size-12 text-base sm:size-14 sm:text-lg shadow-[0_3px_0_#0003]'
+  'absolute z-10 flex w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 rounded-xl text-center focus:outline-none sm:w-24 lg:w-32'
+const FACE =
+  'size-12.5 text-lg shadow-[0_4px_0_#0003] sm:size-14 lg:size-18 lg:text-2xl xl:size-20 xl:text-3xl'
 const NAME =
-  'max-w-full rounded-md bg-gray-50 px-1.5 text-sm leading-tight font-semibold text-gray-900'
+  'max-w-full rounded-lg bg-sun px-1.5 text-sm leading-tight font-semibold text-gray-900 lg:text-lg'
 
 /**
  * Friends around a kitchen table, with the question in the middle. Each seat is a button that is on or off, the user's
@@ -50,10 +51,10 @@ export default function RoundTable({
     <div
       role="group"
       aria-label={label}
-      className="relative mx-auto aspect-square w-full max-w-88 sm:max-w-md"
+      className="relative mx-auto aspect-square w-full max-w-85 sm:max-w-md lg:max-w-[min(38rem,calc(100dvh-8rem))]"
     >
       <Wood />
-      <div className="pointer-events-none absolute inset-[26%] flex flex-col items-center justify-center text-center text-gray-900">
+      <div className="pointer-events-none absolute inset-[26%] flex flex-col items-center justify-center text-center text-gray-900 lg:text-xl">
         {children}
       </div>
       {onYou ? (
@@ -92,7 +93,9 @@ export default function RoundTable({
             <span className={NAME}>
               <span className="line-clamp-1 break-all">{friend.name}</span>{' '}
               {isGuest(friend) && (
-                <span className="block text-xs font-normal text-gray-700">{t('guest')}</span>
+                <span className="block text-xs font-normal text-gray-900 lg:text-sm">
+                  {t('guest')}
+                </span>
               )}
             </span>
           </button>
@@ -120,8 +123,8 @@ export default function RoundTable({
 
 const Ring = ({ isOn, children }: { isOn: boolean; children: ReactNode }) => (
   <span
-    className={`rounded-full p-0.5 transition-transform group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-500 motion-reduce:transition-none ${
-      isOn ? 'scale-110 bg-white ring-4 ring-gray-900' : ''
+    className={`rounded-full p-0.5 transition-transform group-hover:scale-110 group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-500 motion-reduce:transition-none ${
+      isOn ? 'scale-110 bg-white p-1 ring-4 ring-gray-900' : ''
     }`}
   >
     {children}

@@ -1,5 +1,5 @@
 import { readMail } from './helpers/mail'
-import { askForMail, expect, signUp, test } from './helpers/test'
+import { askForMail, expect, signUp, test, goByMenu } from './helpers/test'
 
 // Behind a service worker, WebKit hides the requests from the test
 test.use({ serviceWorkers: 'block' })
@@ -28,12 +28,12 @@ test('analytics never get the login link or an id', async ({ page, address, anal
 
 test('analytics never get a claim', async ({ page, address, analytics }) => {
   await signUp(page, address)
-  await page.getByRole('link', { name: 'New', exact: true }).click()
+  await goByMenu(page, 'New bet')
   await page.getByRole('textbox', { name: 'Claim' }).fill('Our secret')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page).toHaveTitle(/^Our secret/)
   await page.getByRole('tab', { name: 'Log' }).click()
-  await page.getByRole('link', { name: 'Wagers' }).click()
+  await goByMenu(page, 'My wagers')
   await expect(page.getByText('You have no open wagers.')).toBeVisible()
   await expect
     .poll(() => analytics.map(({ path, title }) => [path, title]))

@@ -33,6 +33,7 @@ export default function TablePicker({
   if (groups.length <= FEW) {
     return (
       <Pills
+        onSun
         label={t('Whose table?')}
         options={options.map(({ id, name }) => ({ value: id, name }))}
         value={table}
@@ -49,7 +50,7 @@ export default function TablePicker({
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="flex min-h-11 max-w-full items-center gap-1 rounded-full bg-gray-900 pr-3 pl-4 text-sm font-medium text-white focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
+        className="flex min-h-11 max-w-full items-center gap-1 rounded-xl bg-gray-900 pr-3 pl-4 text-sm font-medium text-white focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
       >
         <span className="sr-only">{t('Whose table?')} </span>
         <span className="truncate">{options.find(o => o.id === table)?.name}</span>

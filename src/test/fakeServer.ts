@@ -1,4 +1,5 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createElement } from 'react'
 import { vi } from 'vitest'
 
@@ -105,6 +106,7 @@ export function startFakeServer() {
     'GET /api/me/offline': refused(500, 'internal'),
     'GET /api/blocks': ok({ people: [] }),
     'GET /api/groups': ok({ groups: [] }),
+    'GET /api/me/stats': ok({ claims: [] }),
     'GET /api/people': ok({ people: [] }),
     'GET /api/claims?kind=wagers': ok({ claims: [] }),
     'GET /api/tasks': ok({
@@ -179,3 +181,16 @@ export async function visit(url: string, state: unknown = null) {
 }
 
 export const heading = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name })
+
+/** What is behind the own face, or behind the icon without an account */
+export async function openMenu() {
+  await userEvent.click(await screen.findByRole('button', { name: /^Menu/ }))
+}
+
+export async function goByMenu(name: string) {
+  await openMenu()
+  const bar = within(screen.getByRole('navigation', { name: 'Main' }))
+  // An icon in the bar can lead there too
+  const links = bar.getAllByRole('link', { name })
+  await userEvent.click(links[links.length - 1])
+}

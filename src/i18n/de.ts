@@ -407,6 +407,38 @@ const de = {
     'Glücksspiel lebt vom Zufall, von großen Hoffnungen und einer Bank, die immer gewinnt. Hier gibt es keine Bank: Was die einen verlieren, bekommen die anderen, und über diese Seite fließt kein Geld.',
   'Keep the stakes so small that losing is funny. If it is ever hard for you to stop betting, please do not use this app, and talk to somebody about it.':
     'Haltet die Einsätze so klein, dass Verlieren lustig ist. Falls es dir je schwerfällt, mit dem Wetten aufzuhören, benutze diese App bitte nicht und sprich mit jemandem darüber.',
+  Main: 'Hauptmenü',
+  'Menu of {name}': 'Menü von {name}',
+  'Show people from': 'Zeige Leute aus',
+  everywhere: 'überall',
+  'Not in this group': 'Nicht in dieser Gruppe',
+  'Not in this group, only chosen for now': 'Nicht in dieser Gruppe, nur gerade ausgewählt',
+  'Why do you think so?': 'Warum glaubst du das?',
+  'When you were this sure before, you were wrong {wrong} of {all} times.':
+    'Als du dir früher so sicher warst, lagst du {wrong} von {all} Mal falsch.',
+  'Imagine that you are wrong. What was the reason?':
+    'Stell dir vor, du liegst falsch. Woran lag es?',
+  'No answer is more likely than the others for you. That is as good as tossing a coin.':
+    'Keine Antwort ist für dich wahrscheinlicher als die anderen. Das ist so gut wie eine Münze zu werfen.',
+  'You expect to be never wrong about this. Really never?':
+    'Du erwartest, hier nie falsch zu liegen. Wirklich nie?',
+  'You expect to be wrong almost half of the time.':
+    'Du erwartest, fast jedes zweite Mal falsch zu liegen.',
+  'You expect to be wrong about 1 time in 3.': 'Du erwartest, etwa 1 von 3 Malen falsch zu liegen.',
+  'You expect to be wrong about 1 time in {n}.':
+    'Du erwartest, etwa 1 von {n} Malen falsch zu liegen.',
+  '{names} are not in your group, so no group is chosen. A bet does not add anybody to a group.': {
+    one: '{names} ist nicht in deiner Gruppe, deshalb ist keine Gruppe ausgewählt. Eine Wette nimmt niemanden in eine Gruppe auf.',
+    other:
+      '{names} sind nicht in deiner Gruppe, deshalb ist keine Gruppe ausgewählt. Eine Wette nimmt niemanden in eine Gruppe auf.',
+  },
+  'When do you expect the result?': 'Wann erwartest du das Ergebnis?',
+  'Usual days': 'Übliche Tage',
+  'In a week': 'In einer Woche',
+  'In a month': 'In einem Monat',
+  'In a year': 'In einem Jahr',
+  'No idea': 'Keine Ahnung',
+  'Back to the form': 'Zurück zum Formular',
 }
 
 export type Dictionary = typeof de

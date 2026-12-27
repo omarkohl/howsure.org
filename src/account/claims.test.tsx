@@ -22,6 +22,8 @@ import {
   remember,
   UNCHANGED,
   type Answer,
+  goByMenu,
+  openMenu,
 } from '../test/fakeServer'
 import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 
@@ -161,7 +163,7 @@ describe('a new prediction', () => {
     const day = screen.getByLabelText('When do you expect the result? (optional)')
     expect(day).toHaveAccessibleDescription(/reminded/)
     fireEvent.change(day, { target: { value: '2199-01-01' } })
-    await userEvent.type(field('Why? (optional)'), 'Clouds ')
+    await userEvent.type(field('Why do you think so? (optional)'), 'Clouds ')
     await userEvent.click(button('Save'))
 
     expect(await heading('It rains')).toHaveFocus()
@@ -330,7 +332,7 @@ describe('a new prediction', () => {
     server['POST /api/logout'] = { status: 204 }
     const { unmount } = await visit('/new')
     await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'Secret')
-    await userEvent.click(screen.getByRole('link', { name: 'Account' }))
+    await goByMenu('Account')
     await userEvent.click(await screen.findByRole('button', { name: 'Log out' }))
     expect(await heading('Betting is a tax on bullshit')).toBeVisible()
     unmount()
@@ -454,7 +456,7 @@ describe('the form', () => {
 
   it('starts in the first field, also when it is opened from another page', async () => {
     await visit('/')
-    await userEvent.click(screen.getByRole('link', { name: 'New' }))
+    await goByMenu('New bet')
     expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveFocus()
     expect(announced()).toContain('What do you think will happen?')
   })
@@ -468,8 +470,10 @@ describe('the lists', () => {
     server[list('wagers')] = ok({ claims: [] })
     await visit('/claims')
     expect(await heading('My predictions')).toBeVisible()
+    await openMenu()
     const nav = within(screen.getByRole('navigation', { name: 'Main' }))
-    expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent('Predictions')
+    expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent('My predictions')
+    await userEvent.keyboard('{Escape}')
     const link = await screen.findByRole('link', { name: /It rains/ })
     expect(link).toHaveTextContent('Yes 42.5%')
     expect(link).toHaveTextContent('Result expected on 31 Dec 2026')
@@ -479,10 +483,10 @@ describe('the lists', () => {
     expect(await screen.findByText('None of your predictions has a result yet.')).toBeVisible()
     expect(button('Finished')).toHaveAttribute('aria-pressed', 'true')
 
-    await userEvent.click(nav.getByRole('link', { name: 'Wagers' }))
+    await goByMenu('My wagers')
     expect(await heading('My wagers')).toHaveFocus()
     await waitFor(() => expect(document.title).toBe('My wagers – HowSure Tools'))
-    expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent('Wagers')
+    expect(nav.getByRole('link', { current: 'page' })).toHaveTextContent('My wagers')
     expect(await screen.findByText(/You have no open wagers/)).toBeVisible()
   })
 
@@ -506,7 +510,7 @@ describe('the page of a claim', () => {
     expect(announced()).toContain('It rains')
 
     server['GET /api/claims/RAIN'] = refused(500, 'internal')
-    await userEvent.click(screen.getByRole('link', { name: 'Predictions' }))
+    await goByMenu('My predictions')
     await userEvent.click(await screen.findByRole('link', { name: /It rains/ }))
     expect(await heading('This page could not be loaded')).toHaveFocus()
     server['GET /api/claims/RAIN'] = ok(RAIN)
@@ -523,7 +527,7 @@ describe('the page of a claim', () => {
     server['GET /api/claims/RAIN'] = { status: 200, body: RAIN, after }
     await visit('/claims')
     await userEvent.click(await screen.findByRole('link', { name: /It rains/ }))
-    const wagers = screen.getByRole('link', { name: 'Wagers' })
+    const wagers = screen.getByRole('link', { name: 'My wagers' })
     wagers.focus()
     arrive()
     expect(await heading('It rains')).toBeVisible()
@@ -930,8 +934,7 @@ describe('the statistics', () => {
   it('say what will be there', async () => {
     server[STATS] = ok({ claims: [] })
     await visit('/')
-    const nav = within(screen.getByRole('navigation', { name: 'Main' }))
-    await userEvent.click(nav.getByRole('link', { name: 'Stats' }))
+    await goByMenu('My statistics')
     expect(await screen.findByText(/^Nothing is finished yet/)).toBeVisible()
     expect(await heading('My statistics')).toHaveFocus()
     expect(screen.queryByRole('img')).toBeNull()

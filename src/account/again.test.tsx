@@ -121,7 +121,7 @@ describe('betting again', () => {
     expect(screen.getByText(/^Filled in with an earlier wager/)).toBeVisible()
     expect(await field('Details (optional)')).toHaveValue('In Berlin')
     expect(await field('Details (optional)')).toBeVisible()
-    expect(await field('Why? (optional)')).toHaveValue('')
+    expect(await field('Why do you think so? (optional)')).toHaveValue('')
     expect(screen.getByLabelText(/^When do you expect the result/)).toHaveValue('')
     expect(number('Your probability for A lot')).not.toHaveValue(81)
     expect(seat('Baani guest')).toHaveAttribute('aria-pressed', 'true')
@@ -213,6 +213,7 @@ it('predicts again, without people', async () => {
   expect(screen.getByText(/^Filled in with an earlier prediction/)).toBeVisible()
   expect(number('Your probability for Yes')).toHaveValue(50)
   await userEvent.type(await field('Claim'), ' again{Enter}{Enter}')
+
   await heading('It rains again')
   await click('Make it a wager')
   expect(await field('Name of the other person')).toHaveValue('')
@@ -229,17 +230,19 @@ describe('a form that is filled in', () => {
     await visit('/new#again=SNOW')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026!')
     server['GET /api/me'] = NOT_LOGGED_IN
+    server['GET /api/me/stats'] = NOT_LOGGED_IN
     await click('Invite Chau')
     await click('5')
     await click('Show all numbers')
-    const login = await screen.findByRole('link', { name: 'Log in again' })
-    await click('Back')
+    await screen.findByRole('link', { name: 'Log in again' })
+    await click('Back to the form')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026!')
-    await userEvent.click(login)
+    await userEvent.click((await screen.findAllByRole('link', { name: 'Log in again' }))[0])
     expect(window.history.state).toMatchObject({ returnTo: '/new#again=SNOW' })
     cleanup()
 
     logIn()
+    server['GET /api/me/stats'] = ok({ claims: [] })
     server[CREATE] = body => {
       server['GET /api/claims/NEXT'] = ok(saved(body))
       return ok(saved(body))

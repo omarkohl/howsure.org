@@ -8,11 +8,8 @@ test.describe('Elicitation setup gate', () => {
     await expect(page).toHaveURL(/\/elicit$/)
     await expect(page.getByRole('heading', { level: 1, name: 'How sure are you?' })).toBeFocused()
 
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click()
-    await page
-      .getByRole('navigation', { name: 'Main' })
-      .getByRole('link', { name: 'How sure are you?' })
-      .click()
+    await page.getByRole('button', { name: 'Back' }).click()
+    await page.getByRole('main').getByRole('link', { name: 'How sure are you?' }).click()
     await expect(page).toHaveURL(/\/elicit$/)
   })
 

@@ -146,10 +146,9 @@ describe('a new prediction without a connection', () => {
     await waiting()
   }
 
-  it('is saved on the start page as always, and sent on its own', async () => {
+  it('is saved as always, and sent on its own', async () => {
     connect(false)
-    await visit('/')
-    await userEvent.click(await screen.findByRole('button', { name: 'You' })) // for the user alone
+    await visit('/claims')
     await predict('It snows')
     expect(screen.getByText(/^“It snows” is saved on this device/)).toBeVisible()
     expect(await claimField()).toHaveValue('')
@@ -159,14 +158,15 @@ describe('a new prediction without a connection', () => {
     expect(screen.queryByRole('region', { name: 'Not saved yet' })).toBeNull()
 
     server[NEW] = created
-    const before = sent('GET /api/tasks').length
+    const list = 'GET /api/claims?kind=predictions'
+    const before = sent(list).length
     connect(true)
     await nothingWaits()
     expect(sent(NEW)).toMatchObject([{ text: 'It snows' }, { text: 'It hails' }])
     expect(sent(NEW)[0]).not.toHaveProperty('waited') // that was the way to the server
     expect(onDevice()).not.toContain('It snows')
     expect(screen.getByText(/^“It hails” is saved\. Only you see it/)).toBeVisible()
-    await waitFor(() => expect(sent('GET /api/tasks').length).toBeGreaterThan(before))
+    await waitFor(() => expect(sent(list).length).toBeGreaterThan(before))
   })
 
   it('is sent when the app is opened again, with how long it has waited', async () => {
@@ -190,8 +190,7 @@ describe('a new prediction without a connection', () => {
 
   it('can be changed before it is sent, and discarded', async () => {
     connect(false)
-    await visit('/')
-    await userEvent.click(await screen.findByRole('button', { name: 'You' })) // for the user alone
+    await visit('/claims')
     await predict('It snows')
     await userEvent.click(within(await waiting()).getByRole('link', { name: 'It snows' }))
     const field = await screen.findByRole('textbox', { name: 'Claim' })
@@ -231,8 +230,7 @@ describe('a new prediction without a connection', () => {
 
   it('is not for the next user', async () => {
     connect(false)
-    await visit('/')
-    await userEvent.click(await screen.findByRole('button', { name: 'You' })) // for the user alone
+    await visit('/claims')
     await predict('My secret')
     close()
     connect(true)
@@ -247,8 +245,7 @@ describe('a new prediction without a connection', () => {
 
   it('that the server refuses can be copied, and is mentioned on the other pages', async () => {
     connect(false)
-    await visit('/')
-    await userEvent.click(await screen.findByRole('button', { name: 'You' })) // for the user alone
+    await visit('/claims')
     await predict('It snows')
     server[NEW] = refused(400, 'invalid_input', 'Not this one.')
     connect(true)

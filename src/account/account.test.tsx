@@ -18,6 +18,8 @@ import {
   visit,
   BAANI,
   remember,
+  goByMenu,
+  openMenu,
 } from '../test/fakeServer'
 import { keepOnDevice } from './drafts'
 
@@ -45,16 +47,18 @@ describe('with accounts', () => {
   describe('logged out', () => {
     it('adds "Log in" to the navigation and asks the server nothing', async () => {
       await visit('/')
+      expect(navLinks()).toEqual(['Log in'])
+      expect(within(nav()).getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
+      expect(await heading('Betting is a tax on bullshit')).toBeVisible()
+      await openMenu()
       expect(navLinks()).toEqual([
+        'Log in',
         'Home',
         'Wager Calculator',
         'How sure are you?',
         'Good thinking',
-        'Log in',
+        'Accounts and privacy',
       ])
-      expect(within(nav()).getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
-      expect(await heading('Betting is a tax on bullshit')).toBeVisible()
-      expect(screen.queryByRole('link', { name: 'Calculator without saving' })).toBeNull()
       expect(fetch).not.toHaveBeenCalled()
     })
 
@@ -316,17 +320,15 @@ describe('with accounts', () => {
       server['GET /api/me'] = ok(OMAR)
     })
 
-    it('has a menu with every page, for narrow screens', async () => {
+    it('has a menu with every page', async () => {
       server['GET /api/claims?kind=wagers'] = ok({ claims: [] })
       await visit('/')
-      const menu = await screen.findByRole('button', { name: 'Menu' })
-      const inMenu = () => within(screen.getByRole('list', { name: 'All pages' }))
+      const menu = await screen.findByRole('button', { name: 'Menu of omar' })
+      const inMenu = () => within(nav())
       await userEvent.click(menu)
-      expect(
-        inMenu()
-          .getAllByRole('link')
-          .map(link => link.textContent)
-      ).toEqual([
+      expect(navLinks()).toEqual([
+        'My wagers', // the icon
+        'New bet',
         'Home',
         'My predictions',
         'My wagers',
@@ -334,37 +336,43 @@ describe('with accounts', () => {
         'Open payments',
         'My statistics',
         'Good thinking',
+        'How sure are you?',
+        'Calculator without saving',
         'Account',
+        'Accounts and privacy',
       ])
+      expect(inMenu().getByRole('link', { name: 'Calculator without saving' })).toHaveAttribute(
+        'href',
+        expect.stringMatching(/^\/wager#v=2&/) // without the hash, it would lead to "New"
+      )
       expect(inMenu().getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
       await userEvent.keyboard('{Escape}')
       expect(menu).toHaveFocus()
       expect(menu).toHaveAttribute('aria-expanded', 'false')
 
-      await userEvent.click(menu)
-      await userEvent.click(inMenu().getByRole('link', { name: 'My wagers' }))
-      expect(await heading('My wagers')).toHaveFocus()
-      expect(screen.queryByRole('list', { name: 'All pages' })).toBeNull()
+      await goByMenu('My groups')
+      expect(await heading('My groups')).toHaveFocus()
+      expect(inMenu().queryByRole('link', { name: 'My groups' })).toBeNull()
 
       // The present page again: only the menu goes
-      await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
-      expect(inMenu().getByRole('link', { current: 'page' })).toHaveTextContent('My wagers')
-      await userEvent.click(inMenu().getByRole('link', { name: 'My wagers' }))
-      expect(screen.queryByRole('list', { name: 'All pages' })).toBeNull()
+      await goByMenu('My groups')
+      expect(inMenu().queryByRole('link', { name: 'My groups' })).toBeNull()
     })
 
-    describe.each([
-      ['on a wide screen', 'Account of omar'],
-      ['on a narrow screen', 'Menu'],
-    ])('the menu %s', (_, name) => {
-      const open = async () => userEvent.click(await screen.findByRole('button', { name }))
+    it('has a way back, also for whoever has come with a link', async () => {
+      await visit('/account')
+      await userEvent.click(await screen.findByRole('button', { name: 'Back' }))
+      expect(await heading('Hello, omar')).toBeInTheDocument()
+    })
+
+    describe('the menu', () => {
       const logOut = () => userEvent.click(screen.getByRole('button', { name: 'Log out' }))
 
       it('logs out', async () => {
         server['POST /api/logout'] = 'offline'
         await visit('/')
         await waitFor(() => expect(sent('GET /api/me')).toHaveLength(1))
-        await open()
+        await openMenu()
         await logOut()
         expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be reached/)
 
@@ -379,7 +387,7 @@ describe('with accounts', () => {
       it('shows first what would be lost', async () => {
         keepOnDevice(OMAR.key, { key: 'k', text: 'It rains' } as { key: string })
         await visit('/')
-        await open()
+        await openMenu()
         await logOut()
         expect(await heading('Account')).toHaveFocus()
         expect(await screen.findByRole('region', { name: 'Not saved yet' })).toHaveTextContent(
@@ -389,28 +397,11 @@ describe('with accounts', () => {
       })
     })
 
-    it('leads to the account from the menu', async () => {
-      await visit('/')
-      await userEvent.click(await screen.findByRole('button', { name: 'Account of omar' }))
-      const main = within(screen.getByRole('navigation', { name: 'Main' }))
-      await userEvent.click(main.getByRole('link', { name: 'Account' }))
-      expect(await heading('Account')).toHaveFocus()
-      expect(main.queryByRole('link', { name: 'Account' })).toBeNull()
-    })
-
-    it('shows the navigation for the account before the server answers', async () => {
+    it('shows the menu before the server answers', async () => {
       server['GET /api/me'] = 'offline'
       await visit('/')
-      expect(navLinks()).toEqual(['Home', 'Predictions', 'Wagers', 'Groups', 'Stats', 'New'])
-      const more = within(screen.getByRole('navigation', { name: 'More' }))
-      expect(more.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
-        '/account',
-        '/elicit',
-        '/learn',
-        expect.stringMatching(/^\/wager#v=2&/), // without the hash, it would lead to "New"
-        '/privacy',
-      ])
-      expect(await heading('Hello, omar')).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Menu of omar' })).toBeVisible()
+      expect(await heading('Hello, omar')).toBeInTheDocument()
       expect(screen.queryByRole('alert')).toBeNull()
     })
 
@@ -429,7 +420,7 @@ describe('with accounts', () => {
       await visit('/account')
       await userEvent.click(await screen.findByRole('button', { name }))
       expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be reached/)
-      expect(navLinks()).toContain('New')
+      expect(screen.getByRole('button', { name: 'Menu of omar' })).toBeVisible()
 
       server['POST /api/logout'] = { status: 204 }
       await userEvent.click(screen.getByRole('button', { name }))
@@ -443,7 +434,7 @@ describe('with accounts', () => {
       server['GET /api/me'] = NOT_LOGGED_IN
       await visit('/')
       expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended')
-      expect(navLinks()).toContain('New')
+      expect(screen.getByRole('button', { name: 'Menu of omar' })).toBeVisible()
       await userEvent.click(screen.getByRole('link', { name: 'Log in again' }))
       expect(await screen.findByRole('textbox', { name: 'Email address' })).toBeVisible()
       expect(screen.queryByRole('alert')).toBeNull()
@@ -488,7 +479,7 @@ describe('with accounts', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended')
       // The same user logs in in another tab, which changes nothing in the storage
       server['GET /api/claims?kind=predictions'] = ok({ claims: [] })
-      await userEvent.click(within(nav()).getByRole('link', { name: 'Predictions' }))
+      await goByMenu('My predictions')
       expect(await screen.findByText(/^You have no open predictions/)).toBeVisible()
       expect(screen.queryByRole('alert')).toBeNull()
     })
@@ -522,7 +513,7 @@ describe('with accounts', () => {
       server['GET /api/claims?kind=predictions'] = NOT_LOGGED_IN
       await visit('/')
       await waitFor(() => expect(sent('GET /api/me')).toHaveLength(1))
-      await userEvent.click(within(nav()).getByRole('link', { name: 'Predictions' }))
+      await goByMenu('My predictions')
       expect(await screen.findByText(/session has ended/)).toBeVisible()
       await arrive()
       expect(screen.getByText(/session has ended/)).toBeVisible()
@@ -545,6 +536,7 @@ describe('the static build', () => {
     remember(OMAR)
     for (const url of ['/', '/login', '/account', '/new', '/claims', '/claims/abc']) {
       const { unmount } = await visit(url)
+      await openMenu()
       expect(navLinks()).toEqual(['Home', 'Wager Calculator', 'How sure are you?', 'Good thinking'])
       expect(screen.queryByText(/log in|hello/i)).toBeNull()
       if (url !== '/')

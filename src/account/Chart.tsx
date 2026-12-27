@@ -110,22 +110,22 @@ export default function Chart({ claim }: { claim: Claim }) {
         >
           {[0, 5000, 10000].map(v => (
             <g key={v}>
-              <line x1={LEFT} x2={W - RIGHT} y1={y(v)} y2={y(v)} stroke="#e5e7eb" />
-              <text x={LEFT - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#4b5563">
+              <line x1={LEFT} x2={W - RIGHT} y1={y(v)} y2={y(v)} stroke="#ecdfc2" />
+              <text x={LEFT - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#5f4f3a">
                 {percent(v)}
               </text>
             </g>
           ))}
-          <text x={LEFT} y={H - 6} fontSize="11" fill="#4b5563">
+          <text x={LEFT} y={H - 6} fontSize="11" fill="#5f4f3a">
             {startLabel}
           </text>
           {endLabel !== startLabel && (
-            <text x={W - RIGHT} y={H - 6} textAnchor="end" fontSize="11" fill="#4b5563">
+            <text x={W - RIGHT} y={H - 6} textAnchor="end" fontSize="11" fill="#5f4f3a">
               {endLabel}
             </text>
           )}
           {active !== null && (
-            <line x1={x(active)} x2={x(active)} y1={TOP} y2={H - BOTTOM} stroke="#6b7280" />
+            <line x1={x(active)} x2={x(active)} y1={TOP} y2={H - BOTTOM} stroke="#77654a" />
           )}
           {/* The one in front is drawn last */}
           {[...people.filter(isFaded), ...people.filter(p => !isFaded(p))].map(person => {

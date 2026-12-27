@@ -1,6 +1,7 @@
 import Decimal from 'decimal.js'
 import { useState } from 'react'
-import { t } from '../../i18n'
+import { listOf, plural, t } from '../../i18n'
+import type { Friend } from './people'
 import { isDiscreteStake } from '../../domain/stakes'
 import { rounding } from '../bets'
 import type { NewBet } from '../claims'
@@ -66,9 +67,12 @@ const FEW = 3
 export function GroupChoice({
   fitting,
   chosen,
+  outsiders,
   onChange,
 }: {
   fitting: GroupSummary[]
+  /** Why the group at whose table the user sat is not chosen */
+  outsiders: Friend[]
   /** The ids */
   chosen: string[]
   onChange: (groups: GroupSummary[]) => void
@@ -116,7 +120,14 @@ export function GroupChoice({
           ? t(
               'All members of the group see the wager, its numbers and your note, but only after the start.'
             )
-          : t('Only the people in the wager see it.')}
+          : t('Only the people in the wager see it.')}{' '}
+        {outsiders.length > 0 &&
+          plural(
+            outsiders.length,
+            '{names} is not in your group, so no group is chosen. A bet does not add anybody to a group.',
+            '{names} are not in your group, so no group is chosen. A bet does not add anybody to a group.',
+            { names: listOf(outsiders.map(p => p.name)) }
+          )}
       </p>
     </fieldset>
   )

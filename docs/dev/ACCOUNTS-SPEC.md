@@ -511,18 +511,20 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   `/groups/join`, `/guest`, `/payments`, `/stats`,
   `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/results`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open, due or finished claims) is in the hash, so it survives a reload and coming back.
-- Navigation when logged in: Home, Predictions, Wagers, Groups, Stats and New. Below 640 px, Home, Groups and Stats are only in
-  a menu, which has all pages of the account. No bar at the bottom: the
-  page of a claim has its actions there. Account, Stats, "How sure are
-  you?", "Calculator without saving" and "Keyboard shortcuts" are in the footer.
+- No menu bar and no footer when logged in. The top of each page is yellow (`TopBar.tsx`) and has "Back", what the page puts there
+  (`InTopBar`), the lists as an icon, and the own face, which opens the menu with all pages, the shortcuts, the language and the
+  version (`SiteMenu.tsx`). Visitors have the same with fewer pages, "Log in", and one line at the bottom with privacy and language.
+- **Look**: a yellow background, white sheets on it, the font Fredoka from this site (nobody else learns who visits it). The start page
+  and "New" have the table on the left and a sheet on the right (`ui/Split.tsx`), on a phone below each other. The main button
+  stays at the bottom of the sheet.
 - The server sends all predictions or all wagers. The browser filters (open, due, finished, all, or left for wagers), searches and
   sorts them, so this works offline too. The search stays
   in memory for coming back; neither the address nor the history has it, and another user does not get it.
 - Keyboard: `shortcuts.ts` has the rules. Components offer shortcuts for as long as they are on the page, and
   the help (`?`) lists exactly these. Single keys do nothing in text fields, in dialogs and with Ctrl, Alt or
-  Cmd, and can be turned off on each device (WCAG 2.1.4), also in the footer. Ctrl or Cmd with Enter saves a form.
+  Cmd, and can be turned off on each device (WCAG 2.1.4). Ctrl or Cmd with Enter saves a form.
 - "Accounts and privacy" (`/privacy`) says for users what an account is for, who can read what, and what is
-  stored, mailed and deleted. It is in every footer and on the login page, and has to change with the code. If the
+  stored, mailed and deleted. It is in the menu, below each page for visitors, and on the login page, and has to change with the code. If the
   build has analytics, it says so. The FAQ of the calculator links to it.
 - Pages that need an account say so when nobody is logged in; after the login the user comes back to
   them, but nobody else does.
@@ -633,14 +635,15 @@ the top as the navigation.
   With more than 4 people, the user's own line starts in front. The numbers of a cancelled bet stay in the chart, as
   they count for the own score.
 
-**Start page**: a kitchen table, with up to 8 seats. The user sits in front, then come the friends with whom they had a
+**Start page**: a kitchen table, with up to 7 seats. The user sits in front, then come the friends with whom they had a
 wager last. The seat after them opens the list of all, with a search, and adds a guest.
 
 - **Friends** are all people from the wagers, groups and `/people`; nothing else is stored. Someone with an account is a
   full circle, a guest a white one with a dashed line and the word "guest". Guests with the same name are one person.
 - **Whose table**: "Everyone", or a group. It starts with the group that had a wager last. More than 2 groups are in a list
-  that opens, from 9 with a search. At the table of a group, only its members have seats.
-- **Nobody chosen**: what waits for the user, their open wagers, those between the others of the group, the last results.
+  that opens, from 9 with a search. At the table of a group, only its members have seats. Whoever else is
+  chosen is below it, as "Not in this group": nobody should think that a choice adds somebody to a group.
+- **Nobody chosen**: what waits for the user, their open wagers, those between the others of the group, the last results. "Just for me" opens "New" without people.
   Each list shows 3 rows first.
 - **Somebody chosen**: all open and finished wagers with all of those people, also those between them which the group sees,
   and how often the user was closer to the truth. "Bet with …" opens "New" with them.
@@ -650,14 +653,17 @@ wager last. The seat after them opens the list of all, with a search, and adds a
 groups.
 
 - **People** can also be new: a guest, a username, an email address, or a name for whom there will be a link.
-- **Groups**: only those with every chosen account in them can be chosen; guests do not count. One is preselected: that of
-  the table, else the one that had a wager last. With somebody who gets a link or a mail, none is: nobody knows who that is.
+- **The table** has the usual friends, those of the group from which the user has come first. It is the table of nobody: groups are
+  only a filter in the list of all people.
+- **Groups**: only those with every chosen account in them can be chosen. One is preselected if all are members of it: that of
+  the table, else the one that had a wager last. With somebody from outside, also a guest, none is, and the form says why.
 - **Guests** get the device one after the other, before anything is sent. Each
   enters numbers and the most they want to bet, and does not see those of the others.
 - "Save" sends the claim, then the bet. If the bet is refused or there is no connection, the claim page has the form for it,
   filled in. "Make it a wager" opens that form on an existing prediction. The own numbers are only shown there; they can be
   opened and changed. The unit starts with the last one used, also in the calculator.
-- With two outcomes one slider is enough.
+- With two outcomes one slider is enough. Below the numbers stands what they mean ("You expect to be wrong about 1 time in 10")
+  and how often the user was wrong when they were as sure (`Certainty.tsx`, from 3 results on).
 - The expected day is among the first fields: without it, the claim never becomes due and there is no
   reminder. Other outcomes and details are behind a line that opens them.
 - Enter goes from a text to the number, and saves there.
@@ -666,7 +672,7 @@ groups.
 that fits. The start page offers one after the other, until the user has read or passed over all.
 
 **Languages**: English and German. The English text is the key, so the type checker finds a missing translation
-(`src/i18n/`). The user chooses in the footer; until all pages are translated, English is the default for all browsers.
+(`src/i18n/`). The user chooses in the menu, visitors below the page; until all pages are translated, English is the default for all browsers.
 
 ## Tests
 

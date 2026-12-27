@@ -1,8 +1,11 @@
+import { TableCellsIcon } from '@heroicons/react/24/outline'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import Footer from '../components/Footer'
 import Link from '../Link'
+import KeyboardShortcuts from './KeyboardShortcuts'
 import { t } from '../i18n'
 import Trans from '../i18n/Trans'
-import NavBar from '../NavBar'
+import SiteMenu, { MENU_ITEM, type MenuPage } from '../SiteMenu'
 import { redirect } from '../navigation'
 import { pathFor, type RouteId } from '../routes'
 import { freshWager } from '../storage/freshWager'
@@ -10,66 +13,94 @@ import { encodeWagerToHash } from '../storage/urlHash'
 import { dismissNotice, getAccount, hasAccount, nameOf, useAccount } from './account'
 import { claimPath, isWagers, WAGERS } from './claims'
 import { loadNewVersion, useOutdated } from './connection'
-import KeyboardShortcuts from './KeyboardShortcuts'
 import LogOut from './LogOut'
-import NavMenu from './NavMenu'
+import { LogOutItem } from './MenuParts'
 import { claimIdOf, type Waiting } from './outbox'
 import { fromCalculator, fromHere } from './returnAddress'
 import { Button, Page } from '../ui'
-import UserMenu from './UserMenu'
+import Face from '../ui/Face'
+import { showShortcuts } from './shortcuts'
 import { useWaiting } from './useWaiting'
 
-/** The present page stands out from the links. */
-const NAV_LINK =
-  'py-2 font-medium text-blue-700 underline aria-[current=page]:text-gray-900 aria-[current=page]:no-underline'
-/** On a phone, these are only in the menu. */
-const ROOMY_LINK = `${NAV_LINK} max-sm:hidden`
-
-/** The navigation. `children` are the links without an account. */
-export function AccountNav({ current, children }: { current: RouteId; children: ReactNode }) {
+/** At the end of the bar: for a visitor the login, else the table with everything and the menu behind the own face. */
+export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPage[] }) {
   const account = useAccount()
   if (!hasAccount(account)) {
     return (
-      <NavBar>
-        {children}
-        <Link to="login" current={current} state={fromCalculator}>
-          {t('Log in')}
-        </Link>
-      </NavBar>
+      <>
+        {current !== 'login' && (
+          <Link
+            to="login"
+            state={fromCalculator}
+            className="flex min-h-11 shrink-0 items-center rounded-xl px-3 font-semibold text-gray-900 hover:bg-white/50"
+          >
+            {t('Log in')}
+          </Link>
+        )}
+        <SiteMenu
+          current={current}
+          groups={[pages, [{ to: 'privacy', name: 'Accounts and privacy' }]]}
+        />
+      </>
     )
   }
   return (
-    <NavBar wide>
-      <NavMenu current={current} />
-      <Link to="landing" current={current} className={ROOMY_LINK}>
-        {t('Home')}
-      </Link>
-      <Link to="claims" current={isWagers() ? undefined : current} className={NAV_LINK}>
-        {t('Predictions')}
-      </Link>
+    <>
       <Link
         to="claims"
         suffix={WAGERS}
         current={isWagers() ? current : undefined}
-        className={NAV_LINK}
+        className="flex size-11 shrink-0 items-center justify-center rounded-xl text-gray-900 hover:bg-white/50 aria-[current=page]:bg-gray-900 aria-[current=page]:text-white"
       >
-        {t('Wagers')}
+        <TableCellsIcon aria-hidden="true" className="size-7" />
+        <span className="sr-only">{t('My wagers')}</span>
       </Link>
-      <Link to="groups" current={current} className={ROOMY_LINK}>
-        {t('Groups')}
-      </Link>
-      <Link to="stats" current={current} className={ROOMY_LINK}>
-        {t('Stats')}
-      </Link>
-      <Link
-        to="new"
+      <SiteMenu
         current={current}
-        className="ml-auto rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
-      >
-        {t('New')}
-      </Link>
-      <UserMenu name={nameOf(account)} current={current} />
-    </NavBar>
+        name={t('Menu of {name}', { name: nameOf(account) })}
+        face={<Face person={null} className="size-10 text-sm" />}
+        groups={[
+          [
+            { to: 'new', name: 'New bet' },
+            { to: 'landing', name: 'Home' },
+            { to: 'claims', name: 'My predictions', isCurrent: !isWagers() },
+            { to: 'claims', suffix: WAGERS, name: 'My wagers', isCurrent: isWagers() },
+            { to: 'groups', name: 'My groups' },
+            { to: 'payments', name: 'Open payments' },
+            { to: 'stats', name: 'My statistics' },
+          ],
+          [
+            { to: 'learn', name: 'Good thinking' },
+            { to: 'elicit', name: 'How sure are you?' },
+            {
+              to: 'wager',
+              suffix: encodeWagerToHash(freshWager()),
+              name: 'Calculator without saving',
+            },
+          ],
+          [
+            { to: 'account', name: 'Account' },
+            { to: 'privacy', name: 'Accounts and privacy' },
+          ],
+        ]}
+        more={close => (
+          <div className="break-inside-avoid">
+            <button
+              type="button"
+              onClick={() => {
+                close()
+                showShortcuts()
+              }}
+              // Not on devices that have only a touch screen
+              className={`${MENU_ITEM} not-any-pointer-fine:hidden`}
+            >
+              {t('Keyboard shortcuts')}
+            </button>
+            <LogOutItem close={close} />
+          </div>
+        )}
+      />
+    </>
   )
 }
 
@@ -204,45 +235,21 @@ function isShown(waiting: Waiting, current: RouteId): boolean {
 }
 
 function Banner({ children }: { children: ReactNode }) {
-  const width = hasAccount(useAccount()) ? 'max-w-6xl' : 'max-w-4xl' // like the navigation
   return (
     <div role="alert" className="border-b border-amber-300 bg-amber-50 text-sm text-gray-900">
-      <p className={`mx-auto ${width} px-4 py-2 sm:px-6 lg:px-8`}>{children}</p>
+      <p className="px-4 py-2 sm:px-6">{children}</p>
     </div>
   )
 }
 
-/** The links in the footer. With an account, there is no room for them in the navigation. */
-export function MoreLinks({ current }: { current: RouteId }) {
-  const privacy = (
-    <Link to="privacy" current={current}>
-      {t('Accounts and privacy')}
-    </Link>
-  )
-  const look = 'flex flex-wrap justify-center gap-x-6 gap-y-2'
-  if (!hasAccount(useAccount())) {
-    return (
-      <nav aria-label={t('More')} className={look}>
-        {privacy}
-      </nav>
-    )
-  }
+/** Below every page: a line for visitors. Whoever has an account finds the same in the menu. */
+export function AccountEnd({ current }: { current: RouteId }) {
+  if (hasAccount(useAccount())) return <KeyboardShortcuts />
   return (
-    <nav aria-label={t('More')} className={look}>
-      <Link to="account" current={current}>
-        {t('Account')}
+    <Footer>
+      <Link to="privacy" current={current}>
+        {t('Accounts and privacy')}
       </Link>
-      <Link to="elicit" current={current}>
-        {t('How sure are you?')}
-      </Link>
-      <Link to="learn" current={current}>
-        {t('Good thinking')}
-      </Link>
-      <Link to="wager" suffix={encodeWagerToHash(freshWager())} current={current}>
-        {t('Calculator without saving')}
-      </Link>
-      {privacy}
-      <KeyboardShortcuts />
-    </nav>
+    </Footer>
   )
 }

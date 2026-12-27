@@ -2,7 +2,7 @@ import { readFileSync } from 'fs'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { askForMail, expect, predict, signUp, test } from './helpers/test'
+import { askForMail, expect, predict, signUp, test, goByMenu } from './helpers/test'
 import { commonWager } from './helpers/wager'
 
 const PHONE = { width: 390, height: 844 }
@@ -12,7 +12,7 @@ const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const code = (page: Page) => page.getByRole('textbox', { name: 'Code' })
 
 async function openAccount(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Account', exact: true }).click()
+  await goByMenu(page, 'Account')
   await expect(title(page)).toHaveText('Account')
 }
 
@@ -60,11 +60,7 @@ test('another address leads to the same account', async ({ page, address, openDe
 
 test('the user takes other names and logs out from the menu', async ({ page, address }) => {
   const name = await signUp(page, address)
-  await button(page, `Account of ${name}`).click()
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Account', exact: true })
-    .click()
+  await goByMenu(page, 'Account')
   await expect(title(page)).toHaveText('Account')
   await button(page, 'Change username').click()
   const next = `${name}-2`
@@ -83,10 +79,10 @@ test('the user takes other names and logs out from the menu', async ({ page, add
   await page.keyboard.press('Enter')
   await expect(page.getByText('Your name is Bob Müller now.')).toBeVisible()
   await expect(page.getByRole('definition').filter({ hasText: next })).toBeVisible()
-  await page.getByRole('link', { name: 'Home' }).click()
+  await goByMenu(page, 'Home')
   await expect(title(page)).toHaveText('Hello, Bob Müller')
 
-  await button(page, 'Account of Bob Müller').click()
+  await button(page, 'Menu of Bob Müller').click()
   await button(page, 'Log out').click()
   await expect(title(page)).toHaveText('Betting is a tax on bullshit')
   await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()

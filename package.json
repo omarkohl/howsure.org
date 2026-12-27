@@ -63,6 +63,7 @@
     "yaml": "^2.9.1"
   },
   "dependencies": {
+    "@fontsource-variable/fredoka": "^6.0.0",
     "@headlessui/react": "^2.2.10",
     "@heroicons/react": "^2.2.0",
     "decimal.js": "^10.6.0",

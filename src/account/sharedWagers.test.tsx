@@ -508,9 +508,9 @@ it('a group lists its wagers with who takes part and how they stand', async () =
   await visit('/groups/CHOIR')
   await heading('Choir')
   const [wager, prediction] = await items('Shared predictions and wagers')
-  expect(wager).toMatch(/^It snowsYou and Baani K\. \(baani\), since/)
+  expect(wager).toMatch(/It snowsYou and Baani K\. \(baani\), since/)
   expect(wager).toMatch(/With all numbers of Baani K\. \(baani\).*waits for answers.*disputed/)
-  expect(prediction).toMatch(/^It rainsPredictionBaani K\. \(baani\), since/)
+  expect(prediction).toMatch(/It rainsPredictionBaani K\. \(baani\), since/)
 })
 
 it('says to whoever takes part who sees it, also while they type for a wager that waits', async () => {

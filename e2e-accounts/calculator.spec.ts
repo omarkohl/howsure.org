@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { askForMail, expect, signUp, test } from './helpers/test'
+import { askForMail, expect, signUp, test, goByMenu } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -88,13 +88,13 @@ test.describe('Calculator and account', () => {
     await button(page, 'Save').click()
     await expect(page.getByText('Finished wager: Cy')).toBeVisible()
     await expect(payouts(page)).toHaveText(shown)
-    await nav(page).getByRole('link', { name: 'Wagers' }).click()
+    await goByMenu(page, 'My wagers')
     await expect(page.getByText('You have no open wagers.')).toBeVisible()
   })
 
   test('a wager that cannot be saved says why', async ({ page, address }) => {
     await signUp(page, address)
-    await link(page, 'Calculator without saving').click()
+    await goByMenu(page, 'Calculator without saving')
     await button(page, 'What are you betting on?').click()
     await page.keyboard.type('It will rain')
     await link(page, 'Save to my account').click()
@@ -116,7 +116,7 @@ test.describe('Calculator and account', () => {
     await page.goto('/wager')
     await expect(title(page)).toHaveText('What do you think will happen?')
     await expect(page).toHaveURL('/new')
-    await link(page, 'Calculator without saving').click()
+    await goByMenu(page, 'Calculator without saving')
     await expect(title(page)).toHaveText('Wager Calculator')
     await page.reload()
     await expect(title(page)).toHaveText('Wager Calculator')

@@ -24,6 +24,13 @@ export function monthsAgo(months: number): string {
   )
 }
 
+export function daysFromNow(days: number): string {
+  const date = new Date()
+  return dayOf(
+    new Date(date.getFullYear(), date.getMonth(), date.getDate() + days).getTime() / 1000
+  )
+}
+
 /** For a moment in a chart: the middle of the day. */
 export const noonOf = (day: string) => new Date(`${day}T12:00`).getTime() / 1000
 

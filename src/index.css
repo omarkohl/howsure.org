@@ -1,7 +1,33 @@
 @import 'tailwindcss';
 
+/* From this site, so that nobody else learns who visits it. The package has more alphabets than are needed. */
+@font-face {
+  font-family: 'Fredoka';
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308,
+    U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2212;
+}
+@font-face {
+  font-family: 'Fredoka';
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('@fontsource-variable/fredoka/files/fredoka-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+20, U+A0, U+141-142, U+160-161, U+178, U+17D-17E, U+192, U+2C7, U+2DD, U+300-301, U+303-304,
+    U+308, U+2020, U+20AA;
+}
+
 /* A kitchen table instead of an office */
 @theme {
+  --font-sans: 'Fredoka', 'Trebuchet MS', ui-sans-serif, system-ui, sans-serif;
+  /* Behind the table and at the top of each page */
+  --color-sun: #ffcd3c;
+  /* What waits for the user */
+  --color-glow: #ffe9a3;
   --color-blue-50: #e3f1f2;
   --color-blue-100: #cfe6e8;
   --color-blue-500: #17809a;
@@ -25,4 +51,40 @@
 
 :root {
   accent-color: var(--color-blue-600);
+}
+
+@layer base {
+  button:not(:disabled),
+  summary,
+  select,
+  label:has(input[type='checkbox'], input[type='radio']) {
+    cursor: pointer;
+  }
+}
+
+/* A page with the table: the table on the left, and a white sheet on the right that is as high as the window. On a
+   phone, the sheet is below. The bar at the top belongs to the site, so the page cannot do this alone. */
+.site main:has(.split) {
+  display: flex;
+  flex-direction: column;
+  background: none;
+}
+@media (width >= 64rem) {
+  .site:has(.split) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(30rem, 42vw, 38rem);
+  }
+  .site:has(.split) main {
+    display: contents;
+  }
+  .site:has(.split) > header,
+  .split-table {
+    position: sticky;
+    top: 0;
+    grid-area: 1 / 1;
+    align-self: start;
+  }
+  .site:has(.split) > header {
+    z-index: 20;
+  }
 }

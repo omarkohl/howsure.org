@@ -89,8 +89,11 @@ describe('the groups that see a wager', () => {
   it('start with one, if it is clear who is in it', () => {
     const bob = account('bob')
     expect(groupAtFirst(all, [bob], 'everyone')).toBe(flat)
-    expect(groupAtFirst(all, [bob, guest('Nora')], 'CREW')).toBe(crew)
-    expect(groupAtFirst(all, [guest('Nora')], 'CREW')).toBe(crew)
+    expect(groupAtFirst(all, [bob], 'CREW')).toBe(crew)
+    // Somebody from outside: the group sees nothing unless the user wants that
+    expect(groupAtFirst(all, [bob, guest('Nora')], 'CREW')).toBeUndefined()
+    expect(groupAtFirst(all, [guest('Nora')], 'CREW')).toBeUndefined()
+    expect(groupAtFirst(all, [bob, account('tom')], 'CREW')).toBeUndefined()
     expect(groupAtFirst(all, [guest('Nora')], 'everyone')).toBeUndefined()
     expect(groupAtFirst(all, [bob, stranger('link', 'Zoe')], 'CREW')).toBeUndefined()
   })

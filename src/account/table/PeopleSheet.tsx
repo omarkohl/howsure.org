@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { t } from '../../i18n'
 import { TextField } from '../../ui'
 import Face from '../../ui/Face'
+import type { GroupSummary } from '../groups'
+import { PLAIN_FIELD } from '../../ui/looks'
 import { guest, isFound, isGuest, type Friend } from './people'
 import Sheet from '../../ui/Sheet'
 
@@ -18,6 +20,7 @@ export default function PeopleSheet({
   onToggle,
   onClose,
   extra,
+  groups = [],
 }: {
   title: string
   isOpen: boolean
@@ -29,14 +32,22 @@ export default function PeopleSheet({
   onClose: () => void
   /** Other ways to add somebody, for what is typed */
   extra?: (typed: string, done: () => void) => ReactNode
+  /** To see only the people of one */
+  groups?: GroupSummary[]
 }) {
   const [search, setSearch] = useState('')
+  const [from, setFrom] = useState('')
+  const group = groups.find(g => g.id === from)
   const typed = search.trim()
   const close = () => {
     setSearch('')
     onClose()
   }
-  const found = people.filter(f => isFound(typed, f.name, f.username))
+  const found = people.filter(
+    f =>
+      isFound(typed, f.name, f.username) &&
+      (!group || (f.username && group.usernames.includes(f.username)))
+  )
   const newGuest = guest(typed)
   const isKnown = people.some(f => f.key === newGuest.key)
   return (
@@ -48,6 +59,23 @@ export default function PeopleSheet({
         value={search}
         onChange={setSearch}
       />
+      {groups.length > 0 && (
+        <label className="flex flex-wrap items-center gap-x-3 text-sm font-medium text-gray-900">
+          {t('Show people from')}
+          <select
+            value={from}
+            onChange={event => setFrom(event.target.value)}
+            className={`${PLAIN_FIELD} min-w-0 flex-1`}
+          >
+            <option value="">{t('everywhere')}</option>
+            {groups.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <ul className="-mx-2 min-h-0 overflow-y-auto">
         {found.map(friend => {
           const isOn = chosen.some(c => c.key === friend.key)

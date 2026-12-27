@@ -12,6 +12,7 @@ import {
   startFakeServer,
   visit,
   UNCHANGED,
+  openMenu,
 } from '../test/fakeServer'
 import type { Claim, ClaimSummary } from './claims'
 import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
@@ -178,6 +179,7 @@ describe('the keyboard', () => {
   it('can be told to leave single keys alone', async () => {
     const { unmount } = await visit('/')
     await heading(/^Hello/)
+    await openMenu()
     await userEvent.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }))
     await userEvent.click(within(await help()).getByRole('checkbox'))
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))

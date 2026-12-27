@@ -1,3 +1,4 @@
+import { goByMenu, openMenu } from './test/fakeServer'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -84,46 +85,30 @@ describe('Site routing', () => {
       ['/wager', 'wager'],
       ['/elicit', 'elicit'],
       ['/nope', 'not found'],
-    ])('has a header with navigation, one main region and the footer at %s', url => {
+    ])('has a menu with all pages, one main region and the footer at %s', async url => {
       visit(url)
       render(<Site />)
       expect(screen.getByRole('banner')).toBeInTheDocument()
-      const nav = screen.getByRole('navigation', { name: 'Main' })
-      expect(within(nav).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
-      expect(within(nav).getByRole('link', { name: /wager calculator/i })).toHaveAttribute(
-        'href',
-        '/wager'
-      )
-      expect(within(nav).getByRole('link', { name: 'How sure are you?' })).toHaveAttribute(
-        'href',
-        '/elicit'
-      )
+      await openMenu()
+      const nav = within(screen.getByRole('navigation', { name: 'Main' }))
+      expect(nav.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
+        '/',
+        '/wager',
+        '/elicit',
+        '/learn',
+      ])
+      expect(nav.queryAllByRole('link', { current: 'page' })).toHaveLength(url === '/nope' ? 0 : 1)
       expect(screen.getAllByRole('main')).toHaveLength(1)
       expect(screen.getByRole('contentinfo')).toBeInTheDocument()
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     })
 
-    it('marks the current page in the navigation', () => {
-      visit('/wager')
-      render(<Site />)
-      const nav = screen.getByRole('navigation', { name: 'Main' })
-      expect(within(nav).getByRole('link', { name: /wager calculator/i })).toHaveAttribute(
-        'aria-current',
-        'page'
-      )
-      expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
-    })
-
-    it('keeps the wager when the current page is clicked in the navigation', async () => {
+    it('keeps the wager when the current page is clicked in the menu', async () => {
       const hash = encodeWagerToHash({ ...createDefaultWager(), claim: 'Keep me' })
       visit(`/wager${hash}`)
       render(<Site />)
       const entries = window.history.length
-      await userEvent.click(
-        within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', {
-          name: /wager calculator/i,
-        })
-      )
+      await goByMenu('Wager Calculator')
       expect(window.location.pathname).toBe('/wager')
       expect(window.location.hash).toBe(hash)
       expect(window.history.length).toBe(entries)
@@ -146,11 +131,7 @@ describe('Site routing', () => {
 
     it('moves focus to the page heading and announces the page after navigating', async () => {
       render(<Site />)
-      await userEvent.click(
-        within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', {
-          name: /wager calculator/i,
-        })
-      )
+      await goByMenu('Wager Calculator')
       const heading = screen.getByRole('heading', { level: 1 })
       expect(heading).toHaveFocus()
       expect(screen.getByRole('status')).toHaveTextContent('Wager Calculator')

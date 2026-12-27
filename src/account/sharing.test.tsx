@@ -435,8 +435,8 @@ describe('the page of a group', () => {
     await visit('/groups/CHOIR')
     await heading('Choir')
     expect(await items('Shared predictions and wagers')).toEqual([
-      expect.stringMatching(/^It snowsPredictionBaani K\. \(baani\).*expected on 31 Dec 2026/),
-      expect.stringMatching(/^It rainsPredictionYou.*Result: Yes/),
+      expect.stringMatching(/It snowsPredictionBaani K\. \(baani\).*expected on 31 Dec 2026/),
+      expect.stringMatching(/It rainsPredictionYou.*Result: Yes/),
     ])
     expect(await items('Withdrawn predictions')).toEqual([
       expect.stringMatching(

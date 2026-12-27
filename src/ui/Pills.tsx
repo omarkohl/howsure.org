@@ -4,25 +4,34 @@ export default function Pills<T extends string>({
   options,
   value,
   onChange,
+  onSun = false,
 }: {
   label: string
   options: { value: T; name: string }[]
   value: T
   /** Also for the option that is chosen already */
   onChange: (value: T) => void
+  /** On yellow, in one line at the top of a page */
+  onSun?: boolean
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div
+      role="group"
+      aria-label={label}
+      className={onSun ? 'flex gap-0.5 overflow-x-auto' : 'flex flex-wrap gap-2'}
+    >
       {options.map(option => (
         <button
           key={option.value}
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className={`min-h-11 rounded-full border px-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none pointer-fine:min-h-8 pointer-fine:px-3 ${
+          className={`min-h-11 shrink-0 rounded-xl px-3 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset ${onSun ? 'sm:text-base' : 'pointer-fine:min-h-9'} ${
             option.value === value
-              ? 'border-gray-900 bg-gray-900 text-white'
-              : 'border-gray-400 bg-white text-gray-700'
+              ? 'bg-gray-900 text-white'
+              : onSun
+                ? 'text-gray-900 hover:bg-white/50'
+                : 'bg-gray-100 text-gray-900 hover:bg-gray-200'
           }`}
         >
           {option.name}

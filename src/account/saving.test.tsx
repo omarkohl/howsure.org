@@ -22,6 +22,7 @@ import {
   remember,
   type Answer,
   UNCHANGED,
+  goByMenu,
 } from '../test/fakeServer'
 import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 
@@ -172,7 +173,7 @@ describe('the calculator with an account', () => {
 
   it('opens from the footer, also when it is reset', async () => {
     await visit('/')
-    await userEvent.click(screen.getByRole('link', { name: 'Calculator without saving' }))
+    await goByMenu('Calculator without saving')
     expect(await heading('Wager Calculator')).toBeVisible()
     expect(screen.getAllByText('Not saved, only in this link')[0]).toBeVisible()
     await userEvent.click(button('Reset form (top)'))

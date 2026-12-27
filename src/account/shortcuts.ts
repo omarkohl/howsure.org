@@ -86,3 +86,9 @@ export function handleKey(event: KeyboardEvent): void {
     begun = { keys: `${keys} `, at: event.timeStamp }
   }
 }
+
+/** Opens the help, which is a shortcut itself */
+export const showShortcuts = () =>
+  activeShortcuts()
+    .find(({ keys }) => keys === '?')
+    ?.run()

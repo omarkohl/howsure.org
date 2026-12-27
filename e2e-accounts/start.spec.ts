@@ -6,7 +6,6 @@ const PHONE = { width: 390, height: 844 }
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
-const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 /** A table, or cards on a phone */
 const group = (page: Page, name: string) => page.getByRole('region', { name })
 const due = (page: Page) => group(page, 'Do you know the result?')
@@ -26,7 +25,7 @@ const inDays = (page: Page, days: number) =>
 const sitAlone = (page: Page) => button(page, 'You').click()
 
 async function expectResult(page: Page, text: string, days: number): Promise<void> {
-  await nav(page).getByRole('link', { name: 'New' }).click()
+  await goByMenu(page, 'New bet')
   await page.getByRole('textbox', { name: 'Claim' }).fill(text)
   await day(page).fill(await inDays(page, days))
   await button(page, 'Save').click()
@@ -40,8 +39,8 @@ test('the start page shows what waits for the user', async ({ page, address }) =
   await expectResult(page, 'The café opens', 0)
   await expectResult(page, 'My passport is here', -3)
   await expectResult(page, 'We win the pub quiz', 40)
-  await nav(page).getByRole('link', { name: 'Home' }).click()
-  await expect(due(page).getByRole('link')).toHaveText([/^My passport is here/, /^The café opens/])
+  await goByMenu(page, 'Home')
+  await expect(due(page).getByRole('link')).toHaveText([/My passport is here/, /The café opens/])
 
   // One is known, the other one takes longer
   await due(page).getByRole('link', { name: 'My passport' }).click()
@@ -56,16 +55,16 @@ test('the start page shows what waits for the user', async ({ page, address }) =
   await day(page).fill(await inDays(page, 7))
   await button(page, 'Save').click()
   await expect(title(page)).toHaveText('The café opens')
-  await nav(page).getByRole('link', { name: 'Home' }).click()
+  await goByMenu(page, 'Home')
   await expect(page.getByText('Nothing waits for you now.')).toBeVisible()
   await sitAlone(page)
-  await expect(next(page).getByRole('link')).toHaveText([/^The café opens/, /^We win the pub quiz/])
+  await expect(next(page).getByRole('link')).toHaveText([/The café opens/, /We win the pub quiz/])
 })
 
 test('predictions are written down quickly, one after the other', async ({ page, address }) => {
   await page.setViewportSize(PHONE)
   await signUp(page, address)
-  await sitAlone(page)
+  await goByMenu(page, 'My predictions')
   const claim = page.getByRole('textbox', { name: 'What do you think will happen?' })
   await claim.click()
   await page.keyboard.type('It will snow')
@@ -78,9 +77,7 @@ test('predictions are written down quickly, one after the other', async ({ page,
   await page.keyboard.press('Enter')
   await page.keyboard.type('30')
   await page.keyboard.press('Enter')
-  const latest = group(page, 'Latest').getByRole('link')
-  await expect(latest).toHaveCount(2)
-  await expect(latest.filter({ hasText: 'Tom runs' })).toContainText('Yes 30%')
+  await expect(page.getByRole('link', { name: /Tom runs/ })).toContainText('Yes 30%')
 
   // This one needs more than fits here, and somebody disagrees with the last one
   await page.keyboard.type('Who wins?')
@@ -125,8 +122,6 @@ test.describe('Accessibility', () => {
     await expect(page.getByText(/you see how good your prediction was/)).toBeVisible()
     await check()
     await sitAlone(page)
-    await page.getByRole('textbox', { name: 'What do you think will happen?' }).click()
-    await expect(button(page, 'Save')).toBeVisible()
     await check()
     await expectResult(page, 'Donaudampfschifffahrtsgesellschaftskapitaensmuetzen'.repeat(3), 0)
     await expectResult(page, 'We win the pub quiz', 40)

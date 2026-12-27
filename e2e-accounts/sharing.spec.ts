@@ -256,7 +256,9 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   await button(other, 'Predict this too').click()
   await expect(other.getByRole('textbox', { name: 'Claim' })).toHaveValue(CLAIM)
   await expect(main(other)).toContainText('Filled in with the text from a group.')
-  await expect(other.getByRole('textbox', { name: 'Why? (optional)' })).toHaveValue('')
+  await expect(other.getByRole('textbox', { name: 'Why do you think so? (optional)' })).toHaveValue(
+    ''
+  )
   await other.goto(claimUrl)
   await expect(title(other)).toHaveText(CLAIM)
 

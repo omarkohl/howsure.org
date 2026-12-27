@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import App from './App'
 import Link from './Link'
 import { t, useLanguage } from './i18n'
-import NavBar from './NavBar'
+import SiteMenu, { type MenuPage } from './SiteMenu'
+import TopBar from './TopBar'
+import { TopBarSlot } from './topBarSlot'
 import AccountPage from './account/AccountPage'
 import JoinPage from './account/JoinPage'
 import LearnPage from './learn/LearnPage'
@@ -24,7 +26,13 @@ import { watchAccount } from './account/session'
 import PaymentsPage from './account/PaymentsPage'
 import StatsPage from './account/StatsPage'
 import SavePage from './account/SavePage'
-import { AccountNav, CalculatorOrNew, MembersOnly, MoreLinks, SessionBanner } from './account/shell'
+import {
+  AccountBar,
+  AccountEnd,
+  CalculatorOrNew,
+  MembersOnly,
+  SessionBanner,
+} from './account/shell'
 import StartPage from './account/StartPage'
 import Footer from './components/Footer'
 import ElicitPage from './components/elicit/ElicitPage'
@@ -179,29 +187,13 @@ function titleFor(route: RouteId): string {
   }
 }
 
-function Header({ current }: { current: RouteId }) {
-  const links = (
-    <>
-      <Link to="landing" current={current}>
-        {t('Home')}
-      </Link>
-      <Link to="wager" current={current}>
-        {t('Wager Calculator')}
-      </Link>
-      <Link to="elicit" current={current}>
-        {t('How sure are you?')}
-      </Link>
-      <Link to="learn" current={current}>
-        {t('Good thinking')}
-      </Link>
-    </>
-  )
-  return (
-    <header className="border-b border-gray-200 bg-white">
-      {__ACCOUNTS__ ? <AccountNav current={current}>{links}</AccountNav> : <NavBar>{links}</NavBar>}
-    </header>
-  )
-}
+/** What works without an account */
+const TOOLS: MenuPage[] = [
+  { to: 'landing', name: 'Home' },
+  { to: 'wager', name: 'Wager Calculator' },
+  { to: 'elicit', name: 'How sure are you?' },
+  { to: 'learn', name: 'Good thinking' },
+]
 
 /** Sends keyboard and screen reader users to the new page. */
 function announce(main: HTMLElement | null, status: HTMLElement | null, moveFocus: boolean) {
@@ -229,6 +221,7 @@ function Site() {
     return () => stops.forEach(stop => stop())
   }, [])
 
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
   const language = useLanguage()
   const mainRef = useRef<HTMLElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
@@ -391,15 +384,28 @@ function Site() {
 
   return (
     // Another language is another page: what is typed is in the drafts
-    <div key={language} className="flex min-h-screen flex-col bg-gray-50">
-      <Header current={route} />
+    <div key={language} className="bg-sun flex min-h-dvh flex-col">
       {__ACCOUNTS__ && <SessionBanner current={route} />}
-      <main ref={mainRef} className={route === 'claim' ? 'flex flex-1 flex-col' : 'flex-1'}>
-        {page}
-      </main>
-      <Footer commitDate={__COMMIT_DATE__} commitHash={__COMMIT_HASH__} repoUrl={__REPO_URL__}>
-        {__ACCOUNTS__ && <MoreLinks current={route} />}
-      </Footer>
+      <div className="site flex flex-1 flex-col">
+        <header>
+          <TopBar current={route} slotRef={setSlot}>
+            {__ACCOUNTS__ ? (
+              <AccountBar current={route} pages={TOOLS} />
+            ) : (
+              <SiteMenu current={route} groups={[TOOLS]} />
+            )}
+          </TopBar>
+        </header>
+        <TopBarSlot value={slot}>
+          <main
+            ref={mainRef}
+            className={`flex-1 rounded-t-[1.75rem] bg-white lg:rounded-none ${route === 'claim' ? 'flex flex-col' : ''}`}
+          >
+            {page}
+          </main>
+        </TopBarSlot>
+      </div>
+      {__ACCOUNTS__ ? <AccountEnd current={route} /> : <Footer />}
       <div role="status" ref={statusRef} className="sr-only" />
     </div>
   )

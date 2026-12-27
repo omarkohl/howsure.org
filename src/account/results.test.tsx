@@ -21,6 +21,7 @@ import {
   startFakeServer,
   visit,
   UNCHANGED,
+  goByMenu,
 } from '../test/fakeServer'
 import type { paths } from './api-types'
 import { draftOfResult, toNewClaim, type Claim } from './claims'
@@ -95,7 +96,6 @@ function finish(change: Partial<RunData> = {}, answer: 'wedge' | null = null) {
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 const claim = () => screen.findByRole('textbox', { name: 'Claim' })
-const newLink = () => screen.getByRole('link', { name: 'New' })
 
 beforeEach(startFakeServer)
 
@@ -141,7 +141,7 @@ describe('a result of "How sure are you?" with an account', () => {
     await userEvent.click(button('Save or bet on this'))
     expect(await claim()).toHaveValue('The bridge opens')
     await userEvent.type(await claim(), ' soon')
-    await userEvent.click(newLink())
+    await goByMenu('New bet')
     expect(await claim()).toHaveValue('Unfinished')
     expect(screen.queryByText(/^Filled in with your result/)).toBeNull()
     cleanup()
@@ -244,7 +244,7 @@ describe('a result without an account', () => {
     await userEvent.click(button('Log in'))
     expect(await claim()).toHaveValue('The bridge opens')
     expect(window.location.pathname).toBe('/new')
-    await userEvent.click(screen.getByRole('link', { name: 'How sure are you?' }))
+    await goByMenu('How sure are you?')
     expect(await screen.findByText('“The bridge opens”')).toBeVisible()
   })
 
@@ -265,7 +265,7 @@ describe('a result without an account', () => {
     await userEvent.type(await screen.findByRole('textbox', { name: 'Username' }), 'omar')
     await userEvent.click(button('Save'))
     expect(await claim()).toHaveValue('The bridge opens')
-    await userEvent.click(screen.getByRole('link', { name: 'How sure are you?' }))
+    await goByMenu('How sure are you?')
     expect(await screen.findByText('“The bridge opens”')).toBeVisible()
   })
 

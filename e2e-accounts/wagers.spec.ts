@@ -1,10 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, signUp, test } from './helpers/test'
+import { expect, signUp, test, goByMenu } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
-const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const tab = (page: Page, name: string) => page.getByRole('tab', { name })
 const names = (page: Page) => page.getByRole('textbox', { name: /^Name of/ })
@@ -40,7 +39,7 @@ test.describe('Wagers with people who are here', () => {
 
     // The calculator needs 6 fields and 1 click (the same amount for everyone), then 2 clicks for the
     // result. Here it is one field less, as one's own name is known, and one click more, as it is saved
-    await nav(page).getByRole('link', { name: 'New' }).click()
+    await goByMenu(page, 'New bet')
     await expect(page.getByRole('textbox', { name: 'Claim' })).toBeFocused()
     await page.keyboard.type('It will rain on Sunday')
     await page.keyboard.press('Enter')
@@ -81,7 +80,7 @@ test.describe('Wagers with people who are here', () => {
 
   test('the server pays what the browser has promised', async ({ page, address }) => {
     await signUp(page, address)
-    await nav(page).getByRole('link', { name: 'New' }).click()
+    await goByMenu(page, 'New bet')
     await page.getByRole('textbox', { name: 'Claim' }).fill('Who wins the “Größten Preis”? 🐎')
     await page.getByText('Other outcomes, details').click()
     await button(page, 'Add Outcome').click()
@@ -129,9 +128,11 @@ test.describe('Wagers with people who are here', () => {
     address,
   }) => {
     await signUp(page, address)
-    await nav(page).getByRole('link', { name: 'New' }).click()
+    await goByMenu(page, 'New bet')
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will snow')
-    await page.getByRole('textbox', { name: 'Why? (optional)' }).fill('Do not tell Baani')
+    await page
+      .getByRole('textbox', { name: 'Why do you think so? (optional)' })
+      .fill('Do not tell Baani')
     await button(page, 'Save').click()
     await button(page, 'Make it a wager').click()
 
@@ -161,9 +162,9 @@ test.describe('Wagers with people who are here', () => {
     await tab(page, 'Chart').click()
     await expect(page.getByText('only you see it', { exact: true })).toBeVisible()
 
-    await nav(page).getByRole('link', { name: 'Predictions' }).click()
+    await goByMenu(page, 'My predictions')
     await expect(page.getByText('You have no open predictions.')).toBeVisible()
-    await nav(page).getByRole('link', { name: 'Wagers' }).click()
+    await goByMenu(page, 'My wagers')
     await page
       .getByRole('row', { name: /It will snow Baani Yes 50%/ })
       .getByRole('link')
@@ -179,8 +180,8 @@ test.describe('Wagers with people who are here', () => {
     address,
   }) => {
     await signUp(page, address)
-    await nav(page).getByRole('link', { name: 'Predictions' }).click()
-    await nav(page).getByRole('link', { name: 'New' }).click()
+    await goByMenu(page, 'My predictions')
+    await goByMenu(page, 'New bet')
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will rain')
     await button(page, 'Save').click()
     await button(page, 'Make it a wager').click()
@@ -199,7 +200,7 @@ test.describe('Wagers with people who are here', () => {
 
 test('a wager can start above the list, with only the keyboard', async ({ page, address }) => {
   await signUp(page, address)
-  await nav(page).getByRole('link', { name: 'Wagers' }).click()
+  await goByMenu(page, 'My wagers')
   await page.getByRole('textbox', { name: 'What do you bet on?' }).click()
   await page.keyboard.type('It will snow')
   await page.keyboard.press('Enter')
@@ -237,12 +238,12 @@ test.describe('A lost answer', () => {
         },
         { times: 1 }
       )
-    await nav(page).getByRole('link', { name: 'New' }).click()
+    await goByMenu(page, 'New bet')
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will rain')
     await loseAnswerTo('**/api/claims')
     await button(page, 'Save').click()
     // It is sent again on its own
-    await nav(page).getByRole('link', { name: 'Predictions' }).click()
+    await goByMenu(page, 'My predictions')
     await expect(page.getByRole('link', { name: /It will rain/ })).toHaveCount(1)
     await expect(page.getByRole('region', { name: 'Waiting to be sent' })).toHaveCount(0)
     await page.getByRole('link', { name: /It will rain/ }).click()
@@ -256,9 +257,9 @@ test.describe('A lost answer', () => {
     await button(page, 'Try again').click()
     await expect(page.getByText('You risk at most 5.00')).toBeVisible()
 
-    await nav(page).getByRole('link', { name: 'Wagers' }).click()
+    await goByMenu(page, 'My wagers')
     await expect(page.getByRole('link', { name: /It will rain/ })).toHaveCount(1)
-    await nav(page).getByRole('link', { name: 'Predictions' }).click()
+    await goByMenu(page, 'My predictions')
     await expect(page.getByText('You have no open predictions.')).toBeVisible()
   })
 })
@@ -279,7 +280,7 @@ test.describe('Accessibility', () => {
   test('a wager works for everybody on a phone', async ({ page, address }) => {
     test.slow() // axe needs its time in Firefox
     await signUp(page, address)
-    await nav(page).getByRole('link', { name: 'New' }).click()
+    await goByMenu(page, 'New bet')
     await page.getByRole('textbox', { name: 'Claim' }).fill(`Who finds the ${LONG}?`)
     await page.getByText('Other outcomes, details').click()
     await button(page, 'Add Outcome').click()

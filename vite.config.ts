@@ -96,11 +96,13 @@ export default defineConfig({
         // Deep links such as /wager open the SPA offline too.
         navigateFallback: `${basePath}index.html`,
         ...(accounts && { navigateFallbackDenylist: [/^\/api\//] }),
-        globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
       },
     }),
   ],
   base: basePath,
+  // The policy of the server allows fonts from files only
+  build: { assetsInlineLimit: file => (file.endsWith('.woff2') ? false : undefined) },
   // The address of `make dev-server`
   ...(accounts && { server: { proxy: { '/api/': 'http://127.0.0.1:8087' } } }),
   define: {

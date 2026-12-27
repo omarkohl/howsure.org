@@ -99,7 +99,7 @@ export default function PassDevice({
             {busy ? t('Saving…') : isLast ? t('Show all numbers') : t('Next person')}
           </Button>
           <Button look="quiet" onClick={onCancel}>
-            {t('Back')}
+            {t('Back to the form')}
           </Button>
         </FormButtons>
       </form>

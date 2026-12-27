@@ -13,6 +13,7 @@ import {
   setWidth,
   startFakeServer,
   visit,
+  goByMenu,
 } from '../test/fakeServer'
 import type { ClaimSummary } from './claims'
 
@@ -197,7 +198,7 @@ describe('on a wide screen, a list', () => {
       ['It snows', 'Yes 70%', '1 Jan 2199 ', expect.stringContaining('2026')],
       ['The café opens', 'Yes 70%', '1 Jan 2020 Due', expect.stringContaining('2026')],
     ])
-    await userEvent.click(screen.getByRole('link', { name: 'Wagers' }))
+    await goByMenu('My wagers')
     await userEvent.click(button('Finished'))
     await screen.findByRole('table', { name: 'Finished wagers' })
     expect(rows()).toEqual([

@@ -525,7 +525,7 @@ describe('the page of a wager', () => {
     server['GET /api/claims?kind=wagers'] = ok({ claims: [open] })
     await visit('/claims?kind=wagers')
     expect(await screen.findByRole('link', { name: /It rains/ })).toHaveTextContent(
-      /^It rainsYou say Yes 80%With Baani, Deleted account$/
+      /It rainsWith Baani, Deleted account · You say Yes 80%$/
     )
     const done = { ...open, result: FINISHED.result }
     server['GET /api/claims?kind=wagers'] = ok({

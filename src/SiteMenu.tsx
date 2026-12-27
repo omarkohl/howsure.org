@@ -1,0 +1,106 @@
+import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react'
+import { Bars3Icon } from '@heroicons/react/24/outline'
+import type { ReactNode } from 'react'
+import { t, type Text } from './i18n'
+import LanguageChooser from './LanguageChooser'
+import Link from './Link'
+import type { PageId, RouteId } from './routes'
+
+export const MENU_ITEM =
+  'flex min-h-11 w-full items-center rounded-xl px-3 text-left text-base text-gray-900 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset aria-[current=page]:bg-gray-100 aria-[current=page]:font-semibold'
+
+export interface MenuPage {
+  to: PageId
+  suffix?: string
+  name: Text
+  /** One of two pages with the same route */
+  isCurrent?: boolean
+}
+
+/** All pages of the site, and what else belongs to no page. */
+export default function SiteMenu({
+  current,
+  name = t('Menu'),
+  face,
+  groups,
+  more,
+}: {
+  current: RouteId
+  name?: string
+  /** Instead of the icon */
+  face?: ReactNode
+  groups: MenuPage[][]
+  /** Below the pages, with a way to close the menu */
+  more?: (close: () => void) => ReactNode
+}) {
+  return (
+    // Another key for each page, so that going back closes it too
+    <Popover key={current + window.location.search} className="relative shrink-0">
+      <PopoverButton className="flex size-11 items-center justify-center rounded-full text-gray-900 hover:brightness-110 focus:outline-none data-[focus]:ring-3 data-[focus]:ring-blue-600 data-[focus]:ring-offset-2">
+        <span className="sr-only">{name}</span>
+        {face ?? <Bars3Icon aria-hidden="true" className="size-7" />}
+      </PopoverButton>
+      <PopoverPanel className="absolute top-full right-0 z-40 mt-1 max-h-[calc(100dvh-5rem)] w-[min(34rem,calc(100vw-1.5rem))] overflow-y-auto rounded-3xl bg-white p-3 shadow-xl focus:outline-none">
+        {({ close }) => (
+          <>
+            <div className="gap-x-3 sm:columns-2">
+              {groups.map((pages, i) => (
+                // A click on the present page leads nowhere, but the menu has to go
+                <div
+                  key={i}
+                  onClick={() => close()}
+                  className="mb-2 break-inside-avoid border-b border-gray-200 pb-2"
+                >
+                  {pages.map(page => (
+                    <Link
+                      key={page.name}
+                      to={page.to}
+                      suffix={page.suffix}
+                      current={page.isCurrent === false ? undefined : current}
+                      className={MENU_ITEM}
+                    >
+                      {t(page.name)}
+                    </Link>
+                  ))}
+                </div>
+              ))}
+              {more?.(close)}
+            </div>
+            <LanguageChooser />
+            <Version />
+          </>
+        )}
+      </PopoverPanel>
+    </Popover>
+  )
+}
+
+function Version() {
+  const repo = __REPO_URL__.trim()
+  const version = `${__COMMIT_DATE__} (${__COMMIT_HASH__})`
+  const isKnown = ![__COMMIT_DATE__, __COMMIT_HASH__].some(part => !part || part === 'unknown')
+  return (
+    <p className="flex flex-wrap justify-center gap-x-6 pb-1 text-sm text-gray-600">
+      {isKnown && (
+        <span>
+          {t('Version')}:{' '}
+          {repo ? <Outside href={`${repo}/commit/${__COMMIT_HASH__}`}>{version}</Outside> : version}
+        </span>
+      )}
+      {repo && <Outside href={`${repo}/issues`}>{t('Report a bug')}</Outside>}
+    </p>
+  )
+}
+
+function Outside({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="underline hover:text-gray-900"
+    >
+      {children}
+    </a>
+  )
+}

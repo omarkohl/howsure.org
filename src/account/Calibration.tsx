@@ -39,8 +39,8 @@ export default function Calibration({ groups }: { groups: Group[] }) {
             aria-label="What you said against what happened. The table below has the same numbers."
           >
             {[0, 5000, 10000].map(v => (
-              <g key={v} fontSize="11" fill="#4b5563">
-                <line x1={x(0)} x2={x(10000)} y1={y(v)} y2={y(v)} stroke="#e5e7eb" />
+              <g key={v} fontSize="11" fill="#5f4f3a">
+                <line x1={x(0)} x2={x(10000)} y1={y(v)} y2={y(v)} stroke="#ecdfc2" />
                 <text x={LEFT - 6} y={y(v) + 4} textAnchor="end">
                   {percent(v)}
                 </text>
@@ -49,10 +49,10 @@ export default function Calibration({ groups }: { groups: Group[] }) {
                 </text>
               </g>
             ))}
-            <text x={x(5000)} y={H - 6} textAnchor="middle" fontSize="11" fill="#4b5563">
+            <text x={x(5000)} y={H - 6} textAnchor="middle" fontSize="11" fill="#5f4f3a">
               You said
             </text>
-            <text x={x(0) + 6} y={TOP + 14} fontSize="11" fill="#4b5563">
+            <text x={x(0) + 6} y={TOP + 14} fontSize="11" fill="#5f4f3a">
               It happened
             </text>
             <line
@@ -60,7 +60,7 @@ export default function Calibration({ groups }: { groups: Group[] }) {
               y1={y(0)}
               x2={x(10000)}
               y2={y(10000)}
-              stroke="#4b5563"
+              stroke="#5f4f3a"
               strokeWidth="1.5"
               strokeDasharray="6 4"
             />
@@ -75,7 +75,7 @@ export default function Calibration({ groups }: { groups: Group[] }) {
                   cx={x(g.said)}
                   cy={y(g.happened)}
                   r={g.from === active ? 7 : 5}
-                  fill="#257de0"
+                  fill="#0b5563"
                   stroke="#ffffff"
                   strokeWidth="2"
                 />

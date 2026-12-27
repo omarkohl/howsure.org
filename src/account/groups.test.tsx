@@ -18,6 +18,7 @@ import {
   server,
   startFakeServer,
   visit,
+  goByMenu,
 } from '../test/fakeServer'
 import type { Group } from './groups'
 
@@ -92,12 +93,7 @@ describe('the list of groups', () => {
     })
     server[GROUP] = ok(ALL)
     await visit('/')
-    await click('button', 'Menu')
-    await userEvent.click(
-      within(screen.getByRole('list', { name: 'All pages' })).getByRole('link', {
-        name: 'My groups',
-      })
-    )
+    await goByMenu('My groups')
     await heading('My groups')
     expect(document.title).toBe('My groups – HowSure Tools')
     const all = await screen.findByRole('list', { name: 'Groups' })
@@ -255,7 +251,7 @@ describe('the page of a group', () => {
     const { answer, arrive } = delayed({ ...ALL, name: 'Good choir' })
     server['PATCH /api/groups/CHOIR'] = answer
     await click('button', 'Save')
-    await click('link', 'Calculator without saving')
+    await goByMenu('Calculator without saving')
     await heading('Wager Calculator')
     const { hash } = window.location
     expect(hash).toMatch(/^#v=2/)
@@ -377,7 +373,7 @@ describe('leaving a group', () => {
     server[memberPath('DELETE', 1)] = answer
     server['GET /api/claims?kind=predictions'] = ok({ claims: [] })
     await confirm('Leave')
-    await click('link', 'Predictions')
+    await goByMenu('My predictions')
     await heading('My predictions')
     await arrive()
     await heading('My predictions')

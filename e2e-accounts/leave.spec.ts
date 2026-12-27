@@ -48,7 +48,7 @@ test('somebody leaves a wager, and can come back', async ({ page, address, openD
 
   await button(other, 'Come back').click()
   await expect(other.getByText('You are back in the wager.')).toBeVisible()
-  await other.getByRole('link', { name: 'My wagers' }).click()
+  await other.getByRole('main').getByRole('link', { name: 'My wagers' }).click()
   await expect(other.getByRole('link', { name: 'It snows' })).toBeVisible()
 })
 
@@ -67,7 +67,7 @@ test.describe('Accessibility', () => {
     await leave(page)
     await expect(dialog(page)).toBeHidden()
     await check()
-    await page.getByRole('link', { name: 'My wagers' }).click()
+    await page.getByRole('main').getByRole('link', { name: 'My wagers' }).click()
     await expect(button(page, 'Left')).toHaveAttribute('aria-pressed', 'true')
     await check()
   })

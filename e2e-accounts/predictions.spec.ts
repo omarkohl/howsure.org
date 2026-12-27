@@ -60,7 +60,7 @@ test.describe('Predictions', () => {
     await expect(page.getByText('31 Dec 2027')).toBeVisible()
 
     // The list, and the end
-    await nav(page).getByRole('link', { name: 'Predictions' }).click()
+    await goByMenu(page, 'My predictions')
     const item = page.getByRole('row', { name: /It will snow in Berlin/ })
     await expect(item).toContainText('Yes 31%')
     await item.getByRole('link').click()
@@ -75,7 +75,7 @@ test.describe('Predictions', () => {
 
   test('with three outcomes', async ({ page, address }) => {
     await signUp(page, address)
-    await nav(page).getByRole('link', { name: 'New' }).click()
+    await goByMenu(page, 'New bet')
     await page.getByRole('textbox', { name: 'Claim' }).fill('Weather on New Year’s Eve')
     await page.getByText('Other outcomes, details').click()
     await page.getByRole('button', { name: 'Add Outcome' }).click()
@@ -122,7 +122,7 @@ test.describe('Predictions', () => {
   test('a long outcome fits on a phone', async ({ page, address }) => {
     await page.setViewportSize(PHONE)
     await signUp(page, address)
-    await nav(page).getByRole('link', { name: 'New' }).click()
+    await goByMenu(page, 'New bet')
     await page.getByRole('textbox', { name: 'Claim' }).fill('Who wins?')
     await page.getByText('Other outcomes, details').click()
     const long = 'Donaudampfschifffahrtsgesellschaftskapitänsmützenhersteller'
@@ -153,7 +153,7 @@ test.describe('Predictions', () => {
     const claims = await context.newPage()
     await claims.goto(page.url())
     await expect(claims.getByRole('heading', { name: 'Our secret' })).toBeVisible()
-    await nav(page).getByRole('link', { name: 'New' }).click()
+    await goByMenu(page, 'New bet')
     await page.getByRole('textbox', { name: 'Claim' }).fill('Another secret')
 
     // Somebody else opens the link from their mail in a third tab
@@ -180,7 +180,7 @@ test.describe('Predictions', () => {
 
     await page.getByRole('button', { name: 'OK', exact: true }).click()
     await predict(page, 'My own', '60')
-    await nav(page).getByRole('link', { name: 'Predictions' }).click()
+    await goByMenu(page, 'My predictions')
     await expect(page.getByRole('main').getByRole('link')).toHaveText(['My own'])
   })
 
@@ -190,7 +190,7 @@ test.describe('Predictions', () => {
     openDevice,
   }) => {
     await signUp(page, address)
-    await nav(page).getByRole('link', { name: 'New' }).click()
+    await goByMenu(page, 'New bet')
     const claim = page.getByRole('textbox', { name: 'Claim' })
     await claim.fill('Our secret')
     await page.reload()
@@ -206,7 +206,7 @@ test.describe('Predictions', () => {
     const phone = await openDevice()
     await phone.goto('/login')
     await logIn(phone, 2)
-    await phone.getByRole('link', { name: 'Account', exact: true }).click()
+    await goByMenu(phone, 'Account')
     await phone.getByRole('button', { name: 'Log out on all devices' }).click()
     await expect(phone.getByRole('link', { name: 'Log in' })).toBeVisible()
 
@@ -241,7 +241,7 @@ test.describe('Predictions', () => {
     address,
   }) => {
     await signUp(page, address)
-    await nav(page).getByRole('link', { name: 'Predictions' }).click()
+    await goByMenu(page, 'My predictions')
     await predict(page, 'It will rain', '60')
     await tab(page, 'Now').focus()
     await page.keyboard.press('ArrowRight')
@@ -252,7 +252,7 @@ test.describe('Predictions', () => {
     await page.goBack()
     await expect(tab(page, 'Log')).toHaveAttribute('aria-selected', 'true')
 
-    await page.getByRole('link', { name: 'Home' }).click()
+    await goByMenu(page, 'Home')
     await expect(page.getByRole('heading', { name: /^Hello/ })).toBeVisible()
     await page.goBack()
     await expect(tab(page, 'Log')).toHaveAttribute('aria-selected', 'true')
@@ -297,7 +297,7 @@ test.describe('Results', () => {
     await page.getByRole('button', { name: 'Change result' }).click()
     await page.getByRole('button', { name: 'No', exact: true }).click()
     await expect(card).toContainText('Your score: 0.98. Worse than a blind guess')
-    await nav(page).getByRole('link', { name: 'Predictions' }).click()
+    await goByMenu(page, 'My predictions')
     await expect(page.getByText('You have no open predictions.')).toBeVisible()
     await page.getByRole('button', { name: 'Finished' }).click()
     await page
@@ -374,7 +374,7 @@ test.describe('Results', () => {
     for (const [id, outcome] of ids) {
       await page.request.put(`/api/claims/${id}/result`, { data: { outcome, knownOn } })
     }
-    await nav(page).getByRole('link', { name: 'Stats' }).click()
+    await goByMenu(page, 'My statistics')
     await expect(page.getByText(/^9 results\. With fewer than 10/)).toBeVisible()
 
     await predict(page, 'It will rain', '70')
@@ -414,7 +414,7 @@ test.describe('Accessibility', () => {
 
   test('the forms work for everybody on a phone', async ({ page, address }) => {
     await signUp(page, address)
-    await nav(page).getByRole('link', { name: 'New' }).click()
+    await goByMenu(page, 'New bet')
     await page.getByRole('textbox', { name: 'Claim' }).fill(`The ${LONG} is found`)
     await page.getByText('Other outcomes, details').click()
     await page.getByPlaceholder('Outcome label').first().fill(LONG)
@@ -440,8 +440,8 @@ test.describe('Accessibility', () => {
     test.slow() // axe needs its time in Firefox
     await signUp(page, address)
     await check(page)
-    await page.getByRole('button', { name: 'Menu', exact: true }).click()
-    await expect(page.getByRole('list', { name: 'All pages' })).toBeVisible()
+    await page.getByRole('button', { name: /^Menu/ }).click()
+    await expect(page.getByRole('link', { name: 'My predictions' })).toBeVisible()
     await check(page)
     await page.keyboard.press('Escape')
     await goByMenu(page, 'My wagers')
@@ -465,7 +465,7 @@ test.describe('Accessibility', () => {
     await expect(page.getByRole('heading', { name: 'Delete this entry?' })).toBeVisible()
     await check(page)
     await page.getByRole('button', { name: 'Cancel' }).click()
-    await nav(page).getByRole('link', { name: 'Predictions' }).click()
+    await goByMenu(page, 'My predictions')
     await expect(page.getByRole('main').getByRole('link')).toHaveCount(1)
     await check(page)
     await page.goto('/claims/UNKNOWN')

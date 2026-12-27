@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { heading, logIn, startFakeServer, visit } from '../test/fakeServer'
+import { heading, logIn, startFakeServer, visit, goByMenu } from '../test/fakeServer'
 
 let stop: () => void
 beforeEach(() => {
@@ -15,7 +15,7 @@ afterEach(() => {
 const TITLE = 'Accounts and privacy'
 const footer = () => within(screen.getByRole('contentinfo'))
 
-it('is one click away before the login, and in the footer of every page', async () => {
+it('is one click away before the login, and in the footer for visitors', async () => {
   await visit('/login')
   await userEvent.click(
     within(screen.getByRole('main')).getByRole('link', { name: 'who can read it' })
@@ -28,7 +28,7 @@ it('is one click away before the login, and in the footer of every page', async 
 it('can be read with an account too', async () => {
   logIn()
   await visit('/')
-  await userEvent.click(footer().getByRole('link', { name: TITLE }))
+  await goByMenu(TITLE)
   await heading(TITLE)
 })
 

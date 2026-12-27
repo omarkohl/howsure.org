@@ -111,21 +111,23 @@ export const fittingGroups = (groups: GroupSummary[], people: Friend[]): GroupSu
   return groups.filter(g => usernames.every(username => g.usernames.includes(username)))
 }
 
+/** Those who are not in the group: also guests, and people who get a link. */
+export const outsidersOf = (group: GroupSummary | undefined, people: Friend[]): Friend[] =>
+  group ? people.filter(p => !p.username || !group.usernames.includes(p.username)) : []
+
 /**
  * The group that is chosen at first: the one at whose table the user sits, else the one that saw a wager of the user
- * last. Only one: nobody should show a wager to more people than they have noticed. None if it is not sure that the
- * others are in it.
+ * last. Only one: nobody should show a wager to more people than they have noticed. None if not all are members.
  */
 export function groupAtFirst(
   groups: GroupSummary[],
   people: Friend[],
   table: string
 ): GroupSummary | undefined {
-  if (people.some(p => p.invite)) return undefined
-  const fitting = fittingGroups(groups, people)
-  return people.some(p => p.username)
-    ? usualGroup(fitting, table)
-    : fitting.find(g => g.id === table)
+  const all = groups.filter(g => outsidersOf(g, people).length === 0)
+  // Somebody else at the table of a group: another group is no guess that the user expects
+  if (!all.some(g => g.id === table) && groups.some(g => g.id === table)) return undefined
+  return usualGroup(all, table)
 }
 
 /** The one that the user needs most */

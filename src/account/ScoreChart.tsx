@@ -10,10 +10,10 @@ const RIGHT = 12
 const TOP = 14
 const BOTTOM = 26
 
-const LINE = '#257de0'
+const LINE = '#0b5563'
 /** Single results are only the background of the average. */
-const DOT = '#9ca3af'
-const TEXT = '#4b5563'
+const DOT = '#d99a2b'
+const TEXT = '#5f4f3a'
 
 /** With fewer dots there is nothing to see. */
 export const LEAST_DOTS = 3
@@ -61,7 +61,7 @@ export default function ScoreChart({
         >
           {ticks.map(tick => (
             <g key={tick}>
-              <line x1={LEFT} x2={W - RIGHT} y1={y(tick)} y2={y(tick)} stroke="#e5e7eb" />
+              <line x1={LEFT} x2={W - RIGHT} y1={y(tick)} y2={y(tick)} stroke="#ecdfc2" />
               <text x={LEFT - 6} y={y(tick) + 4} textAnchor="end" fontSize="11" fill={TEXT}>
                 {tick.toFixed(1)}
               </text>
@@ -83,7 +83,7 @@ export default function ScoreChart({
             strokeDasharray="6 4"
           />
           {shown !== null && (
-            <line x1={x(shown)} x2={x(shown)} y1={TOP} y2={H - BOTTOM} stroke="#6b7280" />
+            <line x1={x(shown)} x2={x(shown)} y1={TOP} y2={H - BOTTOM} stroke="#77654a" />
           )}
           {scored.map((claim, i) => (
             <circle

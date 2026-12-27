@@ -15,10 +15,10 @@ it('speaks the language that the user chooses in the footer, and says that some 
   const footer = () => within(screen.getByRole('contentinfo'))
   await userEvent.click(footer().getByRole('button', { name: 'Deutsch' }))
   expect(await screen.findByRole('heading', { name: /^Wetten sind/ })).toBeVisible()
-  expect(screen.getByRole('link', { name: 'Gutes Denken' })).toBeVisible()
+  expect(screen.getByRole('complementary', { name: 'Gutes Denken' })).toBeVisible()
   expect(footer().getByText('Einige Seiten sind noch auf Englisch.')).toBeVisible()
 
   await userEvent.click(footer().getByRole('button', { name: 'English' }))
-  expect(await screen.findByRole('link', { name: 'Good thinking' })).toBeVisible()
+  expect(await screen.findByRole('complementary', { name: 'Good thinking' })).toBeVisible()
   expect(footer().queryByText(/still in English/)).toBeNull()
 })

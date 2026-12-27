@@ -16,6 +16,7 @@ import {
   server,
   startFakeServer,
   visit,
+  goByMenu,
 } from '../test/fakeServer'
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
@@ -123,7 +124,7 @@ describe('the account page', () => {
       await userEvent.type(await field('Username'), '2{Enter}')
       expect(await status(/^Your username is baani2 now/)).toBeVisible()
       expect(await heading('Account')).toHaveFocus()
-      expect(button('Account of baani2')).toBeVisible()
+      expect(button('Menu of baani2')).toBeVisible()
       expect(sent('PATCH /api/me')).toEqual([{ username: 'baani' }, { username: 'baani2' }])
       expect(localStorage.getItem('howsure.account')).toContain('baani2')
     })
@@ -133,12 +134,12 @@ describe('the account page', () => {
       const { answer, arrive } = delayed({ ...OMAR, username: 'omar2' })
       server['PATCH /api/me'] = answer
       await userEvent.type(await field('Username'), '2{Enter}')
-      await userEvent.click(screen.getByRole('link', { name: 'Calculator without saving' }))
+      await goByMenu('Calculator without saving')
       await heading('Wager Calculator')
       const { hash } = window.location
       expect(hash).toMatch(/^#v=2/)
       await arrive()
-      expect(button('Account of omar2')).toBeVisible()
+      expect(button('Menu of omar2')).toBeVisible()
       expect(window.location.hash).toBe(hash)
     })
 
@@ -153,7 +154,7 @@ describe('the account page', () => {
       await openForm()
       await userEvent.type(await field('Username'), '-typed')
       inAnotherTab({ ...OMAR, username: 'renamed' })
-      expect(await screen.findByRole('button', { name: 'Account of renamed' })).toBeVisible()
+      expect(await screen.findByRole('button', { name: 'Menu of renamed' })).toBeVisible()
       expect(await field('Username')).toHaveValue('omar-typed')
       expect(screen.queryByRole('alert')).toBeNull()
     })
@@ -174,7 +175,7 @@ describe('the account page', () => {
       server['PATCH /api/me'] = change('Bob Müller')
       await userEvent.click(button('Save'))
       expect(await status(/^Your name is Bob Müller now/)).toBeVisible()
-      expect(button('Account of Bob Müller')).toBeVisible()
+      expect(button('Menu of Bob Müller')).toBeVisible()
       expect(screen.getByText('omar', { selector: 'dd *' })).toBeVisible()
 
       server['PATCH /api/me'] = change(null)
@@ -182,7 +183,7 @@ describe('the account page', () => {
       await userEvent.clear(await field('Your name (optional)'))
       await userEvent.keyboard('{Enter}')
       expect(await status(/^You have no name now/)).toBeVisible()
-      expect(button('Account of omar')).toBeVisible()
+      expect(button('Menu of omar')).toBeVisible()
       expect(sent('PATCH /api/me')).toEqual([
         { displayName: 'Bob Müller' },
         { displayName: 'Bob Müller' },
@@ -240,7 +241,7 @@ describe('the account page', () => {
       await visit('/account')
       await askForCode()
       await userEvent.keyboard('123456{Enter}')
-      await userEvent.click(screen.getByRole('link', { name: 'Calculator without saving' }))
+      await goByMenu('Calculator without saving')
       await heading('Wager Calculator')
       const { hash } = window.location
       await arrive()

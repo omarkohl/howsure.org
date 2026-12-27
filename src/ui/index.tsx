@@ -37,7 +37,7 @@ export function Page({
 }
 
 const LOOKS = {
-  primary: 'bg-blue-600 px-4 text-white hover:bg-blue-700',
+  primary: 'bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-800',
   secondary: 'border border-gray-300 bg-white px-4 text-gray-900 hover:bg-gray-50',
   quiet: 'text-blue-700 underline',
   /** A question beside something, which must not stand out */
@@ -74,7 +74,7 @@ export function Button({
       onClick={isBlocked ? undefined : onClick}
       aria-disabled={isBlocked || undefined}
       aria-label={name}
-      className={`${wide ? 'w-full' : ''} min-h-11 rounded-md py-2 text-sm font-medium wrap-anywhere focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:text-gray-500 ${LOOKS[look]}`}
+      className={`${wide ? 'w-full' : ''} min-h-11 rounded-2xl py-2 text-sm font-medium wrap-anywhere focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:text-gray-500 ${LOOKS[look]}`}
     >
       {children}
     </button>

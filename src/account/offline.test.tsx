@@ -18,6 +18,7 @@ import {
   startFakeServer,
   visit,
   UNCHANGED,
+  goByMenu,
 } from '../test/fakeServer'
 import { freshWager } from '../storage/freshWager'
 import { encodeWagerToHash } from '../storage/urlHash'
@@ -194,7 +195,7 @@ describe('reading without a connection', () => {
       server['POST /api/claims'] = ok(RAIN)
       await visit('/')
       await isKept('/claims/RAIN')
-      await userEvent.click(await screen.findByRole('link', { name: 'Predictions' }))
+      await goByMenu('My predictions')
       await screen.findByRole('link', { name: /It rains/ })
       expect(sent(ALL)).toHaveLength(1)
       await userEvent.type(
@@ -510,8 +511,8 @@ describe('a slow server', () => {
     const { answer, arrive } = delayed(SAVED)
     server['POST /api/claims'] = answer
     await userEvent.click(button('Save'))
-    await userEvent.click(screen.getByRole('link', { name: 'Home' }))
-    await userEvent.click(screen.getByRole('link', { name: 'New' }))
+    await goByMenu('Home')
+    await goByMenu('New bet')
     const field = await screen.findByRole('textbox', { name: 'Claim' })
     await userEvent.clear(field)
     await userEvent.type(field, 'It snows')
@@ -540,7 +541,7 @@ describe('a slow server', () => {
     const { answer, arrive } = delayed(SAVED)
     server['POST /api/claims'] = answer
     await userEvent.click(button('Save'))
-    await userEvent.click(screen.getByRole('link', { name: 'Home' }))
+    await goByMenu('Home')
     await screen.findByRole('link', { name: 'It rains' })
     await arrive()
     expect(window.location.pathname).toBe('/')

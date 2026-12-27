@@ -97,10 +97,9 @@ describe('leaving a wager', () => {
     expect(sent(LEAVE)).toEqual([{ version: 3 }])
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
     expect(screen.getByText(/You have left this wager/)).toBeVisible()
-    expect(screen.getByRole('link', { name: 'My wagers' })).toHaveAttribute(
-      'href',
-      expect.stringMatching(/#left$/)
-    )
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: 'My wagers' })
+    ).toHaveAttribute('href', expect.stringMatching(/#left$/))
     expect(button('Leave the wager')).toBeNull()
 
     await click('Come back')

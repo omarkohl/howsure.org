@@ -181,3 +181,19 @@ function whole(payout: number, stakes: string): number {
   if (!isDiscreteStake(stakes) || payout === 0) return payout
   return Math.sign(payout) * Math.max(1, Math.round(Math.abs(payout) / 100)) * 100
 }
+
+/** So close counts as equally sure */
+const NEAR = 500
+
+/** How often the user was wrong when they were about as sure as now. `sure` is the number of their favorite. */
+export function whenThisSure(claims: Finished[], sure: number): { wrong: number; all: number } {
+  const similar = claims.flatMap(({ numbers, outcome }) => {
+    if (numbers.length === 0) return []
+    const { probabilities } = lastOf(numbers)
+    const most = Math.max(...probabilities)
+    // Without a favorite, one cannot be wrong
+    if (probabilities.filter(p => p === most).length > 1 || Math.abs(most - sure) > NEAR) return []
+    return [probabilities[outcome] !== most]
+  })
+  return { wrong: similar.filter(Boolean).length, all: similar.length }
+}

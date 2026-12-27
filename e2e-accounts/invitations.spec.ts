@@ -253,7 +253,7 @@ test('an invitation does not stay for the next person', async ({ page, address, 
   await signUp(other, `baani-${address}`)
   await other.goto(link)
   await number(other, 'Your').fill('80')
-  await button(other, /^Account of/).click()
+  await button(other, /^Menu of/).click()
   await button(other, 'Log out').click()
   await expect(other.getByText('Our secret')).toHaveCount(0)
   await other.goBack()

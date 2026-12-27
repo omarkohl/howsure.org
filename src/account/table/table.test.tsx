@@ -100,6 +100,18 @@ describe('the start page', () => {
     expect(rows('Open with you')).toEqual([expect.stringContaining('It hails')])
   })
 
+  it('does not make somebody from outside look like a member of the group', async () => {
+    await visit('/')
+    await button('tom')
+    await click('Somebody else')
+    await userEvent.type(await screen.findByRole('textbox', { name: /^Search/ }), 'Nora')
+    await click(/^Add Nora as a guest/)
+    expect(table().queryByRole('button', { name: /Nora/ })).toBeNull()
+    const outside = within(await screen.findByRole('region', { name: 'Not in this group' }))
+    await userEvent.click(outside.getByRole('button', { name: /Nora/ }))
+    expect(screen.queryByRole('region', { name: 'Not in this group' })).toBeNull()
+  })
+
   it('gives a guest a link to get an account', async () => {
     server['POST /api/guests/link'] = ok({ token: 'SECRET', expiresAt: 1_800_000_000 })
     await visit('/')
@@ -133,6 +145,33 @@ describe('a new bet', () => {
     expect(group('Crew')).toBeNull()
   })
 
+  it('is shown to no group once somebody from outside takes part, unless the user wants that', async () => {
+    await visit('/')
+    await click('bob')
+    await click('Bet with bob')
+    expect(await screen.findByRole('checkbox', { name: 'Flat' })).toBeChecked()
+    await click('Guest 1 guest')
+    expect(group('Flat')).not.toBeChecked()
+    expect(
+      screen.getByText(/^Only the people in the wager see it.*Guest 1 is not in your group/)
+    ).toBeVisible()
+    await userEvent.click(group('Flat')!)
+    expect(group('Flat')).toBeChecked()
+  })
+
+  it('finds people by their group', async () => {
+    await visit('/new')
+    await click('Somebody else')
+    const dialog = within(await screen.findByRole('dialog', { name: 'Who bets with you?' }))
+    expect(dialog.getByRole('button', { name: /Guest 1/ })).toBeVisible()
+    await userEvent.selectOptions(
+      dialog.getByRole('combobox', { name: 'Show people from' }),
+      'Crew'
+    )
+    expect(dialog.queryByRole('button', { name: /Guest 1|tom/ })).toBeNull()
+    expect(dialog.getByRole('button', { name: /bob/ })).toBeVisible()
+  })
+
   it('sends the number of a guest too, whom one gives the device', async () => {
     const round = 'POST /api/claims/NEW/rounds'
     server[CREATE] = ok({
@@ -145,7 +184,6 @@ describe('a new bet', () => {
     server['GET /api/claims/NEW'] = { status: 500, body: { error: { code: 'x', message: 'x' } } }
     await visit('/new')
     await type('It snows')
-    await click('Everyone')
     await click('Guest 1 guest')
     await click('10')
     await click('Bet with Guest 1')

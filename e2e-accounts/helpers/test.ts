@@ -152,17 +152,18 @@ export async function signUp(page: Page, address: string): Promise<string> {
 
 /** Fills the form of a new prediction with two outcomes and saves it. */
 export async function predict(page: Page, claim: string, yes: string, note = ''): Promise<void> {
-  await page.getByRole('link', { name: 'New', exact: true }).click()
+  await goByMenu(page, 'New bet')
   await page.getByRole('textbox', { name: 'Claim' }).fill(claim)
   await page.keyboard.press('Enter') // to the number
   await page.keyboard.type(yes)
-  await page.getByRole('textbox', { name: 'Why? (optional)' }).fill(note)
+  await page.getByRole('textbox', { name: 'Why do you think so? (optional)' }).fill(note)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: claim })).toBeFocused()
 }
 
-/** On a phone, the navigation has room for a few pages only. */
+/** The menu is behind the own face. An icon beside it leads to one of the pages too. */
 export async function goByMenu(page: Page, name: string): Promise<void> {
-  await page.getByRole('button', { name: 'Menu', exact: true }).click()
-  await page.getByRole('list', { name: 'All pages' }).getByRole('link', { name }).click()
+  await page.getByRole('button', { name: /^Menu/ }).click()
+  const bar = page.getByRole('navigation', { name: 'Main' })
+  await bar.getByRole('link', { name, exact: true }).last().click()
 }

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { askForMail, expect, signUp, test } from './helpers/test'
+import { askForMail, expect, signUp, test, goByMenu } from './helpers/test'
 
 test.describe('Login', () => {
   test('a new user logs in with the code and chooses a username', async ({ page, address }) => {
@@ -20,20 +20,11 @@ test.describe('Login', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('heading', { name: `Hello, ${username}` })).toBeVisible()
 
-    const nav = page.getByRole('navigation', { name: 'Main' })
-    await expect(nav.getByRole('link')).toHaveText([
-      'Home',
-      'Predictions',
-      'Wagers',
-      'Groups',
-      'Stats',
-      'New',
-    ])
-    await page.getByRole('link', { name: 'Calculator without saving' }).click()
+    await goByMenu(page, 'Calculator without saving')
     await expect(page.getByRole('heading', { name: 'Wager Calculator', level: 1 })).toBeVisible()
 
     await page.reload()
-    await page.getByRole('link', { name: 'Account', exact: true }).click()
+    await goByMenu(page, 'Account')
     await expect(page.getByRole('definition').filter({ hasText: username })).toBeVisible()
     await expect(page.getByText(address)).toBeVisible()
   })
@@ -89,7 +80,7 @@ test.describe('Login', () => {
     await expect(chooseUsername(second)).toBeVisible()
     await second.getByRole('textbox', { name: 'Username' }).fill(mine)
     await second.getByRole('button', { name: 'Save', exact: true }).click()
-    await second.getByRole('link', { name: 'Account', exact: true }).click()
+    await goByMenu(second, 'Account')
     await expect(second.getByText(other)).toBeVisible()
   })
 
@@ -155,7 +146,7 @@ test.describe('Login', () => {
     await phone.getByRole('button', { name: `Log in as ${address}` }).click()
     await expect(phone.getByRole('heading', { name: `Hello, ${username}` })).toBeVisible()
 
-    await page.getByRole('link', { name: 'Account', exact: true }).click()
+    await goByMenu(page, 'Account')
     await page.getByRole('button', { name: 'Log out', exact: true }).click()
     await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
     await phone.reload()
@@ -165,7 +156,7 @@ test.describe('Login', () => {
     await askForMail(page, address)
     await page.getByRole('textbox', { name: 'Code' }).fill((await readMail(address, 3)).code)
     await page.getByRole('main').getByRole('button', { name: 'Log in' }).click()
-    await page.getByRole('link', { name: 'Account', exact: true }).click()
+    await goByMenu(page, 'Account')
     await page.getByRole('button', { name: 'Log out on all devices' }).click()
     await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
 
@@ -215,7 +206,7 @@ test.describe('Accessibility', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('heading', { name: /^Hello/ })).toBeVisible()
     await check()
-    await page.getByRole('link', { name: 'Account', exact: true }).click()
+    await goByMenu(page, 'Account')
     await expect(page.getByText(address)).toBeVisible()
     await check()
   })

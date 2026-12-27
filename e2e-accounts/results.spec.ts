@@ -1,15 +1,13 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { askForMail, expect, signUp, test } from './helpers/test'
+import { askForMail, expect, signUp, test, goByMenu } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const claim = (page: Page) => page.getByRole('textbox', { name: 'Claim' })
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
-const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
-const tool = (page: Page) => page.getByRole('link', { name: 'How sure are you?' }).first()
 
 async function start(page: Page, text: string, kind?: RegExp): Promise<void> {
   if (kind) await page.getByRole('radio', { name: kind }).check()
@@ -33,9 +31,9 @@ async function answerAll(page: Page, text: string): Promise<void> {
 test.describe('"How sure are you?" and the account', () => {
   test('a result becomes a prediction and then a wager', async ({ page, address }) => {
     await signUp(page, address)
-    await nav(page).getByRole('link', { name: 'New' }).click()
+    await goByMenu(page, 'New bet')
     await claim(page).fill('Still writing this')
-    await tool(page).click()
+    await goByMenu(page, 'How sure are you?')
     await answerAll(page, 'The bridge opens on time')
     await page.getByRole('textbox', { name: /Resolution criteria/ }).fill('Open by noon')
     await page.getByRole('textbox', { name: 'Your adjusted belief (%)' }).fill('62.25')
@@ -60,16 +58,16 @@ test.describe('"How sure are you?" and the account', () => {
     await page.getByRole('tab', { name: 'Details' }).click()
     await expect(page.getByText('Open by noon')).toBeVisible()
 
-    await nav(page).getByRole('link', { name: 'New' }).click()
+    await goByMenu(page, 'New bet')
     await expect(claim(page)).toHaveValue('Still writing this')
 
     // Nothing of it is left for the next person at this browser
-    await tool(page).click()
+    await goByMenu(page, 'How sure are you?')
     await expect(page.getByText('“The bridge opens on time”')).toBeVisible()
-    await page.getByRole('link', { name: 'Account', exact: true }).click()
+    await goByMenu(page, 'Account')
     await button(page, 'Log out').click()
     await expect(title(page)).toHaveText('Betting is a tax on bullshit')
-    await nav(page).getByRole('link', { name: 'How sure are you?' }).click()
+    await goByMenu(page, 'How sure are you?')
     await expect(claim(page)).toHaveValue('')
   })
 
@@ -99,7 +97,7 @@ test.describe('"How sure are you?" and the account', () => {
   test('several outcomes keep their numbers', async ({ page, address }) => {
     await page.setViewportSize(PHONE)
     await signUp(page, address)
-    await tool(page).click()
+    await goByMenu(page, 'How sure are you?')
     await start(page, 'What is the weather tomorrow?', /One of several outcomes/)
     for (const [label, tier] of [
       ['Rain', 'likely'],
@@ -155,7 +153,7 @@ test.describe('Accessibility', () => {
     await answerAll(page, 'The bridge opens on time')
     await check(page)
     await signUp(page, address)
-    await tool(page).click()
+    await goByMenu(page, 'How sure are you?')
     await check(page)
     await button(page, 'Save or bet on this').click()
     await expect(page.getByText(/^Filled in with your result/)).toBeVisible()

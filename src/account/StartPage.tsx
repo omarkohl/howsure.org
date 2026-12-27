@@ -14,12 +14,10 @@ import { today } from './days'
 import type { Group } from './groups'
 import { invitationHash } from './invitationLink'
 import LearnCard from '../learn/LearnCard'
-import { CARD } from './looks'
 import type { NewWith } from './NewPage'
 import { CopyNote } from './notes'
 import { withNumbersInList } from './outbox'
 import { ASKED, stateInList, type ProposalState } from './proposals'
-import QuickEntry from './QuickEntry'
 import { SharedRow } from './SharedClaims'
 import PeopleSheet from './table/PeopleSheet'
 import {
@@ -38,7 +36,10 @@ import RoundTable, { PLACES } from './table/RoundTable'
 import TablePicker from './table/TablePicker'
 import GuestLink from './table/GuestLink'
 import { useKnown } from './table/useKnown'
+import { InTopBar } from '../TopBar'
 import { Button, ErrorText, Page } from '../ui'
+import Split from '../ui/Split'
+import Outsiders from './table/Outsiders'
 import Unsaved from './Unsaved'
 import { useDraft } from './useDraft'
 import { useLoad } from './useLoad'
@@ -120,81 +121,94 @@ function Home({ name }: { name: string }) {
         : known.filter(
             f => f.username && groups.find(g => g.id === table)?.usernames.includes(f.username)
           )
-    const { seats, more } = seated(byRecency(members, known), chosen, PLACES)
+    const isGroup = table !== EVERYONE
+    // At the table of a group sit its members only. Somebody else beside them would look like one of them
+    const outside = isGroup ? chosen.filter(c => !members.some(m => m.key === c.key)) : []
+    const { seats, more } = seated(
+      byRecency(members, known),
+      chosen.filter(c => !outside.includes(c)),
+      PLACES
+    )
     return (
-      <Page title={t('Hello, {name}', { name })} wide>
-        <CopyNote {...tasks} />
-        <div className="mt-3 grid gap-x-12 gap-y-4 lg:grid-cols-[28rem_minmax(0,1fr)]">
-          <div className="min-w-0 space-y-3 lg:sticky lg:top-4 lg:self-start">
-            <TablePicker groups={groups} table={table} onChange={table => change({ table })} />
-            <RoundTable
-              label={t('The table')}
-              seats={seats}
-              more={more}
-              chosen={isAlone ? [] : chosen}
-              isYouOn={isAlone}
-              onYou={() => change({ isAlone: !isAlone, chosen: [] })}
-              onToggle={toggle}
-              onMore={() => setIsSearching(true)}
-            >
-              <Middle
+      <>
+        <InTopBar>
+          <TablePicker groups={groups} table={table} onChange={table => change({ table })} />
+        </InTopBar>
+        <Split
+          table={
+            <>
+              <h1 tabIndex={-1} className="sr-only">
+                {t('Hello, {name}', { name })}
+              </h1>
+              <RoundTable
+                label={t('The table')}
+                seats={seats}
+                more={more}
                 chosen={isAlone ? [] : chosen}
-                open={openWith(chosen)}
-                todo={todo}
-                isAlone={isAlone}
-              />
-            </RoundTable>
-          </div>
-          <div className="min-w-0">
-            {/* Always within reach of a thumb */}
-            {!isAlone && (
-              <div className="flex gap-3">
-                <Button wide look="primary" onClick={start}>
-                  {chosen.length > 0
+                isYouOn={isAlone}
+                onYou={() => change({ isAlone: !isAlone, chosen: [] })}
+                onToggle={toggle}
+                onMore={() => setIsSearching(true)}
+              >
+                <Middle
+                  chosen={isAlone ? [] : chosen}
+                  open={openWith(chosen)}
+                  todo={todo}
+                  isAlone={isAlone}
+                />
+              </RoundTable>
+              {!isAlone && <Outsiders people={outside} onRemove={toggle} />}
+            </>
+          }
+          foot={
+            <div className="flex gap-3">
+              <Button wide look="primary" onClick={start}>
+                {isAlone
+                  ? t('New prediction')
+                  : chosen.length > 0
                     ? t('Bet with {names}', { names: listOf(chosen.map(f => f.name)) })
                     : t('New bet')}
-                </Button>
-                {chosen.length === 0 && (
-                  <Button wide onClick={() => change({ isAlone: true, chosen: [] })}>
+              </Button>
+              {!isAlone && chosen.length === 0 && (
+                <div className="shrink-0">
+                  <Button onClick={() => navigate(pathFor('new', import.meta.env.BASE_URL))}>
                     {t('Just for me')}
                   </Button>
-                )}
-              </div>
-            )}
-            {isAlone ? (
-              <Mine
-                tasks={tasks.data}
-                problem={problem}
-                onClose={() => change({ isAlone: false })}
-              />
-            ) : (
-              <>
-                <Waiting />
-                <Unsaved>{t('These are only on this device. Open them to save them.')}</Unsaved>
-                {problem ? (
-                  problem
-                ) : !tasks.data ? (
-                  <p className="mt-6 text-gray-600">{t('Loading…')}</p>
-                ) : chosen.length > 0 ? (
-                  <With
-                    chosen={chosen}
-                    wagers={all}
-                    group={group}
-                    others={
-                      table === EVERYONE && chosen.some(f => f.username)
-                        ? fittingGroups(groups, chosen).map(g => g.name)
-                        : []
-                    }
-                    onClear={() => change({ chosen: [] })}
-                  />
-                ) : (
-                  <Overview tasks={tasks.data} onTasks={tasks.setData} wagers={all} group={group} />
-                )}
-                {groupError}
-              </>
-            )}
-          </div>
-        </div>
+                </div>
+              )}
+            </div>
+          }
+        >
+          <CopyNote {...tasks} />
+          <Waiting />
+          <Unsaved>{t('These are only on this device. Open them to save them.')}</Unsaved>
+          {isAlone ? (
+            <Mine tasks={tasks.data} problem={problem} onClose={() => change({ isAlone: false })} />
+          ) : (
+            <>
+              {problem ? (
+                problem
+              ) : !tasks.data ? (
+                <p className="text-gray-600">{t('Loading…')}</p>
+              ) : chosen.length > 0 ? (
+                <With
+                  chosen={chosen}
+                  wagers={all}
+                  group={group}
+                  others={
+                    !isGroup && chosen.some(f => f.username)
+                      ? fittingGroups(groups, chosen).map(g => g.name)
+                      : []
+                  }
+                  onClear={() => change({ chosen: [] })}
+                />
+              ) : (
+                <Overview tasks={tasks.data} onTasks={tasks.setData} wagers={all} group={group} />
+              )}
+              {groupError}
+            </>
+          )}
+        </Split>
         <PeopleSheet
           title={t('Your friends')}
           isOpen={isSearching}
@@ -209,7 +223,7 @@ function Home({ name }: { name: string }) {
           onToggle={toggle}
           onClose={() => setIsSearching(false)}
         />
-      </Page>
+      </>
     )
   }
   return table === EVERYONE ? page(null) : <WithGroup key={table} id={table} page={page} />
@@ -246,8 +260,8 @@ function Middle({
   todo: number
   isAlone: boolean
 }) {
-  const number = 'text-5xl leading-none font-semibold'
-  const text = 'text-base leading-tight font-medium wrap-anywhere'
+  const number = 'text-5xl leading-none font-semibold lg:text-8xl'
+  const text = 'text-base leading-tight font-medium wrap-anywhere lg:text-2xl'
   if (isAlone) return <p className={text}>{t('What do you think will happen?')}</p>
   if (chosen.length > 0) {
     return (
@@ -441,9 +455,8 @@ function Mine({
           </Button>
         </div>
       </div>
-      <QuickEntry place="start" />
       {problem}
-      <Section title={t('Do you know the result?')} claims={results.filter(isDueNow)} />
+      <Section title={t('Do you know the result?')} claims={results.filter(isDueNow)} isHot />
       <Section
         title={t('Expected next')}
         claims={results.filter(claim => !isDueNow(claim)).slice(0, 3)}
@@ -494,7 +507,7 @@ function Invitations({
           </h2>
           <ul className="max-w-2xl space-y-3">
             {open.map(({ id, inviter, expiresAt }) => (
-              <li key={id} className={`${CARD} space-y-1`}>
+              <li key={id} className={'bg-glow space-y-1 rounded-2xl px-3 pt-2.5'}>
                 <p className="wrap-anywhere text-gray-900">
                   <Trans
                     text="{name} invites you to a wager"
@@ -564,6 +577,7 @@ function ToDo(tasks: Tasks) {
           .filter(Boolean)
           .join(' ')}
         claims={due}
+        isHot
       />
       <Section
         title={t('Do you agree?')}
@@ -571,6 +585,7 @@ function ToDo(tasks: Tasks) {
           'Somebody says what happened, or wants to change something. Open it to see what follows.'
         )}
         claims={asked}
+        isHot
       />
       <Section
         title={t('Disputed results')}
@@ -645,22 +660,25 @@ function Section({
   title,
   hint,
   claims,
+  isHot,
   children,
 }: {
   title: string
   hint?: string
   claims: ClaimSummary[]
+  /** It waits for the user */
+  isHot?: boolean
   children?: ReactNode
 }) {
   const id = useId()
   if (claims.length === 0) return null
   return (
-    <section aria-labelledby={id} className="mt-8 space-y-3">
+    <section aria-labelledby={id} className="mt-6 space-y-2 first:mt-0">
       <h2 id={id} className={TITLE}>
         {title}
       </h2>
       {hint && <p className="-mt-2 text-sm text-gray-600">{hint}</p>}
-      <Folded all={claims}>{claims => <ClaimRows claims={claims} mixed />}</Folded>
+      <Folded all={claims}>{claims => <ClaimRows claims={claims} mixed isHot={isHot} />}</Folded>
       {children}
     </section>
   )
@@ -670,13 +688,13 @@ function Shared({ title, shared }: { title: string; shared: Group['shared'] }) {
   const id = useId()
   if (shared.length === 0) return null
   return (
-    <section aria-labelledby={id} className="mt-8 space-y-3">
+    <section aria-labelledby={id} className="mt-6 space-y-2 first:mt-0">
       <h2 id={id} className={TITLE}>
         {title}
       </h2>
       <Folded all={shared}>
         {shared => (
-          <ul className="space-y-3">
+          <ul className="-mx-3">
             {shared.map(claim => (
               <li key={claim.id}>
                 <SharedRow claim={claim} />

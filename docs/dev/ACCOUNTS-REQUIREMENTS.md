@@ -40,9 +40,8 @@ person edits everything, and the state is in the URL. A saved claim has permissi
 phases, and its URL holds only an id. Someone who is logged in never meets the calculator by
 default.
 
-- **Navigation**: logged out shows the calculator and "Log in". Logged in shows predictions,
-  wagers and groups instead; the root is the start page with open tasks. The calculator is then
-  only a footer link, "Calculator without saving".
+- **Navigation** (2026-12-27, before that a bar): no menu bar and no footer. All pages are in a menu behind the own face. The root is
+  the table with the friends and the open tasks. The calculator is only in the menu then, as "Calculator without saving".
 - **One "New" button** when logged in: claim and own numbers, then "Save" or "Save and bet".
   Without people it stays a personal prediction, with people it becomes a wager. "Make it a wager" on an
   existing prediction opens the same second step.

@@ -35,20 +35,20 @@ import { GroupChoice, StakeFields } from './table/BetFields'
 import PassDevice from './table/PassDevice'
 import PeopleSheet, { ROW } from './table/PeopleSheet'
 import {
-  byRecency,
-  EVERYONE,
   fittingGroups,
   groupAtFirst,
   isGuest,
+  outsidersOf,
   seated,
   stranger,
   type Friend,
 } from './table/people'
 import RoundTable, { PLACES } from './table/RoundTable'
-import TablePicker from './table/TablePicker'
+import Certainty from './Certainty'
+import Split from '../ui/Split'
 import { useKnown } from './table/useKnown'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
-import { Button, ErrorText, Page, TextArea, TextField } from '../ui'
+import { Button, ErrorText, Page, TextArea } from '../ui'
 import Unsaved from './Unsaved'
 import { useLoad } from './useLoad'
 import { useIsOpen } from './useIsOpen'
@@ -244,7 +244,40 @@ function NewForm({
     )
   }
   return (
-    <Page title={t(TITLE)} wide>
+    <Split
+      form={{
+        onKeyDown: toNumbersOnEnter,
+        onSubmit: event => {
+          event.preventDefault()
+          submit()
+        },
+      }}
+      table={
+        <TableOfPeople
+          bet={bet}
+          text={draft.text.trim()}
+          groups={groups}
+          known={known}
+          onChange={changeBet}
+        />
+      }
+      foot={
+        <Button submit look="primary" wide>
+          {isBusy
+            ? t('Saving…')
+            : people.length === 0
+              ? t('Save')
+              : guests.length === people.length
+                ? t('Bet with {names}', { names: listOf(people.map(p => p.name)) })
+                : t('Invite {names}', {
+                    names: listOf(people.filter(p => !isGuest(p)).map(p => p.name)),
+                  })}
+        </Button>
+      }
+    >
+      <h1 tabIndex={-1} className="text-xl font-semibold text-gray-900 focus:outline-none">
+        {t(TITLE)}
+      </h1>
       {isAgain && (
         <p className="mt-2 wrap-anywhere text-gray-700">
           {draft.isOfGroup
@@ -280,144 +313,125 @@ function NewForm({
       <Unsaved except={draft.key}>
         {t('These are only on this device. Open them to save them.')}
       </Unsaved>
-      <form
-        noValidate
-        onKeyDown={toNumbersOnEnter}
-        onSubmit={event => {
-          event.preventDefault()
-          submit()
-        }}
-        className="mt-6 grid gap-x-12 gap-y-8 max-lg:max-w-2xl lg:grid-cols-[minmax(0,1fr)_26rem]"
-      >
-        <div className="min-w-0 space-y-8">
-          <div>
-            <TextField
-              label={t('Claim')}
-              placeholder={t('It will snow on New Year’s Eve')}
-              autoFocus
-              autoComplete="off"
-              enterKeyHint="next"
-              wide
-              value={draft.text}
-              onChange={text => change({ text })}
-            />
-            <Why lesson="question" text="What is a good question?" />
-          </div>
-          <div>
-            <h2 className="font-semibold text-gray-900">{t('How likely is it?')}</h2>
-            <NumbersField
-              whose={t('Your')}
-              outcomes={draft.outcomes}
-              numbers={draft.numbers}
-              onChange={numbers => change({ numbers })}
-            />
-            <div className="flex flex-wrap gap-x-6">
-              <Why lesson="find" text="How do I find my number?" />
-              {people.length > 0 && (
-                <Why lesson="honest" text="Can I win more with another number?" />
-              )}
-            </div>
-          </div>
-          <TextArea
-            label={t('Why?')}
-            optional
-            value={draft.note}
-            onChange={note => change({ note })}
+      <div className="mt-1 space-y-7">
+        <div>
+          <input
+            aria-label={t('Claim')}
+            placeholder={t('It will snow on New Year’s Eve')}
+            autoFocus={hasKeyboard()}
+            autoComplete="off"
+            enterKeyHint="next"
+            value={draft.text}
+            onChange={event => change({ text: event.target.value })}
+            className="min-h-12 w-full border-b-3 border-gray-900 bg-transparent text-xl text-gray-900 placeholder:text-gray-500 focus:border-blue-600 focus:outline-none"
           />
-          <ExpectedField
-            hint={t('You are reminded then to say what happened.')}
-            draft={draft}
-            onChange={change}
-          />
-        </div>
-        <div className="min-w-0 space-y-3 lg:row-span-2">
-          <h2 className="font-semibold text-gray-900">{t('Who bets with you?')}</h2>
-          <TableOfPeople bet={bet} groups={groups} known={known} onChange={changeBet} />
-        </div>
-        <div className="min-w-0 space-y-8">
-          {people.length > 0 && (
-            <>
-              <StakeFields bet={bet} stakes={stakes} onChange={changeBet} />
-              <GroupChoice
-                key={people.map(p => p.key).join()}
-                fitting={fitting}
-                chosen={seenBy.map(g => g.id)}
-                onChange={groups => changeBet({ groups })}
-              />
-            </>
-          )}
-          <details
-            open={!fitsQuickForm({ ...draft, note: '', bet: undefined })}
-            className="min-w-0"
-          >
-            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-blue-700">
+          <Why lesson="question" text="What is a good question?" />
+          <details open={!fitsQuickForm({ ...draft, note: '', bet: undefined })}>
+            <summary className="min-h-11 py-2 text-sm font-medium text-blue-700">
               {t('Other outcomes, details')}
             </summary>
             <div className="mt-2 space-y-6">
               <MoreFields draft={draft} onChange={change} />
             </div>
           </details>
-          <div className="space-y-3">
-            {(problem || error) && <ErrorText>{problem || error}</ErrorText>}
-            {earlier && (
-              <SavedBefore id={earlier}>
-                {t('Your first try was saved, without your last changes.')}
-              </SavedBefore>
+        </div>
+        <div>
+          <h2 className={HEADING}>{t('How likely is it?')}</h2>
+          <NumbersField
+            whose={t('Your')}
+            outcomes={draft.outcomes}
+            numbers={draft.numbers}
+            onChange={numbers => change({ numbers })}
+          />
+          <Certainty numbers={draft.numbers.map(n => n.probability.toNumber())} />
+          <div className="flex flex-wrap gap-x-6">
+            <Why lesson="find" text="How do I find my number?" />
+            {people.length > 0 && (
+              <Why lesson="honest" text="Can I win more with another number?" />
             )}
-            <Button submit look="primary" wide>
-              {isBusy
-                ? t('Saving…')
-                : people.length === 0
-                  ? t('Save')
-                  : guests.length === people.length
-                    ? t('Bet with {names}', { names: listOf(people.map(p => p.name)) })
-                    : t('Invite {names}', {
-                        names: listOf(people.filter(p => !isGuest(p)).map(p => p.name)),
-                      })}
-            </Button>
-            <p className="text-sm wrap-anywhere text-gray-600">
-              {people.length === 0
-                ? t(
-                    'Nobody is chosen, so this is a prediction just for you. You can still bet on it later.'
-                  )
-                : guests.length > 0
-                  ? t(
-                      'Next, you give the device to {names}. Nobody sees your number and your amount until then.',
-                      {
-                        names: listOf(guests.map(p => p.name)),
-                      }
-                    )
-                  : t('Nobody sees your number before the others have said theirs.')}
-            </p>
           </div>
         </div>
-      </form>
-    </Page>
+        <TextArea
+          label={t('Why do you think so?')}
+          optional
+          value={draft.note}
+          onChange={note => change({ note })}
+        />
+        {people.length > 0 && <StakeFields bet={bet} stakes={stakes} onChange={changeBet} />}
+        <ExpectedField
+          hint={t('You are reminded then to say what happened.')}
+          draft={draft}
+          onChange={change}
+        />
+        {people.length > 0 && (
+          <GroupChoice
+            key={people.map(p => p.key).join()}
+            fitting={fitting}
+            chosen={seenBy.map(g => g.id)}
+            outsiders={
+              bet.groups
+                ? []
+                : outsidersOf(
+                    groups.find(g => g.id === bet.table),
+                    people
+                  )
+            }
+            onChange={groups => changeBet({ groups })}
+          />
+        )}
+        {(problem || error) && <ErrorText>{problem || error}</ErrorText>}
+        {earlier && (
+          <SavedBefore id={earlier}>
+            {t('Your first try was saved, without your last changes.')}
+          </SavedBefore>
+        )}
+        <p className="text-sm wrap-anywhere text-gray-700">
+          {people.length === 0
+            ? t(
+                'Nobody is chosen, so this is a prediction just for you. You can still bet on it later.'
+              )
+            : guests.length > 0
+              ? t(
+                  'Next, you give the device to {names}. Nobody sees your number and your amount until then.',
+                  { names: listOf(guests.map(p => p.name)) }
+                )
+              : t('Nobody sees your number before the others have said theirs.')}
+        </p>
+      </div>
+    </Split>
   )
 }
+
+const HEADING = 'font-semibold text-gray-900'
+
+/** With a touch screen, the keyboard would cover the table and most of the form. */
+const hasKeyboard = () => !window.matchMedia?.('(pointer: coarse)').matches
 
 /** Why the page of the claim has opened with the form for the bet */
 export interface NotStarted {
   notStarted?: string
 }
 
-/** The seats of the group at whose table the user sits. A tap is enough to bet with somebody. */
+/** The usual friends. A tap is enough to bet with somebody. */
 function TableOfPeople({
-  bet: { people, table: asked },
+  bet: { people, table },
+  text,
   groups,
   known,
   onChange,
 }: {
   bet: NewBet
+  text: string
   groups: ReturnType<typeof useKnown>['groups']
   known: Friend[]
   onChange: (change: Partial<NewBet>) => void
 }) {
   const [isSearching, setIsSearching] = useState(false)
-  const group = groups.find(g => g.id === asked)
-  const table = group?.id ?? EVERYONE
-  const here = group ? known.filter(f => f.username && group.usernames.includes(f.username)) : known
-  const { seats, more } = seated(here, people, PLACES)
+  // Those of the table from which the user has come are the nearest. Here, nobody sits at the table of a group
+  const group = groups.find(g => g.id === table)
+  const isNear = (f: Friend) => !!f.username && !!group?.usernames.includes(f.username)
+  const nearest = [...known.filter(isNear), ...known.filter(f => !isNear(f))]
+  const { seats, more } = seated(nearest, people, PLACES)
   const toggle = (friend: Friend) => {
     const isIn = people.some(p => p.key === friend.key)
     if (!isIn && people.length >= MAX_OTHERS) return
@@ -427,7 +441,6 @@ function TableOfPeople({
   }
   return (
     <>
-      <TablePicker groups={groups} table={table} onChange={table => onChange({ table })} />
       <RoundTable
         label={t('Who bets with you?')}
         seats={seats}
@@ -436,10 +449,11 @@ function TableOfPeople({
         onToggle={toggle}
         onMore={() => setIsSearching(true)}
       >
-        <p className="text-base leading-tight font-medium wrap-anywhere">
-          {people.length === 0
-            ? t('Tap whoever sees it differently')
-            : t('You and {names}', { names: listOf(people.map(p => p.name)) })}
+        <p className="line-clamp-5 text-lg leading-tight font-semibold wrap-anywhere lg:text-3xl">
+          {text ||
+            (people.length === 0
+              ? t('Tap whoever sees it differently')
+              : t('You and {names}', { names: listOf(people.map(p => p.name)) }))}
         </p>
       </RoundTable>
       {people.length >= MAX_OTHERS && (
@@ -450,11 +464,8 @@ function TableOfPeople({
       <PeopleSheet
         title={t('Who bets with you?')}
         isOpen={isSearching}
-        people={[
-          ...people.filter(p => !known.some(k => k.key === p.key)),
-          ...byRecency(here, known),
-          ...known.filter(k => !here.some(h => h.key === k.key)),
-        ]}
+        people={[...people.filter(p => !known.some(k => k.key === p.key)), ...nearest]}
+        groups={groups}
         chosen={people}
         onToggle={toggle}
         onClose={() => setIsSearching(false)}

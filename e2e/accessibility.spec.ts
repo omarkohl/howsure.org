@@ -108,6 +108,7 @@ test.describe('Accessibility', () => {
   test('navigating with the keyboard moves focus to the new page heading', async ({ page }) => {
     await page.goto('/')
     const nav = page.getByRole('navigation', { name: 'Main' })
+    await nav.getByRole('button', { name: 'Menu' }).press('Enter')
     await nav.getByRole('link', { name: 'Wager Calculator' }).focus()
     await page.keyboard.press('Enter')
 
