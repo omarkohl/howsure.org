@@ -15,7 +15,7 @@ import {
 } from './claims'
 
 /**
- * What needs the consent of others: the result of a wager, to cancel a round of it, to change its text, or who sees it.
+ * What needs the consent of others: the result of a wager, to cancel the bet, to change its text, or who sees it.
  */
 export type Proposal = Claim['proposals'][number]
 export type ProposalOfResult = Proposal & { result: NonNullable<Proposal['result']> }
@@ -47,14 +47,10 @@ export const shareOf = ({ proposals }: Claim) =>
 /** What all have to decide before there can be another question, or null */
 export function whatIsAsked(claim: Claim): string | null {
   const toCancel = cancelOf(claim)
-  if (toCancel) return `whether to cancel ${nameOfRound(claim, toCancel.round)}`
+  if (toCancel) return 'whether to cancel the bet'
   if (changeOf(claim)) return 'whether to change the text'
   return shareOf(claim) ? 'who sees the wager' : null
 }
-
-/** "round 2", or "the bet" if there is only one */
-export const nameOfRound = ({ rounds }: Claim, number: number) =>
-  rounds.length === 1 ? 'the bet' : `round ${number}`
 
 export const isInRound = (claim: Claim, round: Round) =>
   claim.participants.some(
@@ -91,7 +87,7 @@ export const lateRounds = ({ rounds }: Claim, knownAt = Infinity) =>
 /** Who pays whom, also if it is only a preview */
 export type Transfer = Pick<Claim['settlements'][number], 'from' | 'to' | 'amount'>
 
-/** Who will pay whom, as the server calculates it: from the payouts of all rounds together. */
+/** Who will pay whom, as the server calculates it. */
 export const settlementsOf = (claim: Claim, result: Proposed): Transfer[] =>
   settle(claim, payoutsOf(claim, result))
 
@@ -110,23 +106,8 @@ function payoutsOf(claim: Claim, result: Proposed): Payout[] {
     })
 }
 
-/** What each person would win or lose in all rounds together, in the order of `participants`, in hundredths */
-export const totalsOf = (claim: Claim, outcome: number): number[] =>
-  totals(claim, payoutsOf(claim, { outcome, knownOn: '', allRounds: true })).map(t =>
-    t.amount.times(100).toNumber()
-  )
-
-/** Who will pay whom if a round is cancelled after the result */
-export function settlementsWithout(claim: Claim, { number }: Round): Transfer[] {
-  const others = claim.rounds.filter(round => round.counts && round.number !== number)
-  const payouts = others.flatMap(round =>
-    round.participants.map(({ participant, payout }) => ({
-      participantId: String(participant),
-      amount: new Decimal(payout ?? 0).div(100),
-    }))
-  )
-  return settle(claim, payouts)
-}
+/** Who will pay whom if the bet is cancelled after the result: what was paid goes back. */
+export const settlementsWithoutBet = (claim: Claim): Transfer[] => settle(claim, [])
 
 const totals = (claim: Claim, payouts: Payout[]): Payout[] =>
   claim.participants.map(({ id }) => ({
@@ -174,18 +155,16 @@ function newsOfCancelling(before: Claim, now: Claim): string | null {
   const isNew = ({ number, cancelledAt }: Round) =>
     cancelledAt !== null && before.rounds.some(r => r.number === number && r.cancelledAt === null)
   const cancelled = now.rounds.find(isNew)
-  if (cancelled) return `${upper(nameOfRound(now, cancelled.number))} is cancelled.`
+  if (cancelled) return 'The bet is cancelled.'
   const old = cancelOf(before)
   const open = cancelOf(now)
   if (open && open.id !== old?.id) {
-    return `${whoProposes(now, open)} to cancel ${nameOfRound(now, open.round)}.${
+    return `${whoProposes(now, open)} to cancel the bet.${
       isOwn(now, open) ? ' It is cancelled when all in it have agreed.' : ''
     }`
   }
   if (open) return newVotes(now, old!, open)
-  return old
-    ? `${upper(nameOfRound(now, old.round))} is not cancelled: the proposal is over.`
-    : null
+  return old ? 'The bet is not cancelled: the proposal is over.' : null
 }
 
 function newsOfChange(before: Claim, now: Claim): string | null {
@@ -220,8 +199,6 @@ function newsOfSharing(before: Claim, now: Claim): string | null {
 /** "Bob proposes to show this wager to Choir" */
 export const whatIsProposed = (claim: Claim, proposal: ProposalToShare) =>
   `${whoProposes(claim, proposal)} ${proposal.share.withdraw ? 'that this wager is not shown any more to' : 'to show this wager to'} ${proposal.share.name}`
-
-const upper = (text: string) => text[0].toUpperCase() + text.slice(1)
 
 function newVotes(now: Claim, old: Proposal, open: Proposal): string | null {
   const news = open.voters.flatMap(({ participant, agrees }) => {
@@ -261,7 +238,7 @@ export interface Difference {
 
 export type VoteAction = 'agree' | 'dispute' | 'withdraw'
 
-/** `claim` is what the user has seen. If nobody else in the round has an account, it is cancelled at once. */
+/** `claim` is what the user has seen. If nobody else in it has an account, it is cancelled at once. */
 export const proposeToCancel = ({ id, version }: Claim, { number }: Round, key: string) =>
   asUser(
     call('post', '/claims/{id}/proposals', {

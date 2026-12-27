@@ -73,7 +73,7 @@ export function problemOfOwn(own: {
 const problemOfAll = (people: { probabilities: number[] }[]) =>
   people.map(p => problemOfNumbers({ ...p, note: '' })).find(Boolean) ?? null
 
-/** Of another round, or the answer to one */
+/** Of the answer to a round that waits */
 export const problemOfRound = (
   claim: Claim,
   round: Omit<Parameters<typeof problemOfBet>[0], 'taken'>

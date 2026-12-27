@@ -216,21 +216,6 @@ func TestWithoutAResultOnlyWhatIsReceivedStays(t *testing.T) {
 	wantPaid(t, omar.setResult(c, 1), "omar Baani 480")
 }
 
-func TestSomebodyNewSeesNoEarlierPayments(t *testing.T) {
-	s := newSite(t)
-	omar, eve := s.user("omar"), s.user("eve")
-	c := omar.setResult(omar.offer(omar.create(rain), bet), 0)
-	omar.received(c, 0).claim(t)
-	c = omar.send("DELETE", "/api/claims/"+c.ID+"/result", "").claim(t)
-	c = omar.nextRound(c, secondBet, "", byLink("Eve"), byLink("Bo")).claim(t)
-	joined := eve.join(token(c, 0), devisBet).claim(t)
-	if joined.Waiting != nil {
-		wantPaid(t, joined, "")
-	} else {
-		t.Error("the round has started: this test checks nothing")
-	}
-}
-
 func TestOpenPayments(t *testing.T) {
 	s := newSite(t)
 	omar, devi, eve := s.user("omar"), s.user("devi"), s.user("eve")

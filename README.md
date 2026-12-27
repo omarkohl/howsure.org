@@ -46,7 +46,7 @@ A second tool, **How sure are you?**, helps you put a number on how likely you t
 
 - save predictions, change their mind as often as they like, and see later how good they were
 - save wagers with friends who have no account: one person types everything
-- invite friends with an account, who enter their own numbers without seeing the others first, bet again in later rounds, and agree on the result
+- invite friends with an account, who enter their own numbers without seeing the others first, and agree on the result
 - see who still has to pay whom
 - get a mail when somebody invites them or proposes a result, and when a result is expected
 - share predictions with a group of friends, who see all numbers and notes of them, and wagers, if everybody in them agrees; rankings show who is best

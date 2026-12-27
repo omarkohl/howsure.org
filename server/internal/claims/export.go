@@ -85,7 +85,6 @@ type ExportedRound struct {
 // ExportedWaiting is a round in which not everybody has answered yet.
 type ExportedWaiting struct {
 	Number      int64                `json:"number"`
-	Proposer    *string              `json:"proposer"`
 	CreatedAt   time.Time            `json:"createdAt"`
 	People      []ExportedAnswer     `json:"people"`
 	Invitations []ExportedInvitation `json:"invitations"`
@@ -93,7 +92,6 @@ type ExportedWaiting struct {
 
 type ExportedAnswer struct {
 	Name   *string  `json:"name"`
-	State  string   `json:"state"`
 	MaxBet *float64 `json:"maxBet"`
 }
 
@@ -255,11 +253,8 @@ func exportOf(v View) Exported {
 			Number: w.Number, CreatedAt: moment(w.CreatedAt),
 			People: []ExportedAnswer{}, Invitations: []ExportedInvitation{},
 		}
-		if w.Proposer != nil {
-			e.Waiting.Proposer = names[*w.Proposer]
-		}
 		for _, p := range w.People {
-			answer := ExportedAnswer{Name: names[p.Participant], State: p.State}
+			answer := ExportedAnswer{Name: names[p.Participant]}
 			if p.MaxBet != nil {
 				most := whole(*p.MaxBet)
 				answer.MaxBet = &most

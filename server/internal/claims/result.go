@@ -106,7 +106,7 @@ func (c *Claims) ClearResult(ctx context.Context, viewer int64, id string) (View
 		if err := errors.Join(tx.ClearResult(id), tx.SkipReminders(id, c.now())); err != nil {
 			return err
 		}
-		if err := c.endProposals(tx, found); err != nil { // of somebody who has deleted the account
+		if err := endProposals(tx, found); err != nil { // of somebody who has deleted the account
 			return err
 		}
 		for _, r := range found.rounds {

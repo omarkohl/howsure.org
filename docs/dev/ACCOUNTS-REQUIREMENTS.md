@@ -19,7 +19,7 @@ Result of a requirements interview (2026-12-23). All [releases](#releases) are b
 - **Log**: one person's dated predictions on a claim, each with an optional note.
 - **Personal prediction**: a claim with only its creator's log.
 - **Round**: a bet on a claim between 2-8 participants. Each has a prediction and a max bet.
-- **Wager**: a claim with at least one round. All its rounds share claim, unit and result.
+- **Wager**: a claim with one round.
 - **Guest**: a participant without an account; a name typed in by the creator.
 
 ## Releases
@@ -49,7 +49,7 @@ default.
 - **Nearly as quick as the calculator with guests only**: all guests on one screen, one amount
   for everyone, nothing hidden, the result set with one click. Otherwise users would go back to
   the calculator.
-- **Page of a claim**: tabs for the present, the rounds (or the log), the chart and the details;
+- **Page of a claim**: tabs for the present, the log, the chart and the details;
   the actions stay at the bottom.
 - **`/wager` when logged in**: without a hash it redirects to "New". With a hash (a shared
   link) it opens the calculator, as the link is all there is, with "Save to my account": the
@@ -109,33 +109,28 @@ default.
 - A round prediction is also an entry in the participant's log. The rest of the log stays
   private unless its owner shares it. Private notes are never copied into a round.
 
-### More rounds
+### One round
 
-- Any participant can propose a new round; those who accept (at least two) enter new hidden
-  numbers, prefilled with their own last log entry.
-- Rounds add up. The total amount at risk is shown before accepting.
-- **New people can join later**, with a new round: friends hear of a bet and want to take part.
-  Earlier rounds do not change. Knowing the numbers of earlier rounds is acceptable, but the new
-  person should not see them before they submitted their own.
+- A wager has one round (2026-12-27, before that there could be more). Whoever wants to bet again, or with other people,
+  copies the wager, also while it is open: that is rare, so it is under "More".
 - There is no "replace": it would ask the person who turned out right to give up their
-  advantage. All participants can agree to **cancel** a round; it stays visible as cancelled.
-- A chart shows how the participants' predictions changed over the rounds.
+  advantage. All participants can agree to **cancel** the bet; it stays visible as cancelled.
 
 ### Result
 
 1. Any participant with an account proposes the outcome and the date it became known. This
-   stops new rounds and submissions.
+   stops submissions.
 2. The others confirm or dispute. Guests have no vote. After 7 days, silence is a
    confirmation; one reminder is sent before.
 3. One dispute sets the wager to "disputed": no payout, no effect on rankings, until all
    agree. Groups see who disputed.
 4. "No valid result" is a possible result: nobody pays, nothing counts.
 5. A confirmed result can be corrected if all agree.
-6. A round revealed after the date the result became known does not count, unless all agree.
+6. A bet that started after the date the result became known does not count, unless all agree.
 
 ### Payments
 
-- One settlement per wager, over all its rounds. The receiver marks a payment as received
+- One settlement per wager. The receiver marks a payment as received
   (for a guest, the user does it), separately for each payer.
 - "Open payments" lists what is owed, per person and unit, cookies and hugs included.
 
@@ -154,7 +149,7 @@ default.
 Two per group, members only, for "this year" and "all time":
 
 - **Wagers**: average of (others' average Brier score − own Brier score), so easy claims give
-  no advantage. A wager counts once, as the average of its rounds. Guests never count, not
+  no advantage. Guests never count, not
   even in the others' average. Only wagers shared with the group before the result count.
   Minimum 5.
 - **Personal predictions**: Brier score, on the honour system. Only predictions the group can
@@ -168,24 +163,24 @@ show all numbers from the first result on, with a note while there are fewer tha
 
 ### Notifications
 
-Mail only when the user has to act: invitation to a wager or round, result proposed (plus the
+Mail only when the user has to act: invitation to a wager, result proposed (plus the
 reminder), expected result date reached. Each type can be turned off. The start page shows the
 same items.
 
 ## Edge cases
 
 - **Text or outcomes change**: free while alone. Once another person has entered a prediction,
-  all round participants are asked; after 7 days, silence is consent (2026-12-27, before that it was not). Old versions stay
+  all participants are asked; after 7 days, silence is consent (2026-12-27, before that it was not). Old versions stay
   visible.
 - **Make my own copy**: gives a private claim and moves the user's log to it, so nothing counts
-  twice. Rounds stay in the original and stay binding. Only before the result.
-- **Bet again, predict again**: once there is a result, also "No valid result", each participant with an account can
+  twice. The bet stays in the original and stays binding. Only before the result.
+- **Bet again, predict again**: at any time after the start, or once there is a result, also "No valid result", each participant with an account can
   start the same claim anew, for something that recurs. "New" opens with text, details and outcomes filled in, for a
   wager also with the people and the unit; all of it can be changed. The date and all numbers are new. The first claim stays
   as it is. Nothing is saved, and nobody is invited, before the user says so.
 - **Separate bets with different people on one claim**: use a copy each, so one cannot block
   the other's result.
-- **Deleting a claim** others use is not possible, only leaving it. Open rounds stay valid.
+- **Deleting a claim** others use is not possible, only leaving it. The bet stays valid.
 - **Withdrawing a shared prediction** is possible; the group sees that it happened.
 - **Leaving a group** removes the member's personal predictions from it. A wager stays if
   another participant is still a member.

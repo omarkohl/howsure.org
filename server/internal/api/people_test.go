@@ -19,18 +19,15 @@ import (
 
 	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/mail"
-	"github.com/omarkohl/howsure.org/server/internal/reminders"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
-// posted sends the mails about invitations and new rounds that wait, and returns them by address, as they go out in any order.
+// posted sends the mails about invitations that wait, and returns them by address, as they go out in any order.
 func (s *site) posted() []mail.Message {
 	s.t.Helper()
 	before := len(s.mails)
-	for _, queue := range []*reminders.Queue{s.invitationMails, s.roundMails} {
-		if err := queue.SendDue(s.t.Context()); err != nil {
-			s.t.Fatal(err)
-		}
+	if err := s.invitationMails.SendDue(s.t.Context()); err != nil {
+		s.t.Fatal(err)
 	}
 	mails := s.mails[before:]
 	slices.SortFunc(mails, func(a, b mail.Message) int { return strings.Compare(a.To, b.To) })

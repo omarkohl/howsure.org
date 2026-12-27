@@ -93,7 +93,7 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 		if err := tx.SetStakes(created.ID, w.Stakes); err != nil {
 			return err
 		}
-		round, err := tx.AddRound(created.ID, 1, 0, now, now)
+		round, err := tx.AddRound(created.ID, now, now)
 		if err != nil {
 			return err
 		}

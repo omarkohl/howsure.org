@@ -39,9 +39,6 @@ func (c *Claims) Copy(ctx context.Context, viewer int64, id string, k Key) (copi
 			return err
 		}
 		for _, e := range found.entriesOf(found.participant(viewer)) {
-			if round := found.waiting(); round != nil && round.ID == e.RoundID {
-				continue // follow sends it, once the round has started or is over
-			}
 			if err := passOn(tx, e, id, copied, participant, outcomes); err != nil {
 				return err
 			}
@@ -79,46 +76,6 @@ func passOn(tx *store.Tx, e store.Entry, from, to string, participant int64, out
 	return tx.AddEntry(e, outcomes)
 }
 
-// follow sends on what is new in a log that goes on elsewhere: the numbers of a round that has started just now, or
-// those that have become private as a round is over. It must follow both. A copy with a result or with other names of the
-// outcomes gets nothing: there, the numbers would change a score that is final, or could mean something else.
-func follow(tx *store.Tx, id string, started int64) error {
-	found, err := read(tx, id)
-	if err != nil {
-		return err
-	}
-	for _, p := range found.participants {
-		if p.LogMovedTo == "" {
-			continue
-		}
-		isNew := func(e store.Entry) bool { return e.RoundID == 0 || e.RoundID == started }
-		entries := slices.DeleteFunc(found.entriesOf(p.ID), func(e store.Entry) bool { return !isNew(e) })
-		if len(entries) == 0 {
-			continue
-		}
-		copied, err := read(tx, p.LogMovedTo)
-		for err == nil && copied.participantOf(p.UserID).LogMovedTo != "" {
-			copied, err = read(tx, copied.participantOf(p.UserID).LogMovedTo)
-		}
-		if err != nil {
-			return err
-		}
-		if copied.Result != nil || !slices.Equal(labelsOf(copied.outcomes), labelsOf(found.outcomes)) {
-			continue
-		}
-		to := copied.participant(p.UserID)
-		for _, e := range entries {
-			if err := passOn(tx, e, id, copied.ID, to, copied.outcomes); err != nil {
-				return err
-			}
-		}
-		if err := tx.RaiseOwnVersion(to); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 func firstID(e store.Entry) int64 {
 	if e.EnteredAs != 0 {
 		return e.EnteredAs
@@ -126,8 +83,8 @@ func firstID(e store.Entry) int64 {
 	return e.ID
 }
 
-// giveLogBack is for a copy that is deleted. What the user has not entered there counts again where the log came from,
-// also if it has followed later; the rest is deleted with the copy.
+// giveLogBack is for a copy that is deleted. What the user has not entered there counts again where the log came
+// from; the rest is deleted with the copy.
 func giveLogBack(tx *store.Tx, copied claim, user int64) error {
 	from, err := tx.ClaimBeforeCopy(copied.ID, user)
 	if err != nil || from == "" {

@@ -1586,71 +1586,34 @@
   ],
   "claims": [
     {
-      "name": "all rounds together",
+      "name": "one result",
       "claim": "Will it rain?",
       "people": 4,
-      "rounds": [
-        {
-          "startedAt": 100,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 4000,
-              "predictions": [7000, 3000]
-            },
-            {
-              "person": 1,
-              "maxBet": 4000,
-              "predictions": [3000, 7000]
-            },
-            {
-              "person": 2,
-              "maxBet": 4000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        },
-        {
-          "startedAt": 200,
-          "bets": [
-            {
-              "person": 1,
-              "maxBet": 1500,
-              "predictions": [8000, 2000]
-            },
-            {
-              "person": 3,
-              "maxBet": 2500,
-              "predictions": [1500, 8500]
-            }
-          ]
-        },
-        {
-          "startedAt": 300,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 9999,
-              "predictions": [6500, 3500]
-            },
-            {
-              "person": 1,
-              "maxBet": 777,
-              "predictions": [9100, 900]
-            },
-            {
-              "person": 2,
-              "maxBet": 5000,
-              "predictions": [200, 9800]
-            },
-            {
-              "person": 3,
-              "maxBet": 1000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        }
-      ],
+      "round": {
+        "startedAt": 200,
+        "bets": [
+          {
+            "person": 0,
+            "maxBet": 9999,
+            "predictions": [6500, 3500]
+          },
+          {
+            "person": 1,
+            "maxBet": 777,
+            "predictions": [9100, 900]
+          },
+          {
+            "person": 2,
+            "maxBet": 5000,
+            "predictions": [200, 9800]
+          },
+          {
+            "person": 3,
+            "maxBet": 1000,
+            "predictions": [5000, 5000]
+          }
+        ]
+      },
       "results": [
         {
           "outcome": 0,
@@ -1660,9 +1623,9 @@
       ],
       "settlements": [
         [
-          [3, 0, 936],
-          [2, 0, 404],
-          [2, 1, 83]
+          [2, 1, 339],
+          [2, 0, 220],
+          [2, 3, 88]
         ]
       ]
     },
@@ -1670,68 +1633,31 @@
       "name": "a round that has started in the same second counts",
       "claim": "Will it rain?",
       "people": 4,
-      "rounds": [
-        {
-          "startedAt": 100,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 4000,
-              "predictions": [7000, 3000]
-            },
-            {
-              "person": 1,
-              "maxBet": 4000,
-              "predictions": [3000, 7000]
-            },
-            {
-              "person": 2,
-              "maxBet": 4000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        },
-        {
-          "startedAt": 200,
-          "bets": [
-            {
-              "person": 1,
-              "maxBet": 1500,
-              "predictions": [8000, 2000]
-            },
-            {
-              "person": 3,
-              "maxBet": 2500,
-              "predictions": [1500, 8500]
-            }
-          ]
-        },
-        {
-          "startedAt": 300,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 9999,
-              "predictions": [6500, 3500]
-            },
-            {
-              "person": 1,
-              "maxBet": 777,
-              "predictions": [9100, 900]
-            },
-            {
-              "person": 2,
-              "maxBet": 5000,
-              "predictions": [200, 9800]
-            },
-            {
-              "person": 3,
-              "maxBet": 1000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        }
-      ],
+      "round": {
+        "startedAt": 200,
+        "bets": [
+          {
+            "person": 0,
+            "maxBet": 9999,
+            "predictions": [6500, 3500]
+          },
+          {
+            "person": 1,
+            "maxBet": 777,
+            "predictions": [9100, 900]
+          },
+          {
+            "person": 2,
+            "maxBet": 5000,
+            "predictions": [200, 9800]
+          },
+          {
+            "person": 3,
+            "maxBet": 1000,
+            "predictions": [5000, 5000]
+          }
+        ]
+      },
       "results": [
         {
           "outcome": 1,
@@ -1741,78 +1667,41 @@
       ],
       "settlements": [
         [
-          [0, 3, 926],
-          [0, 1, 194],
-          [0, 2, 160]
+          [1, 2, 388],
+          [1, 3, 81],
+          [0, 3, 49]
         ]
       ]
     },
     {
-      "name": "the last two are late",
+      "name": "it is late",
       "claim": "Will it rain?",
       "people": 4,
-      "rounds": [
-        {
-          "startedAt": 100,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 4000,
-              "predictions": [7000, 3000]
-            },
-            {
-              "person": 1,
-              "maxBet": 4000,
-              "predictions": [3000, 7000]
-            },
-            {
-              "person": 2,
-              "maxBet": 4000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        },
-        {
-          "startedAt": 200,
-          "bets": [
-            {
-              "person": 1,
-              "maxBet": 1500,
-              "predictions": [8000, 2000]
-            },
-            {
-              "person": 3,
-              "maxBet": 2500,
-              "predictions": [1500, 8500]
-            }
-          ]
-        },
-        {
-          "startedAt": 300,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 9999,
-              "predictions": [6500, 3500]
-            },
-            {
-              "person": 1,
-              "maxBet": 777,
-              "predictions": [9100, 900]
-            },
-            {
-              "person": 2,
-              "maxBet": 5000,
-              "predictions": [200, 9800]
-            },
-            {
-              "person": 3,
-              "maxBet": 1000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        }
-      ],
+      "round": {
+        "startedAt": 200,
+        "bets": [
+          {
+            "person": 0,
+            "maxBet": 9999,
+            "predictions": [6500, 3500]
+          },
+          {
+            "person": 1,
+            "maxBet": 777,
+            "predictions": [9100, 900]
+          },
+          {
+            "person": 2,
+            "maxBet": 5000,
+            "predictions": [200, 9800]
+          },
+          {
+            "person": 3,
+            "maxBet": 1000,
+            "predictions": [5000, 5000]
+          }
+        ]
+      },
       "results": [
         {
           "outcome": 0,
@@ -1820,79 +1709,37 @@
           "allRounds": false
         }
       ],
-      "settlements": [
-        [
-          [1, 0, 1120],
-          [1, 2, 160]
-        ]
-      ]
+      "settlements": [[]]
     },
     {
-      "name": "the last two are late, but count all the same",
+      "name": "it is late, but counts all the same",
       "claim": "Will it rain?",
       "people": 4,
-      "rounds": [
-        {
-          "startedAt": 100,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 4000,
-              "predictions": [7000, 3000]
-            },
-            {
-              "person": 1,
-              "maxBet": 4000,
-              "predictions": [3000, 7000]
-            },
-            {
-              "person": 2,
-              "maxBet": 4000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        },
-        {
-          "startedAt": 200,
-          "bets": [
-            {
-              "person": 1,
-              "maxBet": 1500,
-              "predictions": [8000, 2000]
-            },
-            {
-              "person": 3,
-              "maxBet": 2500,
-              "predictions": [1500, 8500]
-            }
-          ]
-        },
-        {
-          "startedAt": 300,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 9999,
-              "predictions": [6500, 3500]
-            },
-            {
-              "person": 1,
-              "maxBet": 777,
-              "predictions": [9100, 900]
-            },
-            {
-              "person": 2,
-              "maxBet": 5000,
-              "predictions": [200, 9800]
-            },
-            {
-              "person": 3,
-              "maxBet": 1000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        }
-      ],
+      "round": {
+        "startedAt": 200,
+        "bets": [
+          {
+            "person": 0,
+            "maxBet": 9999,
+            "predictions": [6500, 3500]
+          },
+          {
+            "person": 1,
+            "maxBet": 777,
+            "predictions": [9100, 900]
+          },
+          {
+            "person": 2,
+            "maxBet": 5000,
+            "predictions": [200, 9800]
+          },
+          {
+            "person": 3,
+            "maxBet": 1000,
+            "predictions": [5000, 5000]
+          }
+        ]
+      },
       "results": [
         {
           "outcome": 0,
@@ -1902,153 +1749,41 @@
       ],
       "settlements": [
         [
-          [3, 0, 936],
-          [2, 0, 404],
-          [2, 1, 83]
+          [2, 1, 339],
+          [2, 0, 220],
+          [2, 3, 88]
         ]
       ]
-    },
-    {
-      "name": "all are late",
-      "claim": "Will it rain?",
-      "people": 4,
-      "rounds": [
-        {
-          "startedAt": 100,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 4000,
-              "predictions": [7000, 3000]
-            },
-            {
-              "person": 1,
-              "maxBet": 4000,
-              "predictions": [3000, 7000]
-            },
-            {
-              "person": 2,
-              "maxBet": 4000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        },
-        {
-          "startedAt": 200,
-          "bets": [
-            {
-              "person": 1,
-              "maxBet": 1500,
-              "predictions": [8000, 2000]
-            },
-            {
-              "person": 3,
-              "maxBet": 2500,
-              "predictions": [1500, 8500]
-            }
-          ]
-        },
-        {
-          "startedAt": 300,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 9999,
-              "predictions": [6500, 3500]
-            },
-            {
-              "person": 1,
-              "maxBet": 777,
-              "predictions": [9100, 900]
-            },
-            {
-              "person": 2,
-              "maxBet": 5000,
-              "predictions": [200, 9800]
-            },
-            {
-              "person": 3,
-              "maxBet": 1000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        }
-      ],
-      "results": [
-        {
-          "outcome": 0,
-          "knownAt": 99,
-          "allRounds": false
-        }
-      ],
-      "settlements": [[]]
     },
     {
       "name": "no valid result",
       "claim": "Will it rain?",
       "people": 4,
-      "rounds": [
-        {
-          "startedAt": 100,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 4000,
-              "predictions": [7000, 3000]
-            },
-            {
-              "person": 1,
-              "maxBet": 4000,
-              "predictions": [3000, 7000]
-            },
-            {
-              "person": 2,
-              "maxBet": 4000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        },
-        {
-          "startedAt": 200,
-          "bets": [
-            {
-              "person": 1,
-              "maxBet": 1500,
-              "predictions": [8000, 2000]
-            },
-            {
-              "person": 3,
-              "maxBet": 2500,
-              "predictions": [1500, 8500]
-            }
-          ]
-        },
-        {
-          "startedAt": 300,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 9999,
-              "predictions": [6500, 3500]
-            },
-            {
-              "person": 1,
-              "maxBet": 777,
-              "predictions": [9100, 900]
-            },
-            {
-              "person": 2,
-              "maxBet": 5000,
-              "predictions": [200, 9800]
-            },
-            {
-              "person": 3,
-              "maxBet": 1000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        }
-      ],
+      "round": {
+        "startedAt": 200,
+        "bets": [
+          {
+            "person": 0,
+            "maxBet": 9999,
+            "predictions": [6500, 3500]
+          },
+          {
+            "person": 1,
+            "maxBet": 777,
+            "predictions": [9100, 900]
+          },
+          {
+            "person": 2,
+            "maxBet": 5000,
+            "predictions": [200, 9800]
+          },
+          {
+            "person": 3,
+            "maxBet": 1000,
+            "predictions": [5000, 5000]
+          }
+        ]
+      },
       "results": [
         {
           "outcome": null,
@@ -2062,68 +1797,31 @@
       "name": "the other outcome is a correction",
       "claim": "Will it rain?",
       "people": 4,
-      "rounds": [
-        {
-          "startedAt": 100,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 4000,
-              "predictions": [7000, 3000]
-            },
-            {
-              "person": 1,
-              "maxBet": 4000,
-              "predictions": [3000, 7000]
-            },
-            {
-              "person": 2,
-              "maxBet": 4000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        },
-        {
-          "startedAt": 200,
-          "bets": [
-            {
-              "person": 1,
-              "maxBet": 1500,
-              "predictions": [8000, 2000]
-            },
-            {
-              "person": 3,
-              "maxBet": 2500,
-              "predictions": [1500, 8500]
-            }
-          ]
-        },
-        {
-          "startedAt": 300,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 9999,
-              "predictions": [6500, 3500]
-            },
-            {
-              "person": 1,
-              "maxBet": 777,
-              "predictions": [9100, 900]
-            },
-            {
-              "person": 2,
-              "maxBet": 5000,
-              "predictions": [200, 9800]
-            },
-            {
-              "person": 3,
-              "maxBet": 1000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        }
-      ],
+      "round": {
+        "startedAt": 200,
+        "bets": [
+          {
+            "person": 0,
+            "maxBet": 9999,
+            "predictions": [6500, 3500]
+          },
+          {
+            "person": 1,
+            "maxBet": 777,
+            "predictions": [9100, 900]
+          },
+          {
+            "person": 2,
+            "maxBet": 5000,
+            "predictions": [200, 9800]
+          },
+          {
+            "person": 3,
+            "maxBet": 1000,
+            "predictions": [5000, 5000]
+          }
+        ]
+      },
       "results": [
         {
           "outcome": 0,
@@ -2138,14 +1836,14 @@
       ],
       "settlements": [
         [
-          [3, 0, 936],
-          [2, 0, 404],
-          [2, 1, 83]
+          [2, 1, 339],
+          [2, 0, 220],
+          [2, 3, 88]
         ],
         [
-          [0, 3, 1056],
-          [0, 2, 273],
-          [1, 2, 275]
+          [1, 2, 388],
+          [1, 3, 81],
+          [0, 3, 49]
         ]
       ]
     },
@@ -2153,68 +1851,31 @@
       "name": "an earlier day is a correction",
       "claim": "Will it rain?",
       "people": 4,
-      "rounds": [
-        {
-          "startedAt": 100,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 4000,
-              "predictions": [7000, 3000]
-            },
-            {
-              "person": 1,
-              "maxBet": 4000,
-              "predictions": [3000, 7000]
-            },
-            {
-              "person": 2,
-              "maxBet": 4000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        },
-        {
-          "startedAt": 200,
-          "bets": [
-            {
-              "person": 1,
-              "maxBet": 1500,
-              "predictions": [8000, 2000]
-            },
-            {
-              "person": 3,
-              "maxBet": 2500,
-              "predictions": [1500, 8500]
-            }
-          ]
-        },
-        {
-          "startedAt": 300,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 9999,
-              "predictions": [6500, 3500]
-            },
-            {
-              "person": 1,
-              "maxBet": 777,
-              "predictions": [9100, 900]
-            },
-            {
-              "person": 2,
-              "maxBet": 5000,
-              "predictions": [200, 9800]
-            },
-            {
-              "person": 3,
-              "maxBet": 1000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        }
-      ],
+      "round": {
+        "startedAt": 200,
+        "bets": [
+          {
+            "person": 0,
+            "maxBet": 9999,
+            "predictions": [6500, 3500]
+          },
+          {
+            "person": 1,
+            "maxBet": 777,
+            "predictions": [9100, 900]
+          },
+          {
+            "person": 2,
+            "maxBet": 5000,
+            "predictions": [200, 9800]
+          },
+          {
+            "person": 3,
+            "maxBet": 1000,
+            "predictions": [5000, 5000]
+          }
+        ]
+      },
       "results": [
         {
           "outcome": 0,
@@ -2234,87 +1895,47 @@
       ],
       "settlements": [
         [
-          [3, 0, 936],
-          [2, 0, 404],
-          [2, 1, 83]
+          [2, 1, 339],
+          [2, 0, 220],
+          [2, 3, 88]
         ],
         [
-          [3, 0, 1024],
-          [1, 0, 96],
-          [1, 2, 160]
+          [2, 1, 339],
+          [2, 0, 220],
+          [2, 3, 88]
         ],
-        [
-          [1, 0, 1120],
-          [1, 2, 160]
-        ]
+        []
       ]
     },
     {
-      "name": "late rounds count after a correction",
+      "name": "a late round counts after a correction",
       "claim": "Will it rain?",
       "people": 4,
-      "rounds": [
-        {
-          "startedAt": 100,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 4000,
-              "predictions": [7000, 3000]
-            },
-            {
-              "person": 1,
-              "maxBet": 4000,
-              "predictions": [3000, 7000]
-            },
-            {
-              "person": 2,
-              "maxBet": 4000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        },
-        {
-          "startedAt": 200,
-          "bets": [
-            {
-              "person": 1,
-              "maxBet": 1500,
-              "predictions": [8000, 2000]
-            },
-            {
-              "person": 3,
-              "maxBet": 2500,
-              "predictions": [1500, 8500]
-            }
-          ]
-        },
-        {
-          "startedAt": 300,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 9999,
-              "predictions": [6500, 3500]
-            },
-            {
-              "person": 1,
-              "maxBet": 777,
-              "predictions": [9100, 900]
-            },
-            {
-              "person": 2,
-              "maxBet": 5000,
-              "predictions": [200, 9800]
-            },
-            {
-              "person": 3,
-              "maxBet": 1000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        }
-      ],
+      "round": {
+        "startedAt": 200,
+        "bets": [
+          {
+            "person": 0,
+            "maxBet": 9999,
+            "predictions": [6500, 3500]
+          },
+          {
+            "person": 1,
+            "maxBet": 777,
+            "predictions": [9100, 900]
+          },
+          {
+            "person": 2,
+            "maxBet": 5000,
+            "predictions": [200, 9800]
+          },
+          {
+            "person": 3,
+            "maxBet": 1000,
+            "predictions": [5000, 5000]
+          }
+        ]
+      },
       "results": [
         {
           "outcome": 1,
@@ -2333,87 +1954,44 @@
         }
       ],
       "settlements": [
+        [],
         [
-          [0, 1, 1120],
-          [0, 2, 160]
+          [1, 2, 388],
+          [1, 3, 81],
+          [0, 3, 49]
         ],
-        [
-          [0, 3, 1056],
-          [0, 2, 273],
-          [1, 2, 275]
-        ],
-        [
-          [0, 1, 1120],
-          [0, 2, 160]
-        ]
+        []
       ]
     },
     {
       "name": "no valid result any more, and one again",
       "claim": "Will it rain?",
       "people": 4,
-      "rounds": [
-        {
-          "startedAt": 100,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 4000,
-              "predictions": [7000, 3000]
-            },
-            {
-              "person": 1,
-              "maxBet": 4000,
-              "predictions": [3000, 7000]
-            },
-            {
-              "person": 2,
-              "maxBet": 4000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        },
-        {
-          "startedAt": 200,
-          "bets": [
-            {
-              "person": 1,
-              "maxBet": 1500,
-              "predictions": [8000, 2000]
-            },
-            {
-              "person": 3,
-              "maxBet": 2500,
-              "predictions": [1500, 8500]
-            }
-          ]
-        },
-        {
-          "startedAt": 300,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 9999,
-              "predictions": [6500, 3500]
-            },
-            {
-              "person": 1,
-              "maxBet": 777,
-              "predictions": [9100, 900]
-            },
-            {
-              "person": 2,
-              "maxBet": 5000,
-              "predictions": [200, 9800]
-            },
-            {
-              "person": 3,
-              "maxBet": 1000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        }
-      ],
+      "round": {
+        "startedAt": 200,
+        "bets": [
+          {
+            "person": 0,
+            "maxBet": 9999,
+            "predictions": [6500, 3500]
+          },
+          {
+            "person": 1,
+            "maxBet": 777,
+            "predictions": [9100, 900]
+          },
+          {
+            "person": 2,
+            "maxBet": 5000,
+            "predictions": [200, 9800]
+          },
+          {
+            "person": 3,
+            "maxBet": 1000,
+            "predictions": [5000, 5000]
+          }
+        ]
+      },
       "results": [
         {
           "outcome": 0,
@@ -2433,114 +2011,52 @@
       ],
       "settlements": [
         [
-          [3, 0, 936],
-          [2, 0, 404],
-          [2, 1, 83]
+          [2, 1, 339],
+          [2, 0, 220],
+          [2, 3, 88]
         ],
         [],
         [
-          [3, 0, 1024],
-          [1, 0, 96],
-          [1, 2, 160]
+          [2, 1, 339],
+          [2, 0, 220],
+          [2, 3, 88]
         ]
       ]
     },
     {
-      "name": "the rests of three rounds",
+      "name": "the rest of a round",
       "claim": "Will 🌧️ beat ☀️ in the 👩‍🚀 poll?",
       "people": 5,
-      "rounds": [
-        {
-          "startedAt": 100,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 500,
-              "predictions": [400, 9600]
-            },
-            {
-              "person": 1,
-              "maxBet": 500,
-              "predictions": [7100, 2900]
-            },
-            {
-              "person": 2,
-              "maxBet": 500,
-              "predictions": [7100, 2900]
-            },
-            {
-              "person": 3,
-              "maxBet": 500,
-              "predictions": [400, 9600]
-            },
-            {
-              "person": 4,
-              "maxBet": 500,
-              "predictions": [2100, 7900]
-            }
-          ]
-        },
-        {
-          "startedAt": 200,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 500,
-              "predictions": [400, 9600]
-            },
-            {
-              "person": 1,
-              "maxBet": 500,
-              "predictions": [7100, 2900]
-            },
-            {
-              "person": 2,
-              "maxBet": 500,
-              "predictions": [7100, 2900]
-            },
-            {
-              "person": 3,
-              "maxBet": 500,
-              "predictions": [400, 9600]
-            },
-            {
-              "person": 4,
-              "maxBet": 500,
-              "predictions": [2100, 7900]
-            }
-          ]
-        },
-        {
-          "startedAt": 300,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 500,
-              "predictions": [400, 9600]
-            },
-            {
-              "person": 1,
-              "maxBet": 500,
-              "predictions": [7100, 2900]
-            },
-            {
-              "person": 2,
-              "maxBet": 500,
-              "predictions": [7100, 2900]
-            },
-            {
-              "person": 3,
-              "maxBet": 500,
-              "predictions": [400, 9600]
-            },
-            {
-              "person": 4,
-              "maxBet": 500,
-              "predictions": [2100, 7900]
-            }
-          ]
-        }
-      ],
+      "round": {
+        "startedAt": 100,
+        "bets": [
+          {
+            "person": 0,
+            "maxBet": 500,
+            "predictions": [400, 9600]
+          },
+          {
+            "person": 1,
+            "maxBet": 500,
+            "predictions": [7100, 2900]
+          },
+          {
+            "person": 2,
+            "maxBet": 500,
+            "predictions": [7100, 2900]
+          },
+          {
+            "person": 3,
+            "maxBet": 500,
+            "predictions": [400, 9600]
+          },
+          {
+            "person": 4,
+            "maxBet": 500,
+            "predictions": [2100, 7900]
+          }
+        ]
+      },
       "results": [
         {
           "outcome": 0,
@@ -2555,16 +2071,16 @@
       ],
       "settlements": [
         [
-          [0, 1, 741],
-          [3, 1, 93],
-          [3, 2, 648],
-          [4, 2, 183]
+          [0, 1, 247],
+          [3, 1, 31],
+          [3, 2, 216],
+          [4, 2, 61]
         ],
         [
-          [1, 0, 262],
-          [1, 3, 104],
-          [2, 3, 158],
-          [2, 4, 208]
+          [1, 0, 131],
+          [1, 3, 52],
+          [2, 3, 79],
+          [2, 4, 104]
         ]
       ]
     },
@@ -2572,28 +2088,26 @@
       "name": "payments received before a correction",
       "claim": "Will it rain?",
       "people": 3,
-      "rounds": [
-        {
-          "startedAt": 100,
-          "bets": [
-            {
-              "person": 0,
-              "maxBet": 4000,
-              "predictions": [7000, 3000]
-            },
-            {
-              "person": 1,
-              "maxBet": 4000,
-              "predictions": [3000, 7000]
-            },
-            {
-              "person": 2,
-              "maxBet": 4000,
-              "predictions": [5000, 5000]
-            }
-          ]
-        }
-      ],
+      "round": {
+        "startedAt": 100,
+        "bets": [
+          {
+            "person": 0,
+            "maxBet": 4000,
+            "predictions": [7000, 3000]
+          },
+          {
+            "person": 1,
+            "maxBet": 4000,
+            "predictions": [3000, 7000]
+          },
+          {
+            "person": 2,
+            "maxBet": 4000,
+            "predictions": [5000, 5000]
+          }
+        ]
+      },
       "results": [
         {
           "outcome": 0,

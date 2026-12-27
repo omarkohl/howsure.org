@@ -145,15 +145,15 @@ func TestCreateAndReadAClaim(t *testing.T) {
 		`"participants":[{"id":%d,"kind":"you","name":"omar","username":"omar","leftAt":null}],`+
 		`"entries":[{"id":%d,"participant":%d,"round":null,"createdAt":1800000000,"madeAt":null,"probabilities":[3334,3333,3333],`+
 		`"note":"Clouds","mayDelete":false}],"rounds":[],"waiting":null,"result":null,"score":null,"settlements":[],"atRisk":0,"proposals":[],"versions":[],"logMovedTo":null,"copyOf":null,"askAgain":null,`+
-		`"may":{"addEntry":true,"copy":false,"addRound":true,"proposeRound":false,"addGuests":true,"edit":true,"changeText":true,"proposeChange":false,"changeOutcomes":true,"setResult":true,"proposeResult":false,"delete":true,`+
-		`"answer":false,"leaveRound":false,"leave":false,"manageRound":false,"startRound":false,"withdrawRound":false,"shareLog":true,"shareLogAnywhere":true,"proposeShare":false},"takesPart":true,"groups":[],"logGroups":[],"logs":[],"deletedEntries":[]}`,
+		`"may":{"addEntry":true,"copy":false,"addRound":true,"addGuests":true,"edit":true,"changeText":true,"proposeChange":false,"changeOutcomes":true,"setResult":true,"proposeResult":false,"delete":true,`+
+		`"answer":false,"leaveRound":false,"leave":false,"manageRound":false,"startRound":false,"shareLog":true,"shareLogAnywhere":true,"proposeShare":false},"takesPart":true,"groups":[],"logGroups":[],"logs":[],"deletedEntries":[]}`,
 		c.ID, outcomes, person, entry, person)
 	created.want(t, 200, want)
 	b.send("GET", "/api/claims/"+c.ID, "").want(t, 200, want)
 	b.send("GET", "/api/claims?kind=predictions", "").want(t, 200, fmt.Sprintf(
 		`{"claims":[{"id":%q,"text":" It rains\ttomorrow 🌧️ ","expectedOn":"2027-02-28","outcomes":%s,`+
 			`"others":[],"usernames":[],"probabilities":[3334,3333,3333],"updatedAt":1800000000,"result":null,"stakes":null,`+
-			`"payout":null,"score":null,"waiting":false,"asked":false,"hasBet":false,"mayWithdraw":false,"shared":false,"left":false,"proposals":[]}]}`, c.ID, outcomes))
+			`"payout":null,"score":null,"waiting":false,"hasBet":false,"shared":false,"left":false,"proposals":[]}]}`, c.ID, outcomes))
 	if len(c.ID) != 26 {
 		t.Errorf("id %q", c.ID)
 	}

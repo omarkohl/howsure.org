@@ -18,7 +18,7 @@ export default function GroupsSeeIt({
       {ofWager.length > 0 && (
         <p className="text-sm wrap-anywhere text-gray-700">
           {namesSee(ofWager)} this wager, and so your numbers, your amount and your note once the
-          round starts.
+          wager starts.
         </p>
       )}
       {see && (

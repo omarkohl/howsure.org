@@ -153,9 +153,9 @@ test.describe('Wagers with people who are here', () => {
     await number(page, 'Your', 'Yes').fill('90')
     await button(page, 'Save').click()
     await expect(page.getByRole('tabpanel')).toContainText('you say Yes 90%. Only you see it')
-    await tab(page, 'Rounds').click()
+    await tab(page, 'Log').click()
     await expect(page.getByRole('tabpanel').getByRole('heading')).toHaveText(
-      'Round 1 · up to 5 cookies each'
+      'Bet · up to 5 cookies each'
     )
     await expect(button(page, 'Make it a wager')).toHaveCount(0)
     await tab(page, 'Chart').click()
@@ -301,7 +301,7 @@ test.describe('Accessibility', () => {
     await button(page, 'Add a private entry').click()
     await check(page)
     await button(page, 'Save').click()
-    for (const name of ['Now', 'Rounds', 'Chart', 'Details']) {
+    for (const name of ['Now', 'Log', 'Chart', 'Details']) {
       await tab(page, name).click()
       await check(page)
     }

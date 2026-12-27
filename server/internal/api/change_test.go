@@ -245,65 +245,7 @@ func TestAChangeWhileARoundWaits(t *testing.T) {
 	}
 }
 
-func TestAChangeWhileALaterRoundWaits(t *testing.T) {
-	s := newSite(t)
-	omar, devi, eve := s.user("omar"), s.user("devi"), s.user("eve")
-	c := s.wagerOf(omar, devi)
-	c = omar.nextRound(c, secondBet, "", byLink("Eve")).claim(t)
-	eve.join(token(c, 0), evesBet).claim(t)
-
-	// Eve has a bet on this text, although she sees nothing of the earlier round
-	c = omar.change(c).claim(t)
-	c = devi.vote(c, c.Proposals[0].ID, true).claim(t)
-	if c.Text != oldText || len(eve.tasks().Proposals) != 1 {
-		t.Errorf("without eve: %+v", c)
-	}
-	wantHidden(t, "eve", eve.everything(c), "omar", "devi")
-
-	// Nor does she find out that a round is to be cancelled of which she sees nothing
-	omar.send("DELETE", fmt.Sprintf("/api/claims/%s/proposals/%d", c.ID, c.Proposals[0].ID), "").claim(t)
-	c = omar.cancel(c, 1).claim(t)
-	if eve.get(c).May.ProposeChange {
-		t.Error("eve may propose a change")
-	}
-	eve.change(c).wantError(t, 409, "conflict")
-	devi.vote(c, c.Proposals[0].ID, false).claim(t)
-	c = omar.change(c).claim(t)
-	devi.vote(c, c.Proposals[0].ID, true).claim(t)
-
-	// It does not hold the round up
-	c = devi.answer(c, own(devisSecond)).claim(t)
-	if len(c.Rounds) != 2 {
-		t.Errorf("not started: %+v", c.Waiting)
-	}
-	wantText(t, eve.vote(c, c.Proposals[0].ID, true).claim(t), true)
-}
-
-// Whoever came only for a round that ends has no say any more.
 func TestAChangeWhenThoseWhoWaitedLeave(t *testing.T) {
-	start := func(t *testing.T) (omar, devi, eve *browser, c claims.View) {
-		s := newSite(t)
-		omar, devi, eve = s.user("omar"), s.user("devi"), s.user("eve")
-		c = s.wagerOf(omar, devi)
-		c = omar.nextRound(c, secondBet, "", byLink("Eve")).claim(t)
-		eve.join(token(c, 0), evesBet).claim(t)
-		c = omar.change(c).claim(t)
-		return omar, devi, eve, devi.vote(c, c.Proposals[0].ID, true).claim(t)
-	}
-	t.Run("the round is withdrawn", func(t *testing.T) {
-		omar, _, _, c := start(t)
-		wantText(t, omar.withdraw(c).claim(t), true)
-	})
-	t.Run("she leaves", func(t *testing.T) {
-		omar, _, eve, c := start(t)
-		eve.decline(c)
-		wantText(t, omar.get(c), true)
-	})
-	t.Run("she deletes the account", func(t *testing.T) {
-		omar, _, eve, c := start(t)
-		eve.deleteAccount("eve")
-		wantText(t, omar.get(c), true)
-	})
 	t.Run("only the owner is left, who has not agreed", func(t *testing.T) {
 		s := newSite(t)
 		omar, devi := s.user("omar"), s.user("devi")

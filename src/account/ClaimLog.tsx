@@ -24,7 +24,7 @@ import { groupsSee, isOwn, whoSees } from './sharing'
 import { Button, ErrorText } from '../ui'
 import { useRequest } from './useRequest'
 
-/** All rounds and the entries outside of them, the newest first. */
+/** The bet and the entries outside of it, the newest first. */
 export default function ClaimLog({
   claim,
   onDeleted,
@@ -33,7 +33,7 @@ export default function ClaimLog({
   claim: Claim
   /** Both are only for those who take part */
   onDeleted?: (claim: Claim) => void
-  /** Asks before it proposes to cancel a round */
+  /** Asks before it proposes to cancel the bet */
   onCancel?: (round: Round) => void
 }) {
   const [asked, setAsked] = useState<Entry | null>(null)
@@ -43,7 +43,6 @@ export default function ClaimLog({
       const path = { id: claim.id, entry: entry.id }
       onDeleted?.(await asUser(call('delete', '/claims/{id}/entries/{entry}', { path })))
     })
-  const newest = claim.rounds[claim.rounds.length - 1]
   // A round stands where its first entry is
   const moments = claim.entries.filter(
     (e, i) => e.round === null || claim.entries.findIndex(other => other.round === e.round) === i
@@ -71,12 +70,7 @@ export default function ClaimLog({
           return (
             <li key={entry.id} className={CARD}>
               {round ? (
-                <RoundCard
-                  claim={claim}
-                  round={round}
-                  startsOpen={claim.rounds.length < 3 || round === newest}
-                  onCancel={() => onCancel?.(round)}
-                />
+                <RoundCard claim={claim} round={round} onCancel={() => onCancel?.(round)} />
               ) : entry.round !== null ? (
                 <WaitingCard claim={claim} round={entry.round} />
               ) : (
@@ -154,9 +148,7 @@ function WaitingCard({ claim, round }: { claim: Claim; round: number }) {
       <p className="text-xs text-gray-600">
         {formatTime(claim.waiting!.createdAt)} · only you see these numbers
       </p>
-      <h2 className="mt-1 text-sm font-semibold text-gray-900">
-        Round {round} · waiting for answers
-      </h2>
+      <h2 className="mt-1 text-sm font-semibold text-gray-900">Bet · waiting for answers</h2>
       <ul className="mt-2 space-y-2 text-sm text-gray-900">
         {claim.entries
           .filter(entry => entry.round === round)
@@ -207,13 +199,10 @@ type Bet = Round['participants'][number]
 function RoundCard({
   claim,
   round,
-  startsOpen,
   onCancel,
 }: {
   claim: Claim
   round: Round
-  /** With many rounds, the numbers of the older ones have to be asked for */
-  startsOpen: boolean
   onCancel: () => void
 }) {
   const people = peopleOf(claim)
@@ -261,7 +250,7 @@ function RoundCard({
         )}
       </p>
       <h2 className="mt-1 text-sm font-semibold text-gray-900">
-        Round {round.number} · up to {amountInWords(most, stakes)} each
+        Bet · up to {amountInWords(most, stakes)} each
         {round.cancelledAt !== null && ' · cancelled'}
       </h2>
       {round.cancelledAt !== null ? (
@@ -275,19 +264,10 @@ function RoundCard({
           </p>
         )
       )}
-      {startsOpen ? (
-        said
-      ) : (
-        <details>
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-blue-700">
-            The numbers of {round.participants.length} people
-          </summary>
-          {said}
-        </details>
-      )}
+      {said}
       {round.mayCancel ? (
         <Button look="quiet" onClick={onCancel}>
-          Cancel round {round.number}
+          Cancel the bet
         </Button>
       ) : (
         <WhyNotCancel claim={claim} round={round} />
@@ -296,17 +276,17 @@ function RoundCard({
   )
 }
 
-/** For somebody who could cancel the round at another time */
+/** For somebody who could cancel the bet at another time */
 function WhyNotCancel({ claim, round }: { claim: Claim; round: Round }) {
   const open = cancelOf(claim)
   if (round.cancelledAt !== null || !isInRound(claim, round)) return null
   const asked = whatIsAsked(claim)
   const why =
     open?.round === round.number
-      ? 'It is proposed to cancel this round: see “Now”.'
+      ? 'It is proposed to cancel the bet: see “Now”.'
       : asked
-        ? `First all have to decide ${asked}: see “Now”. After that, you can propose to cancel this round.`
+        ? `First all have to decide ${asked}: see “Now”. After that, you can propose to cancel the bet.`
         : proposalOf(claim) &&
-          'While a result is proposed, nobody can cancel a round. If you want that, do not agree, or withdraw the proposal.'
+          'While a result is proposed, nobody can cancel the bet. If you want that, do not agree, or withdraw the proposal.'
   return why && <p className="mt-2 text-sm text-gray-700">{why}</p>
 }

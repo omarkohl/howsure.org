@@ -3,10 +3,9 @@ export default function WhatTheGroupSees({ isSeveral = false }: { isSeveral?: bo
   return (
     <ul className="list-disc space-y-1 pl-5 text-sm text-gray-700">
       <li>
-        The whole wager, once a round has started: the numbers, notes and amounts of everybody, the
+        The whole wager, once it has started: the numbers, notes and amounts of everybody, the
         result, who does not agree to it, and who has paid. Before the start, they see what it is
-        about and who has made it, but no numbers. Of a later round that waits, they see only that
-        it does.
+        about and who has made it, but no numbers.
       </li>
       <li>
         Everybody in {isSeveral ? 'these groups' : 'the group'} can read it, also people who join

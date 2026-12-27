@@ -78,9 +78,6 @@ const de = {
   'Do you agree?': 'Bist du einverstanden?',
   'Somebody says what happened, or wants to change something. Open it to see what follows.':
     'Jemand sagt, was passiert ist, oder will etwas ändern. Öffne es, um zu sehen, was daraus folgt.',
-  'Do you take part?': 'Machst du mit?',
-  'Somebody proposes another round. Answer with your own numbers, or decline.':
-    'Jemand schlägt eine weitere Runde vor. Antworte mit deinen Zahlen oder lehne ab.',
   'Disputed results': 'Strittige Ergebnisse',
   'Not all agree, so what is proposed does not count yet.':
     'Nicht alle sind einverstanden, daher zählt der Vorschlag noch nicht.',
@@ -301,7 +298,7 @@ const de = {
   '{names}, since {time}': '{names}, seit {time}',
   'With all numbers of {names}': 'Mit allen Zahlen von {names}',
   you: 'dir',
-  'A round waits for answers': 'Eine Runde wartet auf Antworten',
+  'It waits for answers': 'Sie wartet auf Antworten',
   Wager: 'Wette',
   Prediction: 'Vorhersage',
   'Result disputed': 'Ergebnis strittig',
@@ -317,9 +314,6 @@ const de = {
   'All their open invitations go from your start page, and you get no mails about new ones. They do not notice. Wagers that you have together go on, and a link that they send you still works. You can undo this on your account page.':
     'Alle ihre offenen Einladungen verschwinden von deiner Startseite, und du bekommst keine Mails über neue. Sie merken nichts davon. Gemeinsame Wetten gehen weiter, und ein Link, den sie dir schicken, funktioniert noch. Du kannst das auf deiner Kontoseite rückgängig machen.',
   'no valid result': 'kein gültiges Ergebnis',
-  'Waiting for your answer': 'Wartet auf deine Antwort',
-  'Waiting for others for 7 days: you can withdraw the round':
-    'Wartet seit 7 Tagen auf andere: Du kannst die Runde zurückziehen',
   'Waiting for others to answer': 'Wartet auf die Antwort der anderen',
   'Deleted account': 'Gelöschtes Konto',
   'You win and lose nothing.': 'Du gewinnst und verlierst nichts.',

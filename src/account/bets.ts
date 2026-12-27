@@ -169,7 +169,7 @@ interface KnownGuest {
   maxBet?: Decimal
 }
 
-/** The own part in a later round, or in any round that waits, and that of the guests, which the user types too */
+/** The own part in a round that waits, and that of the guests, which the user types too */
 export interface AnswerDraft {
   own: Prediction[]
   note: string
@@ -272,43 +272,6 @@ export function draftOfAnswer(claim: Claim, body: ReturnType<typeof toAnswer>): 
     ),
     maxBet: new Decimal(body.own.maxBet).div(100),
   }
-}
-
-/** A round after the first one */
-export interface LaterRoundDraft extends AnswerDraft {
-  /** Its number. After it was made, the next one is something else */
-  number: number
-  invited: InvitedDraft[]
-}
-
-/** Those who took part last take part again, unless the user changes it. */
-export function newLaterRound(claim: Claim, own: Prediction[]): LaterRoundDraft {
-  const { number, participants } = claim.rounds[claim.rounds.length - 1]
-  const guests = claim.may.addGuests ? guestsOf(claim) : []
-  return {
-    number: number + 1,
-    own,
-    note: '',
-    guests: guests
-      .filter(({ id }) => participants.some(p => p.participant === id))
-      .map(({ id }) => knownGuest(claim, id)),
-    ...{ newGuests: [], invited: [], maxBet: new Decimal(0) },
-  }
-}
-
-export function toLaterRound(claim: Claim, draft: LaterRoundDraft) {
-  const maxBet = toAmount(draft.maxBet)
-  return {
-    own: { ...toEntry({ numbers: draft.own, note: draft.note }), maxBet },
-    guests: guestsForServer(claim, draft, maxBet),
-    invitations: draft.invited.map(({ kind, text }) => ({ kind, text: cleanName(text) })),
-  }
-}
-
-/** What the user risks in the rounds that have started, in hundredths */
-export function riskBefore({ atRisk, participants, waiting }: Claim): number {
-  const me = participants.find(p => p.kind === 'you')!.id
-  return atRisk - (waiting?.people.find(p => p.participant === me)?.maxBet ?? 0)
 }
 
 /** One side of a bet, for the calculation in the browser. */

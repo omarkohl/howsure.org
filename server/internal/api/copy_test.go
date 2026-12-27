@@ -108,7 +108,7 @@ func TestACopyTakesTheLogAlong(t *testing.T) {
 	// The original has the bet only, and nobody else notices anything
 	omar.wantSaid(t, c, "8123 in 1")
 	c = omar.get(c)
-	if *c.LogMovedTo != made.ID || c.May.AddEntry || c.May.Copy || !c.May.ProposeRound || !c.May.ProposeResult {
+	if *c.LogMovedTo != made.ID || c.May.AddEntry || c.May.Copy || !c.May.ProposeResult {
 		t.Errorf("original %+v", c)
 	}
 	if devi.send("GET", "/api/claims/"+c.ID, "").body != others {
@@ -135,7 +135,7 @@ func TestACopyTakesTheLogAlong(t *testing.T) {
 
 func TestNothingToCopy(t *testing.T) {
 	s := newSite(t)
-	omar, devi, chau := s.user("omar"), s.user("devi"), s.user("chau")
+	omar, devi := s.user("omar"), s.user("devi")
 	alone := omar.create(rain)
 	c := omar.offer(omar.create(rain), roundWith("", byLink("Devi"), byLink("Chau")))
 	devi.join(token(c, 0), devisBet).claim(t)
@@ -144,11 +144,6 @@ func TestNothingToCopy(t *testing.T) {
 	}
 	finished := omar.setResult(omar.offer(omar.create(rain), roundWith(baani)), 0)
 	omar.copyWith(finished, "e").wantError(t, 409, "has_result")
-	// Somebody who only waits for a later round
-	wager := s.wagerOf(omar, devi)
-	wager = omar.nextRound(wager, secondBet, "", byLink("Chau")).claim(t)
-	chau.join(token(wager, 0), chausBet).claim(t)
-	chau.copyWith(wager, "d").wantError(t, 403, "not_allowed")
 }
 
 func TestOnlyTheCopyCounts(t *testing.T) {
@@ -188,59 +183,6 @@ func TestOnlyTheCopyCounts(t *testing.T) {
 	}
 }
 
-// What omar enters for a round is hidden until it starts, but it is part of what he thinks.
-func TestLaterRoundsReachTheCopy(t *testing.T) {
-	s := newSite(t)
-	omar, devi, chau := s.user("omar"), s.user("devi"), s.user("chau")
-	c := s.wagerOf(omar, devi, chau)
-	s.wait(time.Hour)
-	omar.nextRound(c, secondBet, "").claim(t)
-	made := omar.copy(c)
-	omar.wantSaid(t, made, "7000, 8123")
-	omar.wantSaid(t, c, "8123 in 1, 2222 in 2")
-	devis := devi.copy(c) // who has not answered
-	s.wait(time.Hour)
-	devi.answer(c, own(devisSecond)).claim(t)
-	omar.wantSaid(t, made, "7000, 8123")
-	chau.decline(c).claim(t)
-	omar.wantSaid(t, made, "7000, 8123, 2222")
-	devi.wantSaid(t, devis, "3456, 4141")
-	omar.wantSaid(t, c, "8123 in 1, 2222 in 2")
-	version := omar.get(made).Version
-
-	// One that never starts: the numbers become private, so they belong into the copy
-	s.wait(time.Hour)
-	c = omar.nextRound(c, `"probabilities":[1111,8889],"maxBet":100`, "").claim(t)
-	omar.withdraw(c).claim(t)
-	omar.wantSaid(t, made, "7000, 8123, 2222, 1111")
-	omar.wantSaid(t, c, "8123 in 1, 2222 in 2")
-	if omar.get(made).Version == version {
-		t.Error("an open form does not notice it")
-	}
-
-	// Whoever declines after an answer keeps the numbers too
-	s.wait(time.Hour)
-	c = omar.nextRound(omar.get(c), secondBet, "").claim(t)
-	devi.answer(c, `{"own":{"probabilities":[4444,5556],"maxBet":100}}`).claim(t)
-	devi.decline(c).claim(t)
-	devi.wantSaid(t, devis, "3456, 4141, 4444")
-	chau.answer(c, own(chausBet)).claim(t)
-	omar.wantSaid(t, made, "7000, 8123, 2222, 1111, 2222")
-
-	// Not under other names, and not after the result
-	s.wait(time.Hour)
-	labels := func(yes, no string) string {
-		return fmt.Sprintf(`{"outcomes":[{"id":%d,"label":%q},{"id":%d,"label":%q}]}`, made.Outcomes[0].ID, yes, made.Outcomes[1].ID, no)
-	}
-	omar.send("PATCH", "/api/claims/"+made.ID, labels("No", "Yes")).claim(t)
-	devi.setResult(devis, 0)
-	c = omar.nextRound(omar.get(c), secondBet, "").claim(t)
-	devi.answer(c, own(devisSecond)).claim(t)
-	chau.decline(c).claim(t)
-	omar.wantSaid(t, made, "7000, 8123, 2222, 1111, 2222")
-	devi.wantSaid(t, devis, "3456, 4141, 4444")
-}
-
 func TestACopyOfACopy(t *testing.T) {
 	s := newSite(t)
 	omar, devi := s.user("omar"), s.user("devi")
@@ -254,10 +196,6 @@ func TestACopyOfACopy(t *testing.T) {
 	if *omar.get(first).LogMovedTo != second.ID || *omar.get(second).LogMovedTo != third.ID || *third.CopyOf != second.ID {
 		t.Error("the ways between them")
 	}
-	s.wait(time.Hour)
-	c := omar.nextRound(first, secondBet, "").claim(t)
-	devi.answer(c, own(devisSecond)).claim(t)
-	omar.wantSaid(t, third, "7000, 8123, 8000, 2222")
 	omar.wantSaid(t, second, "8000 in 1")
 
 	// Without the one between them, nothing counts twice
@@ -292,7 +230,6 @@ func TestDeletingACopyGivesTheLogBack(t *testing.T) {
 	}
 }
 
-// What omar has entered in the original while there was a copy was not entered in the copy.
 func TestDeletingACopyLosesOnlyWhatWasEnteredThere(t *testing.T) {
 	s := newSite(t)
 	omar, devi := s.user("omar"), s.user("devi")
@@ -304,11 +241,10 @@ func TestDeletingACopyLosesOnlyWhatWasEnteredThere(t *testing.T) {
 	s.wait(time.Hour)
 	second := omar.copy(first)
 	s.wait(time.Hour)
-	omar.withdraw(omar.nextRound(first, secondBet, "").claim(t)).claim(t)
 	omar.say(second, 5000).claim(t)
-	omar.wantSaid(t, second, "7000, 8123, 2222, 5000")
+	omar.wantSaid(t, second, "7000, 8123, 5000")
 	remove(second)
-	omar.wantSaid(t, first, "7000, 8123 in 1, 2222")
+	omar.wantSaid(t, first, "7000, 8123 in 1")
 
 	// Through two copies and back, one after the other
 	s.wait(time.Hour)
@@ -318,16 +254,12 @@ func TestDeletingACopyLosesOnlyWhatWasEnteredThere(t *testing.T) {
 	s.wait(time.Hour)
 	third := omar.copy(second)
 	s.wait(time.Hour)
-	omar.withdraw(omar.nextRound(omar.get(first), `"probabilities":[1111,8889],"maxBet":100`, "").claim(t)).claim(t)
-	s.wait(time.Hour)
-	c := omar.nextRound(omar.get(first), `"probabilities":[3333,6667],"maxBet":100`, "").claim(t)
-	devi.answer(c, own(devisSecond)).claim(t)
 	omar.say(third, 4000).claim(t)
-	omar.wantSaid(t, third, "7000, 8123, 2222, 8000, 1111, 3333, 4000")
+	omar.wantSaid(t, third, "7000, 8123, 8000, 4000")
 	remove(third)
-	omar.wantSaid(t, second, "7000, 8123, 2222, 8000 in 1, 1111, 3333")
+	omar.wantSaid(t, second, "7000, 8123, 8000 in 1")
 	remove(second)
-	omar.wantSaid(t, first, "7000, 8123 in 1, 2222, 1111, 3333 in 2")
+	omar.wantSaid(t, first, "7000, 8123 in 1")
 }
 
 // The last of several numbers of one second counts, so they must not change places.

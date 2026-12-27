@@ -273,10 +273,9 @@ function Middle({
 const isDueNow = (claim: ClaimSummary) => claim.expectedOn! <= today()
 
 /** What only the user can move on */
-const waitingFor = ({ invitations, proposals, rounds, results }: Tasks) => [
+const waitingFor = ({ invitations, proposals, results }: Tasks) => [
   ...invitations.filter(isOpen),
   ...proposals.filter(claim => ASKED.includes(stateInList(claim))),
-  ...rounds.filter(claim => claim.asked),
   ...results.filter(isDueNow),
 ]
 
@@ -543,14 +542,12 @@ function Welcome() {
 
 function ToDo(tasks: Tasks) {
   const waiting = useWaiting()
-  const rounds = withNumbersInList(tasks.rounds, waiting)
   const due = withNumbersInList(tasks.results, waiting).filter(isDueNow)
   // The numbers of a bet do not change, so nothing on the device is newer
   const proposed = (state: ProposalState) =>
     tasks.proposals.filter(claim => stateInList(claim) === state)
   const asked = tasks.proposals.filter(claim => ASKED.includes(stateInList(claim)))
   const disputed = proposed('disputed')
-  const waitingForOthers = rounds.filter(claim => !claim.asked)
   const isAllSent = useUnsaved().length + waiting.length === 0
   const { toGet, toPay, forOthers } = tasks.payments
   const isQuiet =
@@ -576,11 +573,6 @@ function ToDo(tasks: Tasks) {
         claims={asked}
       />
       <Section
-        title={t('Do you take part?')}
-        hint={t('Somebody proposes another round. Answer with your own numbers, or decline.')}
-        claims={rounds.filter(claim => claim.asked)}
-      />
-      <Section
         title={t('Disputed results')}
         hint={t('Not all agree, so what is proposed does not count yet.')}
         claims={disputed}
@@ -592,7 +584,7 @@ function ToDo(tasks: Tasks) {
           claim => !asked.includes(claim) && !disputed.includes(claim)
         )}
       />
-      <Section title={t('Waiting for others')} claims={waitingForOthers} />
+      <Section title={t('Waiting for others')} claims={withNumbersInList(tasks.rounds, waiting)} />
     </>
   )
 }

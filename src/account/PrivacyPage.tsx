@@ -34,24 +34,22 @@ export default function PrivacyPage() {
           <li>Somebody whose name you only type gets no mail and sees nothing.</li>
           <li>
             Whoever opens the link of an invitation sees your name and username. After a login they
-            see what the wager is about, who takes part and who else is invited, and how many
-            earlier rounds there were, but no numbers and amounts.
+            see what the wager is about, who takes part and who else is invited, but no numbers and
+            amounts.
           </li>
           <li>
             All who take part see whom you have invited, by the username or name that you have
             typed, and who does not want to take part.
           </li>
           <li>
-            Until a wager or a new round of it starts, the others see only whether you have
-            answered. After that, all who take part see the numbers, the amount and the note of your
-            answer, and that stays so. Whoever joins for a later round sees them too, once it has
-            started.
+            Until a wager starts, the others see only whether you have answered. After that, all who
+            take part see the numbers, the amount and the note of your answer, and that stays so.
           </li>
           <li>
-            If somebody proposes a result, to cancel a round, to change the text of a wager, or
+            If somebody proposes a result, to cancel the bet, to change the text of a wager, or
             which groups see it, all who take part see who does it, what they propose, and who
             agrees, does not agree or has not answered. Whoever does not answer for 7 days agrees,
-            except to cancel a round.
+            except to cancel the bet.
           </li>
           <li>
             When all have agreed to another text, everybody in the wager goes on seeing the earlier
@@ -100,8 +98,8 @@ export default function PrivacyPage() {
             amounts and notes, the result, who does not agree to it, and who has paid. If its text
             changes after that, they go on seeing the earlier one. You see its groups, their names
             and how many people are in them, before you join. Before the start, they see what it is
-            about and who has made it, but no numbers. Of a later round that waits, they see only
-            that it does. The groups of a wager change only if everybody in it agrees.
+            about and who has made it, but no numbers. The groups of a wager change only if
+            everybody in it agrees.
           </li>
           <li>
             Your average scores in the rankings, and how many results they are made of. They use
@@ -137,9 +135,9 @@ export default function PrivacyPage() {
             goes with the wager.
           </li>
           <li>
-            Whether you agree to a proposed result, to cancel a round, to another text or to a group
+            Whether you agree to a proposed result, to cancel the bet, to another text or to a group
             that sees the wager, until that is decided or withdrawn. After that, only the result
-            stays, when a round was cancelled, the earlier texts, the groups that see the wager, and
+            stays, when the bet was cancelled, the earlier texts, the groups that see the wager, and
             that you once did not agree to a result.
           </li>
           <li>
@@ -160,9 +158,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             That it sent you a mail, and when: for a day if the mail had a code, for 90 days if it
-            was a reminder, about an invitation, a new round, a proposed result or another question.
-            If that is not decided by then, until it is. Whose invitation or proposal it was, and
-            how many people you have invited, for a day.
+            was a reminder, about an invitation, a proposed result or another question. If that is
+            not decided by then, until it is. Whose invitation or proposal it was, and how many
+            people you have invited, for a day.
           </li>
           <li>If you ask for a mail but never log in, your address is deleted after a day.</li>
         </ul>
@@ -182,8 +180,7 @@ export default function PrivacyPage() {
             predicted.
           </li>
           <li>
-            When somebody invites you to a wager, or proposes a new round of one in which you take
-            part. It has their username, but not what it is about.
+            When somebody invites you to a wager. It has their username, but not what it is about.
           </li>
           <li>
             When somebody proposes the result of a wager in which you take part, another text for it
@@ -197,9 +194,9 @@ export default function PrivacyPage() {
           </li>
         </ul>
         <p>
-          Nothing else. You can turn reminders, mails about invitations and new rounds, and mails
-          about results and other questions off, each on their own, under “Account” or with the link
-          in each of them, which works for 90 days. Mail providers can read these mails.
+          Nothing else. You can turn reminders, mails about invitations, and mails about results and
+          other questions off, each on their own, under “Account” or with the link in each of them,
+          which works for 90 days. Mail providers can read these mails.
         </p>
       </Question>
       <Question title="What stays on my device?">

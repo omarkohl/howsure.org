@@ -128,7 +128,7 @@ func (c claim) pay(tx *store.Tx) error {
 func (c *Claims) SetReceived(ctx context.Context, viewer int64, id string, settlement int64, received bool) (View, error) {
 	set := func(tx *store.Tx, found claim, _ Rights) error {
 		i := slices.IndexFunc(found.settlements, func(s store.Settlement) bool { return s.ID == settlement })
-		if i < 0 || found.isNew(viewer) {
+		if i < 0 {
 			return ErrPaymentOver
 		}
 		s := found.settlements[i]

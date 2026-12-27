@@ -28,7 +28,7 @@ import { preload } from './preload'
 import { ownerOfAddress } from './returnAddress'
 import type { Joined } from './roundActions'
 import { asUser } from './session'
-import { whenItStarts } from './startRule'
+import { WHEN_IT_STARTS } from './startRule'
 import { MembersOnly } from './shell'
 import { toNextOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, Page, TextArea } from '../ui'
@@ -403,14 +403,6 @@ function JoinForm({
           {claim.expectedOn && <Row name="Result expected on">{formatDay(claim.expectedOn)}</Row>}
           <Row name="Bet in">{getStakeName(claim.stakes)}</Row>
         </dl>
-        {claim.earlierRounds > 0 && (
-          <p>
-            There {claim.earlierRounds === 1 ? 'was a round' : `were ${claim.earlierRounds} rounds`}{' '}
-            before, without you. You see {claim.earlierRounds === 1 ? 'its' : 'their'} numbers when
-            the new round starts, and you neither win nor lose anything in{' '}
-            {claim.earlierRounds === 1 ? 'it' : 'them'}.
-          </p>
-        )}
         <div>
           <p id="who" className="text-gray-600">
             Who takes part
@@ -484,10 +476,10 @@ function JoinForm({
           </p>
         </div>
         <p className="text-sm text-gray-700">
-          Nobody sees your numbers, amount and note before the{' '}
-          {claim.earlierRounds > 0 ? 'round' : 'wager'} starts. Until then you can change them or
-          leave. After that, all who take part {claim.groups.length > 0 && 'and the groups above '}
-          see them, and the bet counts. {whenItStarts(claim.earlierRounds + 1)}
+          Nobody sees your numbers, amount and note before the wager starts. Until then you can
+          change them or leave. After that, all who take part{' '}
+          {claim.groups.length > 0 && 'and the groups above '}
+          see them, and the bet counts. {WHEN_IT_STARTS}
         </p>
         {hasAccount(account) && (
           <p className="text-sm wrap-anywhere text-gray-700">

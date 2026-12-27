@@ -20,8 +20,7 @@ const latest = 5
 type Tasks struct {
 	// Invitations are those that the user has not answered yet, the oldest first.
 	Invitations []Received `json:"invitations"`
-	// Rounds are the wagers in which a round waits, the newest first, also those in which the user has answered. If the
-	// day has come and the round does not wait for the user, who has a bet in an earlier one, they are in Results.
+	// Rounds are the wagers that wait for people, the newest first.
 	Rounds []Summary `json:"rounds"`
 	// Proposals are the claims in which something waits for somebody's consent, the newest first. If the user has agreed
 	// to something else than a result and can do something else in the claim, it is there.
@@ -72,8 +71,7 @@ func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary
 	tasks.Proposals, tasks.Rounds = []Summary{}, []Summary{}
 	expected, others := []Summary{}, []Summary{}
 	for _, s := range all { // each claim in one place only: where the user can do something, or else where it waits
-		due := s.ExpectedOn != nil && *s.ExpectedOn <= lastDay && s.Result == nil && (!s.Waiting || s.HasBet)
-		hasMore := s.Asked || due
+		due := s.ExpectedOn != nil && *s.ExpectedOn <= lastDay && s.Result == nil && !s.Waiting
 		switch {
 		case s.Left:
 			// Only what needs their vote
@@ -81,11 +79,11 @@ func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary
 				tasks.Proposals = append(tasks.Proposals, s)
 			}
 		case slices.ContainsFunc(s.Proposals, func(p store.OpenProposal) bool {
-			return p.Kind == store.ResultProposal || !p.Voted || !hasMore
+			return p.Kind == store.ResultProposal || !p.Voted || !due
 		}):
 			tasks.Proposals = append(tasks.Proposals, s)
 		case s.Result != nil:
-		case s.Waiting && (s.Asked || !due):
+		case s.Waiting:
 			tasks.Rounds = append(tasks.Rounds, s)
 		case s.ExpectedOn != nil:
 			expected = append(expected, s)

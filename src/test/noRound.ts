@@ -2,7 +2,6 @@
 export const NO_ROUND_WAITS = {
   copy: false,
   leave: false,
-  proposeRound: false,
   addGuests: true,
   changeText: true,
   proposeChange: false,
@@ -10,7 +9,6 @@ export const NO_ROUND_WAITS = {
   answer: false,
   leaveRound: false,
   manageRound: false,
-  withdrawRound: false,
   startRound: false,
   shareLog: true,
   shareLogAnywhere: true,

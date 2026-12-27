@@ -336,13 +336,6 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 			}
 		}
 	}
-	if c.bet != nil {
-		for _, r := range c.bet.later {
-			if err := s.addLaterRound(ctx, service, users, user, view.ID, r, at); err != nil {
-				return err
-			}
-		}
-	}
 	if err := addNumbers(later); err != nil {
 		return err
 	}
@@ -496,48 +489,6 @@ func (s *seeder) markReceived(
 			if _, err := service.SetReceived(ctx, user.ID, claim, payment.ID, true); err != nil {
 				return err
 			}
-		}
-	}
-	return nil
-}
-
-func (s *seeder) addLaterRound(
-	ctx context.Context, service *claims.Claims, users []store.User, owner int64, claim string, r round, at func(ago int),
-) error {
-	idOf := func(email string) int64 {
-		if email == "" {
-			return owner
-		}
-		return find(users, email).ID
-	}
-	now, err := service.Get(ctx, idOf(r.by), claim)
-	if err != nil {
-		return err
-	}
-	again := bet{most: r.most, own: r.own, guests: r.guests, places: r.places}.toAPI(users)
-	again.Version = &now.Version
-	for i, g := range again.Guests {
-		for _, p := range now.Participants {
-			if p.Kind == "guest" && *p.Name == g.Name {
-				again.Guests[i].Participant, again.Guests[i].Name = p.ID, ""
-			}
-		}
-	}
-	at(r.own.ago)
-	if _, err := service.AddRound(ctx, idOf(r.by), claim, again); err != nil {
-		return err
-	}
-	for _, a := range r.answers {
-		at(a.says.ago)
-		seen, err := service.Get(ctx, idOf(a.by), claim)
-		if err != nil {
-			return err
-		}
-		said := claims.Answer{
-			Stamp: claims.Stamp{Version: &seen.Version}, Own: claims.Bet{Numbers: a.says.toAPI(), MaxBet: hundredths(a.most)},
-		}
-		if _, err := service.SetAnswer(ctx, idOf(a.by), claim, seen.Waiting.Number, said); err != nil {
-			return err
 		}
 	}
 	return nil

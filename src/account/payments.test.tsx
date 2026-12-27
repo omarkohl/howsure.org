@@ -17,7 +17,7 @@ import {
 import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 import type { Claim } from './claims'
 import { groupsOf, groupsOfOthers, type Payment, type PaymentOfOthers } from './payments'
-import { settlementsOf, settlementsWithout } from './proposals'
+import { settlementsOf, settlementsWithoutBet } from './proposals'
 
 const DAY = 1_800_000_000
 const numbers = (participant: number, percent: number, round = 1) => ({
@@ -169,9 +169,7 @@ describe('what a result would change', () => {
   })
 
   it('counts it also if a round is cancelled', () => {
-    expect(settlementsWithout(received(WON), WON.rounds[0])).toEqual([
-      { from: 5, to: 7, amount: 450 },
-    ])
+    expect(settlementsWithoutBet(received(WON))).toEqual([{ from: 5, to: 7, amount: 450 }])
   })
 
   it('says so before it is proposed', async () => {

@@ -10,7 +10,7 @@ const wager = (text: string, people: (string | null)[], more = {}): ClaimSummary
   ...{ id: text, text, expectedOn: null, result: null, stakes: 'eur', payout: null, score: null },
   others: people.map((username, i) => (username === null ? `Guest ${i + 1}` : username)),
   usernames: people,
-  ...{ waiting: false, asked: false, hasBet: true, mayWithdraw: false, shared: false, left: false },
+  ...{ waiting: false, hasBet: true, shared: false, left: false },
   proposals: [],
   outcomes: [
     { id: 1, label: 'Yes' },

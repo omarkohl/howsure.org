@@ -1,23 +1,14 @@
 import { answerOf, draftOfAnswer, toAnswer } from './bets'
 import { ClaimForm, type FormProps } from './ClaimForms'
-import { asOutcomes, peopleOf, type Claim } from './claims'
+import { asOutcomes, type Claim } from './claims'
 import { AmountField, NumbersField } from './fields'
 import { answerDraft } from './keepForAnswer'
 import KnownGuests from './KnownGuests'
 import NewPeople from './NewPeople'
 import { dropWaiting, isAnswerTo, type Change } from './outbox'
 import { linesOf } from './inWords'
-import {
-  answerName,
-  HAS_CHANGED,
-  hasAnswered,
-  loadClaim,
-  roomIn,
-  statesInWords,
-} from './roundActions'
-import { whenItStarts } from './startRule'
+import { ANSWER, HAS_CHANGED, loadClaim, roomIn, statesInWords } from './roundActions'
 import { invalid } from './invalid'
-import TotalRisk from './TotalRisk'
 import GroupsSeeIt from './GroupsSeeIt'
 import { TextArea } from '../ui'
 import { useDraft } from './useDraft'
@@ -43,11 +34,6 @@ export default function AnswerForm({
   const outcomes = asOutcomes(claim)
   // Those who have said another amount have a field for it
   const hasGuests = draft.guests.some(g => !g.maxBet) || draft.newGuests.length > 0
-  const isFirst = !hasAnswered(claim)
-  const { number } = claim.waiting!
-  const isLater = number > 1
-  const hasInvitations = claim.waiting!.invitations.some(i => i.state === 'waiting')
-  const proposer = peopleOf(claim).find(p => p.id === claim.waiting!.proposer)
 
   /** The others can have come and gone. The user has to know that, and then decides again. */
   const onConflict = async (key: string) => {
@@ -68,25 +54,14 @@ export default function AnswerForm({
 
   return (
     <ClaimForm
-      title={answerName(claim)}
-      submitLabel={isFirst ? 'Take part' : undefined}
+      title={ANSWER}
       change={{ kind: 'answer', claim, body: toAnswer(claim, draft) }}
       clear={clear}
       onConflict={onConflict}
       {...props}
     >
-      {isLater && isFirst && (
-        <p className="text-sm wrap-anywhere text-gray-900">
-          {proposer?.name ?? 'Somebody with a deleted account'} asks you to take part in round{' '}
-          {number}. Your numbers are the last ones that you have entered: change them if you think
-          something else now.
-        </p>
-      )}
       <p className="text-sm wrap-anywhere text-gray-700">
-        Who takes part: {statesInWords(claim)}.{' '}
-        {isFirst
-          ? `The others see that you take part, but no numbers, amounts or notes before the start. After that, nobody can change them. ${whenItStarts(number, hasInvitations)}`
-          : 'Nobody notices that you change something.'}
+        Who takes part: {statesInWords(claim)}. Nobody notices that you change something.
       </p>
       <NumbersField outcomes={outcomes} numbers={draft.own} onChange={own => change({ own })} />
       <TextArea label="Why?" optional value={draft.note} onChange={note => change({ note })} />
@@ -116,7 +91,6 @@ export default function AnswerForm({
         isUnitFixed
         onChange={({ maxBet }) => maxBet && change({ maxBet })}
       />
-      <TotalRisk claim={claim} maxBet={draft.maxBet} />
     </ClaimForm>
   )
 }

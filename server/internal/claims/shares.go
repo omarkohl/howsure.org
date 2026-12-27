@@ -69,12 +69,12 @@ func (c claim) sharesSeen(participant int64) []store.Share {
 func (c claim) seesWager(viewer int64) bool { return c.takesPart(viewer) || len(c.sharesSeen(0)) > 0 }
 
 // seesRounds is about those that have started.
-func (c claim) seesRounds(viewer int64) bool { return c.seesWager(viewer) && !c.isNew(viewer) }
+func (c claim) seesRounds(viewer int64) bool { return c.seesWager(viewer) }
 
 // seesLog is about the log of somebody else. To take part comes first: a group must not show what somebody who is new in
 // the wager has to wait for.
 func (c claim) seesLog(viewer, participant int64) bool {
-	return !c.isNew(viewer) && len(c.sharesSeen(participant)) > 0
+	return len(c.sharesSeen(participant)) > 0
 }
 
 // seesPerson: of a round that waits, a group does not hear who is asked.
@@ -316,7 +316,7 @@ func (c claim) whyNoShare(viewer int64) error {
 	if len(c.rounds) == 0 {
 		return invalid("This is not a wager.")
 	}
-	return c.whyNoQuestion(viewer)
+	return c.whyNoQuestion()
 }
 
 // proposeShare asks all with an account, also whoever only waits for a round: their numbers will be seen too.

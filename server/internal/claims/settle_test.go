@@ -16,7 +16,7 @@ type claimCase struct {
 	Name   string
 	Claim  string
 	People int
-	Rounds []struct {
+	Round  struct {
 		StartedAt int64
 		Bets      []struct {
 			Person      int
@@ -35,7 +35,7 @@ type claimCase struct {
 
 // What people see before they agree to a result comes from the browser. The cases do too: see
 // src/test/scoringCases.ts.
-func TestSeveralRoundsAsInTypeScript(t *testing.T) {
+func TestSettlingAsInTypeScript(t *testing.T) {
 	data, err := os.ReadFile("../../../shared/scoring-cases.json")
 	if err != nil {
 		t.Fatal(err)
@@ -73,17 +73,15 @@ func (c *Claims) settleAll(t *testing.T, tx *store.Tx, id string, tt claimCase) 
 			return err
 		}
 	}
-	for i, r := range tt.Rounds {
-		started := time.Unix(r.StartedAt, 0)
-		round, err := tx.AddRound(id, int64(i+1), 0, started, started)
-		if err != nil {
+	started := time.Unix(tt.Round.StartedAt, 0)
+	round, err := tx.AddRound(id, started, started)
+	if err != nil {
+		return err
+	}
+	for _, b := range tt.Round.Bets {
+		bet := Bet{Numbers{Probabilities: b.Predictions}, b.MaxBet}
+		if err := c.addBet(tx, round, people[b.Person], bet, Waited{}, outcomes); err != nil {
 			return err
-		}
-		for _, b := range r.Bets {
-			bet := Bet{Numbers{Probabilities: b.Predictions}, b.MaxBet}
-			if err := c.addBet(tx, round, people[b.Person], bet, Waited{}, outcomes); err != nil {
-				return err
-			}
 		}
 	}
 	for i, r := range tt.Results {

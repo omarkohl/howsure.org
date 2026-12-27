@@ -63,7 +63,7 @@ import {
 import ResultPanel from './ResultPanel'
 import ResultProposal from './ResultProposal'
 import {
-  answerName,
+  ANSWER,
   comeBack,
   hasChanged,
   hasLeft,
@@ -72,11 +72,9 @@ import {
   missingOf,
   orPresentState,
   request,
-  whyNotLeave,
   type Joined,
   type RoundAction,
 } from './roundActions'
-import RoundForm from './RoundForm'
 import GroupClaim from './GroupClaim'
 import ShareForm, { type Part } from './ShareForm'
 import ShareProposal from './ShareProposal'
@@ -119,7 +117,6 @@ const FORMS = [
   'answer',
   'invite',
   'propose',
-  'round',
   'change',
   'share',
   'show',
@@ -139,7 +136,6 @@ function possible(view: View, claim: Claim): boolean {
   if (view === 'answer') return may.answer
   if (view === 'invite') return may.manageRound
   if (view === 'propose') return may.proposeResult
-  if (view === 'round') return may.proposeRound
   if (view === 'change') return may.proposeChange
   if (view === 'share') return canShare(claim)
   if (view === 'show') return may.proposeShare
@@ -149,18 +145,9 @@ function possible(view: View, claim: Claim): boolean {
 /** What has become of the round that waited, between two states of the page */
 function newsOfRound(before: Claim, now: Claim): string | null {
   if ((before.waiting === null) === (now.waiting === null)) return null
-  if (now.waiting) {
-    if (!now.may.manageRound) return 'There is a new round. “Now” has more about it.'
-    return now.waiting.invitations.length > 0
-      ? 'The invitations are made. “Now” has a link for each person.'
-      : 'The new round is proposed. The others are asked for their numbers.'
-  }
-  const isLater = before.waiting!.number > 1
-  if (now.rounds.length > before.rounds.length) {
-    return isLater ? 'The new round has started.' : 'The wager has started.'
-  }
-  return isLater
-    ? 'The new round has not started. Earlier rounds stay as they are.'
+  if (now.waiting) return 'The invitations are made. “Now” has a link for each person.'
+  return now.rounds.length > before.rounds.length
+    ? 'The wager has started.'
     : 'The wager has not started. It is a prediction again.'
 }
 
@@ -269,7 +256,7 @@ function ClaimView({
     wasInTabs.current = inTabs
   }, [inTabs])
 
-  // Others can start or end a round, or be the last ones to answer, while the page is open
+  // Others can start or end the wager, or be the last ones to answer, while the page is open
   const ofResult = proposalOf(loaded)
   const toCancel = cancelOf(loaded)
   const toChange = changeOf(loaded)
@@ -307,7 +294,6 @@ function ClaimView({
       void preload()
       if (action.kind === 'renew') setMessage(`${action.invitation.label} has a new link.`)
       if (action.kind === 'uninvite') setMessage('The invitation is withdrawn.')
-      if (action.kind === 'leave' && next.waiting) setMessage('You do not take part in this round.')
       headingRef.current?.focus() // the button is gone
     })
   const [askedVote, setAskedVote] = useState<AskedVote | null>(null)
@@ -401,7 +387,6 @@ function ClaimView({
   const onSaved = (saved: Claim, formIsOpen: boolean) => {
     onChange(saved)
     if (view === 'invite') setMessage('The invitation is made. “Now” has the link.')
-    else if (view === 'round') setMessage(saved.waiting ? '' : 'The new round has started.')
     else if (view !== 'bet') setMessage('Saved.')
     else if (!saved.waiting) setMessage('The wager has started.')
     if (formIsOpen) close()
@@ -438,17 +423,12 @@ function ClaimView({
     ...(canAct && may.addEntry && !claim.waiting
       ? [{ keys: 'u', label: updateName(claim), run: () => openForm('update') }]
       : []),
-    ...(canAct && may.answer
-      ? [{ keys: 'u', label: answerName(claim), run: () => openForm('answer') }]
-      : []),
+    ...(canAct && may.answer ? [{ keys: 'u', label: ANSWER, run: () => openForm('answer') }] : []),
     ...(canAct && may.setResult ? [{ keys: 'r', label: resultName(claim), run: askResult }] : []),
     ...(canAct && may.proposeResult
       ? [{ keys: 'r', label: proposeName(claim), run: () => openForm('propose') }]
       : []),
     ...(canAct && may.addRound ? [{ keys: 'w', label: TO_WAGER, run: () => openForm('bet') }] : []),
-    ...(canAct && may.proposeRound
-      ? [{ keys: 'w', label: NEW_ROUND, run: () => openForm('round') }]
-      : []),
     ...(canAct && claim.askAgain ? [{ keys: 'a', label: againName(claim), run: again }] : []),
     ...(canAct && may.edit ? [{ keys: 'e', label: 'Edit', run: () => openForm('edit') }] : []),
   ])
@@ -514,10 +494,8 @@ function ClaimView({
     claim.waiting
       ? ' But you need one to invite somebody, or to start, withdraw or leave the wager.'
       : hasOthers(claim)
-        ? ' But you need one for a new round, to propose something or to answer to a proposal.'
-        : claim.rounds.length > 0 && !claim.result
-          ? ' But you need one for a new round.'
-          : ''
+        ? ' But you need one to propose something or to answer to a proposal.'
+        : ''
   }`
   return (
     <div className="flex flex-1 flex-col">
@@ -537,14 +515,6 @@ function ClaimView({
         <AnswerForm {...form} onReload={onChange} />
       ) : view === 'invite' ? (
         <InviteForm {...form} onReload={onChange} />
-      ) : view === 'round' ? (
-        <RoundForm
-          {...form}
-          onReload={now => {
-            onChange(now)
-            if (!now.may.proposeRound) setRefusal(whyNoRound(now))
-          }}
-        />
       ) : view === 'propose' ? (
         <ProposeForm
           {...form}
@@ -631,7 +601,6 @@ function ClaimView({
             )}
             <Waiting claimId={claim.id} />
             <ClaimTabs
-              claim={claim}
               view={view}
               onShow={tab => {
                 setMessage('')
@@ -651,7 +620,6 @@ function ClaimView({
                 may.setResult,
                 may.proposeResult,
                 may.addRound,
-                may.proposeRound,
                 may.answer,
               ].some(Boolean)
             }
@@ -698,13 +666,6 @@ const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Resolve'
 const againName = (claim: Claim) =>
   !isWager(claim) ? 'Predict again' : claim.result ? 'Bet again' : 'Copy as a new wager'
 const TO_WAGER = 'Make it a wager'
-const NEW_ROUND = 'New round'
-
-/** After somebody was faster than the user, whose form for a new round is closed now */
-function whyNoRound(now: Claim): string {
-  if (!now.waiting || !now.may.answer) return 'Your new round is not sent.'
-  return `There is a round that waits already, so yours is not sent. The numbers that you have typed are in “${answerName(now)}”.`
-}
 
 /** What one does next comes first: a prediction gets new numbers, a wager waits for its result. */
 function Actions({
@@ -716,7 +677,7 @@ function Actions({
   onVote,
 }: {
   claim: Claim
-  onOpen: (form: 'update' | 'bet' | 'round' | 'answer' | 'propose') => void
+  onOpen: (form: 'update' | 'bet' | 'answer' | 'propose') => void
   onResult: () => void
   onStart: () => void
   /** A new claim with the text of this one */
@@ -760,12 +721,8 @@ function Actions({
         {(may.answer || may.startRound) && (
           <div className="flex gap-2">
             {may.answer && (
-              <Button
-                wide
-                look={missing.includes('you') && !votes ? 'primary' : 'secondary'}
-                onClick={() => onOpen('answer')}
-              >
-                {answerName(claim)}
+              <Button wide onClick={() => onOpen('answer')}>
+                {ANSWER}
               </Button>
             )}
             {may.startRound && (
@@ -781,7 +738,6 @@ function Actions({
   }
   const more: Action[] = [
     ...(wager && may.addEntry ? [{ name: updateName(claim), run: () => onOpen('update') }] : []),
-    ...(may.proposeRound ? [{ name: NEW_ROUND, run: () => onOpen('round') }] : []),
     ...(change && result ? [change] : []),
     ...(claim.askAgain ? [{ name: againName(claim), run: onAgain }] : []),
   ]
@@ -814,8 +770,7 @@ function whyNoChange(claim: Claim): string {
     return `First all have to decide ${asked}. After that, you can propose to change the text.`
   return proposalOf(claim)
     ? 'While a result is proposed, nobody can change the text. If you want that, do not agree, or withdraw the proposal.'
-    : // Somebody who joins with a later round does not see what is proposed for an earlier one
-      'At the moment, nobody can propose a change. Try again later.'
+    : 'At the moment, nobody can propose a change. Try again later.'
 }
 
 function Details({
@@ -858,26 +813,17 @@ function Details({
       }
     })
   const why = hasOthers(claim) && !isCopy && !claim.may.proposeChange && whyNoChange(claim)
-  const canLeaveLater =
-    hasOthers(claim) &&
-    claim.rounds.some(r =>
-      r.participants.some(p => peopleOf(claim).find(q => q.id === p.participant)!.isYou)
-    ) &&
-    !isCopy &&
-    !claim.may.leave &&
-    !hasLeft(claim)
   return (
     <>
       <ClaimFacts claim={claim} />
       <SharedWith claim={claim} isCopy={isCopy} onShare={onShare} onStop={onStopSharing} />
       {why && <p className="text-sm text-gray-700">{why}</p>}
-      {canLeaveLater && <p className="text-sm text-gray-700">{whyNotLeave(claim)}</p>}
       {error && <ErrorText>{error}</ErrorText>}
       <div className="flex flex-wrap gap-3">
         {claim.may.edit && <Button onClick={onEdit}>Edit</Button>}
         {claim.may.proposeChange && <Button onClick={onPropose}>Propose a change</Button>}
         {claim.may.copy && <CopyButton claim={claim} run={run} onReload={onReload} />}
-        {claim.may.leave && <LeaveButton claim={claim} onLeave={onLeave} />}
+        {claim.may.leave && <LeaveButton onLeave={onLeave} />}
         {claim.may.delete && <Button onClick={() => setAsked(true)}>Delete {kind}</Button>}
       </div>
       <ConfirmDialog

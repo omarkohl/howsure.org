@@ -155,7 +155,7 @@ describe('proposing another text', () => {
     expect(sent(PROPOSE)).toMatchObject([{ kind: 'change', version: 3, change: NEW }])
     await openTab('Details')
     expect(await screen.findByText(/It is proposed to change the text: see “Now”/)).toBeVisible()
-    await openTab('Rounds')
+    await openTab('Log')
     expect(
       (await screen.findAllByText(/First all have to decide whether to change the text/))[0]
     ).toBeVisible()
@@ -264,7 +264,7 @@ describe('a change that somebody proposes', () => {
 
   it('is news on an open page', async () => {
     await visit('/claims/RAIN')
-    await screen.findByRole('tab', { name: 'Rounds' })
+    await screen.findByRole('tab', { name: 'Log' })
     server[CLAIM] = ok(toChange(null))
     comeBack()
     expect(await screen.findByText('Chau proposes to change the text.')).toBeVisible()
@@ -386,8 +386,8 @@ describe('the start page', () => {
       usernames: [null],
     },
     ...{ probabilities: [9000, 1000], updatedAt: STARTED, result: null, stakes: 'eur' },
-    ...{ payout: null, score: null, waiting: false, asked: false, hasBet: true },
-    ...{ mayWithdraw: false, shared: true },
+    ...{ payout: null, score: null, waiting: false, hasBet: true },
+    ...{ shared: true },
     proposals: [{ kind: 'change', disputed: false, voted }],
   })
 

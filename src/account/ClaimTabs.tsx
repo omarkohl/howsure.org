@@ -1,24 +1,21 @@
 import { useId, type ReactNode } from 'react'
-import { isWager, type Claim } from './claims'
 import { TABS, type TabName } from './claimViews'
 import Tabs from './Tabs'
 import { useFitsColumns } from './useMinWidth'
 
 /** The parts of the page of a claim: as tabs, or all of them if there is room. */
 export default function ClaimTabs({
-  claim,
   view,
   onShow,
   content,
 }: {
-  claim: Claim
   view: TabName
   onShow: (view: TabName) => void
   content: Record<TabName, ReactNode>
 }) {
   const names = {
     now: 'Now',
-    log: isWager(claim) ? 'Rounds' : 'Log',
+    log: 'Log',
     chart: 'Chart',
     details: 'Details',
   }

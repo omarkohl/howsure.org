@@ -4,17 +4,8 @@ import { Name, Numbers } from './claimParts'
 import { formatTime, peopleOf, type Claim } from './claims'
 import InviteLink from './InviteLink'
 import { CARD, NOTE } from './looks'
-import {
-  hasAnswered,
-  leaveName,
-  listed,
-  missingOf,
-  roomIn,
-  roundName,
-  type RoundAction,
-} from './roundActions'
-import { proposalOf } from './proposals'
-import { whenItStarts } from './startRule'
+import { listed, missingOf, roomIn, type RoundAction } from './roundActions'
+import { WHEN_IT_STARTS } from './startRule'
 import { Button } from '../ui'
 
 type Round = NonNullable<Claim['waiting']>
@@ -37,13 +28,10 @@ export default function WaitingRound({
 }) {
   const titleId = useId()
   const { may } = claim
-  const { number, people, invitations, startsAfter } = claim.waiting!
-  const isFrozen = proposalOf(claim) !== undefined
-  const proposer = peopleOf(claim).find(p => p.id === claim.waiting!.proposer)
+  const { people, invitations } = claim.waiting!
   const missing = missingOf(claim)
   const open = invitations.filter(i => i.state === 'waiting')
   const room = roomIn(claim)
-  const isAsked = missingOf(claim).includes('you')
   const cardOf = (invitation: Round['invitations'][number]) => (
     <li key={invitation.id} className={CARD}>
       <p className="text-sm wrap-anywhere text-gray-900">{invitation.label}</p>
@@ -53,7 +41,6 @@ export default function WaitingRound({
         canAct={may.manageRound}
         canWithdraw={!hasUnsent}
         hasRoom={room > 0}
-        canRenew={!isFrozen}
         onAction={onAction}
       />
     </li>
@@ -63,51 +50,13 @@ export default function WaitingRound({
       <h2 id={titleId} className="font-semibold wrap-anywhere text-gray-900">
         {missing.length > 0 ? `Waiting for ${listed(missing)}` : 'Nobody is missing'}
       </h2>
-      {number > 1 && claim.rounds.length > 0 && (
-        <p className="text-sm wrap-anywhere text-gray-900">
-          {proposer?.isYou
-            ? 'You have'
-            : `${proposer?.name ?? 'Somebody with a deleted account'} has`}{' '}
-          proposed round {number}. It adds to the earlier ones, which stay as they are.
-          {isAsked &&
-            !isFrozen &&
-            ' If you do not want to take part, you can still change your mind until it starts.'}
-        </p>
-      )}
       <p className="text-sm text-gray-700">
-        Nobody sees the numbers, amounts and notes of the others before the start.{' '}
-        {whenItStarts(number, open.length > 0)}
+        Nobody sees the numbers, amounts and notes of the others before the start. {WHEN_IT_STARTS}
       </p>
-      {number > 1 && claim.rounds.length === 0 && (
-        <p className="text-sm text-gray-700">
-          {number === 2 ? 'There was a round before' : `There were ${number - 1} rounds before`}{' '}
-          this one. You see {number === 2 ? 'it' : 'them'} after the start.
-        </p>
-      )}
-      {isFrozen && (
-        <p className="text-sm text-gray-900">
-          A result is proposed. Until that is decided, nobody can answer or join, and the links do
-          not get older. If all agree to the result, this round ends.
-        </p>
-      )}
-      {startsAfter !== null && (
-        <p className="text-sm text-gray-900">
-          A result was proposed and withdrawn. So that everybody can change their numbers, this
-          round does not start before {formatTime(startsAfter)}.
-        </p>
-      )}
-      {number > 1 && !may.manageRound && !isFrozen && (
-        <p className="text-sm text-gray-700">
-          If it still waits 7 days after it was proposed, or after the last invitation, everybody in
-          an earlier round can withdraw it.
-        </p>
-      )}
-      {hasAnswered(claim) && !isFrozen && (
-        <p className="text-sm text-gray-700">
-          You can change your own numbers until then. New private numbers are possible again after
-          the start, so that nobody takes them for the answer.
-        </p>
-      )}
+      <p className="text-sm text-gray-700">
+        You can change your own numbers until then. New private numbers are possible again after the
+        start, so that nobody takes them for the answer.
+      </p>
       {may.manageRound && hasUnsent && (
         <p className="text-sm text-gray-900">
           Your last numbers are not sent yet. Until they are, you cannot start the wager or withdraw
@@ -139,16 +88,12 @@ export default function WaitingRound({
         {invitations.filter(i => i.state !== 'waiting').map(cardOf)}
       </ul>
       <div className="flex flex-wrap gap-3">
-        {may.manageRound && room > 0 && !isFrozen && (
-          <Button onClick={onInvite}>Invite someone else</Button>
-        )}
-        {may.withdrawRound && (
-          <Button onClick={() => onAction({ kind: 'withdraw' })}>
-            Withdraw the {roundName(claim)}
-          </Button>
+        {may.manageRound && room > 0 && <Button onClick={onInvite}>Invite someone else</Button>}
+        {may.manageRound && (
+          <Button onClick={() => onAction({ kind: 'withdraw' })}>Withdraw the wager</Button>
         )}
         {may.leaveRound && (
-          <Button onClick={() => onAction({ kind: 'leave' })}>{leaveName(claim)}</Button>
+          <Button onClick={() => onAction({ kind: 'leave' })}>Do not take part any more</Button>
         )}
       </div>
     </section>
@@ -167,13 +112,6 @@ function Answer({
   const entry = claim.entries.find(
     e => e.round === claim.waiting!.number && e.participant === participant
   )
-  if (answer.state !== 'ready') {
-    return (
-      <p className="text-sm text-gray-900">
-        {answer.state === 'waiting' ? 'No numbers yet' : 'Not taking part'}
-      </p>
-    )
-  }
   if (!entry || answer.maxBet === null) {
     return <p className="text-sm text-gray-900">Ready, numbers hidden</p>
   }
@@ -198,7 +136,6 @@ function Invited({
   canAct,
   canWithdraw,
   hasRoom,
-  canRenew,
   onAction,
 }: {
   invitation: Round['invitations'][number]
@@ -206,7 +143,6 @@ function Invited({
   canAct: boolean
   canWithdraw: boolean
   hasRoom: boolean
-  canRenew: boolean
   onAction: (action: RoundAction) => void
 }) {
   const { label, state, token, expiresAt } = invitation
@@ -223,7 +159,7 @@ function Invited({
       {isInviter && isOpen && !token && <p>You see the link when there is a connection.</p>}
       {canAct && (
         <div className="flex flex-wrap gap-x-6">
-          {canRenew && (isOpen || hasRoom) && (
+          {(isOpen || hasRoom) && (
             <Button
               look="quiet"
               name={`New link for ${label}`}

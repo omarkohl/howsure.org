@@ -6,7 +6,7 @@ import { Button } from '../ui'
 
 type Guests = AnswerDraft['guests']
 
-/** People without an account from earlier rounds: only the user can say whether they take part, and with what. */
+/** People without an account who are in the wager already: only the user can say whether they take part, and with what. */
 export default function KnownGuests({
   claim,
   outcomes,

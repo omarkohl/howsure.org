@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { formatDay, resultInWords, type Claim } from './claims'
-import { isLastVote, nameOfRound, whoProposes, type Proposal, type VoteAction } from './proposals'
+import { isLastVote, whoProposes, type Proposal, type VoteAction } from './proposals'
 import { WhatIsShared } from './ShareProposal'
 import WhatChanges from './WhatChanges'
 import WhatFollows from './WhatFollows'
@@ -61,11 +61,10 @@ interface Texts {
 }
 
 function textsToCancel({ claim, proposal, action }: AskedVote): Texts {
-  const round = nameOfRound(claim, proposal.round!)
   switch (action) {
     case 'agree':
       return {
-        title: `Agree to cancel ${round}?`,
+        title: `Agree to cancel the bet?`,
         message: `${whoProposes(claim, proposal)} it. ${
           isLastVote(claim, proposal)
             ? 'Nobody else is missing, so it is cancelled at once. You cannot undo this.'
@@ -75,14 +74,14 @@ function textsToCancel({ claim, proposal, action }: AskedVote): Texts {
       }
     case 'dispute':
       return {
-        title: `Keep ${round}?`,
-        message: `Your no ends the proposal, and ${round} counts as before.`,
+        title: `Keep the bet?`,
+        message: `Your no ends the proposal, and the bet counts as before.`,
         confirm: 'I do not agree',
       }
     case 'withdraw':
       return {
         title: 'Withdraw the proposal?',
-        message: `All answers to it are gone, and ${round} counts as before. Everybody in it can propose the same again.`,
+        message: `All answers to it are gone, and the bet counts as before. Everybody in it can propose the same again.`,
         confirm: 'Withdraw',
       }
   }
@@ -141,9 +140,6 @@ function textsOf({ claim, proposal, action }: AskedVote): Texts {
         title: 'Withdraw the proposal?',
         message:
           'All answers to it are gone. Everybody can propose a result again.' +
-          (claim.waiting
-            ? ' The round that waits goes on. It does not start in the next two days, so that everybody can change their numbers.'
-            : '') +
           (claim.result ? ' The present result stays.' : ''),
         confirm: 'Withdraw',
       }

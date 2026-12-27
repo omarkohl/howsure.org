@@ -92,9 +92,9 @@ test('the link in a mail turns the mails about invitations off', async ({
   // Read on a device where nobody is logged in
   const third = await openDevice()
   await third.goto(/\S+\/invitations#\S+/.exec(text)![0])
-  await expect(title(third)).toHaveText('Turn off mails about invitations and new rounds?')
+  await expect(title(third)).toHaveText('Turn off mails about invitations?')
   await button(third, 'Turn off').click()
-  await expect(title(third)).toHaveText('Mails about invitations and new rounds are off')
+  await expect(title(third)).toHaveText('Mails about invitations are off')
 
   await goByMenu(other, 'Account')
   const setting = other.getByRole('checkbox', { name: /when somebody invites me/ })
@@ -160,7 +160,7 @@ test.describe('Accessibility', () => {
   // axe adds styles of its own, which the policy blocks
   test.use({ bypassCSP: true })
 
-  test('invitations, rounds and blocked people fit on a phone', async ({
+  test('invitations, wagers and blocked people fit on a phone', async ({
     page,
     address,
     openDevice,

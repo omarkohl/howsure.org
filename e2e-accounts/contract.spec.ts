@@ -192,27 +192,16 @@ test('the server answers every request as in openapi.yaml', async ({
   const declined = await (await send('GET', second)).json()
   await send('DELETE', `${second}/rounds/1?version=${declined.version}`)
 
-  // Everybody can propose the next round, and it can end without a start
+  // A second bet is refused
   const third = `/claims/${(await (await send('POST', '/claims', draft)).json()).id}`
   const started = await send('POST', `${third}/rounds`, { ...round, invitations: [chau] })
   const place = { token: (await started.json()).waiting.invitations[0].token }
   const { claim: terms } = await (await send('POST', '/invitations/lookup', place, others)).json()
   await send('POST', '/invitations/join', { ...place, ...bet, terms: terms.terms }, others)
   const now = async (browser = request) => (await send('GET', third, undefined, browser)).json()
-  const later = { own: bet, version: (await now(others)).version }
-  await send('POST', `${third}/rounds`, { ...later, invitations: [chau] }, others)
-  await send('GET', '/tasks')
-  await send('GET', '/claims?kind=wagers')
-  await send('GET', '/me/export')
-  await send('PUT', `${third}/rounds/2/answer`, {
-    ...{ own: bet, version: (await now()).version },
-    guests: [guest],
-  })
-  await send('DELETE', `${third}/rounds/2/answer?version=${(await now()).version}`)
-  const { version: last } = await now(others)
-  await send('DELETE', `${third}/rounds/2?version=${last}`, undefined, others)
+  await send('POST', `${third}/rounds`, { ...round, invitations: [chau] })
 
-  // Both have to agree to cancel a round
+  // Both have to agree to cancel the bet
   const cancel = async () => {
     const { version } = await now()
     await send('POST', `${third}/proposals`, { kind: 'cancel', round: 1, version })

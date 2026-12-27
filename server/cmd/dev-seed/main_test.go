@@ -201,7 +201,7 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 		t.Fatal(err)
 	}
 	var openStakes []string
-	paid, late, cancelled, changed, copied, left, most := 0, 0, 0, 0, 0, 0, 0
+	paid, late, cancelled, changed, copied, left := 0, 0, 0, 0, 0, 0
 	list, err := service.List(t.Context(), mia.ID, true)
 	if err != nil {
 		t.Fatal(err)
@@ -216,7 +216,6 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 		} else if len(wager.Rounds) > 0 && !wager.Rounds[0].Counts {
 			late++
 		}
-		most = max(most, len(wager.Rounds))
 		changed += len(wager.Versions)
 		if c.Left {
 			left++
@@ -234,11 +233,8 @@ func TestThereAreWagersOfEachKind(t *testing.T) {
 		}
 	}
 	slices.Sort(openStakes)
-	if !slices.Equal(openStakes, []string{"cookies", "cookies", "cookies", "cookies", "cookies", "cookies", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "hugs"}) || paid == 0 {
+	if !slices.Equal(openStakes, []string{"cookies", "cookies", "cookies", "cookies", "cookies", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "eur", "hugs"}) || paid == 0 {
 		t.Errorf("open wagers for %q, %d with several settlements", openStakes, paid)
-	}
-	if most != 3 {
-		t.Errorf("%d rounds at most", most)
 	}
 	if late != 1 || cancelled != 1 || changed != 1 || copied != 1 || left != 1 {
 		t.Errorf("%d rounds that do not count, %d cancelled ones, %d changed texts, %d copies, %d left", late, cancelled, changed, copied, left)
@@ -266,13 +262,10 @@ func TestWagersBetweenAccounts(t *testing.T) {
 				mia = user
 			}
 		}
-		for i, want := range [][2]int{{1, 3}, {0, 4}} {
+		for i, want := range [][2]int{{1, 1}, {0, 2}} {
 			if got := [2]int{len(tasks[i].Invitations), len(tasks[i].Rounds)}; got != want {
 				t.Errorf("%s has %v invitations and waiting rounds, want %v", accounts[i].email, got, want)
 			}
-		}
-		if !slices.ContainsFunc(tasks[0].Rounds, func(c claims.Summary) bool { return c.Asked }) {
-			t.Error("no round waits for Mia")
 		}
 		asked, disputed, toCancel, toChange, toShare := 0, 0, 0, 0, 0
 		for _, c := range tasks[0].Proposals {

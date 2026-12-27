@@ -47,7 +47,7 @@ func (c claim) whyNotCancel(viewer int64, r store.Round) error {
 	case !isAmong(c.votersIn(r), viewer):
 		return ErrNotAllowed
 	}
-	return c.whyNoQuestion(viewer)
+	return c.whyNoQuestion()
 }
 
 // proposeToCancel asks the others in the round. It is also possible after the result: nobody loses anything without
@@ -107,7 +107,7 @@ func (c *Claims) cancelRound(tx *store.Tx, found claim, r store.Round) error {
 	if err != nil {
 		return err
 	}
-	return after.pay(tx) // the other rounds stay as they were agreed on
+	return after.pay(tx)
 }
 
 // decideQuestion is for everything but a result. It follows each yes, and each person who leaves or deletes the account. If

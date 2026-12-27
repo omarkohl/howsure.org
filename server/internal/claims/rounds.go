@@ -51,11 +51,11 @@ func (c claim) viewOfRound(viewer int64, r store.Round) Round {
 // anybody. Otherwise it waits for the others with an account.
 type NewRound struct {
 	Stamp
-	Stakes      string          `json:"stakes"` // a later round has those of the first one
+	Stakes      string          `json:"stakes"`
 	Own         Bet             `json:"own"`
 	Guests      []Guest         `json:"guests"`
 	Invitations []NewInvitation `json:"invitations"`
-	Groups      []string        `json:"groups"` // that see the wager. Only with the first round: later, all have to agree
+	Groups      []string        `json:"groups"` // that see the wager. Later, all have to agree
 }
 
 // Bet is what one person says and risks. The lowest max bet of a round counts for everybody.
@@ -71,28 +71,22 @@ type Guest struct {
 	Bet
 }
 
-// AddRound makes a wager of a prediction, or proposes another round of a wager.
+// AddRound makes a wager of a prediction. It has one round only: whoever wants to bet again copies it.
 func (c *Claims) AddRound(ctx context.Context, viewer int64, id string, r NewRound) (View, error) {
 	return c.update(ctx, viewer, id, r.Stamp, func(tx *store.Tx, found claim, may Rights) error {
 		switch {
-		case found.isFrozen():
-			return ErrProposed
 		case found.Result != nil:
 			return ErrHasResult
-		case len(found.rounds) > 0 && r.Version == nil:
+		case len(found.rounds) > 0:
 			return ErrHasRound // the user may not know, for example from another device
-		case found.waiting() != nil:
-			return ErrRoundWaits
-		case may.AddRound:
-			return c.addFirstRound(tx, viewer, found, r)
-		case may.ProposeRound:
-			return c.addLaterRound(tx, viewer, found, r)
+		case !may.AddRound:
+			return ErrNotAllowed
 		}
-		return ErrNotAllowed
+		return c.addRound(tx, viewer, found, r)
 	})
 }
 
-func (c *Claims) addFirstRound(tx *store.Tx, viewer int64, found claim, r NewRound) error {
+func (c *Claims) addRound(tx *store.Tx, viewer int64, found claim, r NewRound) error {
 	if err := checkRound(r, len(found.outcomes), found.participantOf(viewer).Username); err != nil {
 		return err
 	}
@@ -105,7 +99,7 @@ func (c *Claims) addFirstRound(tx *store.Tx, viewer int64, found claim, r NewRou
 		revealed = time.Time{}
 	}
 	me := found.participant(viewer)
-	round, err := tx.AddRound(found.ID, 1, me, now, revealed)
+	round, err := tx.AddRound(found.ID, now, revealed)
 	if err != nil {
 		return err
 	}
@@ -125,55 +119,6 @@ func (c *Claims) addFirstRound(tx *store.Tx, viewer int64, found claim, r NewRou
 		return err
 	}
 	return c.invite(tx, viewer, found.ID, r.Invitations)
-}
-
-// addLaterRound asks all participants with an account who have not left, and whom the user invites. If there is nobody to ask, the
-// round starts at once.
-func (c *Claims) addLaterRound(tx *store.Tx, viewer int64, found claim, r NewRound) error {
-	if r.Stakes != "" && r.Stakes != found.Stakes {
-		return invalid("All rounds of a wager have the same unit.")
-	}
-	if len(r.Groups) > 0 {
-		return invalid("Only the first round decides which groups see the wager. Propose others.")
-	}
-	if err := checkBet("You", r.Own, len(found.outcomes)); err != nil {
-		return err
-	}
-	me := found.participant(viewer)
-	others := found.here(me)
-	if 1+len(others)+len(r.Guests)+len(r.Invitations) < minPeople {
-		return tooMany
-	}
-	now := c.now()
-	id, err := tx.AddRound(found.ID, int64(len(found.rounds)+1), me, now, time.Time{})
-	if err != nil {
-		return err
-	}
-	if err := c.addBet(tx, id, me, r.Own, r.Waited, found.outcomes); err != nil {
-		return err
-	}
-	if err := c.setGuests(tx, viewer, found, store.Round{ID: id}, r.Guests, r.Waited); err != nil {
-		return err
-	}
-	for _, p := range found.accounts() {
-		if p.ID == me {
-			continue
-		}
-		if p.LeftAt.IsZero() {
-			err = tx.AddRoundMail(id, p.ID)
-		} else {
-			err = tx.DeclineRound(id, p.ID) // they can still come back and answer
-		}
-		if err != nil {
-			return err
-		}
-	}
-	if len(r.Invitations) > 0 {
-		if err := c.invite(tx, viewer, found.ID, r.Invitations); err != nil {
-			return err
-		}
-	}
-	return c.conclude(tx, found.ID, now)
 }
 
 // setGuests stores what the owner enters for guests in a waiting round, also for new ones.

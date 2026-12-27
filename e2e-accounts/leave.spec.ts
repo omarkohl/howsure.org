@@ -19,27 +19,12 @@ async function leave(page: Page): Promise<void> {
   await expect(page.getByText(/^You have left this wager/)).toBeVisible()
 }
 
-test('a round goes on without whoever leaves, who can come back', async ({
-  page,
-  address,
-  openDevice,
-}) => {
+test('somebody leaves a wager, and can come back', async ({ page, address, openDevice }) => {
   const other = await openDevice()
   await other.setViewportSize(PHONE)
-  const { bob } = await commonWager(page, other, address, 'It snows')
+  await commonWager(page, other, address, 'It snows')
 
-  // The round has nobody else, so it ends
-  await button(page, 'More').click()
-  await button(page, 'New round').click()
-  await page.getByRole('spinbutton', { name: 'You bet at most' }).fill('10')
-  await button(page, 'Propose the round').click()
-  await expect(page.getByRole('region', { name: /^Waiting for/ })).toBeVisible()
-  await other.reload()
-  await tab(other, 'Details').click()
-  await button(other, 'Leave the wager').click()
-  await expect(dialog(other)).toContainText('so the round ends')
-  await dialog(other).getByRole('button', { name: 'Leave' }).click()
-  await expect(other.getByText(/^You have left this wager/)).toBeVisible()
+  await leave(other)
 
   await goByMenu(other, 'My wagers')
   await expect(other.getByText('You have no open wagers.')).toBeVisible()
@@ -49,10 +34,6 @@ test('a round goes on without whoever leaves, who can come back', async ({
   await page.reload()
   await tab(page, 'Details').click()
   await expect(page.getByText('Has left the wager')).toBeVisible()
-  await button(page, 'More').click()
-  await button(page, 'New round').click()
-  await expect(page.getByText(`${bob} left the wager, and will not be asked.`)).toBeVisible()
-  await button(page, 'Cancel').click()
   await tab(page, 'Now').click()
 
   // Still asked about the result

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import type { Claim } from './claims'
-import { nameOfRound, othersIn, type Round } from './proposals'
+import { othersIn, type Round } from './proposals'
 import { listed } from './roundActions'
 import WhatIsCancelled from './WhatIsCancelled'
 
-/** The claim as the user has seen it, with one of its rounds */
+/** The claim as the user has seen it, with its bet */
 export interface AskedCancel {
   claim: Claim
   round: Round
@@ -29,11 +29,11 @@ export default function CancelDialog({
       isOpen={asked !== null}
       onClose={onClose}
       onConfirm={() => asked && onConfirm(asked)}
-      title={last ? `Cancel ${nameOfRound(last.claim, last.round.number)}?` : ''}
+      title="Cancel the bet?"
       message={
         others.length === 0
           ? 'It is cancelled at once, as nobody else in it has an account. You cannot undo this.'
-          : `This needs a yes of ${listed(others)} within 7 days. One no, or a proposed result, ends the proposal. As long as it is open, nobody can propose to cancel another round or to change the text.`
+          : `This needs a yes of ${listed(others)} within 7 days. One no, or a proposed result, ends the proposal. As long as it is open, nobody can propose to change the text.`
       }
       confirmLabel={others.length === 0 ? 'Cancel it for good' : 'Propose it'}
       cancelLabel="Back"

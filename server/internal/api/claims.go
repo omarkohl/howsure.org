@@ -145,7 +145,6 @@ func (a *API) addRound(w http.ResponseWriter, r *http.Request, user store.User) 
 	claim, err := a.Claims.AddRound(r.Context(), user.ID, r.PathValue("id"), round)
 	answerClaim(w, r, claim, err)
 	a.InvitationMails.Wake()
-	a.RoundMails.Wake()
 }
 
 func (a *API) createWager(w http.ResponseWriter, r *http.Request, user store.User) {
@@ -198,8 +197,7 @@ func (a *API) withdrawProposal(w http.ResponseWriter, r *http.Request, user stor
 	}
 	claim, err := a.Claims.WithdrawProposal(r.Context(), user.ID, r.PathValue("id"), proposal)
 	answerClaim(w, r, claim, err)
-	a.InvitationMails.Wake() // they wait while a result is proposed
-	a.RoundMails.Wake()
+
 }
 
 func (a *API) setReceived(received bool) func(http.ResponseWriter, *http.Request, store.User) {

@@ -104,7 +104,7 @@ test('two people see the numbers of each other only when both have answered', as
   await expect(title(other)).toHaveText('It will snow on New Year’s Eve')
 })
 
-test('somebody without an account joins with a link, and the round goes on without a third', async ({
+test('somebody without an account joins with a link, and the wager goes on without a third', async ({
   page,
   address,
   openDevice,

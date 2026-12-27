@@ -28,9 +28,9 @@ const wager = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
     payout: null,
     score: null,
     waiting: true,
-    asked: false,
+
     hasBet: false,
-    mayWithdraw: false,
+
     shared: false,
     left: false,
     proposals: [],
@@ -48,7 +48,7 @@ const OFFER = {
   joined: null,
   claim: {
     ...{ text: 'It rains', details: '', expectedOn: null, stakes: 'eur', terms: 'TERMS1' },
-    ...{ outcomes: ['Yes', 'No'], people: [], invited: [], earlierRounds: 0, groups: [] },
+    ...{ outcomes: ['Yes', 'No'], people: [], invited: [], groups: [] },
   },
 }
 
@@ -200,32 +200,6 @@ describe('a round that waits', () => {
     expect(rows[0]).toHaveTextContent('Waiting for others to answer')
     expect(rows[0]).not.toHaveTextContent('With')
     expect(rows[1]).toHaveTextContent('With Tom')
-  })
-
-  it('is first if it waits for the user, and says when the user can end it', async () => {
-    server[TASKS] = tasks({
-      rounds: [
-        ...CLAIMS,
-        wager('It hails', { asked: true, hasBet: true }),
-        wager('It thaws', { hasBet: true, mayWithdraw: true }),
-      ],
-    })
-    await visit('/')
-    const asked = await screen.findByRole('region', { name: 'Do you take part?' })
-    expect(within(asked).getAllByRole('listitem')).toHaveLength(1)
-    expect(asked).toHaveTextContent(/It hails.*Waiting for your answer/)
-    const others = region('Waiting for others')!
-    expect(others).not.toHaveTextContent('It hails')
-    expect(others).toHaveTextContent(/It thaws.*for 7 days: you can withdraw the round/)
-    expect(asked.compareDocumentPosition(others)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(screen.queryByText(/Nothing waits for you/)).toBeNull()
-  })
-
-  it('does not hide that the result of the earlier rounds is due', async () => {
-    const again = wager('It hails', { hasBet: true, expectedOn: '2020-01-01' })
-    server['GET /api/claims?kind=wagers'] = ok({ claims: [again] })
-    await visit('/claims?kind=wagers')
-    expect(await screen.findByText('Result due')).toBeVisible()
   })
 
   it('is in the list, and not due', async () => {
@@ -383,11 +357,11 @@ describe('the link that turns the mails off', () => {
     localStorage.clear()
     server[OFF] = { status: 204 }
     await visit('/invitations#TOKEN')
-    await heading('Turn off mails about invitations and new rounds?')
+    await heading('Turn off mails about invitations?')
     await waitFor(() => expect(document.title).toBe('Invitations – HowSure Tools'))
     expect(sent(OFF)).toEqual([])
     await click('button', 'Turn off')
-    expect(await heading('Mails about invitations and new rounds are off')).toHaveFocus()
+    expect(await heading('Mails about invitations are off')).toHaveFocus()
     expect(sent(OFF)).toEqual([{ token: 'TOKEN' }])
   })
 

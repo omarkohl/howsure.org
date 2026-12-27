@@ -24,9 +24,9 @@ const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
     payout: null,
     score: null,
     waiting: false,
-    asked: false,
+
     hasBet: true,
-    mayWithdraw: false,
+
     shared: false,
     left: false,
     proposals: [],

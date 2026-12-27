@@ -2,15 +2,8 @@ import type { MouseEvent, ReactNode } from 'react'
 import PayoutAmount from '../components/PayoutAmount'
 import Link from '../Link'
 import { isDue, type ListView } from './claimList'
-import {
-  waitsInWords,
-  DELETED,
-  formatDay,
-  inWords,
-  percent,
-  resultInWords,
-  type ClaimSummary,
-} from './claims'
+import { t } from '../i18n'
+import { DELETED, formatDay, inWords, percent, resultInWords, type ClaimSummary } from './claims'
 import { dayOf, today } from './days'
 import DueBadge from './DueBadge'
 import KindBadge from './KindBadge'
@@ -40,7 +33,9 @@ const WITH: Column = {
     return (
       <>
         {names && <p>{names}</p>}
-        {claim.waiting && <p className="font-medium text-gray-900">{waitsInWords(claim)}</p>}
+        {claim.waiting && (
+          <p className="font-medium text-gray-900">{t('Waiting for others to answer')}</p>
+        )}
         {state && <ProposalBadge state={state} />}
       </>
     )

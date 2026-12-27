@@ -35,16 +35,7 @@ type Invitation struct {
 
 // isOpen says whether somebody can still join with it.
 func (c claim) isOpen(i store.Invitation, at time.Time) bool {
-	return i.ParticipantID == 0 && i.DeclinedAt.IsZero() && at.Before(c.expiryOf(i, at))
-}
-
-// expiryOf is later if a result is proposed, as nobody can join then. See ThawRound.
-func (c claim) expiryOf(i store.Invitation, now time.Time) time.Time {
-	round := c.waiting()
-	if round == nil || round.FrozenAt.IsZero() || !i.ExpiresAt.After(round.FrozenAt) || now.Before(round.FrozenAt) {
-		return i.ExpiresAt
-	}
-	return i.ExpiresAt.Add(now.Sub(round.FrozenAt))
+	return i.ParticipantID == 0 && i.DeclinedAt.IsZero() && at.Before(i.ExpiresAt)
 }
 
 func (c claim) viewOfInvitation(i store.Invitation, isInviter bool, now time.Time) Invitation {
@@ -53,7 +44,7 @@ func (c claim) viewOfInvitation(i store.Invitation, isInviter bool, now time.Tim
 		view.State = noWord
 	}
 	if isInviter {
-		view.ExpiresAt = secondsOf(c.expiryOf(i, now))
+		view.ExpiresAt = secondsOf(i.ExpiresAt)
 		if view.State == noWord {
 			view.Token = &i.Token
 		}
@@ -93,9 +84,6 @@ func (c *Claims) invite(tx *store.Tx, viewer int64, id string, list []NewInvitat
 	found, err := read(tx, id)
 	if err != nil {
 		return err
-	}
-	if found.isFrozen() {
-		return ErrProposed
 	}
 	now := c.now()
 	if found.people(now)+len(list) > maxPeople {
@@ -208,9 +196,6 @@ func (c *Claims) Renew(ctx context.Context, viewer int64, id string, invitation 
 		i, err := found.invitation(invitation)
 		if err != nil {
 			return err
-		}
-		if found.isFrozen() {
-			return ErrProposed
 		}
 		now := c.now()
 		if !found.isOpen(i, now) && found.people(now) >= maxPeople {
@@ -345,7 +330,7 @@ func (c *Claims) openInvitationsTo(tx *store.Tx, user int64) ([]Received, error)
 			if err != nil {
 				return nil, err
 			}
-			list = append(list, Received{i.ID, inviter, i.CreatedAt.Unix(), found.expiryOf(i, c.now()).Unix()})
+			list = append(list, Received{i.ID, inviter, i.CreatedAt.Unix(), i.ExpiresAt.Unix()})
 		}
 	}
 	return list, nil
@@ -375,10 +360,8 @@ type Offered struct {
 	ExpectedOn *string         `json:"expectedOn"`
 	Stakes     string          `json:"stakes"`
 	Outcomes   []string        `json:"outcomes"`
-	People     []OfferedPerson `json:"people"`  // without those who only took part in earlier rounds
+	People     []OfferedPerson `json:"people"`
 	Invited    []string        `json:"invited"` // others who have not joined yet
-	// EarlierRounds is how many there were before. That is all that somebody hears of them before their first one starts.
-	EarlierRounds int `json:"earlierRounds"`
 	// Groups will see everything too.
 	Groups []OfferedGroup `json:"groups"`
 	Terms  string         `json:"terms"`
@@ -435,19 +418,8 @@ func (c claim) offered(viewer, invitation int64, now time.Time) *Offered {
 	for _, outcome := range c.outcomes {
 		o.Outcomes = append(o.Outcomes, outcome.Label)
 	}
-	round := c.waiting()
 	for _, p := range c.participants {
-		if round != nil {
-			if state := stateIn(*round, p); state != ready && state != noWord {
-				continue
-			}
-		}
 		o.People = append(o.People, OfferedPerson{kindOf(p, viewer), personOf(p)})
-	}
-	for _, r := range c.rounds {
-		if !r.RevealedAt.IsZero() {
-			o.EarlierRounds++
-		}
 	}
 	for _, i := range c.invitations {
 		if i.ID != invitation && c.isOpen(i, now) {
@@ -510,8 +482,6 @@ func (c *Claims) join(tx *store.Tx, user int64, invitation store.Invitation, fou
 	switch {
 	case found.participant(user) != 0:
 		return ErrTakesPart
-	case found.isFrozen():
-		return ErrProposed
 	case j.Terms != found.terms():
 		return ErrConflict
 	}

@@ -366,7 +366,7 @@ it is an error (404).
   in it to agree on. For the own score, numbers from after that moment do not count, as always.
 - The payouts are calculated with the text as it is when the result is set. Editing the text later does not
   change them.
-- The main action of a wager with guests only is "Resolve"; [further rounds](#rounds) are possible. The owner
+- The main action of a wager with guests only is "Resolve". The owner
   can still add private log entries. The result is set with one click and can
   be cleared again; both rewrite scores, payouts and settlements in one transaction.
 - "Make it a wager" adds the round to an existing prediction. The owner's numbers in the round
@@ -437,7 +437,7 @@ the largest remainders, of equal ones to the earlier outcome, so that the sum is
 rounded down. The user sees the rounded numbers before saving, and by how much a payout changes at most.
 
 `make scoring-cases` writes `shared/scoring-cases.json` from the TypeScript code; the wagers in it are
-in `src/test/scoringCases.ts`. Its claims with several rounds, late ones and corrections tie what the browser
+in `src/test/scoringCases.ts`. Its claims with late bets and corrections tie what the browser
 shows before somebody agrees to a result to what the server then stores. The tests of both versions fail if they do not match the file.
 
 ## API
@@ -611,7 +611,7 @@ two columns. Other forms and texts stay narrow, as long lines are hard to read.
 **Lists**: a table from 896 px, cards below. "My predictions" and "My wagers" say in one line what they are.
 Where both kinds are in one list, and on the page of a claim, each has a badge with its own color and icon.
 
-**Page of a claim**: tabs for Now, Rounds (Log without a round), Chart and Details, with the actions
+**Page of a claim**: tabs for Now, Log, Chart and Details, with the actions
 always at the bottom. Rejected: one long timeline with a 0-100% scale per round, and a chart at
 the top as the navigation.
 
@@ -628,10 +628,9 @@ the top as the navigation.
 - The chart ends when the result was known; before that on the day of the expected result, or now if
   there is none or it has passed. It also ends now if everything so far would otherwise fill less
   than a quarter of it.
-- Each person has a color and a shape for the dots. The same numbers are in a table below the chart, with the round if
-  there are several.
+- Each person has a color and a shape for the dots. The same numbers are in a table below the chart.
 - With several people, the names below the chart are buttons that bring one line to the front and make the others pale.
-  With more than 4 people, the user's own line starts in front. The numbers of a cancelled round stay in the chart, as
+  With more than 4 people, the user's own line starts in front. The numbers of a cancelled bet stay in the chart, as
   they count for the own score.
 
 **Start page**: a kitchen table, with up to 8 seats. The user sits in front, then come the friends with whom they had a
@@ -722,18 +721,15 @@ Out of scope: running a server, choosing a proxy or mail provider, scheduled bac
 
 - The **owner** created the claim. If they delete their account, the participant with an account who
   joined first becomes the owner.
-- The **participants** are all who took part in a revealed round or are in a waiting one, at most 8
-  per claim. **New people join with a new round**: any participant can invite them when proposing it,
-  and the owner can add guests. The others do not vote about it, but see who is invited before they
-  answer. Until their first round is revealed, new people see that there are earlier rounds, but
-  no numbers, notes, max bets and payouts in them. After that they are participants like all others, with a vote.
+- The **participants** are all who take part in the round of the wager, at most 8 per claim. Nobody joins after it has
+  started.
 - Guests have no vote. The owner enters their numbers and marks their payments.
 
 ### Tables
 
 ```sql
--- A round without revealed_at waits for people. One at a time.
-CREATE UNIQUE INDEX rounds_waiting ON rounds (claim_id) WHERE revealed_at IS NULL;
+-- A round without revealed_at waits for people. A wager has one round only.
+CREATE UNIQUE INDEX rounds_claim ON rounds (claim_id);
 
 -- A place in a waiting round for one new person
 CREATE TABLE invitations (
@@ -825,31 +821,6 @@ ALTER TABLE users ADD COLUMN mail_result INTEGER NOT NULL DEFAULT 1;
 -- Which mails the link in it turns off
 ALTER TABLE sent_mails ADD COLUMN kind TEXT NOT NULL DEFAULT 'invitation' CHECK (kind IN ('invitation', 'result'));
 
--- Who manages the round while it waits. Null: the account is deleted, or the round started before this column was there.
-ALTER TABLE rounds ADD COLUMN proposer_id INTEGER REFERENCES participants ON DELETE SET NULL;
--- Since when the time of a waiting round and of its links stands still, as a result is proposed
-ALTER TABLE rounds ADD COLUMN frozen_at INTEGER;
--- Before that it does not start: after a freeze, everybody has some time to change the numbers.
-ALTER TABLE rounds ADD COLUMN held_until INTEGER;
--- When a mail about a new round of this claim went out last. One a day, as with results.
-ALTER TABLE participants ADD COLUMN round_mail_at INTEGER;
-
--- Participants of earlier rounds who do not take part in this one
-CREATE TABLE round_declines (
-  round_id INTEGER NOT NULL REFERENCES rounds ON DELETE CASCADE,
-  participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
-  PRIMARY KEY (round_id, participant_id)
-) STRICT, WITHOUT ROWID;
-
--- Whom the server tells about a new round: the participants of earlier ones
-CREATE TABLE round_mails (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  round_id INTEGER NOT NULL REFERENCES rounds ON DELETE CASCADE,
-  participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
-  waits INTEGER NOT NULL DEFAULT 1,             -- until the server has decided whether a mail goes out
-  UNIQUE (round_id, participant_id)
-) STRICT;
-
 CREATE TABLE claim_versions (                   -- the texts that a change has replaced to which all have agreed
   claim_id TEXT NOT NULL REFERENCES claims ON DELETE CASCADE,
   version INTEGER NOT NULL,                     -- that of the claim until then
@@ -898,13 +869,13 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
   `participants.version`. A private entry, or new numbers for a waiting round, raise only the second one.
   Otherwise the others would notice them, and their own changes would be refused as a conflict. Whoever joins
   starts with a random one: somebody who leaves and joins again must not get a version that an old page knows.
-- Numbers of rounds are used again after a round was withdrawn. So requests that start or end a round, answer it or
+- After a round was withdrawn, there can be another one, also with the number 1. So requests that start or end a round, answer it or
   leave it must have the version of the claim that the user has seen.
 
 ### Invitations
 
 - One invitation is one place in the round, for one person. It has its own link
-  `/join#<token>`, works once and for 7 days. The proposer of the round (first round: the owner)
+  `/join#<token>`, works once and for 7 days. The owner
   can copy the link again, renew it, or withdraw it. A renewed invitation has a new link and 7 new days, and
   the old link ends. With one link for everybody the server could not know who is missing, so it could not
   reveal the round by itself.
@@ -922,7 +893,7 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
 - Mails are sent after the answer, so its duration says nothing about the address. Each invitation waits in the
   database for the decision about a mail, also a link or one to an unknown address, which gets none.
 - The link shows who invites. The claim is visible after logging in, together with the
-  participants of the waiting round, the unit and the number of earlier rounds, but without numbers
+  participants of the waiting round, and the unit, but without numbers
   and max bets. The browser keeps the token during the login.
 - The start page of an invited account shows who invites and until when, but not the claim: anybody who
   knows a username can invite.
@@ -948,59 +919,42 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
 
 ### Rounds
 
-- One round at a time can wait for answers. It waits for its open invitations and for all
-  participants with an account who did not answer.
-- Everybody with a bet can propose a later round, with their own numbers and invitations; the unit stays the same.
-  Whoever proposes it manages it: starts or withdraws it, invites, renews. If that account is deleted, the owner does.
-  The request names the version that the user has seen. Without one it is taken for a first round, and refused: it
-  can come from a device that has waited for a connection, whose user knew only a prediction.
-- **Participants of earlier rounds have no time limit.** They are not strangers whose link gets lost, and
-  the proposer can start without them, or withdraw.
-- If the proposer does not come back, the round would stop all new ones. So from 7 days after it was proposed, or
-  after its last new or renewed invitation, everybody with a bet in an earlier round can withdraw it
-  (`may.withdrawRound`). They cannot start it, and see neither numbers nor links.
-- They can decline, and still answer as long as the round waits. To decline after an answer keeps the numbers as a
-  private entry. The proposer cannot decline, only withdraw. The guests of an owner who declines do not take
-  part, as nobody else can speak for them.
-- The number of the waiting round tells new people how many there were. They get no results of these either:
-  `rounds` is empty for them, and requests about results are refused.
-- In the API, `rounds` has only revealed rounds; the one that waits is in `waiting`.
-- Until it is revealed, the API shows of the others only "ready", "no answer yet" or "not taking
-  part". That is also so for whoever has declined. The owner also sees the guests' numbers, which they typed themselves. The max bets are hidden too:
+- **A wager has one round**, which can be made only once. Another one is refused (`has_round`), also after the first was
+  cancelled: whoever wants to bet again copies the wager, see [Again](#copy-leave-delete). Only if the round has ended without a start can
+  there be another one, as the claim is a prediction again.
+- The round waits for its open invitations. The owner starts or withdraws it, invites and renews.
+- In the API, `rounds` has the round once it is revealed; until then it is in `waiting`.
+- Until it is revealed, the API shows of the others only that they are ready, and who was invited but has not answered or
+  does not take part. The owner also sees the guests' numbers, which they typed themselves. The max bets are hidden too:
   the user sees only their own, not the lowest one.
 - Private entries and their notes are never visible to others, also not after the round is revealed.
 - The display name stands for a person, or else the username. Participants also have the username.
 - Before that, everybody can replace their numbers or withdraw. After that, nothing changes. The owner
-  cannot leave the first round, only withdraw it. Numbers that had to wait for a connection were made at the
+  cannot leave the round, only withdraw it. Numbers that had to wait for a connection were made at the
   earliest when the round was created.
 - What a participant asks for and what can start or end the round names the version they have seen (start, withdraw
-  the round or an invitation, leave), or the `terms` (join). Only declining does not: whoever does it has no numbers in it.
+  the round or an invitation, leave), or the `terms` (join).
   To withdraw an invitation, the browser also says what the user expects of the round (`then`): another one can have
   expired since, which changes no version. If something else would happen, nothing does.
-- It is revealed as soon as nobody is missing and at least two take part. The proposer (first round:
-  the owner) can start it earlier with those who are ready, at least two. If nobody is missing but
-  fewer than two take part, or if the proposer withdraws it, the round ends: it is deleted, and the
-  numbers become private entries in the log of each person. New people for whom it was the first
-  round leave the claim again, together with what they submitted.
+- It is revealed as soon as nobody is missing and at least two take part. The owner can start it earlier with those who are ready, at least two. If nobody is missing but
+  fewer than two take part, or if the owner withdraws it, the round ends: it is deleted, and the
+  numbers of the owner become a private entry. All others leave the claim again, together with what they submitted.
 - An invitation that is declined, withdrawn or older than 7 days is not missing any more. If it was the last one,
   the round is revealed or ends; for one that is too old, the server looks every hour. By the earlier of two
   readings of the clock, so it can take two hours, in which the inviter can still renew the invitation.
-- Guests, also new ones, take part in a later round only if the owner enters numbers for them in the
-  owner's answer, or proposes the round with them. In a later answer, a guest who is not named keeps the numbers;
-  `without` has the ids of those who do not take part any more. If nobody else has an account, the round is
-  revealed at once.
-- "At risk" is the sum over the revealed rounds of the lowest max bet, plus the user's own max bet
-  in a waiting round (`atRisk`). Rounds that do not count are not in it.
+- In an answer of the owner, a guest who is not named keeps the numbers;
+  `without` has the ids of those who do not take part any more.
+- "At risk" is the lowest max bet of the round, or the user's own max bet while it waits (`atRisk`). It is 0 if the round
+  does not count.
 - A round with guests only is revealed at once.
-- While the first round waits, there can be no result and no proposal of one: nobody has a bet yet. If the event
+- While the round waits, there can be no result and no proposal of one: nobody has a bet yet. If the event
   has happened already, the owner withdraws the round, or starts it, and then sets or proposes the result.
 
 ### Proposals
 
-One mechanism for everything that needs the others. All who have an account and a bet vote: not somebody who only
-waits to join with a new round, except for a change of the text and for `share`. The proposer's vote is a yes. One no closes the proposal, except for a result. The
-proposer can withdraw it. If nobody else has a vote, it is accepted at once, and `PUT /claims/{id}/result` does the same: also if somebody
-is invited to a later round, which ends.
+One mechanism for everything that needs the others. All who have an account and a bet vote; while the round
+waits, those who have answered, about a change of the text and about `share`. The proposer's vote is a yes. One no closes the proposal, except for a result. The
+proposer can withdraw it. If nobody else has a vote, it is accepted at once, and `PUT /claims/{id}/result` does the same.
 The kind `share` is described in [Sharing](#sharing).
 
 A proposal does not change. A vote names its id, so a late yes never confirms another one: that is an error (410), as
@@ -1009,23 +963,12 @@ after a decision. What was decided, withdrawn or replaced is deleted.
 | Kind     | Who can propose     | Voters              | Silence for 7 days |
 | -------- | ------------------- | ------------------- | ------------------ |
 | `result` | any participant     | all                 | consent            |
-| `cancel` | those in the round  | those in the round  | no consent         |
+| `cancel` | any participant     | all                 | no consent         |
 | `change` | any participant     | all with an account | consent            |
 | `share`  | a member of a group | all with an account | consent            |
 
 **Result**
 
-- While a result is proposed or disputed there are no new rounds. A waiting one takes no answers, no new people and
-  no invitations, and does not start, even if nobody is missing any more. A confirmed result ends it: its numbers
-  become private entries. Nobody can decline either, as there would be no way back.
-- **If the proposal is withdrawn, the round goes on, but never starts with that.** In the meantime nobody could change
-  their numbers, somebody else can have declined a link, and whoever withdraws may not know that nobody is missing any
-  more. So it does not start for two days, not even on purpose (`startsAfter`). The links do not get older while a
-  result is proposed (`frozen_at`), and mails about the round wait. The same holds for the other ways in which a
-  proposal goes without a result: the only person left takes the result back, or disputes what somebody with a deleted
-  account has proposed. That deletes the proposal, as nobody could withdraw it.
-- Whoever proposes a result again and again can so hold up a round for ever, as with one that stays disputed. The others
-  can settle that with each other, or withdraw the round.
 - A no makes the wager "disputed". It ends when the person changes their vote, or when a new
   proposal replaces the old one (anybody can make it). A new proposal starts new votes and 7 new
   days. A result that nobody disputes cannot be replaced, only withdrawn.
@@ -1033,10 +976,10 @@ after a decision. What was decided, withdrawn or replaced is deleted.
 - Silence never counts for a person who has once voted no on a result of this claim, also if that proposal was
   withdrawn or they have changed the vote. For all others a new proposal is a new question, whatever they have said
   before.
-- A round that was revealed after the result became known does not count, unless the proposer chooses that such rounds
-  count (`allRounds`): no score, no payout (`counts = 0`). The page says which ones, also before a yes. Silence is
-  consent to a result that leaves them out, but not (`explicit`) to one that counts them, and not to a correction of a
-  confirmed result. With guests only, all rounds count.
+- A round that was revealed after the result became known does not count, unless the proposer chooses that it
+  counts (`allRounds`): no score, no payout (`counts = 0`). The page says so, also before a yes. Silence is
+  consent to a result that leaves it out, but not (`explicit`) to one that counts it, and not to a correction of a
+  confirmed result. With guests only, it always counts.
 - Until all agree to a correction, the confirmed result counts. A no to a correction does not change that.
 - The reminder goes out after 5 days to those who did not vote, but not during a dispute. When a dispute has ended,
   everybody who has not voted gets a new one. Silence is a yes after
@@ -1051,29 +994,26 @@ after a decision. What was decided, withdrawn or replaced is deleted.
   [without others](#date-of-the-result).
 - Private log entries stay possible all the time.
 
-**Cancel** a round that has started (`rounds.cancelled_at`), for good.
+**Cancel** the round after it has started (`rounds.cancelled_at`), for good.
 
-- All with an account in that round have to say yes, within 7 days (`endsAt`). One no, or the end of that time, deletes the
+- All with an account have to say yes, within 7 days (`endsAt`). One no, or the end of that time, deletes the
   proposal: also a yes that comes after that, or the end of an account, does not cancel the round if the server has not yet
-  looked. So nobody can keep an old yes and use it when it is clear who wins. If nobody else in the round has an
+  looked. So nobody can keep an old yes and use it when it is clear who wins. If nobody else has an
   account, it is cancelled at once; the page asks first. There are no mails about it: the start page has it.
 - There can be one such proposal per claim at a time (`cancel_proposed`), and none together with one to change the
   text (`change_proposed`) or who sees the wager (`share_proposed`); the page says what comes first.
-- The round stays visible, with its number and all numbers, but pays nothing: no Brier score, no payout, not in
+- The round stays visible with all numbers, but pays nothing: no Brier score, no payout, not in
   the settlements, in `atRisk` or in the statistics of payouts. In a request, `counts` of the round is false.
 - **The numbers stay entries of each person's log**, in the chart, and in the own time-weighted score and the
   calibration: they were what the person thought. Else a bad prediction could be removed with the bet.
-- Together with a result: not while one is proposed or disputed, as the others agree to what all rounds pay together.
+- Together with a result: not while one is proposed or disputed, as the others agree to what it pays.
   A proposed result ends an open proposal to cancel: that was an answer from before somebody knew who wins. After a
-  confirmed result it is possible: everybody in the round has to say yes anyway, as for a correction, and nothing
-  changes in what the others win or lose. Then who pays whom is made anew from the payouts of the other rounds, which stay as they are. So that can change
-  for the others too, but not how much in total.
-- If the only round is cancelled, the claim is still a wager with the same people. They can propose a new round, and
-  they still agree on the result, which decides about their own scores. The same holds for those who were only in the
-  cancelled round.
+  confirmed result it is possible: everybody has to say yes anyway, as for a correction.
+  Then nobody has to pay, and what was paid goes back.
+- The claim is still a wager with the same people. There is no other round: whoever wants to bet again copies the wager.
+  They still agree on the result, which decides about their own scores.
 - If somebody deletes the account during the vote, their answer is not needed any more. If nobody with an account is
-  left in the round, it is not cancelled. An open proposal does not hold up a round that waits; those who are new with
-  that one do not see it.
+  left, it is not cancelled.
 
 **Change** of text, details or labels: the owner changes them freely until another person with an
 account has submitted numbers. New people also accept the present text by joining. The set of outcomes stays fixed, as [without others](#predictions-and-wagers). The expected date is
@@ -1086,9 +1026,8 @@ no part of the bet: the owner can always change it.
 - Silence is a yes, with the same mails and times as for a result, also of somebody who has once said no to a result.
   Proposals from before 2026-12-27 still need a yes of all within 7 days (`explicit`, `endsAt`).
 - One no or a proposed result end it, as for `cancel`: a result is about the text that people have bet on.
-  Nor can it be proposed while a result is proposed or disputed, or while a round is up for cancelling.
-- It neither holds up a round that waits nor starts one. If the round ends, or somebody leaves it, those who came only for
-  that round are not asked any more. If only one person with an account is left, the proposal ends without a change:
+  Nor can it be proposed while a result is proposed or disputed, or while it is proposed to cancel the round.
+- It neither holds up a round that waits nor starts it. Whoever leaves the round is not asked any more. If only one person with an account is left, the proposal ends without a change:
   that person is free to edit.
 - It is also possible after a confirmed result. Stored scores, payouts and settlements stay as they are, although the text
   and the names of the outcomes decide who gets the rest of a payout. Only a correction calculates them anew.
@@ -1099,8 +1038,8 @@ no part of the bet: the owner can always change it.
 
 ### Correction and payments
 
-- Settlements are calculated from everyone's payouts over all counted rounds. When the result is corrected, declared
-  invalid or cleared, or a round is cancelled, those that are received stay as they are. They are added to the payouts,
+- Settlements are calculated from everyone's payouts. When the result is corrected, declared
+  invalid or cleared, or the round is cancelled, those that are received stay as they are. They are added to the payouts,
   and the rest is what is still to pay. So nothing is paid twice, and a payment that was too high comes back. Without a
   result, nothing is still to pay.
 - Whoever gets the money marks a settlement as received, and can undo it. The owner does it if that is a guest. If the
@@ -1108,7 +1047,6 @@ no part of the bet: the owner can always change it.
 - Undoing makes it open again and leaves the payments of the others alone, unless two open ones could be one then, after
   a correction: in that case all open ones are calculated anew.
 - If a correction has replaced a settlement in the meantime, marking it fails (`payment_over`). Marking needs a connection.
-- Whoever is only in a later round that waits does not see the payments, as these tell of the earlier rounds.
 - "Open payments" (`/payments`) groups by person and unit, separately for "you owe" and "you get". It never offsets one
   against the other. Guests are grouped by name.
 - `GET /payments` has in a list of its own (`forOthers`) the open payments between others that only the owner can mark: to
@@ -1117,55 +1055,46 @@ no part of the bet: the owner can always change it.
 
 ### Copy, leave, delete
 
-- **Copy** (`may.copy`): a new private claim with text, details, outcomes and expected day, for whoever has a bet in a
-  round that has started, as long as there is no result. Else nothing would be left in the original, or the score would be
+- **Copy** (`may.copy`): a new private claim with text, details, outcomes and expected day, for whoever has a bet that
+  has started, as long as there is no result. Else nothing would be left in the original, or the score would be
   gone until the copy has a result too. Two requests with the same key make one copy.
-  - The private entries of the user move there. The numbers of the rounds that have started are copied with note and both
+  - The private entries of the user move there. The numbers of the bet are copied with note and both
     times, and stay in the original as part of the bet.
   - The log in the original is closed then (`log_moved_to`): it takes no private entry (`log_moved`), and has no score. The
     statistics have the payout of the original, and the score and all numbers of the copy, so nothing counts twice.
-  - The numbers in a round that waits are not copied until it has started. If it ends instead, or the user declines it,
-    they are private, so they move. Neither happens if the copy has a result, or other names or another set of outcomes: they
-    stay in the original then.
-  - Rounds, payments, result and votes of the original go on as before, for the user too. Both claims get their results on
+  - The round, payments, result and votes of the original go on as before, for the user too. Both claims get their results on
     their own. The earlier texts stay with the original.
   - Only the user sees the way between the two, in both directions (`logMovedTo`, `copyOf`). A second copy is made from where
     the log is.
   - If the copy is deleted, the log is in the original again, with all entries that the user has not made in the copy
-    itself: those from before it, and those that have followed from a round of the original since then. Each entry knows in
+    itself: those from before it. Each entry knows in
     which claim it was made (`entered_in`), so this also works through several copies. If the log had gone on in a further
     copy already, it stays there, and the original points to that one. The question before deleting says which it is.
   - Entries of the same second keep their order on every way (`entered_as`), as the last one counts.
 - **Again**: a wager that has started, and a prediction with a result, also "no valid result", can start anew. That is an ordinary new claim: the server knows no
   tie between the two, and the first one does not change. `askAgain` in the claim has the participants to fill in, or null
-  for a prediction without a result. It has everybody with a bet in a round that has started, also a cancelled one, except
+  for a prediction without a result. It has everybody in the bet, also if it is cancelled, except
   - whoever has left, as they do not want to be asked, and deleted accounts;
   - whom the user has blocked. Somebody who has blocked the user is in it: nothing may tell about that, and the invitation
     arrives nowhere, like any other;
   - the guests, unless the user is the owner, who speaks for them.
     Invitations are limited and checked when they are sent, as always.
-- **Leave** (`may.leave`): for whoever has a bet in a round that has started, if somebody else has an account. Before that
+- **Leave** (`may.leave`): for whoever has a bet that has started, if somebody else has an account. Before that
   one leaves or withdraws the round, and alone one deletes the wager. A second time changes nothing.
   - The wager is only in the list "Left" then, and on the start page only if the user has not answered to a proposal.
     There is no mail when the expected day has come.
-  - The user is not asked to join new rounds: they have declined each from the start, and get no mail. The user cannot
-    propose one either.
-  - A round that waits goes on as if the user had declined it, so it may start or end then. If the user is the owner, the
-    guests leave it too. Whoever has proposed it has to start or withdraw it first. Who is in it cannot leave while a result
-    is proposed, as with declining.
-  - The rounds that have started stay valid: the user still sees them, is asked and gets mails about results, cancelling
+  - The bet stays valid: the user still sees them, is asked and gets mails about results, cancelling
     and another text, can propose these, marks payments and makes private entries. The statistics count the wager.
-  - The others see who has left (`leftAt`), in "Details" and in the form for a new round.
+  - The others see who has left (`leftAt`), in "Details".
   - The owner stays the owner. If the account of the owner is deleted, those who have not left come first.
-  - **Come back** undoes it. If a round waits, the user can still answer. The link of an invitation to a wager that the user
+  - **Come back** undoes it. The link of an invitation to a wager that the user
     has left leads to the wager, where they can come back.
 - **Delete**: only while no other person with an account takes part. Open invitations end.
 - **Account deletion**: claims without another account are deleted. In the others the participant
   becomes "Deleted account": their submission to a waiting round, their notes and private entries are
   deleted, their votes are removed, and everything that waited for them is checked again. The first other
-  person who joined becomes the owner. Whoever has only answered the waiting round leaves the claim, and cannot
-  become the owner: they have not seen the earlier rounds. Whoever has left the wager comes last. If nobody else is left, the claim is deleted.
-  If it was the owner, the guests leave the waiting round too, and the claim if they have no other round:
+  person who joined becomes the owner. Whoever has only answered the waiting round leaves the claim. Whoever has left the wager comes last. If nobody else is left, the claim is deleted.
+  If it was the owner, the guests leave the claim if the round waits:
   nobody else has typed their numbers or may see them. The invitation with which the person had joined is
   deleted, as it can have the username. One that they have not used stays until the round starts or ends: the
   inviter has typed the name, and must not find out that there was an account.
@@ -1175,12 +1104,9 @@ no part of the bet: the owner can always change it.
 
 ### Mails and limits
 
-- Invitation to a wager or a round; result proposed, and its reminder; expected date. Each of the
+- Invitation to a wager; result proposed, and its reminder; expected date. Each of the
   three kinds can be turned off. Mails contain the sender's username and a link, never the claim, the outcome or a
   display name: anybody could use them to write something to a stranger.
-- The mail about a new round goes to the participants of earlier ones who have not answered yet, with a link to the
-  wager. It counts as an invitation: for the setting, the link that turns it off, the limits of mails and blocking. It is
-  not one of the 20 invitations, as it reaches no strangers.
 - The mail about a result, another text or a group says whether silence is a yes for this person, but not the text or the
   name of the group: these can say anything. The link in it turns only this kind off
   (`/results#<token>`). After a proposal, nobody gets a reminder of the expected date.
@@ -1192,7 +1118,6 @@ no part of the bet: the owner can always change it.
   many accounts. Beyond that, or if the site has no more mails for the day, the item is only on the start page; only
   the reminder to vote waits for the next day.
   About the result of one claim, a person gets one mail in 24 hours at most, a reminder included, which then waits.
-  The same holds for new rounds of one claim; there the mail is left out.
   The inviter hears only of the first limit: the others would tell who has an account.
 - Both limits of the sender, and that of mails with a code, belong to the address, or somebody could delete the
   account and start again. So a hash of the address stays for a day after a deletion, with the times. Its key is
@@ -1203,8 +1128,8 @@ no part of the bet: the owner can always change it.
   run takes them in another order, so that a few that always fail do not hold up the others. For a stop, the same
   holds as with reminders.
 - The mail names the time at which the link ends, as it can be a late one.
-- The hash of who has caused a mail is deleted after a day, and the rest of its row after 90 days. The times
-  for the limits of one claim (`round_mail_at`, `result_mail_at`) are deleted after a day too.
+- The hash of who has caused a mail is deleted after a day, and the rest of its row after 90 days. The time
+  for the limit of one claim (`result_mail_at`) is deleted after a day too.
 - Whoever joins after noon UTC of the expected day gets no reminder for it.
 - Blocking: invitations from a blocked user arrive nowhere, and the sender sees no difference: they wait for
   7 days, like all that nobody answers. That is also so for those that are open already; if the user stops
@@ -1214,37 +1139,36 @@ no part of the bet: the owner can always change it.
 - To block an unknown username is an error (404). That tells who exists, but so does choosing a username. With
   the same answer in all cases, nobody would notice a typing error.
 - The start page lists what waits for the user: invitations, all proposals, disputes, results
-  that are due, and how many payments are open. It also lists the wagers whose round waits, for the user too (`asked`) or
-  only for others. Among the results that are due are those with an earlier round, but only for people with a bet in
-  one, and no claims with a proposal. The reminder of the expected date goes to the same people.
+  that are due, and how many payments are open. It also lists the wagers that wait for others. Among the results that are due are
+  no claims with a proposal. The reminder of the expected date goes to the same people.
 
 ### API
 
-| Request                                               | Does                                               |
-| ----------------------------------------------------- | -------------------------------------------------- |
-| `GET /tasks`                                          | Also invitations, waiting rounds, votes, payments  |
-| `POST /claims/{id}/rounds`                            | Also with invitations, groups; or a later round    |
-| `PUT /claims/{id}/rounds/{n}/answer`                  | Submit or replace own numbers (owner: and guests)  |
-| `DELETE /claims/{id}/rounds/{n}/answer?version=`      | Decline (200); in the own first round: leave (204) |
-| `POST /claims/{id}/rounds/{n}/start`                  | Reveal without the missing people                  |
-| `DELETE /claims/{id}/rounds/{n}?version=`             | Withdraw a waiting round                           |
-| `POST /claims/{id}/invitations`                       | One more place while a round waits                 |
-| `POST`, `DELETE /claims/{id}/invitations/{i}`         | Renew; withdraw (version, and what then happens)   |
-| `POST /invitations/lookup`                            | Token: who invites; logged in: also the claim      |
-| `POST /invitations/join`                              | Token or id, with `terms` and numbers              |
-| `POST /invitations/decline`                           | Token, or id with a login                          |
-| `POST /claims/{id}/proposals`                         | A result, a round to cancel, a text or a group     |
-| `PUT /claims/{id}/proposals/{p}/vote`                 | Agree or not                                       |
-| `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                           |
-| `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                               |
-| `POST /claims/{id}/copy`                              | Returns the new id; `key` as for a new claim       |
-| `POST`, `DELETE /claims/{id}/leave`                   | Leave, with `version`; come back                   |
-| `GET /payments`                                       | Open payments                                      |
-| `POST /invitations/off`, `/results/off`               | Token from the link in a mail; needs no login      |
-| `POST /guests/link`                                   | Name of a guest: a new link for them               |
-| `POST /guests/lookup`, `/guests/accept`               | Token                                              |
-| `GET /people`                                         | People of earlier wagers                           |
-| `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them            |
+| Request                                               | Does                                              |
+| ----------------------------------------------------- | ------------------------------------------------- |
+| `GET /tasks`                                          | Also invitations, waiting rounds, votes, payments |
+| `POST /claims/{id}/rounds`                            | Also with invitations and groups; only once       |
+| `PUT /claims/{id}/rounds/{n}/answer`                  | Submit or replace own numbers (owner: and guests) |
+| `DELETE /claims/{id}/rounds/{n}/answer?version=`      | Leave it before the start                         |
+| `POST /claims/{id}/rounds/{n}/start`                  | Reveal without the missing people                 |
+| `DELETE /claims/{id}/rounds/{n}?version=`             | Withdraw a waiting round                          |
+| `POST /claims/{id}/invitations`                       | One more place while a round waits                |
+| `POST`, `DELETE /claims/{id}/invitations/{i}`         | Renew; withdraw (version, and what then happens)  |
+| `POST /invitations/lookup`                            | Token: who invites; logged in: also the claim     |
+| `POST /invitations/join`                              | Token or id, with `terms` and numbers             |
+| `POST /invitations/decline`                           | Token, or id with a login                         |
+| `POST /claims/{id}/proposals`                         | A result, to cancel, a text or a group            |
+| `PUT /claims/{id}/proposals/{p}/vote`                 | Agree or not                                      |
+| `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                          |
+| `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                              |
+| `POST /claims/{id}/copy`                              | Returns the new id; `key` as for a new claim      |
+| `POST`, `DELETE /claims/{id}/leave`                   | Leave, with `version`; come back                  |
+| `GET /payments`                                       | Open payments                                     |
+| `POST /invitations/off`, `/results/off`               | Token from the link in a mail; needs no login     |
+| `POST /guests/link`                                   | Name of a guest: a new link for them              |
+| `POST /guests/lookup`, `/guests/accept`               | Token                                             |
+| `GET /people`                                         | People of earlier wagers                          |
+| `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them           |
 
 Tokens travel in the body, never in a path, so they do not reach server logs.
 
@@ -1266,15 +1190,14 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   nothing changes on it. What arrives while a form is open is only shown after it. A question ("Start without Chau?") keeps the state that it was asked for: if that has changed, nothing
   happens, and the page shows the new state. The user decides again.
 - **A wager with others who have an account** has the same "Resolve", but it opens a form that asks the others. The form
-  shows for each choice what follows: who pays whom (`proposals.ts`, calculated as on the server), which rounds started
-  too late and so do not count, with the choice to count them, and what silence means.
+  shows for each choice what follows: who pays whom (`proposals.ts`, calculated as on the server), whether the bet started
+  too late and so does not count, with the choice to count it, and what silence means.
 - **A proposed result** is on top of "Now": the same consequences, what each person has answered, until when
   silence counts, and "Withdraw the proposal" or a change of the own answer. "Agree" and "I do not agree" are at the bottom of
   the page. Each asks first; the question before a yes repeats the result and who pays whom. It keeps the proposal
   that it was asked for, and the vote names that one: if another one has taken its place, the page shows it, and
   nothing is sent again. "Correct the result" and "Propose something else" lead to the same form.
-- **Cancelling a round** starts from the round, in "Rounds". The question says who has to agree, who bet how much, what
-  the user risks then, and after a result what each person loses or wins with it and who pays whom then. The proposal
+- **Cancelling** starts from the bet, in "Log". The question says who has to agree, who bet how much, and after a result what each person loses or wins with it and who pays whom then. The proposal
   is on top of "Now", like a result, with the same rules for votes. It needs a connection.
 - **Another text** is proposed with "Propose a change" in "Details": claim, details, and the names of the outcomes. Below
   the fields, "What changes" has "Now" and "Proposed" for each field that is different, and nothing for the others. The
@@ -1292,40 +1215,23 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   for the own link. If the answer to a first try was lost and the user has changed the numbers since, "Change my
   numbers" opens with the new ones. What cannot be sent any more is shown until the user leaves the page.
 - **Answering** changes the own numbers, amount and note of a waiting round, and those of the own guests
-  (`may.addGuests`). The first answer to a later round starts with the user's last numbers, also private ones, says who
-  asks and who takes part, and the button is "Take part". Without a connection, a new answer replaces
+  (`may.addGuests`). Without a connection, a new answer replaces
   the one that still waits on the device, and the form starts from that. An answer that comes after the start is shown as
-  not saved. The owner can add guests from earlier rounds and new ones, or
+  not saved. The owner can add guests, or
   take them out. None of them is in it before the owner says so.
-- **"New round"** at the bottom of the page has the own last numbers, the amount, the note, who is asked, new people by
-  invitation, and for the owner the guests: those of the last round take part with their last numbers, unless the owner
-  changes that, and new ones can join. With guests only, the round starts at once, with the same amount for all and a
-  preview. The amount is always empty at first.
-- Both forms say what the user risks in total: "With this round, you risk at most 15.00 € in total: 10.00 € of it in
-  earlier rounds."
-- A new round needs a connection. If something has changed, nothing is sent again. If another round waits already, the
-  form closes, and what was typed is in the form with the answer to that one. If another round has started, the form stays
-  open, says so, and has the new total. A round from an earlier try whose answer was lost is recognised.
-- **`/join` for a later round** says how many rounds there were, that their numbers are visible after the start, and that the
-  user neither wins nor loses anything in them.
-- **"Now" with several rounds** has the total at risk, a table of what each outcome would pay, all rounds together, and with
-  a result what everybody wins or loses. Cancelled rounds and those that do not count are named. The last numbers of each person
-  say from which round they are.
-- **"Rounds"** has each round on its own: the numbers and notes of each person, their amount if they were ready to
-  bet more than counts, and after a result what they win or lose with their score. From 3 rounds on, only the newest one is open.
+- **"Log"** has the bet: the numbers and notes of each person, their amount if they were ready to
+  bet more than counts, and after a result what they win or lose with their score; and the private entries.
 
 - **Start page**: first the invitations: who invites, until when, "Look at the invitation" and "Block".
   An invitation that has ended goes from the page also in a copy without a connection. "Waiting for others"
-  lists the rounds that wait for somebody else. Nobody takes part in a first round without numbers, so only later rounds
-  wait for the user.
-  Below the invitations: "Do you agree?" (a vote is missing), "Do you take part?" (`asked`), "Disputed results", "Do you know the result?", "Waiting for
+  lists the rounds that wait for somebody else. Nobody takes part without numbers, so none waits for the user.
+  Below the invitations: "Do you agree?" (a vote is missing), "Disputed results", "Do you know the result?", "Waiting for
   others to agree", then the rounds that wait. A claim is in one of them only: where the user can do something, or else
-  where it waits. A round that waits for the user comes before a result that is due.
+  where it waits.
 - `/join#invitation=<id>` is where the start page leads. It has the same page as a link, but only for the invited
   account, so it always needs the login.
-- **Lists**: a waiting round says "Waiting for your answer" (`asked`), "Waiting for others to answer", or that the user
-  can withdraw the round of somebody else (`mayWithdraw`). It has "With" only if somebody has joined. It is "Result due"
-  only if the user has a bet in an earlier round (`hasBet`) and has answered. Nor is a claim with a proposed result: it says "Your answer is missing", "Result proposed" or "Result disputed",
+- **Lists**: a waiting round says "Waiting for others to answer". It has "With" only if somebody has joined. It is not "Result
+  due", nor is a claim with a proposed result: that says "Your answer is missing", "Result proposed" or "Result disputed",
   also among the finished ones while a correction is open.
 - **Blocking** from an invitation asks first and says what it does. The account page lists whom the user has blocked,
   with "Unblock", and a field to block by username.
@@ -1336,7 +1242,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 - **Payments** are in the card of the result: what is received, with the day, then what is still to pay. Whoever may mark a
   payment has "Received", or "Paid" if they pay it themselves (to a guest), and "Not received" to undo it. The others read
   who says when it has arrived. If the result is cleared, what is received has a card of its own. What a result or
-  a cancelled round would change is shown before it is proposed, and says what is received already.
+  cancelling would change is shown before it is proposed, and says what is received already.
 - **`/payments`** (user menu, start page, `g o`) has "You owe" and "You get" with one card for each person and unit, a
   link to each wager, and "Received" for one or for all of a card. After that, "Undo" is offered. If only some of
   several could be marked, or taken back, it says how many are marked and offers "Undo" for these. With the unit
@@ -1351,7 +1257,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   changes of the claim wait on the device, the button is missing: they would not be in the copy.
 
 - **The actions of a claim** are at the bottom of its page. Only what one does next is a button of its own: "Resolve", votes, or
-  new numbers for a prediction. A private entry, a new round, another result and copies are under "More" (`MoreActions.tsx`).
+  new numbers for a prediction. A private entry, another result and copies are under "More" (`MoreActions.tsx`).
 - **Where you differ** (`Apart.tsx`): an open wager names the person who is furthest from the user, and asks what they know.
 - **Again**: under "More", an open wager has "Copy as a new wager", a finished one "Bet again", and a finished prediction
   "Predict again", also without a connection. All open `/new#again=<id>`: the form of "New" with the present text, details and outcomes, without day, numbers and note.
@@ -1359,8 +1265,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   reload and a login, like any other text in "New". A form that nobody has changed leaves no entry in "Not saved yet".
   - After a wager, the people sit at the table of the form already, and the form says who took part but is not there.
 
-- **Leave**: "Details" has "Leave the wager", or why that is not possible now. The question before it says what becomes of
-  a round that waits. After that, the page says at the top that the user has left, with "Come back". "My wagers" has the
+- **Leave**: "Details" has "Leave the wager", once it has started. After that, the page says at the top that the user has left, with "Come back". "My wagers" has the
   filter "Left" (`l`); no other filter shows these wagers, "All" neither.
 
 ## Release 3: groups and rankings
@@ -1460,7 +1365,7 @@ A group can see two things of a claim, and also both:
 - **A log**, by its owner, at any time, also after the result (`PUT /claims/{id}/shares/{group}`). While others with an
   account take part, only with a group that sees the wager (`wager_not_shared`), as the text belongs to them too; for
   other groups make a copy. A log that was shared before the claim became a wager stays shared.
-- **A wager**, with everybody's consent. The groups are chosen with the first round (`groups`) and shown before joining,
+- **A wager**, with everybody's consent. The groups are chosen with the round (`groups`) and shown before joining,
   with their names and how many people are in them; joining is consent (`terms` contains them). Later it needs a
   `share` proposal.
 
@@ -1473,7 +1378,7 @@ gives a claim only to those who take part, and all changes go through it; `look`
 | ---------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | Text, outcomes, day, result              | yes                                                                           | yes                                                            |
 | Private entries and notes                | of this log                                                                   | no, only of logs that are shared too                           |
-| Rounds that have started                 | the own numbers and note, as part of the log, without saying that it is a bet | all numbers, notes, max bets, scores, payouts                  |
+| A round that has started                 | the own numbers and note, as part of the log, without saying that it is a bet | all numbers, notes, max bets, scores, payouts                  |
 | A round that waits                       | nothing                                                                       | only that it waits, and whose log has hidden numbers (`waits`) |
 | Unit, settlements, who disputes a result | no                                                                            | yes                                                            |
 | Other proposals                          | no                                                                            | no: a text that is only proposed may never come                |
@@ -1484,8 +1389,8 @@ gives a claim only to those who take part, and all changes go through it; `look`
 | Version, copies, at risk, rights         | no                                                                            | no                                                             |
 | Other groups                             | no                                                                            | no                                                             |
 
-- **Whoever takes part sees what participants see**, and in a group no more than that: somebody who is new with a waiting
-  round sees nothing of the earlier ones there either, nor of the logs of the others. Everybody else in the wager sees the
+- **Whoever takes part sees what participants see**, and in a group no more than that: somebody in a waiting
+  round sees nothing of the logs of the others there either. Once it has started, all in the wager see the
   logs that are shared with a group of theirs.
 - All who take part see the groups of the wager. That a log is shared, the others do not hear, unless they are in the group.
 - If a round ends without a start, its numbers are private entries, and so in a shared log like all others.
@@ -1505,10 +1410,10 @@ gives a claim only to those who take part, and all changes go through it; `look`
 
 **The end of it**
 
-- To withdraw a log, or to delete its claim, or to leave a first round in which one has shared it, leaves the line "baani
+- To withdraw a log, or to delete its claim, or to leave a waiting round in which one has shared it, leaves the line "baani
   withdrew a prediction" with both times (`withdrawn` of the group), without the text. A wager leaves no line. With a
   wager in which others take part, the logs in it are withdrawn from the group too.
-- If the first round ends without a start, the claim is a prediction again, and no group sees a wager.
+- If the round ends without a start, the claim is a prediction again, and no group sees a wager.
 - Leaving a group, being removed and deleting the account have the same effect: the logs of the person are gone from it, and
   their lines too. A wager, or an open proposal to share it, stays if another participant is still a member. Nothing comes
   back if the person joins again. With the last member everything goes.
@@ -1538,7 +1443,7 @@ In the browser, for a log:
 
 In the browser, for a wager:
 
-- **The form for the first round** has the groups of the user as boxes to tick, none at first, with what these will see. "Bet
+- **The form for the round** has the groups of the user as boxes to tick, none at first, with what these will see. "Bet
   again" ticks none either, and the short forms have no groups. A bet that waits on the device names its groups; if the user has
   left one by the time it is sent, the server refuses it (`not_found`), and nothing is started.
 - **Before joining** (`/join`), people read the names and sizes of the groups, that these see everything after the start, and
@@ -1549,10 +1454,10 @@ In the browser, for a wager:
 - **The open question** is a card in "Now" with the group, its size, whether the user is in it, what follows, and who has
   answered; the answers are at the bottom, also beside a round that waits. Lists show it as "Question about a group", or as "Your
   answer is missing". The start page has it under "Do you agree?" or "Waiting for others to agree". It needs a connection.
-- **A member who takes no part** sees the page of a wager (`GroupClaim`) with rounds, payments and a proposed result with its
+- **A member who takes no part** sees the page of a wager (`GroupClaim`) with the bet, payments and a proposed result with its
   votes, without any action except "Predict this too". Of a round that waits, they read only that. The list of the
-  group has the people, "A round waits for answers" and "Result disputed".
-- Forms for a round say that these groups will see the numbers, the amount and the note.
+  group has the people, "It waits for answers" and "Result disputed".
+- Forms for the round say that these groups will see the numbers, the amount and the note.
 
 A choice of a group stays with the one that the user has seen (`useOwnGroups`). If that is gone from the list, the form says
 so, and nothing takes its place.
@@ -1563,10 +1468,9 @@ Two for each group, for this year and for all time (`GET /groups/{id}/rankings` 
 what the group sees and nothing else: a member could work them out from the pages of the shared claims. Listed are the present
 members. "This year" is the year of `known_on`; the server's clock in UTC decides which year is now.
 
-- **Wagers**: counted are wagers that the group saw before `known_at`, with a valid result. For each round with a score (started,
+- **Wagers**: counted are wagers that the group saw before `known_at`, with a valid result. For a round with a score (started,
   not cancelled, `counts = 1`): the average Brier score of the others minus the own one. The others are all with an account, also
-  outside of the group, and deleted accounts, but no guests. Without others, a round gives nothing. A wager is the average of its
-  rounds, the score the average of the wagers, from 5 wagers on. More is better, 0 is as good as the others.
+  outside of the group, and deleted accounts, but no guests. Without others, it gives nothing. The score is the average of the wagers, from 5 wagers on. More is better, 0 is as good as the others.
 - **Personal predictions**: the average of the personal Brier scores of the logs that the group saw before `known_at`, from 10
   on. Less is better. A log out of a wager counts like any other: the group does not hear that there is a wager. The whole log
   counts, also from before the sharing: if not, sharing late would be an advantage.

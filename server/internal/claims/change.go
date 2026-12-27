@@ -40,8 +40,7 @@ func labelsOf(outcomes []store.Outcome) (labels []string) {
 	return labels
 }
 
-// accounts are all who can speak for themselves, also whoever only waits to join with a new round: they have a bet on
-// the present text.
+// accounts are all who can speak for themselves.
 func (c claim) accounts() []store.Participant {
 	return slices.DeleteFunc(slices.Clone(c.participants), func(p store.Participant) bool { return p.UserID == 0 })
 }
@@ -51,17 +50,15 @@ func (c claim) whyNoChange(viewer int64) error {
 	if !c.hasOthers() {
 		return invalid("You can change the text without asking anybody.")
 	}
-	return c.whyNoQuestion(viewer)
+	return c.whyNoQuestion()
 }
 
 // whyNoQuestion says what the others have to decide first, or nil. People agree to what happened with the text that they
-// have read, and to what follows from all rounds together.
-func (c claim) whyNoQuestion(viewer int64) error {
+// have read.
+func (c claim) whyNoQuestion() error {
 	switch {
 	case c.isFrozen():
 		return ErrProposed
-	case c.proposal(store.CancelProposal) != nil && c.isNew(viewer):
-		return ErrConflict // they see nothing of the earlier rounds
 	case c.proposal(store.CancelProposal) != nil:
 		return ErrCancelProposed
 	case c.proposal(store.ChangeProposal) != nil:
@@ -101,7 +98,7 @@ func (c *Claims) proposeChange(tx *store.Tx, viewer int64, found claim, n NewPro
 	return c.ask(tx, viewer, found, n, n.Change, false)
 }
 
-// changeText leaves the results of all rounds alone, although the text decides who gets the rest of a payout.
+// changeText leaves the payouts alone, although the text decides who gets the rest of a payout.
 func (c *Claims) changeText(tx *store.Tx, found claim, p store.Proposal) error {
 	change, err := changeOf(p)
 	if err != nil {

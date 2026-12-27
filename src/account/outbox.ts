@@ -148,7 +148,6 @@ export function withWaiting(claim: Claim, waiting: Waiting[]): Claim {
       // What waits would not be in it
       copy: may.copy && kinds.length === 0,
       addRound: may.addRound && !isOver && !kinds.includes('bet'),
-      proposeRound: may.proposeRound && !isOver,
       setResult: may.setResult && !isOver,
       proposeResult: may.proposeResult && !isOver,
       edit: may.edit && !kinds.includes('edit') && !waiting.some(w => w.problem),

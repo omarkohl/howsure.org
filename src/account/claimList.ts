@@ -26,10 +26,10 @@ export function ordersFor(view: ListView, wagers: boolean): Order[] {
   return view === 'all' || view === 'left' ? [...open, ...ofResult] : open
 }
 
-/** Not while the first round of the user waits: until it starts, there can be no result. Nor if somebody has proposed one already. */
+/** Not while a wager waits: until it starts, there can be no result. Nor if somebody has proposed one already. */
 export const isDue = (claim: ClaimSummary, today: string) =>
   claim.result === null &&
-  (!claim.waiting || (claim.hasBet && !claim.asked)) &&
+  !claim.waiting &&
   !claim.proposals.some(p => p.kind === 'result') &&
   claim.expectedOn !== null &&
   claim.expectedOn <= today

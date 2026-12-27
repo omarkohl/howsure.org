@@ -7,7 +7,6 @@ import Pills from '../ui/Pills'
 import {
   cancelOf,
   changeOf,
-  nameOfRound,
   lateRounds,
   proposalOf,
   proposeName,
@@ -94,7 +93,6 @@ export default function ProposeForm({
     if (isOpen()) clear()
     onSaved(saved, isOpen())
   }
-  const bet = claim.rounds.length === 1 ? 'the bet' : 'a round'
   return (
     <FormPage
       title={proposeName(claim)}
@@ -119,8 +117,7 @@ export default function ProposeForm({
       )}
       {toCancel && (
         <p className="text-sm text-gray-700">
-          It is proposed to cancel {nameOfRound(claim, toCancel.round)}. That ends with your
-          proposal: {nameOfRound(claim, toCancel.round)} counts then.
+          It is proposed to cancel the bet. That ends with your proposal: the bet counts then.
         </p>
       )}
       {changeOf(claim) && (
@@ -172,7 +169,7 @@ export default function ProposeForm({
           <WhatFollows claim={claim} result={result} />
           {isLate && result.outcome !== null && (
             <Pills
-              label={`Should ${bet} count that started later?`}
+              label="Should the bet count that started later?"
               options={[
                 { value: 'no', name: 'Do not count it' },
                 { value: 'yes', name: 'Count it all the same' },
@@ -189,7 +186,7 @@ export default function ProposeForm({
           ? `Everybody has to answer: silence does not count, as ${
               claim.result
                 ? 'this changes a result that all have agreed to'
-                : `${bet} would count that started when the result was known already`
+                : 'the bet would count that started when the result was known already'
             }.`
           : 'Whoever does not answer for 7 days agrees too, except for those who have disagreed with a result of this wager before.'}
       </p>

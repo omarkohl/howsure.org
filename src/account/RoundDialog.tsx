@@ -2,17 +2,7 @@ import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import type { Claim } from './claims'
 import { groupsSee, namesSee, youSeeIt } from './sharing'
-import {
-  inRound,
-  leaveName,
-  listed,
-  missingOf,
-  roundName,
-  textOf,
-  withoutMeInWords,
-  withoutOne,
-  type RoundAction,
-} from './roundActions'
+import { listed, missingOf, readyOf, withoutOneInWords, type RoundAction } from './roundActions'
 
 /** An action on the claim as it was when the user began it, even if the page has a newer state by now. */
 export interface AskedAction {
@@ -51,32 +41,25 @@ function textsOf({ claim, action }: AskedAction): {
   message: string
   confirm: string
 } {
-  const round = roundName(claim)
-  const isLater = claim.waiting!.number > 1
   const see = groupsSee(claim)
   const ofWager = claim.groups
   switch (action.kind) {
     case 'start':
       return {
         title: `Start without ${listed(missingOf(claim))}?`,
-        message: `The ${round} starts with ${listed(inRound(claim, 'ready').map(p => (p.isYou ? 'you' : p.name)))}. Everybody sees all numbers then, and nobody can change theirs. Whoever has not answered cannot join any more.`,
+        message: `The wager starts with ${listed(readyOf(claim).map(p => (p.isYou ? 'you' : p.name)))}. Everybody sees all numbers then, and nobody can change theirs. Whoever has not answered cannot join any more.`,
         confirm: 'Start',
       }
     case 'withdraw':
       return {
-        title: `Withdraw the ${round}?`,
-        message: isLater
-          ? `Earlier rounds stay as they are. Everybody who takes part in one keeps their new numbers, as ${see ? 'an' : 'a private'} entry in the log.${see ? ` ${see} yours there.` : ''} Those who have joined for this round leave, and all links stop working.`
-          : `It becomes a prediction again, with your numbers in the log: only ${youSeeIt(claim)}. What the others have entered is deleted, and all links stop working.${ofWager.length > 0 ? ` ${namesSee(ofWager)} nothing of the wager any more.` : ''}`,
+        title: 'Withdraw the wager?',
+        message: `It becomes a prediction again, with your numbers in the log: only ${youSeeIt(claim)}. What the others have entered is deleted, and all links stop working.${ofWager.length > 0 ? ` ${namesSee(ofWager)} nothing of the wager any more.` : ''}`,
         confirm: 'Withdraw',
       }
     case 'leave':
       return {
-        title: `${leaveName(claim)}?`,
-        message:
-          claim.rounds.length > 0
-            ? `Earlier rounds stay as they are. The others see that you do not take part in this one. ${withoutMeInWords(claim)}`
-            : `Your numbers are deleted, with your amount and your note, and you do not take part in this wager any more. Whoever has invited you sees that you do not take part.${see ? ` ${see} that you have withdrawn a prediction.` : ''}`,
+        title: 'Do not take part any more?',
+        message: `Your numbers are deleted, with your amount and your note, and you do not take part in this wager any more. Whoever has invited you sees that you do not take part.${see ? ` ${see} that you have withdrawn a prediction.` : ''}`,
         confirm: 'Do not take part',
       }
     case 'renew':
@@ -89,7 +72,7 @@ function textsOf({ claim, action }: AskedAction): {
     case 'uninvite':
       return {
         title: `Withdraw the invitation of ${action.invitation.label}?`,
-        message: `The link stops working. ${textOf(claim, withoutOne(claim))}`,
+        message: `The link stops working. ${withoutOneInWords(claim)}`,
         confirm: 'Withdraw',
       }
   }

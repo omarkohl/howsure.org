@@ -181,7 +181,7 @@ func TestTheTimesOfMailsAboutAWagerStayForADay(t *testing.T) {
 	c := s.wagerOf(omar, devi)
 	want := func(when, times string) {
 		t.Helper()
-		if got := s.query(`SELECT count(round_mail_at), count(result_mail_at) FROM participants`)[0]; got != times {
+		if got := s.query(`SELECT count(result_mail_at) FROM participants`)[0]; got != times {
 			t.Errorf("%s: %s times, want %s", when, got, times)
 		}
 	}
@@ -193,31 +193,27 @@ func TestTheTimesOfMailsAboutAWagerStayForADay(t *testing.T) {
 	}
 	mails := func() {
 		t.Helper()
-		c = omar.nextRound(omar.get(c), secondBet, "").claim(t)
-		s.wantPosted("devi")
 		c = omar.propose(c, s.happened(c, 0)).claim(t)
 		s.hourly()
-		want("mails sent", "1 1")
+		want("mails sent", "1")
 	}
 	mails()
 	s.wait(day - time.Minute)
 	cleanUp()
-	want("within the day", "1 1")
+	want("within the day", "1")
 	s.wait(2 * time.Minute)
 	cleanUp()
-	want("after a day", "0 0")
+	want("after a day", "0")
 
 	omar.send("DELETE", fmt.Sprintf("/api/claims/%s/proposals/%d", c.ID, c.Proposals[0].ID), "").claim(t)
-	omar.send("DELETE", fmt.Sprintf("/api/claims/%s/rounds/2?version=%d", c.ID, omar.get(c).Version), "").claim(t)
 	mails()
 	s.wait(-3 * day) // a wrong clock has sent them
 	cleanUp()
-	want("from the future", "0 0")
+	want("from the future", "0")
 
 	s.wait(5 * day)
 	omar.send("DELETE", fmt.Sprintf("/api/claims/%s/proposals/%d", c.ID, omar.get(c).Proposals[0].ID), "").claim(t)
-	omar.send("DELETE", fmt.Sprintf("/api/claims/%s/rounds/2?version=%d", c.ID, omar.get(c).Version), "").claim(t)
 	mails()
 	devi.deleteAccount("devi")
-	want("without the account", "0 0")
+	want("without the account", "0")
 }

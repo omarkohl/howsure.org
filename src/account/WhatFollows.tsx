@@ -87,8 +87,7 @@ export default function WhatFollows({ claim, result }: { claim: Claim; result: P
       />
       {lateRounds(claim, result.knownAt).map(round => (
         <p key={round.number}>
-          {claim.rounds.length === 1 ? 'The bet' : `Round ${round.number}`} started on{' '}
-          {formatTime(round.revealedAt)}, when the result was known already.{' '}
+          The bet started on {formatTime(round.revealedAt)}, when the result was known already.{' '}
           <strong className="font-semibold text-gray-900">
             {result.allRounds ? 'It would count all the same.' : 'So it would not count.'}
           </strong>

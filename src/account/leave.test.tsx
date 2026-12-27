@@ -66,19 +66,7 @@ const LEFT: Claim = {
 const WITHOUT_CHAU: Claim = {
   ...WAGER,
   participants: [WAGER.participants[0], { ...WAGER.participants[1], leftAt }],
-  may: { ...WAGER.may, proposeRound: true },
 }
-const inRound = (mine: 'waiting' | 'out', proposer: number): Claim => ({
-  ...WAGER,
-  waiting: {
-    ...{ number: 2, createdAt: STARTED + 50, proposer },
-    people: [
-      { participant: 5, state: mine, maxBet: null },
-      { participant: 7, state: 'ready', maxBet: null },
-    ],
-    ...{ invitations: [], startsAfter: null },
-  },
-})
 
 const CLAIM = 'GET /api/claims/RAIN'
 const LEAVE = 'POST /api/claims/RAIN/leave'
@@ -101,9 +89,8 @@ describe('leaving a wager', () => {
     server[BACK] = ok({ ...WAGER, version: 5 })
     await visit('/claims/RAIN#details')
     await click('Leave the wager')
-    expect(await dialog()).toHaveTextContent('you are not asked to join new rounds')
+    expect(await dialog()).toHaveTextContent('What you bet stays valid')
     expect(await dialog()).toHaveTextContent('still asked whether you agree to a result')
-    expect(await dialog()).not.toHaveTextContent('the round that waits')
     await userEvent.click(within(await dialog()).getByRole('button', { name: 'Leave' }))
 
     expect(await screen.findByText('You have left the wager.')).toBeVisible()
@@ -122,47 +109,20 @@ describe('leaving a wager', () => {
     expect(button('Leave the wager')).toBeVisible()
   })
 
-  it('says what becomes of a round that waits', async () => {
-    server[CLAIM] = ok(inRound('waiting', 7))
-    await visit('/claims/RAIN#details')
-    await click('Leave the wager')
-    expect(await dialog()).toHaveTextContent('You do not take part in the round that waits.')
-    expect(await dialog()).toHaveTextContent('Too few people are left then, so the round ends.')
-  })
-
-  it('says nothing about a round that the user has declined', async () => {
-    server[CLAIM] = ok(inRound('out', 7))
-    await visit('/claims/RAIN#details')
-    await click('Leave the wager')
-    expect(await dialog()).not.toHaveTextContent('the round that waits')
-  })
-
-  it('says why it is not possible now', async () => {
-    const own = inRound('waiting', 5)
-    server[CLAIM] = ok({ ...own, may: { ...own.may, leave: false, manageRound: true } })
-    await visit('/claims/RAIN#details')
-    expect(await screen.findByText(/first start the round that waits/)).toBeVisible()
-    expect(button('Leave the wager')).toBeNull()
-  })
-
   it('shows the present state if the wager has changed', async () => {
     await visit('/claims/RAIN#details')
     await click('Leave the wager')
     server[LEAVE] = refused(409, 'conflict', 'It has changed.')
-    server[CLAIM] = ok({ ...inRound('waiting', 7), version: 9 })
+    server[CLAIM] = ok({ ...WAGER, version: 9 })
     await userEvent.click(within(await dialog()).getByRole('button', { name: 'Leave' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('decide again')
     expect(button('Leave the wager')).toBeVisible()
   })
 
-  it('tells the others, and does not count on that person for a new round', async () => {
+  it('tells the others', async () => {
     server[CLAIM] = ok(WITHOUT_CHAU)
     await visit('/claims/RAIN#details')
     expect(await screen.findByText('Has left the wager')).toBeVisible()
-    await click('More')
-    await click('New round')
-    expect(screen.getByText(/Chau left the wager, and will not be asked/)).toBeVisible()
-    expect(screen.queryByText(/asked to take part/)).toBeNull()
   })
 })
 
@@ -170,8 +130,8 @@ describe('the list', () => {
   const summary = (text: string, left: boolean) => ({
     ...{ id: text.replace(' ', '-'), text, expectedOn: null, others: ['Chau'], usernames: [null] },
     ...{ outcomes: WAGER.outcomes, probabilities: [7000, 3000], updatedAt: 1, result: null },
-    ...{ stakes: 'eur', payout: null, score: null, waiting: false, asked: false, hasBet: true },
-    ...{ mayWithdraw: false, shared: true, left, proposals: [] },
+    ...{ stakes: 'eur', payout: null, score: null, waiting: false, hasBet: true },
+    ...{ shared: true, left, proposals: [] },
   })
 
   it('has those that the user has left only under "Left"', async () => {

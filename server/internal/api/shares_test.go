@@ -171,10 +171,10 @@ func TestAGroupCanOnlyRead(t *testing.T) {
 	chau.vote(c, chau.get(c).Proposals[0].ID, true).claim(t)
 	omar.share(c, g).claim(t)
 	s.wait(time.Hour)
-	c = omar.nextRound(c, secondBet, "", byLink("Eve")).claim(t)
 	c = omar.propose(c, s.happened(c, 1)).claim(t)
+	waits := omar.offer(omar.create(rain), with(roundWith("", byLink("Eve")), fmt.Sprintf(`"groups":[%q]`, g.ID)))
 	before := omar.send("GET", "/api/claims/"+c.ID, "").body
-	path := "/api/claims/" + c.ID
+	path, waiting := "/api/claims/"+c.ID, "/api/claims/"+waits.ID
 	for _, r := range [][3]string{
 		{"PATCH", path, `{"text":"It snows"}`},
 		{"DELETE", path, ""},
@@ -186,13 +186,13 @@ func TestAGroupCanOnlyRead(t *testing.T) {
 		{"POST", path + "/entries", `{"probabilities":[6000,4000]}`},
 		{"DELETE", fmt.Sprintf("%s/entries/%d", path, c.Entries[0].ID), ""},
 		{"POST", path + "/rounds", own(devisBet)},
-		{"DELETE", path + "/rounds/2?version=0", ""},
-		{"POST", path + "/rounds/2/start", `{"version":0}`},
-		{"PUT", path + "/rounds/2/answer", with(own(devisBet), `"version":0`)},
-		{"DELETE", path + "/rounds/2/answer?version=0", ""},
-		{"POST", path + "/invitations", byName("devi")},
-		{"POST", fmt.Sprintf("%s/invitations/%d", path, c.Waiting.Invitations[0].ID), `{}`},
-		{"DELETE", fmt.Sprintf("%s/invitations/%d?version=0&then=waits", path, c.Waiting.Invitations[0].ID), ""},
+		{"DELETE", waiting + "/rounds/1?version=0", ""},
+		{"POST", waiting + "/rounds/1/start", `{"version":0}`},
+		{"PUT", waiting + "/rounds/1/answer", with(own(devisBet), `"version":0`)},
+		{"DELETE", waiting + "/rounds/1/answer?version=0", ""},
+		{"POST", waiting + "/invitations", byName("devi")},
+		{"POST", fmt.Sprintf("%s/invitations/%d", waiting, waits.Waiting.Invitations[0].ID), `{}`},
+		{"DELETE", fmt.Sprintf("%s/invitations/%d?version=0&then=waits", waiting, waits.Waiting.Invitations[0].ID), ""},
 		{"PUT", path + "/result", fmt.Sprintf(`{"outcome":%d,%s}`, c.Outcomes[0].ID, today)},
 		{"DELETE", path + "/result", ""},
 		{"POST", path + "/proposals", s.happened(c, 0)},
@@ -281,7 +281,7 @@ func TestGroupsOfANewWager(t *testing.T) {
 		t.Helper()
 		wantHidden(t, "the group", devi.seenIn(g, c), "omar", "chau", "Baani")
 		seen := devi.get(c)
-		if w := seen.Waiting; w == nil || w.Number != 1 || w.Proposer != nil || len(w.People) != 0 || len(w.Invitations) != 0 {
+		if w := seen.Waiting; w == nil || w.Number != 1 || len(w.People) != 0 || len(w.Invitations) != 0 {
 			t.Errorf("waiting: %+v", w)
 		}
 		want(t, "the people", namesIn(seen), "omar")
@@ -386,38 +386,11 @@ func TestTheOwnerIsGoneBeforeTheStart(t *testing.T) {
 	}
 }
 
-// A group must not show somebody what they have to wait for as a participant.
-func TestWhoeverIsNewSeesNoMoreInAGroup(t *testing.T) {
-	s := newSite(t)
-	omar, devi, chau := s.user("omar"), s.user("devi"), s.user("chau")
-	g := s.groupOf(omar, chau)
-	c := omar.offer(omar.create(rain), with(roundWith("", byLink("Devi")), fmt.Sprintf(`"groups":[%q]`, g.ID)))
-	c = devi.join(token(c, 0), devisBet).claim(t)
-	omar.share(c, g).claim(t)
-	omar.say(c, 5555).claim(t)
-	wantShown(t, "chau before", chau.seenIn(g, c), "omar", "devi")
-	c = omar.nextRound(c, secondBet, "", byLink("Chau")).claim(t)
-	chau.join(token(c, 0), chausBet).claim(t)
-	all := chau.seenIn(g, c)
-	wantHidden(t, "chau", all, "omar", "devi", "omar 2")
-	if strings.Contains(all, "5555") || strings.Contains(all, "55.55") {
-		t.Errorf("a private number: %s", all)
-	}
-	if seen := chau.get(c); len(seen.Logs) != 0 || len(seen.Rounds) != 0 || !seen.TakesPart {
-		t.Errorf("chau sees %+v", seen)
-	}
-	devi.answer(c, own(devisSecond)).claim(t)
-	wantShown(t, "chau after", chau.everything(c), "omar", "devi", "omar 2")
-	want(t, "chau", yesOf(chau.get(c)), "7000 8123 3456 5555 2222 1234 4141") // with the log of omar
-}
-
 func TestOneNoKeepsAWagerFromAGroup(t *testing.T) {
 	s := newSite(t)
 	omar, devi, chau, eve := s.user("omar"), s.user("devi"), s.user("chau"), s.user("eve")
 	g := s.groupOf(omar, eve)
-	c := s.wagerOf(omar, devi)
-	link := omar.nextRound(c, secondBet, "", byLink("Chau")).claim(t)
-	chau.join(token(link, 0), chausBet).claim(t)
+	c := s.wagerOf(omar, devi, chau)
 	propose := func() int64 {
 		t.Helper()
 		return omar.propose(c, toShare(g, false)).claim(t).Proposals[0].ID
@@ -437,7 +410,6 @@ func TestOneNoKeepsAWagerFromAGroup(t *testing.T) {
 	omar.propose(c, `{"kind":"share"}`).wantInvalid(t, "It is not known what you propose.")
 	omar.propose(omar.create(rain), toShare(g, false)).wantInvalid(t, "This is not a wager.")
 
-	// Chau only waits for the second round, but the group would see those numbers too
 	id := propose()
 	p := devi.get(c).Proposals[0]
 	if p.Kind != "share" || len(p.Voters) != 3 || p.EndsAt != nil || p.Voters[2].SilentUntil == nil || p.Result != nil ||
@@ -463,8 +435,7 @@ func TestOneNoKeepsAWagerFromAGroup(t *testing.T) {
 	if len(after.Proposals) != 0 || groupsOf(after.Groups) != "Friends" || after.Groups[0].SharedAt != s.time().Unix() {
 		t.Errorf("after the last yes %+v", after)
 	}
-	wantShown(t, "eve", eve.everything(c), "omar", "devi")
-	wantHidden(t, "eve", eve.seenIn(g, c), "omar 2", "chau") // the round still waits
+	wantShown(t, "eve", eve.everything(c), "omar", "devi", "chau")
 	if after.May.ProposeShare != true {
 		t.Error("devi cannot propose to take it back")
 	}
@@ -915,16 +886,6 @@ func TestTheNumbersOfAnEndedRoundAreInTheSharedLog(t *testing.T) {
 	want(t, "while it waits", yesOf(devi.get(c)), "7000")
 	omar.withdraw(c).claim(t)
 	want(t, "after that", yesOf(devi.get(c)), "7000 8123")
-}
-
-func TestOnlyTheFirstRoundHasGroups(t *testing.T) {
-	s := newSite(t)
-	omar, devi := s.user("omar"), s.user("devi")
-	g := s.groupOf(omar)
-	c := s.wagerOf(omar, devi)
-	body := with(fmt.Sprintf(`{"version":%d,"own":{%s}}`, omar.get(c).Version, secondBet), fmt.Sprintf(`"groups":[%q]`, g.ID))
-	res := omar.send("POST", "/api/claims/"+c.ID+"/rounds", body)
-	res.wantInvalid(t, "Only the first round decides which groups see the wager. Propose others.")
 }
 
 func TestTheExportSaysWhoSeesAWager(t *testing.T) {

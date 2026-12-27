@@ -399,7 +399,7 @@ describe('a wager in which somebody shares their numbers with a group of the use
     await visit('/claims/SNOW')
     await heading('It snows')
     expect(page()).toHaveTextContent('You see all numbers of Baani K. in Choir.')
-    const list = within(screen.getByRole('region', { name: 'Rounds' })).getAllByRole('listitem')
+    const list = within(screen.getByRole('region', { name: 'Log' })).getAllByRole('listitem')
     const card = list.find(item => item.textContent!.includes('changed my mind'))!
     expect(card).toHaveTextContent('Baani K.')
     expect(card).toHaveTextContent('not part of the bet')

@@ -300,18 +300,14 @@ describe('Chart', () => {
     expect(strong()).toHaveLength(5)
   })
 
-  it('names the rounds in the table, and puts what arrived late where it was made', () => {
-    const round = (number: number, cancelledAt: number | null) => ({
-      ...{ number, createdAt: 1, revealedAt: 1, counts: true, cancelledAt, mayCancel: false },
-      participants: [],
-    })
+  it('puts what arrived late where it was made', () => {
     const entries = [
       { ...entry(1, 1, '2026-12-11', 4000), round: 1 },
-      { ...entry(2, 1, '2026-12-12', 7000), round: 2, madeAt: time('2026-12-06') },
+      { ...entry(2, 1, '2026-12-12', 7000), madeAt: time('2026-12-06') },
     ]
-    render(<Chart claim={claim({ entries, rounds: [round(1, null), round(2, 5)] })} />)
+    render(<Chart claim={claim({ entries })} />)
     const rows = screen.getAllByRole('row', { hidden: true })
-    expect(rows[1]).toHaveTextContent(/6 Dec.*round 2 \(cancelled\)70%/)
-    expect(rows[2]).toHaveTextContent(/11 Dec.*round 1/)
+    expect(rows[1]).toHaveTextContent(/6 Dec.*70%/)
+    expect(rows[2]).toHaveTextContent(/11 Dec.*40%/)
   })
 })

@@ -47,16 +47,6 @@ func (s *site) play(seenBy []groups.View, guests string, omar player, others ...
 	return omar.get(c)
 }
 
-// again is another round of omar with devi. All others do not take part.
-func (s *site) again(c claims.View, omar, devi player, others ...*browser) claims.View {
-	s.t.Helper()
-	omar.nextRound(c, says(omar.yes), "").claim(s.t)
-	for _, b := range others {
-		b.decline(c).claim(s.t)
-	}
-	return devi.answer(c, own(says(devi.yes))).claim(s.t)
-}
-
 // scores are those of each claim, such as "omar 0.24, devi -0.24".
 func (s *site) scores(g groups.View, of func(*store.Tx, string) ([]claims.Score, error)) string {
 	s.t.Helper()
@@ -122,38 +112,28 @@ func TestScoresOfWagers(t *testing.T) {
 		omar.setResult(alone, 0) // there is nobody to compare with
 		s.wantWagers(t, g, "omar 0.24, devi -0.24")
 	})
-	t.Run("rounds of different size count the same", func(t *testing.T) {
-		s, omar, devi, chau, g := start(t)
-		c := all(s, g, omar, devi, chau)
-		// omar 50%, devi 90%: 0.02 - 0.50 = -0.48 and 0.48. With the first round: (0.57 - 0.48)/2 and (0.21 + 0.48)/2
-		c = s.again(c, player{omar, 50}, player{devi, 90}, chau)
-		s.wait(time.Hour)
-		s.agree(c, 0, omar, devi, chau)
-		s.wantWagers(t, g, "omar 0.045, devi 0.345, chau -0.78")
-	})
 	t.Run("not a cancelled round", func(t *testing.T) {
 		s, omar, devi, chau, g := start(t)
-		c := s.again(all(s, g, omar, devi, chau), player{omar, 50}, player{devi, 90}, chau)
-		c = omar.cancel(c, 2).claim(t)
-		c = devi.vote(c, c.Proposals[0].ID, true).claim(t)
-		wantCancelled(t, c, 2, true)
+		c := all(s, g, omar, devi, chau)
+		c = omar.cancel(c, 1).claim(t)
+		devi.vote(c, c.Proposals[0].ID, true).claim(t)
+		c = chau.vote(c, c.Proposals[0].ID, true).claim(t)
+		wantCancelled(t, c, 1, true)
 		s.wait(time.Hour)
 		s.agree(c, 0, omar, devi, chau)
-		s.wantWagers(t, g, three)
+		s.wantWagers(t, g, "")
 	})
 	t.Run("not a round that has started too late", func(t *testing.T) {
 		s, omar, devi, chau, g := start(t)
 		c := all(s, g, omar, devi, chau)
-		s.wait(4 * day)
-		c = s.again(c, player{omar, 50}, player{devi, 90}, chau)
 		c = omar.propose(c, s.knownBefore(c, 0, "")).claim(t)
 		for _, b := range []*browser{devi, chau} {
 			b.vote(c, c.Proposals[0].ID, true).claim(t)
 		}
-		if c = omar.get(c); c.Result == nil || c.Rounds[1].Counts {
+		if c = omar.get(c); c.Result == nil || c.Rounds[0].Counts {
 			t.Fatalf("%+v", c)
 		}
-		s.wantWagers(t, g, three)
+		s.wantWagers(t, g, "")
 	})
 	t.Run("no valid result, a correction, and none again", func(t *testing.T) {
 		s, omar, devi, chau, g := start(t)

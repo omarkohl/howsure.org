@@ -30,7 +30,7 @@ func (s *site) hasLeft(c claims.View, name string) bool {
 	return false
 }
 
-func TestWhoeverLeavesIsNotAskedToJoinAnotherRound(t *testing.T) {
+func TestLeavingAWager(t *testing.T) {
 	s := newSite(t)
 	omar, devi, chau, eve := s.user("omar"), s.user("devi"), s.user("chau"), s.user("eve")
 	c := s.wagerOf(omar, devi, chau)
@@ -41,7 +41,7 @@ func TestWhoeverLeavesIsNotAskedToJoinAnotherRound(t *testing.T) {
 	eve.comeBack(c).wantError(t, 404, "not_found")
 
 	left := devi.leave(c).claim(t)
-	if may := left.May; may.Leave || may.ProposeRound || !may.ProposeResult || !may.AddEntry || !may.Copy || !may.ProposeChange {
+	if may := left.May; may.Leave || !may.ProposeResult || !may.AddEntry || !may.Copy || !may.ProposeChange {
 		t.Errorf("devi may %+v", may)
 	}
 	if !s.hasLeft(left, "devi") || !s.hasLeft(omar.get(c), "devi") || s.hasLeft(omar.get(c), "chau") {
@@ -60,80 +60,22 @@ func TestWhoeverLeavesIsNotAskedToJoinAnotherRound(t *testing.T) {
 		t.Error("another version")
 	}
 
-	s.mails = nil
-	c = omar.nextRound(c, secondBet, "").claim(t)
-	if states(c) != "ready out waiting" || devi.get(c).May.Answer {
-		t.Errorf("states %s", states(c))
-	}
-	if err := s.roundMails.SendDue(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	if len(s.mails) != 1 || s.mails[0].To != "chau@example.org" {
-		t.Errorf("mails %+v", s.mails)
-	}
 	if tasks := devi.tasks(); len(tasks.Rounds)+len(tasks.Results)+len(tasks.Latest)+len(tasks.Proposals) != 0 || !tasks.HasClaims {
 		t.Errorf("tasks %+v", tasks)
 	}
 
-	// Back again, in time for the round
 	back := devi.comeBack(c).claim(t)
-	if s.hasLeft(back, "devi") || !back.May.Answer || !back.May.Leave {
+	if s.hasLeft(back, "devi") || !back.May.Leave {
 		t.Errorf("back %+v", back.May)
 	}
 	devi.comeBack(c).claim(t)
-	devi.answer(c, own(devisSecond)).claim(t)
-	if c = chau.answer(c, own(chausBet)).claim(t); len(c.Rounds) != 2 || len(c.Rounds[1].Participants) != 3 {
-		t.Errorf("rounds %+v", c.Rounds)
-	}
 }
 
-func TestARoundGoesOnWithoutWhoeverLeaves(t *testing.T) {
-	s := newSite(t)
-	omar, devi, chau := s.user("omar"), s.user("devi"), s.user("chau")
-
-	// It starts, as nobody else is missing
-	c := s.wagerOf(omar, devi, chau)
-	c = omar.nextRound(c, secondBet, "").claim(t)
-	omar.leave(c).wantError(t, 409, "round_waits")
-	devi.answer(c, own(devisSecond)).claim(t)
-	chau.leave(c).claim(t)
-	if c = omar.get(c); len(c.Rounds) != 2 || len(c.Rounds[1].Participants) != 2 {
-		t.Errorf("not started: %+v", c)
-	}
-
-	// It ends, as only one is left. What devi has entered stays with her
-	c = s.wagerOf(omar, devi, chau)
-	c = omar.nextRound(c, secondBet, "").claim(t)
-	devi.answer(c, own(devisSecond)).claim(t)
-	devi.leave(c).claim(t)
-	wantHidden(t, "omar", omar.send("GET", "/api/claims/"+c.ID, "").body, "devi 2")
-	if c = omar.get(c); c.Waiting == nil || states(c) != "ready out waiting" {
-		t.Errorf("not waiting: %+v", c.Waiting)
-	}
-	chau.leave(c).claim(t)
-	if c = omar.get(c); c.Waiting != nil || len(c.Rounds) != 1 {
-		t.Errorf("not over: %+v", c)
-	}
-	devi.wantSaid(t, c, "3456 in 1, 4141")
-
-	// Nobody is left to ask
-	omar.nextRound(c, secondBet, "").wantInvalid(t, "2 to")
-	started := omar.nextRound(c, secondBet, "", byLink("Eve")).claim(t)
-	if states(started) != "ready out out" {
-		t.Errorf("states %s", states(started))
-	}
-}
-
-func TestTheOwnerLeavesWithTheGuests(t *testing.T) {
+func TestTheOwnerLeaves(t *testing.T) {
 	s := newSite(t)
 	omar, devi := s.user("omar"), s.user("devi")
 	c := s.wagerWithBaani(omar, devi)
-	c = devi.nextRound(c, devisSecond, "", byLink("Chau")).claim(t)
-	omar.answer(c, `{"own":{`+secondBet+`},"guests":[`+s.guestIn(c, "Baani", guestSecond)+`]}`).claim(t)
 	omar.leave(c).claim(t)
-	if c = devi.get(c); len(c.Waiting.People) != 2 || states(c) != "out ready" {
-		t.Errorf("waiting %+v", c.Waiting)
-	}
 	// Still the owner: only omar can edit the day and speak for Baani
 	if may := omar.get(c).May; !may.Edit || !may.AddGuests || devi.get(c).May.Edit {
 		t.Errorf("omar may %+v", may)
@@ -149,7 +91,7 @@ func TestTheOwnerLeavesWithTheGuests(t *testing.T) {
 	}
 }
 
-// The rounds that have started stay valid.
+// The bet stays valid.
 func TestWhoeverHasLeftStillHasASay(t *testing.T) {
 	s := newSite(t)
 	omar, devi := s.user("omar"), s.user("devi")
@@ -234,13 +176,4 @@ func TestWhenNobodyCanLeave(t *testing.T) {
 
 	c := s.wagerOf(omar, devi, chau)
 	devi.send("POST", "/api/claims/"+c.ID+"/leave", `{"version":1}`).wantError(t, 409, "conflict")
-	c = omar.nextRound(c, secondBet, "").claim(t)
-	c = omar.propose(c, s.happened(c, 0)).claim(t)
-	if devi.get(c).May.Leave {
-		t.Error("devi could not come back into the round")
-	}
-	devi.leave(c).wantError(t, 409, "result_proposed")
-	omar.leave(c).wantError(t, 409, "round_waits")
-	omar.send("DELETE", fmt.Sprintf("/api/claims/%s/proposals/%d", c.ID, c.Proposals[0].ID), "").claim(t)
-	devi.leave(c).claim(t)
 }

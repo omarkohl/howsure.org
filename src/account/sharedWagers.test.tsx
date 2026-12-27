@@ -202,7 +202,7 @@ describe('who joins', () => {
       joined: null,
       claim: {
         ...{ text: 'It snows', details: '', expectedOn: null, stakes: 'eur' },
-        ...{ outcomes: ['Yes', 'No'], invited: [], earlierRounds: 0, terms, groups: seen },
+        ...{ outcomes: ['Yes', 'No'], invited: [], terms, groups: seen },
         people: [{ kind: 'account', name: 'Baani', username: 'baani', leftAt: null }],
       },
     })
@@ -375,12 +375,13 @@ describe('the question who sees a wager', () => {
   it('stands beside a round that waits', async () => {
     server[SNOW] = ok({
       ...proposed(),
+      rounds: [],
       waiting: {
-        ...{ number: 2, createdAt: STARTED + 6 * HOUR, proposer: 8, startsAfter: null },
+        ...{ number: 1, createdAt: STARTED + 6 * HOUR },
         invitations: [],
         people: [
-          { participant: 5, state: 'waiting', maxBet: null },
-          { participant: 8, state: 'ready', maxBet: null },
+          { participant: 5, maxBet: null },
+          { participant: 8, maxBet: null },
         ],
       },
       may: { ...proposed().may, answer: true },
@@ -388,9 +389,8 @@ describe('the question who sees a wager', () => {
     await visit('/claims/SNOW')
     await heading('It snows')
     expect(button('Agree')).toBeVisible()
-    expect(button('Take part in this round')).toBeVisible()
-    await click('button', 'Take part in this round')
-    await heading('Take part in this round')
+    await click('button', 'Change my numbers')
+    await heading('Change my numbers')
   })
 
   it('is on the start page and in the list', async () => {
@@ -401,9 +401,8 @@ describe('the question who sees a wager', () => {
         others: ['Baani'],
         usernames: [null],
         waiting: false,
-        asked: false,
       },
-      ...{ mayWithdraw: false, result: null, payout: null, updatedAt: STARTED, left: false },
+      ...{ result: null, payout: null, updatedAt: STARTED, left: false },
       ...{ hasBet: true, shared: true, createdAt: STARTED },
       proposals: [{ kind: 'share', disputed: false, voted }],
     })
@@ -470,7 +469,7 @@ describe('a wager for a member of the group who takes no part', () => {
       ...FOR_MEMBER,
       ...{ rounds: [], entries: [] },
       waiting: {
-        ...{ number: 1, createdAt: STARTED, proposer: null, startsAfter: null },
+        ...{ number: 1, createdAt: STARTED },
         ...{ people: [], invitations: [] },
       },
     })
@@ -514,15 +513,23 @@ it('a group lists its wagers with who takes part and how they stand', async () =
   expect(prediction).toMatch(/^It rainsPredictionBaani K\. \(baani\), since/)
 })
 
-it('says to whoever takes part who sees it, also while they type for a round', async () => {
-  server[SNOW] = ok({ ...SEEN, logGroups: [QUIZ], may: { ...SEEN.may, proposeRound: true } })
+it('says to whoever takes part who sees it, also while they type for a wager that waits', async () => {
+  server[SNOW] = ok({
+    ...{ ...SEEN, logGroups: [QUIZ], rounds: [], may: { ...SEEN.may, answer: true } },
+    waiting: {
+      ...{ number: 1, createdAt: STARTED, invitations: [] },
+      people: [
+        { participant: 5, maxBet: 1000 },
+        { participant: 8, maxBet: null },
+      ],
+    },
+  })
   await visit('/claims/SNOW')
   expect(
     await screen.findByText(/Participants and Choir see it · Quiz sees all your numbers/)
   ).toBeVisible()
-  await click('button', 'More')
-  await click('button', 'New round')
-  await heading(/^New round/)
+  await click('button', 'Change my numbers')
+  await heading('Change my numbers')
   expect(page()).toHaveTextContent(/Choir sees this wager, and so your numbers, your amount/)
   expect(page()).toHaveTextContent('Quiz sees your numbers and your note too.')
 })
@@ -532,10 +539,10 @@ it('says to whoever leaves the first round what the group sees', async () => {
     ...SEEN,
     ...{ rounds: [], entries: [], logGroups: [CHOIR] },
     waiting: {
-      ...{ number: 1, createdAt: STARTED, proposer: 8, startsAfter: null, invitations: [] },
+      ...{ number: 1, createdAt: STARTED, invitations: [] },
       people: [
-        { participant: 5, state: 'ready', maxBet: 1000 },
-        { participant: 8, state: 'ready', maxBet: null },
+        { participant: 5, maxBet: 1000 },
+        { participant: 8, maxBet: null },
       ],
     },
     may: { ...SEEN.may, leaveRound: true },

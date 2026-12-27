@@ -102,12 +102,9 @@ func (t *Tx) ForgetUserIn(participant int64) error {
 	return errors.Join(
 		t.exec(`DELETE FROM votes WHERE participant_id = ?`, participant),
 		t.exec(`DELETE FROM proposal_mails WHERE participant_id = ?`, participant),
-		t.exec(`DELETE FROM round_declines WHERE participant_id = ?`, participant),
-		t.exec(`DELETE FROM round_mails WHERE participant_id = ?`, participant),
 		t.exec(`UPDATE proposals SET proposer_id = NULL WHERE proposer_id = ?`, participant),
-		t.exec(`UPDATE rounds SET proposer_id = NULL WHERE proposer_id = ?`, participant),
 		t.exec(`UPDATE participants SET user_id = NULL, log_moved_to = NULL, left_at = NULL, has_disputed = 0,
-			round_mail_at = NULL, result_mail_at = NULL WHERE id = ?`, participant))
+			result_mail_at = NULL WHERE id = ?`, participant))
 }
 
 // ClaimsWithProposals returns those in which something waits for consent.

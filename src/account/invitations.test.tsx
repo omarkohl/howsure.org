@@ -61,18 +61,16 @@ const WAITING: Claim = {
   entries: [...PREDICTION.entries, entry(12, 5, 1, 8000, 'Dark clouds'), entry(13, 6, 1, 4000)],
   waiting: {
     number: 1,
-    proposer: 5,
     createdAt: 1_790_000_100,
     people: [
-      { participant: 5, state: 'ready', maxBet: 1000 },
-      { participant: 6, state: 'ready', maxBet: 1000 },
-      { participant: 7, state: 'ready', maxBet: null },
+      { participant: 5, maxBet: 1000 },
+      { participant: 6, maxBet: 1000 },
+      { participant: 7, maxBet: null },
     ],
     invitations: [
       { id: 1, label: 'Bo', state: 'waiting', token: 'TOKENOFBO', expiresAt: LATER },
       { id: 2, label: 'emil', state: 'out', token: null, expiresAt: LATER },
     ],
-    startsAfter: null,
   },
   may: {
     ...{
@@ -80,7 +78,6 @@ const WAITING: Claim = {
       copy: false,
       leave: false,
       addRound: false,
-      proposeRound: false,
       addGuests: true,
       edit: true,
       changeText: false,
@@ -89,7 +86,7 @@ const WAITING: Claim = {
       changeOutcomes: false,
     },
     ...{ setResult: false, delete: false, answer: true, leaveRound: false },
-    ...{ manageRound: true, startRound: true, withdrawRound: true },
+    ...{ manageRound: true, startRound: true },
     ...{ shareLog: true, shareLogAnywhere: false, proposeShare: true },
   },
 }
@@ -129,7 +126,7 @@ const OFFER = {
       { kind: 'guest', name: 'Devi', username: null, leftAt: null },
     ],
     invited: ['Emil'],
-    ...{ terms: 'TERMS1', earlierRounds: 0, groups: [] },
+    ...{ terms: 'TERMS1', groups: [] },
   },
 }
 
@@ -296,9 +293,9 @@ describe('a wager that waits for people', () => {
     expect(screen.queryByRole('button', { name: 'Resolve' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Add a private entry' })).toBeNull()
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Rounds' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Log' }))
     const card = screen.getByRole('tabpanel')
-    expect(card).toHaveTextContent('Round 1 · waiting')
+    expect(card).toHaveTextContent('Bet · waiting')
     expect(card).toHaveTextContent('You Yes 80%')
     expect(card).toHaveTextContent('Devi Yes 40%')
     await userEvent.click(screen.getByRole('tab', { name: 'Chart' }))
@@ -514,7 +511,7 @@ describe('a wager that waits for people', () => {
     const joined = structuredClone(WAITING)
     joined.version = 5
     joined.participants.push({ id: 8, kind: 'account', name: 'Bo', username: 'bo', leftAt: null })
-    joined.waiting!.people.push({ participant: 8, state: 'ready', maxBet: null })
+    joined.waiting!.people.push({ participant: 8, maxBet: null })
     joined.waiting!.invitations = [
       { id: 3, label: 'Zoe', state: 'waiting', token: 'Z', expiresAt: LATER },
     ]
@@ -682,8 +679,8 @@ describe('a wager that waits for people', () => {
       waiting: {
         ...WAITING.waiting!,
         people: [
-          { participant: 5, state: 'ready', maxBet: null },
-          { participant: 7, state: 'ready', maxBet: 500 },
+          { participant: 5, maxBet: null },
+          { participant: 7, maxBet: 500 },
         ],
         invitations: [{ id: 1, label: 'Bo', state: 'waiting', token: null, expiresAt: null }],
       },
@@ -995,16 +992,6 @@ describe('when a wager starts', () => {
     const form = await screen.findByRole('form', { name: 'Your numbers' })
     expect(form).toHaveTextContent(WHEN_IT_STARTS)
     expect(form).toHaveTextContent('After that, all who take part see them, and the bet counts.')
-  })
-
-  it('says that there were rounds before, without their numbers', async () => {
-    logIn()
-    server[LOOKUP] = ok({ ...OFFER, claim: { ...OFFER.claim, earlierRounds: 2 } })
-    await visit(`/join#${TOKEN}`)
-    expect(await screen.findByText(/There were 2 rounds before, without you/)).toHaveTextContent(
-      'you neither win nor lose anything in them'
-    )
-    expect(screen.getByRole('form')).toHaveTextContent(/whoever has proposed it starts it without/)
   })
 
   it('is said to whoever invites, only if they do', async () => {

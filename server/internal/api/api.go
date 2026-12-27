@@ -24,7 +24,7 @@ type Config struct {
 	Groups    *groups.Groups
 	Reminders *reminders.Reminders
 	// These two have to run, or nothing is sent.
-	InvitationMails, RoundMails, ResultMails *reminders.Queue
+	InvitationMails, ResultMails *reminders.Queue
 	// BaseURL is the public origin.
 	BaseURL string
 	// ProxyHeader is the header with the client address that the reverse proxy sets; empty without one.

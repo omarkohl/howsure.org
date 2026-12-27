@@ -43,9 +43,6 @@ func TestBettingAgainStartsWithTheSamePeople(t *testing.T) {
 	omar.wantAgain(t, c, "Baani devi chau")
 	devi.wantAgain(t, c, "omar chau")
 
-	// Whoever does not take part in the last round is asked again too. Eve is not in it before it ends
-	omar.nextRound(c, secondBet, "", byLink("Eve")).claim(t)
-	chau.decline(c).claim(t)
 	c = s.agree(c, 0, omar, devi, chau)
 	omar.wantAgain(t, c, "Baani devi chau")
 	// Only the owner speaks for a guest

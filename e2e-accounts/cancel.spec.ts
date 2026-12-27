@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { expect, goByMenu, test } from './helpers/test'
 import { commonWager } from './helpers/wager'
 
-/** To cancel a round that has started, all in it have to agree. */
+/** To cancel a bet that has started, all in it have to agree. */
 
 const PHONE = { width: 390, height: 844 }
 test.use({ viewport: PHONE })
@@ -17,8 +17,8 @@ const confirm = (page: Page, name: string) =>
 const tab = (page: Page, name: string) => page.getByRole('tab', { name })
 
 async function proposeToCancel(page: Page): Promise<void> {
-  await tab(page, 'Rounds').click()
-  await button(page, 'Cancel round 1').click()
+  await tab(page, 'Log').click()
+  await button(page, 'Cancel the bet').click()
   await confirm(page, 'Propose it')
   await expect(page.getByText(/^You propose to cancel the bet\./)).toBeVisible()
   await expect(title(page)).toBeFocused()
@@ -32,10 +32,9 @@ test('both agree to cancel a bet, and it is still there afterwards', async ({
   const other = await openDevice()
   await other.setViewportSize(PHONE)
   const { omar, bob } = await commonWager(page, other, address, 'It snows')
-  await tab(page, 'Rounds').click()
-  await button(page, 'Cancel round 1').click()
+  await tab(page, 'Log').click()
+  await button(page, 'Cancel the bet').click()
   await expect(dialog(page)).toContainText(`needs a yes of ${bob} within 7 days`)
-  await expect(dialog(page)).toContainText('You risk nothing in this wager then.')
   await confirm(page, 'Back')
   await proposeToCancel(page)
   await goByMenu(page, 'Home')
@@ -55,8 +54,8 @@ test('both agree to cancel a bet, and it is still there afterwards', async ({
 
   await card(page, 'Waiting for others to agree').getByRole('link').click()
   await expect(page.getByText(/Nobody pays anything for it/)).toBeVisible()
-  await tab(page, 'Rounds').click()
-  await expect(page.getByRole('heading', { name: /^Round 1.*cancelled$/ })).toBeVisible()
+  await tab(page, 'Log').click()
+  await expect(page.getByRole('heading', { name: /^Bet.*cancelled$/ })).toBeVisible()
   await expect(page.getByRole('tabpanel').getByText('Yes 23%').first()).toBeVisible()
 
   // Its result pays nothing
@@ -119,8 +118,8 @@ test('nobody can agree to what is withdrawn, or without a connection', async ({
   await expect(page.getByText(/The bet is not cancelled/)).toBeVisible()
   await confirm(other, 'Agree')
   await expect(other.getByRole('alert')).toContainText('This is how it is now: decide again.')
-  await tab(other, 'Rounds').click()
-  await expect(button(other, 'Cancel round 1')).toBeVisible()
+  await tab(other, 'Log').click()
+  await expect(button(other, 'Cancel the bet')).toBeVisible()
 })
 
 test.describe('Accessibility', () => {
@@ -137,9 +136,9 @@ test.describe('Accessibility', () => {
     const other = await openDevice()
     await other.setViewportSize(PHONE)
     await commonWager(page, other, address, 'Donaudampfschiff'.repeat(9))
-    await tab(page, 'Rounds').click()
+    await tab(page, 'Log').click()
     await check(page)
-    await button(page, 'Cancel round 1').click()
+    await button(page, 'Cancel the bet').click()
     await expect(button(page, 'Propose it')).toBeVisible()
     await check(page)
     await confirm(page, 'Back')
@@ -157,7 +156,7 @@ test.describe('Accessibility', () => {
     await confirm(other, 'Agree')
     await expect(other.getByText('The bet is cancelled.')).toBeVisible()
     await check(other)
-    await tab(other, 'Rounds').click()
+    await tab(other, 'Log').click()
     await check(other)
   })
 })

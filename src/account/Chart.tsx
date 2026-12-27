@@ -231,10 +231,7 @@ export default function Chart({ claim }: { claim: Claim }) {
           <tbody>
             {entries.map(entry => (
               <tr key={entry.id} className="border-b border-gray-200">
-                <td className="py-1">
-                  {formatTime(countsFrom(entry))}
-                  {claim.rounds.length > 1 && entry.round !== null && `, ${roundOf(claim, entry)}`}
-                </td>
+                <td className="py-1">{formatTime(countsFrom(entry))}</td>
                 {people.length > 1 && (
                   <td className="py-1 wrap-anywhere">
                     {people.find(p => p.id === entry.participant)!.name}
@@ -287,9 +284,4 @@ function axisLabels(start: number, end: number, knownOn = dayOf(end)): [string, 
       ? { day: 'numeric', month: 'short' }
       : { day: 'numeric', month: 'short', year: 'numeric' }
   return [from.toLocaleString(locale(), format), to.toLocaleString(locale(), format)]
-}
-
-function roundOf({ rounds }: Claim, { round }: Entry): string {
-  const isCancelled = rounds.some(r => r.number === round && r.cancelledAt !== null)
-  return `round ${round}${isCancelled ? ' (cancelled)' : ''}`
 }

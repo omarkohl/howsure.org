@@ -15,12 +15,11 @@ const TEXTS = {
   },
   invitations: {
     path: '/invitations/off',
-    question: 'Turn off mails about invitations and new rounds?',
+    question: 'Turn off mails about invitations?',
     about:
-      'You get a mail when somebody invites you to a wager, or proposes a new round of one in which you take part. Without these mails, your start page still shows them.',
-    done: 'Mails about invitations and new rounds are off',
-    after:
-      'You get no more mails about invitations and new rounds. Your start page still shows them.',
+      'You get a mail when somebody invites you to a wager. Without these mails, your start page still shows them.',
+    done: 'Mails about invitations are off',
+    after: 'You get no more mails about invitations. Your start page still shows them.',
   },
   results: {
     path: '/results/off',

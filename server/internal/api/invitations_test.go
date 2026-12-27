@@ -192,10 +192,10 @@ func TestAWaitingRound(t *testing.T) {
 	ids := []any{c.Participants[0].ID, c.Participants[1].ID, c.Participants[2].ID}
 	i, brother := c.Waiting.Invitations[0], c.Waiting.Invitations[1]
 	waiting := func(omars, guests, devis, own string) string {
-		return fmt.Sprintf(`{"number":1,"proposer":%[1]d,"createdAt":1800000000,"people":[`+
-			`{"participant":%[1]d,"state":"ready","maxBet":`+omars+`},`+
-			`{"participant":%[2]d,"state":"ready","maxBet":`+guests+`},`+
-			`{"participant":%[3]d,"state":"ready","maxBet":`+devis+`}],"invitations":[`, ids...) + own + `],"startsAfter":null}`
+		return fmt.Sprintf(`{"number":1,"createdAt":1800000000,"people":[`+
+			`{"participant":%[1]d,"maxBet":`+omars+`},`+
+			`{"participant":%[2]d,"maxBet":`+guests+`},`+
+			`{"participant":%[3]d,"maxBet":`+devis+`}],"invitations":[`, ids...) + own + `]}`
 	}
 	got := func(b *browser) string {
 		text, err := json.Marshal(b.get(c).Waiting)
@@ -224,7 +224,7 @@ func TestAWaitingRound(t *testing.T) {
 	if len(c.Rounds) != 0 || *c.Stakes != "eur" {
 		t.Errorf("rounds %+v, stakes %v", c.Rounds, c.Stakes)
 	}
-	if c.May != (claims.Rights{AddGuests: true, AddEntry: true, Edit: true, ProposeChange: true, Answer: true, ManageRound: true, StartRound: true, WithdrawRound: true,
+	if c.May != (claims.Rights{AddGuests: true, AddEntry: true, Edit: true, ProposeChange: true, Answer: true, ManageRound: true, StartRound: true,
 		ShareLog: true, ProposeShare: true}) {
 		t.Errorf("omar may %+v", c.May)
 	}
@@ -339,7 +339,7 @@ func TestLookingAtAnInvitation(t *testing.T) {
 	devi.send("POST", "/api/invitations/lookup", token(c, 0)).want(t, 200, inviter+fmt.Sprintf(
 		`{"text":"It rains tomorrow","details":"In Berlin","expectedOn":"2027-02-28","stakes":"eur","outcomes":["Yes","No"],`+
 			`"people":[{"kind":"account","name":"Omar K.","username":"omar"},{"kind":"guest","name":"Baani","username":null}],`+
-			`"invited":["My brother"],"earlierRounds":0,"groups":[],"terms":%q}}`, offer.Claim.Terms))
+			`"invited":["My brother"],"groups":[],"terms":%q}}`, offer.Claim.Terms))
 	devi.send("POST", "/api/invitations/lookup", token(c, 0), "X-Account", omar.key()).wantError(t, 409, "other_account")
 
 	devi.join(token(c, 0), devisBet).claim(t)

@@ -76,9 +76,8 @@ type Summary struct {
 	Usernames     []*string // of the same people, nil for whoever has no account
 	Probabilities []int64
 	UpdatedAt     time.Time
-	Payout        *int64 // of all rounds; nil without a bet or a valid result
+	Payout        *int64 // nil without a bet or a valid result
 	Waits         bool   // a round waits for people
-	Asked         bool   // it waits for this user too, who takes part in earlier ones
 	HasBet        bool   // the user takes part in a round that has started
 	Shared        bool   // somebody else with an account takes part
 	Left          bool   // the user has left it
@@ -371,9 +370,6 @@ func (t *Tx) ClaimsOf(user int64, wagers bool, endAfter time.Time) ([]Summary, e
 				SELECT json_group_array(probability ORDER BY position)
 				FROM entry_values JOIN outcomes ON outcomes.id = outcome_id WHERE entry_id = entries.id),
 			EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id AND revealed_at IS NULL),
-			EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id AND revealed_at IS NULL
-				AND NOT EXISTS (SELECT 1 FROM round_participants WHERE round_id = rounds.id AND participant_id = participants.id)
-				AND NOT EXISTS (SELECT 1 FROM round_declines WHERE round_id = rounds.id AND participant_id = participants.id)),
 			EXISTS (SELECT 1 FROM round_participants JOIN rounds ON rounds.id = round_id
 				WHERE participant_id = participants.id AND revealed_at IS NOT NULL),
 			EXISTS (SELECT 1 FROM participants AS others WHERE others.claim_id = claims.id
@@ -399,7 +395,7 @@ func (t *Tx) ClaimsOf(user int64, wagers bool, endAfter time.Time) ([]Summary, e
 			var others, usernames, outcomes, probabilities, proposals []byte
 			if err := rows.Scan(&s.ID, &s.OwnerID, &s.Text, &s.Details, &s.ExpectedOn, &s.Stakes, &created,
 				&result.outcome, &result.knownOn, &result.knownAt, &result.set, &result.made, &updated, &s.Payout, &others, &usernames, &outcomes,
-				&probabilities, &s.Waits, &s.Asked, &s.HasBet, &s.Shared, &s.Left, &proposals); err != nil {
+				&probabilities, &s.Waits, &s.HasBet, &s.Shared, &s.Left, &proposals); err != nil {
 				return s, err
 			}
 			s.CreatedAt, s.UpdatedAt, s.Result = time.Unix(created, 0), time.Unix(updated, 0), result.result()

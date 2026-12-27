@@ -10,28 +10,24 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
-// Waiting is a round in which not everybody has answered yet. Of the others, one sees only whether they are
-// ready.
+// Waiting is a round for which not everybody has answered yet. Of the others, one sees only that they are ready.
 type Waiting struct {
 	Number      int64           `json:"number"`
-	Proposer    *int64          `json:"proposer"` // the participant; null: deleted the account
 	CreatedAt   int64           `json:"createdAt"`
 	People      []WaitingPerson `json:"people"`
 	Invitations []Invitation    `json:"invitations"` // of people who have not joined
-	// StartsAfter is set for a while after a proposed result was withdrawn. The round does not start before.
-	StartsAfter *int64 `json:"startsAfter"`
 }
 
+// WaitingPerson has given numbers.
 type WaitingPerson struct {
 	Participant int64  `json:"participant"`
-	State       string `json:"state"`
 	MaxBet      *int64 `json:"maxBet"` // null: hidden. The lowest one would be what the user really risks
 }
 
+// What has become of an invitation
 const (
-	ready  = "ready"
 	noWord = "waiting" // no answer yet
-	out    = "out"     // does not take part
+	out    = "out"     // declined, or too old
 )
 
 func (c claim) waiting() *store.Round {
@@ -54,17 +50,8 @@ func (c claim) viewOfWaiting(viewer int64, now time.Time) *Waiting {
 	if !c.takesPart(viewer) {
 		return &view // a group sees only that it waits
 	}
-	if round.ProposerID != 0 {
-		view.Proposer = &round.ProposerID
-	}
-	if now.Before(round.HeldUntil) {
-		view.StartsAfter = secondsOf(round.HeldUntil)
-	}
 	for _, p := range c.participants {
-		person := WaitingPerson{Participant: p.ID, State: stateIn(*round, p)}
-		if person.State == "" {
-			continue
-		}
+		person := WaitingPerson{Participant: p.ID}
 		if b := betOf(*round, p.ID); b != nil && c.maySee(viewer, p, round.ID) {
 			person.MaxBet = &b.MaxBet
 		}
@@ -72,7 +59,7 @@ func (c claim) viewOfWaiting(viewer int64, now time.Time) *Waiting {
 	}
 	for _, i := range c.invitations {
 		if i.ParticipantID == 0 {
-			view.Invitations = append(view.Invitations, c.viewOfInvitation(i, viewer == c.managerOf(*round), now))
+			view.Invitations = append(view.Invitations, c.viewOfInvitation(i, viewer == c.OwnerID, now))
 		}
 	}
 	return &view
@@ -86,30 +73,6 @@ func betOf(r store.Round, participant int64) *store.Bet {
 	return &r.Bets[i]
 }
 
-// stateIn is empty for whoever is not asked: guests for whom nobody has entered numbers, and deleted accounts.
-func stateIn(r store.Round, p store.Participant) string {
-	switch {
-	case betOf(r, p.ID) != nil:
-		return ready
-	case slices.Contains(r.Declined, p.ID):
-		return out
-	case p.UserID != 0:
-		return noWord
-	}
-	return ""
-}
-
-// managerOf returns the user who invites people to a waiting round, and can start or withdraw it: whoever has proposed
-// it, or the owner if that account is deleted.
-func (c claim) managerOf(r store.Round) int64 {
-	for _, p := range c.participants {
-		if p.ID == r.ProposerID && p.UserID != 0 {
-			return p.UserID
-		}
-	}
-	return c.OwnerID
-}
-
 // Answer are the numbers for a waiting round, also instead of those from before.
 type Answer struct {
 	Stamp
@@ -120,15 +83,12 @@ type Answer struct {
 	Without []int64 `json:"without"`
 }
 
-// SetAnswer is also for somebody who has declined before. If only numbers are replaced, the others do not notice.
+// SetAnswer replaces the numbers. The others only notice if other guests take part.
 func (c *Claims) SetAnswer(ctx context.Context, viewer int64, id string, number int64, a Answer) (View, error) {
 	return c.updateOwn(ctx, viewer, id, a.Stamp, func(tx *store.Tx, found claim, may Rights) error {
 		round, err := found.waitingRound(number)
 		if err != nil {
 			return err
-		}
-		if found.isFrozen() {
-			return ErrProposed
 		}
 		if !may.Answer {
 			return ErrNotAllowed
@@ -137,7 +97,7 @@ func (c *Claims) SetAnswer(ctx context.Context, viewer int64, id string, number 
 			return err
 		}
 		me := found.participant(viewer)
-		if err := errors.Join(tx.DeleteBet(round.ID, me), tx.ForgetDecline(round.ID, me)); err != nil {
+		if err := tx.DeleteBet(round.ID, me); err != nil {
 			return err
 		}
 		made := a.after(round.CreatedAt, c.now())
@@ -157,17 +117,16 @@ func (c *Claims) SetAnswer(ctx context.Context, viewer int64, id string, number 
 			}
 		}
 		after, err := read(tx, id)
-		if err != nil || sameStates(found, after) {
+		if err != nil || samePeople(found, after) {
 			return err
 		}
 		return errors.Join(tx.RaiseVersion(id), c.conclude(tx, id, c.now()))
 	})
 }
 
-// sameStates says whether the others see no difference in the waiting round.
-func sameStates(before, after claim) bool {
+func samePeople(before, after claim) bool {
 	return slices.EqualFunc(before.participants, after.participants, func(a, b store.Participant) bool {
-		return a.ID == b.ID && stateIn(*before.waiting(), a) == stateIn(*after.waiting(), b)
+		return a.ID == b.ID
 	})
 }
 
@@ -184,11 +143,9 @@ func (c claim) waitingRound(number int64) (store.Round, error) {
 	return store.Round{}, ErrRoundOver
 }
 
-// LeaveRound is for somebody who does not take part, or not any more. If it is their first round, they leave the
-// claim too, with everything they have entered, and the result is nil. Whoever has a bet in an earlier one can still
-// change their mind, and keeps the numbers as private ones.
-func (c *Claims) LeaveRound(ctx context.Context, viewer int64, id string, number, version int64) (view *View, err error) {
-	err = c.store.Write(ctx, func(tx *store.Tx) error {
+// LeaveRound is for somebody who does not take part any more. They leave the claim, with everything they have entered.
+func (c *Claims) LeaveRound(ctx context.Context, viewer int64, id string, number, version int64) error {
+	return c.store.Write(ctx, func(tx *store.Tx) error {
 		found, may, err := c.load(tx, viewer, id)
 		if err != nil {
 			return err
@@ -196,40 +153,19 @@ func (c *Claims) LeaveRound(ctx context.Context, viewer int64, id string, number
 		if version != found.version(viewer) {
 			return ErrConflict
 		}
-		round, err := found.waitingRound(number)
-		if err != nil {
+		if _, err := found.waitingRound(number); err != nil {
 			return err
-		}
-		if found.isFrozen() {
-			return ErrProposed // there would be no way back
 		}
 		if !may.LeaveRound {
 			return ErrNotAllowed
 		}
 		participant := found.participant(viewer)
-		if err := tx.RaiseVersion(id); err != nil {
-			return err
-		}
-		if !found.hasBet(participant) {
-			return errors.Join(
-				c.withdrawLogs(tx, found, func(s store.Share) bool { return s.ParticipantID == participant }),
-				tx.GiveBackInvitation(participant, c.now()), tx.DeleteParticipant(participant),
-				c.conclude(tx, id, c.now()), c.decide(tx, id, time.Time{}))
-		}
-		if err := c.declineRound(tx, found, round, viewer); err != nil {
-			return err
-		}
-		after, may, err := c.load(tx, viewer, id)
-		if err == nil {
-			seen := after.view(viewer, may, c.now())
-			view = &seen
-		}
-		return err
+		return errors.Join(
+			tx.RaiseVersion(id),
+			c.withdrawLogs(tx, found, func(s store.Share) bool { return s.ParticipantID == participant }),
+			tx.GiveBackInvitation(participant, c.now()), tx.DeleteParticipant(participant),
+			c.conclude(tx, id, c.now()), c.decide(tx, id, time.Time{}))
 	})
-	if err != nil {
-		return nil, err
-	}
-	return view, nil
 }
 
 // StartRound does not wait for those who have not answered.
@@ -239,46 +175,22 @@ func (c *Claims) StartRound(ctx context.Context, viewer int64, id string, number
 		if err != nil {
 			return err
 		}
-		if found.isFrozen() {
-			return ErrProposed
-		}
-		if c.now().Before(round.HeldUntil) {
-			return ErrRoundHeld
-		}
 		if len(round.Bets) < minPeople {
 			return ErrTooFew
 		}
-		return c.reveal(tx, id, round)
+		return tx.RevealRound(round.ID, c.now())
 	})
 }
 
-func (c *Claims) reveal(tx *store.Tx, id string, round store.Round) error {
-	return errors.Join(tx.RevealRound(round.ID, c.now()), follow(tx, id, round.ID))
-}
-
-// staleAfter is how long the others wait for whoever has proposed a later round.
-const staleAfter = 7 * 24 * time.Hour
-
-// staleFrom is when everybody with a bet can withdraw a waiting round, as whoever has proposed it may never come back.
-// Each new or renewed invitation begins the time again: until then somebody can join. They cannot start the round.
-func (c claim) staleFrom(r store.Round, now time.Time) time.Time {
-	from := r.CreatedAt.Add(staleAfter)
-	for _, i := range c.invitations {
-		if until := c.expiryOf(i, now); until.After(from) { // a week after it was made
-			from = until
-		}
-	}
-	return from
-}
-
-// WithdrawRound ends the round without showing anything. The next one has the same number, so it needs the version too.
+// WithdrawRound makes a prediction of the wager again, without showing anything. The next round has the same number, so it
+// needs the version too.
 func (c *Claims) WithdrawRound(ctx context.Context, viewer int64, id string, number, version int64) (View, error) {
 	return c.update(ctx, viewer, id, Stamp{Version: &version}, func(tx *store.Tx, found claim, may Rights) error {
 		round, err := found.waitingRound(number)
 		if err != nil {
 			return err
 		}
-		if !may.WithdrawRound {
+		if !may.ManageRound {
 			return ErrNotAllowed
 		}
 		return c.endRound(tx, found, round)
@@ -298,50 +210,44 @@ func (c *Claims) manage(ctx context.Context, viewer int64, id string, s Stamp, f
 	})
 }
 
-// isMissing says whether a round waits for an open invitation, or for a participant with an account. These have no
-// deadline: they know of the wager, and whoever has proposed the round can start without them.
-func (c claim) isMissing(r store.Round, at time.Time) bool {
-	return slices.ContainsFunc(c.invitations, func(i store.Invitation) bool { return c.isOpen(i, at) }) ||
-		slices.ContainsFunc(c.participants, func(p store.Participant) bool { return stateIn(r, p) == noWord })
+// isMissing says whether a round waits for an open invitation.
+func (c claim) isMissing(at time.Time) bool {
+	return slices.ContainsFunc(c.invitations, func(i store.Invitation) bool { return c.isOpen(i, at) })
 }
 
 // conclude reveals or ends a waiting round if nobody is missing any more. It must follow each change after
-// which that can be so. While a result is proposed, and for a while after that, the round goes on waiting: nobody could
-// change their numbers in the meantime.
+// which that can be so.
 func (c *Claims) conclude(tx *store.Tx, id string, at time.Time) error {
 	found, err := read(tx, id)
 	if err != nil {
 		return err
 	}
 	round := found.waiting()
-	if round == nil || found.isFrozen() || at.Before(round.HeldUntil) || found.isMissing(*round, at) {
+	if round == nil || found.isMissing(at) {
 		return nil
 	}
 	if err := tx.RaiseVersion(id); err != nil {
 		return err
 	}
 	if len(round.Bets) >= minPeople {
-		return c.reveal(tx, id, *round)
+		return tx.RevealRound(round.ID, c.now())
 	}
 	return c.endRound(tx, found, *round)
 }
 
-// endRound is for one that never starts. The numbers in it stay as private ones. Whoever came only for this round
-// leaves again, so a proposal may not have to wait for them any more.
+// endRound is for one that never starts: the claim is a prediction of the owner again, whose numbers in it stay as
+// private ones.
 func (c *Claims) endRound(tx *store.Tx, found claim, round store.Round) error {
 	for _, p := range found.participants {
-		if p.UserID != found.OwnerID && !found.hasBet(p.ID) {
+		if p.UserID != found.OwnerID {
 			if err := tx.DeleteParticipant(p.ID); err != nil {
 				return err
 			}
 		}
 	}
-	if !found.hasStarted() { // it is a prediction again
-		if err := errors.Join(tx.SetStakes(found.ID, ""), tx.DeleteWagerShares(found.ID)); err != nil {
-			return err
-		}
-	}
-	return errors.Join(tx.DeleteRound(round.ID), follow(tx, found.ID, 0), c.decide(tx, found.ID, time.Time{}))
+	return errors.Join(
+		tx.SetStakes(found.ID, ""), tx.DeleteWagerShares(found.ID), tx.DeleteRound(round.ID),
+		c.decide(tx, found.ID, time.Time{}))
 }
 
 // ConcludeRounds is for rounds that waited only for invitations that nobody has used in time. It goes by the
@@ -372,9 +278,8 @@ func (c *Claims) RemoveUser(tx *store.Tx, user int64) error {
 		if err != nil {
 			return err
 		}
-		// Whoever only waits for their first round cannot take over the earlier ones: they have not even seen them
 		others := slices.DeleteFunc(slices.Clone(found.participants), func(p store.Participant) bool {
-			return p.UserID == 0 || p.UserID == user || found.isNew(p.UserID)
+			return p.UserID == 0 || p.UserID == user
 		})
 		if len(others) == 0 {
 			continue
@@ -406,14 +311,9 @@ func (c *Claims) RemoveUser(tx *store.Tx, user int64) error {
 	return nil
 }
 
-// leaveWaiting takes somebody out of the waiting round, and out of the claim if they have no other one.
+// leaveWaiting takes somebody out of the claim if the round has not started.
 func leaveWaiting(tx *store.Tx, found claim, participant int64) error {
-	if round := found.waiting(); round != nil {
-		if err := tx.DeleteBet(round.ID, participant); err != nil {
-			return err
-		}
-	}
-	if found.hasBet(participant) {
+	if found.hasStarted() {
 		return nil
 	}
 	return tx.DeleteParticipant(participant)

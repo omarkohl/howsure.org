@@ -98,11 +98,9 @@ export const withoutServer = (claim: Claim): Claim => ({
       manageRound: false,
       startRound: false,
     },
-    withdrawRound: false,
     shareLog: false,
     proposeResult: false,
     proposeChange: false,
-    proposeRound: false,
     proposeShare: false,
   },
 })
@@ -273,14 +271,6 @@ export interface Person {
 
 /** Instead of the name of somebody who has deleted the account */
 export const DELETED = 'Deleted account'
-
-/** In a list, for a wager whose round waits */
-export function waitsInWords({ asked, mayWithdraw }: ClaimSummary): string {
-  if (asked) return t('Waiting for your answer')
-  return mayWithdraw
-    ? t('Waiting for others for 7 days: you can withdraw the round')
-    : t('Waiting for others to answer')
-}
 
 /** Several people can have the same name, but not the same username. */
 export const fullName = ({ name, username }: { name: string | null; username: string | null }) =>

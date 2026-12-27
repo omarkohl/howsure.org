@@ -372,11 +372,11 @@ describe('the page of a wager', () => {
     expect(await screen.findByText(/^Since /)).toHaveTextContent(/you say Yes 5%\. Only you see/)
     expect(screen.getByText('80%', { exact: false, selector: 'p' })).toBeVisible()
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Rounds' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Log' }))
     const items = within(panel()).getAllByRole('list')[0].children
     expect([...items].map(li => li.textContent!.replace(/^.*?, \d\d:\d\d/, ''))).toEqual([
       ' · only you see itDeleteYes 5%Clouds',
-      'Round 1 · up to 10.00 € eachYou Yes 80%Baani Yes 40%Chau Yes 10%Look at the sky',
+      'Bet · up to 10.00 € eachYou Yes 80%Baani Yes 40%Chau Yes 10%Look at the sky',
       ' · only you see itDeleteYes 70%Clouds',
     ])
     expect(screen.getAllByRole('button', { name: /^Delete the entry/ })).toHaveLength(2)
@@ -473,15 +473,13 @@ describe('the page of a wager', () => {
       rounds: [],
       waiting: {
         number: 1,
-        proposer: 6,
         createdAt: 1_790_000_100,
         people: [
-          { participant: 6, state: 'ready', maxBet: null },
-          { participant: 5, state: 'ready', maxBet: 1000 },
-          { participant: 7, state: 'ready', maxBet: null },
+          { participant: 6, maxBet: null },
+          { participant: 5, maxBet: 1000 },
+          { participant: 7, maxBet: null },
         ],
         invitations: [{ id: 1, label: 'Bo', state: 'waiting', token: null, expiresAt: null }],
-        startsAfter: null,
       },
       may: {
         ...{
@@ -489,7 +487,6 @@ describe('the page of a wager', () => {
           copy: false,
           leave: false,
           addRound: false,
-          proposeRound: false,
           edit: false,
         },
         ...{
@@ -503,13 +500,12 @@ describe('the page of a wager', () => {
         ...{ answer: true, leaveRound: true, manageRound: false, startRound: false },
         ...{ shareLog: true, shareLogAnywhere: false, proposeShare: true },
         addGuests: false,
-        withdrawRound: false,
       },
     } satisfies Claim)
     await visit('/claims/RAIN')
     expect(await screen.findByText('80%')).toBeVisible()
     expect(screen.getByText('Open wager')).toBeVisible()
-    for (const tab of ['Rounds', 'Chart', 'Details']) {
+    for (const tab of ['Log', 'Chart', 'Details']) {
       await userEvent.click(screen.getByRole('tab', { name: tab }))
       expect(screen.getByRole('tabpanel', { name: tab })).toBeVisible()
     }

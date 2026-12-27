@@ -190,7 +190,7 @@ const MAILS = {
     off: 'You get no mails about expected results any more.',
   },
   mailInvitation: {
-    label: 'Send me a mail when somebody invites me to a wager or a new round',
+    label: 'Send me a mail when somebody invites me to a wager',
     on: 'You get a mail when somebody invites you.',
     off: 'You get no mails about invitations any more. Your start page still shows them.',
   },

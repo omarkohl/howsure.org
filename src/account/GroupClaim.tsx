@@ -67,7 +67,6 @@ export default function GroupClaim({
         ))}
         <CopyNote {...copy} />
         <ClaimTabs
-          claim={claim}
           view={view}
           onShow={show}
           content={{

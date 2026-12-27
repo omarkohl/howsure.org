@@ -93,6 +93,9 @@ func wantDecided(t *testing.T, c claims.View, outcome int) {
 		t.Errorf("result %+v, proposals %+v", c.Result, c.Proposals)
 		return
 	}
+	if r := c.Rounds; len(r) == 0 || r[0].CancelledAt != nil {
+		return
+	}
 	if len(c.Settlements) == 0 || c.Rounds[0].Participants[0].Payout == nil {
 		t.Errorf("nothing is paid: %+v", c)
 	}
@@ -488,83 +491,6 @@ func TestTheFirstRoundMustStartBeforeAResult(t *testing.T) {
 	}
 }
 
-// laterRound is one that omar proposes, and to which he invites Chau with the returned link. devi does not take part.
-func (s *site) laterRound(c claims.View, omar *browser, devis ...*browser) (link string) {
-	s.t.Helper()
-	c = omar.nextRound(c, secondBet, "", byLink("Chau")).claim(s.t)
-	for _, devi := range devis {
-		devi.decline(c).claim(s.t)
-	}
-	return token(c, 0)
-}
-
-func TestAWaitingRoundWhileAResultIsProposed(t *testing.T) {
-	start := func(t *testing.T) (s *site, omar, devi, chau *browser, c claims.View, later string) {
-		s = newSite(t)
-		omar, devi, chau = s.user("omar"), s.user("devi"), s.user("chau")
-		c = s.wagerOf(omar, devi)
-		later = s.laterRound(c, omar, devi)
-		return s, omar, devi, chau, devi.propose(c, s.happened(c, 0)).claim(t), later
-	}
-	t.Run("nothing goes on", func(t *testing.T) {
-		s, omar, devi, chau, c, later := start(t)
-		version := fmt.Sprintf(`"version":%d`, omar.get(c).Version)
-		path := "/api/claims/" + c.ID
-		chau.join(later, chausBet).wantError(t, 409, "result_proposed")
-		omar.send("PUT", path+"/rounds/2/answer", `{`+version+`,"own":{`+omarsBet+`}}`).wantError(t, 409, "result_proposed")
-		omar.send("POST", path+"/rounds/2/start", `{`+version+`}`).wantError(t, 409, "result_proposed")
-		omar.send("POST", path+"/invitations", byLink("Bo")).wantError(t, 409, "result_proposed")
-		omar.send("POST", path+"/invitations/"+s.query(`SELECT max(id) FROM invitations`)[0], `{}`).wantError(t, 409, "result_proposed")
-		if may := omar.get(c).May; may.Answer || may.StartRound {
-			t.Errorf("omar may %+v", may)
-		}
-		// Not even when nobody is missing any more
-		devi.vote(c, c.Proposals[0].ID, false).claim(t)
-		s.wait(2 * day)
-		s.concludeRounds()
-		if text := devi.everything(c); strings.Contains(text, "2222") || strings.Contains(text, "22.22") {
-			t.Error("the numbers of the round are visible")
-		}
-		if devi.get(c).Waiting == nil {
-			t.Error("the round is over")
-		}
-	})
-	t.Run("a result ends it", func(t *testing.T) {
-		_, omar, devi, _, c, _ := start(t)
-		c = omar.vote(c, c.Proposals[0].ID, true).claim(t)
-		wantDecided(t, c, 0)
-		if c.Waiting != nil || len(c.Rounds) != 1 || *c.Stakes != "eur" || len(c.Participants) != 2 {
-			t.Errorf("after the result: %+v", c)
-		}
-		if e := c.Entries[len(c.Entries)-1]; e.Round != nil || e.Probabilities[0] != 2222 { // private from now on
-			t.Errorf("entries %+v", c.Entries)
-		}
-		if text := devi.everything(c); strings.Contains(text, "2222") || strings.Contains(text, "22.22") {
-			t.Error("devi sees them")
-		}
-	})
-	t.Run("without a proposal it goes on", func(t *testing.T) {
-		s, _, devi, chau, c, later := start(t)
-		devi.send("DELETE", fmt.Sprintf("/api/claims/%s/proposals/%d", c.ID, c.Proposals[0].ID), "").claim(t)
-		if devi.get(c).Waiting == nil {
-			t.Fatal("the round is over")
-		}
-		if joined := chau.join(later, chausBet).claim(t); joined.Waiting == nil {
-			t.Error("started at once")
-		}
-		s.wait(2 * day)
-		s.concludeRounds()
-		if c = devi.get(c); len(c.Rounds) != 2 {
-			t.Errorf("not started: %+v", c.Waiting)
-		}
-		// Chau votes from now on
-		c = devi.propose(c, s.happened(c, 0)).claim(t)
-		if len(c.Proposals[0].Voters) != 3 {
-			t.Errorf("voters %+v", c.Proposals[0].Voters)
-		}
-	})
-}
-
 func TestDeletingAnAccountDuringAVote(t *testing.T) {
 	start := func(t *testing.T) (s *site, omar, devi, chau *browser, c claims.View) {
 		s = newSite(t)
@@ -712,7 +638,6 @@ func TestNobodyElseHasABet(t *testing.T) {
 		s := newSite(t)
 		omar := s.user("omar")
 		c := omar.offer(omar.create(rain), bet)
-		s.laterRound(c, omar) // chau is only invited
 		if may := omar.get(c).May; !may.SetResult || may.ProposeResult {
 			t.Errorf("may %+v", may)
 		}
@@ -722,9 +647,6 @@ func TestNobodyElseHasABet(t *testing.T) {
 			c = omar.propose(c, s.happened(c, 0)).claim(t)
 		}
 		wantDecided(t, c, 0)
-		if c.Waiting != nil {
-			t.Errorf("%s: the later round goes on", way)
-		}
 	}
 }
 

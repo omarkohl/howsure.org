@@ -42,8 +42,8 @@ func TestWagerWithAGuest(t *testing.T) {
 		`{"participant":%d,"maxBet":2000,"brier":null,"payout":null},`+
 		`{"participant":%d,"maxBet":1000,"brier":null,"payout":null}]}],`+
 		`"waiting":null,"result":null,"score":null,"settlements":[],"atRisk":1000,"proposals":[],"versions":[],"logMovedTo":null,"copyOf":null,"askAgain":[%d],`+
-		`"may":{"addEntry":true,"copy":true,"addRound":false,"proposeRound":true,"addGuests":true,"edit":true,"changeText":true,"proposeChange":false,"changeOutcomes":false,"setResult":true,"proposeResult":false,"delete":true,`+
-		`"answer":false,"leaveRound":false,"leave":false,"manageRound":false,"startRound":false,"withdrawRound":false,"shareLog":true,"shareLogAnywhere":true,"proposeShare":true},"takesPart":true,"groups":[],"logGroups":[],"logs":[],"deletedEntries":[]}`,
+		`"may":{"addEntry":true,"copy":true,"addRound":false,"addGuests":true,"edit":true,"changeText":true,"proposeChange":false,"changeOutcomes":false,"setResult":true,"proposeResult":false,"delete":true,`+
+		`"answer":false,"leaveRound":false,"leave":false,"manageRound":false,"startRound":false,"shareLog":true,"shareLogAnywhere":true,"proposeShare":true},"takesPart":true,"groups":[],"logGroups":[],"logs":[],"deletedEntries":[]}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID, you, guest,
 		c.Entries[0].ID, you, c.Entries[1].ID, you, c.Entries[2].ID, guest, you, guest, guest)
 	res.want(t, 200, want)
@@ -54,7 +54,7 @@ func TestWagerWithAGuest(t *testing.T) {
 	}
 	b.send("GET", "/api/claims?kind=wagers", "").want(t, 200, fmt.Sprintf(`{"claims":[`+
 		`{"id":%q,"text":"It rains tomorrow","expectedOn":null,"outcomes":[{"id":%d,"label":"Yes"},{"id":%d,"label":"No"}],`+
-		`"others":["Baani"],"usernames":[null],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null,"waiting":false,"asked":false,"hasBet":true,"mayWithdraw":false,"shared":false,"left":false,"proposals":[]}]}`,
+		`"others":["Baani"],"usernames":[null],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null,"waiting":false,"hasBet":true,"shared":false,"left":false,"proposals":[]}]}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID))
 }
 
