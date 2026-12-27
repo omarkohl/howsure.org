@@ -293,6 +293,7 @@ test.describe('Results', () => {
     const card = page.getByRole('region', { name: 'Result' })
     await expect(card).toContainText('Your score: 0.18. Better than a blind guess')
 
+    await page.getByRole('button', { name: 'More', exact: true }).click()
     await page.getByRole('button', { name: 'Change result' }).click()
     await page.getByRole('button', { name: 'No', exact: true }).click()
     await expect(card).toContainText('Your score: 0.98. Worse than a blind guess')
@@ -305,6 +306,7 @@ test.describe('Results', () => {
       .click()
 
     // The claim was made after yesterday
+    await page.getByRole('button', { name: 'More', exact: true }).click()
     await page.getByRole('button', { name: 'Change result' }).click()
     const yesterday = await page.evaluate(() => {
       const date = new Date()
@@ -317,6 +319,7 @@ test.describe('Results', () => {
     await tab(page, 'Chart').click()
     await expect(page.getByText('The result was known before the first number.')).toBeVisible()
 
+    await page.getByRole('button', { name: 'More', exact: true }).click()
     await page.getByRole('button', { name: 'Change result' }).click()
     await page.getByRole('button', { name: 'Remove the result' }).click()
     await expect(page.getByText('Open prediction')).toBeVisible()
@@ -343,6 +346,7 @@ test.describe('Results', () => {
             })
           }, ago)
         await expect(page.getByText(`Known since ${await day(0)}`)).toBeVisible()
+        await page.getByRole('button', { name: 'More', exact: true }).click()
         await page.getByRole('button', { name: 'Change result' }).click()
         const field = page.getByLabel('Known since')
         const today = await field.inputValue()

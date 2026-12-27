@@ -254,7 +254,7 @@ describe('a change that somebody proposes', () => {
   it('says what a result does to it', async () => {
     server[CLAIM] = ok(toChange(null))
     await visit('/claims/RAIN')
-    await click('Propose the result')
+    await click('Resolve')
     expect(await screen.findByText(/That ends with your proposal: the present text/)).toBeVisible()
   })
 

@@ -109,7 +109,7 @@ test('a wager that a group sees, for which all in it agree', async ({
   await expect(main(third)).toContainText('70% Yes')
   await expect(main(third)).toContainText('20% Yes')
   await expect(button(third, 'Predict this too')).toBeVisible()
-  await expect(button(third, 'Propose the result')).toBeHidden()
+  await expect(button(third, 'Resolve')).toBeHidden()
   await check(third)
 
   // To take it back needs a yes of Baani too. At first she says no

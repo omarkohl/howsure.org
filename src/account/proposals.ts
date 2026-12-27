@@ -358,7 +358,7 @@ export function hasOtherVote(now: Claim, { id }: Proposal, action: VoteAction): 
 
 export function proposeName(claim: Claim): string {
   if (proposalOf(claim)) return 'Propose something else'
-  return claim.result ? 'Correct the result' : 'Propose the result'
+  return claim.result ? 'Correct the result' : 'Resolve'
 }
 
 /** How far a proposal is, for the page of a claim and for the lists */

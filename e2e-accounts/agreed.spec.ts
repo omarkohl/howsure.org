@@ -26,6 +26,7 @@ const yesterday = () => {
 }
 
 async function propose(page: Page, start: string, outcome: string): Promise<void> {
+  if (start === 'Correct the result') await button(page, 'More').click()
   await button(page, start).click()
   await expect(title(page)).toHaveText(start)
   await button(page, outcome).click()
@@ -42,8 +43,8 @@ test('one proposes, the other agrees after a mail, and both see the same payment
   await other.setViewportSize(PHONE)
   const { omar, bob, bobsAddress } = await commonWager(page, other, address, 'It snows')
 
-  await button(page, 'Propose the result').click()
-  await expect(title(page)).toHaveText('Propose the result')
+  await button(page, 'Resolve').click()
+  await expect(title(page)).toHaveText('Resolve')
   await button(page, 'Yes').click()
   const follows = card(page, 'What follows')
   await expect(follows).toContainText(`${bob} pays you 5.09 $`)
@@ -82,7 +83,7 @@ test('a dispute ends with another proposal, and the confirmed result can be corr
   await other.setViewportSize(PHONE)
   test.slow() // the page looks for news only every 20 seconds
   const { omar, bob } = await commonWager(page, other, address, 'The bridge opens in May')
-  await propose(page, 'Propose the result', 'Yes')
+  await propose(page, 'Resolve', 'Yes')
 
   await other.reload()
   await button(other, 'I do not agree').click()
@@ -124,7 +125,7 @@ test('a bet that started after the result was known does not count', async ({
   const other = await openDevice()
   await other.setViewportSize(PHONE)
   const { omar } = await commonWager(page, other, address, 'It rained')
-  await button(page, 'Propose the result').click()
+  await button(page, 'Resolve').click()
   await button(page, 'Yes').click()
   await button(page, 'Another day').click()
   await page.getByLabel('Known since').fill(yesterday())
@@ -151,14 +152,14 @@ test('somebody cannot agree to a proposal that has been replaced under their eye
   const other = await openDevice()
   await other.setViewportSize(PHONE)
   const { omar } = await commonWager(page, other, address, 'The bridge opens in May')
-  await propose(page, 'Propose the result', 'No')
+  await propose(page, 'Resolve', 'No')
   await other.reload()
   await button(other, 'Agree').click()
   await expect(other.getByRole('dialog')).toContainText('Agree to “No”?')
   await button(page, 'Withdraw the proposal').click()
   await confirm(page, 'Withdraw')
   await expect(page.getByText('The proposal is withdrawn.')).toBeVisible()
-  await propose(page, 'Propose the result', 'Yes')
+  await propose(page, 'Resolve', 'Yes')
   await confirm(other, 'Agree')
   await expect(other.getByRole('alert')).toContainText('This is how it is now: decide again.')
   await expect(card(other, `${omar} proposes a result`)).toContainText(`You pay ${omar} 5.09 $`)
@@ -173,7 +174,7 @@ test('without a connection nobody can vote, and nothing is sent later', async ({
   const other = await openDevice()
   await other.setViewportSize(PHONE)
   const { omar } = await commonWager(page, other, address, 'It snows')
-  await propose(page, 'Propose the result', 'Yes')
+  await propose(page, 'Resolve', 'Yes')
   await other.reload()
   await button(other, 'Agree').click()
   await other.context().setOffline(true)
@@ -194,7 +195,7 @@ test('the start page and the list say what waits for whom', async ({
   const other = await openDevice()
   await other.setViewportSize(PHONE)
   const { bob } = await commonWager(page, other, address, 'It snows')
-  await propose(page, 'Propose the result', 'Yes')
+  await propose(page, 'Resolve', 'Yes')
   await goByMenu(page, 'Home')
   await expect(region(page, 'Waiting for others to agree').getByRole('link')).toContainText(
     'It snows'
@@ -230,7 +231,7 @@ test('the link in a mail turns the mails about results off, and only these', asy
   const other = await openDevice()
   await other.setViewportSize(PHONE)
   const { bobsAddress } = await commonWager(page, other, address, 'It snows')
-  await propose(page, 'Propose the result', 'Yes')
+  await propose(page, 'Resolve', 'Yes')
   const { text } = await readMail(bobsAddress, 3)
 
   // Read on a device where nobody is logged in
@@ -275,7 +276,7 @@ test.describe('Accessibility', () => {
     const other = await openDevice()
     await other.setViewportSize(PHONE)
     const { omar } = await commonWager(page, other, address, 'Donaudampfschiff'.repeat(9))
-    await button(page, 'Propose the result').click()
+    await button(page, 'Resolve').click()
     await button(page, 'Yes').click()
     await button(page, 'Another day').click()
     await page.getByLabel('Known since').fill(yesterday())

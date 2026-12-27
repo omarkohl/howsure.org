@@ -87,7 +87,7 @@ type View struct {
 	LogMovedTo *string `json:"logMovedTo"`
 	// CopyOf is the claim from which the log of the viewer has moved here.
 	CopyOf *string `json:"copyOf"`
-	// AskAgain are the participants to fill in if the viewer bets again. Null: there is no result yet.
+	// AskAgain are the participants to fill in if the viewer copies the wager. Null: a prediction without a result.
 	AskAgain []int64 `json:"askAgain"`
 	May      Rights  `json:"may"`
 	// TakesPart is false for somebody who sees this in a group.
@@ -289,7 +289,7 @@ func (c *Claims) look(tx *store.Tx, viewer int64, id string) (found claim, may R
 	if found.deletedEntries, err = tx.DeletedEntries(id); err != nil || !found.takesPart(viewer) {
 		return found, may, err
 	}
-	if found.copyOf, err = tx.ClaimBeforeCopy(id, viewer); err != nil || found.Result == nil {
+	if found.copyOf, err = tx.ClaimBeforeCopy(id, viewer); err != nil || found.Result == nil && len(found.rounds) == 0 {
 		return found, may, err
 	}
 	blocked, err := tx.BlockedBy(viewer)

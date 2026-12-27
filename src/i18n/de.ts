@@ -118,6 +118,11 @@ const de = {
 
   // A new prediction or wager
   'This has no result any more.': 'Das hat kein Ergebnis mehr.',
+  'Where you differ': 'Wo ihr euch unterscheidet',
+  'You all see it much the same way.': 'Ihr seht das alle ziemlich gleich.',
+  'You and {name} are {points} points apart on “{outcome}”. What does {name} know that you do not?':
+    'Du und {name} liegt bei „{outcome}“ {points} Punkte auseinander. Was weiß {name}, das du nicht weißt?',
+  'What a bet is good for': 'Wozu eine Wette gut ist',
   'You can also {start}.': 'Du kannst auch {start}.',
   'start with an empty form': 'mit einem leeren Formular anfangen',
   'Say how much is at stake.': 'Sag, um wie viel es geht.',

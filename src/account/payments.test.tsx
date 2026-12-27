@@ -177,6 +177,7 @@ describe('what a result would change', () => {
   it('says so before it is proposed', async () => {
     server[CLAIM] = ok(received(WON))
     await visit('/claims/RAIN')
+    await click('More')
     await click('Correct the result')
     await heading('Correct the result')
     await click('No')

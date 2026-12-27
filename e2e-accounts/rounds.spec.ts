@@ -35,6 +35,7 @@ test('two people bet a second time, and the result pays both rounds at once', as
   await other.setViewportSize(PHONE)
   const { omar, bob, bobsAddress } = await commonWager(page, other, address, 'It snows')
 
+  await button(page, 'More').click()
   await button(page, 'New round').click()
   await expect(page.getByText(`${bob} is asked to take part, and can decline.`)).toBeVisible()
   await expect(number(page)).toHaveValue('71') // what the user has said last
@@ -69,7 +70,7 @@ test('two people bet a second time, and the result pays both rounds at once', as
   await expect(other.getByText(/You risk at most 15.00 \$ in 2 rounds together/)).toBeVisible()
 
   await expect(page.getByText('The new round has started.')).toBeVisible({ timeout: 25_000 })
-  await button(page, 'Propose the result').click()
+  await button(page, 'Resolve').click()
   await button(page, 'Yes').click()
   // 5.09 from the first round; (0.72 - 0.045) / 2 of 5 $ from the second one
   await expect(card(page, 'What follows')).toContainText(`${bob} pays you 6.78 $`)
@@ -99,6 +100,7 @@ test('a friend joins with a later round, and sees the first one only when that h
   const chau = await signUp(third, chausAddress)
 
   // Anybody who takes part can propose a round
+  await button(other, 'More').click()
   await button(other, 'New round').click()
   await expect(button(other, '+ Another person')).toHaveCount(0)
   await button(other, '+ Invite someone').click()
@@ -146,6 +148,7 @@ test('somebody declines and comes back, and one of two rounds is cancelled', asy
   const { bob } = await commonWager(page, other, address, 'It snows')
   const chausAddress = `chau-${address}`
   const chau = await signUp(third, chausAddress)
+  await button(page, 'More').click()
   await button(page, 'New round').click()
   await button(page, '+ Invite someone').click()
   await page.getByRole('textbox', { name: 'Username' }).fill(chau)
@@ -189,6 +192,7 @@ test('friends without an account bet again on the same phone', async ({ page, ad
   await button(page, 'Start wager').click()
   await expect(page.getByText('The wager has started.')).toBeVisible()
 
+  await button(page, 'More').click()
   await button(page, 'New round').click()
   await expect(number(page, 'Baani’s')).toHaveValue('20')
   await number(page, 'Baani’s').fill('35')
@@ -198,6 +202,7 @@ test('friends without an account bet again on the same phone', async ({ page, ad
   await expect(page.getByText(/You risk at most 7.00 .* in 2 rounds together/)).toBeVisible()
 
   // Without a connection it is not sent, now or later
+  await button(page, 'More').click()
   await button(page, 'New round').click()
   await button(page, 'Baani: does not take part').click()
   await button(page, '+ Another person').click()
@@ -231,6 +236,7 @@ test.describe('Accessibility', () => {
     const other = await openDevice()
     await other.setViewportSize(PHONE)
     await commonWager(page, other, address, 'Donaudampfschiff'.repeat(9))
+    await button(page, 'More').click()
     await button(page, 'New round').click()
     await button(page, '+ Another person').click()
     await page

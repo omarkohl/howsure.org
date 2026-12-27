@@ -308,7 +308,7 @@ describe('another round that waits', () => {
   it('says that somebody has proposed one', async () => {
     server[CLAIM] = ok(OVER)
     await visit('/claims/RAIN')
-    await screen.findByRole('button', { name: 'Propose the result' })
+    await screen.findByRole('button', { name: 'Resolve' })
     server[CLAIM] = ok({ ...ASKED, version: 6 })
     comeBack()
     expect(await screen.findByText(/^There is a new round\./)).toBeVisible()
@@ -413,6 +413,7 @@ describe('a new round', () => {
   it('starts from the last numbers, says who is asked and what is at risk in total', async () => {
     server[PROPOSE] = ok({ ...ASKED, waiting: { ...ASKED.waiting!, proposer: 5, invitations: [] } })
     await visit('/claims/RAIN')
+    await click('More')
     await click('New round')
     expect(await screen.findByText(/^Chau and Devi are asked to take part/)).toBeVisible()
     expect(screen.getByText(/You risk at most.*already, in earlier rounds/)).toHaveTextContent(

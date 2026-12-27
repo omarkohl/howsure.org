@@ -18,7 +18,7 @@ const confirm = (page: Page, name: string) =>
 
 /** All agree that it has happened. */
 async function finish(page: Page, other: Page): Promise<void> {
-  await button(page, 'Propose the result').click()
+  await button(page, 'Resolve').click()
   await button(page, 'Yes').click()
   await button(page, 'Propose').click()
   await expect(button(page, 'Withdraw the proposal')).toBeVisible()
@@ -40,6 +40,7 @@ test('a finished wager starts once more with the same people', async ({
   const { omar, bob, bobsAddress } = await commonWager(page, other, address, 'Snow in May', 'Baani')
   await finish(page, other)
 
+  await button(page, 'More').click()
   await button(page, 'Bet again').click()
   await expect(field(page, 'Claim')).toHaveValue('Snow in May')
   await expect(field(page, 'Claim')).toBeFocused()
@@ -70,6 +71,7 @@ test('a finished wager starts once more with the same people', async ({
   await other.getByRole('link', { name: 'Snow in May' }).click()
   await expect(other.getByText(/^Finished wager/)).toBeVisible()
   await expect(other.getByRole('region', { name: 'Result', exact: true })).toContainText('Yes')
+  await button(other, 'More').click()
   await button(other, 'Bet again').click()
   await expect(button(other, omar)).toHaveAttribute('aria-pressed', 'true')
   await expect(other.getByText('Not filled in: Baani.')).toBeVisible()
@@ -80,6 +82,7 @@ test('a finished prediction starts once more', async ({ page, address }) => {
   await predict(page, 'Rain on Monday', '71', 'Clouds')
   await button(page, 'Resolve').click()
   await button(page, 'No valid result').click()
+  await button(page, 'More').click()
   await button(page, 'Predict again').click()
   await expect(field(page, 'Claim')).toHaveValue('Rain on Monday')
   await expect(field(page, 'Why? (optional)')).toHaveValue('')
@@ -111,6 +114,7 @@ test.describe('Accessibility', () => {
     await commonWager(page, other, address, 'Donaudampfschiff'.repeat(9), 'Schiffahrt'.repeat(5))
     await finish(page, other)
     await check()
+    await button(page, 'More').click()
     await button(page, 'Bet again').click()
     await expect(field(page, 'Claim')).toBeVisible()
     await check()

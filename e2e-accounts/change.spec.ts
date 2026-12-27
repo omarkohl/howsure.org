@@ -95,7 +95,7 @@ test('one no keeps the text, and a payment stays as it is after a yes', async ({
   await expect(page.getByText(/The text stays as it is/)).toBeVisible()
   await expect(title(page)).toHaveText('The bridge opens in May')
 
-  await button(page, 'Propose the result').click()
+  await button(page, 'Resolve').click()
   await button(page, 'Yes').click()
   await button(page, 'Propose').click()
   await other.reload()

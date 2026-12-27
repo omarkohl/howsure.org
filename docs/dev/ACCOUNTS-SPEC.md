@@ -1115,9 +1115,9 @@ no part of the bet: the owner can always change it.
     which claim it was made (`entered_in`), so this also works through several copies. If the log had gone on in a further
     copy already, it stays there, and the original points to that one. The question before deleting says which it is.
   - Entries of the same second keep their order on every way (`entered_as`), as the last one counts.
-- **Again**: a claim with a result, also "no valid result", can start anew. That is an ordinary new claim: the server knows no
+- **Again**: a wager that has started, and a prediction with a result, also "no valid result", can start anew. That is an ordinary new claim: the server knows no
   tie between the two, and the first one does not change. `askAgain` in the claim has the participants to fill in, or null
-  without a result. It has everybody with a bet in a round that has started, also a cancelled one, except
+  for a prediction without a result. It has everybody with a bet in a round that has started, also a cancelled one, except
   - whoever has left, as they do not want to be asked, and deleted accounts;
   - whom the user has blocked. Somebody who has blocked the user is in it: nothing may tell about that, and the invitation
     arrives nowhere, like any other;
@@ -1241,7 +1241,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 - That page looks for answers of the others every 20 seconds, and when it is looked at again. If no answer comes,
   nothing changes on it. What arrives while a form is open is only shown after it. A question ("Start without Chau?") keeps the state that it was asked for: if that has changed, nothing
   happens, and the page shows the new state. The user decides again.
-- **A wager with others who have an account** has "Propose the result" in the place of "Resolve", and says why. The form
+- **A wager with others who have an account** has the same "Resolve", but it opens a form that asks the others. The form
   shows for each choice what follows: who pays whom (`proposals.ts`, calculated as on the server), which rounds started
   too late and so do not count, with the choice to count them, and what silence means.
 - **A proposed result** is on top of "Now": the same consequences, what each person has answered, until when
@@ -1326,8 +1326,11 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   copy opens. The page of the original says that the log is in the copy and links to it, and the copy links back. While
   changes of the claim wait on the device, the button is missing: they would not be in the copy.
 
-- **Again**: a finished wager has "Bet again" at the bottom, a finished prediction "Predict again", also without a connection.
-  Both open `/new#again=<id>`: the form of "New" with the present text, details and outcomes, without day, numbers and note.
+- **The actions of a claim** are at the bottom of its page. Only what one does next is a button of its own: "Resolve", votes, or
+  new numbers for a prediction. A private entry, a new round, another result and copies are under "More" (`MoreActions.tsx`).
+- **Where you differ** (`Apart.tsx`): an open wager names the person who is furthest from the user, and asks what they know.
+- **Again**: under "More", an open wager has "Copy as a new wager", a finished one "Bet again", and a finished prediction
+  "Predict again", also without a connection. All open `/new#again=<id>`: the form of "New" with the present text, details and outcomes, without day, numbers and note.
   Other outcomes and details are open if there are any, as they can be out of date. What the user changes there survives a
   reload and a login, like any other text in "New". A form that nobody has changed leaves no entry in "Not saved yet".
   - After a wager, the people sit at the table of the form already, and the form says who took part but is not there.

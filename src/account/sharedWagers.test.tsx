@@ -429,7 +429,7 @@ describe('a wager for a member of the group who takes no part', () => {
     expect(page()).toHaveTextContent('Each of them risks at most 10.00 €')
     expect(page()).toHaveTextContent('Omar K.')
     expect(page()).not.toHaveTextContent(/you risk|your numbers|you say|only you|Created/i)
-    expect(page()).not.toHaveTextContent(/nobody can set the result alone/)
+    expect(page()).not.toHaveTextContent(/The others are asked if they agree/)
     expect(actions()).toEqual(['Predict this too'])
   })
 
@@ -518,6 +518,7 @@ it('says to whoever takes part who sees it, also while they type for a round', a
   expect(
     await screen.findByText(/Participants and Choir see it · Quiz sees all your numbers/)
   ).toBeVisible()
+  await click('button', 'More')
   await click('button', 'New round')
   await heading(/^New round/)
   expect(page()).toHaveTextContent(/Choir sees this wager, and so your numbers, your amount/)

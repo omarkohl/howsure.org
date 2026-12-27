@@ -14,6 +14,7 @@ const region = (page: Page, name: string) => page.getByRole('region', { name, ex
 
 /** One proposes a result, the other agrees. */
 async function agree(page: Page, other: Page, start: string, outcome: string): Promise<void> {
+  if (start === 'Correct the result') await button(page, 'More').click()
   await button(page, start).click()
   await expect(title(page)).toHaveText(start)
   await page.getByRole('button', { name: outcome, exact: true }).click()
@@ -36,7 +37,7 @@ test('a payment is marked, and a correction afterwards counts it', async ({
   await other.setViewportSize(PHONE)
   const { omar, bob } = await commonWager(page, other, address, 'It snows')
   const wager = page.url()
-  await agree(page, other, 'Propose the result', 'Yes')
+  await agree(page, other, 'Resolve', 'Yes')
   await expect(region(other, 'Result')).toContainText(`${omar} says when it has arrived`)
   await expect(button(other, /^(Received|Paid)/)).toHaveCount(0)
 
@@ -62,6 +63,7 @@ test('a payment is marked, and a correction afterwards counts it', async ({
   await expect(region(other, 'Result')).toContainText(`You have paid ${omar} 5.09 $`)
 
   // It was the other way round: Omar gives back what he got, and pays what he has lost
+  await button(other, 'More').click()
   await button(other, 'Correct the result').click()
   await other.getByRole('button', { name: 'No', exact: true }).click()
   const follows = region(other, 'What follows')
@@ -82,7 +84,7 @@ test('whoever has made the wager marks what others pay to a guest', async ({
 }) => {
   const other = await openDevice()
   const { omar, bob } = await commonWager(page, other, address, 'It snows', 'Nora')
-  await agree(page, other, 'Propose the result', 'Yes')
+  await agree(page, other, 'Resolve', 'Yes')
 
   await goByMenu(page, 'Home')
   const waits = region(page, 'Open payments')
@@ -121,7 +123,7 @@ test('without a connection one can read the payments, but not mark them', async 
 }) => {
   const other = await openDevice()
   await commonWager(page, other, address, 'It snows')
-  await agree(page, other, 'Propose the result', 'Yes')
+  await agree(page, other, 'Resolve', 'Yes')
   await goByMenu(page, 'Open payments')
   await expect(region(page, 'You get')).toContainText('5.09 $')
   await page.context().setOffline(true)
@@ -144,7 +146,7 @@ test.describe('accessibility', () => {
       'It snows',
       'Donaudampfschiff'.repeat(3)
     )
-    await agree(page, other, 'Propose the result', 'Yes')
+    await agree(page, other, 'Resolve', 'Yes')
     const check = async () => {
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     }

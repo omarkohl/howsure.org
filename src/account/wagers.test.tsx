@@ -364,6 +364,7 @@ describe('the page of a wager', () => {
     }
     server['POST /api/claims/RAIN/entries'] = ok({ ...WAGER, entries: [...WAGER.entries, added] })
     await visit('/claims/RAIN')
+    await userEvent.click(await screen.findByRole('button', { name: 'More' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Add a private entry' }))
     expect(screen.getByText(/Only you see it: the bet stays as it is/)).toBeVisible()
     await enter(number('Your'), '5')
@@ -442,6 +443,7 @@ describe('the page of a wager', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Chart' }))
     expect(screen.getByText(/^The numbers of the bet are not here/)).toBeVisible()
     expect(screen.queryByText(/before the first number/)).toBeNull()
+    await userEvent.click(button('More'))
     await userEvent.click(button('Change result'))
     expect(screen.getByText(/The bet counts in any case/)).toBeVisible()
   })

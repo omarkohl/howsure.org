@@ -3,6 +3,7 @@ import PayoutAmount from '../components/PayoutAmount'
 import PayoutPreview from '../components/PayoutPreview'
 import Link from '../Link'
 import { amountInWords, bettersOf, entryIn, riskBefore, rounding, stakeOf, toWager } from './bets'
+import Apart from './Apart'
 import { Name, Numbers, Times, TooLate } from './claimParts'
 import {
   asOutcomes,
@@ -53,14 +54,14 @@ export default function ClaimNow({
         </Fragment>
       ))}
       {isSeveral && <AllBets claim={claim} />}
+      <Apart claim={claim} />
       {claim.rounds.length > 0 &&
         !claim.result &&
         !proposalOf(claim) &&
         claim.takesPart &&
         hasOthers(claim) && (
           <p className="text-sm text-gray-700">
-            Others with an account take part, so nobody can set the result alone. Whoever knows what
-            happened proposes it, and it counts when all have agreed.
+            Whoever knows what happened resolves it. The others are asked if they agree.
           </p>
         )}
       {!claim.waiting ? (

@@ -36,8 +36,10 @@ test('the log goes on in the copy, and back when that is deleted', async ({
 
   await page.getByRole('link', { name: 'Open the wager' }).click()
   await expect(page.getByText(/only the copy counts for your score/)).toBeVisible()
-  await expect(button(page, 'Propose the result')).toBeVisible()
+  await expect(button(page, 'Resolve')).toBeVisible()
+  await button(page, 'More').click()
   await expect(button(page, 'Add a private entry')).toBeHidden()
+  await button(page, 'More').click()
   await page.reload()
   await page.getByRole('link', { name: 'Open my copy' }).click()
 
@@ -50,7 +52,9 @@ test('the log goes on in the copy, and back when that is deleted', async ({
 
   // Nobody else notices it
   await other.reload()
+  await button(other, 'More').click()
   await expect(button(other, 'Add a private entry')).toBeVisible()
+  await button(other, 'More').click()
   await expect(other.getByRole('region', { name: 'Result' })).toBeHidden()
 
   await page.goBack()
@@ -60,7 +64,9 @@ test('the log goes on in the copy, and back when that is deleted', async ({
   await dialog(page).getByRole('button', { name: 'Delete' }).click()
   await goByMenu(page, 'My wagers')
   await page.getByRole('link', { name: 'It snows' }).click()
+  await button(page, 'More').click()
   await expect(button(page, 'Add a private entry')).toBeVisible()
+  await button(page, 'More').click()
 })
 
 test.describe('Accessibility', () => {

@@ -39,8 +39,9 @@ func TestBettingAgainStartsWithTheSamePeople(t *testing.T) {
 	devi.join(token(c, 0), devisBet).claim(t)
 	chau.join(token(c, 1), chausBet).claim(t)
 	c = omar.start(c).claim(t)
-	omar.wantAgain(t, c, "none")
-	devi.wantAgain(t, c, "none")
+	// One can also copy a wager that is open
+	omar.wantAgain(t, c, "Baani devi chau")
+	devi.wantAgain(t, c, "omar chau")
 
 	// Whoever does not take part in the last round is asked again too. Eve is not in it before it ends
 	omar.nextRound(c, secondBet, "", byLink("Eve")).claim(t)

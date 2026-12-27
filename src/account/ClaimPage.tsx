@@ -34,6 +34,7 @@ import type { NotStarted } from './NewPage'
 import { CopyNote, OfflineNote, type Copy } from './notes'
 import { dropWaitingFor, withNumbers, withWaiting } from './outbox'
 import { forgetClaim } from './keepCopy'
+import MoreActions, { type Action } from './MoreActions'
 import { LeaveButton, YouHaveLeft } from './Leaving'
 import InviteForm from './InviteForm'
 import KindBadge from './KindBadge'
@@ -694,7 +695,8 @@ function ClaimView({
 }
 
 const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Resolve')
-const againName = (claim: Claim) => (isWager(claim) ? 'Bet again' : 'Predict again')
+const againName = (claim: Claim) =>
+  !isWager(claim) ? 'Predict again' : claim.result ? 'Bet again' : 'Copy as a new wager'
 const TO_WAGER = 'Make it a wager'
 const NEW_ROUND = 'New round'
 
@@ -724,20 +726,20 @@ function Actions({
 }) {
   const { may, result } = claim
   const wager = isWager(claim)
-  const setResult = may.setResult ? (
-    <Button wide look={wager && !result ? 'primary' : 'secondary'} onClick={onResult}>
-      {resultName(claim)}
+  // Once there is a result, only somebody who has found a mistake needs another one
+  const change = may.setResult
+    ? { name: resultName(claim), run: onResult }
+    : may.proposeResult
+      ? { name: proposeName(claim), run: () => onOpen('propose') }
+      : null
+  const setResult = change && !result && (
+    <Button
+      wide
+      look={wager && !onVote && !claim.waiting ? 'primary' : 'secondary'}
+      onClick={change.run}
+    >
+      {change.name}
     </Button>
-  ) : (
-    may.proposeResult && (
-      <Button
-        wide
-        look={result || onVote || claim.waiting ? 'secondary' : 'primary'}
-        onClick={() => onOpen('propose')}
-      >
-        {proposeName(claim)}
-      </Button>
-    )
   )
   const votes = onVote && (
     <div className="flex gap-2">
@@ -777,31 +779,27 @@ function Actions({
       </div>
     )
   }
+  const more: Action[] = [
+    ...(wager && may.addEntry ? [{ name: updateName(claim), run: () => onOpen('update') }] : []),
+    ...(may.proposeRound ? [{ name: NEW_ROUND, run: () => onOpen('round') }] : []),
+    ...(change && result ? [change] : []),
+    ...(claim.askAgain ? [{ name: againName(claim), run: onAgain }] : []),
+  ]
   return (
     <div className={all}>
       {votes}
       <div className="flex gap-2">
-        {wager && setResult}
-        {may.addEntry && (
-          <Button wide look={wager ? 'secondary' : 'primary'} onClick={() => onOpen('update')}>
+        {!wager && may.addEntry && (
+          <Button wide look="primary" onClick={() => onOpen('update')}>
             {updateName(claim)}
           </Button>
         )}
-        {!wager && setResult}
+        {setResult}
+        <MoreActions actions={more} />
       </div>
       {may.addRound && (
         <Button wide onClick={() => onOpen('bet')}>
           {TO_WAGER}
-        </Button>
-      )}
-      {may.proposeRound && (
-        <Button wide onClick={() => onOpen('round')}>
-          {NEW_ROUND}
-        </Button>
-      )}
-      {claim.askAgain && (
-        <Button wide onClick={onAgain}>
-          {againName(claim)}
         </Button>
       )}
     </div>

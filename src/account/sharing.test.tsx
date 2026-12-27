@@ -310,6 +310,7 @@ describe('a prediction that is shared', () => {
     expect(page()).toHaveTextContent('Participants see it · Choir sees your numbers')
     expect(page()).toHaveTextContent('only you and Choir see it')
     expect(page()).not.toHaveTextContent('only you see it')
+    await click('button', 'More')
     await click('button', 'Add an entry')
     await heading('Add an entry')
     expect(screen.getByText(/Only you and Choir see it: the bet stays/)).toBeVisible()

@@ -532,7 +532,7 @@ describe('a wager that waits for people', () => {
     expect(screen.getByText('10%', { exact: false, selector: 'p' })).toBeVisible()
     // Nobody can say alone what happened
     expect(screen.queryByRole('button', { name: 'Resolve' })).toBeNull()
-    expect(screen.getByText(/nobody can set the result alone/)).toBeVisible()
+    expect(screen.getByText(/The others are asked if they agree/)).toBeVisible()
   })
 
   it('asks for the version that the user has seen, even if the page has a newer one', async () => {

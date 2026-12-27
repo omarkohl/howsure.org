@@ -158,7 +158,7 @@ test('a common wager goes on without the account of the other person', async ({
 }) => {
   const other = await openDevice()
   const { bob, bobsAddress } = await commonWager(page, other, address, 'It snows')
-  await button(other, 'Propose the result').click()
+  await button(other, 'Resolve').click()
   await button(other, 'No').click()
   await button(other, 'Propose').click()
   await expect(button(other, 'Withdraw the proposal')).toBeVisible()

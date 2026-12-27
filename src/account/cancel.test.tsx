@@ -257,7 +257,7 @@ describe('a round that somebody wants to cancel', () => {
   it('counts if somebody proposes a result, which the form says', async () => {
     server[CLAIM] = ok(toCancel(null))
     await visit('/claims/RAIN')
-    await click('Propose the result')
+    await click('Resolve')
     expect(await screen.findByText(/That ends with your proposal: round 2 counts/)).toBeVisible()
   })
 

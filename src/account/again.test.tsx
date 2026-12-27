@@ -113,6 +113,7 @@ beforeEach(() => {
 describe('betting again', () => {
   it('starts with the text, the people and the unit, and saves nothing before that is asked for', async () => {
     await visit('/claims/SNOW')
+    await click('More')
     await click('Bet again')
     const claim = await field('Claim')
     expect(claim).toHaveValue('It snows on 24 December 2026')
@@ -181,15 +182,21 @@ describe('betting again', () => {
       may: { ...WAGER.may, proposeResult: false },
     })
     await visit('/claims/SNOW')
-    expect(await screen.findByRole('button', { name: 'Bet again' })).toBeVisible()
+    await click('More')
+    expect(button('Bet again')).toBeVisible()
   })
 
-  it('is not possible before the result', async () => {
-    server['GET /api/claims/SNOW'] = ok({ ...WAGER, result: null, askAgain: null })
+  it('copies a wager that is still open', async () => {
+    server['GET /api/claims/SNOW'] = ok({ ...WAGER, result: null })
     await visit('/claims/SNOW')
-    await screen.findByRole('button', { name: 'Propose the result' })
-    expect(screen.queryByRole('button', { name: 'Bet again' })).toBeNull()
-    cleanup()
+    await click('More')
+    await click('Copy as a new wager')
+    expect(await field('Claim')).toHaveValue('It snows on 24 December 2026')
+    expect(seat('Chau')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('says when there is nothing to copy any more', async () => {
+    server['GET /api/claims/SNOW'] = ok({ ...WAGER, result: null, askAgain: null })
     await visit('/new#again=SNOW')
     expect(await screen.findByRole('alert')).toHaveTextContent('This has no result any more.')
     await userEvent.click(screen.getByRole('link', { name: 'start with an empty form' }))
@@ -199,6 +206,7 @@ describe('betting again', () => {
 
 it('predicts again, without people', async () => {
   await visit('/claims/RAIN')
+  await click('More')
   await click('Predict again')
   expect(await field('Claim')).toHaveValue('It rains')
   expect(screen.getByText(/^Filled in with an earlier prediction/)).toBeVisible()
@@ -263,10 +271,11 @@ describe('a form that is filled in', () => {
   it('works without a connection, and has the people once it is sent', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     await visit('/claims/SNOW')
-    await screen.findByRole('button', { name: 'Bet again' })
+    await screen.findByRole('button', { name: 'More' })
     connect(false)
     cleanup()
     await visit('/claims/SNOW')
+    await click('More')
     await click('Bet again')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026')
     await click('Invite Chau')

@@ -159,6 +159,7 @@ describe('leaving a wager', () => {
     server[CLAIM] = ok(WITHOUT_CHAU)
     await visit('/claims/RAIN#details')
     expect(await screen.findByText('Has left the wager')).toBeVisible()
+    await click('More')
     await click('New round')
     expect(screen.getByText(/Chau left the wager, and will not be asked/)).toBeVisible()
     expect(screen.queryByText(/asked to take part/)).toBeNull()

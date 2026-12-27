@@ -61,7 +61,7 @@ test('both agree to cancel a bet, and it is still there afterwards', async ({
 
   // Its result pays nothing
   await tab(page, 'Now').click()
-  await button(page, 'Propose the result').click()
+  await button(page, 'Resolve').click()
   await button(page, 'Yes').click()
   await expect(card(page, 'What follows')).toContainText('Nobody has to pay.')
 })
@@ -76,7 +76,7 @@ test('one no keeps the bet, also after the result', async ({ page, address, open
   await confirm(other, 'I do not agree')
   await expect(other.getByText('The bet is not cancelled: the proposal is over.')).toBeVisible()
 
-  await button(other, 'Propose the result').click()
+  await button(other, 'Resolve').click()
   await button(other, 'Yes').click()
   await button(other, 'Propose').click()
   await page.reload()

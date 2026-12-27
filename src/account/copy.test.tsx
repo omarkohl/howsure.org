@@ -152,7 +152,7 @@ describe('after that', () => {
     server[CLAIM] = ok(COPIED)
     await visit('/claims/RAIN')
     expect(await screen.findByText(/only the copy counts for your score/)).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Propose the result' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Resolve' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Add a private entry' })).toBeNull()
   })
 
