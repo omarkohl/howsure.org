@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import App from './App'
 import Link from './Link'
+import { t, useLanguage } from './i18n'
 import NavBar from './NavBar'
 import AccountPage from './account/AccountPage'
 import JoinPage from './account/JoinPage'
+import LearnPage from './account/learn/LearnPage'
 import LoginPage from './account/LoginPage'
 import ClaimPage from './account/ClaimPage'
 import { isWagers } from './account/claims'
@@ -112,6 +114,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'groupJoin') return `Invitation – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'groups') return `My groups – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'privacy') return `Accounts and privacy – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'learn') return `${t('Good thinking')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'claims')
     return `${isWagers() ? 'My wagers' : 'My predictions'} – ${SITE_NAME}`
   switch (route) {
@@ -173,6 +176,7 @@ function Site() {
     return () => stops.forEach(stop => stop())
   }, [])
 
+  const language = useLanguage()
   const mainRef = useRef<HTMLElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
   /** Null before the first render: the browser itself takes care of the page it opens */
@@ -181,7 +185,7 @@ function Site() {
   // The calculator titles the tab with its claim; the other routes get a fixed title
   useEffect(() => {
     if (route !== 'wager') document.title = titleFor(route)
-  }, [route, address])
+  }, [route, address, language])
 
   useEffect(() => {
     if (navigated.current === null) {
@@ -269,6 +273,9 @@ function Site() {
     case 'privacy':
       page = __ACCOUNTS__ && <PrivacyPage />
       break
+    case 'learn':
+      page = __ACCOUNTS__ && <LearnPage />
+      break
     case 'account':
       page = __ACCOUNTS__ && (
         <MembersOnly title="Account" isForNew canLogOut>
@@ -327,7 +334,8 @@ function Site() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
+    // Another language is another page: what is typed is in the drafts
+    <div key={language} className="flex min-h-screen flex-col bg-gray-50">
       <Header current={route} />
       {__ACCOUNTS__ && <SessionBanner current={route} />}
       <main ref={mainRef} className={route === 'claim' ? 'flex flex-1 flex-col' : 'flex-1'}>

@@ -22,6 +22,9 @@ const inDays = (page: Page, days: number) =>
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
   }, days)
 
+/** Predictions without a bet */
+const sitAlone = (page: Page) => button(page, 'You').click()
+
 async function expectResult(page: Page, text: string, days: number): Promise<void> {
   await nav(page).getByRole('link', { name: 'New' }).click()
   await page.getByRole('textbox', { name: 'Claim' }).fill(text)
@@ -39,7 +42,6 @@ test('the start page shows what waits for the user', async ({ page, address }) =
   await expectResult(page, 'We win the pub quiz', 40)
   await nav(page).getByRole('link', { name: 'Home' }).click()
   await expect(due(page).getByRole('link')).toHaveText([/^My passport is here/, /^The café opens/])
-  await expect(next(page).getByRole('link')).toHaveText([/^We win the pub quiz/])
 
   // One is known, the other one takes longer
   await due(page).getByRole('link', { name: 'My passport' }).click()
@@ -56,12 +58,14 @@ test('the start page shows what waits for the user', async ({ page, address }) =
   await expect(title(page)).toHaveText('The café opens')
   await nav(page).getByRole('link', { name: 'Home' }).click()
   await expect(page.getByText('Nothing waits for you now.')).toBeVisible()
+  await sitAlone(page)
   await expect(next(page).getByRole('link')).toHaveText([/^The café opens/, /^We win the pub quiz/])
 })
 
 test('predictions are written down quickly, one after the other', async ({ page, address }) => {
   await page.setViewportSize(PHONE)
   await signUp(page, address)
+  await sitAlone(page)
   const claim = page.getByRole('textbox', { name: 'What do you think will happen?' })
   await claim.click()
   await page.keyboard.type('It will snow')
@@ -120,6 +124,7 @@ test.describe('Accessibility', () => {
     await signUp(page, address)
     await expect(page.getByText(/you see how good your prediction was/)).toBeVisible()
     await check()
+    await sitAlone(page)
     await page.getByRole('textbox', { name: 'What do you think will happen?' }).click()
     await expect(button(page, 'Save')).toBeVisible()
     await check()

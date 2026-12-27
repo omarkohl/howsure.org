@@ -93,6 +93,7 @@ const ROUNDS = 'POST /api/claims/NEXT/rounds'
 const field = (name: string) => screen.findByRole('textbox', { name })
 const button = (name: string) => screen.getByRole('button', { name })
 const click = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
+const seat = (name: string) => screen.getByRole('button', { name })
 const number = (name: string) => screen.getByRole('spinbutton', { name })
 
 beforeEach(() => {
@@ -122,85 +123,54 @@ describe('betting again', () => {
     expect(await field('Why? (optional)')).toHaveValue('')
     expect(screen.getByLabelText(/^When do you expect the result/)).toHaveValue('')
     expect(number('Your probability for A lot')).not.toHaveValue(81)
-    expect(screen.getByText(/with Baani, Chau \(chau_1\) filled in/)).toBeVisible()
-    expect(screen.getByText(/Not filled in: devi\. /)).toBeVisible()
+    expect(seat('Baani guest')).toHaveAttribute('aria-pressed', 'true')
+    expect(seat('Chau')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/Not filled in: devi\./)).toBeVisible()
     expect(sent(CREATE)).toEqual([])
     expect(JSON.stringify(localStorage)).not.toContain('It snows on')
 
     await userEvent.clear(claim)
     await userEvent.type(claim, 'It snows on 24 December 2027')
-    await click('Save and bet')
-    await heading('What do the others think?')
+    server[ROUNDS] = ok({ ...WAGER, id: 'NEXT', askAgain: null, result: null })
+    await click('Invite Chau')
+    await heading('Give the device to Baani')
+    expect(sent(CREATE)).toEqual([]) // Baani may think of something else
+    await click('Show all numbers')
+    await heading('It snows on 24 December 2027')
     expect(sent(CREATE)).toMatchObject([
       {
         text: 'It snows on 24 December 2027',
         ...{ details: 'In Berlin', outcomes: ['A lot', 'A bit', 'No'], expectedOn: null, note: '' },
       },
     ])
-    expect(await heading('What do the others think?')).toHaveFocus()
-    expect(await field('Name of the other person')).toHaveValue('Baani')
-    expect(await field('Username')).toHaveValue('chau_1')
-    expect(screen.getByRole('button', { name: /Hugs$/ })).toBeVisible()
-    expect(number('You and your guests bet at most')).toHaveValue(0)
-    expect(sent(ROUNDS)).toEqual([])
-
-    await click('Remove Baani')
-    await userEvent.type(number('You bet at most'), '5')
-    server[ROUNDS] = ok({ ...WAGER, id: 'NEXT', askAgain: null, result: null })
-    await click('Send invitations')
-    await screen.findByText('The wager has started.')
     expect(sent(ROUNDS)).toMatchObject([
-      { stakes: 'hugs', guests: [], invitations: [{ kind: 'username', text: 'chau_1' }] },
+      {
+        ...{ stakes: 'hugs', guests: [{ name: 'Baani' }] },
+        invitations: [{ kind: 'username', text: 'chau_1' }],
+      },
     ])
   })
 
-  it('has the people also if the user first only saves it', async () => {
+  it('has the people in the form for the bet if the server refuses that', async () => {
+    server[ROUNDS] = refused(400, 'invalid_input', 'Chau is not here any more.')
     await visit('/new#again=SNOW')
-    await field('Claim')
-    await click('Save')
-    await heading('It snows on 24 December 2026')
-    await click('Make it a wager')
-    expect(await field('Name of the other person')).toHaveValue('Baani')
-    // Each of them can go, also the last one
-    await click('Remove Baani')
+    await userEvent.click(await screen.findByRole('button', { name: 'Baani guest' }))
+    await click('Invite Chau')
+    await heading('What do the others think?')
+    expect(screen.getByText(/has not started\. Chau is not here any more\./)).toBeVisible()
+    expect(await field('Username')).toHaveValue('chau_1')
+    // They can go
     await click('Remove chau_1')
     expect(await field('Name of the other person')).toHaveValue('')
     expect(await field('Name of the other person')).toHaveFocus()
     expect(screen.queryByRole('textbox', { name: 'Username' })).toBeNull()
   })
 
-  it('lets go of each guest, also of the last one with the numbers that were typed', async () => {
-    const guests = [6, 7].map(id => ({
-      ...{ id, kind: 'guest' as const, name: id === 6 ? 'Baani' : 'Chau' },
-      ...{ username: null, leftAt: null },
-    }))
-    server['GET /api/claims/SNOW'] = ok({
-      ...WAGER,
-      participants: [WAGER.participants[0], ...guests],
-    })
-    await visit('/new#again=SNOW')
-    await field('Claim')
-    await click('Save and bet')
-    await click('Remove Baani')
-    const chaus = number('Chau’s probability for A lot')
-    await userEvent.clear(chaus)
-    await userEvent.type(chaus, '77')
-    await click('Remove Chau')
-    expect(await field('Name of the other person')).toHaveValue('')
-    expect(await field('Name of the other person')).toHaveFocus()
-    expect(number('Person 1’s probability for A lot')).not.toHaveValue(77)
-    // Who is typed here is changed instead
-    await userEvent.type(await field('Name of the other person'), 'Eve')
-    expect(screen.queryByRole('button', { name: 'Remove Eve' })).toBeNull()
-  })
-
   it('starts without people if nobody can be asked', async () => {
     server['GET /api/claims/SNOW'] = ok({ ...WAGER, askAgain: [] })
     await visit('/new#again=SNOW')
-    expect(await screen.findByText(/Not filled in: Baani, Chau \(chau_1\), devi/)).toBeVisible()
-    await click('Save and bet')
-    expect(await field('Name of the other person')).toHaveValue('')
-    expect(screen.getByRole('button', { name: /Hugs$/ })).toBeVisible()
+    expect(await screen.findByText(/Not filled in: Baani, Chau \(chau_1\) and devi/)).toBeVisible()
+    expect(button('Save')).toBeVisible()
   })
 
   it('is possible after "No valid result", and for whoever has left', async () => {
@@ -250,8 +220,10 @@ describe('a form that is filled in', () => {
     await visit('/new#again=SNOW')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026!')
     server['GET /api/me'] = NOT_LOGGED_IN
-    await click('Save and bet')
+    await click('Invite Chau')
+    await click('Show all numbers')
     const login = await screen.findByRole('link', { name: 'Log in again' })
+    await click('Back')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026!')
     await userEvent.click(login)
     expect(window.history.state).toMatchObject({ returnTo: '/new#again=SNOW' })
@@ -264,8 +236,11 @@ describe('a form that is filled in', () => {
     }
     await visit('/new#again=SNOW')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026!')
-    await click('Save and bet')
-    expect(await field('Username')).toHaveValue('chau_1')
+    server[ROUNDS] = ok({ ...WAGER, id: 'NEXT', askAgain: null, result: null })
+    await click('Invite Chau')
+    await click('Show all numbers')
+    await vi.waitFor(() => expect(sent(ROUNDS)).toHaveLength(1))
+    await heading('It snows on 24 December 2026!')
     cleanup()
 
     server['GET /api/claims/SNOW'] = ok(WAGER)
@@ -294,7 +269,8 @@ describe('a form that is filled in', () => {
     await visit('/claims/SNOW')
     await click('Bet again')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026')
-    await click('Save and bet')
+    await click('Invite Chau')
+    await click('Show all numbers')
     await heading('Hello, omar')
     expect(sent(CREATE)).toEqual([])
     connect(true)

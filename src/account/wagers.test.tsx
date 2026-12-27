@@ -521,6 +521,7 @@ describe('the page of a wager', () => {
       proposals: [],
       score: null,
       others: ['Baani', null],
+      usernames: [null, null],
       probabilities: [8000, 2000],
     }
     server['GET /api/claims?kind=wagers'] = ok({ claims: [open] })

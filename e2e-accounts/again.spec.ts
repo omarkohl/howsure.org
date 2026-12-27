@@ -9,7 +9,8 @@ import { commonWager } from './helpers/wager'
 const PHONE = { width: 390, height: 844 }
 test.use({ viewport: PHONE })
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: true })
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true })
 const confirm = (page: Page, name: string) =>
@@ -42,23 +43,20 @@ test('a finished wager starts once more with the same people', async ({
   await button(page, 'Bet again').click()
   await expect(field(page, 'Claim')).toHaveValue('Snow in May')
   await expect(field(page, 'Claim')).toBeFocused()
-  await expect(page.getByText(`with Baani, ${bob} filled in`)).toBeVisible()
+  for (const name of ['Baani guest', bob]) {
+    await expect(button(page, name)).toHaveAttribute('aria-pressed', 'true')
+  }
   await field(page, 'Claim').fill('Snow in June')
   await page.reload()
   await expect(field(page, 'Claim')).toHaveValue('Snow in June')
   await page.getByRole('spinbutton', { name: 'Your probability for Yes' }).fill('12')
-  await button(page, 'Save and bet').click()
-
-  await expect(title(page)).toHaveText('What do the others think?')
-  await expect(field(page, 'Name of the other person')).toHaveValue('Baani')
-  await expect(field(page, 'Username')).toHaveValue(bob)
-  await button(page, 'Remove Baani').click()
+  await button(page, 'Baani guest').click()
   await page.getByRole('spinbutton', { name: 'You bet at most' }).fill('5')
   // Until now, nobody has heard of it
   await other.goto('/')
   await expect(title(other)).toHaveText(`Hello, ${bob}`)
   await expect(other.getByRole('link', { name: 'Look at the invitation' })).toBeHidden()
-  await button(page, 'Send invitations').click()
+  await button(page, `Invite ${bob}`).click()
   await expect(page.getByRole('region', { name: /^Waiting for/ })).toContainText(bob)
 
   await other.goto((await readMail(bobsAddress, 4)).link)
@@ -73,7 +71,7 @@ test('a finished wager starts once more with the same people', async ({
   await expect(other.getByText(/^Finished wager/)).toBeVisible()
   await expect(other.getByRole('region', { name: 'Result', exact: true })).toContainText('Yes')
   await button(other, 'Bet again').click()
-  await expect(other.getByText(`with ${omar} filled in`)).toBeVisible()
+  await expect(button(other, omar)).toHaveAttribute('aria-pressed', 'true')
   await expect(other.getByText('Not filled in: Baani.')).toBeVisible()
 })
 
@@ -116,8 +114,8 @@ test.describe('Accessibility', () => {
     await button(page, 'Bet again').click()
     await expect(field(page, 'Claim')).toBeVisible()
     await check()
-    await button(page, 'Save and bet').click()
-    await expect(title(page)).toHaveText('What do the others think?')
+    await button(page, /^Invite/).click()
+    await expect(title(page)).toHaveText(/^Give the device to/)
     await expect(title(page)).toBeFocused()
     await check()
   })

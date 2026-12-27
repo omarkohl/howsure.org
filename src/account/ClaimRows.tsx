@@ -49,9 +49,9 @@ function Row({ claim, mixed }: { claim: ClaimSummary; mixed: boolean }) {
     <>
       <span className="flex items-start justify-between gap-3">
         <span className="line-clamp-3 min-w-0 font-medium text-gray-900">{claim.text}</span>
-        {mixed && (
+        {mixed && !isWager && (
           <span className="shrink-0">
-            <KindBadge isWager={isWager} />
+            <KindBadge isWager={false} />
           </span>
         )}
       </span>
@@ -85,7 +85,7 @@ function Row({ claim, mixed }: { claim: ClaimSummary; mixed: boolean }) {
           </span>
         )
       )}
-      {claim.score !== null && (
+      {claim.score !== null && !mixed && (
         <span className="mt-1 block text-sm text-gray-700">
           Your score: {formatScore(claim.score)}
         </span>

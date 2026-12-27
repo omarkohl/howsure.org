@@ -75,6 +75,7 @@ const LIST = {
       result: null,
       stakes: null,
       others: [],
+      usernames: [],
       payout: null,
       proposals: [],
       score: null,
@@ -183,6 +184,7 @@ describe('reading without a connection', () => {
       expect(await screen.findByRole('link', { name: /It rains.*Yes 45%/ })).toBeVisible()
       cleanup()
       await visit('/')
+      await userEvent.click(await screen.findByRole('button', { name: 'You' })) // predictions are there
       expect(await screen.findByRole('link', { name: /It rains.*Yes 45%/ })).toBeVisible()
     })
 
@@ -295,6 +297,7 @@ describe('reading without a connection', () => {
       hasClaims: true,
     })
     await visit('/')
+    await userEvent.click(await screen.findByRole('button', { name: 'You' })) // predictions are there
     await screen.findByRole('link', { name: /It rains/ })
     cleanup()
     await visit('/claims/RAIN#details')
@@ -620,10 +623,11 @@ describe('writing without a connection', () => {
     async url => {
       await visit('/claims/RAIN')
       await heading('It rains')
-      server['GET /api/me'] = 'offline'
+      const lists = ['GET /api/claims?kind=wagers', 'GET /api/groups', 'GET /api/people']
+      for (const name of ['GET /api/me', ...lists]) server[name] = 'offline'
       await act(async () => navigateTo(url))
       await note(NO_CONNECTION)
-      server['GET /api/me'] = NOT_LOGGED_IN
+      for (const name of ['GET /api/me', ...lists]) server[name] = NOT_LOGGED_IN
       await act(async () => navigateTo('/'))
       await act(async () => navigateTo(url))
       await note('Your session has ended')

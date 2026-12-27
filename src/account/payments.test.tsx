@@ -547,7 +547,7 @@ describe('the start page', () => {
     server['GET /api/tasks'] = ok(tasks(1, 2))
     await visit('/')
     const section = await card('Open payments')
-    expect(section).toHaveTextContent('You owe 2 payments and get 1.')
+    expect(section).toHaveTextContent('You owe 2 payments. You get 1 payment.')
     expect(within(section).getByRole('link')).toHaveAttribute('href', '/payments')
     expect(screen.queryByText(/Nothing waits for you/)).toBeNull()
   })

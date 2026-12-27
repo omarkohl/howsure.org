@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"encoding/json"
 	"time"
 )
 
@@ -28,6 +29,10 @@ type Membership struct {
 	Name    string
 	Members int
 	IsAdmin bool
+	// Usernames of the other members
+	Usernames []string
+	// LastWagerAt: when the group got the last wager in which the user takes part; zero if there is none
+	LastWagerAt time.Time
 }
 
 func (t *Tx) AddGroup(g Group) error {
@@ -91,9 +96,20 @@ func (t *Tx) RemoveMember(group string, user int64) error {
 
 // GroupsOf returns those of a user, by name.
 func (t *Tx) GroupsOf(user int64) ([]Membership, error) {
-	return many(t, `SELECT groups.id, name, is_admin, (SELECT count(*) FROM group_members WHERE group_id = groups.id)
-		FROM group_members JOIN groups ON groups.id = group_id WHERE user_id = ? ORDER BY name COLLATE NOCASE, group_members.id`,
+	return many(t, `SELECT groups.id, name, is_admin, (SELECT count(*) FROM group_members WHERE group_id = groups.id), (
+			SELECT json_group_array(username ORDER BY others.id)
+			FROM group_members AS others JOIN users ON users.id = others.user_id
+			WHERE others.group_id = groups.id AND others.user_id <> ?1), (
+			SELECT max(shares.created_at) FROM shares JOIN participants ON participants.claim_id = shares.claim_id
+			WHERE shares.group_id = groups.id AND shares.participant_id IS NULL AND participants.user_id = ?1)
+		FROM group_members JOIN groups ON groups.id = group_id WHERE user_id = ?1 ORDER BY name COLLATE NOCASE, group_members.id`,
 		[]any{user}, func(rows *sql.Rows) (m Membership, err error) {
-			return m, rows.Scan(&m.GroupID, &m.Name, &m.IsAdmin, &m.Members)
+			var usernames []byte
+			var last sql.NullInt64
+			if err := rows.Scan(&m.GroupID, &m.Name, &m.IsAdmin, &m.Members, &usernames, &last); err != nil {
+				return m, err
+			}
+			m.LastWagerAt = timeOrZero(last)
+			return m, json.Unmarshal(usernames, &m.Usernames)
 		})
 }

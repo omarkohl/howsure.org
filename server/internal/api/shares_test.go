@@ -509,6 +509,34 @@ func TestAProposedResultEndsAProposedShare(t *testing.T) {
 	}
 }
 
+// To choose the people and the group of the next wager
+func TestTheListsNameThePeople(t *testing.T) {
+	s := newSite(t)
+	omar, devi, eve := s.user("omar"), s.user("devi"), s.user("eve")
+	g := s.groupOf(omar, devi)
+	want(t, "before", fmt.Sprint(omar.groups()[0].LastWagerAt == nil), "true")
+	c := omar.offer(omar.create(rain), roundWith(baani, byLink("Devi")))
+	devi.join(token(c, 0), devisBet).claim(t)
+	s.wait(time.Hour)
+	devi.vote(c, omar.propose(c, toShare(g, false)).claim(t).Proposals[0].ID, true).claim(t)
+
+	list := omar.list("wagers", "")[0]
+	if len(list.Usernames) != 2 || *list.Others[0] != "Baani" || list.Usernames[0] != nil || *list.Usernames[1] != "devi" {
+		t.Errorf("people %+v", list)
+	}
+	for _, b := range []*browser{omar, devi} {
+		if got := b.groups()[0].LastWagerAt; got == nil || *got != s.time().Unix() {
+			t.Errorf("the last wager in the group: %v", got)
+		}
+	}
+	// Of others, it says nothing about the user
+	link := omar.linkTo(g)
+	eve.send("POST", "/api/groups/join", link).group(t)
+	if got := eve.groups()[0]; got.LastWagerAt != nil || len(got.Usernames) != 2 {
+		t.Errorf("eve sees %+v", got)
+	}
+}
+
 func TestWithoutOthersAWagerIsSharedAtOnce(t *testing.T) {
 	s := newSite(t)
 	omar, devi, eve := s.user("omar"), s.user("devi"), s.user("eve")

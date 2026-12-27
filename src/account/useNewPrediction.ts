@@ -53,12 +53,13 @@ export function useNewPrediction({
   const isOpen = useIsOpen()
   /** The claim of an earlier try, whose answer was lost */
   const [earlier, setEarlier] = useState<string | null>(null)
-  const save = (onSaved: (saved: Saved) => void) =>
+  const save = (onSaved: (saved: Saved) => void, last: Partial<NewDraft> = {}) =>
     run(async () => {
       setEarlier(null)
+      const draft = change(last)
       const { key } = draft
       // For a second try with the same key, if the server refuses this one
-      keep(owner, change({}))
+      keep(owner, draft)
       if (isResult) noteTry('result', key)
       const saved = await saveChange({ kind: 'new', draft })
       if (saved.kind === 'saved') {

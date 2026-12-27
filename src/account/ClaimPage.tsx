@@ -30,6 +30,7 @@ import {
   WAGERS,
   type Claim,
 } from './claims'
+import type { NotStarted } from './NewPage'
 import { CopyNote, OfflineNote, type Copy } from './notes'
 import { dropWaitingFor, withNumbers, withWaiting } from './outbox'
 import { forgetClaim } from './keepCopy'
@@ -98,9 +99,12 @@ import VoteDialog, { type AskedVote } from './VoteDialog'
 
 /** The page of an invitation, or of the claim that this is a copy of, has led here. A reload does not say it again. */
 function messageOnArrival(claim: Claim): string {
-  const { joined, copied } = (window.history.state ?? {}) as Joined & Copied
-  if (!joined && !copied) return ''
+  const { joined, copied, notStarted } = (window.history.state ?? {}) as Joined &
+    Copied &
+    NotStarted
+  if (!joined && !copied && !notStarted) return ''
   window.history.replaceState(null, '', window.location.href)
+  if (notStarted) return `The prediction is saved, but the wager has not started. ${notStarted}`
   if (copied) return `This is your own copy. Only ${youSeeIt(claim)}.`
   return joined === 'earlier'
     ? 'You take part already, with the numbers of your first try. What you have typed since is in this form: “Save” replaces the first numbers.'

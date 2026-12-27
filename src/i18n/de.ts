@@ -1,0 +1,268 @@
+/**
+ * One entry for each English text. Where the number matters, there is one text for each form of the language, as
+ * `Intl.PluralRules` names them.
+ */
+const de = {
+  Language: 'Sprache',
+  '{others} and {last}': '{others} und {last}',
+
+  // Used in many places
+  Back: 'Zurück',
+  Claim: 'Aussage',
+  Clear: 'Leeren',
+  Close: 'Schließen',
+  Invite: 'Einladen',
+  More: 'Mehr',
+  Save: 'Speichern',
+  You: 'Du',
+  Your: 'Deine',
+  chosen: 'gewählt',
+  guest: 'Gast',
+  'Loading…': 'Wird geladen…',
+  'My statistics': 'Meine Statistik',
+  'Saving…': 'Wird gespeichert…',
+  'Try again': 'Noch einmal versuchen',
+  'Why?': 'Warum?',
+  'What do you think will happen?': 'Was, glaubst du, wird passieren?',
+  'These are only on this device. Open them to save them.':
+    'Diese gibt es nur auf diesem Gerät. Öffne sie, um sie zu speichern.',
+
+  // The start page
+  'Hello, {name}': 'Hallo, {name}',
+  'The table': 'Der Tisch',
+  'New bet': 'Neue Wette',
+  'Just for me': 'Nur für mich',
+  'Your friends': 'Deine Freunde',
+  '{n} open': '{n} offen',
+  'open with {names}': 'offen mit {names}',
+  'What do you disagree about?': 'Was seht ihr verschieden?',
+  'questions wait for you': { one: 'Frage wartet auf dich', other: 'Fragen warten auf dich' },
+  Open: 'Offen',
+  'Open between the others': 'Offen zwischen den anderen',
+  'Latest results': 'Letzte Ergebnisse',
+  'All results, as a table': 'Alle Ergebnisse als Tabelle',
+  'Latest results of the others': 'Letzte Ergebnisse der anderen',
+  'With {names}': 'Mit {names}',
+  'You and {names}': 'Du und {names}',
+  'You were closer to the truth in {won} of {all} wagers between the two of you.':
+    'In {won} von {all} Wetten zwischen euch beiden warst du näher an der Wahrheit.',
+  'A guest has no account: you enter the numbers together, on this device.':
+    'Ein Gast hat kein Konto: Ihr gebt die Zahlen gemeinsam auf diesem Gerät ein.',
+  'Open with you': 'Offen mit dir',
+  Results: 'Ergebnisse',
+  'Results of the others': 'Ergebnisse der anderen',
+  'No wagers yet. What do you see differently?': 'Noch keine Wetten. Was seht ihr verschieden?',
+  'At the table of {groups}, you also see wagers without you.':
+    'Am Tisch von {groups} siehst du auch Wetten ohne dich.',
+  'Predictions without a bet. They train your sense for how sure you are, and only you see them.':
+    'Vorhersagen ohne Wette. Sie schulen dein Gefühl dafür, wie sicher du bist, und nur du siehst sie.',
+  'Do you know the result?': 'Weißt du, wie es ausging?',
+  'Expected next': 'Demnächst erwartet',
+  Latest: 'Neueste',
+  'All my predictions': 'Alle meine Vorhersagen',
+  '{name} is blocked.': '{name} ist blockiert.',
+  Invitations: 'Einladungen',
+  '{name} invites you to a wager': '{name} lädt dich zu einer Wette ein',
+  'Until {time}': 'Bis {time}',
+  'Look at the invitation': 'Einladung ansehen',
+  'of {name}': 'von {name}',
+  'Begin with something whose result you will know soon. Then you see how good your prediction was. Nobody here to bet with? “Just for me” is a good start.':
+    'Fang mit etwas an, dessen Ergebnis du bald kennst. Dann siehst du, wie gut deine Vorhersage war. Niemand zum Wetten da? „Nur für mich“ ist ein guter Anfang.',
+  'Nothing waits for you now.': 'Gerade wartet nichts auf dich.',
+  'You expected to know it by now. Say what happened, or choose a later day.':
+    'Inzwischen wolltest du es wissen. Sag, was passiert ist, oder wähle einen späteren Tag.',
+  'Others with an account have to agree.': 'Andere mit einem Konto müssen zustimmen.',
+  'Do you agree?': 'Bist du einverstanden?',
+  'Somebody says what happened, or wants to change something. Open it to see what follows.':
+    'Jemand sagt, was passiert ist, oder will etwas ändern. Öffne es, um zu sehen, was daraus folgt.',
+  'Do you take part?': 'Machst du mit?',
+  'Somebody proposes another round. Answer with your own numbers, or decline.':
+    'Jemand schlägt eine weitere Runde vor. Antworte mit deinen Zahlen oder lehne ab.',
+  'Disputed results': 'Strittige Ergebnisse',
+  'Not all agree, so what is proposed does not count yet.':
+    'Nicht alle sind einverstanden, daher zählt der Vorschlag noch nicht.',
+  'Waiting for others to agree': 'Andere müssen noch zustimmen',
+  'Waiting for others': 'Andere sind noch dran',
+  'Open payments': 'Offene Zahlungen',
+  'You owe {n} payments.': {
+    one: 'Du schuldest {n} Zahlung.',
+    other: 'Du schuldest {n} Zahlungen.',
+  },
+  'You get {n} payments.': {
+    one: 'Du bekommst {n} Zahlung.',
+    other: 'Du bekommst {n} Zahlungen.',
+  },
+  '{n} payments between others wait until you mark them as received.': {
+    one: '{n} Zahlung zwischen anderen wartet, bis du sie als erhalten markierst.',
+    other: '{n} Zahlungen zwischen anderen warten, bis du sie als erhalten markierst.',
+  },
+  'Show all {n}': 'Alle {n} zeigen',
+  'See who pays whom': 'Ansehen, wer wen bezahlt',
+
+  // Friends and groups
+  '{n} members': { one: '{n} Mitglied', other: '{n} Mitglieder' },
+  'Somebody else': 'Jemand anders',
+  Everyone: 'Alle',
+  'Whose table?': 'Wessen Tisch?',
+  'Search groups': 'Gruppen suchen',
+  'New group': 'Neue Gruppe',
+  'Search, or type a new name': 'Suchen oder neuen Namen eingeben',
+  'Add {name} as a guest': '{name} als Gast dazuholen',
+  'Without an account. You enter the number together.':
+    'Ohne Konto. Ihr gebt die Zahl gemeinsam ein.',
+  'For somebody new, type a name, a username or an email address.':
+    'Für jemand Neues gib einen Namen, Benutzernamen oder eine E-Mail-Adresse ein.',
+  'Invite {name} by mail': '{name} per E-Mail einladen',
+  'Invite {name} with a link': '{name} mit einem Link einladen',
+  'Invite the user {name}': 'Benutzer {name} einladen',
+
+  // A new prediction or wager
+  'This has no result any more.': 'Das hat kein Ergebnis mehr.',
+  'You can also {start}.': 'Du kannst auch {start}.',
+  'start with an empty form': 'mit einem leeren Formular anfangen',
+  'Say how much is at stake.': 'Sag, um wie viel es geht.',
+  'Filled in with the text from a group. Not saved yet.':
+    'Ausgefüllt mit dem Text aus einer Gruppe. Noch nicht gespeichert.',
+  'Filled in with an earlier wager. Change what is different this time. Not saved yet.':
+    'Ausgefüllt mit einer früheren Wette. Ändere, was dieses Mal anders ist. Noch nicht gespeichert.',
+  'Filled in with an earlier prediction. Change what is different this time. Not saved yet.':
+    'Ausgefüllt mit einer früheren Vorhersage. Ändere, was dieses Mal anders ist. Noch nicht gespeichert.',
+  'Not filled in: {names}.': 'Nicht ausgefüllt: {names}.',
+  'Filled in with your result from “How sure are you?”. Not saved yet.':
+    'Ausgefüllt mit deinem Ergebnis aus „Wie sicher bist du?“. Noch nicht gespeichert.',
+  'Save it anyway: it waits on this device and is sent when there is a connection.':
+    'Speichere trotzdem: Es wartet auf diesem Gerät und wird gesendet, sobald es eine Verbindung gibt.',
+  'This is saved on this device and waits for a connection. If you change something, save it again.':
+    'Das ist auf diesem Gerät gespeichert und wartet auf eine Verbindung. Wenn du etwas änderst, speichere es noch einmal.',
+  'It will snow on New Year’s Eve': 'An Silvester schneit es',
+  'How likely is it?': 'Wie wahrscheinlich ist das?',
+  'Can I win more with another number?': 'Gewinne ich mit einer anderen Zahl mehr?',
+  'You are reminded then to say what happened.':
+    'Dann wirst du daran erinnert, zu sagen, was passiert ist.',
+  'Who bets with you?': 'Wer wettet mit dir?',
+  'Tap whoever sees it differently': 'Tippe an, wer es anders sieht',
+  'Other outcomes, details': 'Andere Antworten, Einzelheiten',
+  'Your first try was saved, without your last changes.':
+    'Dein erster Versuch wurde gespeichert, ohne deine letzten Änderungen.',
+  'Bet with {names}': 'Mit {names} wetten',
+  'Invite {names}': '{names} einladen',
+  'Nobody is chosen, so this is a prediction just for you. You can still bet on it later.':
+    'Niemand ist gewählt, also ist das eine Vorhersage nur für dich. Du kannst später noch darauf wetten.',
+  'Next, you give the device to {names}. Nobody sees your number until then.':
+    'Als Nächstes gibst du das Gerät an {names}. Bis dahin sieht niemand deine Zahl.',
+  'Nobody sees your number before the others have said theirs.':
+    'Niemand sieht deine Zahl, bevor die anderen ihre gesagt haben.',
+  'A wager has room for 8 people, you included.':
+    'In einer Wette ist Platz für 8 Personen, dich eingeschlossen.',
+  'What is at stake?': 'Worum geht es?',
+  'Why a stake?': 'Warum ein Einsatz?',
+  'Usual amounts': 'Übliche Beträge',
+  'You bet at most': 'Du setzt höchstens',
+  'Everyone bets at most': 'Alle setzen höchstens',
+  'Whoever is further off pays the others, up to this amount.':
+    'Wer weiter daneben liegt, bezahlt die anderen, bis zu diesem Betrag.',
+  'The others choose their own amounts. The lowest one counts for everybody.':
+    'Die anderen wählen ihren eigenen Betrag. Der niedrigste gilt für alle.',
+  'Who else can see it?': 'Wer kann es noch sehen?',
+  '{n} more': '{n} weitere',
+  'All members of the group see the wager, its numbers and your note, but only after the start.':
+    'Alle Mitglieder der Gruppe sehen die Wette, ihre Zahlen und deine Notiz, aber erst nach dem Start.',
+  'Only the people in the wager see it.': 'Nur die Beteiligten sehen es.',
+  'Give the device to {name}': 'Gib das Gerät an {name}',
+  '{name}, how likely is it? Nobody sees your number before all have said theirs.':
+    '{name}, wie wahrscheinlich ist das? Niemand sieht deine Zahl, bevor alle ihre gesagt haben.',
+  '{name}’s': '{name}:',
+  'Show all numbers': 'Alle Zahlen zeigen',
+  'Next person': 'Nächste Person',
+
+  // Good thinking
+  'Good thinking': 'Gutes Denken',
+  'Good thinking, in 30 seconds': 'Gutes Denken, in 30 Sekunden',
+  'Read it': 'Lesen',
+  'Not now': 'Nicht jetzt',
+  'All of them': 'Alle',
+  'How to find out how sure you should be, and why bets with friends help. Nobody is born with it, but one can learn it.':
+    'Wie du herausfindest, wie sicher du sein solltest, und warum Wetten mit Freunden dabei helfen. Niemand kann das von Geburt an, aber man kann es lernen.',
+  'Next: {title}': 'Weiter: {title}',
+  'You say': 'Du sagst',
+  'You believe': 'Du glaubst',
+  'Of 10 things that you call this likely, about {n} should happen.':
+    'Von 10 Dingen, die du so wahrscheinlich nennst, sollten etwa {n} eintreten.',
+  'You say what you believe. No other number gives you more on average.':
+    'Du sagst, was du glaubst. Keine andere Zahl bringt dir im Schnitt mehr.',
+  'With {stake} at stake, this costs you {cost} on average.':
+    'Bei einem Einsatz von {stake} kostet dich das im Schnitt {cost}.',
+  'Why bet with friends?': 'Warum mit Freunden wetten?',
+  'Talk is cheap. A small stake makes us think.':
+    'Reden kostet nichts. Ein kleiner Einsatz bringt uns zum Nachdenken.',
+  'It costs nothing to say “I am sure”. With something at stake, even a cookie, we ask ourselves: am I really?':
+    '„Ich bin sicher“ zu sagen, kostet nichts. Geht es um etwas, und sei es ein Keks, fragen wir uns: Bin ich das wirklich?',
+  'That is the point here. A bet shows who sees something that you do not see, and later who was closer to the truth. The amount does not matter much.':
+    'Genau darum geht es hier. Eine Wette zeigt, wer etwas sieht, das du nicht siehst, und später, wer näher an der Wahrheit war. Der Betrag ist nicht so wichtig.',
+  'What does 70% mean?': 'Was bedeuten 70 %?',
+  'A number for “maybe” that you can check later.':
+    'Eine Zahl für „vielleicht“, die man später überprüfen kann.',
+  'One result cannot tell whether a number was good. Many can. If everything that you call 70% happens, you were not sure enough.':
+    'Ein einzelnes Ergebnis sagt nicht, ob eine Zahl gut war. Viele schon. Wenn alles eintritt, was du mit 70 % bewertest, warst du nicht sicher genug.',
+  'How do I find my number?': 'Wie finde ich meine Zahl?',
+  'Start with how often such things happen.': 'Fang damit an, wie oft so etwas passiert.',
+  'Look from the outside.': 'Schau von außen darauf.',
+  'How often do things like this happen? If 3 of the last 10 building projects were ready on time, start near 30%.':
+    'Wie oft passiert so etwas? Wenn 3 der letzten 10 Bauprojekte pünktlich fertig wurden, fang bei etwa 30 % an.',
+  'Then look at this case.': 'Dann schau auf diesen Fall.',
+  'What is different here? Move the number, but only a little.':
+    'Was ist hier anders? Verschiebe die Zahl, aber nur ein wenig.',
+  'Imagine that you are wrong.': 'Stell dir vor, du liegst falsch.',
+  'If a good reason comes to mind quickly, you are too sure.':
+    'Wenn dir schnell ein guter Grund einfällt, bist du zu sicher.',
+  'Find your number by comparing it with a spinner':
+    'Finde deine Zahl, indem du sie mit einem Glücksrad vergleichst',
+  'Why is my honest number the best one?': 'Warum ist meine ehrliche Zahl die beste?',
+  'Try it: to say more than you believe costs you.':
+    'Probier es aus: Mehr zu sagen, als du glaubst, kostet dich etwas.',
+  'This is what the Brier score does, which decides who gets how much. No trick wins more, only knowing more.':
+    'Dafür sorgt der Brier-Score, der bestimmt, wer wie viel bekommt. Kein Trick gewinnt mehr, nur mehr Wissen.',
+  'Why not simply even odds?': 'Warum nicht einfach eins zu eins?',
+  'Because two people are rarely equally sure.': 'Weil zwei Menschen selten gleich sicher sind.',
+  'You say 70%, Bob says 45%.': 'Du sagst 70 %, Bob sagt 45 %.',
+  'Even odds, for 5 €': 'Eins zu eins, um 5 €',
+  'You expect to win 2.00 €, Bob expects only 0.50 €.':
+    'Du erwartest 2,00 € Gewinn, Bob nur 0,50 €.',
+  'With your numbers, for up to 10 €': 'Mit euren Zahlen, um höchstens 10 €',
+  'Both of you expect to win the same: 0.63 €.': 'Ihr erwartet beide gleich viel Gewinn: 0,63 €.',
+  'And if you say 70% and Bob says 90%? With even odds, both want the same side, so there is no bet. Here there is one.':
+    'Und wenn du 70 % sagst und Bob 90 %? Bei eins zu eins wollen beide dieselbe Seite, also gibt es keine Wette. Hier schon.',
+  'Why am I too sure?': 'Warum bin ich mir zu sicher?',
+  'Most people are, above all with hard questions.':
+    'Das sind die meisten, vor allem bei schwierigen Fragen.',
+  'We remember the reasons for our opinion and forget to look for the others. That feels like knowledge.':
+    'Wir erinnern uns an die Gründe für unsere Meinung und vergessen, nach den anderen zu suchen. Das fühlt sich an wie Wissen.',
+  'What helps: quick feedback, many small predictions, and friends who disagree.':
+    'Was hilft: schnelle Rückmeldung, viele kleine Vorhersagen und Freunde, die es anders sehen.',
+  'See how sure you should be': 'Sieh nach, wie sicher du sein solltest',
+  'What is a good question?': 'Was ist eine gute Frage?',
+  'One that nobody needs to argue about later.': 'Eine, über die später niemand streiten muss.',
+  'It has an end.': 'Sie hat ein Ende.',
+  'Not “soon”, but “before 1 March”.': 'Nicht „bald“, sondern „vor dem 1. März“.',
+  'Anybody can check it.': 'Alle können sie überprüfen.',
+  'Not “the party is good”, but “the last guest leaves after 2 o’clock”.':
+    'Nicht „die Party wird gut“, sondern „der letzte Gast geht nach 2 Uhr“.',
+  'You disagree about it.': 'Ihr seht sie verschieden.',
+  'If all say 95%, look for another question.': 'Wenn alle 95 % sagen, sucht eine andere Frage.',
+  'Was I wrong?': 'Lag ich falsch?',
+  'One surprise can be bad luck. Ten are a pattern.':
+    'Eine Überraschung kann Pech sein. Zehn sind ein Muster.',
+  'You said 90% and it did not happen? That alone is no mistake: it should happen 1 time in 10.':
+    'Du hast 90 % gesagt, und es ist nicht passiert? Das allein ist kein Fehler: In 1 von 10 Fällen soll das so sein.',
+  'Ask two questions. Did somebody else see it coming, and what did they know? And how often does this happen to you at 90%?':
+    'Stell dir zwei Fragen. Hat es jemand kommen sehen, und was wusste die Person? Und wie oft passiert dir das bei 90 %?',
+  'Is this gambling?': 'Ist das Glücksspiel?',
+  'No. Nobody earns money with your bets.': 'Nein. Niemand verdient an euren Wetten.',
+  'Gambling lives from chance, big hopes and a house that always wins. Here there is no house: what one friend loses, another one gets, and no money moves through this site.':
+    'Glücksspiel lebt vom Zufall, von großen Hoffnungen und einer Bank, die immer gewinnt. Hier gibt es keine Bank: Was die einen verlieren, bekommen die anderen, und über diese Seite fließt kein Geld.',
+  'Keep the stakes so small that losing is funny. If it is ever hard for you to stop betting, please do not use this app, and talk to somebody about it.':
+    'Haltet die Einsätze so klein, dass Verlieren lustig ist. Falls es dir je schwerfällt, mit dem Wetten aufzuhören, benutze diese App bitte nicht und sprich mit jemandem darüber.',
+}
+
+export type Dictionary = typeof de
+export default de

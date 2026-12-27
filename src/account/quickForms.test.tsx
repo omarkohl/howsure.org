@@ -85,14 +85,9 @@ describe('a short form', () => {
     await userEvent.click(await toggle('New prediction'))
     expect(screen.queryByRole('form')).toBeNull()
 
-    for (const [url, name] of [
-      ['/', 'New prediction'],
-      ['/claims?kind=wagers', 'New wager'],
-    ]) {
-      cleanup()
-      await visit(url)
-      expect(await form(name)).toBeVisible()
-    }
+    cleanup()
+    await visit('/claims?kind=wagers')
+    expect(await form('New wager')).toBeVisible()
 
     cleanup()
     await visit('/claims')

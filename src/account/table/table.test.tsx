@@ -1,0 +1,172 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { heading, logIn, ok, sent, server, startFakeServer, visit } from '../../test/fakeServer'
+import type { ClaimSummary } from '../claims'
+
+/** The table with the friends, on the start page and in the form for something new */
+
+const wager = (text: string, people: (string | null)[], more = {}): ClaimSummary => ({
+  ...{ id: text, text, expectedOn: null, result: null, stakes: 'eur', payout: null, score: null },
+  others: people.map((username, i) => (username === null ? `Guest ${i + 1}` : username)),
+  usernames: people,
+  ...{ waiting: false, asked: false, hasBet: true, mayWithdraw: false, shared: false, left: false },
+  proposals: [],
+  outcomes: [
+    { id: 1, label: 'Yes' },
+    { id: 2, label: 'No' },
+  ],
+  ...{ probabilities: [7000, 3000], updatedAt: 1_790_000_000 },
+  ...more,
+})
+const KNOWN = { outcome: 1, knownOn: '2026-09-24', knownAt: 1, setAt: 1, madeAt: null }
+
+const member = (username: string, me = false) => ({
+  ...{ username, displayName: null, admin: me, me, invitedBy: null, joinedAt: 1 },
+})
+const FLAT = { id: 'FLAT', name: 'Flat', members: 3, admin: true }
+const CREW = { id: 'CREW', name: 'Crew', members: 2, admin: false }
+
+const button = (name: string | RegExp) => screen.findByRole('button', { name })
+const click = async (name: string | RegExp) => userEvent.click(await button(name))
+const table = () => within(screen.getByRole('group', { name: 'The table' }))
+const rows = (name: string) =>
+  within(screen.getByRole('region', { name }))
+    .getAllByRole('link')
+    .map(link => link.textContent)
+
+beforeEach(() => {
+  const stop = startFakeServer()
+  logIn()
+  server['GET /api/claims?kind=wagers'] = ok({
+    claims: [
+      wager('It rains', ['bob']),
+      wager('It snows', ['bob', 'tom']),
+      wager('It hails', [null]),
+      wager('It froze', ['bob'], { result: KNOWN, payout: 120 }),
+      wager('It thawed', ['bob'], { result: KNOWN, payout: -50 }),
+    ],
+  })
+  server['GET /api/groups'] = ok({
+    groups: [
+      { ...FLAT, usernames: ['bob', 'tom'], lastWagerAt: 5 },
+      { ...CREW, usernames: ['bob'], lastWagerAt: 1 },
+    ],
+  })
+  server['GET /api/groups/FLAT'] = ok({
+    ...{ id: 'FLAT', name: 'Flat', description: '', rankings: false, invitations: [] },
+    members: [member('omar', true), member('bob'), member('tom')],
+    shared: [
+      {
+        ...{ id: 'LATE', text: 'The bus is late', logs: [], sharedAt: 1, expectedOn: null },
+        ...{ outcomes: [{ id: 1, label: 'Yes' }], result: null },
+        wager: {
+          people: ['bob', 'tom'].map(name => ({ kind: 'account', name, username: name })),
+          ...{ waiting: false, disputed: false },
+        },
+      },
+    ],
+    withdrawn: [],
+  })
+  return stop
+})
+
+describe('the start page', () => {
+  it('shows what is open and over with whoever one taps, also without the user', async () => {
+    await visit('/')
+    await click('bob')
+    expect(table().getByText('2')).toBeVisible()
+    expect(table().getByText('open with bob')).toBeVisible()
+    expect(rows('Open with you')).toEqual([
+      expect.stringContaining('It rains'),
+      expect.stringContaining('It snows'),
+    ])
+    expect(rows('Open between the others')).toEqual([expect.stringContaining('The bus is late')])
+    expect(rows('Results')).toHaveLength(2)
+    expect(screen.getByText(/closer to the truth in 1 of 2 wagers/)).toBeVisible()
+
+    await click('tom')
+    expect(await button('Bet with bob and tom')).toBeVisible()
+    expect(rows('Open with you')).toEqual([expect.stringContaining('It snows')])
+  })
+
+  it('has only members at the table of a group, and guests at that of everyone', async () => {
+    await visit('/')
+    await button('tom')
+    expect(screen.queryByRole('button', { name: /Guest 1/ })).toBeNull()
+    await click('Everyone')
+    await click('Guest 1 guest')
+    expect(screen.getByText(/A guest has no account/)).toBeVisible()
+    expect(rows('Open with you')).toEqual([expect.stringContaining('It hails')])
+  })
+})
+
+describe('a new bet', () => {
+  const CREATE = 'POST /api/claims'
+  const type = async (text: string) =>
+    userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), text)
+  const group = (name: string) => screen.queryByRole('checkbox', { name })
+
+  it('starts with the friends of the table, and shows it to their usual group only', async () => {
+    await visit('/')
+    await click('bob')
+    await click('Bet with bob')
+    await heading('What do you think will happen?')
+    expect(await button('bob')).toHaveAttribute('aria-pressed', 'true')
+    expect(group('Flat')).toBeChecked()
+    expect(group('Crew')).not.toBeChecked() // both are in it, but the user has not asked for it
+    await click('tom')
+    expect(group('Flat')).toBeChecked()
+    expect(group('Crew')).toBeNull()
+  })
+
+  it('sends the number of a guest too, whom one gives the device', async () => {
+    const round = 'POST /api/claims/NEW/rounds'
+    server[CREATE] = ok({
+      ...{ id: 'NEW', text: 'It snows', outcomes: wager('', []).outcomes },
+      participants: [{ id: 5, kind: 'you', name: 'omar', username: 'omar', leftAt: null }],
+      ...{ details: '', expectedOn: null, rounds: [], stakes: null },
+      entries: [{ participant: 5, round: null, probabilities: [5000, 5000], note: '' }],
+    })
+    server[round] = ok({ id: 'NEW' })
+    server['GET /api/claims/NEW'] = { status: 500, body: { error: { code: 'x', message: 'x' } } }
+    await visit('/new')
+    await type('It snows')
+    await click('Everyone')
+    await click('Guest 1 guest')
+    await click('10')
+    await click('Bet with Guest 1')
+    await heading('Give the device to Guest 1')
+    const number = screen.getByRole('spinbutton', { name: /probability for Yes$/ })
+    expect(number).toHaveValue(50) // not that of the user
+    await userEvent.clear(number)
+    await userEvent.type(number, '20')
+    await click('Show all numbers')
+    await waitFor(() => expect(sent(round)).toHaveLength(1))
+    expect(sent(CREATE)).toMatchObject([{ text: 'It snows', probabilities: [5000, 5000] }])
+    expect(sent(round)).toMatchObject([
+      {
+        own: { maxBet: 1000 },
+        guests: [{ name: 'Guest 1', probabilities: [2000, 8000] }],
+      },
+    ])
+  })
+
+  it('can be with somebody new', async () => {
+    await visit('/new')
+    await click('Somebody else')
+    const dialog = within(await screen.findByRole('dialog', { name: 'Who bets with you?' }))
+    await userEvent.type(dialog.getByRole('textbox'), 'Zoe')
+    expect(dialog.getByRole('button', { name: /Add Zoe as a guest/ })).toBeVisible()
+    await userEvent.click(dialog.getByRole('button', { name: 'Invite Zoe with a link' }))
+    expect(await button('Invite Zoe')).toBeVisible()
+    expect(group('Flat')).not.toBeChecked() // Nobody knows whether Zoe is in it
+  })
+
+  it('is only a prediction without anybody', async () => {
+    await visit('/new')
+    expect(await button('Save')).toBeVisible()
+    expect(screen.getByText(/a prediction just for you/)).toBeVisible()
+    expect(screen.queryByText('What is at stake?')).toBeNull()
+  })
+})

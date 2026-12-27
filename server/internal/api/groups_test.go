@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -120,8 +121,9 @@ func TestAGroup(t *testing.T) {
 		t.Errorf("again: %+v", again)
 	}
 	omar.newGroup("a group of one")
-	want := []groups.Summary{{ID: omar.groups()[0].ID, Name: "a group of one", Members: 1, Admin: true}, {ID: g.ID, Name: "Chess club", Members: 3, Admin: true}}
-	if got := omar.groups(); !slices.Equal(got, want) {
+	want := []groups.Summary{{ID: omar.groups()[0].ID, Name: "a group of one", Members: 1, Admin: true, Usernames: []string{}},
+		{ID: g.ID, Name: "Chess club", Members: 3, Admin: true, Usernames: []string{"devi", "eve"}}}
+	if got := omar.groups(); !reflect.DeepEqual(got, want) {
 		t.Errorf("groups %+v, want %+v", got, want)
 	}
 	if got := devi.groups(); len(got) != 1 || got[0].Admin || got[0].Members != 3 {

@@ -32,6 +32,8 @@ const LOOKS = {
   primary: 'bg-blue-600 px-4 text-white hover:bg-blue-700',
   secondary: 'border border-gray-300 bg-white px-4 text-gray-900 hover:bg-gray-50',
   quiet: 'text-blue-700 underline',
+  /** A question beside something, which must not stand out */
+  hint: 'text-gray-700 underline decoration-dotted underline-offset-4',
   danger: 'bg-red-700 px-4 text-white hover:bg-red-800',
 }
 

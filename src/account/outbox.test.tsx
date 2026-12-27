@@ -149,6 +149,7 @@ describe('a new prediction without a connection', () => {
   it('is saved on the start page as always, and sent on its own', async () => {
     connect(false)
     await visit('/')
+    await userEvent.click(await screen.findByRole('button', { name: 'You' })) // for the user alone
     await predict('It snows')
     expect(screen.getByText(/^“It snows” is saved on this device/)).toBeVisible()
     expect(await claimField()).toHaveValue('')
@@ -190,6 +191,7 @@ describe('a new prediction without a connection', () => {
   it('can be changed before it is sent, and discarded', async () => {
     connect(false)
     await visit('/')
+    await userEvent.click(await screen.findByRole('button', { name: 'You' })) // for the user alone
     await predict('It snows')
     await userEvent.click(within(await waiting()).getByRole('link', { name: 'It snows' }))
     const field = await screen.findByRole('textbox', { name: 'Claim' })
@@ -230,6 +232,7 @@ describe('a new prediction without a connection', () => {
   it('is not for the next user', async () => {
     connect(false)
     await visit('/')
+    await userEvent.click(await screen.findByRole('button', { name: 'You' })) // for the user alone
     await predict('My secret')
     close()
     connect(true)
@@ -245,6 +248,7 @@ describe('a new prediction without a connection', () => {
   it('that the server refuses can be copied, and is mentioned on the other pages', async () => {
     connect(false)
     await visit('/')
+    await userEvent.click(await screen.findByRole('button', { name: 'You' })) // for the user alone
     await predict('It snows')
     server[NEW] = refused(400, 'invalid_input', 'Not this one.')
     connect(true)

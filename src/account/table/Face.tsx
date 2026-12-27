@@ -1,0 +1,57 @@
+import { t } from '../../i18n'
+import { isGuest, type Friend } from './people'
+
+/** Dark enough for white letters, and away from the colors of the table */
+const COLORS = [
+  '#1f5fbf',
+  '#7a2f8f',
+  '#0b6e69',
+  '#a8480b',
+  '#47553b',
+  '#b3261e',
+  '#4b4fae',
+  '#8a5a00',
+]
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(word => [...word][0] ?? '')
+    .join('')
+    .toUpperCase()
+
+/** The same person always has the same color. Nothing depends on it: the name is beside it. */
+const colorOf = (key: string) =>
+  COLORS[[...key].reduce((sum, c) => (sum * 31 + c.codePointAt(0)!) % 9973, 7) % COLORS.length]
+
+/** Whoever has an account is a full circle, a guest an empty one with a dashed line. */
+export default function Face({
+  person,
+  className = 'size-8 text-xs',
+}: {
+  /** Null: the user */
+  person: Friend | null
+  className?: string
+}) {
+  const look = `flex shrink-0 items-center justify-center rounded-full font-semibold ${className}`
+  if (person && isGuest(person)) {
+    return (
+      <span
+        aria-hidden="true"
+        className={`${look} border-2 border-dashed border-gray-600 bg-white text-gray-700`}
+      >
+        {initials(person.name)}
+      </span>
+    )
+  }
+  return (
+    <span
+      aria-hidden="true"
+      style={{ backgroundColor: person ? colorOf(person.key) : '#2b1d12' }}
+      className={`${look} text-white`}
+    >
+      {person ? initials(person.name) : t('You')}
+    </span>
+  )
+}

@@ -122,7 +122,7 @@ test('whoever is blocked disappears from the start page and notices nothing', as
   await expect(other.getByText(`${omar} is blocked.`)).toBeFocused()
   await expect(invitations(other)).toHaveCount(0)
   await other.reload()
-  await expect(other.getByRole('textbox', { name: /What do you think/ })).toBeVisible()
+  await expect(other.getByRole('button', { name: 'New bet' })).toBeVisible()
   await expect(other.getByText(/A prediction or wager|you see how good/)).toBeVisible()
   await expect(invitations(other)).toHaveCount(0)
 

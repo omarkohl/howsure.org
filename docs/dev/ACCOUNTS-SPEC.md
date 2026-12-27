@@ -316,15 +316,16 @@ it is an error (404).
 - The mail does not say what the claim is, as phones show mails while they are locked. It has a link to
   the claim, and one that turns reminders off without a login, for 90 days (`/reminders#<token>`, after a
   click there: programs that check mails open links). A change of the address ends the links in older mails.
-- The start page begins with a short form for yes or no: claim, number, day. Enter saves, and the next one can
-  follow at once. On a phone, only the claim shows until somebody uses it. "More fields" goes on in "New" with
-  the same draft. What does not fit the short form any more is kept on the device and listed as not saved.
-  Each short form (start page, predictions, wagers) can be closed; `localStorage` remembers it for each of them.
-- The list of predictions has the same form at the top. The list of wagers has one for the usual wager: yes or no,
+- The start page is a table with the friends of the user, see [Layouts](#layouts). A tap on the own seat, or "Just for
+  me", opens a short form for yes or no: claim, number, day. Enter saves, and the next one can follow at once. "More fields"
+  goes on in "New" with the same draft. What does not fit the short form any more is kept on the device and listed as not
+  saved.
+- The list of predictions has the same form at the top. The short form there and that of the wagers can be closed;
+  `localStorage` remembers it for each. The list of wagers has one for the usual wager: yes or no,
   with one other person, and one amount for both. It creates claim and bet at once (`POST /wagers`).
-- Below are the claims whose day has come where the user is, then the next three, then the last five others for
-  which the user has entered numbers. The server sends the first two together, and the page decides with the clock of the user; so a copy that is read
-  offline on the next day is right too. It loads again when somebody comes back to it.
+- `GET /tasks` has the claims whose day has come and those that come next together, and the page decides with the clock of
+  the user; so a copy that is read offline on the next day is right too. It loads again when somebody comes back to it.
+  The next three days and the last five other predictions are behind the own seat.
 - Every hour the server also deletes confirmations after a day, sessions 90 days after the last visit and
   reminders after 90 days, and empties the write-ahead log of the database: it would still hold what
   was deleted.
@@ -506,7 +507,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 
 ## Browser
 
-- Routes: `/login`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/groups`, `/groups/<id>`,
+- Routes: `/login`, `/learn`, `/new`, `/claims` (filters: predictions, wagers), `/claims/<id>`, `/groups`, `/groups/<id>`,
   `/groups/join`, `/payments`, `/stats`,
   `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/results`, `/privacy`. `/claims` lists predictions, `/claims?kind=wagers` wagers. Which part of a page is open
   (a tab, a form, open, due or finished claims) is in the hash, so it survives a reload and coming back.
@@ -633,21 +634,38 @@ the top as the navigation.
   With more than 4 people, the user's own line starts in front. The numbers of a cancelled round stay in the chart, as
   they count for the own score.
 
-**"New" form**: the prediction first, then the bet for those who press "Save and bet". Rejected: one page
-that grows with each person, and choosing "only me" or "people here" first. The question on the second picture
-is gone: with two buttons in the form, it asked the same again.
+**Start page**: a kitchen table, with up to 8 seats. The user sits in front, then come the friends with whom they had a
+wager last. The seat after them opens the list of all, with a search, and adds a guest.
 
-![New form: prediction, question, guests](mockups/new-form.png)
+- **Friends** are all people from the wagers, groups and `/people`; nothing else is stored. Someone with an account is a
+  full circle, a guest a white one with a dashed line and the word "guest". Guests with the same name are one person.
+- **Whose table**: "Everyone", or a group. It starts with the group that had a wager last. More than 2 groups are in a list
+  that opens, from 9 with a search. At the table of a group, only its members have seats.
+- **Nobody chosen**: what waits for the user, their open wagers, those between the others of the group, the last results.
+  Each list shows 3 rows first.
+- **Somebody chosen**: all open and finished wagers with all of those people, also those between them which the group sees,
+  and how often the user was closer to the truth. "Bet with …" opens "New" with them.
 
-- "Save" leads to the page of the claim, "Save and bet" to the third screen.
-- The third screen is also what "Make it a wager" opens on an existing prediction. The own numbers
-  are only shown there; they can be opened and changed. The unit starts with the last one used, also in
-  the calculator.
+**"New" form**: one page. Without people it is a prediction. With people it is a wager too, and shows the amount and the
+groups.
+
+- **People** can also be new: a guest, a username, an email address, or a name for whom there will be a link.
+- **Groups**: only those with every chosen account in them can be chosen; guests do not count. One is preselected: that of
+  the table, else the one that had a wager last. With somebody who gets a link or a mail, none is: nobody knows who that is.
+- **Guests** get the device one after the other, before anything is sent, and do not see the other numbers.
+- "Save" sends the claim, then the bet. If the bet is refused or there is no connection, the claim page has the form for it,
+  filled in. "Make it a wager" opens that form on an existing prediction. The own numbers are only shown there; they can be
+  opened and changed. The unit starts with the last one used, also in the calculator.
 - With two outcomes one slider is enough.
 - The expected day is among the first fields: without it, the claim never becomes due and there is no
   reminder. Other outcomes and details are behind a line that opens them.
-- Enter goes to the next field and saves in the last one. That way, a bet needs as many steps as in the
-  calculator.
+- Enter goes from a text to the number, and saves there.
+
+**Good thinking** (`/learn`): 9 short lessons on belief, bets and mistakes. Small questions beside the fields open the one
+that fits. The start page offers one after the other, until the user has read or passed over all.
+
+**Languages**: English and German. The English text is the key, so the type checker finds a missing translation
+(`src/i18n/`). The browser decides at first. Not all pages are translated yet.
 
 ## Tests
 
@@ -1272,7 +1290,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 - **"Rounds"** has each round on its own: the numbers and notes of each person, their amount if they were ready to
   bet more than counts, and after a result what they win or lose with their score. From 3 rounds on, only the newest one is open.
 
-- **Start page**: below the short form, the invitations: who invites, until when, "Look at the invitation" and "Block".
+- **Start page**: first the invitations: who invites, until when, "Look at the invitation" and "Block".
   An invitation that has ended goes from the page also in a copy without a connection. "Waiting for others"
   lists the rounds that wait for somebody else. Nobody takes part in a first round without numbers, so only later rounds
   wait for the user.
@@ -1312,10 +1330,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   Both open `/new#again=<id>`: the form of "New" with the present text, details and outcomes, without day, numbers and note.
   Other outcomes and details are open if there are any, as they can be out of date. What the user changes there survives a
   reload and a login, like any other text in "New". A form that nobody has changed leaves no entry in "Not saved yet".
-  - After a wager, "Save and bet" is the main button. The form says who is filled in on the next page, and who took part but
-    is not. The form for the bet then has the guests by name, the others as invitations by username, and the unit, but no
-    amount. Each person can be removed; the last one leaves an empty row. With "Save" alone, they are filled in at the first
-    "Make it a wager" in that tab.
+  - After a wager, the people sit at the table of the form already, and the form says who took part but is not there.
 
 - **Leave**: "Details" has "Leave the wager", or why that is not possible now. The question before it says what becomes of
   a round that waits. After that, the page says at the top that the user has left, with "Come back". "My wagers" has the

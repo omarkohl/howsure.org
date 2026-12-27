@@ -1,1 +1,28 @@
 @import 'tailwindcss';
+
+/*
+ * The colors of the build with accounts: a kitchen table instead of an office. The classes stay the same everywhere,
+ * so all pages and dialogs have them.
+ */
+.kitchen {
+  --color-blue-50: #e3f1f2;
+  --color-blue-100: #cfe6e8;
+  --color-blue-500: #17809a;
+  --color-blue-600: #0b5563;
+  --color-blue-700: #0b5563;
+  --color-blue-800: #08424d;
+  --color-blue-900: #08424d;
+  --color-gray-50: #fff6dd;
+  --color-gray-100: #fdeec4;
+  --color-gray-200: #ecdfc2;
+  --color-gray-300: #d8c69d;
+  --color-gray-400: #94805a;
+  --color-gray-500: #77654a;
+  --color-gray-600: #5f4f3a;
+  --color-gray-700: #4a3a2b;
+  --color-gray-800: #38291c;
+  --color-gray-900: #2b1d12;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  accent-color: #0b5563;
+}

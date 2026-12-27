@@ -1,6 +1,8 @@
+import Decimal from 'decimal.js'
 import type { Outcome, Prediction, Wager } from '../domain/wager'
 import { pathFor } from '../routes'
 import type { components } from './api-types'
+import { account, EVERYONE, guest, type Friend } from './table/people'
 import { ME, numbersFor, ownNumber, toHundredths } from './ownNumbers'
 
 export type Claim = components['schemas']['Claim']
@@ -138,20 +140,29 @@ export interface NewDraft extends ClaimDraft {
   key: string
   /** The text comes from somebody who shares it with a group */
   isOfGroup?: boolean
-  /** To bet again, with what the form for the bet starts */
-  again?: BetAgain
+  /** It comes from an earlier wager. In it: who took part, but is not filled in */
+  again?: { missing: string[] }
+  /** With whom it becomes a wager as soon as it is saved. Without people, it stays a prediction */
+  bet?: NewBet
 }
 
-/** From an earlier wager */
-export interface BetAgain {
-  stakes: string
-  guests: string[]
-  usernames: string[]
-  /** All of them, as they are shown */
-  names: string[]
-  /** Who took part, but is not filled in */
-  missing: string[]
+export interface NewBet {
+  people: Friend[]
+  /** Where the user sat when they chose them: the id of a group, or `EVERYONE` */
+  table: string
+  maxBet: Decimal
+  /** Null: the same as last time */
+  stakes: string | null
+  /** Those that see the wager. Null: the user has not chosen */
+  groups: { id: string; name: string }[] | null
+  /** In the order of the outcomes, by the key of each guest who has said them */
+  guestNumbers: Record<string, Prediction[]>
 }
+
+export const newBet = (people: Friend[] = [], table = EVERYONE): NewBet => ({
+  ...{ people, table, stakes: null, groups: null, guestNumbers: {} },
+  maxBet: new Decimal(5),
+})
 
 export const newKey = () => crypto.randomUUID()
 
@@ -190,8 +201,8 @@ export function isEmpty(draft: NewDraft): boolean {
 }
 
 /** Whether the short form on the start page has a field for everything that is written. */
-export const fitsQuickForm = ({ outcomes, details, note }: NewDraft): boolean =>
-  !details && !note && outcomes.map(o => o.label).join('\n') === 'Yes\nNo'
+export const fitsQuickForm = ({ outcomes, details, note, bet }: NewDraft): boolean =>
+  !details && !note && !bet?.people.length && outcomes.map(o => o.label).join('\n') === 'Yes\nNo'
 
 /** A result of "How sure are you?" as it is handed over to a wager: the first person is the user. */
 export function draftOfResult({ claim, details, participants, outcomes, predictions }: Wager) {
@@ -228,12 +239,10 @@ export function draftOfAgain(claim: Claim): NewDraft {
   const asked = others.filter(isAsked)
   return {
     ...draft,
-    again: {
+    again: { missing: others.filter(p => !isAsked(p)).map(fullName) },
+    bet: {
+      ...newBet(asked.map(p => (p.username ? account(p.username, p.name) : guest(p.name!)))),
       stakes: claim.stakes,
-      guests: asked.flatMap(p => (p.kind === 'guest' ? [p.name!] : [])),
-      usernames: asked.flatMap(p => (p.kind === 'account' ? [p.username!] : [])),
-      names: asked.map(fullName),
-      missing: others.filter(p => !isAsked(p)).map(fullName),
     },
   }
 }

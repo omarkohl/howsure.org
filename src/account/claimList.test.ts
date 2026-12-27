@@ -8,6 +8,7 @@ const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
     text,
     expectedOn: null,
     others: [],
+    usernames: [],
     result: null,
     stakes: null,
     payout: null,
@@ -79,8 +80,9 @@ describe('arrange', () => {
           { id: 2, label: 'Apple pie' },
         ],
         others: ['Jürgen', null],
+        usernames: [null, null],
       }),
-      claim('Tom runs', { others: ['Tom'] }),
+      claim('Tom runs', { others: ['Tom'], usernames: [null] }),
     ]
     expect(names(wagers, { search: 'jurgen CAKE' })).toEqual(['Which cake is gone first?'])
     expect(names(wagers, { search: ' kasek ' })).toEqual(['Which cake is gone first?'])

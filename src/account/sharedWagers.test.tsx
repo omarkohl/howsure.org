@@ -394,7 +394,13 @@ describe('the question who sees a wager', () => {
   it('is on the start page and in the list', async () => {
     const line = (id: string, voted: boolean): ClaimSummary => ({
       ...{ id, text: id, stakes: 'eur', expectedOn: null, outcomes: MINE.outcomes, score: null },
-      ...{ probabilities: [7000, 3000], others: ['Baani'], waiting: false, asked: false },
+      ...{
+        probabilities: [7000, 3000],
+        others: ['Baani'],
+        usernames: [null],
+        waiting: false,
+        asked: false,
+      },
       ...{ mayWithdraw: false, result: null, payout: null, updatedAt: STARTED, left: false },
       ...{ hasBet: true, shared: true, createdAt: STARTED },
       proposals: [{ kind: 'share', disputed: false, voted }],
@@ -406,7 +412,6 @@ describe('the question who sees a wager', () => {
     })
     await visit('/')
     const asked = await screen.findByRole('region', { name: 'Do you agree?' })
-    expect(asked).toHaveTextContent('change which group sees the wager')
     expect(within(asked).getByRole('link')).toHaveTextContent(/ASKED.*Your answer is missing/)
     const waiting = screen.getByRole('region', { name: 'Waiting for others to agree' })
     expect(within(waiting).getByRole('link')).toHaveTextContent(/ANSWERED.*Question about a group/)
@@ -502,7 +507,7 @@ it('a group lists its wagers with who takes part and how they stand', async () =
   await visit('/groups/CHOIR')
   await heading('Choir')
   const [wager, prediction] = await items('Shared predictions and wagers')
-  expect(wager).toMatch(/^It snowsWagerYou and Baani K\. \(baani\), since/)
+  expect(wager).toMatch(/^It snowsYou and Baani K\. \(baani\), since/)
   expect(wager).toMatch(/With all numbers of Baani K\. \(baani\).*waits for answers.*disputed/)
   expect(prediction).toMatch(/^It rainsPredictionBaani K\. \(baani\), since/)
 })

@@ -1,0 +1,68 @@
+import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
+import { expect, signUp, test } from './helpers/test'
+
+test.use({ viewport: { width: 390, height: 844 } })
+
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: true })
+
+async function betWithNora(page: Page) {
+  await button(page, 'New bet').click()
+  await page.getByRole('textbox', { name: 'Claim' }).fill('It rains on Sunday')
+  await page.getByRole('spinbutton', { name: 'Your probability for Yes' }).fill('80')
+  await button(page, 'Somebody else').click()
+  const friends = page.getByRole('dialog', { name: 'Who bets with you?' })
+  await friends.getByRole('textbox').fill('Nora')
+  await friends.getByRole('button', { name: /^Add Nora as a guest/ }).click()
+  await button(page, '2').click()
+}
+
+test('friends at one table bet with one phone, and find their bets again', async ({
+  page,
+  address,
+}) => {
+  await signUp(page, address)
+  await betWithNora(page)
+  await button(page, 'Bet with Nora').click()
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Give the device to Nora')
+  await expect(page.getByText('80')).toBeHidden()
+  await page.getByRole('spinbutton', { name: /probability for Yes$/ }).fill('30')
+  await button(page, 'Show all numbers').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('It rains on Sunday')
+  await expect(page.getByText('30%').first()).toBeVisible()
+
+  await page.goto('/')
+  await button(page, 'Nora guest').click()
+  await expect(page.getByRole('region', { name: 'Open with you' }).getByRole('link')).toContainText(
+    'It rains on Sunday'
+  )
+  await button(page, 'Bet with Nora').click()
+  await expect(button(page, 'Nora guest')).toHaveAttribute('aria-pressed', 'true')
+})
+
+test.describe('Accessibility', () => {
+  // axe adds styles of its own, which the policy blocks
+  test.use({ bypassCSP: true })
+
+  test('the table, the form and the lessons work for everybody', async ({ page, address }) => {
+    const check = async () => {
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        390
+      )
+    }
+    await signUp(page, address)
+    await expect(button(page, 'New bet')).toBeVisible()
+    await check()
+    await betWithNora(page)
+    await check()
+    await button(page, 'Why a stake?').click()
+    await expect(page.getByRole('heading', { name: 'Why bet with friends?' })).toBeVisible()
+    await check()
+    await page.goto('/learn')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good thinking')
+    await check()
+  })
+})

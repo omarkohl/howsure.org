@@ -11,12 +11,14 @@ import {
   lastNumbers,
   peopleOf,
   toEntry,
-  type BetAgain,
+  ownEntry,
   type Claim,
   type Entry,
+  type NewBet,
 } from './claims'
 import { writeDraft } from './drafts'
 import { ME, numbersFor, ownNumber, toHundredths } from './ownNumbers'
+import { isGuest } from './table/people'
 import type { Chosen } from './useOwnGroups'
 
 /** Bets with people who are all here: one person types everything, with one amount for all. */
@@ -70,16 +72,39 @@ export const basisOfBet = ({ guests, maxBet, note, own, stakes }: BetDraft) => (
   ...{ own, note, guests, maxBet, stakes },
 })
 
-/** So that the form for the bet starts with the people of an earlier wager. */
-export function fillInBet(claim: Claim, { stakes, guests, usernames }: BetAgain): void {
+/** What the user has said about the bet before the claim was saved, whose outcomes have ids now */
+export function betDraftOf(claim: Claim, bet: NewBet): BetDraft {
+  const outcomes = asOutcomes(claim)
+  const guests = bet.people.filter(isGuest)
   const start = newBetDraft()
-  const isAlone = guests.length + usernames.length === 0
-  writeDraft<BetDraft>(betDraftName(claim), getOwner(), basisOfBet(start), {
+  return {
     ...start,
-    stakes,
-    guests: isAlone ? start.guests : guests.map((name, i) => ({ ...newGuest(i + 1), name })),
-    invited: usernames.map((text, i) => ({ ...newInvitation(), text, id: guests.length + i + 1 })),
-  })
+    ...{ stakes: bet.stakes, maxBet: bet.maxBet, groups: bet.groups ?? [] },
+    note: ownEntry(claim)?.note ?? '',
+    guests:
+      bet.people.length === 0
+        ? start.guests
+        : guests.map(({ key, name }, i) => ({
+            ...{ ...newGuest(i + 1), name },
+            numbers: (bet.guestNumbers[key] ?? []).map((n, k) => ({
+              ...n,
+              outcomeId: outcomes[k].id,
+            })),
+          })),
+    invited: bet.people
+      .filter(p => !isGuest(p))
+      .map(({ username, name, invite = 'username' as const }, i) => ({
+        id: guests.length + i + 1,
+        kind: invite,
+        text: username ?? name,
+      })),
+  }
+}
+
+/** So that the form for the bet starts with it, if it could not be sent with the claim. */
+export function fillInBet(claim: Claim, bet: NewBet): void {
+  const start = basisOfBet(newBetDraft())
+  writeDraft<BetDraft>(betDraftName(claim), getOwner(), start, betDraftOf(claim, bet))
 }
 
 /** The draft as the form shows it: with all numbers, for the outcomes that the claim has now. */

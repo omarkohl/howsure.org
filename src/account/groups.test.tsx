@@ -46,7 +46,14 @@ const JOIN = 'POST /api/groups/join'
 const memberPath = (method: string, id: number) => `${method} /api/groups/CHOIR/members/${id}`
 
 const list = (...groups: object[]) => ok({ groups })
-const summary = { id: 'CHOIR', name: 'Choir', members: 3, admin: true }
+const summary = {
+  id: 'CHOIR',
+  name: 'Choir',
+  members: 3,
+  admin: true,
+  usernames: ['baani', 'chau'],
+  lastWagerAt: null,
+}
 
 const click = async (role: 'button' | 'link' | 'tab', name: string | RegExp) =>
   userEvent.click(await screen.findByRole(role, { name }))
@@ -75,7 +82,14 @@ beforeEach(() => {
 
 describe('the list of groups', () => {
   it('is in the menu, and leads to each group', async () => {
-    server[LIST] = list(summary, { id: 'QUIZ', name: 'Quiz', members: 1, admin: false })
+    server[LIST] = list(summary, {
+      id: 'QUIZ',
+      name: 'Quiz',
+      members: 1,
+      admin: false,
+      usernames: [],
+      lastWagerAt: null,
+    })
     server[GROUP] = ok(ALL)
     await visit('/')
     await click('button', 'Menu')

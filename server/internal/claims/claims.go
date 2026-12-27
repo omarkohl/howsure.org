@@ -602,7 +602,8 @@ type Summary struct {
 	Text          string          `json:"text"`
 	ExpectedOn    *string         `json:"expectedOn"`
 	Outcomes      []store.Outcome `json:"outcomes"`
-	Others        []*string       `json:"others"` // their names; null: a deleted account
+	Others        []*string       `json:"others"`    // their names; null: a deleted account
+	Usernames     []*string       `json:"usernames"` // of the same people; null: no account
 	Probabilities []int64         `json:"probabilities"`
 	UpdatedAt     int64           `json:"updatedAt"`
 	Result        *Result         `json:"result"`
@@ -661,6 +662,7 @@ func (c *Claims) listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, err
 			ExpectedOn:    orNull(s.ExpectedOn),
 			Outcomes:      s.Outcomes,
 			Others:        s.Others,
+			Usernames:     s.Usernames,
 			Probabilities: s.Probabilities,
 			UpdatedAt:     s.UpdatedAt.Unix(),
 			Result:        viewOf(s.Result),

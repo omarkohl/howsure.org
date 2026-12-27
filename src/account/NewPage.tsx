@@ -1,9 +1,16 @@
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { DEFAULT_STAKES } from '../domain/defaults'
+import { listOf, t } from '../i18n'
+import Trans from '../i18n/Trans'
 import Link from '../Link'
 import { redirect } from '../navigation'
 import { pathFor } from '../routes'
+import { getSavedStakes } from '../storage/stakesPreference'
 import { decodeWagerFromHash } from '../storage/urlHash'
 import { getOwner } from './account'
+import { ApiError } from './api'
+import { betDraftOf, betDraftName, completed, MAX_OTHERS, toRound } from './bets'
+import { problemOfInvitation } from './checks'
 import {
   againInHash,
   claimPath,
@@ -11,25 +18,62 @@ import {
   draftOfAgain,
   draftOfResult,
   fitsQuickForm,
+  newBet,
   newDraft,
-  type BetAgain,
   type Claim,
+  type NewBet,
   type NewDraft,
 } from './claims'
-import { openKept, readDraft, writeDraft } from './drafts'
+import { save as saveChange } from './delivery'
+import { dropDraft, openKept, readDraft, writeDraft } from './drafts'
 import { ExpectedField, MoreFields, NumbersField } from './fields'
+import Why from './learn/Why'
 import { OfflineNote } from './notes'
 import { findWaiting } from './outbox'
 import SavedBefore from './SavedBefore'
+import { GroupChoice, StakeFields } from './table/BetFields'
+import PassDevice from './table/PassDevice'
+import PeopleSheet, { ROW } from './table/PeopleSheet'
+import {
+  byRecency,
+  EVERYONE,
+  fittingGroups,
+  groupAtFirst,
+  isGuest,
+  seated,
+  stranger,
+  type Friend,
+} from './table/people'
+import RoundTable, { PLACES } from './table/RoundTable'
+import TablePicker from './table/TablePicker'
+import { useKnown } from './table/useKnown'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, Page, TextArea, TextField } from './ui'
 import Unsaved from './Unsaved'
 import { useLoad } from './useLoad'
-import { useFitsColumns } from './useMinWidth'
+import { useIsOpen } from './useIsOpen'
 import { QUICK, useNewPrediction } from './useNewPrediction'
+import { useRequest } from './useRequest'
 import { usePrivateAddress } from './usePrivateAddress'
 import { useWaiting } from './useWaiting'
 import Waiting from './Waiting'
+
+/** Whom the user has chosen at the table, in the history entry of the page */
+export interface NewWith {
+  with: Friend[]
+  table: string
+}
+
+/** The form goes on with what is typed, but with the people of this time. A reload does not choose them again. */
+function peopleFromTable(name: string, owner: string): NewBet | null {
+  const state = window.history.state as Partial<NewWith> | null
+  if (!state?.with || !state.table) return null
+  window.history.replaceState(null, '', window.location.href)
+  const draft = readDraft<NewDraft>(name, owner, null)
+  const bet = { ...(draft?.bet ?? newBet()), people: state.with, table: state.table, groups: null }
+  if (draft) writeDraft(name, owner, null, { ...draft, bet })
+  return bet
+}
 
 /**
  * A new claim with the first numbers of the user. In the address can be a result of "How sure are you?",
@@ -56,18 +100,22 @@ export default function NewPage() {
     }
     return name
   })
+  const [bet] = useState(() => peopleFromTable(name, getOwner()!))
   if (isForeign) return null
   if (before) return <AgainForm name={name} id={before} />
   return (
     <NewForm
       name={name}
-      start={result ? () => ({ ...draftOfResult(result), key }) : newDraft}
+      start={() => ({
+        ...(result ? { ...draftOfResult(result), key } : newDraft()),
+        bet: bet ?? newBet(),
+      })}
       isResult={result !== null}
     />
   )
 }
 
-const TITLE = 'What do you think will happen?'
+const TITLE = 'What do you think will happen?' as const
 
 /** With the text and the people of a claim that is over. That one stays as it is. */
 function AgainForm({ name, id }: { name: string; id: string }) {
@@ -84,19 +132,22 @@ function LoadBefore({ id, onLoaded }: { id: string; onLoaded: (claim: Claim) => 
   useEffect(() => {
     if (data && isPossible) arrived(data)
   }, [data, isPossible])
-  const problem = error ?? (data && !isPossible && 'This has no result any more.')
+  const problem = error ?? (data && !isPossible && t('This has no result any more.'))
   return (
-    <Page title={TITLE} wide>
+    <Page title={t(TITLE)} wide>
       {problem ? (
         <div className="mt-6 space-y-3">
           <ErrorText>{problem}</ErrorText>
-          {error && <Button onClick={retry}>Try again</Button>}
+          {error && <Button onClick={retry}>{t('Try again')}</Button>}
           <p className="text-gray-700">
-            You can also <Link to="new">start with an empty form</Link>.
+            <Trans
+              text="You can also {start}."
+              start={<Link to="new">{t('start with an empty form')}</Link>}
+            />
           </p>
         </div>
       ) : (
-        <p className="mt-2 text-gray-700">Loading…</p>
+        <p className="mt-2 text-gray-700">{t('Loading…')}</p>
       )}
     </Page>
   )
@@ -115,137 +166,345 @@ function NewForm({
   isAgain?: boolean
 }) {
   const { draft, change, busy, error, earlier, save } = useNewPrediction({ name, start, isResult })
-  const fitsColumns = useFitsColumns()
-  const saveAndOpen = (form = '') =>
-    // "Back" must not lead to an empty form
-    save(result =>
-      redirect(
-        result.kind === 'saved'
-          ? claimPath(result.claim.id) + form
-          : pathFor('landing', import.meta.env.BASE_URL) // it is in the list there
-      )
+  const { bet = newBet(), again } = draft
+  const changeBet = (what: Partial<NewBet>) => change({ bet: { ...bet, ...what } })
+  const { groups, known } = useKnown()
+  const { people } = bet
+  const guests = people.filter(isGuest)
+  const fitting = people.length > 0 ? fittingGroups(groups, people) : []
+  const first = people.length > 0 ? groupAtFirst(groups, people, bet.table) : undefined
+  // A choice of the user stays as long as it is possible
+  const seenBy = bet.groups
+    ? fitting.filter(g => bet.groups!.some(chosen => chosen.id === g.id))
+    : first
+      ? [first]
+      : []
+  const stakes = bet.stakes ?? getSavedStakes() ?? DEFAULT_STAKES
+
+  const starting = useRequest()
+  const isOpen = useIsOpen()
+  const [isPassing, setIsPassing] = useState(false)
+  const [problem, setProblem] = useState('')
+
+  /** The claim is there. If the bet does not start, the form for it goes on: saving has filled it in. */
+  const startBet = (claim: Claim, bet: NewBet) =>
+    starting.run(async () => {
+      const url = claimPath(claim.id)
+      try {
+        const body = toRound(completed(claim, betDraftOf(claim, bet)))
+        const names = bet.groups?.map(g => g.name) ?? []
+        await saveChange({
+          ...{ kind: 'bet', claim, body },
+          ...(names.length > 0 && { groups: names }),
+        })
+        dropDraft(betDraftName(claim))
+        if (isOpen()) redirect(url)
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error
+        if (isOpen()) redirect(`${url}#bet`, { notStarted: error.message } satisfies NotStarted)
+      }
+    })
+
+  const send = (what: Partial<NewBet> = {}) => {
+    const sent = { ...bet, ...what, groups: seenBy.map(({ id, name }) => ({ id, name })) }
+    void save(
+      result => {
+        if (result.kind === 'saved' && people.length > 0) void startBet(result.claim, sent)
+        // "Back" must not lead to an empty form
+        else if (result.kind === 'saved') redirect(claimPath(result.claim.id))
+        else redirect(pathFor('landing', import.meta.env.BASE_URL)) // it is in the list there
+      },
+      { bet: people.length > 0 ? sent : undefined }
     )
-  const { again } = draft
-  // What was different from the usual the last time can be out of date
-  const [showsAll] = useState(() => isAgain && !fitsQuickForm(draft))
+  }
+
+  const submit = () => {
+    setProblem('')
+    if (people.length > 0 && bet.maxBet.lessThan('0.01')) {
+      return setProblem(t('Say how much is at stake.'))
+    }
+    if (guests.length > 0 && draft.text.trim()) return setIsPassing(true)
+    send()
+  }
+
+  const isBusy = busy || starting.busy
   const waits = useWaiting().some(({ key }) => key === draft.key)
+  if (isPassing && guests.length > 0) {
+    return (
+      <PassDevice
+        text={draft.text.trim()}
+        outcomes={draft.outcomes}
+        guests={guests}
+        busy={isBusy}
+        error={error}
+        onDone={guestNumbers => send({ guestNumbers })}
+        onCancel={() => setIsPassing(false)}
+      />
+    )
+  }
   return (
-    <Page title={TITLE} wide>
+    <Page title={t(TITLE)} wide>
       {isAgain && (
-        <p className="mt-2 text-gray-700">
+        <p className="mt-2 wrap-anywhere text-gray-700">
           {draft.isOfGroup
-            ? 'Filled in with the text from a group. Not saved yet.'
-            : `Filled in with an earlier ${again ? 'wager' : 'prediction'}. Change what is different this time, for example a date in the text. Not saved yet.`}
+            ? t('Filled in with the text from a group. Not saved yet.')
+            : again
+              ? t(
+                  'Filled in with an earlier wager. Change what is different this time. Not saved yet.'
+                )
+              : t(
+                  'Filled in with an earlier prediction. Change what is different this time. Not saved yet.'
+                )}{' '}
+          {again &&
+            again.missing.length > 0 &&
+            t('Not filled in: {names}.', { names: listOf(again.missing) })}
         </p>
       )}
       {isResult && (
         <p className="mt-2 text-gray-700">
-          Filled in with your result from “How sure are you?”. Not saved yet.
+          {t('Filled in with your result from “How sure are you?”. Not saved yet.')}
         </p>
       )}
       <OfflineNote checksFirst>
-        Save it anyway: it waits on this device and is sent when there is a connection.
+        {t('Save it anyway: it waits on this device and is sent when there is a connection.')}
       </OfflineNote>
       {waits && (
         <p className="mt-4 text-sm text-gray-900">
-          This is saved on this device and waits for a connection. If you change something, save it
-          again.
+          {t(
+            'This is saved on this device and waits for a connection. If you change something, save it again.'
+          )}
         </p>
       )}
       <Waiting except={draft.key} />
-      <Unsaved except={draft.key}>These are only on this device. Open them to save them.</Unsaved>
+      <Unsaved except={draft.key}>
+        {t('These are only on this device. Open them to save them.')}
+      </Unsaved>
       <form
         noValidate
         onKeyDown={toNumbersOnEnter}
         onSubmit={event => {
           event.preventDefault()
-          void saveAndOpen(again && '#bet')
+          submit()
         }}
-        className="mt-6 grid gap-x-12 gap-y-6 max-lg:max-w-2xl lg:grid-cols-[3fr_2fr] lg:grid-rows-[auto_1fr]"
+        className="mt-6 grid gap-x-12 gap-y-8 max-lg:max-w-2xl lg:grid-cols-[minmax(0,1fr)_26rem]"
       >
-        <div className="min-w-0 space-y-6">
-          <TextField
-            label="Claim"
-            placeholder="It will snow on New Year’s Eve"
-            autoFocus
-            autoComplete="off"
-            enterKeyHint="next"
-            wide
-            value={draft.text}
-            onChange={text => change({ text })}
-          />
-          <NumbersField
-            outcomes={draft.outcomes}
-            numbers={draft.numbers}
-            onChange={numbers => change({ numbers })}
+        <div className="min-w-0 space-y-8">
+          <div>
+            <TextField
+              label={t('Claim')}
+              placeholder={t('It will snow on New Year’s Eve')}
+              autoFocus
+              autoComplete="off"
+              enterKeyHint="next"
+              wide
+              value={draft.text}
+              onChange={text => change({ text })}
+            />
+            <Why lesson="question" text="What is a good question?" />
+          </div>
+          <div>
+            <h2 className="font-semibold text-gray-900">{t('How likely is it?')}</h2>
+            <NumbersField
+              whose={t('Your')}
+              outcomes={draft.outcomes}
+              numbers={draft.numbers}
+              onChange={numbers => change({ numbers })}
+            />
+            <div className="flex flex-wrap gap-x-6">
+              <Why lesson="find" text="How do I find my number?" />
+              {people.length > 0 && (
+                <Why lesson="honest" text="Can I win more with another number?" />
+              )}
+            </div>
+          </div>
+          <TextArea
+            label={t('Why?')}
+            optional
+            value={draft.note}
+            onChange={note => change({ note })}
           />
           <ExpectedField
-            hint="You are reminded then to say what happened."
+            hint={t('You are reminded then to say what happened.')}
             draft={draft}
             onChange={change}
           />
-          <TextArea label="Why?" optional value={draft.note} onChange={note => change({ note })} />
         </div>
-        {/* Beside the rest if there is room, and then open: the user can still close it */}
-        <details open={fitsColumns || showsAll} className="min-w-0 lg:row-span-2">
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-blue-700">
-            Other outcomes, details
-          </summary>
-          <div className="mt-2 space-y-6">
-            <MoreFields draft={draft} onChange={change} />
-          </div>
-        </details>
-        <div className="min-w-0 space-y-6">
-          {error && <ErrorText>{error}</ErrorText>}
-          {earlier && (
-            <SavedBefore id={earlier}>
-              Your first try was saved, without your last changes.
-            </SavedBefore>
+        <div className="min-w-0 space-y-3 lg:row-span-2">
+          <h2 className="font-semibold text-gray-900">{t('Who bets with you?')}</h2>
+          <TableOfPeople bet={bet} groups={groups} known={known} onChange={changeBet} />
+        </div>
+        <div className="min-w-0 space-y-8">
+          {people.length > 0 && (
+            <>
+              <StakeFields bet={bet} stakes={stakes} onChange={changeBet} />
+              <GroupChoice
+                key={people.map(p => p.key).join()}
+                fitting={fitting}
+                chosen={seenBy.map(g => g.id)}
+                onChange={groups => changeBet({ groups })}
+              />
+            </>
           )}
-          <div className="flex gap-3">
-            {again ? (
-              <>
-                <Button wide onClick={() => void saveAndOpen()}>
-                  Save
-                </Button>
-                <Button submit look="primary" wide>
-                  {busy ? 'Saving…' : 'Save and bet'}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button submit look="primary" wide>
-                  {busy ? 'Saving…' : 'Save'}
-                </Button>
-                <Button wide onClick={() => void saveAndOpen('#bet')}>
-                  Save and bet
-                </Button>
-              </>
+          <details
+            open={!fitsQuickForm({ ...draft, note: '', bet: undefined })}
+            className="min-w-0"
+          >
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-blue-700">
+              {t('Other outcomes, details')}
+            </summary>
+            <div className="mt-2 space-y-6">
+              <MoreFields draft={draft} onChange={change} />
+            </div>
+          </details>
+          <div className="space-y-3">
+            {(problem || error) && <ErrorText>{problem || error}</ErrorText>}
+            {earlier && (
+              <SavedBefore id={earlier}>
+                {t('Your first try was saved, without your last changes.')}
+              </SavedBefore>
             )}
+            <Button submit look="primary" wide>
+              {isBusy
+                ? t('Saving…')
+                : people.length === 0
+                  ? t('Save')
+                  : guests.length === people.length
+                    ? t('Bet with {names}', { names: listOf(people.map(p => p.name)) })
+                    : t('Invite {names}', {
+                        names: listOf(people.filter(p => !isGuest(p)).map(p => p.name)),
+                      })}
+            </Button>
+            <p className="text-sm wrap-anywhere text-gray-600">
+              {people.length === 0
+                ? t(
+                    'Nobody is chosen, so this is a prediction just for you. You can still bet on it later.'
+                  )
+                : guests.length > 0
+                  ? t('Next, you give the device to {names}. Nobody sees your number until then.', {
+                      names: listOf(guests.map(p => p.name)),
+                    })
+                  : t('Nobody sees your number before the others have said theirs.')}
+            </p>
           </div>
-          <Hint>
-            {again
-              ? whoIsAsked(again)
-              : 'Only you see a prediction. Bet if somebody disagrees; you can still make it a wager later.'}
-          </Hint>
         </div>
       </form>
     </Page>
   )
 }
 
-const Hint = ({ children }: { children: ReactNode }) => (
-  <p className="-mt-3 text-sm wrap-anywhere text-gray-600">{children}</p>
-)
+/** Why the page of the claim has opened with the form for the bet */
+export interface NotStarted {
+  notStarted?: string
+}
 
-/** Before the page with the people opens */
-function whoIsAsked({ names, missing }: BetAgain): string {
-  return [
-    'Only you see it until you bet.',
-    names.length > 0 &&
-      `“Save and bet” opens the form for the bet, with ${names.join(', ')} filled in. You can remove each of them there, and nobody is invited before you send it.`,
-    missing.length > 0 && `Not filled in: ${missing.join(', ')}. You can add them there.`,
-  ]
-    .filter(Boolean)
-    .join(' ')
+/** The seats of the group at whose table the user sits. A tap is enough to bet with somebody. */
+function TableOfPeople({
+  bet: { people, table: asked },
+  groups,
+  known,
+  onChange,
+}: {
+  bet: NewBet
+  groups: ReturnType<typeof useKnown>['groups']
+  known: Friend[]
+  onChange: (change: Partial<NewBet>) => void
+}) {
+  const [isSearching, setIsSearching] = useState(false)
+  const group = groups.find(g => g.id === asked)
+  const table = group?.id ?? EVERYONE
+  const here = group ? known.filter(f => f.username && group.usernames.includes(f.username)) : known
+  const { seats, more } = seated(here, people, PLACES)
+  const toggle = (friend: Friend) => {
+    const isIn = people.some(p => p.key === friend.key)
+    if (!isIn && people.length >= MAX_OTHERS) return
+    onChange({
+      people: isIn ? people.filter(p => p.key !== friend.key) : [...people, friend],
+    })
+  }
+  return (
+    <>
+      <TablePicker groups={groups} table={table} onChange={table => onChange({ table })} />
+      <RoundTable
+        label={t('Who bets with you?')}
+        seats={seats}
+        more={more}
+        chosen={people}
+        onToggle={toggle}
+        onMore={() => setIsSearching(true)}
+      >
+        <p className="text-base leading-tight font-medium wrap-anywhere">
+          {people.length === 0
+            ? t('Tap whoever sees it differently')
+            : t('You and {names}', { names: listOf(people.map(p => p.name)) })}
+        </p>
+      </RoundTable>
+      {people.length >= MAX_OTHERS && (
+        <p role="status" className="text-sm text-gray-700">
+          {t('A wager has room for 8 people, you included.')}
+        </p>
+      )}
+      <PeopleSheet
+        title={t('Who bets with you?')}
+        isOpen={isSearching}
+        people={[
+          ...people.filter(p => !known.some(k => k.key === p.key)),
+          ...byRecency(here, known),
+          ...known.filter(k => !here.some(h => h.key === k.key)),
+        ]}
+        chosen={people}
+        onToggle={toggle}
+        onClose={() => setIsSearching(false)}
+        extra={(typed, done) => (
+          <Strangers
+            typed={typed}
+            onInvite={friend => {
+              toggle(friend)
+              done()
+            }}
+          />
+        )}
+      />
+    </>
+  )
+}
+
+/** For somebody with whom the user has never bet: by username, by mail, or with a link to send in a chat */
+function Strangers({ typed, onInvite }: { typed: string; onInvite: (friend: Friend) => void }) {
+  if (!typed) {
+    return (
+      <p className="text-sm text-gray-700">
+        {t('For somebody new, type a name, a username or an email address.')}
+      </p>
+    )
+  }
+  const isMail = typed.includes('@')
+  const username = typed.toLowerCase()
+  const isUsername = problemOfInvitation({ kind: 'username', text: username }) === null
+  return (
+    <ul aria-label={t('Invite')} className="-mx-2">
+      {(isMail
+        ? [{ friend: stranger('email', typed), text: t('Invite {name} by mail', { name: typed }) }]
+        : [
+            {
+              friend: stranger('link', typed),
+              text: t('Invite {name} with a link', { name: typed }),
+            },
+            ...(isUsername
+              ? [
+                  {
+                    friend: { key: `@${username}`, name: username, username },
+                    text: t('Invite the user {name}', { name: username }),
+                  },
+                ]
+              : []),
+          ]
+      ).map(({ friend, text }) => (
+        <li key={friend.key}>
+          <button type="button" onClick={() => onInvite(friend)} className={ROW}>
+            <span className="font-medium wrap-anywhere text-blue-700 underline">{text}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
 }

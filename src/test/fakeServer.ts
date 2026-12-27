@@ -105,6 +105,8 @@ export function startFakeServer() {
     'GET /api/me/offline': refused(500, 'internal'),
     'GET /api/blocks': ok({ people: [] }),
     'GET /api/groups': ok({ groups: [] }),
+    'GET /api/people': ok({ people: [] }),
+    'GET /api/claims?kind=wagers': ok({ claims: [] }),
     'GET /api/tasks': ok({
       invitations: [],
       rounds: [],

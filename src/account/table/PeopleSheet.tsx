@@ -1,0 +1,109 @@
+import { useState, type ReactNode } from 'react'
+import { t } from '../../i18n'
+import { TextField } from '../ui'
+import Face from './Face'
+import { guest, isFound, isGuest, type Friend } from './people'
+import Sheet from './Sheet'
+
+export const ROW =
+  'flex min-h-13 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-gray-100 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset aria-pressed:bg-gray-100'
+
+/** Everybody whom the user knows, to search. A name that nobody has can become a guest. */
+export default function PeopleSheet({
+  title,
+  isOpen,
+  people,
+  chosen,
+  describe,
+  onToggle,
+  onClose,
+  extra,
+}: {
+  title: string
+  isOpen: boolean
+  people: Friend[]
+  chosen: Friend[]
+  /** The line below a name */
+  describe?: (friend: Friend) => string
+  onToggle: (friend: Friend) => void
+  onClose: () => void
+  /** Other ways to add somebody, for what is typed */
+  extra?: (typed: string, done: () => void) => ReactNode
+}) {
+  const [search, setSearch] = useState('')
+  const typed = search.trim()
+  const close = () => {
+    setSearch('')
+    onClose()
+  }
+  const found = people.filter(f => isFound(typed, f.name, f.username))
+  const newGuest = guest(typed)
+  const isKnown = people.some(f => f.key === newGuest.key)
+  return (
+    <Sheet title={title} isOpen={isOpen} onClose={close}>
+      <TextField
+        label={t('Search, or type a new name')}
+        autoComplete="off"
+        wide
+        value={search}
+        onChange={setSearch}
+      />
+      <ul className="-mx-2 min-h-0 overflow-y-auto">
+        {found.map(friend => {
+          const isOn = chosen.some(c => c.key === friend.key)
+          return (
+            <li key={friend.key}>
+              <button
+                type="button"
+                aria-pressed={isOn}
+                onClick={() => onToggle(friend)}
+                className={ROW}
+              >
+                <Face person={friend} className="size-10 text-sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium wrap-anywhere text-gray-900">
+                    {friend.name}
+                  </span>
+                  <span className="block text-sm wrap-anywhere text-gray-700">
+                    {[
+                      isGuest(friend)
+                        ? t('guest')
+                        : friend.username !== friend.name && friend.username,
+                      describe?.(friend),
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </span>
+                </span>
+                {isOn && <span className="text-sm text-gray-900">{t('chosen')}</span>}
+              </button>
+            </li>
+          )
+        })}
+        {typed && !isKnown && (
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                onToggle(newGuest)
+                close()
+              }}
+              className={ROW}
+            >
+              <Face person={newGuest} className="size-10 text-sm" />
+              <span>
+                <span className="block font-medium wrap-anywhere text-gray-900">
+                  {t('Add {name} as a guest', { name: typed })}
+                </span>
+                <span className="block text-sm text-gray-700">
+                  {t('Without an account. You enter the number together.')}
+                </span>
+              </span>
+            </button>
+          </li>
+        )}
+      </ul>
+      {extra?.(typed, close)}
+    </Sheet>
+  )
+}

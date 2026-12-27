@@ -884,13 +884,20 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [id, name, members, admin]
+                      required: [id, name, members, admin, usernames, lastWagerAt]
                       additionalProperties: false
                       properties:
                         id: { type: string }
                         name: { $ref: '#/components/schemas/GroupName' }
                         members: { type: integer, description: How many there are }
                         admin: { $ref: '#/components/schemas/IsAdmin' }
+                        usernames:
+                          description: Of the other members
+                          type: array
+                          items: { type: string }
+                        lastWagerAt:
+                          description: When the group got the last wager in which the user takes part
+                          oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
         default: { $ref: '#/components/responses/Error' }
     post:
       summary: Make a group, with the user as its first admin
@@ -2141,6 +2148,7 @@ components:
         - expectedOn
         - outcomes
         - others
+        - usernames
         - probabilities
         - updatedAt
         - result
@@ -2164,6 +2172,10 @@ components:
           items: { $ref: '#/components/schemas/Outcome' }
         others:
           description: The names of the other people, null for a deleted account
+          type: array
+          items: { type: [string, 'null'] }
+        usernames:
+          description: Of the same people, in the same order; null for whoever has no account
           type: array
           items: { type: [string, 'null'] }
         probabilities:

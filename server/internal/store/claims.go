@@ -73,6 +73,7 @@ type Summary struct {
 	Claim
 	Outcomes      []Outcome
 	Others        []*string // the names of the other participants, nil for a deleted user
+	Usernames     []*string // of the same people, nil for whoever has no account
 	Probabilities []int64
 	UpdatedAt     time.Time
 	Payout        *int64 // of all rounds; nil without a bet or a valid result
@@ -362,6 +363,9 @@ func (t *Tx) ClaimsOf(user int64, wagers bool, endAfter time.Time) ([]Summary, e
 				SELECT json_group_array(coalesce(display_name, username, guest_name) ORDER BY others.id)
 				FROM participants AS others LEFT JOIN users ON users.id = others.user_id
 				WHERE others.claim_id = claims.id AND others.id <> participants.id), (
+				SELECT json_group_array(username ORDER BY others.id)
+				FROM participants AS others LEFT JOIN users ON users.id = others.user_id
+				WHERE others.claim_id = claims.id AND others.id <> participants.id), (
 				SELECT json_group_array(json_object('id', id, 'label', label) ORDER BY position)
 				FROM outcomes WHERE claim_id = claims.id), (
 				SELECT json_group_array(probability ORDER BY position)
@@ -392,14 +396,14 @@ func (t *Tx) ClaimsOf(user int64, wagers bool, endAfter time.Time) ([]Summary, e
 		func(rows *sql.Rows) (s Summary, err error) {
 			var created, updated int64
 			var result resultColumns
-			var others, outcomes, probabilities, proposals []byte
+			var others, usernames, outcomes, probabilities, proposals []byte
 			if err := rows.Scan(&s.ID, &s.OwnerID, &s.Text, &s.Details, &s.ExpectedOn, &s.Stakes, &created,
-				&result.outcome, &result.knownOn, &result.knownAt, &result.set, &result.made, &updated, &s.Payout, &others, &outcomes,
+				&result.outcome, &result.knownOn, &result.knownAt, &result.set, &result.made, &updated, &s.Payout, &others, &usernames, &outcomes,
 				&probabilities, &s.Waits, &s.Asked, &s.HasBet, &s.Shared, &s.Left, &proposals); err != nil {
 				return s, err
 			}
 			s.CreatedAt, s.UpdatedAt, s.Result = time.Unix(created, 0), time.Unix(updated, 0), result.result()
-			return s, errors.Join(json.Unmarshal(others, &s.Others), json.Unmarshal(outcomes, &s.Outcomes),
+			return s, errors.Join(json.Unmarshal(others, &s.Others), json.Unmarshal(usernames, &s.Usernames), json.Unmarshal(outcomes, &s.Outcomes),
 				json.Unmarshal(probabilities, &s.Probabilities), json.Unmarshal(proposals, &s.Proposals))
 		})
 }

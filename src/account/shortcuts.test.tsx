@@ -55,7 +55,15 @@ const claim = (id: string): Claim => ({
   },
 })
 const summary = (id: string): ClaimSummary => ({
-  ...{ id, text: `It is ${id}`, expectedOn: null, others: [], result: null, stakes: null },
+  ...{
+    id,
+    text: `It is ${id}`,
+    expectedOn: null,
+    others: [],
+    usernames: [],
+    result: null,
+    stakes: null,
+  },
   ...{
     payout: null,
     score: null,
@@ -200,10 +208,9 @@ describe('on a wide screen', () => {
     expect(screen.getByRole('link', { name: 'My predictions' })).toHaveAttribute('href', '/claims')
   })
 
-  it('a new prediction shows all of its fields, and says that a wager can follow', async () => {
+  it('a new prediction says that a wager can follow', async () => {
     server['POST /api/claims'] = refused(400, 'invalid')
     await visit('/new')
-    expect(await screen.findByRole('button', { name: 'Add Outcome' })).toBeVisible()
-    expect(screen.getByText(/you can still make it a wager later/)).toBeVisible()
+    expect(await screen.findByText(/You can still bet on it later/)).toBeVisible()
   })
 })

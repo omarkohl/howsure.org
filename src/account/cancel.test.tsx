@@ -296,7 +296,14 @@ describe('a cancelled round', () => {
 
 describe('the start page', () => {
   const summary = (id: string, text: string, voted: boolean) => ({
-    ...{ id, text, expectedOn: null, outcomes: WAGER.outcomes, others: ['Chau'] },
+    ...{
+      id,
+      text,
+      expectedOn: null,
+      outcomes: WAGER.outcomes,
+      others: ['Chau'],
+      usernames: [null],
+    },
     ...{ probabilities: [9000, 1000], updatedAt: STARTED, result: null, stakes: 'eur' },
     ...{
       payout: null,

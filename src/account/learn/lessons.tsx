@@ -1,0 +1,199 @@
+import type { ReactNode } from 'react'
+import { t, type Text } from '../../i18n'
+import Link from '../../Link'
+import { Exaggeration, Steps, TenThings } from './Parts'
+
+/** Short texts about betting and good thinking. Each one opens where its question comes up. */
+
+export const LESSON_IDS = [
+  'why',
+  'percent',
+  'find',
+  'honest',
+  'fair',
+  'sure',
+  'question',
+  'wrong',
+  'gambling',
+] as const
+export type LessonId = (typeof LESSON_IDS)[number]
+
+interface Lesson {
+  title: Text
+  /** In one line */
+  short: Text
+  Body: () => ReactNode
+}
+
+export const LESSONS: Record<LessonId, Lesson> = {
+  why: {
+    title: 'Why bet with friends?',
+    short: 'Talk is cheap. A small stake makes us think.',
+    Body: () => (
+      <>
+        <p>
+          {t(
+            'It costs nothing to say “I am sure”. With something at stake, even a cookie, we ask ourselves: am I really?'
+          )}
+        </p>
+        <p>
+          {t(
+            'That is the point here. A bet shows who sees something that you do not see, and later who was closer to the truth. The amount does not matter much.'
+          )}
+        </p>
+      </>
+    ),
+  },
+  percent: {
+    title: 'What does 70% mean?',
+    short: 'A number for “maybe” that you can check later.',
+    Body: () => (
+      <>
+        <TenThings />
+        <p>
+          {t(
+            'One result cannot tell whether a number was good. Many can. If everything that you call 70% happens, you were not sure enough.'
+          )}
+        </p>
+      </>
+    ),
+  },
+  find: {
+    title: 'How do I find my number?',
+    short: 'Start with how often such things happen.',
+    Body: () => (
+      <>
+        <Steps
+          steps={[
+            {
+              title: 'Look from the outside.',
+              text: 'How often do things like this happen? If 3 of the last 10 building projects were ready on time, start near 30%.',
+            },
+            {
+              title: 'Then look at this case.',
+              text: 'What is different here? Move the number, but only a little.',
+            },
+            {
+              title: 'Imagine that you are wrong.',
+              text: 'If a good reason comes to mind quickly, you are too sure.',
+            },
+          ]}
+        />
+        <p>
+          <Link to="elicit">{t('Find your number by comparing it with a spinner')}</Link>
+        </p>
+      </>
+    ),
+  },
+  honest: {
+    title: 'Why is my honest number the best one?',
+    short: 'Try it: to say more than you believe costs you.',
+    Body: () => (
+      <>
+        <Exaggeration />
+        <p>
+          {t(
+            'This is what the Brier score does, which decides who gets how much. No trick wins more, only knowing more.'
+          )}
+        </p>
+      </>
+    ),
+  },
+  fair: {
+    title: 'Why not simply even odds?',
+    short: 'Because two people are rarely equally sure.',
+    Body: () => (
+      <>
+        <p>{t('You say 70%, Bob says 45%.')}</p>
+        <dl className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl bg-amber-50 p-3">
+            <dt className="font-semibold">{t('Even odds, for 5 €')}</dt>
+            <dd>{t('You expect to win 2.00 €, Bob expects only 0.50 €.')}</dd>
+          </div>
+          <div className="rounded-xl bg-amber-50 p-3">
+            <dt className="font-semibold">{t('With your numbers, for up to 10 €')}</dt>
+            <dd>{t('Both of you expect to win the same: 0.63 €.')}</dd>
+          </div>
+        </dl>
+        <p>
+          {t(
+            'And if you say 70% and Bob says 90%? With even odds, both want the same side, so there is no bet. Here there is one.'
+          )}
+        </p>
+      </>
+    ),
+  },
+  sure: {
+    title: 'Why am I too sure?',
+    short: 'Most people are, above all with hard questions.',
+    Body: () => (
+      <>
+        <p>
+          {t(
+            'We remember the reasons for our opinion and forget to look for the others. That feels like knowledge.'
+          )}
+        </p>
+        <p>
+          {t('What helps: quick feedback, many small predictions, and friends who disagree.')}{' '}
+          <Link to="stats">{t('See how sure you should be')}</Link>
+        </p>
+      </>
+    ),
+  },
+  question: {
+    title: 'What is a good question?',
+    short: 'One that nobody needs to argue about later.',
+    Body: () => (
+      <Steps
+        steps={[
+          { title: 'It has an end.', text: 'Not “soon”, but “before 1 March”.' },
+          {
+            title: 'Anybody can check it.',
+            text: 'Not “the party is good”, but “the last guest leaves after 2 o’clock”.',
+          },
+          {
+            title: 'You disagree about it.',
+            text: 'If all say 95%, look for another question.',
+          },
+        ]}
+      />
+    ),
+  },
+  wrong: {
+    title: 'Was I wrong?',
+    short: 'One surprise can be bad luck. Ten are a pattern.',
+    Body: () => (
+      <>
+        <p>
+          {t(
+            'You said 90% and it did not happen? That alone is no mistake: it should happen 1 time in 10.'
+          )}
+        </p>
+        <p>
+          {t(
+            'Ask two questions. Did somebody else see it coming, and what did they know? And how often does this happen to you at 90%?'
+          )}{' '}
+          <Link to="stats">{t('My statistics')}</Link>
+        </p>
+      </>
+    ),
+  },
+  gambling: {
+    title: 'Is this gambling?',
+    short: 'No. Nobody earns money with your bets.',
+    Body: () => (
+      <>
+        <p>
+          {t(
+            'Gambling lives from chance, big hopes and a house that always wins. Here there is no house: what one friend loses, another one gets, and no money moves through this site.'
+          )}
+        </p>
+        <p>
+          {t(
+            'Keep the stakes so small that losing is funny. If it is ever hard for you to stop betting, please do not use this app, and talk to somebody about it.'
+          )}
+        </p>
+      </>
+    ),
+  },
+}

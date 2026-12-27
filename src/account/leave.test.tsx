@@ -167,7 +167,7 @@ describe('leaving a wager', () => {
 
 describe('the list', () => {
   const summary = (text: string, left: boolean) => ({
-    ...{ id: text.replace(' ', '-'), text, expectedOn: null, others: ['Chau'] },
+    ...{ id: text.replace(' ', '-'), text, expectedOn: null, others: ['Chau'], usernames: [null] },
     ...{ outcomes: WAGER.outcomes, probabilities: [7000, 3000], updatedAt: 1, result: null },
     ...{ stakes: 'eur', payout: null, score: null, waiting: false, asked: false, hasBet: true },
     ...{ mayWithdraw: false, shared: true, left, proposals: [] },

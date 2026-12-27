@@ -45,7 +45,8 @@ test.describe('Wagers with people who are here', () => {
     await page.keyboard.type('It will rain on Sunday')
     await page.keyboard.press('Enter')
     await page.keyboard.type('70')
-    await button(page, 'Save and bet').click()
+    await button(page, 'Save').click()
+    await button(page, 'Make it a wager').click()
     await expect(names(page)).toBeFocused()
     await page.keyboard.type('Baani')
     await page.keyboard.press('Enter')
@@ -83,7 +84,8 @@ test.describe('Wagers with people who are here', () => {
     await button(page, 'Add Outcome').click()
     const labels = page.getByPlaceholder('Outcome label')
     for (const [i, horse] of ['Ann', 'Bo', 'Cy'].entries()) await labels.nth(i).fill(horse)
-    await button(page, 'Save and bet').click() // everybody has a third
+    await button(page, 'Save').click() // everybody has a third
+    await button(page, 'Make it a wager').click()
 
     // An own number for the bet, and four others. Two of them say the same, but cannot lose the same:
     // the text of the claim decides who gets the rest
@@ -174,10 +176,11 @@ test.describe('Wagers with people who are here', () => {
     await nav(page).getByRole('link', { name: 'Predictions' }).click()
     await nav(page).getByRole('link', { name: 'New' }).click()
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will rain')
-    await button(page, 'Save and bet').click()
+    await button(page, 'Save').click()
+    await button(page, 'Make it a wager').click()
     await names(page).fill('Baani')
     await page.goBack()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('My predictions')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('It will rain')
     await page.goForward()
     await expect(names(page)).toHaveValue('Baani')
     await amount(page).fill('1')
@@ -277,7 +280,8 @@ test.describe('Accessibility', () => {
     const labels = page.getByPlaceholder('Outcome label')
     await labels.nth(0).fill(LONG)
     await labels.nth(2).fill('Nobody')
-    await button(page, 'Save and bet').click()
+    await button(page, 'Save').click()
+    await button(page, 'Make it a wager').click()
     const long = LONG.slice(0, 50)
     await names(page).fill(long)
     await button(page, '+ Another person').click()

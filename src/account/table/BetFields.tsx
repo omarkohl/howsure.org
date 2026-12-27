@@ -1,0 +1,117 @@
+import Decimal from 'decimal.js'
+import { useState } from 'react'
+import { t } from '../../i18n'
+import { isDiscreteStake } from '../../domain/stakes'
+import { rounding } from '../bets'
+import type { NewBet } from '../claims'
+import { AmountField } from '../fields'
+import type { GroupSummary } from '../groups'
+import Why from '../learn/Why'
+import Pills from '../Pills'
+import { isGuest } from './people'
+
+const QUICK_MONEY = [2, 5, 10, 20]
+const QUICK_THINGS = [1, 2, 3, 5]
+
+/** How much is at stake: a few usual amounts, and a field for any other one */
+export function StakeFields({
+  bet,
+  stakes,
+  onChange,
+}: {
+  bet: NewBet
+  /** The unit, also if the user has not chosen it */
+  stakes: string
+  onChange: (change: Partial<NewBet>) => void
+}) {
+  const usual = isDiscreteStake(stakes) ? QUICK_THINGS : QUICK_MONEY
+  const invites = !bet.people.every(isGuest)
+  return (
+    <section aria-label={t('What is at stake?')} className="space-y-3">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="font-semibold text-gray-900">{t('What is at stake?')}</h2>
+        <Why lesson="why" text="Why a stake?" />
+      </div>
+      <Pills
+        label={t('Usual amounts')}
+        options={usual.map(n => ({ value: String(n), name: String(n) }))}
+        value={bet.maxBet.toString()}
+        onChange={n => onChange({ maxBet: new Decimal(n) })}
+      />
+      <AmountField
+        label={invites ? t('You bet at most') : t('Everyone bets at most')}
+        maxBet={bet.maxBet}
+        stakes={stakes}
+        onChange={onChange}
+      />
+      <p className="text-sm text-gray-600">
+        {t('Whoever is further off pays the others, up to this amount.')}{' '}
+        {invites && t('The others choose their own amounts. The lowest one counts for everybody.')}
+        {rounding(1 + bet.people.length, stakes)}
+      </p>
+    </section>
+  )
+}
+
+/** So many without a further tap */
+const FEW = 3
+
+/** Which groups see the wager. Only those with everybody in it are there to choose. */
+export function GroupChoice({
+  fitting,
+  chosen,
+  onChange,
+}: {
+  fitting: GroupSummary[]
+  /** The ids */
+  chosen: string[]
+  onChange: (groups: GroupSummary[]) => void
+}) {
+  const [showsAll, setShowsAll] = useState(false)
+  // What is chosen at first comes first. After that, nothing moves
+  const [first] = useState(chosen)
+  if (fitting.length === 0) return null
+  const ordered = [
+    ...fitting.filter(g => first.includes(g.id)),
+    ...fitting.filter(g => !first.includes(g.id)),
+  ]
+  const shown = ordered.filter((g, i) => showsAll || i < FEW || chosen.includes(g.id))
+  return (
+    <fieldset className="space-y-2">
+      <legend className="font-semibold text-gray-900">{t('Who else can see it?')}</legend>
+      <div className="flex flex-wrap gap-x-6">
+        {shown.map(group => (
+          <label key={group.id} className="flex min-h-11 items-center gap-2 text-gray-900">
+            <input
+              type="checkbox"
+              checked={chosen.includes(group.id)}
+              onChange={({ target }) =>
+                onChange(
+                  fitting.filter(g => (g.id === group.id ? target.checked : chosen.includes(g.id)))
+                )
+              }
+              className="size-5 shrink-0"
+            />
+            <span className="min-w-0 wrap-anywhere">{group.name}</span>
+          </label>
+        ))}
+        {shown.length < fitting.length && (
+          <button
+            type="button"
+            onClick={() => setShowsAll(true)}
+            className="min-h-11 text-sm font-medium text-blue-700 underline"
+          >
+            {t('{n} more', { n: fitting.length - shown.length })}
+          </button>
+        )}
+      </div>
+      <p className="text-sm text-gray-600">
+        {chosen.length > 0
+          ? t(
+              'All members of the group see the wager, its numbers and your note, but only after the start.'
+            )
+          : t('Only the people in the wager see it.')}
+      </p>
+    </fieldset>
+  )
+}

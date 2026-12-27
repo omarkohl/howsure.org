@@ -373,7 +373,14 @@ describe('an edit that waits for a connection while others agree to a change', (
 
 describe('the start page', () => {
   const summary = (id: string, text: string, voted: boolean) => ({
-    ...{ id, text, expectedOn: null, outcomes: WAGER.outcomes, others: ['Chau'] },
+    ...{
+      id,
+      text,
+      expectedOn: null,
+      outcomes: WAGER.outcomes,
+      others: ['Chau'],
+      usernames: [null],
+    },
     ...{ probabilities: [9000, 1000], updatedAt: STARTED, result: null, stakes: 'eur' },
     ...{ payout: null, score: null, waiting: false, asked: false, hasBet: true },
     ...{ mayWithdraw: false, shared: true },

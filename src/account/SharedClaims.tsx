@@ -20,50 +20,9 @@ export default function SharedClaims({ group: { shared, withdrawn } }: { group: 
         </p>
       ) : (
         <ul aria-label="Shared predictions and wagers" className="space-y-3">
-          {shared.map(({ id, text, logs, wager, outcomes, result, expectedOn, sharedAt }) => (
-            <li key={id}>
-              <Link
-                to="claims"
-                suffix={`/${id}`}
-                className="block rounded-lg border border-gray-200 bg-white p-3 wrap-anywhere hover:border-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-              >
-                <span className="flex items-start justify-between gap-3">
-                  <span className="line-clamp-3 min-w-0 font-medium text-gray-900">{text}</span>
-                  <span className="shrink-0">
-                    <KindBadge isWager={wager !== null} />
-                  </span>
-                </span>
-                <span className="mt-1 block text-sm text-gray-700">
-                  {listed((wager?.people ?? logs).map(nameOf))}, since {formatTime(sharedAt)}
-                </span>
-                {wager && logs.length > 0 && (
-                  <span className="mt-1 block text-sm text-gray-700">
-                    With all numbers of{' '}
-                    {listed(logs.map(p => (p.kind === 'you' ? 'you' : nameOf(p))))}
-                  </span>
-                )}
-                {wager?.waiting && (
-                  <span className="mt-1 block text-sm font-medium text-gray-900">
-                    A round waits for answers
-                  </span>
-                )}
-                {wager?.disputed && (
-                  <span className="mt-1 block">
-                    <ProposalBadge state="disputed" />
-                  </span>
-                )}
-                {result ? (
-                  <span className="mt-1 block text-sm font-medium text-gray-900">
-                    Result: {resultInWords(outcomes, result)}
-                  </span>
-                ) : (
-                  expectedOn && (
-                    <span className="mt-1 block text-sm text-gray-600">
-                      Result expected on {formatDay(expectedOn)}
-                    </span>
-                  )
-                )}
-              </Link>
+          {shared.map(claim => (
+            <li key={claim.id}>
+              <SharedRow claim={claim} />
             </li>
           ))}
         </ul>
@@ -79,5 +38,58 @@ export default function SharedClaims({ group: { shared, withdrawn } }: { group: 
         </ul>
       )}
     </>
+  )
+}
+
+/** One of them, as a link to its page */
+export function SharedRow({
+  claim: { id, text, logs, wager, outcomes, result, expectedOn, sharedAt },
+}: {
+  claim: Group['shared'][number]
+}) {
+  return (
+    <Link
+      to="claims"
+      suffix={`/${id}`}
+      className="block rounded-lg border border-gray-200 bg-white p-3 wrap-anywhere hover:border-gray-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+    >
+      <span className="flex items-start justify-between gap-3">
+        <span className="line-clamp-3 min-w-0 font-medium text-gray-900">{text}</span>
+        {!wager && (
+          <span className="shrink-0">
+            <KindBadge isWager={false} />
+          </span>
+        )}
+      </span>
+      <span className="mt-1 block text-sm text-gray-700">
+        {listed((wager?.people ?? logs).map(nameOf))}, since {formatTime(sharedAt)}
+      </span>
+      {wager && logs.length > 0 && (
+        <span className="mt-1 block text-sm text-gray-700">
+          With all numbers of {listed(logs.map(p => (p.kind === 'you' ? 'you' : nameOf(p))))}
+        </span>
+      )}
+      {wager?.waiting && (
+        <span className="mt-1 block text-sm font-medium text-gray-900">
+          A round waits for answers
+        </span>
+      )}
+      {wager?.disputed && (
+        <span className="mt-1 block">
+          <ProposalBadge state="disputed" />
+        </span>
+      )}
+      {result ? (
+        <span className="mt-1 block text-sm font-medium text-gray-900">
+          Result: {resultInWords(outcomes, result)}
+        </span>
+      ) : (
+        expectedOn && (
+          <span className="mt-1 block text-sm text-gray-600">
+            Result expected on {formatDay(expectedOn)}
+          </span>
+        )
+      )}
+    </Link>
   )
 }

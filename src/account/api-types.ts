@@ -1894,6 +1894,10 @@ export interface paths {
                 /** @description How many there are */
                 members: number
                 admin: components['schemas']['IsAdmin']
+                /** @description Of the other members */
+                usernames: string[]
+                /** @description When the group got the last wager in which the user takes part */
+                lastWagerAt: components['schemas']['Time'] | null
               }[]
             }
           }
@@ -3245,6 +3249,8 @@ export interface components {
       outcomes: components['schemas']['Outcome'][]
       /** @description The names of the other people, null for a deleted account */
       others: (string | null)[]
+      /** @description Of the same people, in the same order; null for whoever has no account */
+      usernames: (string | null)[]
       /** @description The last numbers of the user; in a wager, those of the bet, also if it waits */
       probabilities: components['schemas']['Probabilities']
       /** @description When the user entered them */

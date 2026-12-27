@@ -15,7 +15,6 @@ import {
   visit,
 } from '../test/fakeServer'
 import type { ClaimSummary } from './claims'
-import { WHEN_IT_STARTS } from './startRule'
 
 /** What is around the page of a wager with others: the start page, the lists, blocked people */
 
@@ -24,7 +23,7 @@ const invitation = (id: number, username: string, name = username, expiresAt = L
   ...{ id, inviter: { name, username }, createdAt: 1_790_000_000, expiresAt },
 })
 const wager = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => ({
-  ...{ id: text, text, expectedOn: null, others: [], result: null, stakes: 'eur' },
+  ...{ id: text, text, expectedOn: null, others: [], usernames: [], result: null, stakes: 'eur' },
   ...{
     payout: null,
     score: null,
@@ -183,7 +182,13 @@ it('lets the user block whoever invites, before they answer', async () => {
 describe('a round that waits', () => {
   const CLAIMS = [
     wager('It rains'),
-    wager('It snows', { others: ['Tom'], shared: true, left: false, proposals: [] }),
+    wager('It snows', {
+      others: ['Tom'],
+      usernames: [null],
+      shared: true,
+      left: false,
+      proposals: [],
+    }),
   ]
 
   it('is on the start page', async () => {
@@ -195,10 +200,9 @@ describe('a round that waits', () => {
     expect(rows[0]).toHaveTextContent('Waiting for others to answer')
     expect(rows[0]).not.toHaveTextContent('With')
     expect(rows[1]).toHaveTextContent('With Tom')
-    expect(region('Waiting for others')).toHaveTextContent(WHEN_IT_STARTS)
   })
 
-  it('is first if it waits for the user, and says when somebody else can end it', async () => {
+  it('is first if it waits for the user, and says when the user can end it', async () => {
     server[TASKS] = tasks({
       rounds: [
         ...CLAIMS,
@@ -212,7 +216,6 @@ describe('a round that waits', () => {
     expect(asked).toHaveTextContent(/It hails.*Waiting for your answer/)
     const others = region('Waiting for others')!
     expect(others).not.toHaveTextContent('It hails')
-    expect(others).toHaveTextContent('or earlier if whoever has proposed it starts it')
     expect(others).toHaveTextContent(/It thaws.*for 7 days: you can withdraw the round/)
     expect(asked.compareDocumentPosition(others)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(screen.queryByText(/Nothing waits for you/)).toBeNull()
@@ -264,6 +267,7 @@ describe('a proposed result', () => {
         shared: true,
         left: false,
         others: ['Tom'],
+        usernames: [null],
         expectedOn: '2020-01-01',
         ...rest,
       },

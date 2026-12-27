@@ -163,7 +163,9 @@ export function subscribeToSaved(listener: () => void): () => void {
 function settle({ key, madeAt, change }: Waiting, { claim, isMerged }: Result & { kind: 'saved' }) {
   if (findWaiting(key)?.madeAt === madeAt) dropWaiting(key)
   savedListeners.forEach(listener => listener())
-  if (change.kind === 'new' && change.draft.again) fillInBet(claim, change.draft.again)
+  if (change.kind === 'new' && change.draft.bet?.people.length) {
+    fillInBet(claim, change.draft.bet)
+  }
   if (isNew(change) || isMerged) return
   // The user has made the later changes of this claim after this one, so they know about it
   for (const later of waitingOf(getOwner()!)) {

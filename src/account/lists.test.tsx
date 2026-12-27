@@ -17,7 +17,7 @@ import {
 import type { ClaimSummary } from './claims'
 
 const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => ({
-  ...{ id: text.replace(/ /g, '-'), text, expectedOn: null, others: [] },
+  ...{ id: text.replace(/ /g, '-'), text, expectedOn: null, others: [], usernames: [] },
   ...{
     result: null,
     stakes: null,
@@ -175,8 +175,15 @@ describe('on a wide screen, a list', () => {
   it('is a table with what matters in it', async () => {
     server[list('wagers')] = ok({
       claims: [
-        claim('A', { ...YES, stakes: 'eur', others: ['Tom', null], payout: -270, score: 0.18 }),
-        claim('B', { ...YES, stakes: 'eur', others: ['Tom'], payout: null }),
+        claim('A', {
+          ...YES,
+          stakes: 'eur',
+          others: ['Tom', null],
+          usernames: [null, null],
+          payout: -270,
+          score: 0.18,
+        }),
+        claim('B', { ...YES, stakes: 'eur', others: ['Tom'], usernames: [null], payout: null }),
       ],
     })
     const rows = () =>
