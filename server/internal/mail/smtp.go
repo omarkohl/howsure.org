@@ -9,17 +9,42 @@ import (
 	"net/mail"
 	"net/smtp"
 	"net/textproto"
-	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
 
 const smtpTimeout = 20 * time.Second
 
-// SMTP hands messages to a mail server: smtps:// is encrypted from the start, smtp:// with STARTTLS.
+// Security is how the connection to a mail server is encrypted.
+type Security string
+
+const (
+	STARTTLS Security = "starttls" // after the greeting. Without the offer of the server, nothing is sent
+	TLS      Security = "tls"      // from the start
+	None     Security = "none"     // never, for a relay on the same machine or in its network
+)
+
+// Port is the usual one, and 0 if there is no such security.
+func (s Security) Port() int {
+	return map[Security]int{STARTTLS: 587, TLS: 465, None: 25}[s]
+}
+
+// Server is a mail server. Without a user, there is no login.
+type Server struct {
+	Host           string
+	Port           int
+	Security       Security
+	User, Password string
+}
+
+// Address has no user and no password, so it can be shown.
+func (s Server) Address() string { return net.JoinHostPort(s.Host, strconv.Itoa(s.Port)) }
+
+// SMTP hands messages to a mail server.
 type SMTP struct {
-	server *url.URL
+	server Server
 	from   *mail.Address
 	tls    *tls.Config
 	dial   func(ctx context.Context, network, address string) (net.Conn, error)
@@ -27,11 +52,11 @@ type SMTP struct {
 	timeout time.Duration
 }
 
-func NewSMTP(server *url.URL, from *mail.Address) *SMTP {
+func NewSMTP(server Server, from *mail.Address) *SMTP {
 	return &SMTP{
 		server: server,
 		from:   from,
-		tls:    &tls.Config{ServerName: server.Hostname()},
+		tls:    &tls.Config{ServerName: server.Host},
 		dial:   (&net.Dialer{}).DialContext,
 
 		timeout: smtpTimeout,
@@ -40,7 +65,7 @@ func NewSMTP(server *url.URL, from *mail.Address) *SMTP {
 
 func (s *SMTP) Send(ctx context.Context, m Message) error {
 	if err := s.send(ctx, m); err != nil {
-		return fmt.Errorf("mail server %s: %w", s.server.Host, withoutText(err))
+		return fmt.Errorf("mail server %s: %w", s.server.Address(), withoutText(err))
 	}
 	return nil
 }
@@ -48,7 +73,7 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 // Try does the same, but its error has the whole answer of the server. It is for a person, not for the log.
 func (s *SMTP) Try(ctx context.Context, m Message) error {
 	if err := s.send(ctx, m); err != nil {
-		return fmt.Errorf("mail server %s: %w", s.server.Host, err)
+		return fmt.Errorf("mail server %s: %w", s.server.Address(), err)
 	}
 	return nil
 }
@@ -84,7 +109,7 @@ func hasNoMailbox(err error) bool {
 func (s *SMTP) send(ctx context.Context, m Message) error {
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
-	conn, err := s.dial(ctx, "tcp", s.server.Host)
+	conn, err := s.dial(ctx, "tcp", s.server.Address())
 	if err != nil {
 		return err
 	}
@@ -95,10 +120,10 @@ func (s *SMTP) send(ctx context.Context, m Message) error {
 	}
 	raw := conn // the connection itself does not know the context
 	defer context.AfterFunc(ctx, func() { _ = raw.SetDeadline(time.Now()) })()
-	if s.server.Scheme == "smtps" {
+	if s.server.Security == TLS {
 		conn = tls.Client(conn, s.tls)
 	}
-	client, err := smtp.NewClient(conn, s.server.Hostname())
+	client, err := smtp.NewClient(conn, s.server.Host)
 	if err != nil {
 		return err
 	}
@@ -106,14 +131,13 @@ func (s *SMTP) send(ctx context.Context, m Message) error {
 	if err := client.Hello(domain); err != nil {
 		return err
 	}
-	if s.server.Scheme == "smtp" {
+	if s.server.Security != TLS && s.server.Security != None {
 		if err := s.startTLS(client); err != nil {
 			return err
 		}
 	}
-	if user := s.server.User; user != nil {
-		password, _ := user.Password()
-		if err := client.Auth(smtp.PlainAuth("", user.Username(), password, s.server.Hostname())); err != nil {
+	if s.server.User != "" {
+		if err := client.Auth(smtp.PlainAuth("", s.server.User, s.server.Password, s.server.Host)); err != nil {
 			return err
 		}
 	}
@@ -142,15 +166,10 @@ func (s *SMTP) send(ctx context.Context, m Message) error {
 	return nil
 }
 
-// startTLS refuses to go on without encryption: somebody in between could have removed the offer. A
-// server on the same machine needs none.
+// startTLS refuses to go on without encryption: somebody in between could have removed the offer.
 func (s *SMTP) startTLS(client *smtp.Client) error {
-	if offered, _ := client.Extension("STARTTLS"); offered {
-		return client.StartTLS(s.tls)
+	if offered, _ := client.Extension("STARTTLS"); !offered {
+		return errors.New("no encryption offered (STARTTLS)")
 	}
-	host := s.server.Hostname()
-	if ip := net.ParseIP(host); host == "localhost" || ip != nil && ip.IsLoopback() {
-		return nil
-	}
-	return errors.New("no encryption offered (STARTTLS)")
+	return client.StartTLS(s.tls)
 }

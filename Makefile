@@ -88,7 +88,7 @@ mailpit-stop:
 	@scripts/mailpit.sh stop
 
 dev-server: dev-dir mailpit
-	HOWSURE_DB="$$DEV_DIR/db" HOWSURE_SMTP_URL=smtp://localhost:1025 \
+	HOWSURE_DB="$$DEV_DIR/db" HOWSURE_SMTP_HOST=localhost HOWSURE_SMTP_PORT=1025 HOWSURE_SMTP_SECURITY=none \
 	HOWSURE_ADDR=127.0.0.1:8087 HOWSURE_MAIL_FROM=howsure@localhost go -C server run .
 
 dev-seed: dev-dir

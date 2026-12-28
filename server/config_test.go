@@ -5,6 +5,8 @@ import (
 	"net/mail"
 	"strings"
 	"testing"
+
+	mailer "github.com/omarkohl/howsure.org/server/internal/mail"
 )
 
 func lookupIn(env map[string]string) func(string) string {
@@ -12,9 +14,11 @@ func lookupIn(env map[string]string) func(string) string {
 }
 
 var validEnv = map[string]string{
-	"HOWSURE_BASE_URL":  "https://howsure.example",
-	"HOWSURE_MAIL_FROM": "HowSure <hello@howsure.example>",
-	"HOWSURE_SMTP_URL":  "smtps://user:p%40ss@mail.example:465",
+	"HOWSURE_BASE_URL":      "https://howsure.example",
+	"HOWSURE_MAIL_FROM":     "HowSure <hello@howsure.example>",
+	"HOWSURE_SMTP_HOST":     "mail.example",
+	"HOWSURE_SMTP_USER":     "user",
+	"HOWSURE_SMTP_PASSWORD": "secret/%40#?",
 }
 
 func TestConfigDefaults(t *testing.T) {
@@ -28,8 +32,9 @@ func TestConfigDefaults(t *testing.T) {
 	if cfg.baseURL != "https://howsure.example" || cfg.mailFrom.Address != "hello@howsure.example" {
 		t.Errorf("values: %+v", cfg)
 	}
-	if password, _ := cfg.smtpURL.User.Password(); password != "p@ss" || cfg.smtpURL.Host != "mail.example:465" {
-		t.Errorf("mail server: %v", cfg.smtpURL)
+	want := mailer.Server{Host: "mail.example", Port: 587, Security: mailer.STARTTLS, User: "user", Password: "secret/%40#?"}
+	if *cfg.smtp != want {
+		t.Errorf("mail server: %+v", *cfg.smtp)
 	}
 }
 
@@ -59,11 +64,30 @@ func TestConfigAcceptsAllVariables(t *testing.T) {
 	}
 }
 
-func TestConfigAcceptsSTARTTLS(t *testing.T) {
-	env := maps.Clone(validEnv)
-	env["HOWSURE_SMTP_URL"] = "smtp://user:secret@mail.example:587"
-	if cfg, err := readConfig(lookupIn(env)); err != nil || cfg.smtpURL.Scheme != "smtp" {
-		t.Errorf("got %v, %v", cfg.smtpURL, err)
+func TestConfigOfTheMailServer(t *testing.T) {
+	for _, tt := range []struct {
+		security, port, host string
+		want                 string
+	}{
+		{"", "", "mail.example", "mail.example:587"},
+		{"starttls", "", "mail.example", "mail.example:587"},
+		{"tls", "", "mail.example", "mail.example:465"},
+		{"none", "", "localhost", "localhost:25"},
+		{"none", "2525", "mail_relay", "mail_relay:2525"},
+		{"none", "", "::1", "[::1]:25"},
+	} {
+		env := maps.Clone(validEnv)
+		env["HOWSURE_SMTP_HOST"], env["HOWSURE_SMTP_PORT"], env["HOWSURE_SMTP_SECURITY"] = tt.host, tt.port, tt.security
+		if tt.security == "none" {
+			delete(env, "HOWSURE_SMTP_USER")
+			delete(env, "HOWSURE_SMTP_PASSWORD")
+		}
+		cfg, err := readConfig(lookupIn(env))
+		if err != nil {
+			t.Errorf("%+v: %v", tt, err)
+		} else if cfg.smtp.Address() != tt.want || tt.security != "" && string(cfg.smtp.Security) != tt.security {
+			t.Errorf("%+v: got %s, %s", tt, cfg.smtp.Address(), cfg.smtp.Security)
+		}
 	}
 }
 
@@ -81,14 +105,18 @@ func TestConfigRefuses(t *testing.T) {
 		{"base URL with a query", map[string]string{"HOWSURE_BASE_URL": "https://howsure.example?a=b"}, "HOWSURE_BASE_URL"},
 		{"base URL with an empty port", map[string]string{"HOWSURE_BASE_URL": "https://howsure.example:"}, "HOWSURE_BASE_URL"},
 		{"base URL with a user", map[string]string{"HOWSURE_BASE_URL": "https://a:b@howsure.example"}, "HOWSURE_BASE_URL"},
-		{"no mail target", map[string]string{"HOWSURE_SMTP_URL": ""}, "exactly one of HOWSURE_SMTP_URL and HOWSURE_MAIL_DIR"},
-		{"two mail targets", map[string]string{"HOWSURE_MAIL_DIR": "mails"}, "exactly one of HOWSURE_SMTP_URL and HOWSURE_MAIL_DIR"},
-		{"mail server with another scheme", map[string]string{"HOWSURE_SMTP_URL": "https://user:secret@mail.example:465"}, "HOWSURE_SMTP_URL"},
-		{"mail server without a port", map[string]string{"HOWSURE_SMTP_URL": "smtps://user:secret@mail.example"}, "HOWSURE_SMTP_URL"},
-		{"mail server that is no URL", map[string]string{"HOWSURE_SMTP_URL": "smtps://user:secret%@mail.example:465"}, "HOWSURE_SMTP_URL"},
-		{"slash in the password", map[string]string{"HOWSURE_SMTP_URL": "smtps://user:12/34secret@mail.example:465"}, "HOWSURE_SMTP_URL"},
-		{"question mark in the password", map[string]string{"HOWSURE_SMTP_URL": "smtps://user:12?34secret@mail.example:465"}, "HOWSURE_SMTP_URL"},
-		{"number sign in the password", map[string]string{"HOWSURE_SMTP_URL": "smtps://user:12#34secret@mail.example:465"}, "HOWSURE_SMTP_URL"},
+		{"no mail target", map[string]string{"HOWSURE_SMTP_HOST": ""}, "exactly one of HOWSURE_SMTP_HOST and HOWSURE_MAIL_DIR"},
+		{"two mail targets", map[string]string{"HOWSURE_MAIL_DIR": "mails"}, "exactly one of HOWSURE_SMTP_HOST and HOWSURE_MAIL_DIR"},
+		{"setting of 1.0", map[string]string{"HOWSURE_SMTP_HOST": "", "HOWSURE_SMTP_URL": "smtps://user:secret@mail.example:465"}, "HOWSURE_SMTP_URL is no longer used"},
+		{"mail server with a port", map[string]string{"HOWSURE_SMTP_HOST": "mail.example:465"}, "HOWSURE_SMTP_HOST"},
+		{"mail server as a URL", map[string]string{"HOWSURE_SMTP_HOST": "smtps://user:secret@mail.example"}, "HOWSURE_SMTP_HOST"},
+		{"port that is no number", map[string]string{"HOWSURE_SMTP_PORT": "smtp"}, "HOWSURE_SMTP_PORT"},
+		{"port 0", map[string]string{"HOWSURE_SMTP_PORT": "0"}, "HOWSURE_SMTP_PORT"},
+		{"port that is too high", map[string]string{"HOWSURE_SMTP_PORT": "65536"}, "HOWSURE_SMTP_PORT"},
+		{"unknown security", map[string]string{"HOWSURE_SMTP_SECURITY": "ssl"}, "HOWSURE_SMTP_SECURITY"},
+		{"login without encryption", map[string]string{"HOWSURE_SMTP_SECURITY": "none"}, "HOWSURE_SMTP_SECURITY=none"},
+		{"user without a password", map[string]string{"HOWSURE_SMTP_PASSWORD": ""}, "HOWSURE_SMTP_PASSWORD"},
+		{"password without a user", map[string]string{"HOWSURE_SMTP_USER": ""}, "HOWSURE_SMTP_USER"},
 		{"no sender", map[string]string{"HOWSURE_MAIL_FROM": ""}, "HOWSURE_MAIL_FROM"},
 		{"sender that is no address", map[string]string{"HOWSURE_MAIL_FROM": "HowSure"}, "HOWSURE_MAIL_FROM"},
 		{"contact without a name", map[string]string{"HOWSURE_CONTACT": "ada@howsure.example"}, "HOWSURE_CONTACT"},
@@ -115,7 +143,7 @@ func TestConfigReportsAllProblemsAtOnce(t *testing.T) {
 	if err == nil {
 		t.Fatal("accepted an empty configuration")
 	}
-	for _, name := range []string{"HOWSURE_BASE_URL", "HOWSURE_SMTP_URL", "HOWSURE_MAIL_FROM"} {
+	for _, name := range []string{"HOWSURE_BASE_URL", "HOWSURE_SMTP_HOST", "HOWSURE_MAIL_FROM"} {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("no mention of %s in %q", name, err)
 		}

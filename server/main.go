@@ -168,7 +168,7 @@ func newMailSender(cfg config) (mail.Sender, error) {
 		slog.Warn("mails are not sent, but written to a folder", "folder", cfg.mailDir)
 		return mail.NewFolder(cfg.mailDir, cfg.mailFrom)
 	}
-	return mail.NewSMTP(cfg.smtpURL, cfg.mailFrom), nil
+	return mail.NewSMTP(*cfg.smtp, cfg.mailFrom), nil
 }
 
 // withSecurityHeaders sets what holds for every answer; the app adds its Content-Security-Policy.

@@ -30,22 +30,28 @@ from the standard library.
 
 ### Configuration
 
-| Variable               | Meaning                                              | Default      |
-| ---------------------- | ---------------------------------------------------- | ------------ |
-| `HOWSURE_ADDR`         | Listen address                                       | `:8080`      |
-| `HOWSURE_APP_DIR`      | Folder of the built app; without one, only `/api/`   | `/app`       |
-| `HOWSURE_BASE_URL`     | Public origin, used in mails and in the app's page   | required     |
-| `HOWSURE_DB`           | Database file                                        | `/data/db`   |
-| `HOWSURE_SMTP_URL`     | `smtps://user:password@host:465`, or `smtp://` below | -            |
-| `HOWSURE_MAIL_DIR`     | Writes mails to files instead; to try things out     | -            |
-| `HOWSURE_MAIL_FROM`    | Sender                                               | required     |
-| `HOWSURE_PROXY_HEADER` | Header with the client address, set by the proxy     | none: ignore |
+| Variable                | Meaning                                            | Default      |
+| ----------------------- | -------------------------------------------------- | ------------ |
+| `HOWSURE_ADDR`          | Listen address                                     | `:8080`      |
+| `HOWSURE_APP_DIR`       | Folder of the built app; without one, only `/api/` | `/app`       |
+| `HOWSURE_BASE_URL`      | Public origin, used in mails and in the app's page | required     |
+| `HOWSURE_DB`            | Database file                                      | `/data/db`   |
+| `HOWSURE_SMTP_HOST`     | Mail server                                        | -            |
+| `HOWSURE_SMTP_PORT`     | Its port                                           | 587, 465, 25 |
+| `HOWSURE_SMTP_SECURITY` | `starttls`, `tls` or `none`                        | `starttls`   |
+| `HOWSURE_SMTP_USER`     | Login name, not with `none`                        | none         |
+| `HOWSURE_SMTP_PASSWORD` | Required with a user                               | none         |
+| `HOWSURE_MAIL_DIR`      | Writes mails to files instead; to try things out   | -            |
+| `HOWSURE_MAIL_FROM`     | Sender                                             | required     |
+| `HOWSURE_PROXY_HEADER`  | Header with the client address, set by the proxy   | none: ignore |
 
 The log warns if the server has a public address without HTTPS or without `HOWSURE_PROXY_HEADER`.
 
-The server refuses to start without exactly one of the two mail targets. `smtp://...:587` is for mail
-servers that switch to encryption with STARTTLS. If a server does not offer it, no mail is sent, except
-to a mail server on the same machine.
+The server refuses to start without exactly one of the two mail targets, `HOWSURE_SMTP_HOST` and
+`HOWSURE_MAIL_DIR`. If a server does not offer STARTTLS, no mail is sent: only `none` allows that, for a relay on the
+same machine or in its network. It never encrypts, as such relays often have a certificate that nobody knows. It
+allows no login, which others could read. The port depends on the security: 587, 465 or 25. Up to 1.0 there was one
+`HOWSURE_SMTP_URL` instead; the server refuses to start with it and names the new settings.
 
 ### Serving the app
 

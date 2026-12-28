@@ -64,7 +64,7 @@ func TestVersionCommand(t *testing.T) {
 func TestTestMailCommand(t *testing.T) {
 	folder := t.TempDir()
 	env := maps.Clone(validEnv)
-	delete(env, "HOWSURE_SMTP_URL")
+	delete(env, "HOWSURE_SMTP_HOST")
 	env["HOWSURE_MAIL_DIR"] = folder
 	output, err := runCommand(t, env, "test-mail", "test@example.org")
 	if err != nil || !strings.Contains(output, folder) {
@@ -81,9 +81,9 @@ func TestTestMailCommand(t *testing.T) {
 
 	// Nobody listens there: the operator has to see which server it was
 	env = maps.Clone(validEnv)
-	env["HOWSURE_SMTP_URL"] = "smtps://user:p%40ss@127.0.0.1:1"
+	env["HOWSURE_SMTP_HOST"], env["HOWSURE_SMTP_PORT"] = "127.0.0.1", "1"
 	_, err = runCommand(t, env, "test-mail", "test@example.org")
-	if err == nil || !strings.Contains(err.Error(), "127.0.0.1:1") || strings.Contains(err.Error(), "p@ss") {
+	if err == nil || !strings.Contains(err.Error(), "127.0.0.1:1") || strings.Contains(err.Error(), "secret") {
 		t.Errorf("got %v", err)
 	}
 	if _, err := runCommand(t, map[string]string{}, "test-mail", "test@example.org"); err == nil ||
@@ -250,7 +250,7 @@ func TestChangeAddressCommand(t *testing.T) {
 	}
 
 	// The old mailbox is often gone
-	env["HOWSURE_SMTP_URL"] = "smtps://user:pass@127.0.0.1:1"
+	env["HOWSURE_SMTP_HOST"], env["HOWSURE_SMTP_PORT"] = "127.0.0.1", "1"
 	delete(env, "HOWSURE_MAIL_DIR")
 	output, err = runCommand(t, env, "change-address", "omar", "third@example.org")
 	if err != nil || !strings.Contains(output, "third@example.org now") || !strings.Contains(output, "no notice") {

@@ -28,7 +28,9 @@ const serverFor = (browser: Browser, command: string) => ({
     HOWSURE_APP_DIR: '../dist-accounts',
     HOWSURE_BASE_URL: urlFor(browser),
     HOWSURE_DB: `${DATA_DIR}/${browser}.db`,
-    HOWSURE_SMTP_URL: `smtp://localhost:${SMTP_PORT}`,
+    HOWSURE_SMTP_HOST: 'localhost',
+    HOWSURE_SMTP_PORT: String(SMTP_PORT),
+    HOWSURE_SMTP_SECURITY: 'none',
     HOWSURE_MAIL_FROM: 'howsure@localhost',
     HOWSURE_CONTACT: 'Ada Lovelace <ada@howsure.example>',
     // Each test is another client, because of the limits for each

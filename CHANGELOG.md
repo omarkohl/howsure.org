@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Mails through a relay of your own without encryption, with `HOWSURE_SMTP_SECURITY=none`
+
+### Changed
+
+- **Change your configuration before the update:** `HOWSURE_SMTP_HOST`, `HOWSURE_SMTP_PORT`, `HOWSURE_SMTP_SECURITY`, `HOWSURE_SMTP_USER` and `HOWSURE_SMTP_PASSWORD` replace `HOWSURE_SMTP_URL`, and the server does not start with the old one. `smtps://` is now `tls`, and `smtp://` is `starttls`, the default. Write the password as it is, without `%XX`; see the [guide](https://github.com/omarkohl/howsure.org/blob/main/docs/SELF-HOSTING.md#mail)
+- A mail server on the same machine without encryption now needs `HOWSURE_SMTP_SECURITY=none` too
+
 ## [1.0.0] - 2026-12-28
 
 The first release with a number, and the first with accounts. The tools without an account stay, and always will.

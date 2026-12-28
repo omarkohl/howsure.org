@@ -7,7 +7,10 @@ import (
 	"net/mail"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
+
+	mailer "github.com/omarkohl/howsure.org/server/internal/mail"
 )
 
 type config struct {
@@ -15,7 +18,7 @@ type config struct {
 	appDir      string
 	baseURL     string // an origin, without a slash at the end
 	db          string
-	smtpURL     *url.URL // exactly one of smtpURL and mailDir is set
+	smtp        *mailer.Server // exactly one of smtp and mailDir is set
 	mailDir     string
 	mailFrom    *mail.Address
 	contact     *mail.Address // nil if not set
@@ -41,14 +44,14 @@ func readConfig(getenv func(string) string) (config, error) {
 	if cfg.baseURL, ok = parseOrigin(getenv("HOWSURE_BASE_URL")); !ok {
 		refuse("HOWSURE_BASE_URL must be the public address of the site, like https://howsure.example, without a path")
 	}
-	smtp := getenv("HOWSURE_SMTP_URL")
-	if (smtp == "") == (cfg.mailDir == "") {
-		refuse("set exactly one of HOWSURE_SMTP_URL and HOWSURE_MAIL_DIR")
-	}
-	if smtp != "" {
-		if cfg.smtpURL, ok = parseSMTP(smtp); !ok {
-			refuse("HOWSURE_SMTP_URL must look like smtps://user:password@host:465 or smtp://user:password@host:587 (with STARTTLS); write special characters in the password as %XX")
-		}
+	host := getenv("HOWSURE_SMTP_HOST")
+	switch {
+	case getenv("HOWSURE_SMTP_URL") != "": // until 1.0
+		refuse("HOWSURE_SMTP_URL is no longer used: set HOWSURE_SMTP_HOST, HOWSURE_SMTP_PORT, HOWSURE_SMTP_SECURITY, HOWSURE_SMTP_USER and HOWSURE_SMTP_PASSWORD instead")
+	case (host == "") == (cfg.mailDir == ""):
+		refuse("set exactly one of HOWSURE_SMTP_HOST and HOWSURE_MAIL_DIR")
+	case host != "":
+		cfg.smtp = readSMTP(host, getenv, refuse)
 	}
 	var err error
 	if cfg.mailFrom, err = mail.ParseAddress(getenv("HOWSURE_MAIL_FROM")); err != nil {
@@ -106,12 +109,35 @@ func parseOrigin(raw string) (string, bool) {
 	return u.Scheme + "://" + strings.ToLower(u.Host), true
 }
 
-// parseSMTP refuses anything after the port: it is the rest of a password with a / ? or # in it.
-func parseSMTP(raw string) (*url.URL, bool) {
-	u, err := url.Parse(raw)
-	if err != nil || (u.Scheme != "smtps" && u.Scheme != "smtp") || u.Hostname() == "" || u.Port() == "" ||
-		u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
-		return nil, false
+// readSMTP takes user and password as they are, without any escaping.
+func readSMTP(host string, getenv func(string) string, refuse func(string)) *mailer.Server {
+	server := &mailer.Server{
+		Host:     host,
+		Security: mailer.Security(cmp.Or(getenv("HOWSURE_SMTP_SECURITY"), string(mailer.STARTTLS))),
+		User:     getenv("HOWSURE_SMTP_USER"),
+		Password: getenv("HOWSURE_SMTP_PASSWORD"),
 	}
-	return u, true
+	if !hostName.MatchString(host) && net.ParseIP(host) == nil {
+		refuse("HOWSURE_SMTP_HOST must be only the name or the IP address of the mail server, like mail.example")
+	}
+	server.Port = server.Security.Port()
+	if server.Port == 0 {
+		refuse("HOWSURE_SMTP_SECURITY must be starttls, tls or none")
+	}
+	if port := getenv("HOWSURE_SMTP_PORT"); port != "" {
+		number, err := strconv.ParseUint(port, 10, 16)
+		if err != nil || number == 0 {
+			refuse("HOWSURE_SMTP_PORT must be a number from 1 to 65535")
+		}
+		server.Port = int(number)
+	}
+	switch {
+	case server.Security == mailer.None && (server.User != "" || server.Password != ""):
+		refuse("HOWSURE_SMTP_USER and HOWSURE_SMTP_PASSWORD are not possible with HOWSURE_SMTP_SECURITY=none: others in the network could read them")
+	case (server.User == "") != (server.Password == ""):
+		refuse("set both HOWSURE_SMTP_USER and HOWSURE_SMTP_PASSWORD, or none of them")
+	}
+	return server
 }
+
+var hostName = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)

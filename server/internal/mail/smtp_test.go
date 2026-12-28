@@ -10,7 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http/httptest"
-	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -52,6 +52,20 @@ func (f fakeServer) start(t *testing.T) (address string, result <-chan delivery)
 		}
 	}()
 	return listener.Addr().String(), done
+}
+
+// relay is a server without encryption at this address.
+func relay(t *testing.T, address string) Server {
+	t.Helper()
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	number, err := strconv.Atoi(port)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Server{Host: host, Port: number, Security: None}
 }
 
 func (f fakeServer) talk(conn net.Conn) (d delivery, ok bool) {
@@ -136,39 +150,47 @@ func TestSMTP(t *testing.T) {
 	tests := []struct {
 		name      string
 		server    fakeServer
-		url       string // the host decides about the rules, the connection always goes to the fake
+		security  Security
+		host      string // for the certificate, the connection always goes to the fake
+		user      string
 		roots     *x509.CertPool
 		encrypted bool
 		err       string
 	}{
-		{"smtps", fakeServer{implicitTLS: true, cert: cert}, "smtps://omar:p%40ss@example.com:465", trusted, true, ""},
-		{"smtp with STARTTLS", fakeServer{startTLS: true, cert: cert}, "smtp://omar:p%40ss@example.com:587", trusted, true, ""},
-		{"smtp without STARTTLS", fakeServer{}, "smtp://omar:p%40ss@example.com:587", trusted, false, "no encryption"},
-		{"smtp on this machine", fakeServer{}, "smtp://omar:p%40ss@localhost:25", trusted, false, ""},
-		{"smtp on this machine, by address", fakeServer{}, "smtp://omar:p%40ss@127.0.0.1:25", trusted, false, ""},
-		{"smtps with an unknown certificate", fakeServer{implicitTLS: true, cert: cert}, "smtps://omar:p%40ss@example.com:465", nil, false, "certificate"},
-		{"STARTTLS with an unknown certificate", fakeServer{startTLS: true, cert: cert}, "smtp://omar:p%40ss@example.com:587", nil, false, "certificate"},
-		{"certificate of somebody else", fakeServer{implicitTLS: true, cert: cert}, "smtps://omar:p%40ss@other.example:465", trusted, false, "certificate"},
+		{"TLS", fakeServer{implicitTLS: true, cert: cert}, TLS, "example.com", "omar", trusted, true, ""},
+		{"TLS without a login", fakeServer{implicitTLS: true, cert: cert}, TLS, "example.com", "", trusted, true, ""},
+		{"STARTTLS", fakeServer{startTLS: true, cert: cert}, STARTTLS, "example.com", "omar", trusted, true, ""},
+		{"STARTTLS that is not offered", fakeServer{}, STARTTLS, "example.com", "", trusted, false, "no encryption"},
+		{"STARTTLS that is not offered on this machine", fakeServer{}, STARTTLS, "localhost", "", trusted, false, "no encryption"},
+		{"security that nobody chose", fakeServer{}, "", "example.com", "", trusted, false, "no encryption"},
+		{"no encryption", fakeServer{}, None, "relay.example", "", nil, false, ""},
+		// Relays often have a certificate that nobody knows
+		{"no encryption, though offered", fakeServer{startTLS: true, cert: cert}, None, "relay.example", "", nil, false, ""},
+		{"TLS with an unknown certificate", fakeServer{implicitTLS: true, cert: cert}, TLS, "example.com", "omar", nil, false, "certificate"},
+		{"STARTTLS with an unknown certificate", fakeServer{startTLS: true, cert: cert}, STARTTLS, "example.com", "omar", nil, false, "certificate"},
+		{"certificate of somebody else", fakeServer{implicitTLS: true, cert: cert}, TLS, "other.example", "omar", trusted, false, "certificate"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			address, result := tt.server.start(t)
-			server, err := url.Parse(tt.url)
-			if err != nil {
-				t.Fatal(err)
+			server := Server{Host: tt.host, Port: tt.security.Port(), Security: tt.security, User: tt.user}
+			login := ""
+			if tt.user != "" {
+				server.Password = "p@ss"
+				login = "\x00" + tt.user + "\x00p@ss"
 			}
 			s := NewSMTP(server, sender)
 			s.tls.RootCAs = tt.roots
 			s.dial = func(ctx context.Context, network, _ string) (net.Conn, error) {
 				return new(net.Dialer).DialContext(ctx, network, address)
 			}
-			err = s.Send(t.Context(), Message{To: "bo@example.org", Subject: "Hi", Body: "text\n.\nmore"})
+			err := s.Send(t.Context(), Message{To: "bo@example.org", Subject: "Hi", Body: "text\n.\nmore"})
 			got, delivered := <-result
 			if tt.err != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.err) || delivered {
 					t.Fatalf("got %v, want an error about %q; delivered: %v", err, tt.err, delivered)
 				}
-				if strings.Contains(err.Error(), "p@ss") || strings.Contains(err.Error(), "p%40ss") {
+				if strings.Contains(err.Error(), "p@ss") {
 					t.Errorf("the error shows the password: %v", err)
 				}
 				return
@@ -176,7 +198,7 @@ func TestSMTP(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got.encrypted != tt.encrypted || got.login != "\x00omar\x00p@ss" ||
+			if got.encrypted != tt.encrypted || got.login != login ||
 				!strings.HasPrefix(got.from, "FROM:<hello@howsure.example>") || got.to != "TO:<bo@example.org>" {
 				t.Errorf("got %+v", got)
 			}
@@ -189,7 +211,7 @@ func TestSMTP(t *testing.T) {
 
 func TestSMTPRefusesLineBreaksInTheAddress(t *testing.T) {
 	address, result := fakeServer{}.start(t)
-	s := NewSMTP(&url.URL{Scheme: "smtp", Host: address}, sender)
+	s := NewSMTP(relay(t, address), sender)
 	err := s.Send(t.Context(), Message{To: "a@example.org>\r\nRCPT TO:<b@example.org", Body: "text"})
 	if err == nil {
 		t.Error("no error")
@@ -212,7 +234,7 @@ func TestWhetherAMailMayHaveArrived(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			address, _ := tt.server.start(t)
-			s := NewSMTP(&url.URL{Scheme: "smtp", Host: address}, sender)
+			s := NewSMTP(relay(t, address), sender)
 			s.timeout = 200 * time.Millisecond
 			err := s.Send(t.Context(), Message{To: "bo@example.org", Body: "text"})
 			if err == nil || errors.Is(err, ErrMaybeSent) != tt.unknown {
@@ -234,7 +256,7 @@ func TestAMailEndsWithItsContext(t *testing.T) {
 		ctx, stop := context.WithCancel(t.Context())
 		time.AfterFunc(100*time.Millisecond, stop)
 		start := time.Now()
-		err := NewSMTP(&url.URL{Scheme: "smtp", Host: address}, sender).Send(ctx, Message{To: "bo@example.org", Body: "text"})
+		err := NewSMTP(relay(t, address), sender).Send(ctx, Message{To: "bo@example.org", Body: "text"})
 		if err == nil || errors.Is(err, ErrMaybeSent) != unknown || time.Since(start) > smtpTimeout/2 {
 			t.Errorf("got %v after %v", err, time.Since(start))
 		}
@@ -253,13 +275,13 @@ func TestAddressesThatTakeNoMails(t *testing.T) {
 		"553 5.1.8 no such domain of sender": false,
 	} {
 		address, _ := fakeServer{refuse: answer}.start(t)
-		err := NewSMTP(&url.URL{Scheme: "smtp", Host: address}, sender).Send(t.Context(), Message{To: "bo@example.org", Body: "text"})
+		err := NewSMTP(relay(t, address), sender).Send(t.Context(), Message{To: "bo@example.org", Body: "text"})
 		if err == nil || errors.Is(err, ErrNoMailbox) != want {
 			t.Errorf("%s: got %v", answer, err)
 		}
 	}
 	address, _ := fakeServer{atTheEnd: "554 5.1.1 later"}.start(t)
-	err := NewSMTP(&url.URL{Scheme: "smtp", Host: address}, sender).Send(t.Context(), Message{To: "bo@example.org", Body: "text"})
+	err := NewSMTP(relay(t, address), sender).Send(t.Context(), Message{To: "bo@example.org", Body: "text"})
 	if err == nil || errors.Is(err, ErrNoMailbox) {
 		t.Errorf("got %v", err)
 	}
@@ -274,7 +296,7 @@ func TestErrorsDoNotShowTheRecipient(t *testing.T) {
 		"450 baani@example.org is busy":                         "refused with 450",
 	} {
 		address, _ := fakeServer{refuse: answer}.start(t)
-		err := NewSMTP(&url.URL{Scheme: "smtp", Host: address}, sender).Send(t.Context(), Message{To: to, Body: "text"})
+		err := NewSMTP(relay(t, address), sender).Send(t.Context(), Message{To: to, Body: "text"})
 		if err == nil || !strings.HasSuffix(err.Error(), want) {
 			t.Errorf("got %v, want %q", err, want)
 		}
@@ -282,7 +304,7 @@ func TestErrorsDoNotShowTheRecipient(t *testing.T) {
 
 	// But whoever tests the configuration has to know why
 	address, _ := fakeServer{refuse: "550 5.7.1 sender not allowed"}.start(t)
-	err := NewSMTP(&url.URL{Scheme: "smtp", Host: address}, sender).Try(t.Context(), Message{To: to, Body: "text"})
+	err := NewSMTP(relay(t, address), sender).Try(t.Context(), Message{To: to, Body: "text"})
 	if err == nil || !strings.Contains(err.Error(), address) || !strings.Contains(err.Error(), "sender not allowed") {
 		t.Errorf("got %v", err)
 	}

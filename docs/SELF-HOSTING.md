@@ -5,7 +5,7 @@ for somebody who knows Docker and has a machine that is always on. You also need
 
 - a domain or subdomain that leads to the machine
 - a reverse proxy with HTTPS
-- a mail account that can send mails with SMTP: people log in with a code from a mail
+- a mail account that can send mails with SMTP, or a mail relay of your own: people log in with a code from a mail
 
 You can read everything that people save here. The page "Accounts and privacy" of the site tells them so, and what
 is stored. It does not know what your proxy logs about visits, or how long you keep backups.
@@ -44,7 +44,9 @@ Save this as `howsure.env`, with your own values:
 ```ini
 HOWSURE_BASE_URL=https://howsure.example
 HOWSURE_MAIL_FROM=HowSure <hello@howsure.example>
-HOWSURE_SMTP_URL=smtps://user:password@mail.example:465
+HOWSURE_SMTP_HOST=mail.example
+HOWSURE_SMTP_USER=user
+HOWSURE_SMTP_PASSWORD='password'
 HOWSURE_CONTACT=Ada Lovelace <ada@howsure.example>
 ```
 
@@ -66,17 +68,21 @@ Run only one container with the same data, and keep the data on a local disk, no
 
 ## Configuration
 
-| Variable               | Meaning                                                                                                        |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `HOWSURE_BASE_URL`     | Required. The address that people open, with `https://` and without a path                                     |
-| `HOWSURE_MAIL_FROM`    | Required. The sender of the mails, with or without a name                                                      |
-| `HOWSURE_SMTP_URL`     | Required. The mail server, see [Mail](#mail)                                                                   |
-| `HOWSURE_CONTACT`      | Your name and email address, for the page "Contact". Everybody can read them                                   |
-| `HOWSURE_PROXY_HEADER` | The header with the address of the visitor, see [below](#limit-for-each-visitor)                               |
-| `HOWSURE_ADDR`         | Where the server listens in the container. Default `:8080`                                                     |
-| `HOWSURE_DB`           | The database file in the container. Default `/data/db`                                                         |
-| `HOWSURE_APP_DIR`      | The folder of the app in the container. Default `/app`                                                         |
-| `HOWSURE_MAIL_DIR`     | Writes mails into this folder instead of sending them, to try things out. Not together with `HOWSURE_SMTP_URL` |
+| Variable                | Meaning                                                                                                         |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `HOWSURE_BASE_URL`      | Required. The address that people open, with `https://` and without a path                                      |
+| `HOWSURE_MAIL_FROM`     | Required. The sender of the mails, with or without a name                                                       |
+| `HOWSURE_SMTP_HOST`     | Required. The mail server, only its name or IP address, see [Mail](#mail)                                       |
+| `HOWSURE_SMTP_PORT`     | Its port. Default 587, 465 or 25, for `starttls`, `tls` or `none`                                               |
+| `HOWSURE_SMTP_SECURITY` | The encryption: `starttls` (default), `tls` or `none`                                                           |
+| `HOWSURE_SMTP_USER`     | The login name, if the mail server wants one. Not possible with `none`                                          |
+| `HOWSURE_SMTP_PASSWORD` | Required if there is a user                                                                                     |
+| `HOWSURE_CONTACT`       | Your name and email address, for the page "Contact". Everybody can read them                                    |
+| `HOWSURE_PROXY_HEADER`  | The header with the address of the visitor, see [below](#limit-for-each-visitor)                                |
+| `HOWSURE_ADDR`          | Where the server listens in the container. Default `:8080`                                                      |
+| `HOWSURE_DB`            | The database file in the container. Default `/data/db`                                                          |
+| `HOWSURE_APP_DIR`       | The folder of the app in the container. Default `/app`                                                          |
+| `HOWSURE_MAIL_DIR`      | Writes mails into this folder instead of sending them, to try things out. Not together with `HOWSURE_SMTP_HOST` |
 
 After a change, run `docker compose up --detach --wait` again.
 
@@ -138,11 +144,11 @@ header in which the first one puts it, and let nobody reach the second one direc
 
 ## Mail
 
-- `smtps://user:password@mail.example:465` is for mail servers that encrypt from the start,
-  `smtp://user:password@mail.example:587` for those that begin with STARTTLS. The server sends nothing
-  without encryption.
-- In the user name and the password, write everything except letters, digits and `-._~` as `%` and its code:
-  `p@ss/1` becomes `p%40ss%2F1`.
+- `HOWSURE_SMTP_SECURITY` is `starttls` for mail servers that switch to encryption after the start, mostly on port
+  587, and `tls` for those that encrypt from the start, mostly on port 465. With both, the server sends nothing
+  without encryption or with a wrong certificate. For `none`, see [below](#a-mail-relay-of-your-own).
+- Write the password between single quotes in `howsure.env`, so that Docker does not change characters such as `$`
+  and `#`. In the password itself, `'` becomes `\'`.
 - Use a sender that the mail account may use, and set up SPF and DKIM for its domain as your provider
   describes. Without them many mails end up as spam, and then people cannot log in.
 - The server sends at most 500 mails a day: codes, reminders, and mails about invitations and proposed results.
@@ -152,6 +158,30 @@ This sends a test mail, also while the server is running. If the mail server ref
 ```bash
 docker compose run --rm howsure test-mail you@example.org
 ```
+
+### A mail relay of your own
+
+For a relay on the same machine, such as Postfix, that needs no login and has no certificate, this replaces the
+lines with `HOWSURE_SMTP_` in `howsure.env`:
+
+```ini
+HOWSURE_SMTP_HOST=host.docker.internal
+HOWSURE_SMTP_SECURITY=none
+```
+
+In the container, `localhost` is the container itself. For the name of the machine, add this to the service in
+`compose.yaml`:
+
+```yaml
+extra_hosts: ['host.docker.internal:host-gateway']
+```
+
+The relay has to listen on the address of the machine in the network of Docker, mostly `172.17.0.1`, and to accept mails
+from the containers. Let it accept none from the internet, or others send spam through it. If the relay runs in a
+container too, put both into one network and use the name of its service instead, without `extra_hosts`.
+
+**With `none`, whoever can listen between the two can read the mails, and log in with the codes in them.** So use it only
+on one machine or in a network that is yours alone, and let the relay encrypt what it sends on.
 
 ## Backup
 

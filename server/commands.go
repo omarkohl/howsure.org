@@ -136,9 +136,9 @@ func testMail(ctx context.Context, cfg config, to string, out io.Writer) error {
 		_, err = fmt.Fprintf(out, "Not sent, but written to the folder %s, as HOWSURE_MAIL_DIR is set.\n", cfg.mailDir)
 		return err
 	}
-	if err := mail.NewSMTP(cfg.smtpURL, cfg.mailFrom).Try(ctx, message); err != nil {
+	if err := mail.NewSMTP(*cfg.smtp, cfg.mailFrom).Try(ctx, message); err != nil {
 		return err
 	}
-	_, err := fmt.Fprintf(out, "The mail server %s has taken the mail. If it does not arrive, look in the spam folder.\n", cfg.smtpURL.Host)
+	_, err := fmt.Fprintf(out, "The mail server %s has taken the mail. If it does not arrive, look in the spam folder.\n", cfg.smtp.Address())
 	return err
 }
