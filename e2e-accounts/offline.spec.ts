@@ -115,7 +115,7 @@ test.describe('Offline', () => {
     await page.getByRole('combobox', { name: 'Who bets with you? (optional)' }).fill('Baani')
     await page.getByRole('option', { name: 'Add Baani as a guest' }).click()
     await page.getByRole('spinbutton', { name: 'Everyone bets at most' }).fill('5')
-    await page.getByRole('button', { name: 'Wager with Baani' }).click()
+    await page.getByRole('button', { name: 'Create wager' }).click()
     await expect(waiting(page)).toContainText('The train will be late')
     await expect(waiting(page)).toContainText('The time at which you saved it counts')
 

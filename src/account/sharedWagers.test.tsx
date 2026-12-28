@@ -131,7 +131,7 @@ beforeEach(() => {
 
 describe('the groups of a new wager', () => {
   const start = async () => {
-    await click('button', 'Wager with Chau')
+    await click('button', 'Next')
     await click('button', '5')
     await click('button', 'Save wager')
   }

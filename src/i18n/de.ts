@@ -108,6 +108,7 @@ const de = {
   // Friends and groups
   '{n} members': { one: '{n} Mitglied', other: '{n} Mitglieder' },
   'Somebody else': 'Jemand anders',
+  Done: 'Fertig',
   Everyone: 'Alle',
   'Whose table?': 'Wessen Tisch?',
   'Search groups': 'Gruppen suchen',
@@ -157,7 +158,6 @@ const de = {
   'Your first try was saved, without your last changes.':
     'Dein erster Versuch wurde gespeichert, ohne deine letzten Änderungen.',
   'Wager with {names}': 'Mit {names} wetten',
-  'Invite {names}': '{names} einladen',
   'Nobody is chosen, so this is a prediction just for you. You can still bet on it later.':
     'Niemand ist gewählt, also ist das eine Vorhersage nur für dich. Du kannst später noch darauf wetten.',
   'Nobody sees your number before the others have said theirs.':

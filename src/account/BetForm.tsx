@@ -12,7 +12,6 @@ import GroupsSeeIt from './GroupsSeeIt'
 import { tellPeople, type Told } from './linkMails'
 import { numbersFor, toHundredths } from './ownNumbers'
 import { GroupsOfBet, StakeFields } from './table/BetFields'
-import { betName } from './table/betName'
 import PassDevice from './table/PassDevice'
 import { withLinks } from './table/people'
 import TableOfPeople from './table/TableOfPeople'
@@ -98,7 +97,7 @@ export function BetForm({
         />
       }
       below={<TooMany people={people} />}
-      submitLabel={people.length > 0 ? betName(people) : null}
+      submitLabel={people.length === 0 ? null : guests.length > 0 ? t('Next') : t('Create wager')}
       withoutConnection={t(
         'Save it anyway: it waits on this device and is sent when there is a connection.'
       )}

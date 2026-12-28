@@ -25,7 +25,6 @@ import PeopleField from './PeopleField'
 import SavedBefore from './SavedBefore'
 import SavedHere, { type Last } from './SavedHere'
 import { GroupsOfBet } from './table/BetFields'
-import { betName } from './table/betName'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, TextField } from '../ui'
 import Unsaved from './Unsaved'
@@ -216,7 +215,7 @@ function QuickForm({
               )}
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-700">
                 <Button submit look="primary">
-                  {busy ? t('Saving…') : !isBet ? t('Save prediction') : betName(people)}
+                  {busy ? t('Saving…') : !isBet ? t('Save prediction') : t('Create wager')}
                 </Button>
                 <Link to="new" suffix={isEmpty(draft) ? '' : hashOfDraft(draft.key)}>
                   {t('More fields')}

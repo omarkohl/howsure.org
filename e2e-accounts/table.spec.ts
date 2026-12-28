@@ -15,6 +15,7 @@ async function betWithNora(page: Page) {
   const friends = page.getByRole('dialog', { name: 'Who bets with you?' })
   await friends.getByRole('textbox').fill('Nora')
   await friends.getByRole('button', { name: /^Add Nora as a guest/ }).click()
+  await friends.getByRole('button', { name: 'Done' }).click()
   await button(page, '2').click()
 }
 
@@ -24,7 +25,7 @@ test('friends at one table bet with one phone, and find their bets again', async
 }) => {
   await signUp(page, address)
   await betWithNora(page)
-  await button(page, 'Wager with Nora').click()
+  await button(page, 'Next').click()
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('What does Nora say?')
   await expect(page.getByText('80')).toBeHidden()
@@ -50,7 +51,7 @@ test('a guest gets an account and finds the old bets there', async ({
 }) => {
   await signUp(page, address)
   await betWithNora(page)
-  await button(page, 'Wager with Nora').click()
+  await button(page, 'Next').click()
   await page.getByRole('spinbutton', { name: /probability for Yes$/ }).fill('30')
   await button(page, '5').click()
   await button(page, 'Save wager').click()
@@ -115,6 +116,7 @@ test('a wager between two guests, whom the user has at the table', async ({ page
     await button(page, 'Somebody else').click()
     await page.getByRole('textbox', { name: 'Search, or type a new name' }).fill(name)
     await page.getByRole('button', { name: `Add ${name} as a guest` }).click()
+    await button(page, 'Done').click()
   }
   await button(page, 'You').click()
   await expect(page.getByText(/^Nobody is chosen/)).toBeVisible()
@@ -122,7 +124,7 @@ test('a wager between two guests, whom the user has at the table', async ({ page
   await add('Tom')
   await button(page, 'Wager between Nora and Tom').click()
   await page.getByRole('textbox', { name: 'Claim' }).fill('The cat comes home')
-  await button(page, 'Wager between Nora and Tom').click()
+  await button(page, 'Next').click()
   for (const [name, number, next] of [
     ['Nora', '80', 'Next person'],
     ['Tom', '30', 'Save wager'],

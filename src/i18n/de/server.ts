@@ -47,7 +47,8 @@ const server = {
   // Requests
   'The body must be application/json.': 'Die Anfrage hat das falsche Format.',
   'This is too much text. Make it shorter.': 'Das ist zu viel Text. Kürze ihn.',
-  'The body is not what this address expects.': 'Die Anfrage hat das falsche Format.',
+  'The app and the server do not have the same version. Load the page again.':
+    'App und Server haben nicht die gleiche Version. Lade die Seite neu.',
   'This request comes from another site.': 'Diese Anfrage kommt von einer anderen Seite.',
   'The database does not answer.': 'Die Datenbank antwortet nicht.',
   'Something went wrong on the server.': 'Auf dem Server ist etwas schiefgegangen.',

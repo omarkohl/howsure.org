@@ -161,9 +161,9 @@ export async function predict(page: Page, claim: string, yes: string, note = '')
   await expect(page.getByRole('heading', { level: 1, name: claim })).toBeFocused()
 }
 
-/** The menu is behind the own face. An icon beside it leads to one of the pages too. */
+/** The menu is behind the own face. The start page has an icon in the bar only, which the open menu covers. */
 export async function goByMenu(page: Page, name: string): Promise<void> {
-  await page.getByRole('button', { name: /^Menu/ }).click()
+  if (name !== 'Home') await page.getByRole('button', { name: /^Menu/ }).click()
   const bar = page.getByRole('navigation', { name: 'Main' })
   await bar.getByRole('link', { name, exact: true }).last().click()
 }

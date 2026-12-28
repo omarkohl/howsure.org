@@ -55,7 +55,7 @@ test('a finished wager starts once more with the same people', async ({
   await other.goto('/')
   await expect(title(other)).toHaveText(`Hello, ${bob}`)
   await expect(other.getByRole('link', { name: 'Look at the invitation' })).toBeHidden()
-  await button(page, `Invite ${bob}`).click()
+  await button(page, 'Create wager').click()
   await expect(page.getByRole('region', { name: /^Waiting for/ })).toContainText(bob)
 
   await other.goto((await readMail(bobsAddress, 4)).link)
@@ -116,7 +116,7 @@ test.describe('Accessibility', () => {
     await button(page, 'Wager again').click()
     await expect(field(page, 'Claim')).toBeVisible()
     await check()
-    await button(page, /^Invite/).click()
+    await button(page, 'Next').click()
     await expect(title(page)).toHaveText(/^What does/)
     await expect(title(page)).toBeFocused()
     await check()

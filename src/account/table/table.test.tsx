@@ -106,6 +106,7 @@ describe('the start page', () => {
     await click('Somebody else')
     await userEvent.type(await screen.findByRole('textbox', { name: /^Search/ }), 'Nora')
     await click(/^Add Nora as a guest/)
+    await click('Done')
     expect(table().queryByRole('button', { name: /Nora/ })).toBeNull()
     const outside = within(await screen.findByRole('region', { name: 'Not in this group' }))
     await userEvent.click(outside.getByRole('button', { name: /Nora/ }))
@@ -186,10 +187,11 @@ describe('who is chosen', () => {
     await click('Somebody else')
     await userEvent.type(await screen.findByRole('textbox', { name: /^Search/ }), 'Nora')
     await click(/^Add Nora as a guest/)
+    await click('Done')
     await click('Wager between Guest 1 and Nora')
     await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'It snows')
     expect(screen.queryByText('How likely is it?')).toBeNull()
-    await click('Wager between Guest 1 and Nora')
+    await click('Next')
     await heading('What does Guest 1 say?')
     await click('5')
     await click('Next person')
@@ -282,7 +284,7 @@ describe('a new wager', () => {
     await type('It snows')
     await click('Guest 1 guest')
     await click('10')
-    await click('Wager with Guest 1')
+    await click('Next')
     await heading('What does Guest 1 say?')
     const number = screen.getByRole('spinbutton', { name: /probability for Yes$/ })
     expect(number).toHaveValue(50) // not that of the user
@@ -314,7 +316,18 @@ describe('a new wager', () => {
     await userEvent.type(dialog.getByRole('textbox'), 'Zoe')
     expect(dialog.getByRole('button', { name: /Add Zoe as a guest/ })).toBeVisible()
     await userEvent.click(dialog.getByRole('button', { name: 'Invite Zoe with a link' }))
-    expect(await button('Invite Zoe')).toBeVisible()
+    // It stays open: one may want to add more people, or choose some
+    expect(dialog.getByRole('button', { name: /^Zoe chosen/ })).toBeVisible()
+    await userEvent.type(dialog.getByRole('textbox'), 'Nora')
+    await userEvent.click(dialog.getByRole('button', { name: /Add Nora as a guest/ }))
+    await userEvent.click(dialog.getByRole('button', { name: /^bob/ }))
+    for (const name of [/^Zoe/, /^Nora/, /^bob/]) {
+      expect(dialog.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+    }
+    expect(dialog.getByRole('textbox')).toHaveValue('')
+    await click('Done')
+    expect(screen.getByRole('button', { name: /^Zoe/ })).toBeVisible()
+    expect(await button('Next')).toBeVisible() // for the numbers of Nora
     expect(group('Flat')).not.toBeChecked() // Nobody knows whether Zoe is in it
   })
 

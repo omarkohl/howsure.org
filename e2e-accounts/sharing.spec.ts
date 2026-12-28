@@ -74,7 +74,7 @@ test('a wager that a group sees, for which all in it agree', async ({
   await choice.check()
   await expect(main(page)).toContainText('All members of the group see the wager')
   await check(page)
-  await button(page, 'Invite Baani').click()
+  await button(page, 'Create wager').click()
   await page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed'))
   })

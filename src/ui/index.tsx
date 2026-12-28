@@ -138,6 +138,7 @@ type TextFieldProps = {
   onChange: (value: string) => void
   /** As wide as the form */
   wide?: boolean
+  ref?: Ref<HTMLInputElement>
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'id' | 'className'>
 
 export function TextField({

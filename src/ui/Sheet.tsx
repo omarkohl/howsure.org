@@ -7,11 +7,13 @@ import { Button } from '.'
 export default function Sheet({
   title,
   isOpen,
+  closeLabel = t('Close'),
   onClose,
   children,
 }: {
   title: string
   isOpen: boolean
+  closeLabel?: string
   onClose: () => void
   children: ReactNode
 }) {
@@ -26,7 +28,7 @@ export default function Sheet({
             </DialogTitle>
             <div className="-mt-2 shrink-0">
               <Button look="quiet" onClick={onClose}>
-                {t('Close')}
+                {closeLabel}
               </Button>
             </div>
           </div>

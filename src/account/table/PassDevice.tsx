@@ -137,10 +137,10 @@ export default function PassDevice({
       {isYouIn && (
         <div className="mt-3">
           <Pills
-            label={t('Who enters it?')}
+            label={t('How does {name} answer?', { name: guest.name })}
             options={[
-              { value: 'user', name: t('I do') },
-              { value: 'guest', name: t('{name}, with a link', { name: guest.name }) },
+              { value: 'user', name: t('Answer on this device') },
+              { value: 'guest', name: t('Invite {name} to the app', { name: guest.name }) },
             ]}
             value={isApart ? 'guest' : 'user'}
             onChange={who => {

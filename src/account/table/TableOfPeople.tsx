@@ -61,20 +61,12 @@ export default function TableOfPeople({
       <PeopleSheet
         title={t('Who bets with you?')}
         isOpen={isSearching}
-        people={[...people.filter(p => !known.some(k => k.key === p.key)), ...nearest]}
+        people={nearest}
         groups={groups}
         chosen={people}
         onToggle={toggle}
         onClose={() => setIsSearching(false)}
-        extra={(typed, done) => (
-          <Strangers
-            typed={typed}
-            onInvite={friend => {
-              toggle(friend)
-              done()
-            }}
-          />
-        )}
+        extra={(typed, add) => <Strangers typed={typed} onInvite={add} />}
       />
     </>
   )

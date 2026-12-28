@@ -27,7 +27,7 @@ export async function commonWager(
   await inviteUser(page, bob)
   await amount(page).fill('10')
   if (guest) await passDevice(page, '10', { [guest]: { Yes: '99' } })
-  else await page.getByRole('button', { name: /^Invite / }).click()
+  else await page.getByRole('button', { name: 'Create wager' }).click()
   await expect(page.getByRole('region', { name: /^Waiting for/ })).toBeVisible()
   await other.goto((await readMail(bobsAddress, 2)).link)
   await other.getByRole('spinbutton', { name: 'Your probability for Yes' }).fill('23')

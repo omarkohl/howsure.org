@@ -21,7 +21,7 @@ async function sendLink(page: Page, name: string): Promise<string> {
   await button(page, 'Make it a wager').click()
   await inviteByLink(page, name)
   await amount(page).fill('10')
-  await button(page, `Invite ${name}`).click()
+  await button(page, 'Create wager').click()
   return linkFor(page, name)
 }
 
@@ -92,7 +92,7 @@ test('two people see the numbers of each other only when both have answered', as
   await button(page, 'Make it a wager').click()
   await inviteUser(page, bob)
   await button(page, '20').click()
-  await button(page, `Invite ${bob}`).click()
+  await button(page, 'Create wager').click()
   await expect(waiting(page)).toHaveAccessibleName(`Waiting for ${bob}`)
   await expect(page.getByText(/Participants see it/)).toBeVisible()
 
@@ -147,7 +147,10 @@ test('somebody without an account joins with a link, and the wager goes on witho
   await inviteByLink(page, 'Chau')
   await inviteByMail(page, emil)
   await amount(page).fill('10')
-  await button(page, /^Invite Chau and /).click()
+  await button(page, 'Create wager').click()
+  await expect(waiting(page)).toHaveAccessibleName('Waiting for Chau and Invited by email')
+  await expect(page.getByText(`A link is on its way to ${emil}.`)).toBeVisible()
+  await page.reload() // the address is not kept
   await expect(waiting(page)).toHaveAccessibleName('Waiting for Chau and Invited by email')
   await expect(page.getByText(emil)).toHaveCount(0)
   const link = await linkFor(page, 'Chau')
@@ -244,7 +247,7 @@ test('whoever has joined can leave again, and the inviter decides on the present
   await button(page, 'Make it a wager').click()
   for (const name of ['Baani', 'Chau']) await inviteByLink(page, name)
   await amount(page).fill('10')
-  await button(page, 'Invite Baani and Chau').click()
+  await button(page, 'Create wager').click()
   const link = await linkFor(page, 'Baani')
   const other = await openDevice()
   const baani = await signUp(other, `baani-${address}`)

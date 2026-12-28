@@ -307,7 +307,7 @@ describe('a change of a claim without a connection', () => {
     await openOffline()
     await userEvent.click(button('Make it a wager'))
     await addGuest('Baani')
-    await userEvent.click(button('Wager with Baani'))
+    await userEvent.click(button('Next'))
     await userEvent.click(await screen.findByRole('button', { name: '10' }))
     await userEvent.click(button('Save wager'))
     expect(await waiting()).toHaveTextContent('Wager: You: Yes 70%; Baani: Yes 50%')

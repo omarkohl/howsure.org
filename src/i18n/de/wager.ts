@@ -657,9 +657,11 @@ const wager = {
   'No more invitations by mail': 'Keine Einladungen mehr per Mail',
   'Nobody can have an invitation sent to your address from here any more.':
     'Niemand kann mehr von hier aus eine Einladung an deine Adresse schicken lassen.',
-  'Who enters it?': 'Wer gibt es ein?',
-  'I do': 'Ich',
-  '{name}, with a link': '{name}, mit einem Link',
+  'How does {name} answer?': 'Wie antwortet {name}?',
+  'Answer on this device': 'Auf diesem Gerät antworten',
+  'Invite {name} to the app': '{name} in die App einladen',
+  'Create wager': 'Wette anlegen',
+  '{name} is chosen.': '{name} ist ausgewählt.',
   '{name} logs in with the link and answers alone. The wager waits until then. You get the link to copy when it is saved.':
     '{name} meldet sich mit dem Link an und antwortet allein. Bis dahin wartet die Wette. Den Link zum Kopieren bekommst du, sobald sie gespeichert ist.',
   'We send the link there. You can also send it yourself.':

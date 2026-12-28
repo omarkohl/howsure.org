@@ -84,7 +84,7 @@ export default function RoundTable({
         style={seatAt(seats.length + 1, places)}
         className={`group rounded-xl focus:outline-none ${SEAT}`}
       >
-        <Ring isOn={false}>
+        <Ring isOn={false} isPerson={false}>
           <span
             aria-hidden="true"
             className={`flex items-center justify-center rounded-full bg-white font-semibold text-gray-900 ${FACE}`}
@@ -100,11 +100,23 @@ export default function RoundTable({
   )
 }
 
-/** Whoever takes part has a tick: a ring alone is hard to see around a dark face. */
-const Ring = ({ isOn, children }: { isOn: boolean; children: ReactNode }) => (
+/** Whoever takes part has a tick: a ring alone is hard to see around a dark face. The others are a bit grey. */
+const Ring = ({
+  isOn,
+  isPerson = true,
+  children,
+}: {
+  isOn: boolean
+  isPerson?: boolean
+  children: ReactNode
+}) => (
   <span
-    className={`relative rounded-full p-1 transition-transform group-focus-visible:outline-3 group-focus-visible:outline-offset-4 group-focus-visible:outline-blue-500 group-enabled:group-hover:scale-110 motion-reduce:transition-none ${
-      isOn ? 'bg-white ring-4 ring-blue-600' : ''
+    className={`relative rounded-full p-1 transition group-focus-visible:outline-3 group-focus-visible:outline-offset-4 group-focus-visible:outline-blue-500 group-enabled:group-hover:scale-110 motion-reduce:transition-none ${
+      isOn
+        ? 'bg-white ring-4 ring-blue-600'
+        : isPerson
+          ? 'opacity-65 grayscale-60 group-hover:opacity-100 group-hover:grayscale-0'
+          : ''
     }`}
   >
     {children}

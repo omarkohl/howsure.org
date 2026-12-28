@@ -28,7 +28,6 @@ import SavedBefore from './SavedBefore'
 import { GroupsOfBet, StakeFields } from './table/BetFields'
 import PassDevice from './table/PassDevice'
 import { withLinks, type Friend } from './table/people'
-import { betName } from './table/betName'
 import TableOfPeople from './table/TableOfPeople'
 import TooMany from './table/TooMany'
 import WhyNot from './table/WhyNot'
@@ -249,9 +248,9 @@ function NewForm({
                 ? t('Saving…')
                 : plan === 'prediction'
                   ? t('Save')
-                  : isBetween
-                    ? t('Wager between {names}', { names: listOf(people.map(p => p.name)) })
-                    : betName(people)}
+                  : guests.length > 0
+                    ? t('Next')
+                    : t('Create wager')}
             </Button>
           )}
         </>

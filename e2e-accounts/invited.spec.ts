@@ -24,7 +24,7 @@ async function invite(page: Page, claim: string, username: string, ...links: str
   await inviteUser(page, username)
   for (const name of links) await inviteByLink(page, name)
   await amount(page).fill('20')
-  await page.getByRole('button', { name: /^Invite / }).click()
+  await page.getByRole('button', { name: 'Create wager' }).click()
   await expect(page.getByRole('region', { name: /^Waiting for/ })).toContainText(username)
 }
 

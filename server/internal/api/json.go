@@ -66,7 +66,7 @@ func readJSON(w http.ResponseWriter, r *http.Request, into any) bool {
 }
 
 func writeInvalidBody(w http.ResponseWriter) {
-	writeError(w, http.StatusBadRequest, "invalid_request", "The body is not what this address expects.")
+	writeError(w, http.StatusBadRequest, "invalid_request", "The app and the server do not have the same version. Load the page again.")
 }
 
 type answer struct {

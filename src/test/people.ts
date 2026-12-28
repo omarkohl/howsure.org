@@ -11,6 +11,7 @@ async function add(typed: string, way: RegExp) {
   await userEvent.clear(search)
   await userEvent.type(search, typed)
   await click(way)
+  await click('Done')
 }
 
 export const addGuest = (name: string) => add(name, /^Add .* as a guest/)

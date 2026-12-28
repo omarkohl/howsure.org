@@ -8,6 +8,7 @@ async function add(page: Page, typed: string, way: RegExp): Promise<void> {
   await button(page, /^(\+\d+ )?(Somebody else|More)$/).click()
   await page.getByRole('textbox', { name: /^Search/ }).fill(typed)
   await button(page, way).click()
+  await button(page, 'Done').click()
 }
 
 /** Somebody who has no seat at the table yet */
@@ -23,7 +24,7 @@ export async function passDevice(
   amount: string,
   guests: Record<string, Record<string, string>>
 ): Promise<void> {
-  await button(page, /^(Wager with|Invite) /).click()
+  await button(page, 'Next').click()
   const names = Object.keys(guests)
   for (const [i, name] of names.entries()) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`What does ${name} say?`)

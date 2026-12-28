@@ -26,7 +26,7 @@ export default function Pills<T extends string>({
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className={`min-h-11 shrink-0 rounded-xl px-3 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset ${onSun ? 'sm:text-base' : 'pointer-fine:min-h-9'} ${
+          className={`min-h-11 rounded-xl px-3 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset ${onSun ? 'shrink-0 sm:text-base' : 'max-w-full wrap-anywhere pointer-fine:min-h-9'} ${
             option.value === value
               ? 'bg-gray-900 text-white'
               : onSun

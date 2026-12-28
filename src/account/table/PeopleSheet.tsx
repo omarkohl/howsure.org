@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { t } from '../../i18n'
 import { TextField } from '../../ui'
 import Face from '../../ui/Face'
@@ -11,7 +11,10 @@ import { hasKeyboard } from '../../ui/hasKeyboard'
 export const ROW =
   'flex min-h-13 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-gray-100 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset aria-pressed:bg-gray-100'
 
-/** Everybody whom the user knows, to search. A name that nobody has can become a guest. */
+/**
+ * Everybody whom the user knows, to search. A name that nobody has can become a guest. It stays open until the user closes
+ * it, so that one can choose and add several people.
+ */
 export default function PeopleSheet({
   title,
   isOpen,
@@ -32,28 +35,46 @@ export default function PeopleSheet({
   onToggle: (friend: Friend) => void
   onClose: () => void
   /** Other ways to add somebody, for what is typed */
-  extra?: (typed: string, done: () => void) => ReactNode
+  extra?: (typed: string, add: (friend: Friend) => void) => ReactNode
   /** To see only the people of one */
   groups?: GroupSummary[]
 }) {
   const [search, setSearch] = useState('')
   const [from, setFrom] = useState('')
+  const [added, setAdded] = useState<Friend | null>(null)
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (added && hasKeyboard()) field.current?.focus() // for the next name
+  }, [added])
   const group = groups.find(g => g.id === from)
   const typed = search.trim()
   const close = () => {
     setSearch('')
+    setAdded(null)
     onClose()
   }
-  const found = people.filter(
+  const add = (friend: Friend) => {
+    onToggle(friend)
+    setSearch('')
+    setFrom('')
+    setAdded(friend)
+  }
+  // Whoever was added a moment ago is on top, to see that it has worked
+  const all = [...chosen.filter(c => !people.some(p => p.key === c.key)), ...people]
+  const found = all.filter(
     f =>
       isFound(typed, f.name, f.username) &&
       (!group || (f.username && group.usernames.includes(f.username)))
   )
   const newGuest = guest(typed)
-  const isKnown = people.some(f => f.key === newGuest.key)
+  const isKnown = all.some(f => f.key === newGuest.key)
   return (
-    <Sheet title={title} isOpen={isOpen} onClose={close}>
+    <Sheet title={title} isOpen={isOpen} closeLabel={t('Done')} onClose={close}>
+      <p role="status" className="sr-only">
+        {added && t('{name} is chosen.', { name: added.name })}
+      </p>
       <TextField
+        ref={field}
         label={t('Search, or type a new name')}
         autoComplete="off"
         wide
@@ -104,7 +125,7 @@ export default function PeopleSheet({
                       .filter(Boolean)
                       .join(', ')}
                   </span>
-                </span>
+                </span>{' '}
                 {isOn && <span className="text-sm text-gray-900">{t('chosen')}</span>}
               </button>
             </li>
@@ -112,14 +133,7 @@ export default function PeopleSheet({
         })}
         {typed && !isKnown && (
           <li>
-            <button
-              type="button"
-              onClick={() => {
-                onToggle(newGuest)
-                close()
-              }}
-              className={ROW}
-            >
+            <button type="button" onClick={() => add(newGuest)} className={ROW}>
               <Face person={newGuest} isGuest className="size-10 text-sm" />
               <span>
                 <span className="block font-medium wrap-anywhere text-gray-900">
@@ -133,7 +147,7 @@ export default function PeopleSheet({
           </li>
         )}
       </ul>
-      {extra?.(typed, close)}
+      {extra?.(typed, add)}
     </Sheet>
   )
 }

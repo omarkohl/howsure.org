@@ -126,7 +126,7 @@ describe('the short form above the table', () => {
     expect(button('Remove Nora')).toBeVisible()
     await userEvent.clear(number('How likely is it for Nora, in percent?'))
     await userEvent.type(number('How likely is it for Nora, in percent?'), '20')
-    await userEvent.click(button('Wager with Nora'))
+    await userEvent.click(button('Create wager'))
     expect(await screen.findByText(/^“It rains” is saved\./)).toBeVisible()
     expect(sent('POST /api/wagers')).toEqual([
       {
@@ -158,7 +158,7 @@ describe('the short form above the table', () => {
     await userEvent.keyboard('{Enter}')
     expect(button('Remove Baani')).toBeVisible()
     expect(screen.queryByRole('spinbutton', { name: /for Baani/ })).toBeNull()
-    await userEvent.click(button('Invite Baani'))
+    await userEvent.click(button('Create wager'))
     await screen.findByText(/^“It rains” is saved\./)
     expect(sent('POST /api/claims/RAIN/rounds')).toMatchObject([
       { guests: [], invitations: [{ kind: 'username', text: 'baani' }] },
@@ -180,7 +180,7 @@ describe('the short form above the table', () => {
     await form()
     await userEvent.type(claimField(), 'It rains')
     await add('Nora', 'Add Nora as a guest')
-    await userEvent.click(button('Wager with Nora'))
+    await userEvent.click(button('Create wager'))
     const waiting = await screen.findByRole('region', { name: 'Waiting to be sent' })
     expect(waiting).toHaveTextContent('It rainsNew wager: You: Yes 50%; Nora: Yes 50%')
     server['POST /api/wagers'] = ok(RAIN)
@@ -192,7 +192,7 @@ describe('the short form above the table', () => {
     await visit('/wagers')
     await form()
     await add('Omar', 'Add Omar as a guest')
-    const start = button('Wager with Omar')
+    const start = button('Create wager')
     const says = async (text: string) => {
       await userEvent.click(start)
       expect(await screen.findByRole('alert')).toHaveTextContent(text)
@@ -211,7 +211,7 @@ describe('the short form above the table', () => {
     await userEvent.click(screen.getByRole('link', { name: 'More fields' }))
     await heading('What do you think will happen?')
     expect(screen.getByRole('textbox', { name: 'Claim' })).toHaveValue('It rains')
-    expect(button('Wager with Nora')).toBeVisible()
+    expect(button('Next')).toBeVisible()
   })
 
   it('is one field on a phone until somebody uses it', async () => {
