@@ -145,3 +145,24 @@ test('a wager between two guests, whom the user has at the table', async ({ page
     page.getByRole('region', { name: 'Results of the others' }).getByRole('link')
   ).toContainText('Between Nora, Tom')
 })
+
+test('somebody new finds help where the question comes up, and all of it on one page', async ({
+  page,
+  address,
+}) => {
+  await signUp(page, address)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Help: How do I start a wager?' }).click()
+  const help = page.getByRole('dialog', { name: 'How do I start a wager?' })
+  await expect(help).toContainText('Only you: a prediction for yourself.')
+  await help.getByRole('button', { name: 'Close' }).click()
+  await expect(help).toBeHidden()
+
+  await page.getByRole('main').getByRole('link', { name: 'How it works' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Help')
+  await page.getByText('Who pays how much?').click()
+  await expect(page.getByText(/Ben pays you 3.20 €/)).toBeVisible()
+  await page.getByText('How do I find an old wager?').click()
+  await page.getByRole('main').getByRole('link', { name: 'Wagers and predictions' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wagers and predictions')
+})

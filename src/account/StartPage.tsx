@@ -500,7 +500,8 @@ function Welcome() {
     <p className="mt-6 max-w-2xl text-gray-700">
       {t(
         'Begin with something whose result you will know soon. Then you see how good your prediction was. Nobody here to bet with? Start with a prediction of your own.'
-      )}
+      )}{' '}
+      <Link to="help">{t('How it works')}</Link>
     </p>
   )
 }

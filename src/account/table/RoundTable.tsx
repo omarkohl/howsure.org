@@ -2,6 +2,7 @@ import { CheckIcon } from '@heroicons/react/20/solid'
 import type { ReactNode } from 'react'
 import { t } from '../../i18n'
 import Face from '../../ui/Face'
+import Help from '../help/Help'
 import { isGuest, type Friend } from './people'
 import { FACE, MIDDLE, NAME, NAME_COLORS, seatAt, SEAT, TABLE } from '../../ui/seats'
 import Wood from '../../ui/Wood'
@@ -41,6 +42,11 @@ export default function RoundTable({
   return (
     <div role="group" aria-label={label} className={TABLE}>
       <Wood />
+      {onYou && (
+        <div className="absolute top-3 right-0 z-10">
+          <Help topic="table" />
+        </div>
+      )}
       <div className={`pointer-events-none ${MIDDLE}`}>{children}</div>
       <button
         type="button"

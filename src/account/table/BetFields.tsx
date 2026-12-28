@@ -7,6 +7,7 @@ import { rounding } from '../bets'
 import type { NewBet } from '../claims'
 import { AmountField, UnitField } from '../fields'
 import type { GroupSummary } from '../groups'
+import Help from '../help/Help'
 import Why from '../../learn/Why'
 import Pills from '../../ui/Pills'
 
@@ -27,7 +28,10 @@ export function StakeFields({
   return (
     <section aria-label={t('What is at stake?')} className="space-y-3">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-semibold text-gray-900">{t('What is at stake?')}</h2>
+        <div className="font-semibold text-gray-900">
+          <h2 className="inline">{t('What is at stake?')}</h2>
+          <Help topic="stake" />
+        </div>
         <Why lesson="why" text="Why a stake?" />
       </div>
       {bet.isOfOthers ? (
@@ -163,6 +167,7 @@ function GroupChoice({
             '{names} are not in your group, so no group is chosen. A wager does not add anybody to a group.',
             { names: listOf(outsiders.map(p => p.name)) }
           )}
+        <Help topic="groups" />
       </p>
     </fieldset>
   )

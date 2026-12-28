@@ -35,6 +35,7 @@ export const ACCOUNT_SEGMENTS = {
   /** The same for the mails about proposed results */
   results: 'results',
   privacy: 'privacy',
+  help: 'help',
 } as const
 
 /** With a page for each id below, such as `/wagers/<id>`. The id must never leave the site. */

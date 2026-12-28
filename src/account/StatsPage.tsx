@@ -12,6 +12,7 @@ import {
   type Bet,
   type Query,
 } from './claimQuery'
+import Help from './help/Help'
 import Filters, { Choice } from './Filters'
 import { hasAccount, useAccount } from './account'
 import { peopleIn } from './peopleIn'
@@ -469,6 +470,7 @@ function Tiles({ found, name }: { found: Summary; name: Name }) {
         {t('The score is the Brier score: 0 is perfect, 2 is the worst.')}{' '}
         {name === null && `${t('In each claim, a number counts for as long as you kept it.')} `}
         {t('A blind guess gives every outcome the same probability.')}
+        <Help topic="score" />
       </p>
     </div>
   )

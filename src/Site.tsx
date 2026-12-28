@@ -18,6 +18,7 @@ import GroupsPage from './account/GroupsPage'
 import { watchOutbox } from './account/delivery'
 import NewPage from './account/NewPage'
 import { watchCopies } from './account/preload'
+import HelpPage from './account/help/HelpPage'
 import PrivacyPage from './account/PrivacyPage'
 import MailsOffPage from './account/MailsOffPage'
 import ResultsWithAccount from './account/ResultsWithAccount'
@@ -171,6 +172,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'groupJoin') return `${t('Invitation')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'groups') return `${t('My groups')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'privacy') return `${t('Accounts and privacy')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'help') return `${t('Help')} – ${SITE_NAME}`
   if (route === 'learn') return `${t('Why all this?')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'claims') return `${t('Wagers and predictions')} – ${SITE_NAME}`
   switch (route) {
@@ -324,6 +326,9 @@ function Site() {
       break
     case 'privacy':
       page = __ACCOUNTS__ && <PrivacyPage />
+      break
+    case 'help':
+      page = __ACCOUNTS__ && <HelpPage />
       break
     case 'learn':
       page = <LearnPage />

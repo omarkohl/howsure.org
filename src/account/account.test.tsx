@@ -57,6 +57,7 @@ describe('with accounts', () => {
         'Wager Calculator',
         'How sure are you?',
         'Why all this?',
+        'Help',
         'Accounts and privacy',
       ])
       expect(fetch).not.toHaveBeenCalled()
@@ -334,6 +335,7 @@ describe('with accounts', () => {
         'My groups',
         'Open payments',
         'My statistics',
+        'Help',
         'Why all this?',
         'How sure are you?',
         'Calculator without saving',

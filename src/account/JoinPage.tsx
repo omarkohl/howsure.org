@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import type { Outcome, Prediction } from '../domain/wager'
 import { t } from '../i18n'
+import Help from './help/Help'
 import Why from '../learn/Why'
 import Link from '../Link'
 import { redirect } from '../navigation'
@@ -520,7 +521,10 @@ function JoinForm({
         />
         <section aria-label={t('What is at stake?')} className="space-y-3">
           <div className="flex items-baseline justify-between gap-4">
-            <h3 className={HEADING}>{t('What is at stake?')}</h3>
+            <div>
+              <h3 className={`${HEADING} inline`}>{t('What is at stake?')}</h3>
+              <Help topic="stake" />
+            </div>
             <Why lesson="why" text="Why a stake?" />
           </div>
           <AmountPicker

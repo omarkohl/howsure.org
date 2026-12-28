@@ -41,7 +41,13 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
         )}
         <SiteMenu
           current={current}
-          groups={[pages, [{ to: 'privacy', name: 'Accounts and privacy' }]]}
+          groups={[
+            pages,
+            [
+              { to: 'help', name: 'Help' },
+              { to: 'privacy', name: 'Accounts and privacy' },
+            ],
+          ]}
         />
       </>
     )
@@ -70,6 +76,7 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
             { to: 'stats', name: 'My statistics' },
           ],
           [
+            { to: 'help', name: 'Help' },
             { to: 'learn', name: 'Why all this?' },
             { to: 'elicit', name: 'How sure are you?' },
             {

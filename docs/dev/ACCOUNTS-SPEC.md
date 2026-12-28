@@ -556,6 +556,9 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 - No bar may cover what has the focus. The browser scrolls to it, but does not know the bars: `Split` measures the one at the
   bottom, and `index.css` keeps the distance. The details beside the table make the page narrower (`--drawer`), except the top bar,
   whose buttons stay in place.
+- Help: `account/help/topics.tsx` says how to use the app, with one short text for each question. The page `/help` has all of
+  them, and a small question mark beside a thing (`Help.tsx`) opens the one about it. At most three on a page, and none where the
+  page explains itself. It has to change with the code. Why one should bet at all is in the lessons (`src/learn/`).
 - "Accounts and privacy" (`/privacy`) says for users what an account is for, who can read what, and what is
   stored, mailed and deleted. It is in the menu, below each page for visitors, and on the login page, and has to change with the code. If the
   build has analytics, it says so. The FAQ of the calculator links to it.

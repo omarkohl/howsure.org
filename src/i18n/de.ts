@@ -1,6 +1,7 @@
 import account from './de/account'
 import calculator from './de/calculator'
 import elicit from './de/elicit'
+import help from './de/help'
 import privacy from './de/privacy'
 import server from './de/server'
 import wager from './de/wager'
@@ -13,6 +14,7 @@ const de = {
   ...account,
   ...calculator,
   ...elicit,
+  ...help,
   ...privacy,
   ...server,
   ...wager,

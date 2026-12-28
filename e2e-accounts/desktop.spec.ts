@@ -292,6 +292,9 @@ test.describe('Accessibility', () => {
       expect(content).toBeLessThanOrEqual(window)
     }
     await signUp(page, address)
+    await page.goto('/help')
+    await page.getByText('Who pays how much?').click()
+    await check()
     await useShortcuts(page)
     await save(page, { text: 'The café opens', expectedOn: '2020-01-01' })
     await predict(page, 'Donaudampfschifffahrtsgesellschaft'.repeat(9), '20')

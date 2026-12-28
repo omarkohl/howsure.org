@@ -9,6 +9,7 @@ import { focusOnMount } from '../focusOnMount'
 import { numbersFor } from '../ownNumbers'
 import { Button, ErrorText, TextField } from '../../ui'
 import Bubble from '../../ui/Bubble'
+import Help from '../help/Help'
 import Pills from '../../ui/Pills'
 import { QUESTION } from '../../ui/seats'
 import Split from '../../ui/Split'
@@ -170,6 +171,7 @@ export default function PassDevice({
             : t(
                 'Or hand over the device, so that nobody hears the number before all have said theirs.'
               )}
+          <Help topic="guests" />
         </p>
       )}
       <div className="mt-6 space-y-7">
