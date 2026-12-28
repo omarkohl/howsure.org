@@ -590,7 +590,7 @@ func TestTheMailLeadsToTheClaimAndTurnsRemindersOff(t *testing.T) {
 	if strings.Contains(m.Subject+m.Body, c.Text) {
 		t.Errorf("somebody else may see the screen of the phone: %+v", m)
 	}
-	for _, part := range []string{baseURL + "/claims/" + c.ID + "\n", "prediction", "5 March 2027"} {
+	for _, part := range []string{baseURL + "/wagers/" + c.ID + "\n", "prediction", "5 March 2027"} {
 		if !strings.Contains(m.Body, part) {
 			t.Errorf("no %q in %s", part, m.Body)
 		}

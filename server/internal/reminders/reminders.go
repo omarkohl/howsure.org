@@ -81,10 +81,10 @@ func (r *Reminders) message(due store.Reminder, token string) mail.Message {
 		Subject: subject,
 		Body: fmt.Sprintf(language.Of(
 			"You have a %s whose result you expected on %s.\n\n"+
-				"%s:\n%s/claims/%s\n\n"+
+				"%s:\n%s/wagers/%s\n\n"+
 				"To get no more mails like this one, open this link:\n%s/reminders#%s\n",
 			"Du hast eine %s, deren Ergebnis du am %s erwartet hast.\n\n"+
-				"%s:\n%s/claims/%s\n\n"+
+				"%s:\n%s/wagers/%s\n\n"+
 				"Um keine solchen Mails mehr zu bekommen, öffne diesen Link:\n%s/reminders#%s\n"),
 			kind, day, what, r.baseURL, due.ClaimID, r.baseURL, token),
 	}

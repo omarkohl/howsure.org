@@ -512,7 +512,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 
 ## Browser
 
-- Routes: `/login`, `/learn`, `/new`, `/claims` (the table with everything), `/claims/<id>`, `/groups`, `/groups/<id>`,
+- Routes: `/login`, `/learn`, `/new`, `/wagers` (the table with everything, also predictions), `/wagers/<id>`, `/groups`, `/groups/<id>`,
   `/groups/join`, `/guest`, `/payments`, `/stats`,
   `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/results`, `/privacy`. Which part of a page is open
   (a tab, a form, the search of the table) is in the hash, so it survives a reload and coming back.
@@ -553,7 +553,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   account and say so. A page also sends the key of its account (`X-Account`, from `/me`: no secret, and
   nothing that names a person in the logs of a proxy); the server refuses the request if the session is another one, in case the page has
   not noticed. A page ignores answers that arrive after such a change.
-- Analytics count `/claims/<id>` as `/claims` and `/groups/<id>` as `/groups`: the id must never leave the site. The title of the
+- Analytics count `/wagers/<id>` as `/wagers` and `/groups/<id>` as `/groups`: the id must never leave the site. The title of the
   tab is not sent either, as it can hold the claim.
 - The service worker leaves `/api/` alone (`navigateFallbackDenylist`).
 - Offline reading: the app itself keeps the last answer for each list, claim and the statistics in the

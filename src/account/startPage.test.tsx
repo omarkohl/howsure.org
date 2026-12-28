@@ -118,7 +118,7 @@ describe('the start page', () => {
     expect(screen.getByRole('group', { name: 'The table' })).toHaveTextContent(
       '2questions wait for you'
     )
-    expect(due.getByRole('link', { name: /Long ago/ })).toHaveAttribute('href', '/claims/Long ago')
+    expect(due.getByRole('link', { name: /Long ago/ })).toHaveAttribute('href', '/wagers/Long ago')
     const next = await section('Open predictions')
     expect(links(next)).toEqual([
       expect.stringContaining('Tomorrow'),
@@ -311,7 +311,7 @@ describe('the short form above the predictions', () => {
 
   it('saves one prediction after the other with the keyboard only', async () => {
     saveNewClaims()
-    await visit('/claims')
+    await visit('/wagers')
     expect(claimField()).not.toHaveFocus() // the keys are shortcuts until then
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull() // on a phone
     await userEvent.click(claimField())
@@ -334,13 +334,13 @@ describe('the short form above the predictions', () => {
     expect(first.key).not.toBe(second.key)
     expect(screen.getByRole('link', { name: 'bet on it' })).toHaveAttribute(
       'href',
-      '/claims/Tom-runs#bet'
+      '/wagers/Tom-runs#bet'
     )
   })
 
   it('goes from field to field with Tab, and out of them with Escape', async () => {
     setWidth(1280)
-    await visit('/claims')
+    await visit('/wagers')
     await userEvent.click(claimField())
     const fields = [
       number(),
@@ -366,19 +366,19 @@ describe('the short form above the predictions', () => {
 
   it('keeps what was typed if it cannot be saved', async () => {
     server[POST] = refused(400, 'invalid_input', 'The claim is missing.')
-    await visit('/claims')
+    await visit('/wagers')
     await userEvent.type(claimField(), 'It snows{Enter}80{Enter}')
     expect(await screen.findByRole('alert')).toHaveTextContent('The claim is missing.')
     expect(claimField()).toHaveValue('It snows')
     cleanup()
-    await visit('/claims')
+    await visit('/wagers')
     await waitFor(() => expect(claimField()).toHaveValue('It snows'))
     expect(number()).toHaveValue(80)
   })
 
   it('leads to all fields with what is typed, and loses nothing on the way back', async () => {
     saveNewClaims()
-    await visit('/claims')
+    await visit('/wagers')
     await userEvent.type(claimField(), 'It snows{Enter}80')
     await userEvent.click(screen.getByRole('link', { name: 'More fields' }))
     await heading('What do you think will happen?')
@@ -415,18 +415,18 @@ describe('the short form above the predictions', () => {
 
   it('keeps what is not saved on the device without a connection', async () => {
     connect(false)
-    await visit('/claims')
+    await visit('/wagers')
     await userEvent.type(claimField(), 'It snows')
     expect(screen.getByText(/^No connection: save it anyway/)).toBeVisible()
     expect(screen.queryByRole('region', { name: 'Not saved yet' })).toBeNull() // it is right here
     sessionStorage.clear() // the tab is closed
     cleanup()
-    await visit('/claims')
+    await visit('/wagers')
     expect(links(await section('Not saved yet'))).toEqual(['It snows'])
   })
 
   it('shows nothing of it to the next user', async () => {
-    await visit('/claims')
+    await visit('/wagers')
     await userEvent.type(claimField(), 'My secret')
     inAnotherTab(BAANI)
     await waitFor(() => expect(claimField()).toHaveValue(''))

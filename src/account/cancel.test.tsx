@@ -100,7 +100,7 @@ beforeEach(() => {
 
 describe('proposing to cancel a round', () => {
   it('starts from the round and says who has to agree and what is left', async () => {
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await openRounds()
     await click('Cancel the wager')
     const question = await dialog()
@@ -122,7 +122,7 @@ describe('proposing to cancel a round', () => {
       participants: [WAGER.participants[0], guest],
     }
     server[CLAIM] = ok(claim)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await openRounds()
     await click('Cancel the wager')
     expect(await dialog()).toHaveTextContent('It is cancelled at once')
@@ -153,7 +153,7 @@ describe('proposing to cancel a round', () => {
       settlements: [{ ...OPEN, id: 1, from: 7, to: 5, amount: 300 }],
     }
     server[CLAIM] = ok(finished)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await openRounds()
     await click('Cancel the wager')
     const list = within(await dialog()).getByRole('list', { name: 'What goes' })
@@ -163,7 +163,7 @@ describe('proposing to cancel a round', () => {
   })
 
   it('shows how the wager is now if it has changed, and sends nothing again', async () => {
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await openRounds()
     await click('Cancel the wager')
     server[PROPOSE] = refused(409, 'conflict')
@@ -175,12 +175,12 @@ describe('proposing to cancel a round', () => {
   })
 
   it('needs a connection', async () => {
-    const { unmount } = await visit('/claims/RAIN')
+    const { unmount } = await visit('/wagers/RAIN')
     await openRounds()
     await screen.findByRole('button', { name: 'Cancel the wager' })
     unmount()
     connect(false)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await openRounds()
     await screen.findByText(/^Wager ·/)
     expect(screen.queryByRole('button', { name: /^Cancel the wager/ })).toBeNull()
@@ -190,7 +190,7 @@ describe('proposing to cancel a round', () => {
 describe('a round that somebody wants to cancel', () => {
   it('can be cancelled by the last one, who sees what goes', async () => {
     server[CLAIM] = ok(toCancel(null))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     const proposal = await card('Chau proposes to cancel the wager')
     expect(proposal).toHaveTextContent('Silence does not count')
     expect(proposal).toHaveTextContent('is cancelled at once, and you cannot undo this')
@@ -202,7 +202,7 @@ describe('a round that somebody wants to cancel', () => {
 
   it('stays after one no', async () => {
     server[CLAIM] = ok(toCancel(null))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     expect(await card('Chau proposes to cancel the wager')).toHaveTextContent(
       'If you do not agree, everything stays as it is.'
     )
@@ -216,14 +216,14 @@ describe('a round that somebody wants to cancel', () => {
 
   it('counts if somebody proposes a result, which the form says', async () => {
     server[CLAIM] = ok(toCancel(null))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('See the whole wager')
     await click('Resolve')
     expect(await screen.findByText(/That ends with your proposal: the wager counts/)).toBeVisible()
   })
 
   it('is news on an open page', async () => {
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await screen.findByRole('button', { name: 'Log' })
     server[CLAIM] = ok(toCancel(null))
     comeBack()
@@ -236,7 +236,7 @@ describe('a round that somebody wants to cancel', () => {
 describe('a cancelled round', () => {
   it('is there with its numbers, and nobody pays for it', async () => {
     server[CLAIM] = ok(CANCELLED)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     expect(await screen.findByText(/Nobody pays anything for it/)).toBeVisible()
     expect(screen.getAllByText(/90%/).length).toBeGreaterThan(0)
     expect(screen.queryByText(/Only you see it/)).toBeNull()

@@ -56,7 +56,7 @@ describe('trackingScript', () => {
   it('counts everything unknown as one page', () => {
     start('/', false)
     open('/login')
-    open(`/claims/${CLAIM_ID}`)
+    open(`/wagers/${CLAIM_ID}`)
     open(`/${CLAIM}`)
     expect(counted()).toEqual(['/', '/not-found'])
   })
@@ -66,9 +66,9 @@ describe('trackingScript', () => {
     open('/login')
     open('/account')
     open('/new')
-    open(`/claims/${CLAIM_ID}`)
-    open('/claims/another')
-    open('/claims?kind=wagers')
+    open(`/wagers/${CLAIM_ID}`)
+    open('/wagers/another')
+    open('/wagers?kind=wagers')
     open('/groups')
     open('/groups/ABCDEFGH')
     open('/groups/another/')
@@ -85,7 +85,7 @@ describe('trackingScript', () => {
         '/login',
         '/account',
         '/new',
-        '/claims',
+        '/wagers',
         '/groups',
         '/groups/join',
         '/stats',
@@ -112,10 +112,10 @@ describe('trackingScript', () => {
       `/groups/join/${CLAIM_ID}`,
       `/invitations#${TOKEN}`,
       `/results#${TOKEN}`,
-      `/claims/${CLAIM_ID}`,
-      `/claims/${CLAIM_ID}/`,
-      `/claims/${CLAIM_ID}/rounds`,
-      `/claims//${CLAIM_ID}`,
+      `/wagers/${CLAIM_ID}`,
+      `/wagers/${CLAIM_ID}/`,
+      `/wagers/${CLAIM_ID}/rounds`,
+      `/wagers//${CLAIM_ID}`,
       `/${CLAIM_ID}`,
     ]) {
       open(url)
@@ -125,7 +125,7 @@ describe('trackingScript', () => {
       // The path and title are all that is given: without the title, GoatCounter takes the tab's
       expect(data).toEqual({ path: data.path, title: data.path })
       expect([
-        ...['/', '/wager', '/login', '/reminders', '/join', '/claims', '/not-found'],
+        ...['/', '/wager', '/login', '/reminders', '/join', '/wagers', '/not-found'],
         ...['/invitations', '/results', '/groups', '/groups/join'],
       ]).toContain(data.path)
     }

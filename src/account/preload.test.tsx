@@ -231,7 +231,7 @@ describe('the copies after the next visit', () => {
     await waitFor(() => expect(requests('/claims/SNOW')).toBe(1))
     server[get('/claims/SNOW')] = ok(CHANGED)
     act(() => {
-      window.history.pushState(null, '', '/claims/SNOW')
+      window.history.pushState(null, '', '/wagers/SNOW')
       window.dispatchEvent(new PopStateEvent('popstate'))
     })
     await heading('It pours')

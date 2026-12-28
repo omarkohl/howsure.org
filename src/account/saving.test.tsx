@@ -207,7 +207,7 @@ describe('the calculator with an account', () => {
     await userEvent.click(button('Save'))
 
     expect(await heading('It rains')).toBeVisible()
-    expect(window.location.pathname + window.location.hash).toBe('/claims/RAIN')
+    expect(window.location.pathname + window.location.hash).toBe('/wagers/RAIN')
     expect(sent('POST /api/wagers')).toMatchObject([
       { participants: [{ name: 'Artem' }, { name: null, maxBet: 750 }, { name: 'Chau' }] },
     ])

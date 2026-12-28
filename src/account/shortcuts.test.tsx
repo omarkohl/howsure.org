@@ -115,7 +115,7 @@ describe('the keyboard', () => {
   })
 
   it('goes through a list, and on from the same claim after coming back', async () => {
-    await visit('/claims')
+    await visit('/wagers')
     await link('It is A')
     await keyboard('j')
     expect(await link('It is A')).toHaveFocus()
@@ -134,7 +134,7 @@ describe('the keyboard', () => {
   })
 
   it('does what the buttons of a claim do', async () => {
-    await visit('/claims/A')
+    await visit('/wagers/A')
     await heading('It is A')
     await keyboard('u')
     expect(await heading('Update my numbers')).toHaveFocus()
@@ -155,7 +155,7 @@ describe('the keyboard', () => {
   })
 
   it('shows how it works, and only what works on this page', async () => {
-    await visit('/claims/A')
+    await visit('/wagers/A')
     await heading('It is A')
     await keyboard('?')
     const here = within(within(await help()).getByRole('region', { name: 'On this page' }))
@@ -228,7 +228,7 @@ describe('the keyboard', () => {
   })
 
   it('resolves what is chosen in the list', async () => {
-    await visit('/claims')
+    await visit('/wagers')
     await link('It is A')
     await keyboard('r') // nothing is chosen yet
     expect(await heading('Wagers and predictions')).toBeVisible()
@@ -248,7 +248,7 @@ describe('the keyboard', () => {
 
 describe('on a wide screen', () => {
   it('a claim shows its log and its details only to whoever wants them', async () => {
-    await visit('/claims/A')
+    await visit('/wagers/A')
     await heading('It is A')
     const part = (name: string) => screen.queryByRole('region', { name })
     const toggle = (name: string) => userEvent.click(screen.getByRole('button', { name }))
@@ -281,7 +281,7 @@ describe('the start of the app', () => {
   it('is the main screen, or the table for whoever wants it', async () => {
     expect(await pathAtStart('/')).toBe('/')
     localStorage.setItem('howsure.startsWithTable', 'on')
-    expect(await pathAtStart('/')).toBe('/claims')
+    expect(await pathAtStart('/')).toBe('/wagers')
     expect(await pathAtStart('/groups')).toBe('/groups')
   })
 })

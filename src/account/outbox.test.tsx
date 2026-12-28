@@ -123,11 +123,11 @@ async function updateTo(percent: string) {
 
 /** Opens the claim once, so that it can be read without a connection. */
 async function openOffline() {
-  await visit('/claims/RAIN')
+  await visit('/wagers/RAIN')
   await heading('It rains')
   cleanup()
   connect(false)
-  await visit('/claims/RAIN')
+  await visit('/wagers/RAIN')
   await heading('It rains')
 }
 
@@ -149,7 +149,7 @@ describe('a new prediction without a connection', () => {
 
   it('is saved as always, and sent on its own', async () => {
     connect(false)
-    await visit('/claims')
+    await visit('/wagers')
     await predict('It snows')
     expect(screen.getByText(/^“It snows” is saved on this device/)).toBeVisible()
     expect(await claimField()).toHaveValue('')
@@ -191,7 +191,7 @@ describe('a new prediction without a connection', () => {
 
   it('can be changed before it is sent, and discarded', async () => {
     connect(false)
-    await visit('/claims')
+    await visit('/wagers')
     await predict('It snows')
     await userEvent.click(within(await waiting()).getByRole('link', { name: 'It snows' }))
     const field = await screen.findByRole('textbox', { name: 'Claim' })
@@ -231,7 +231,7 @@ describe('a new prediction without a connection', () => {
 
   it('is not for the next user', async () => {
     connect(false)
-    await visit('/claims')
+    await visit('/wagers')
     await predict('My secret')
     close()
     connect(true)
@@ -246,7 +246,7 @@ describe('a new prediction without a connection', () => {
 
   it('that the server refuses can be copied, and is mentioned on the other pages', async () => {
     connect(false)
-    await visit('/claims')
+    await visit('/wagers')
     await predict('It snows')
     server[NEW] = refused(400, 'invalid_input', 'Not this one.')
     connect(true)
@@ -356,7 +356,7 @@ describe('a change of a claim without a connection', () => {
 
   it('shows a conflict also if there is a connection', async () => {
     const state = keepClaim()
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await heading('It rains')
     const other = { ...RAIN.entries[0], id: 12, probabilities: [1000, 9000] }
     state.claim = { ...RAIN, version: 2, entries: [...RAIN.entries, other] }
@@ -372,7 +372,7 @@ describe('a change of a claim without a connection', () => {
       server[ENTRIES] = () => ok(state.claim) // it knows the key
       return 'offline'
     }
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await updateTo('80')
     await waiting()
     act(() => void document.dispatchEvent(new Event('visibilitychange')))
@@ -411,7 +411,7 @@ describe('the two times of what has waited', () => {
       result: { outcome: 1, knownOn: '2026-12-24', knownAt: AT, setAt: AT, madeAt: AT - 7200 },
       score: 0.5,
     })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     expect(await screen.findByRole('region', { name: 'Result' })).toHaveTextContent(BOTH)
     await userEvent.click(screen.getByRole('button', { name: 'Log' }))
     const [last, first] = within(screen.getByRole('region', { name: 'Log' })).getAllByRole(
@@ -456,7 +456,7 @@ describe('the two times of what has waited', () => {
         },
       ],
     })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     const note = await screen.findByRole('region', { name: 'Made without a connection' })
     expect(note).toHaveTextContent(
       'made on 24 Dec 2026, 14:00 without a connection. The server got it on 24 Dec 2026, 16:00.'

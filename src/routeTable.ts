@@ -15,7 +15,8 @@ export const ACCOUNT_SEGMENTS = {
   login: 'login',
   account: 'account',
   new: 'new',
-  claims: 'claims',
+  /** Predictions too: these are wagers without others and without stakes. The code and the API say "claims" for both. */
+  claims: 'wagers',
   groups: 'groups',
   /** The link of a group, with a token in the hash. The ids of groups are in capital letters. */
   groupJoin: 'groups/join',
@@ -36,7 +37,7 @@ export const ACCOUNT_SEGMENTS = {
   privacy: 'privacy',
 } as const
 
-/** With a page for each id below, such as `/claims/<id>`. The id must never leave the site. */
+/** With a page for each id below, such as `/wagers/<id>`. The id must never leave the site. */
 export const SEGMENTS_WITH_IDS = {
   claim: ACCOUNT_SEGMENTS.claims,
   group: ACCOUNT_SEGMENTS.groups,

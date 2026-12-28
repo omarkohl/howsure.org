@@ -292,7 +292,7 @@ test.describe('Accessibility', () => {
     await expect(page.getByText(`Finished wager: ${LONG}`)).toBeVisible()
     await expect(page.getByText(`Chau pays ${long}`)).toBeVisible()
     await check(page)
-    await page.goto('/claims#is:finished')
+    await page.goto('/wagers#is:finished')
     await expect(page.getByRole('link', { name: new RegExp(`With ${long}, Chau`) })).toBeVisible()
     await check(page)
   })

@@ -55,7 +55,7 @@ test.describe('Offline', () => {
     await expect(page.getByRole('link', { name: /It will snow/ })).toBeVisible()
 
     await setOffline(context, true)
-    await page.goto('/claims') // as when the app is opened
+    await page.goto('/wagers') // as when the app is opened
     await expect(lost(page)).toContainText(/This is from .* and can be out of date/)
     await page.getByRole('link', { name: /It will snow/ }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'It will snow' })).toBeVisible()
@@ -65,7 +65,7 @@ test.describe('Offline', () => {
     await openPart(page, 'Log')
     await expect(page.getByRole('region', { name: 'Log' }).getByRole('listitem')).toHaveCount(1)
 
-    await page.goto('/claims/NEVEROPENED')
+    await page.goto('/wagers/NEVEROPENED')
     await expect(page.getByRole('alert')).toContainText('This is not on this device yet')
 
     await setOffline(context, false)
@@ -78,7 +78,7 @@ test.describe('Offline', () => {
     await signUp(page, address)
     await isInstalled(page)
     await setOffline(context, true)
-    await page.goto('/claims')
+    await page.goto('/wagers')
     await page.getByRole('textbox', { name: 'What do you think will happen?' }).click()
     await page.keyboard.type('The train will be late')
     await page.keyboard.press('Enter')
@@ -107,7 +107,7 @@ test.describe('Offline', () => {
     await page.clock.install()
     await signUp(page, address)
     await isInstalled(page)
-    await page.goto('/claims')
+    await page.goto('/wagers')
     await setOffline(context, true)
     await page
       .getByRole('textbox', { name: 'What do you think will happen?' })
@@ -144,7 +144,7 @@ test.describe('Offline', () => {
     await expect.poll(() => kept(page)).toContain('"entries"') // of the claim, not of a list
 
     await setOffline(context, true)
-    await page.goto('/claims')
+    await page.goto('/wagers')
     await page.getByRole('link', { name: /The train will be late/ }).click()
     await update(page, '60')
     await expect(waiting(page)).toContainText('New numbers: Yes 60%')

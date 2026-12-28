@@ -199,7 +199,7 @@ describe('inviting', () => {
         { name: 'chau', username: 'chau' },
       ],
     })
-    await visit('/claims/RAIN#bet')
+    await visit('/wagers/RAIN#bet')
     await click('Bob')
     await inviteByMail('Emil@Example.org')
     await inviteByLink('Aunt Zoe')
@@ -227,14 +227,14 @@ describe('inviting', () => {
   })
 
   it('has room for eight people', async () => {
-    await visit('/claims/RAIN#bet')
+    await visit('/wagers/RAIN#bet')
     await heading('What do the others think?')
     for (const name of ['Ada', 'Bea', 'Cem', 'Dora', 'Emil', 'Finn', 'Gina']) await addGuest(name)
     expect(screen.getByText('A wager has room for 8 people, you included.')).toBeVisible()
   })
 
   it('says what is wrong before anything is sent', async () => {
-    await visit('/claims/RAIN#bet')
+    await visit('/wagers/RAIN#bet')
     await heading('What do the others think?')
     await inviteByLink('x'.repeat(51))
     await click(/^Invite xxx/)
@@ -247,7 +247,7 @@ describe('inviting', () => {
 
   it('waits on the device without a connection', async () => {
     server['GET /api/people'] = ok({ people: [{ name: 'Bob', username: 'bob778' }] })
-    await visit('/claims/RAIN#bet')
+    await visit('/wagers/RAIN#bet')
     await click('Bob')
     connect(false)
     await click('Invite Bob')
@@ -267,7 +267,7 @@ describe('a wager that waits for people', () => {
   })
 
   it('shows who has answered, and only the numbers that the user has typed', async () => {
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     expect(await now()).toHaveAccessibleName('Waiting for Bo')
     expect(screen.getByText(/Participants see it/)).toBeVisible()
     const [bo, you, devi, chau, emil] = await people()
@@ -292,7 +292,7 @@ describe('a wager that waits for people', () => {
     const writeText = vi.fn(async () => {})
     vi.stubGlobal('navigator', Object.assign(navigator, { clipboard: { writeText } }))
     const share = vi.fn(async () => {})
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Copy link for Bo')
     expect(writeText).toHaveBeenCalledWith(`${location.origin}/join#TOKENOFBO`)
     expect(await screen.findByText('Copied.')).toBeVisible()
@@ -300,7 +300,7 @@ describe('a wager that waits for people', () => {
 
     cleanup()
     Object.assign(navigator, { share })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Share link for Bo')
     expect(share).toHaveBeenCalledWith({ url: `${location.origin}/join#TOKENOFBO` })
     Object.assign(navigator, { share: undefined })
@@ -314,7 +314,7 @@ describe('a wager that waits for people', () => {
 
   it('keeps no link on the device', async () => {
     server[ANSWER] = { status: 500, body: { error: { code: 'internal', message: 'No' } } }
-    const { unmount } = await visit('/claims/RAIN')
+    const { unmount } = await visit('/wagers/RAIN')
     await now()
     await waitFor(async () => expect(await stored()).toContain('Dark clouds'))
     await click('Change my numbers')
@@ -324,7 +324,7 @@ describe('a wager that waits for people', () => {
     expect(await stored()).not.toContain('TOKENOFBO')
 
     unmount()
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     expect(await screen.findByText(/This is from .* and can be out of date/)).toBeVisible()
     expect(await now()).toHaveTextContent('You see the link when there is a connection.')
     for (const name of [/^Copy/, /^Start/, /^Withdraw/, /^Invite/, /^New link/]) {
@@ -338,7 +338,7 @@ describe('a wager that waits for people', () => {
       ...{ id: 2, label: 'emil', state: 'waiting', token: 'NEW', expiresAt: LATER },
     }
     server['POST /api/claims/RAIN/invitations/2'] = ok(renewed)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('New link for emil')
     expect(await screen.findByRole('button', { name: 'Copy link for emil' })).toBeVisible()
     expect(sent('POST /api/claims/RAIN/invitations/2')).toEqual([{ version: 4 }])
@@ -352,7 +352,7 @@ describe('a wager that waits for people', () => {
 
   it('takes an invitation back, and says what follows', async () => {
     server['DELETE /api/claims/RAIN/invitations/1?version=4&then=starts'] = ok(STARTED)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Withdraw the invitation of Bo')
     expect(await dialog()).toHaveTextContent('so the wager starts at once')
     await confirm('Withdraw')
@@ -363,7 +363,7 @@ describe('a wager that waits for people', () => {
   it('invites one more person', async () => {
     const PLACE = 'POST /api/claims/RAIN/invitations'
     server[PLACE] = refused(400, 'invalid_input', 'bob778 is there already.')
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Invite someone else')
     await choose('bob778', 'Invite the user bob778')
     await click('Invite')
@@ -386,7 +386,7 @@ describe('a wager that waits for people', () => {
   it('adds a guest whose numbers the user types, and leaves the own answer as it is', async () => {
     const ANSWER = 'PUT /api/claims/RAIN/rounds/1/answer'
     server[ANSWER] = ok(withGustav)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Invite someone else')
     await choose('Gustav', /^Add Gustav as a guest/)
     await click('Next')
@@ -415,7 +415,7 @@ describe('a wager that waits for people', () => {
   it('sends the link of a guest to their address, and says so', async () => {
     server['PUT /api/claims/RAIN/rounds/1/answer'] = ok(withGustav)
     server['POST /api/links/mail'] = { status: 204 }
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Invite someone else')
     await choose('Gustav', /^Add Gustav as a guest/)
     await click('Next')
@@ -437,7 +437,7 @@ describe('a wager that waits for people', () => {
     })
     server['POST /api/claims/RAIN/invitations'] = ok(invited)
     server['POST /api/links/mail'] = { status: 204 }
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Invite someone else')
     await choose('Gustav', /^Add Gustav as a guest/)
     await click('Next')
@@ -460,7 +460,7 @@ describe('a wager that waits for people', () => {
     })
     server['POST /api/claims/RAIN/invitations'] = ok(invited)
     server['POST /api/links/mail'] = refused(409, 'mail_refused', 'This person wants no mails.')
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Invite someone else')
     await choose('zoe@example.org', /by mail$/)
     await click('Invite')
@@ -475,7 +475,7 @@ describe('a wager that waits for people', () => {
         { name: 'Chau', username: 'chau' },
       ],
     })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Invite someone else')
     await userEvent.click(await screen.findByRole('combobox'))
     expect(await screen.findByRole('option', { name: /Zoe/ })).toBeVisible()
@@ -485,7 +485,7 @@ describe('a wager that waits for people', () => {
   it('makes a link for a guest who answers themselves', async () => {
     const PLACE = 'POST /api/claims/RAIN/invitations'
     server[PLACE] = ok(WAITING)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Invite someone else')
     await choose('Gustav', 'Invite Gustav with a link')
     await click('Invite')
@@ -498,7 +498,7 @@ describe('a wager that waits for people', () => {
     const invited = structuredClone(WAITING)
     invited.waiting!.invitations[0].label = 'bo'
     server[CLAIM] = ok(invited)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     expect(await screen.findByText('bo sees the invitation in the app.')).toBeVisible()
     expect(screen.getByText('Send a link as well')).toBeVisible()
   })
@@ -511,7 +511,7 @@ describe('a wager that waits for people', () => {
     server[CLAIM] = ok(two)
     const REMOVE = 'DELETE /api/claims/RAIN/invitations/1?version=4&then=waits'
     server[REMOVE] = refused(409, 'conflict')
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Withdraw the invitation of Bo')
     expect(await dialog()).toHaveTextContent('goes on waiting for the others')
     server[CLAIM] = ok({ ...WAITING, version: 5 })
@@ -526,7 +526,7 @@ describe('a wager that waits for people', () => {
   it('shows who is invited already when another invitation is made', async () => {
     const PLACE = 'POST /api/claims/RAIN/invitations'
     server[PLACE] = refused(409, 'conflict')
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Invite someone else')
     await choose('zoe@example.org', /by mail$/)
     const changed = structuredClone(WAITING)
@@ -544,7 +544,7 @@ describe('a wager that waits for people', () => {
   })
 
   it('cannot start with the old numbers while the new ones wait', async () => {
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Change my numbers')
     await enter(number('Your probability for Yes'), '60')
     server[ANSWER] = 'offline'
@@ -557,14 +557,14 @@ describe('a wager that waits for people', () => {
   })
 
   it('has no private entry before the start, and says why', async () => {
-    await visit('/claims/RAIN#update')
+    await visit('/wagers/RAIN#update')
     expect(await now()).toHaveTextContent('New private numbers are possible again after the start')
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
   })
 
   it('stays as it is if a look at the server fails or takes long', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await now()
     const start = button('Start without Bo')
     start.focus()
@@ -592,7 +592,7 @@ describe('a wager that waits for people', () => {
 
   it('does not change under an open form', async () => {
     const slow = delayed({ ...WAITING, version: 5 })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await now()
     server[CLAIM] = slow.answer
     const loads = sent(CLAIM).length
@@ -610,7 +610,7 @@ describe('a wager that waits for people', () => {
   it('starts without the missing ones only after a look at the present state', async () => {
     const START = 'POST /api/claims/RAIN/rounds/1/start'
     server[START] = refused(409, 'conflict')
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Start without Bo')
     expect(await dialog()).toHaveTextContent('Devi and Chau')
     const joined = structuredClone(WAITING)
@@ -639,7 +639,7 @@ describe('a wager that waits for people', () => {
   it('asks for the version that the user has seen, even if the page has a newer one', async () => {
     const START = 'POST /api/claims/RAIN/rounds/1/start'
     server[START] = refused(409, 'conflict')
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Start without Bo')
     await dialog()
     const newer = { ...WAITING, version: 5 }
@@ -654,7 +654,7 @@ describe('a wager that waits for people', () => {
 
   it('becomes a prediction again when it is withdrawn', async () => {
     server['DELETE /api/claims/RAIN/rounds/1?version=4'] = ok(PREDICTION)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Withdraw the wager')
     expect(await dialog()).toHaveTextContent('all links stop working')
     await confirm('Withdraw')
@@ -664,7 +664,7 @@ describe('a wager that waits for people', () => {
 
   it('replaces the own numbers and those of guests', async () => {
     server[ANSWER] = ok(WAITING)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Change my numbers')
     expect(number('Your probability for Yes')).toHaveValue(80)
     expect(field('Why? (optional)')).toHaveValue('Dark clouds')
@@ -684,7 +684,7 @@ describe('a wager that waits for people', () => {
 
   it('leaves the numbers in the form if something has changed, and sends nothing by itself', async () => {
     server[ANSWER] = refused(409, 'conflict')
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Change my numbers')
     await enter(number('Your probability for Yes'), '60')
     const changed = structuredClone(WAITING)
@@ -712,7 +712,7 @@ describe('a wager that waits for people', () => {
 
   it('does not replace other own numbers before the user has seen them', async () => {
     server[ANSWER] = refused(409, 'conflict')
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Change my numbers')
     await enter(number('Your probability for Yes'), '60')
     const changed = structuredClone(WAITING)
@@ -727,7 +727,7 @@ describe('a wager that waits for people', () => {
 
     // What was typed survives a reload
     cleanup()
-    await visit('/claims/RAIN#answer')
+    await visit('/wagers/RAIN#answer')
     await waitFor(() => expect(number('Your probability for Yes')).toHaveValue(60))
     await click('Cancel')
     expect(await now()).toHaveTextContent('33%')
@@ -736,7 +736,7 @@ describe('a wager that waits for people', () => {
 
   it('says what came too late once the wager has started', async () => {
     server[ANSWER] = refused(409, 'conflict')
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Change my numbers')
     await enter(number('Your probability for Yes'), '60')
     server[CLAIM] = ok(STARTED)
@@ -750,7 +750,7 @@ describe('a wager that waits for people', () => {
   })
 
   it('does not send an answer again that has waited and does not fit any more', async () => {
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Change my numbers')
     await enter(number('Your probability for Yes'), '60')
     connect(false)
@@ -765,7 +765,7 @@ describe('a wager that waits for people', () => {
   })
 
   it('tells when it has started while the page was open', async () => {
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await now()
     server[CLAIM] = ok(STARTED)
     document.dispatchEvent(new Event('visibilitychange'))
@@ -799,7 +799,7 @@ describe('a wager that waits for people', () => {
     server[CLAIM] = ok(guest)
     server['DELETE /api/claims/RAIN/rounds/1/answer?version=4'] = { status: 204 }
     server['GET /api/claims?kind=wagers'] = ok({ claims: [] })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     expect((await people()).map(li => li.textContent)).toEqual([
       'BoNo numbers yet',
       'BaaniReady, numbers hidden',
@@ -817,7 +817,7 @@ describe('a wager that waits for people', () => {
 
   it('lets the owner change only the day once others have agreed', async () => {
     server['PATCH /api/claims/RAIN'] = ok(WAITING)
-    await visit('/claims/RAIN#edit')
+    await visit('/wagers/RAIN#edit')
     expect(await heading('Edit')).toBeVisible()
     expect(screen.queryByRole('textbox', { name: 'Claim' })).toBeNull()
     expect(screen.getByText(/only the day can change/)).toBeVisible()
@@ -830,7 +830,7 @@ describe('a wager that waits for people', () => {
       ...STARTED,
       participants: [you, { ...chau, id: 6, username: 'chau2' }, chau],
     })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     const table = await screen.findByRole('list', { name: 'Who says what' })
     expect(table).toHaveTextContent('Chau (chau2)')
     expect(table).toHaveTextContent('Chau (chau)')
@@ -916,7 +916,7 @@ describe('the link of an invitation', () => {
     await click('Take part')
     expect(await now()).toBeVisible()
     expect(screen.getByText('You take part.')).toBeVisible()
-    expect(location.pathname + location.hash).toBe('/claims/RAIN')
+    expect(location.pathname + location.hash).toBe('/wagers/RAIN')
     expect(sent(JOIN)).toEqual([
       {
         ...{ token: TOKEN, terms: 'TERMS1', note: 'Sunny', maxBet: 750 },
@@ -1051,7 +1051,7 @@ describe('the link of an invitation', () => {
     expect(await heading('You take part already')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Open the wager' })).toHaveAttribute(
       'href',
-      '/claims/RAIN'
+      '/wagers/RAIN'
     )
     cleanup()
     server[LOOKUP] = ok({ ...OFFER, inviter: { name: 'omar', username: 'omar' }, joined: 'RAIN' })

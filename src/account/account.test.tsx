@@ -445,7 +445,7 @@ describe('with accounts', () => {
         401
       )
       server['GET /api/claims?kind=predictions'] = answer
-      await visit('/claims')
+      await visit('/wagers')
       await waitFor(() => expect(sent('GET /api/me')).toHaveLength(1))
       await arrive()
       expect(await screen.findByRole('alert')).toHaveTextContent('You are not logged in.')
@@ -535,7 +535,7 @@ describe('the static build', () => {
     const fetch = vi.fn()
     vi.stubGlobal('fetch', fetch)
     remember(OMAR)
-    for (const url of ['/', '/login', '/account', '/new', '/claims', '/claims/abc']) {
+    for (const url of ['/', '/login', '/account', '/new', '/wagers', '/wagers/abc']) {
       const { unmount } = await visit(url)
       await openMenu()
       expect(navLinks()).toEqual(['Home', 'Wager Calculator', 'How sure are you?', 'Why all this?'])

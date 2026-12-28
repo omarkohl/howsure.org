@@ -107,10 +107,10 @@ function navigateTo(url: string) {
 
 /** Opens the pages, so that they can be read later. */
 async function readOnline() {
-  await visit('/claims')
+  await visit('/wagers')
   await screen.findByRole('link', { name: /It rains/ })
   cleanup()
-  await visit('/claims/RAIN')
+  await visit('/wagers/RAIN')
   await heading('It rains')
   cleanup()
 }
@@ -130,7 +130,7 @@ describe('reading without a connection', () => {
     vi.setSystemTime(new Date(2026, 11, 26, 9, 0))
     connect(false)
 
-    await visit('/claims')
+    await visit('/wagers')
     await screen.findByRole('link', { name: /It rains/ })
     expect(await note(NO_CONNECTION)).toHaveTextContent(
       'This is from 24 Dec 2026, 14:03 and can be out of date.'
@@ -166,7 +166,7 @@ describe('reading without a connection', () => {
       cleanup()
       connect(false)
 
-      await visit('/claims')
+      await visit('/wagers')
       await userEvent.click(await screen.findByRole('link', { name: /It rains/ }))
       await heading('It rains')
       await userEvent.click(button('Update my numbers'))
@@ -212,7 +212,7 @@ describe('reading without a connection', () => {
       const late = delayed(everything)
       server[ALL] = late.answer
       server['DELETE /api/claims/RAIN'] = { status: 204 }
-      await visit('/claims/RAIN#details')
+      await visit('/wagers/RAIN#details')
       await userEvent.click(await screen.findByRole('button', { name: 'Delete prediction' }))
       await userEvent.click(
         within(await screen.findByRole('dialog')).getByRole('button', { name: /^Delete/ })
@@ -228,7 +228,7 @@ describe('reading without a connection', () => {
   it('offers only what can wait for a connection', async () => {
     await readOnline()
     connect(false)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await heading('It rains')
     await note('What you change is sent when there is a connection.')
     for (const name of ['Update my numbers', 'Resolve', 'Make it a wager']) button(name)
@@ -241,7 +241,7 @@ describe('reading without a connection', () => {
 
   it('says so for a page that was never opened here', async () => {
     connect(false)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await heading('This page could not be loaded')
     expect(screen.getByRole('alert')).toHaveTextContent('not on this device yet')
   })
@@ -249,7 +249,7 @@ describe('reading without a connection', () => {
   it('is up to date again once there is a connection', async () => {
     await readOnline()
     connect(false)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await note(NO_CONNECTION)
     server['GET /api/claims/RAIN'] = ok({ ...RAIN, text: 'It pours' })
     connect(true)
@@ -262,7 +262,7 @@ describe('reading without a connection', () => {
     await readOnline()
     server['GET /api/me'] = 'offline'
     server['GET /api/claims/RAIN'] = 'offline'
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await note(NO_CONNECTION)
     await userEvent.click(button('Try again'))
     await note(NO_CONNECTION)
@@ -274,7 +274,7 @@ describe('reading without a connection', () => {
   })
 
   it('has what was saved last', async () => {
-    await visit('/claims/RAIN#update')
+    await visit('/wagers/RAIN#update')
     await heading('Update my numbers')
     server['POST /api/claims/RAIN/entries'] = ok({
       ...RAIN,
@@ -284,7 +284,7 @@ describe('reading without a connection', () => {
     await heading('It rains')
     cleanup()
     connect(false)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await screen.findAllByText(/10%/)
   })
 
@@ -303,7 +303,7 @@ describe('reading without a connection', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'You' })) // predictions are there
     await screen.findByRole('link', { name: /It rains/ })
     cleanup()
-    await visit('/claims/RAIN#details')
+    await visit('/wagers/RAIN#details')
     server['DELETE /api/claims/RAIN'] = { status: 204 }
     server[OPEN] = ok({ claims: [] })
     await userEvent.click(await screen.findByRole('button', { name: 'Delete prediction' }))
@@ -312,7 +312,7 @@ describe('reading without a connection', () => {
     await heading('Wagers and predictions')
     cleanup()
     connect(false)
-    for (const url of ['/claims/RAIN', '/']) {
+    for (const url of ['/wagers/RAIN', '/']) {
       await visit(url)
       expect(await screen.findByRole('alert')).toHaveTextContent('not on this device yet')
       expect(document.body).not.toHaveTextContent('It rains')
@@ -339,7 +339,7 @@ describe('the copies for reading', () => {
     await waitFor(async () => expect(await kept()).toEqual([]))
     connect(false)
     cleanup()
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await heading('This page could not be loaded')
   })
 
@@ -355,7 +355,7 @@ describe('the copies for reading', () => {
 
     connect(false)
     cleanup()
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await heading('This page could not be loaded')
     expect(document.body).not.toHaveTextContent('It rains')
   })
@@ -371,7 +371,7 @@ describe('the copies for reading', () => {
   it('are not made of an answer that arrives after a logout in another tab', async () => {
     const { answer, arrive } = delayed(LIST)
     server[OPEN] = answer
-    await visit('/claims')
+    await visit('/wagers')
     await heading('Wagers and predictions')
     inAnotherTab(null, false) // this page has not noticed
     await arrive()
@@ -385,7 +385,7 @@ describe('the copies for reading', () => {
     for (const path of ['me', 'claims?kind=wagers', 'shared', 'groups', 'people', 'pictures']) {
       server[`GET /api/${path}`] = NOT_LOGGED_IN
     }
-    await visit('/claims')
+    await visit('/wagers')
     await note('Your session has ended')
     await arrive()
     await note('You are not logged in')
@@ -404,7 +404,7 @@ describe('a slow server', () => {
     slowly()
     const { answer, arrive } = delayed({ ...RAIN, text: 'It pours' })
     server['GET /api/claims/RAIN'] = answer
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await wait(2900)
     expect(screen.queryByText('It rains')).toBeNull()
     await wait(200)
@@ -434,7 +434,7 @@ describe('a slow server', () => {
     slowly()
     const { answer, arrive } = delayed({ ...RAIN, text: 'It drizzles' })
     server['GET /api/claims/RAIN'] = answer
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await wait(3100)
     server['GET /api/claims/RAIN'] = ok({ ...RAIN, text: 'It pours' })
     fireEvent.click(button('Trying…'))
@@ -443,7 +443,7 @@ describe('a slow server', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('It pours')
     cleanup()
     connect(false)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await wait(0)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('It pours')
   })
@@ -453,7 +453,7 @@ describe('a slow server', () => {
     slowly()
     const { answer, arrive } = delayed(RAIN)
     server['GET /api/claims/RAIN'] = answer
-    await visit('/claims/RAIN#update')
+    await visit('/wagers/RAIN#update')
     await wait(3100)
     server['POST /api/claims/RAIN/entries'] = ok({ ...RAIN, text: 'It pours' })
     fireEvent.click(button('Save'))
@@ -557,7 +557,7 @@ describe('a slow server', () => {
     ['a change', 'Update my numbers', 'POST /api/claims/RAIN/entries', RAIN],
     ['a deletion', 'Delete prediction', 'DELETE /api/claims/RAIN', undefined],
   ])('does the same for %s', async (_, first, request, body) => {
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await heading('It rains')
     const { answer, arrive } = delayed(body, body ? 200 : 204)
     server[request] = answer
@@ -579,7 +579,7 @@ describe('a slow server', () => {
   })
 
   it('keeps what is typed into a form again after leaving it while it saves', async () => {
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await heading('It rains')
     const { answer, arrive } = delayed(RAIN)
     server['PATCH /api/claims/RAIN'] = answer
@@ -589,7 +589,7 @@ describe('a slow server', () => {
     await userEvent.type(await field(), ' a lot')
     await userEvent.click(button('Save'))
     act(() => navigateTo('/'))
-    act(() => navigateTo('/claims/RAIN#edit'))
+    act(() => navigateTo('/wagers/RAIN#edit'))
     await userEvent.type(await field(), ' today')
     await arrive()
     expect(await field()).toHaveValue('It rains a lot today')
@@ -623,10 +623,10 @@ describe('writing without a connection', () => {
     expect(sent('POST /api/claims')).toMatchObject([{ text: 'It snows' }])
   })
 
-  it.each(['/new', '/claims/RAIN#update', `/save${WAGER}`])(
+  it.each(['/new', '/wagers/RAIN#update', `/save${WAGER}`])(
     'says before one types that only the server is away, or that the session has ended (%s)',
     async url => {
-      await visit('/claims/RAIN')
+      await visit('/wagers/RAIN')
       await heading('It rains')
       const lists = ['claims?kind=wagers', 'groups', 'people', 'me/stats'].map(l => `GET /api/${l}`)
       for (const name of ['GET /api/me', ...lists]) server[name] = 'offline'
@@ -855,7 +855,7 @@ describe('writing without a connection', () => {
   it('says in the other forms, before one types, that there is none', async () => {
     await readOnline()
     connect(false)
-    for (const url of ['/claims/RAIN#update', '/claims/RAIN#bet', `/save${WAGER}`, '/account']) {
+    for (const url of ['/wagers/RAIN#update', '/wagers/RAIN#bet', `/save${WAGER}`, '/account']) {
       await visit(url)
       await note(NO_CONNECTION)
       cleanup()
@@ -863,7 +863,7 @@ describe('writing without a connection', () => {
   })
 
   it('leaves the buttons of a page that is open where they are', async () => {
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await heading('It rains')
     connect(false)
     await note('What you change is sent when there is a connection.')
@@ -873,7 +873,7 @@ describe('writing without a connection', () => {
   })
 
   it('keeps an open form when the connection goes, and when it comes back', async () => {
-    await visit('/claims/RAIN#update')
+    await visit('/wagers/RAIN#update')
     await heading('Update my numbers')
     const why = screen.getByRole('textbox', { name: /What has changed/ })
     await userEvent.type(why, 'New forecast')
@@ -887,7 +887,7 @@ describe('writing without a connection', () => {
   it('does not close a form when the claim has changed in the meantime', async () => {
     await readOnline()
     connect(false)
-    await visit('/claims/RAIN#update')
+    await visit('/wagers/RAIN#update')
     await userEvent.type(
       await screen.findByRole('textbox', { name: /What has changed/ }),
       'New forecast'

@@ -98,7 +98,7 @@ describe('answered without a connection', () => {
   }
 
   it('sends only the last answer, which starts from the one before', async () => {
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await screen.findByRole('button', { name: 'Change my numbers' })
     connect(false)
     await answer('Change my numbers', '90')
@@ -120,7 +120,7 @@ describe('answered without a connection', () => {
 
   it('says that an answer is too late if the one on its way has started the round', async () => {
     const first = delayed(HAS_STARTED)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await screen.findByRole('button', { name: 'Change my numbers' })
     connect(false)
     await answer('Change my numbers', '90')
@@ -177,14 +177,14 @@ it('lets only the owner answer for guests, who can stop or begin', async () => {
     },
   }
   server[CLAIM] = ok(claim)
-  const { unmount } = await visit('/claims/RAIN#answer')
+  const { unmount } = await visit('/wagers/RAIN#answer')
   await screen.findByRole('heading', { name: 'Change my numbers' })
   expect(screen.queryByRole('group', { name: 'Nora' })).toBeNull()
   unmount()
 
   server[CLAIM] = ok({ ...claim, may: { ...claim.may, addGuests: true } })
   server[ANSWER] = ok({ ...claim, version: 6 })
-  await visit('/claims/RAIN#answer')
+  await visit('/wagers/RAIN#answer')
   await click('Baani: does not take part')
   await click('Nora: takes part')
   await click('Save')
@@ -195,7 +195,7 @@ it('lets only the owner answer for guests, who can stop or begin', async () => {
 })
 
 it('says what has become of it', async () => {
-  await visit('/claims/RAIN')
+  await visit('/wagers/RAIN')
   await screen.findByRole('region', { name: 'Waiting for Bo' })
   server[CLAIM] = ok(OVER)
   act(() => void document.dispatchEvent(new Event('visibilitychange')))

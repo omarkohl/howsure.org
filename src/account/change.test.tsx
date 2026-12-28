@@ -126,7 +126,7 @@ const type = async (label: string, text: string) => {
 
 describe('proposing another text', () => {
   it('starts from the details and shows what changes', async () => {
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await openTab('Details')
     await click('Propose a change')
     expect(await screen.findByRole('heading', { name: 'Propose a change' })).toHaveFocus()
@@ -159,7 +159,7 @@ describe('proposing another text', () => {
   })
 
   it('needs something that is different', async () => {
-    await visit('/claims/RAIN#change')
+    await visit('/wagers/RAIN#change')
     await screen.findByRole('textbox', { name: 'Claim' })
     await click('Propose')
     expect(await screen.findByRole('alert')).toHaveTextContent('Nothing is different yet.')
@@ -167,7 +167,7 @@ describe('proposing another text', () => {
   })
 
   it('keeps what is typed if others have changed something else', async () => {
-    await visit('/claims/RAIN#change')
+    await visit('/wagers/RAIN#change')
     await type('Claim', 'It snows')
     server[PROPOSE] = refused(409, 'conflict')
     server[CLAIM] = ok({ ...WAGER, version: 4, details: 'In Berlin' })
@@ -179,7 +179,7 @@ describe('proposing another text', () => {
   })
 
   it('stops if somebody else was faster', async () => {
-    await visit('/claims/RAIN#change')
+    await visit('/wagers/RAIN#change')
     await type('Claim', 'It snows')
     server[PROPOSE] = refused(409, 'change_proposed')
     server[CLAIM] = ok(toChange(null))
@@ -190,7 +190,7 @@ describe('proposing another text', () => {
 
   it('is not there while something else is proposed that the user does not see', async () => {
     server[CLAIM] = ok({ ...WAGER, may: { ...WAGER.may, proposeChange: false } })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await openTab('Details')
     expect(
       await screen.findByText('At the moment, nobody can propose a change. Try again later.')
@@ -199,18 +199,18 @@ describe('proposing another text', () => {
 
   it('is not there for the owner alone, or without a connection', async () => {
     server[CLAIM] = ok({ ...WAGER, may: { ...WAGER.may, changeText: true, proposeChange: false } })
-    const { unmount } = await visit('/claims/RAIN')
+    const { unmount } = await visit('/wagers/RAIN')
     await openTab('Details')
     await screen.findByRole('button', { name: 'Edit' })
     expect(screen.queryByRole('button', { name: 'Propose a change' })).toBeNull()
     unmount()
     server[CLAIM] = ok(WAGER)
-    const again = await visit('/claims/RAIN')
+    const again = await visit('/wagers/RAIN')
     await openTab('Details')
     await screen.findByRole('button', { name: 'Propose a change' })
     again.unmount()
     connect(false)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await openTab('Details')
     await screen.findByRole('button', { name: 'Edit' })
     expect(screen.queryByRole('button', { name: 'Propose a change' })).toBeNull()
@@ -221,7 +221,7 @@ describe('proposing another text', () => {
 describe('a change that somebody proposes', () => {
   it('shows both texts and changes with the last yes', async () => {
     server[CLAIM] = ok(toChange(null))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     const proposal = await card('Chau proposes to change the text')
     expect(proposal).toHaveTextContent('ClaimNow: It rainsProposed: It rains in Berlin')
     expect(proposal).toHaveTextContent(/If you do not answer, that counts as a yes/)
@@ -239,7 +239,7 @@ describe('a change that somebody proposes', () => {
 
   it('leaves the text after one no', async () => {
     server[CLAIM] = ok(toChange(null))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     expect(await card('Chau proposes to change the text')).toHaveTextContent(
       'If you do not agree, everything stays as it is.'
     )
@@ -250,14 +250,14 @@ describe('a change that somebody proposes', () => {
 
   it('says what a result does to it', async () => {
     server[CLAIM] = ok(toChange(null))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('See the whole wager')
     await click('Resolve')
     expect(await screen.findByText(/That ends with your proposal: the present text/)).toBeVisible()
   })
 
   it('is news on an open page', async () => {
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await screen.findByRole('button', { name: 'Log' })
     server[CLAIM] = ok(toChange(null))
     comeBack()
@@ -288,7 +288,7 @@ describe('a new name for an outcome', () => {
 
   it('says which own numbers it is for', async () => {
     server[CLAIM] = ok(named(['Rain', 'No']))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     const proposal = await card('Chau proposes to change the text')
     expect(proposal).toHaveTextContent('Your numbers for “Yes” then count for “Rain”.')
     expect(proposal).not.toHaveTextContent('Careful')
@@ -302,7 +302,7 @@ describe('a new name for an outcome', () => {
       ...named(['No', 'Yes'], { ...WAGER, result }),
       ...{ rounds: [first], entries: WAGER.entries.slice(0, 3) },
     })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     const warns = (place: HTMLElement) => {
       expect(place).toHaveTextContent(
         'Careful: “No” and “Yes” are the names of other outcomes now.'
@@ -319,7 +319,7 @@ describe('a new name for an outcome', () => {
   })
 
   it('does not leave a chosen result under the other name', async () => {
-    const first = await visit('/claims/RAIN#propose')
+    const first = await visit('/wagers/RAIN#propose')
     await click('Yes')
     first.unmount()
     server[CLAIM] = ok({
@@ -327,23 +327,23 @@ describe('a new name for an outcome', () => {
       version: 9,
       outcomes: named(['No', 'Yes']).proposals[0].change!.outcomes,
     })
-    await visit('/claims/RAIN#propose')
+    await visit('/wagers/RAIN#propose')
     await screen.findByRole('button', { name: 'No' })
     expect(screen.queryByRole('button', { pressed: true })).toBeNull()
   })
 
   it('does not leave typed numbers under the other name', async () => {
-    const first = await visit('/claims/RAIN#update')
+    const first = await visit('/wagers/RAIN#update')
     await type('What has changed? (optional)', 'Clouds')
     first.unmount()
-    const again = await visit('/claims/RAIN#update')
+    const again = await visit('/wagers/RAIN#update')
     expect(await screen.findByDisplayValue('Clouds')).toBeVisible()
     again.unmount()
     server[CLAIM] = ok({
       ...WAGER,
       outcomes: named(['No', 'Yes']).proposals[0].change!.outcomes,
     })
-    await visit('/claims/RAIN#update')
+    await visit('/wagers/RAIN#update')
     await screen.findByRole('textbox', { name: 'What has changed? (optional)' })
     expect(screen.queryByDisplayValue('Clouds')).toBeNull()
   })

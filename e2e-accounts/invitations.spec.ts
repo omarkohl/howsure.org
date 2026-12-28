@@ -296,7 +296,7 @@ test.describe('Privacy', () => {
     await predict(page, 'Our secret', '30')
     const link = await sendLink(page, 'Baani')
     const other = await openDevice()
-    await expect.poll(() => analytics.at(-1)?.path).toBe('/claims')
+    await expect.poll(() => analytics.at(-1)?.path).toBe('/wagers')
     analytics.length = 0
     await other.goto(link)
     await other.getByRole('link', { name: 'Log in or create an account' }).click()

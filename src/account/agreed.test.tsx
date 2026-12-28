@@ -161,7 +161,7 @@ describe('what follows from a result', () => {
 describe('proposing', () => {
   it('shows who pays whom before anything is sent', async () => {
     server[PROPOSE] = ok(proposed([[true], [null, LATER]], { by: 5 }))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Resolve')
     await heading('Resolve')
     await click('Propose')
@@ -187,7 +187,7 @@ describe('proposing', () => {
 
   it('leaves the choice about a wager that started after the result was known', async () => {
     server[PROPOSE] = ok(proposed([[true], [null]], { by: 5 }))
-    await visit('/claims/RAIN#propose')
+    await visit('/wagers/RAIN#propose')
     await click('Yes')
     await click('Another day')
     const day = screen.getByLabelText('Known since')
@@ -208,14 +208,14 @@ describe('proposing', () => {
   })
 
   it('keeps the choice without a connection, after a reload too, and sends nothing later', async () => {
-    const { unmount } = await visit('/claims/RAIN#propose')
+    const { unmount } = await visit('/wagers/RAIN#propose')
     await click('Yes')
     server[PROPOSE] = 'offline'
     await click('Propose')
     expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached')
     expect(Object.keys(localStorage).sort()).toEqual(['howsure.account', 'howsure.language'])
     unmount()
-    await visit('/claims/RAIN#propose')
+    await visit('/wagers/RAIN#propose')
     expect(await screen.findByRole('button', { name: 'Yes' })).toHaveAttribute(
       'aria-pressed',
       'true'
@@ -224,7 +224,7 @@ describe('proposing', () => {
 
   it('takes the same key again, and another one for something else', async () => {
     server[PROPOSE] = refused(500, 'internal')
-    await visit('/claims/RAIN#propose')
+    await visit('/wagers/RAIN#propose')
     await click('Yes')
     await click('Propose')
     await screen.findByRole('alert')
@@ -239,7 +239,7 @@ describe('proposing', () => {
   })
 
   it('gives way to somebody who was faster, and says that nothing was sent', async () => {
-    await visit('/claims/RAIN#propose')
+    await visit('/wagers/RAIN#propose')
     await click('Yes')
     server[PROPOSE] = refused(409, 'result_proposed')
     server[CLAIM] = ok(proposed([[null, LATER], [true]], { rest: { outcome: 2 } }))
@@ -253,7 +253,7 @@ describe('proposing', () => {
 
   it('shows another disputed proposal in the form before it takes its place', async () => {
     server[CLAIM] = ok(proposed([[false], [true]]))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Propose something else')
     expect(await screen.findByText(/Chau proposes “Yes”. Not all agree/)).toBeVisible()
     await click('No valid result')
@@ -271,7 +271,7 @@ describe('a proposal of somebody else', () => {
   it('says only what follows, until when silence counts, and takes the answer at once', async () => {
     server[CLAIM] = ok(proposed([[null, LATER], [true]]))
     server[VOTE] = ok(FINISHED)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     const proposal = await card('Chau proposes a result')
     expect(proposal).toHaveTextContent('Chau pays you 4.50 €')
     expect(proposal).toHaveTextContent(/If you do not answer.*counts as a yes after .* 2096/)
@@ -290,7 +290,7 @@ describe('a proposal of somebody else', () => {
   it('shows the whole wager on request, and goes back to the question from there', async () => {
     server[CLAIM] = ok(proposed([[null, LATER], [true]]))
     server[VOTE] = ok(FINISHED)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('See the whole wager')
     expect(await heading('It rains')).toHaveFocus()
     const proposal = await card('Chau proposes a result')
@@ -307,7 +307,7 @@ describe('a proposal of somebody else', () => {
 
   it('does not put a new question under the finger of the user', async () => {
     server[CLAIM] = ok(proposed([[null, LATER], [true]]))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await card('Chau proposes a result')
     const other = proposed([[null, LATER], [true]], { id: 2, rest: { outcome: 2 } })
     server[CLAIM] = ok({ ...other, version: 5 })
@@ -321,14 +321,14 @@ describe('a proposal of somebody else', () => {
 
   it('needs an answer if silence does not count', async () => {
     server[CLAIM] = ok(proposed([[null], [true]]))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     expect(await card('Chau proposes a result')).toHaveTextContent('It needs your answer')
   })
 
   it('can be disputed, and the vote can change', async () => {
     server[CLAIM] = ok(proposed([[null, LATER], [true]]))
     server[VOTE] = ok(proposed([[false], [true]]))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     expect(await card('Chau proposes a result')).toHaveTextContent('all see that')
     await click('I do not agree')
     const proposal = await card('Chau proposes a result')
@@ -347,7 +347,7 @@ describe('a proposal of somebody else', () => {
   it('is not agreed to if another one has taken its place under the open question', async () => {
     server[CLAIM] = ok(proposed([[null, LATER], [true]]))
     server[VOTE] = refused(410, 'proposal_over')
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await card('Chau proposes a result')
     server[CLAIM] = ok(proposed([[null, LATER], [true]], { id: 2, rest: { outcome: 2 } }))
     await click('Agree')
@@ -361,7 +361,7 @@ describe('a proposal of somebody else', () => {
   it('shows the news without a reload', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     server[CLAIM] = ok(proposed([[true], [null, LATER]], { by: 5 }))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await card('You propose a result')
     server[CLAIM] = ok(proposed([[true], [false]], { by: 5 }))
     await act(() => vi.advanceTimersByTimeAsync(20_000))
@@ -372,7 +372,7 @@ describe('a proposal of somebody else', () => {
     const keys = () => (sent(VOTE) as { key: string }[]).map(({ key }) => key)
     server[CLAIM] = ok(proposed([[null, LATER], [true]]))
     server[VOTE] = ok(proposed([[false], [true]]))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('I do not agree')
     await says('You do not agree.')
     server[CLAIM] = ok({ ...proposed([[true], [true]]), version: 5 })
@@ -388,7 +388,7 @@ describe('a proposal of somebody else', () => {
     const keys = () => (sent(VOTE) as { key: string }[]).map(({ key }) => key)
     server[CLAIM] = ok(proposed([[null, LATER], [true]]))
     server[VOTE] = 'offline'
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     for (const n of [1, 2]) {
       await click('I do not agree')
       await waitFor(() => expect(sent(VOTE)).toHaveLength(n))
@@ -408,7 +408,7 @@ describe('a proposal of somebody else', () => {
   it('says so if the answer did not count, as the first try had arrived', async () => {
     server[CLAIM] = ok(proposed([[null, LATER], [true]]))
     server[VOTE] = ok(proposed([[true], [false]])) // changed in another tab since then
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('I do not agree')
     expect(await screen.findByRole('alert')).toHaveTextContent('decide again')
     expect(await card('Chau proposes a result')).toHaveTextContent('You: agree')
@@ -416,11 +416,11 @@ describe('a proposal of somebody else', () => {
 
   it('has no buttons without a connection', async () => {
     server[CLAIM] = ok(proposed([[null, LATER], [true]]))
-    const { unmount } = await visit('/claims/RAIN')
+    const { unmount } = await visit('/wagers/RAIN')
     await card('Chau proposes a result')
     unmount()
     connect(false)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await card('Chau proposes a result')
     expect(button('Agree')).toBeNull()
     expect(screen.getByText(/need one to propose something/)).toBeVisible()
@@ -429,7 +429,7 @@ describe('a proposal of somebody else', () => {
   it('says why if the connection is gone, and sends nothing later', async () => {
     server[CLAIM] = ok(proposed([[null, LATER], [true]]))
     server[VOTE] = 'offline'
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('Agree')
     expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached')
     server[VOTE] = ok(FINISHED)
@@ -442,7 +442,7 @@ describe('a proposal of somebody else', () => {
 it('withdraws an own proposal after a question', async () => {
   server[CLAIM] = ok(proposed([[true], [null, LATER]], { by: 5 }))
   server[WITHDRAW] = ok(WAGER)
-  await visit('/claims/RAIN')
+  await visit('/wagers/RAIN')
   await click('Withdraw the proposal')
   await confirm('Withdraw')
   expect(await screen.findByText('The proposal is withdrawn.')).toBeVisible()
@@ -453,7 +453,7 @@ describe('a confirmed result', () => {
   it('goes on counting until all agree to a correction', async () => {
     server[CLAIM] = ok(FINISHED)
     server[PROPOSE] = ok(proposed([[true], [null]], { of: FINISHED, by: 5, rest: { outcome: 2 } }))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('More')
     await click('Correct the result')
     expect(await screen.findByText(/The present result is “Yes”/)).toBeVisible()
@@ -472,7 +472,7 @@ describe('a confirmed result', () => {
     server[CLAIM] = ok({
       ...{ ...FINISHED, settlements: [], rounds: [{ ...round, counts: false }] },
     })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     expect(await screen.findByText(/10\.00 € each does not count: it started on/)).toBeVisible()
     expect(screen.queryByRole('table')).toBeNull()
   })

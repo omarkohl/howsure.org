@@ -84,14 +84,14 @@ beforeEach(() => {
 
 describe('the short form above the table', () => {
   it('stays closed until the user opens it again', async () => {
-    await visit('/claims')
+    await visit('/wagers')
     const toggle = () => screen.findByRole('button', { name: NAME })
     expect(await toggle()).toHaveAttribute('aria-expanded', 'true')
     await userEvent.type(claimField(), 'It snows')
     await userEvent.click(await toggle())
     expect(screen.queryByRole('form')).toBeNull()
     cleanup()
-    await visit('/claims')
+    await visit('/wagers')
     expect(await toggle()).toHaveAttribute('aria-expanded', 'false')
     await userEvent.keyboard('c')
     expect(claimField()).toHaveValue('It snows')
@@ -99,7 +99,7 @@ describe('the short form above the table', () => {
 
   it('saves a prediction without other people, with only the keyboard', async () => {
     server['POST /api/claims'] = ok(RAIN)
-    await visit('/claims')
+    await visit('/wagers')
     await form()
     await userEvent.click(claimField())
     await userEvent.keyboard('It rains{Enter}70{Enter}')
@@ -111,14 +111,14 @@ describe('the short form above the table', () => {
     expect(claimField()).toHaveFocus()
     expect(screen.getByRole('link', { name: 'bet on it' })).toHaveAttribute(
       'href',
-      '/claims/RAIN#bet'
+      '/wagers/RAIN#bet'
     )
     await waitFor(() => expect(sent(PREDICTIONS)).toHaveLength(2))
   })
 
   it('bets with a new guest in one request', async () => {
     server['POST /api/wagers'] = ok(RAIN)
-    await visit('/claims')
+    await visit('/wagers')
     await form()
     await userEvent.click(claimField())
     await userEvent.keyboard('It rains{Enter}70')
@@ -150,7 +150,7 @@ describe('the short form above the table', () => {
   it('finds somebody with an account, who says their own number', async () => {
     server['POST /api/claims'] = ok(RAIN)
     server['POST /api/claims/RAIN/rounds'] = ok(RAIN)
-    await visit('/claims')
+    await visit('/wagers')
     await form()
     await userEvent.type(claimField(), 'It rains{Enter}70')
     await userEvent.type(people(), 'baa')
@@ -166,7 +166,7 @@ describe('the short form above the table', () => {
   })
 
   it('becomes a prediction again without the people', async () => {
-    await visit('/claims')
+    await visit('/wagers')
     await form()
     expect(button('Save prediction')).toBeVisible()
     await add('Nora', 'Add Nora as a guest')
@@ -176,7 +176,7 @@ describe('the short form above the table', () => {
 
   it('works without a connection', async () => {
     connect(false)
-    await visit('/claims')
+    await visit('/wagers')
     await form()
     await userEvent.type(claimField(), 'It rains')
     await add('Nora', 'Add Nora as a guest')
@@ -189,7 +189,7 @@ describe('the short form above the table', () => {
   })
 
   it('says what is missing', async () => {
-    await visit('/claims')
+    await visit('/wagers')
     await form()
     await add('Omar', 'Add Omar as a guest')
     const start = button('Wager with Omar')
@@ -204,7 +204,7 @@ describe('the short form above the table', () => {
   })
 
   it('goes on in "New" for more outcomes, with the people', async () => {
-    await visit('/claims')
+    await visit('/wagers')
     await form()
     await userEvent.type(claimField(), 'It rains')
     await add('Nora', 'Add Nora as a guest')
@@ -216,7 +216,7 @@ describe('the short form above the table', () => {
 
   it('is one field on a phone until somebody uses it', async () => {
     setWidth(390)
-    await visit('/claims')
+    await visit('/wagers')
     await form()
     expect(screen.queryByRole('button', { name: 'Save prediction' })).toBeNull()
     await userEvent.click(claimField())

@@ -7,7 +7,7 @@ test.use({ serviceWorkers: 'block' })
 test('analytics never get the login link or an id', async ({ page, address, analytics }) => {
   await page.goto('/login')
   await askForMail(page, address)
-  await page.goto('/claims/k3jxsecretid')
+  await page.goto('/wagers/k3jxsecretid')
   await expect(page.getByText('You are not logged in.')).toBeVisible()
   await page.goto((await readMail(address)).link)
   await expect(page.getByText('You opened the link from your mail.')).toBeVisible()
@@ -19,7 +19,7 @@ test('analytics never get the login link or an id', async ({ page, address, anal
     .poll(() => analytics)
     .toEqual([
       { path: '/login', title: '/login' },
-      { path: '/claims', title: '/claims' },
+      { path: '/wagers', title: '/wagers' },
       { path: '/login', title: '/login' },
       { path: '/groups', title: '/groups' },
       { path: '/groups/join', title: '/groups/join' },
@@ -37,5 +37,5 @@ test('analytics never get a claim', async ({ page, address, analytics }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wagers and predictions')
   await expect
     .poll(() => analytics.map(({ path, title }) => [path, title]))
-    .toEqual(['/login', '/', '/new', '/claims'].map(path => [path, path]))
+    .toEqual(['/login', '/', '/new', '/wagers'].map(path => [path, path]))
 })

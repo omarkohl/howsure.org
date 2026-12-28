@@ -13,7 +13,7 @@ test('has no login and asks no server', async ({ page, baseURL }) => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByText(/log in/i)).toHaveCount(0)
   }
-  for (const path of ['/login', '/account', '/claims/abc']) {
+  for (const path of ['/login', '/account', '/wagers/abc']) {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
   }

@@ -704,7 +704,7 @@ func TestMailsAboutAProposedResult(t *testing.T) {
 	text := mails[0].Subject + "\n" + mails[0].Body
 	want := "Do you agree with the result of your wager?\n" +
 		"The user omar has said on HowSure what happened in a wager with you.\n\n" +
-		"See it, and say whether you agree:\n" + s.url + "/claims/" + c.ID + "\n\n" +
+		"See it, and say whether you agree:\n" + s.url + "/wagers/" + c.ID + "\n\n" +
 		"If you do not answer within 7 days, that counts as a yes.\n\n" +
 		"To get no more mails about results and other questions, open this link:\n" + s.url + "/results#"
 	if !strings.HasPrefix(text, want) {

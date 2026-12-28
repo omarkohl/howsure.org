@@ -92,7 +92,7 @@ describe('the payments of a wager', () => {
     server[CLAIM] = ok(WON)
     server[MARK] = ok(received(WON))
     server[UNDO] = ok({ ...WON, version: 3 })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     expect(await card('Result')).toHaveTextContent('Chau pays you 4.50 €')
     await click('Received: 4.50 € from Chau')
     expect(await screen.findByText('Marked: Chau has paid you 4.50 €.')).toBeVisible()
@@ -107,7 +107,7 @@ describe('the payments of a wager', () => {
 
   it('are only marked by whoever may', async () => {
     server[CLAIM] = ok(CORRECTED)
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     const shown = await card('Result')
     expect(shown).toHaveTextContent('Chau has paid you 4.50 €')
     expect(shown).toHaveTextContent('You pay Chau 10.00 €')
@@ -125,7 +125,7 @@ describe('the payments of a wager', () => {
       ],
       settlements: [{ ...WON.settlements[0], from: 5, to: 7 }],
     })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await card('Result')
     expect(button('Paid: 4.50 € to Baani')).toBeVisible()
   })
@@ -139,7 +139,7 @@ describe('the payments of a wager', () => {
       })
       return refused(410, 'payment_over')
     }
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click(/^Received/)
     expect(await screen.findByRole('alert')).toHaveTextContent('has changed in the meantime')
     expect(await card('Result')).toHaveTextContent('You pay Chau 5.50 €')
@@ -148,7 +148,7 @@ describe('the payments of a wager', () => {
 
   it('stay if the result is cleared', async () => {
     server[CLAIM] = ok({ ...received(WON), result: null })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     const shown = await card('Payments')
     expect(shown).toHaveTextContent('Chau has paid you 4.50 €')
     expect(shown).toHaveTextContent('counts for the next result')
@@ -174,7 +174,7 @@ describe('what a result would change', () => {
 
   it('says so before it is proposed', async () => {
     server[CLAIM] = ok(received(WON))
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     await click('More')
     await click('Correct the result')
     await heading('Correct the result')
@@ -280,7 +280,7 @@ describe('the page of open payments', () => {
     expect(owed).toHaveTextContent('Chau (chau)4.50 €')
     expect(within(owed).getByRole('link', { name: 'It blows' })).toHaveAttribute(
       'href',
-      '/claims/WIND'
+      '/wagers/WIND'
     )
     expect(within(owed).queryByRole('button')).toBeNull()
     expect(await card('You get')).toHaveTextContent('Chau (chau)5.00 €')

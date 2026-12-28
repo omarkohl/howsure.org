@@ -112,7 +112,7 @@ beforeEach(() => {
 
 describe('betting again', () => {
   it('starts with the text, the people and the unit, and saves nothing before that is asked for', async () => {
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await click('More')
     await click('Wager again')
     const claim = await field('Claim')
@@ -180,14 +180,14 @@ describe('betting again', () => {
       participants: WAGER.participants.map(p => (p.id === 5 ? { ...p, leftAt: STARTED } : p)),
       may: { ...WAGER.may, proposeResult: false },
     })
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await click('More')
     expect(button('Wager again')).toBeVisible()
   })
 
   it('copies a wager that is still open', async () => {
     server['GET /api/claims/SNOW'] = ok({ ...WAGER, result: null })
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await click('More')
     await click('Copy as a new wager')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026')
@@ -204,7 +204,7 @@ describe('betting again', () => {
 })
 
 it('predicts again, without people', async () => {
-  await visit('/claims/RAIN')
+  await visit('/wagers/RAIN')
   await click('More')
   await click('Predict again')
   expect(await field('Claim')).toHaveValue('It rains')
@@ -275,11 +275,11 @@ describe('a form that is filled in', () => {
 
   it('works without a connection, and has the people once it is sent', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await screen.findByRole('button', { name: 'More' })
     connect(false)
     cleanup()
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await click('More')
     await click('Wager again')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026')
@@ -291,7 +291,7 @@ describe('a form that is filled in', () => {
     connect(true)
     await vi.waitFor(() => expect(sent(CREATE)).toHaveLength(1))
     cleanup()
-    await visit('/claims/NEXT')
+    await visit('/wagers/NEXT')
     await click('Make it a wager')
     expect(await screen.findByRole('button', { name: 'Invite Chau' })).toBeVisible()
     expect(seat('Baani guest')).toHaveAttribute('aria-pressed', 'true')

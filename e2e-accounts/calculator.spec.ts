@@ -177,7 +177,7 @@ test.describe('Calculator and account', () => {
       await button(tab, 'Save').click()
       await expect(title(tab)).toHaveText('It will rain')
     }
-    await page.goto('/claims')
+    await page.goto('/wagers')
     await expect(page.getByRole('link', { name: /It will rain/ })).toHaveCount(1)
   })
 

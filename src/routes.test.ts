@@ -39,8 +39,8 @@ describe('the routes of the accounts', () => {
       '/login',
       '/account',
       '/new',
-      '/claims',
-      '/claims/abc',
+      '/wagers',
+      '/wagers/abc',
       '/groups',
       '/groups/abc',
     ]) {
@@ -57,14 +57,14 @@ describe('the routes of the accounts', () => {
 
   it('have an id for claims', () => {
     vi.stubGlobal('__ACCOUNTS__', true)
-    expect(routeFromPath('/claims/k3jx', '/')).toBe('claim')
-    expect(routeFromPath('/claims/k3jx/', '/')).toBe('claim')
-    expect(routeFromPath('/claims/k3jx/more', '/')).toBe('notFound')
-    expect(routeFromPath('/claims//more', '/')).toBe('notFound')
-    expect(routeFromPath('/claims/', '/')).toBe('claims')
-    expect(claimIdFromPath('/claims/k3jx/', '/')).toBe('k3jx')
-    expect(claimIdFromPath('/app/claims/k3jx', '/app/')).toBe('k3jx')
-    expect(claimIdFromPath('/claims', '/')).toBeNull()
+    expect(routeFromPath('/wagers/k3jx', '/')).toBe('claim')
+    expect(routeFromPath('/wagers/k3jx/', '/')).toBe('claim')
+    expect(routeFromPath('/wagers/k3jx/more', '/')).toBe('notFound')
+    expect(routeFromPath('/wagers//more', '/')).toBe('notFound')
+    expect(routeFromPath('/wagers/', '/')).toBe('claims')
+    expect(claimIdFromPath('/wagers/k3jx/', '/')).toBe('k3jx')
+    expect(claimIdFromPath('/app/wagers/k3jx', '/app/')).toBe('k3jx')
+    expect(claimIdFromPath('/wagers', '/')).toBeNull()
   })
 
   it('have an id for groups, but not for the page to join one', () => {
@@ -75,7 +75,7 @@ describe('the routes of the accounts', () => {
     expect(pathFor('groupJoin', '/')).toBe('/groups/join')
     expect(groupIdFromPath('/groups/JOIN/', '/')).toBe('JOIN')
     expect(groupIdFromPath('/groups/join', '/')).toBeNull()
-    expect(groupIdFromPath('/claims/JOIN', '/')).toBeNull()
+    expect(groupIdFromPath('/wagers/JOIN', '/')).toBeNull()
   })
 })
 

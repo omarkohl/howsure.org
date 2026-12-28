@@ -87,7 +87,7 @@ describe('leaving a wager', () => {
   it('says what it means, and has a way back', async () => {
     server[LEAVE] = ok(LEFT)
     server[BACK] = ok({ ...WAGER, version: 5 })
-    await visit('/claims/RAIN#details')
+    await visit('/wagers/RAIN#details')
     await click('Leave the wager')
     expect(await dialog()).toHaveTextContent('What you bet stays valid')
     expect(await dialog()).toHaveTextContent('still asked whether you agree to a result')
@@ -106,7 +106,7 @@ describe('leaving a wager', () => {
   })
 
   it('shows the present state if the wager has changed', async () => {
-    await visit('/claims/RAIN#details')
+    await visit('/wagers/RAIN#details')
     await click('Leave the wager')
     server[LEAVE] = refused(409, 'conflict', 'It has changed.')
     server[CLAIM] = ok({ ...WAGER, version: 9 })
@@ -128,7 +128,7 @@ describe('leaving a wager', () => {
     }
     server[CLAIM] = ok({ ...LEFT, proposals: [proposal] })
     server[VOTE] = ok({ ...LEFT, version: 6 })
-    await visit('/claims/RAIN')
+    await visit('/wagers/RAIN')
     expect(await screen.findByText(/You have left this wager/)).toBeVisible()
     await click('Answer the question')
     await click('Agree')
@@ -137,7 +137,7 @@ describe('leaving a wager', () => {
 
   it('tells the others', async () => {
     server[CLAIM] = ok(WITHOUT_CHAU)
-    await visit('/claims/RAIN#details')
+    await visit('/wagers/RAIN#details')
     expect(await screen.findByText('Has left the wager')).toBeVisible()
   })
 })
@@ -154,7 +154,7 @@ describe('the list', () => {
     server['GET /api/claims?kind=wagers'] = ok({
       claims: [summary('It rains', true), summary('It snows', false)],
     })
-    await visit('/claims')
+    await visit('/wagers')
     expect(await screen.findByRole('link', { name: /It snows/ })).toBeVisible()
     await click('All')
     expect(screen.queryByRole('link', { name: /It rains/ })).toBeNull()

@@ -37,7 +37,7 @@ export const operations = Object.entries(document.paths).flatMap(([path, methods
     .map(method => `${method.toUpperCase()} ${path}`)
 )
 
-/** The path in openapi.yaml for an address, such as "/claims/{id}". */
+/** The path in openapi.yaml for an address, such as "/wagers/{id}". */
 export function pathOf(url: string): string | undefined {
   const pathname = new URL(url).pathname.replace(/^\/api/, '')
   if (pathname in document.paths) return pathname // "/groups/join" is no "/groups/{id}"

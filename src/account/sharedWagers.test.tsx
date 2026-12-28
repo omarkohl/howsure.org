@@ -140,7 +140,7 @@ describe('the groups of a new wager', () => {
     server[SNOW] = ok(MINE)
     server[GROUPS] = groups(CHOIR, QUIZ)
     server[ROUNDS] = ok({ ...WITH_GUEST, groups: [CHOIR] })
-    await visit('/claims/SNOW#bet')
+    await visit('/wagers/SNOW#bet')
     await heading('What do the others think?')
     await addGuest('Chau')
     const choices = await screen.findByRole('group', { name: 'Who else can see it?' })
@@ -158,7 +158,7 @@ describe('the groups of a new wager', () => {
   it('are not there for somebody without a group, and nothing is sent about them', async () => {
     server[SNOW] = ok(MINE)
     server[ROUNDS] = ok(WITH_GUEST)
-    await visit('/claims/SNOW#bet')
+    await visit('/wagers/SNOW#bet')
     await heading('What do the others think?')
     await addGuest('Chau')
     expect(screen.queryByRole('checkbox')).toBeNull()
@@ -171,7 +171,7 @@ describe('the groups of a new wager', () => {
     server[SNOW] = ok(MINE)
     server[GROUPS] = groups(CHOIR, QUIZ)
     server[ROUNDS] = refused(404, 'not_found')
-    await visit('/claims/SNOW#bet')
+    await visit('/wagers/SNOW#bet')
     await heading('What do the others think?')
     await addGuest('Chau')
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Quiz' }))
@@ -190,7 +190,7 @@ describe('the groups of a new wager', () => {
   it('wait with it on the device, by name', async () => {
     server[SNOW] = ok(MINE)
     server[GROUPS] = groups(CHOIR)
-    await visit('/claims/SNOW#bet')
+    await visit('/wagers/SNOW#bet')
     await heading('What do the others think?')
     await addGuest('Chau')
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Choir' }))
@@ -258,7 +258,7 @@ describe('showing a wager to a group later', () => {
         voters: PROPOSAL.voters.map(v => ({ ...v, agrees: v.participant === 5 || null })),
       })
     )
-    await visit('/claims/SNOW#details')
+    await visit('/wagers/SNOW#details')
     expect(await screen.findByText('None. Only those who take part see it.')).toBeVisible()
     await click('button', 'Show the wager to a group')
     await heading('Show the wager to a group')
@@ -285,7 +285,7 @@ describe('showing a wager to a group later', () => {
     server[SNOW] = ok(WITH_GUEST)
     server[GROUPS] = groups(CHOIR)
     server[PROPOSALS] = ok({ ...WITH_GUEST, groups: [CHOIR] })
-    await visit('/claims/SNOW#show')
+    await visit('/wagers/SNOW#show')
     expect(await screen.findByRole('radio', { name: /^Choir/ })).toBeChecked()
     expect(page()).not.toHaveTextContent('say yes')
     await click('button', 'Share')
@@ -296,7 +296,7 @@ describe('showing a wager to a group later', () => {
     server[SNOW] = ok(WAGER)
     server[GROUPS] = groups(CHOIR)
     server[PROPOSALS] = refused(409, 'share_proposed')
-    await visit('/claims/SNOW#show')
+    await visit('/wagers/SNOW#show')
     await screen.findByRole('radio')
     server[SNOW] = ok(proposed())
     await click('button', 'Propose')
@@ -311,7 +311,7 @@ describe('showing a wager to a group later', () => {
       ...proposed({ proposer: 5, share: { ...PROPOSAL.share!, withdraw: true } }),
       groups: [CHOIR],
     })
-    await visit('/claims/SNOW#details')
+    await visit('/wagers/SNOW#details')
     expect((await items('Groups that see this wager'))[0]).toMatch(/^Choir since 10 Oct 2026/)
     expect(screen.queryByRole('link', { name: 'Choir' })).toBeNull() // omar is not in it
     await click('button', 'Do not show it to Choir any more')
@@ -330,7 +330,7 @@ describe('showing a wager to a group later', () => {
 
   it('needs a connection', async () => {
     server[SNOW] = ok({ ...SEEN, proposals: proposed().proposals })
-    const { unmount } = await visit('/claims/SNOW')
+    const { unmount } = await visit('/wagers/SNOW')
     await heading('Baani K. proposes to show this wager to Quiz')
     await waitFor(async () => {
       const [name] = await caches.keys()
@@ -338,7 +338,7 @@ describe('showing a wager to a group later', () => {
     })
     unmount()
     connect(false)
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await screen.findByText(/can be out of date/)
     expect(page()).toHaveTextContent('Baani K. proposes to show this wager to Quiz')
     expect(button('Agree')).toBeNull()
@@ -352,7 +352,7 @@ describe('the question who sees a wager', () => {
     setWidth(1200)
     server[SNOW] = ok(proposed())
     server[VOTE] = ok({ ...SEEN, groups: [{ ...QUIZ, member: false }] })
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await click('button', 'See the whole wager')
     const card = await screen.findByRole('region', {
       name: 'Baani K. proposes to show this wager to Quiz',
@@ -375,7 +375,7 @@ describe('the question who sees a wager', () => {
   it('ends with a no', async () => {
     server[SNOW] = ok(proposed())
     server[VOTE] = ok(WAGER)
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await click('button', 'I do not agree')
     expect(await screen.findByText(/^Nothing changes about who sees the wager/)).toBeVisible()
   })
@@ -394,7 +394,7 @@ describe('the question who sees a wager', () => {
       },
       may: { ...proposed().may, answer: true },
     })
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await click('button', 'See the whole wager')
     await heading('It snows')
     expect(button('Answer the question')).toBeVisible()
@@ -432,7 +432,7 @@ describe('a wager for a member of the group who takes no part', () => {
   it('is a wager that one can only read', async () => {
     setWidth(1200)
     server[SNOW] = ok(FOR_MEMBER)
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await heading('It snows')
     expect(page()).toHaveTextContent('Open wager')
     expect(page()).toHaveTextContent('You see this wager in Choir.')
@@ -463,7 +463,7 @@ describe('a wager for a member of the group who takes no part', () => {
         },
       ],
     } as Claim)
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await heading('It snows')
     expect(await items('Who pays')).toEqual(['Baani K. pays Omar K. 5.00 €'])
     expect(page()).toHaveTextContent('Result disputed')
@@ -482,7 +482,7 @@ describe('a wager for a member of the group who takes no part', () => {
         ...{ people: [], invitations: [] },
       },
     })
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await heading('It snows')
     expect(page()).toHaveTextContent('Open wager')
     expect(page()).toHaveTextContent('The wager waits for answers. You see its numbers once it')
@@ -490,7 +490,7 @@ describe('a wager for a member of the group who takes no part', () => {
 
   it('can be predicted, with its text only', async () => {
     server[SNOW] = ok({ ...FOR_MEMBER, ...FINISHED })
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await click('button', 'Predict again')
     expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveValue('It snows')
     expect(page()).toHaveTextContent('Filled in with the text from a group.')
@@ -533,7 +533,7 @@ it('says to whoever takes part who sees it, also while they type for a wager tha
       ],
     },
   })
-  await visit('/claims/SNOW')
+  await visit('/wagers/SNOW')
   expect(
     await screen.findByText(/Participants and Choir see it · Quiz sees all your numbers/)
   ).toBeVisible()
@@ -556,7 +556,7 @@ it('says to whoever leaves the first round what the group sees', async () => {
     },
     may: { ...SEEN.may, leaveRound: true },
   })
-  await visit('/claims/SNOW')
+  await visit('/wagers/SNOW')
   await click('button', /^Do not take part/)
   expect(await dialog()).toHaveTextContent('Choir sees that you have withdrawn a prediction.')
 })

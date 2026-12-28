@@ -81,7 +81,7 @@ describe('sharing a prediction', () => {
     server[SNOW] = ok(MINE)
     server[GROUPS] = groups(CHOIR, QUIZ)
     server[SHARE] = ok(SHARED)
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     expect(await screen.findByText(/Only you see it/)).toBeVisible()
     await click('button', 'Details')
     expect(screen.getByText('No group sees this.')).toBeVisible()
@@ -111,7 +111,7 @@ describe('sharing a prediction', () => {
   it('chooses the only group', async () => {
     server[SNOW] = ok(MINE)
     server[GROUPS] = groups(QUIZ)
-    await visit('/claims/SNOW#share')
+    await visit('/wagers/SNOW#share')
     expect(await screen.findByRole('radio', { name: 'Quiz, 2 members' })).toBeChecked()
   })
 
@@ -125,7 +125,7 @@ describe('sharing a prediction', () => {
       unmount()
       const late = delayed((now as { body: unknown }).body)
       server[GROUPS] = late.answer
-      await visit('/claims/SNOW#share')
+      await visit('/wagers/SNOW#share')
       await screen.findByRole('radio', { name: /^Choir/ }, { timeout: 5000 })
       return late
     }
@@ -156,7 +156,7 @@ describe('sharing a prediction', () => {
     server[SNOW] = ok(MINE)
     server[GROUPS] = groups(CHOIR, QUIZ)
     server[SHARE] = refused(404, 'not_found')
-    await visit('/claims/SNOW#share')
+    await visit('/wagers/SNOW#share')
     await userEvent.click(await screen.findByRole('radio', { name: /^Choir/ }))
     server[GROUPS] = groups(QUIZ)
     await click('button', 'Share')
@@ -168,7 +168,7 @@ describe('sharing a prediction', () => {
   it('leads to the groups if there is none, or says that all see it', async () => {
     server[SNOW] = ok(MINE)
     server[GROUPS] = groups()
-    const first = await visit('/claims/SNOW#share')
+    const first = await visit('/wagers/SNOW#share')
     expect(await screen.findByText(/You are in no group yet/)).toBeVisible()
     expect(within(page()).getByRole('link', { name: 'My groups' })).toBeVisible()
     expect(button('Share')).toBeNull()
@@ -176,7 +176,7 @@ describe('sharing a prediction', () => {
 
     server[SNOW] = ok(SHARED)
     server[GROUPS] = groups(CHOIR)
-    await visit('/claims/SNOW#share')
+    await visit('/wagers/SNOW#share')
     expect(await screen.findByText('All your groups see it already.')).toBeVisible()
   })
 
@@ -184,7 +184,7 @@ describe('sharing a prediction', () => {
     server[SNOW] = ok(MINE)
     server[GROUPS] = groups(CHOIR)
     server[SHARE] = refused(409, 'wager_not_shared')
-    await visit('/claims/SNOW#share')
+    await visit('/wagers/SNOW#share')
     await screen.findByRole('radio')
     server[SNOW] = ok(WAGER)
     await click('button', 'Share')
@@ -203,7 +203,7 @@ describe('sharing a prediction', () => {
       entries: WAGER.entries.slice(2, 4),
     })
     server[GROUPS] = groups(CHOIR)
-    await visit('/claims/SNOW#share')
+    await visit('/wagers/SNOW#share')
     await screen.findByRole('radio')
     expect(page()).toHaveTextContent(
       /numbers and notes of your wagers.*has started, or has ended without a start.*nothing else of the wager/i
@@ -212,7 +212,7 @@ describe('sharing a prediction', () => {
 
   it('is not possible in a wager with others, and says what to do', async () => {
     server[SNOW] = ok(WAGER)
-    await visit('/claims/SNOW#details')
+    await visit('/wagers/SNOW#details')
     expect(await screen.findByText(/Others take part.*make your own copy/)).toBeVisible()
     expect(button('Share with a group')).toBeNull()
   })
@@ -220,7 +220,7 @@ describe('sharing a prediction', () => {
   it('can end, which the group sees', async () => {
     server[SNOW] = ok(SHARED)
     server[UNSHARE] = ok(MINE)
-    await visit('/claims/SNOW#details')
+    await visit('/wagers/SNOW#details')
     expect((await items('Shared with'))[0]).toMatch(/^Choir.*since 10 Oct 2026/)
     expect(screen.getByRole('link', { name: 'Choir' })).toHaveAttribute('href', '/groups/CHOIR')
     await click('button', 'Stop sharing with Choir')
@@ -239,7 +239,7 @@ describe('sharing a prediction', () => {
 describe('a prediction that is shared', () => {
   it('says in a wager with others that no other group can see it', async () => {
     server[SNOW] = ok({ ...WAGER, logs: [], logGroups: [CHOIR] })
-    await visit('/claims/SNOW#details')
+    await visit('/wagers/SNOW#details')
     expect(
       await screen.findByText(/only share all your numbers with a group that sees the wager/)
     ).toBeVisible()
@@ -247,7 +247,7 @@ describe('a prediction that is shared', () => {
 
   it('says what other outcomes do to the numbers that the group sees', async () => {
     server[SNOW] = ok({ ...SHARED, may: { ...SHARED.may, changeOutcomes: true } })
-    await visit('/claims/SNOW#edit')
+    await visit('/wagers/SNOW#edit')
     await heading('Edit')
     expect(screen.queryByText(/Choir sees/)).toBeNull()
     await click('button', 'Add Outcome')
@@ -257,19 +257,19 @@ describe('a prediction that is shared', () => {
 
   it('says before the end that there is no way back in a wager with others', async () => {
     server[SNOW] = ok({ ...WAGER, logs: [], logGroups: [CHOIR] })
-    const first = await visit('/claims/SNOW#details')
+    const first = await visit('/wagers/SNOW#details')
     await click('button', 'Stop sharing with Choir')
     expect(await dialog()).toHaveTextContent(/Others take part.*cannot share it with Choir again/)
     first.unmount()
     server[SNOW] = ok(SHARED)
-    await visit('/claims/SNOW#details')
+    await visit('/wagers/SNOW#details')
     await click('button', 'Stop sharing with Choir')
     expect(await dialog()).not.toHaveTextContent('Choir again')
   })
 
   it('says where one writes that the group sees it', async () => {
     server[SNOW] = ok(SHARED)
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await click('button', 'Update my numbers')
     await heading('Update my numbers')
     expect(screen.getByText('Choir sees your numbers and your note too.')).toBeVisible()
@@ -280,7 +280,7 @@ describe('a prediction that is shared', () => {
 
   it('says before a deletion what the group still sees', async () => {
     server[SNOW] = ok(SHARED)
-    await visit('/claims/SNOW#log')
+    await visit('/wagers/SNOW#log')
     await click('button', /^Delete the entry/)
     expect(await dialog()).toHaveTextContent('Choir still sees that there was an entry, and when.')
     await userEvent.keyboard('{Escape}')
@@ -296,7 +296,7 @@ describe('a prediction that is shared', () => {
       ...SHARED,
       deletedEntries: [{ participant: 5, createdAt: STARTED + 1.5 * HOUR, madeAt: null }],
     })
-    await visit('/claims/SNOW#log')
+    await visit('/wagers/SNOW#log')
     const log = await screen.findByRole('region', { name: 'Log' })
     const texts = within(log)
       .getAllByRole('listitem')
@@ -313,7 +313,7 @@ describe('a prediction that is shared', () => {
       logGroups: [CHOIR],
       entries: WAGER.entries.slice(0, 4),
     })
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await heading('It snows')
     expect(page()).toHaveTextContent('Participants see it · Choir sees your numbers')
     await click('button', 'Log')
@@ -330,7 +330,7 @@ describe('a prediction of somebody else in the group', () => {
   it('can only be read, and says whose it is and why one sees it', async () => {
     setWidth(1200)
     server[SNOW] = ok(OF_BAANI)
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await heading('It snows')
     expect(document.title).toBe('It snows – HowSure Tools')
     expect(page()).toHaveTextContent('Open prediction')
@@ -360,7 +360,7 @@ describe('a prediction of somebody else in the group', () => {
 
   it('has no form', async () => {
     server[SNOW] = ok(OF_BAANI)
-    await visit('/claims/SNOW#update')
+    await visit('/wagers/SNOW#update')
     await heading('It snows')
     expect(button('Save')).toBeNull()
   })
@@ -371,7 +371,7 @@ describe('a prediction of somebody else in the group', () => {
       result: RESULT,
       logs: [{ ...OF_BAANI.logs[0], score: 0.32 }],
     })
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     const result = await screen.findByRole('region', { name: 'Result' })
     expect(result).toHaveTextContent('Baani K.: score 0.32')
     expect(result).not.toHaveTextContent(/your|there is no score/i)
@@ -380,7 +380,7 @@ describe('a prediction of somebody else in the group', () => {
 
   it('can be predicted too, with nothing but its text', async () => {
     server[SNOW] = ok({ ...OF_BAANI, expectedOn: '2026-12-31' })
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await click('button', 'Predict this too')
     expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveValue('It snows')
     expect(screen.getByRole('textbox', { name: /^Details/ })).toHaveValue('In the city')
@@ -392,12 +392,12 @@ describe('a prediction of somebody else in the group', () => {
 
   it('is not there any more after its owner has withdrawn it', async () => {
     server[SNOW] = ok(OF_BAANI)
-    const first = await visit('/claims/SNOW')
+    const first = await visit('/wagers/SNOW')
     await heading('It snows')
     await waitFor(async () => expect(await copyOf('/claims/SNOW')).toContain('warmer'))
     first.unmount()
     server[SNOW] = refused(404, 'not_found')
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await heading('Page not found')
     expect(page()).toHaveTextContent(/not shared with you/)
     await waitFor(async () => expect(await copyOf('/claims/SNOW')).toBeNull())
@@ -408,7 +408,7 @@ describe('a wager in which somebody shares their numbers with a group of the use
   it('shows them as what they are', async () => {
     setWidth(1200)
     server[SNOW] = ok(WAGER)
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await heading('It snows')
     expect(page()).toHaveTextContent('You see all numbers of Baani K. in Choir.')
     await click('button', 'Log')
@@ -458,7 +458,7 @@ describe('the page of a group', () => {
     ])
     await click('link', /^It snows/)
     await heading('It snows')
-    expect(window.location.pathname).toBe('/claims/SNOW')
+    expect(window.location.pathname).toBe('/wagers/SNOW')
   })
 
   it('says how to share if nothing is, and has the people in another tab', async () => {
@@ -478,7 +478,7 @@ describe('without a connection', () => {
   /** Opens a claim, so that the browser keeps it */
   const read = async (claim: Claim) => {
     server[SNOW] = ok(claim)
-    const { unmount } = await visit('/claims/SNOW')
+    const { unmount } = await visit('/wagers/SNOW')
     await heading('It snows')
     await waitFor(async () => expect(await copyOf('/claims/SNOW')).toContain('It snows'))
     unmount()
@@ -488,7 +488,7 @@ describe('without a connection', () => {
   it('it can be read, but not shared or withdrawn', async () => {
     await read(OF_BAANI)
     connect(false)
-    const first = await visit('/claims/SNOW')
+    const first = await visit('/wagers/SNOW')
     expect(await screen.findByText(/can be out of date/)).toBeVisible()
     expect(page()).toHaveTextContent('45% Yes')
     first.unmount()
@@ -496,7 +496,7 @@ describe('without a connection', () => {
 
     await read(SHARED)
     connect(false)
-    await visit('/claims/SNOW#details')
+    await visit('/wagers/SNOW#details')
     expect(await items('Shared with')).toHaveLength(1)
     expect(button(/Share|Stop/)).toBeNull()
   })
@@ -537,7 +537,7 @@ describe('without a connection', () => {
     inAnotherTab(BAANI)
     server['GET /api/me'] = ok(BAANI)
     server[SNOW] = refused(404, 'not_found')
-    await visit('/claims/SNOW')
+    await visit('/wagers/SNOW')
     await heading('Page not found')
     await isGone()
   })

@@ -205,7 +205,7 @@ describe('a round that waits', () => {
   it('is in the list, and not due', async () => {
     const all = CLAIMS.map(claim => ({ ...claim, expectedOn: '2020-01-01' }))
     server['GET /api/claims?kind=wagers'] = ok({ claims: all })
-    await visit('/claims')
+    await visit('/wagers')
     expect(await screen.findAllByText('Waiting for others to answer')).toHaveLength(2)
     await click('button', /due/i)
     expect(screen.queryByText('It rains')).toBeNull()
@@ -214,7 +214,7 @@ describe('a round that waits', () => {
   it('says so in the table too', async () => {
     setWidth(1280)
     server['GET /api/claims?kind=wagers'] = ok({ claims: CLAIMS })
-    await visit('/claims')
+    await visit('/wagers')
     const [, first, second] = await screen.findAllByRole('row')
     expect(first).toHaveTextContent('Waiting for others to answer')
     expect(second).toHaveTextContent('TomWaiting for others to answer')
@@ -281,7 +281,7 @@ describe('a proposed result', () => {
     server['GET /api/claims?kind=wagers'] = ok({
       claims: [ASKED, DISPUTED, proposed('It hails', false, true, { result: RESULT })],
     })
-    await visit('/claims')
+    await visit('/wagers')
     expect(await screen.findByText('Your answer is missing')).toBeVisible()
     expect(screen.getByText('Result disputed')).toBeVisible()
     await click('button', 'Finished')

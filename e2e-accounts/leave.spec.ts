@@ -68,7 +68,7 @@ test.describe('Accessibility', () => {
     await leave(page)
     await expect(dialog(page)).toBeHidden()
     await check()
-    await page.goto('/claims#is:left')
+    await page.goto('/wagers#is:left')
     await expect(page.getByRole('link', { name: /It snows/ })).toBeVisible()
     await check()
   })

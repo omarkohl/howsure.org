@@ -46,8 +46,8 @@ const names = () =>
   within(screen.getByRole('main'))
     .queryAllByRole('link')
     .map(link => link.getAttribute('href')!)
-    .filter(href => href.startsWith('/claims/'))
-    .map(href => href.replace('/claims/', ''))
+    .filter(href => href.startsWith('/wagers/'))
+    .map(href => href.replace('/wagers/', ''))
 
 const PREDICTIONS = [
   claim('It snows', { expectedOn: '2199-01-01' }),
@@ -69,7 +69,7 @@ const OPEN = ['It-snows', 'The-café-opens', 'Tom-runs', 'We-win']
 
 describe('the table with everything', () => {
   it('has predictions and wagers, and can be narrowed with buttons and with text', async () => {
-    await visit('/claims')
+    await visit('/wagers')
     expect(await screen.findByText('4 of 5 entries')).toBeVisible()
     expect(names()).toEqual(OPEN)
     expect(search()).toHaveValue('is:open ')
@@ -113,7 +113,7 @@ describe('the table with everything', () => {
         },
       ],
     })
-    await visit('/claims')
+    await visit('/wagers')
     await screen.findByText('5 of 6 entries')
     await userEvent.click(button('More filters'))
     const choose = (name: string, option: string) =>
@@ -133,7 +133,7 @@ describe('the table with everything', () => {
 
   it('keeps the search in the address, for coming back and for a bookmark', async () => {
     server['GET /api/claims/Tom-runs'] = refused(404, 'not_found')
-    await visit('/claims#is:open+tom')
+    await visit('/wagers#is:open+tom')
     await screen.findByText('2 of 5 entries')
     await userEvent.click(button('Predictions'))
     expect(window.location.hash).toBe('#is:open+is:prediction+tom') // at once, before the next click
@@ -147,7 +147,7 @@ describe('the table with everything', () => {
   })
 
   it('has a way out if nothing matches', async () => {
-    await visit('/claims')
+    await visit('/wagers')
     await screen.findByText('4 of 5 entries')
     await userEvent.type(search(), 'rained')
     expect(screen.getByText('Nothing matches this search.')).toBeVisible()
@@ -157,7 +157,7 @@ describe('the table with everything', () => {
   })
 
   it('explains what one can type', async () => {
-    await visit('/claims')
+    await visit('/wagers')
     await userEvent.click(button('What can I search for?'))
     expect(await screen.findByText(/with:"Bob Ross"/)).toBeVisible()
   })
@@ -171,7 +171,7 @@ describe('the table with everything', () => {
         claim('Good', { ...YES, score: 0.08 }),
       ],
     })
-    await visit('/claims')
+    await visit('/wagers')
     await screen.findByText('4 of 7 entries')
     expect(screen.queryByText(/^Scores/)).toBeNull() // there is none yet
     await userEvent.click(button('Finished'))
@@ -189,7 +189,7 @@ describe('the table with everything', () => {
   it('shows what there is if a part cannot be loaded', async () => {
     server[list('wagers')] = refused(500, 'internal')
     server['GET /api/shared'] = refused(500, 'internal')
-    await visit('/claims')
+    await visit('/wagers')
     await screen.findByText('3 of 4 entries')
     expect(screen.getByRole('alert')).toBeVisible()
     expect(screen.getByText(/^What only your groups can see is missing/)).toBeVisible()
@@ -221,7 +221,7 @@ describe('on a wide screen, everything', () => {
         }),
       ],
     })
-    await visit('/claims')
+    await visit('/wagers')
     await screen.findByRole('table', { name: 'Wagers and predictions' })
     expect(rows().slice(0, 3)).toEqual([
       ['Claim', 'You say', 'Day'],
@@ -240,7 +240,7 @@ describe('on a wide screen, everything', () => {
   })
 
   it('is sorted with a click on the head of a column', async () => {
-    await visit('/claims')
+    await visit('/wagers')
     await screen.findByRole('table')
     const head = () => screen.getByRole('columnheader', { name: 'Claim' })
     await userEvent.click(button('Claim'))
@@ -256,10 +256,10 @@ describe('on a wide screen, everything', () => {
 
   it('opens a claim with a click anywhere in its row', async () => {
     server['GET /api/claims/Tom-runs'] = refused(404, 'not_found')
-    await visit('/claims')
+    await visit('/wagers')
     const row = await screen.findByRole('row', { name: /Tom runs/ })
     await userEvent.click(within(row).getByText('Yes 70%'))
     expect(await heading('Page not found')).toBeVisible()
-    expect(window.location.pathname).toBe('/claims/Tom-runs')
+    expect(window.location.pathname).toBe('/wagers/Tom-runs')
   })
 })
