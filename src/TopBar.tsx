@@ -1,8 +1,9 @@
 import { useContext, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { t } from './i18n'
+import { ChevronRightIcon } from '@heroicons/react/16/solid'
+import { t, type Text } from './i18n'
 import Link from './Link'
-import type { RouteId } from './routes'
+import type { PageId, RouteId } from './routes'
 import { TopBarSlot } from './topBarSlot'
 
 export function InTopBar({ children }: { children: ReactNode }) {
@@ -10,14 +11,24 @@ export function InTopBar({ children }: { children: ReactNode }) {
   return slot ? createPortal(children, slot) : children
 }
 
+export interface Parent {
+  to: PageId
+  name: Text
+  /** The bar has an icon for it too. That is enough on a phone, where the table of a wager reaches up to here. */
+  hasIcon?: boolean
+}
+
 /** On yellow, above every page, with everything always at the same place: the way home, what the page puts there, and
  * `children` at the end. */
 export default function TopBar({
   current,
+  parent,
   slotRef,
   children,
 }: {
   current: RouteId
+  /** The list that the page belongs to */
+  parent?: Parent
   slotRef: (slot: HTMLElement | null) => void
   children: ReactNode
 }) {
@@ -34,6 +45,15 @@ export default function TopBar({
         <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-10" />
         <span className="sr-only">{t('Home')}</span>
       </Link>
+      {parent && (
+        <Link
+          to={parent.to}
+          className={`flex min-h-11 min-w-0 items-center gap-1 rounded-xl px-2 font-semibold text-gray-900 hover:bg-white/50 focus:ring-2 focus:ring-blue-600 focus:outline-none ${parent.hasIcon ? 'max-md:hidden' : ''}`}
+        >
+          <span className="truncate">{t(parent.name)}</span>
+          <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0" />
+        </Link>
+      )}
       <div ref={slotRef} className="min-w-0 flex-1" />
       {children}
     </nav>

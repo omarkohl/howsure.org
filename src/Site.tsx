@@ -3,7 +3,7 @@ import App from './App'
 import Link from './Link'
 import { t, useLanguage } from './i18n'
 import SiteMenu, { type MenuPage } from './SiteMenu'
-import TopBar from './TopBar'
+import TopBar, { type Parent } from './TopBar'
 import { TopBarSlot } from './topBarSlot'
 import AccountPage from './account/AccountPage'
 import JoinPage from './account/JoinPage'
@@ -183,6 +183,12 @@ function titleFor(route: RouteId): string {
     default:
       return SITE_NAME
   }
+}
+
+/** There are only two levels, so one link says where one is. All other pages are in the menu. */
+const PARENTS: Partial<Record<RouteId, Parent>> = {
+  claim: { to: 'claims', name: 'Wagers and predictions', hasIcon: true },
+  group: { to: 'groups', name: 'My groups' },
 }
 
 /** What works without an account */
@@ -385,7 +391,7 @@ function Site() {
       {__ACCOUNTS__ && <SessionBanner current={route} />}
       <div className="site flex flex-1 flex-col">
         <header>
-          <TopBar current={route} slotRef={setSlot}>
+          <TopBar current={route} parent={PARENTS[route]} slotRef={setSlot}>
             {__ACCOUNTS__ ? (
               <AccountBar current={route} pages={TOOLS} />
             ) : (
