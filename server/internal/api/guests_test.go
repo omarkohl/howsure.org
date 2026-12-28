@@ -59,6 +59,25 @@ func TestAGuestGetsAnAccount(t *testing.T) {
 	omar.send("POST", "/api/guests/link", `{"name":"Baani"}`).wantInvalid(t, "no wager with a guest")
 }
 
+// Each has a wager with the same person, under another name, and each sends a link for their own.
+func TestTwoFriendsHaveTheSameGuest(t *testing.T) {
+	s := newSite(t)
+	mia, ben := s.user("mia"), s.user("ben")
+	ofMia := mia.offer(mia.create(rain), roundWith(strings.Replace(baani, "Baani", "Gustav", 1)))
+	ofBen := ben.offer(ben.create(with(rain, `"text":"It snows"`)), roundWith(strings.Replace(baani, "Baani", "gustavito", 1)))
+	gustav := s.user("gustav") // with a new account, whenever that is: the wagers have no time limit
+	for _, link := range []string{mia.guestLink("Gustav"), ben.guestLink("gustavito")} {
+		if res := gustav.send("POST", "/api/guests/accept", link); res.status != 204 {
+			t.Fatalf("not accepted: %d %s", res.status, res.body)
+		}
+	}
+	for _, c := range []claims.View{ofMia, ofBen} {
+		if got := gustav.get(c).Participants[1]; got.Username == nil || *got.Username != "gustav" {
+			t.Errorf("%s: still %+v", c.Text, got)
+		}
+	}
+}
+
 func TestGuestLinksEnd(t *testing.T) {
 	s := newSite(t)
 	omar, devi := s.user("omar"), s.user("devi")

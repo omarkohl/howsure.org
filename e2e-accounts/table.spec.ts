@@ -57,7 +57,7 @@ test('a guest gets an account and finds the old bets there', async ({
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('It rains on Sunday')
   await page.goto('/')
   await button(page, 'Nora guest').click()
-  await button(page, 'Nora wants an account').click()
+  await button(page, 'Link Nora to an account').click()
   // One can also select the link if the browser does not let the page copy it
   await page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed'))

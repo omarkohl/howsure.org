@@ -51,7 +51,7 @@ export function problemOfInvitation({ kind, text }: NewInvitation): string | nul
       if (hasAccount(account) && typed === account.username) return 'You cannot invite yourself.'
       return /^[a-z0-9_-]{3,20}$/.test(typed)
         ? null
-        : `${typed} is not a username. If you do not know it, use the email address or only a link.`
+        : `${typed} is not a username. If you do not know it, use the email address, or add them as a guest.`
     case 'email':
       return /^[^\s@]+@[^\s@]+$/.test(typed) ? null : `${typed} is not an email address.`
     case 'link':

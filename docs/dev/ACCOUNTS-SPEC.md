@@ -658,7 +658,7 @@ wager last. The seat after them opens the list of all, with a search, and adds a
   Each list shows 3 rows first.
 - **Somebody chosen**: all open and finished wagers with all of those people, also those between them which the group sees,
   and how often the user was closer to the truth. "Wager with …" opens "New" with them.
-- **A guest chosen**: "… wants an account" makes a [link for them](#guests-who-get-an-account).
+- **A guest chosen**: "Link … to an account" makes a [link for them](#guests-who-get-an-account).
 
 ### A wager between guests
 
@@ -908,7 +908,7 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
   can copy the link again, renew it, or withdraw it. A renewed invitation has a new link and 7 new days, and
   the old link ends. With one link for everybody the server could not know who is missing, so it could not
   reveal the round by itself.
-- The inviter chooses for each person: username, email address, or only a link with a name. The kinds
+- The inviter chooses for each person: username, email address, or a guest who gets a link. The kinds
   are not mixed in one field, or a typed first name could reach a stranger with that username.
 - People with whom the user has had a wager can be picked from a list, by display name: "Bob (bob778)". The
   username must be there too, wherever somebody chooses or accepts a person: a display name is not unique,
@@ -953,7 +953,12 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
 - They take the place of the guest in all wagers of this owner with that name (without regard to case): numbers, results
   and payments are theirs, count in their statistics, and the owner does not speak for them any more. In a waiting round,
   the owner does not see their numbers any more. This cannot be undone.
-- Wagers in which the user takes part already keep the guest. Guests of other owners with the same name do not change.
+- Wagers in which the user takes part already keep the guest.
+- Guests of other owners do not change, also with the same name. Each owner sends an own link, whatever the name of the
+  guest is there. The account can accept all of them, at any time.
+- A round that waits: "Invite someone else" offers a username, an email address or a guest. For a guest, the owner types the
+  numbers (`PUT …/answer`), or makes a link (an invitation of the kind `link`), with which they answer themselves. For people
+  whom the user knows to have an account, the page folds the link: they see the invitation in the app.
 
 ### Rounds
 
@@ -1205,7 +1210,7 @@ no part of the wager: the owner can always change it.
 | `POST /invitations/off`, `/results/off`               | Token from the link in a mail; needs no login     |
 | `POST /guests/link`                                   | Name of a guest: a new link for them              |
 | `POST /guests/lookup`, `/guests/accept`               | Token                                             |
-| `GET /pictures`, `/pictures/{id}`                      | Pictures that the user can see                    |
+| `GET /pictures`, `/pictures/{id}`                     | Pictures that the user can see                    |
 | `PUT`, `DELETE /me/picture`                           | The own one                                       |
 | `GET /people`                                         | People of earlier wagers                          |
 | `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them           |
@@ -1215,7 +1220,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 ### Screens
 
 - **The form of a wager** has "+ Another person" (here, without an account, as before) and "+ Invite someone": for
-  each one the kind (username, email address, only a link) as separate choices, the text, and the people of earlier
+  each one the kind (username, email address, guest) as separate choices, the text, and the people of earlier
   wagers to pick from. The first row for a guest goes away if it is empty, so a wager with guests only needs no more
   steps. The amount is the user's own and that of the guests.
 - **Page of a claim**, "Now", of a waiting round: first those who are missing, with "No numbers yet", then the
@@ -1414,20 +1419,20 @@ gives a claim only to those who take part, and all changes go through it; `look`
 
 **What a member sees who takes no part** (`takesPart` is false; `rightsOf`, `maySee` and `view` decide):
 
-| Of the claim                             | Only a log is shared                                                          | The wager is shared                                            |
-| ---------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Text, outcomes, day, result              | yes                                                                           | yes                                                            |
-| Private entries and notes                | of this log                                                                   | no, only of logs that are shared too                           |
+| Of the claim                             | Only a log is shared                                                            | The wager is shared                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Text, outcomes, day, result              | yes                                                                             | yes                                                            |
+| Private entries and notes                | of this log                                                                     | no, only of logs that are shared too                           |
 | A round that has started                 | the own numbers and note, as part of the log, without saying that it is a wager | all numbers, notes, max bets, scores, payouts                  |
-| A round that waits                       | nothing                                                                       | only that it waits, and whose log has hidden numbers (`waits`) |
-| Unit, settlements, who disputes a result | no                                                                            | yes                                                            |
-| Other proposals                          | no                                                                            | no: a text that is only proposed may never come                |
-| People                                   | only the owner of the log                                                     | those with a wager and the owner; guests with their names        |
-| Who has left the wager                   | no                                                                            | they are there, but not that they have left                    |
-| Deleted accounts                         | their log is gone                                                             | "Deleted account" with the numbers of the bets                 |
-| Earlier texts                            | no                                                                            | those from after the sharing, which the group has seen         |
-| Version, copies, at risk, rights         | no                                                                            | no                                                             |
-| Other groups                             | no                                                                            | no                                                             |
+| A round that waits                       | nothing                                                                         | only that it waits, and whose log has hidden numbers (`waits`) |
+| Unit, settlements, who disputes a result | no                                                                              | yes                                                            |
+| Other proposals                          | no                                                                              | no: a text that is only proposed may never come                |
+| People                                   | only the owner of the log                                                       | those with a wager and the owner; guests with their names      |
+| Who has left the wager                   | no                                                                              | they are there, but not that they have left                    |
+| Deleted accounts                         | their log is gone                                                               | "Deleted account" with the numbers of the bets                 |
+| Earlier texts                            | no                                                                              | those from after the sharing, which the group has seen         |
+| Version, copies, at risk, rights         | no                                                                              | no                                                             |
+| Other groups                             | no                                                                              | no                                                             |
 
 - **Whoever takes part sees what participants see**, and in a group no more than that: somebody in a waiting
   round sees nothing of the logs of the others there either. Once it has started, all in the wager see the

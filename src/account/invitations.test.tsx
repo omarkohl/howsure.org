@@ -368,6 +368,53 @@ describe('a wager that waits for people', () => {
     expect(others).toEqual([first])
   })
 
+  it('adds a guest whose numbers the user types, and leaves the own answer as it is', async () => {
+    const ANSWER = 'PUT /api/claims/RAIN/rounds/1/answer'
+    server[ANSWER] = ok(WAITING)
+    await visit('/claims/RAIN')
+    await click('Invite someone else')
+    await click('Guest')
+    await userEvent.type(field('Name'), 'Gustav')
+    await click('Add guest')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Say how much is at stake')
+    await click('5')
+    await click('Add guest')
+    expect(await now()).toBeVisible()
+    expect(sent(ANSWER)).toEqual([
+      {
+        ...{ key: expect.any(String), version: 4 },
+        own: { probabilities: [8000, 2000], note: 'Dark clouds', maxBet: 1000 },
+        guests: [
+          { participant: 6, probabilities: [4000, 6000], maxBet: 1000 },
+          { name: 'Gustav', probabilities: [5000, 5000], maxBet: 500 },
+        ],
+      },
+    ])
+  })
+
+  it('makes a link for a guest who answers themselves', async () => {
+    const PLACE = 'POST /api/claims/RAIN/invitations'
+    server[PLACE] = ok(WAITING)
+    await visit('/claims/RAIN')
+    await click('Invite someone else')
+    await click('Guest')
+    await userEvent.type(field('Name'), 'Gustav')
+    await click('They do, with a link')
+    await click('Make a link')
+    expect(await now()).toBeVisible()
+    expect(sent(PLACE)[0]).toMatchObject({ kind: 'link', text: 'Gustav' })
+  })
+
+  it('says that a friend with an account needs no link', async () => {
+    server['GET /api/people'] = ok({ people: [{ name: 'Bo', username: 'bo' }] })
+    const invited = structuredClone(WAITING)
+    invited.waiting!.invitations[0].label = 'bo'
+    server[CLAIM] = ok(invited)
+    await visit('/claims/RAIN')
+    expect(await screen.findByText('bo sees the invitation in the app.')).toBeVisible()
+    expect(screen.getByText('Send a link as well')).toBeVisible()
+  })
+
   it('does not start the wager by withdrawing an invitation if somebody has joined since', async () => {
     const two = structuredClone(WAITING)
     two.waiting!.invitations[1] = {

@@ -1,8 +1,11 @@
-import { useId } from 'react'
-import { amountInWords } from './bets'
+import { useId, type ReactNode } from 'react'
+import { amountInWords, guestsOf } from './bets'
 import { Name, Numbers } from './claimParts'
 import { formatTime, peopleOf, type Claim } from './claims'
 import InviteLink from './InviteLink'
+import { t } from '../i18n'
+import GuestLink from './table/GuestLink'
+import { useKnown } from './table/useKnown'
 import { CARD, NOTE } from './looks'
 import { listed, missingOf, roomIn, type RoundAction } from './roundActions'
 import { WHEN_IT_STARTS } from './startRule'
@@ -32,11 +35,13 @@ export default function WaitingRound({
   const missing = missingOf(claim)
   const open = invitations.filter(i => i.state === 'waiting')
   const room = roomIn(claim)
+  const { known } = useKnown()
   const cardOf = (invitation: Round['invitations'][number]) => (
     <li key={invitation.id} className={CARD}>
       <p className="text-sm wrap-anywhere text-gray-900">{invitation.label}</p>
       <Invited
         invitation={invitation}
+        hasAccount={known.some(friend => friend.username === invitation.label)}
         isInviter={may.manageRound || (isCopy && invitation.expiresAt !== null)}
         canAct={may.manageRound}
         canWithdraw={!hasUnsent}
@@ -74,8 +79,9 @@ export default function WaitingRound({
       )}
       {may.manageRound && open.length > 0 && (
         <p className="text-sm text-gray-700">
-          Whom you have invited by username or email address: if they have an account they will see
-          it. Otherwise send them their link. Each one is for one person and works once.
+          {t(
+            'Whoever has an account sees the invitation in the app, so you need not send a link. For everybody else, there is one: it is for one person and works once.'
+          )}
         </p>
       )}
       <ul className="space-y-3">
@@ -90,6 +96,9 @@ export default function WaitingRound({
                   <Name person={person} />
                 </p>
                 <Answer claim={claim} participant={person.id} answer={answer} />
+                {may.addGuests && !isCopy && guestsOf(claim).some(g => g.id === person.id) && (
+                  <GuestLink name={person.name} isShort />
+                )}
               </li>
             )
           )
@@ -139,8 +148,22 @@ function Answer({
   )
 }
 
+/** A link that nobody needs is only a shortcut, for a chat for example. */
+function MaybeFolded({ isFolded, children }: { isFolded: boolean; children: ReactNode }) {
+  if (!isFolded) return children
+  return (
+    <details>
+      <summary className="min-h-8 cursor-pointer content-center text-blue-700">
+        {t('Send a link as well')}
+      </summary>
+      <div className="space-y-2">{children}</div>
+    </details>
+  )
+}
+
 function Invited({
   invitation,
+  hasAccount,
   isInviter,
   canAct,
   canWithdraw,
@@ -148,6 +171,8 @@ function Invited({
   onAction,
 }: {
   invitation: Round['invitations'][number]
+  /** The user knows that: the server does not say it */
+  hasAccount: boolean
   isInviter: boolean
   canAct: boolean
   canWithdraw: boolean
@@ -159,11 +184,14 @@ function Invited({
   return (
     <div className="space-y-2 text-sm text-gray-700">
       <p className="text-gray-900">{isOpen ? 'No numbers yet' : 'Not taking part'}</p>
+      {hasAccount && isOpen && (
+        <p>{t('{name} sees the invitation in the app.', { name: label })}</p>
+      )}
       {isInviter && isOpen && token && (
-        <>
+        <MaybeFolded isFolded={hasAccount}>
           <InviteLink label={label} token={token} />
           <p>The link works until {formatTime(expiresAt!)}.</p>
-        </>
+        </MaybeFolded>
       )}
       {isInviter && isOpen && !token && <p>You see the link when there is a connection.</p>}
       {canAct && (

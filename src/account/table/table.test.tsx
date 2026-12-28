@@ -117,7 +117,7 @@ describe('the start page', () => {
     await visit('/')
     await click('Everyone')
     await click('Guest 1 guest')
-    await click('Guest 1 wants an account')
+    await click('Link Guest 1 to an account')
     expect(await screen.findByText(/Send this link to Guest 1 only/)).toBeVisible()
     expect(sent('POST /api/guests/link')).toEqual([{ name: 'Guest 1' }])
     const user = userEvent.setup() // with a clipboard

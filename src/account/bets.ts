@@ -207,10 +207,10 @@ const guestsForServer = (
     probabilities: toHundredths(numbers),
     maxBet: own ? toAmount(own) : maxBet,
   })),
-  ...newGuests.map(({ name, numbers }) => ({
+  ...newGuests.map(({ name, numbers, maxBet: own }) => ({
     name: cleanName(name),
     probabilities: toHundredths(numbersFor(asOutcomes(claim), numbers)),
-    maxBet,
+    maxBet: own ? toAmount(own) : maxBet,
   })),
 ]
 

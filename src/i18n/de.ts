@@ -51,8 +51,8 @@ const de = {
   'With {names}': 'Mit {names}',
   'You were closer to the truth in {won} of {all} wagers between the two of you.':
     'In {won} von {all} Wetten zwischen euch beiden warst du näher an der Wahrheit.',
-  'A guest has no account: you enter the numbers together, on this device.':
-    'Ein Gast hat kein Konto: Ihr gebt die Zahlen gemeinsam auf diesem Gerät ein.',
+  'A guest has no account: you type in their numbers.':
+    'Ein Gast hat kein Konto: Du tippst die Zahlen ein.',
   'Open with you': 'Offen mit dir',
   Results: 'Ergebnisse',
   'Results of the others': 'Ergebnisse der anderen',
@@ -245,7 +245,7 @@ const de = {
   // A guest gets an account
   'One moment…': 'Einen Moment…',
   '{n} wagers': { one: '{n} Wette', other: '{n} Wetten' },
-  '{name} wants an account': '{name} möchte ein Konto',
+  'Link {name} to an account': '{name} mit einem Konto verbinden',
   'Send this link to {name} only. Whoever opens it and logs in gets the place of {name} in all your wagers. It works once, until {day}.':
     'Schick diesen Link nur an {name}. Wer ihn öffnet und sich anmeldet, bekommt den Platz von {name} in allen deinen Wetten. Er funktioniert einmal, bis zum {day}.',
   'It works once, for 7 days. Ask your friend for a new one.':
@@ -498,6 +498,40 @@ const de = {
     one: '{found} von {n} Ergebnis',
     other: '{found} von {n} Ergebnissen',
   },
+  // Inviting somebody to a wager
+  'If friends of yours have wagers with {name} as a guest too, they can each send a link of their own, also if they use another name.':
+    'Wenn auch Freunde von dir mit {name} als Gast gewettet haben, kann jeder von ihnen einen eigenen Link schicken, auch wenn der Gast dort anders heißt.',
+  'Invite someone else': 'Noch jemanden einladen',
+  'Add guest': 'Gast hinzufügen',
+  'Make a link': 'Link erstellen',
+  'You can only invite somebody with one.': 'Nur mit einer kannst du jemanden einladen.',
+  'Who takes part: {people}.': 'Wer mitmacht: {people}.',
+  'Your last numbers are not sent yet. After that, you can add a guest.':
+    'Deine letzten Zahlen sind noch nicht gesendet. Danach kannst du einen Gast hinzufügen.',
+  Guest: 'Gast',
+  'The guest bets at most': 'Der Gast setzt höchstens',
+  'Say who the guest is.': 'Sag, wer der Gast ist.',
+  Username: 'Benutzername',
+  'Email address': 'E-Mail-Adresse',
+  Name: 'Name',
+  'For whoever has an account. The others in the wager see it.':
+    'Für alle, die ein Konto haben. Die anderen in der Wette sehen ihn.',
+  'It is not stored, and the others do not see it.':
+    'Sie wird nicht gespeichert, und die anderen sehen sie nicht.',
+  'What you call them. The others in the wager see it.':
+    'Wie du sie oder ihn nennst. Die anderen in der Wette sehen es.',
+  'How to invite': 'Wie einladen',
+  'Who enters their numbers?': 'Wer gibt die Zahlen ein?',
+  'I type them in': 'Ich tippe sie ein',
+  'They do, with a link': 'Der Gast, mit einem Link',
+  'They need no account. If they get one later, even after months, a link gives them this wager.':
+    'Dafür braucht es kein Konto. Kommt später eines dazu, auch nach Monaten, gehört diese Wette mit einem Link dazu.',
+  'You get a link for them. They create an account with it, and answer themselves.':
+    'Du bekommst einen Link für sie oder ihn. Damit legt der Gast ein Konto an und antwortet selbst.',
+  'Whoever has an account sees the invitation in the app, so you need not send a link. For everybody else, there is one: it is for one person and works once.':
+    'Wer ein Konto hat, sieht die Einladung in der App, du musst also keinen Link schicken. Für alle anderen gibt es einen: Er ist für eine Person und funktioniert einmal.',
+  '{name} sees the invitation in the app.': '{name} sieht die Einladung in der App.',
+  'Send a link as well': 'Zusätzlich einen Link schicken',
   // The picture of the user
   'This file is no picture that your browser can read. Choose another one.':
     'Diese Datei ist kein Bild, das dein Browser lesen kann. Wähle eine andere.',

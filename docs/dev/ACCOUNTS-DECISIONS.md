@@ -186,7 +186,8 @@ may well see differently.
   decline.
 - **(!) Nobody votes about a new person**, and any participant can invite one. They see the earlier
   notes after their first round is revealed, and from then on have a vote on the result.
-- **Username, address and "only a link" are separate choices.** In a single field, a typed first name
+- **Username, address and guest are separate choices.** "Only a link" was one of them before, but it was not clear that
+  whoever opens it needs an account. Now the user says who types the numbers of a guest. In a single field, a typed first name
   could be the username of a stranger, who would then see the claim.
 - **An email invitation is listed as "Invited by email"**, never with the address, also not for
   people with an account: the difference would tell who has one.
