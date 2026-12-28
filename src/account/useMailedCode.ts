@@ -35,22 +35,31 @@ export function useMailedCode(purpose: PendingCode['purpose']) {
   return {
     /** Null until a mail was sent */
     sentTo: pending?.email ?? null,
+    /** The address that gets the next mail */
+    next: pending?.next ?? null,
     code,
     setCode,
     busy,
     problem: error ?? failure,
-    ask: (email: string, request: () => Promise<{ confirmation: string }>) =>
+    ask: (email: string, request: () => Promise<{ confirmation: string }>, next?: string) =>
       run(async () => {
         setFailure(null)
         const { confirmation } = await asUser(request())
-        change({ purpose, owner, confirmation, email, sentAt: Date.now() })
+        change({ purpose, owner, confirmation, email, next, sentAt: Date.now() })
       }),
-    confirm: (request: (body: { confirmation: string; code: string }) => Promise<void>) =>
+    /** The request can return another mail that was sent, whose code is needed too. */
+    confirm: (
+      request: (body: {
+        confirmation: string
+        code: string
+      }) => Promise<Pick<PendingCode, 'confirmation' | 'email'> | void>
+    ) =>
       run(async () => {
         setFailure(null)
         requireCode(code)
         try {
-          await request({ confirmation: pending!.confirmation, code })
+          const another = await request({ confirmation: pending!.confirmation, code })
+          if (another) return change({ purpose, owner, ...another, sentAt: Date.now() })
         } catch (e) {
           if (!isOver(e)) throw e
           change(null)

@@ -365,9 +365,9 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Send a code to a new address
-     * @description The answer is the same if the address has an account already: only the mail says so. The limits
-     *     are those of `POST /login`.
+     * Send a code to the present address, to change it
+     * @description The new address is only checked here. It gets a code with `POST /me/email/new`. The limits are those of
+     *     `POST /login`.
      */
     post: {
       parameters: {
@@ -405,6 +405,61 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/me/email/new': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a code to the new address, with the code from the present one
+     * @description The answer is the same if the address has an account already: only the mail says so. The limits
+     *     are those of `POST /login`.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            email: string
+            confirmation: string
+            code: string
+          }
+        }
+      }
+      responses: {
+        /** @description The mail is on its way */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['MailSent']
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/me/email/confirm': {
     parameters: {
       query?: never
@@ -418,7 +473,7 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Change the address with the code
+     * Change the address with the code from the new one
      * @description The old address gets a notice, and all mails that were sent to it stop working. The user stays
      *     logged in on all devices.
      */

@@ -191,6 +191,7 @@ func TestAPageOfAnotherAccountIsRefused(t *testing.T) {
 	for _, request := range [][3]string{
 		{"PATCH", "/api/me", `{"username":"baani"}`},
 		{"POST", "/api/me/email", `{"email":"new@example.org"}`},
+		{"POST", "/api/me/email/new", `{"email":"new@example.org","confirmation":"ID","code":"123456"}`},
 		{"POST", "/api/me/email/confirm", `{"confirmation":"ID","code":"123456"}`},
 		{"POST", "/api/me/deletion", ""},
 		{"POST", "/api/me/deletion/confirm", `{"confirmation":"ID","code":"123456"}`},

@@ -36,9 +36,16 @@ func (b *browser) askFor(path, body string) string {
 	return sent.Confirmation
 }
 
+// askForAddress enters the code from the present address and returns the id for the code to the new one.
 func (b *browser) askForAddress(address string) string {
 	b.t.Helper()
-	return b.askFor("/api/me/email", fmt.Sprintf(`{"email":%q}`, address))
+	present := b.me().Email
+	id := b.askFor("/api/me/email", fmt.Sprintf(`{"email":%q}`, address))
+	return b.askFor("/api/me/email/new", newAddress(address, id, b.codeFor(present)))
+}
+
+func newAddress(address, id, code string) string {
+	return fmt.Sprintf(`{"email":%q,"confirmation":%q,"code":%q}`, address, id, code)
 }
 
 func (b *browser) confirm(what, id, code string) response {
@@ -106,15 +113,16 @@ func TestChangeTheAddress(t *testing.T) {
 	if notice := s.lastText("omar@example.org"); !strings.Contains(notice, "was changed") ||
 		strings.Contains(notice, "new@") {
 		t.Errorf("notice to the old address: %s", notice)
-	} else if back, out := strings.Index(notice, "change the address back"), strings.Index(notice, "log out on all devices"); back < 0 || out < back {
-		// After the logout, only the new address would lead into the account
-		t.Errorf("the notice does not say what to do, in this order: %s", notice)
+	} else if !strings.Contains(notice, "/contact") {
+		// To change it back needs a code from the new address, so only the operator can help
+		t.Errorf("the notice does not say what to do: %s", notice)
 	}
 
 	// All devices stay logged in, and the new address leads to the same account
 	if phone.me().Email != "new@example.org" {
 		t.Error("the other device")
 	}
+	s.wait(time.Hour) // for the limit of mails
 	tablet := s.browser()
 	tablet.logIn("new@example.org")
 	tablet.send("GET", "/api/claims/"+c.ID, "").claim(t)
@@ -125,21 +133,63 @@ func TestChangeTheAddress(t *testing.T) {
 	}
 }
 
+// Somebody with an open session, but without the mailbox, must not take over the account.
+func TestANewAddressNeedsACodeFromThePresentOne(t *testing.T) {
+	s := newSite(t)
+	b, devi := s.user("omar"), s.user("devi")
+	const next = "new@example.org"
+	mails := func() int { return len(s.mails) }
+
+	before := mails()
+	id := b.askFor("/api/me/email", `{"email":"new@example.org"}`)
+	if mails() != before+1 || s.mails[before].To != "omar@example.org" {
+		t.Fatalf("not only a mail to the present address: %+v", s.mails[before:])
+	}
+	code := s.codeFor("omar@example.org")
+	if text := s.lastText("omar@example.org"); strings.Contains(text, next) || !strings.Contains(text, "change the address") {
+		t.Errorf("mail: %s", text)
+	}
+
+	b.send("POST", "/api/me/email/new", newAddress(next, id, wrong(code))).wantError(t, 400, "wrong_code")
+	b.send("POST", "/api/me/email/new", newAddress(next, "UNKNOWN", code)).wantError(t, 410, "confirmation_over")
+	devi.send("POST", "/api/me/email/new", newAddress(next, id, code)).wantError(t, 410, "confirmation_over")
+	b.confirm("email", id, code).wantError(t, 410, "confirmation_over") // it is not a code of a new address
+	if mails() != before+1 {
+		t.Fatal("a mail to the new address without the code")
+	}
+
+	// A code from a new address does not stand for the present one
+	fresh := b.askFor("/api/me/email/new", newAddress(next, id, code))
+	b.send("POST", "/api/me/email/new", newAddress("third@example.org", fresh, s.codeFor(next))).
+		wantError(t, 410, "confirmation_over")
+	if b.me().Email != "omar@example.org" {
+		t.Error("changed too early")
+	}
+	b.confirm("email", fresh, s.codeFor(next))
+	if b.me().Email != next {
+		t.Error("not changed")
+	}
+	b.send("POST", "/api/me/email/new", newAddress("third@example.org", id, code)).wantError(t, 410, "confirmation_over")
+}
+
 // Whoever reads the old mailbox must not get in with a mail from before.
 func TestAChangedAddressEndsTheMailsBefore(t *testing.T) {
 	s := newSite(t)
 	b := s.user("omar")
 	s.wait(time.Hour) // for the limit of mails
+	changing := b.askFor("/api/me/email", `{"email":"new@example.org"}`)
+	changingCode := s.codeFor("omar@example.org")
 	first, second := s.browser(), s.browser()
 	id := first.ask("omar@example.org")
 	code := s.codeFor("omar@example.org")
-	second.ask("omar@example.org")
 	_, token := s.lastMail("omar@example.org")
 	deletion := b.askFor("/api/me/deletion", "")
 	deletionCode := s.codeFor("omar@example.org")
-	third := b.askForAddress("third@example.org")
+	b.confirm("deletion", deletion, wrong(deletionCode)).wantError(t, 400, "wrong_code") // it works so far
+	third := b.askFor("/api/me/email/new", newAddress("third@example.org", changing, changingCode))
 
-	b.confirm("email", b.askForAddress("new@example.org"), s.codeFor("new@example.org"))
+	next := b.askFor("/api/me/email/new", newAddress("new@example.org", changing, changingCode))
+	b.confirm("email", next, s.codeFor("new@example.org"))
 	first.enterCode(id, code).wantError(t, 410, "confirmation_over")
 	second.openLink(token).wantError(t, 410, "confirmation_over")
 	b.confirm("deletion", deletion, deletionCode).wantError(t, 410, "confirmation_over")
@@ -204,10 +254,18 @@ func TestAddressesThatAreRefused(t *testing.T) {
 	s.mailError = errors.New("down")
 	b.send("POST", "/api/me/email", `{"email":"new@example.org"}`).wantError(t, 503, "mail_failed")
 	s.mailError = nil
-	for range 3 { // the one that was not sent does not count
-		b.askForAddress("new@example.org")
+	id := b.askFor("/api/me/email", `{"email":"new@example.org"}`) // the one that was not sent does not count
+	code := s.codeFor("omar@example.org")
+	for _, address := range []string{"", "nothing", "Omar@example.org", "a@example.org, b@example.org"} {
+		b.send("POST", "/api/me/email/new", newAddress(address, id, code)).wantError(t, 400, "invalid_address")
 	}
-	b.send("POST", "/api/me/email", `{"email":"new@example.org"}`).wantError(t, 429, "too_many_mails")
+	s.mailError = errors.New("down")
+	b.send("POST", "/api/me/email/new", newAddress("new@example.org", id, code)).wantError(t, 503, "mail_failed")
+	s.mailError = nil
+	for range 3 { // the same code goes on working
+		b.askFor("/api/me/email/new", newAddress("new@example.org", id, code))
+	}
+	b.send("POST", "/api/me/email/new", newAddress("new@example.org", id, code)).wantError(t, 429, "too_many_mails")
 	s.browser().send("POST", "/api/login", `{"email":"new@example.org"}`).wantError(t, 429, "too_many_mails")
 }
 
@@ -225,6 +283,7 @@ func TestTheAddressChangesWithoutTheNotice(t *testing.T) {
 func TestCodesWorkOnlyForWhatTheyWereSent(t *testing.T) {
 	s := newSite(t)
 	b, devi := s.user("omar"), s.user("devi")
+	s.wait(time.Hour) // for the limit of mails
 	email := b.askForAddress("new@example.org")
 	emailCode := s.codeFor("new@example.org")
 	deletion := b.askFor("/api/me/deletion", "")
@@ -339,11 +398,12 @@ func TestDeletedAccountsLeaveNothing(t *testing.T) {
 			t.Errorf("%s is still there:\n%s", text, after)
 		}
 	}
-	if n := s.query(`SELECT (SELECT count(*) FROM former_usernames), (SELECT count(*) FROM forgotten_mails)`)[0]; n != "1 8" {
+	if n := s.query(`SELECT (SELECT count(*) FROM former_usernames), (SELECT count(*) FROM forgotten_mails)`)[0]; n != "1 10" {
 		t.Errorf("%s hashes", n)
 	}
 	s.query(`DELETE FROM former_usernames RETURNING 1`)
 	s.query(`DELETE FROM forgotten_mails RETURNING 1`)
+	s.query(`DELETE FROM confirmations WHERE purpose = 'email' AND email = 'devi@example.org' RETURNING 1`) // her own mail
 	if after := s.content(); after != before {
 		t.Errorf("before:\n%s\nafter:\n%s", before, after)
 	}
@@ -454,7 +514,7 @@ func TestExportHasTheMailsToAFormerAddress(t *testing.T) {
 	if err := json.Unmarshal([]byte(b.send("GET", "/api/me/export", "").body), &got); err != nil {
 		t.Fatal(err)
 	}
-	if mails := got.Account.Mails; len(mails) != 2 || mails[0].Purpose != "login" || mails[0].Email != "omar@example.org" {
+	if mails := got.Account.Mails; len(mails) != 3 || mails[0].Purpose != "login" || mails[0].Email != "omar@example.org" {
 		t.Errorf("mails: %+v", mails)
 	} else if used := mails[0].UsedAt; used == nil || !used.Equal(mails[0].SentAt) {
 		t.Errorf("the login was used at %v", used)
@@ -465,7 +525,7 @@ func TestExportHasTheMailsToAFormerAddress(t *testing.T) {
 	if err := json.Unmarshal([]byte(other.send("GET", "/api/me/export", "").body), &got); err != nil {
 		t.Fatal(err)
 	}
-	if mails := got.Account.Mails; len(mails) != 2 {
+	if mails := got.Account.Mails; len(mails) != 3 {
 		t.Errorf("mails of the next owner of the address: %+v", mails)
 	}
 }

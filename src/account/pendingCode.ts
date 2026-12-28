@@ -8,6 +8,8 @@ export interface PendingCode {
   /** Where the mail went to */
   email: string
   sentAt: number
+  /** The address that the user wants, as long as the code from the present one is missing */
+  next?: string
 }
 
 const STORAGE_KEY = 'howsure.code'

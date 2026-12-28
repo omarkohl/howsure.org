@@ -31,7 +31,7 @@ func TestTheNoticeGoesOutWithoutTheBrowser(t *testing.T) {
 	defer closePage()
 	sent := map[string]string{}
 	a := New(s, sender(func(ctx context.Context, m mail.Message) error {
-		if m.To == "old@example.org" {
+		if strings.Contains(m.Subject, "was changed") {
 			closePage()
 		}
 		if ctx.Err() == nil {
@@ -44,8 +44,12 @@ func TestTheNoticeGoesOutWithoutTheBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	code := regexp.MustCompile(`\d{6}`).FindString(sent["new@example.org"])
-	if _, err := a.ConfirmEmailChange(ctx, user, id, code, "en"); err != nil {
+	code := func(address string) string { return regexp.MustCompile(`\d{6}`).FindString(sent[address]) }
+	id, err = a.AskNewAddress(ctx, user, "new@example.org", id, code("old@example.org"), "client", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.ConfirmEmailChange(ctx, user, id, code("new@example.org"), "en"); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(sent["old@example.org"], "was changed") {

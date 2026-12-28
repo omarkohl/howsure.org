@@ -236,7 +236,7 @@ export default function PrivacyPage() {
       <Question title={t('What if I lose my mailbox?')}>
         <p>
           {t(
-            'Change your address under “Account” on a device that is still logged in. That needs a code from the new mailbox, but nothing from the old one. If you are not logged in anywhere, only whoever runs this site can help.'
+            'Change your address under “Account” before you lose it: that needs a code from the present mailbox and one from the new one, so that nobody can take over your account with a device of yours. Without the mailbox, only whoever runs this site can help.'
           )}
         </p>
         <p>

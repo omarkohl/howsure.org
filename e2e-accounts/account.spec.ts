@@ -24,6 +24,14 @@ async function logIn(page: Page, address: string, nth: number): Promise<void> {
   await page.getByRole('main').getByRole('button', { name: 'Log in' }).click()
 }
 
+/** The first of the two codes for another address. The mail before was for the login. */
+async function codeFromPresent(page: Page, address: string): Promise<void> {
+  await expect(page.getByText(`We sent a mail to ${address}`)).toBeVisible()
+  await code(page).fill((await readMail(address, 2)).code)
+  await button(page, 'Next').click()
+  await expect(code(page)).toHaveValue('')
+}
+
 /** Everything that the app has stored in this browser: the keys and the names of the caches */
 const stored = (page: Page) =>
   page.evaluate(async () => [
@@ -68,6 +76,7 @@ test('another address leads to the same account', async ({ page, address, openDe
   const next = `new.${address}`
   await page.getByRole('textbox', { name: 'New email address' }).fill(next)
   await page.keyboard.press('Enter')
+  await codeFromPresent(page, address)
   await expect(code(page)).toBeFocused()
 
   // The user reads the mail, and the phone has dropped the app in the meantime
@@ -78,7 +87,7 @@ test('another address leads to the same account', async ({ page, address, openDe
   await expect(title(page)).toBeFocused()
   await expect(page.getByText(`the mails to log in go to ${next}`)).toBeVisible()
   await expect(page.getByRole('definition').filter({ hasText: next })).toBeVisible()
-  const notice = await readMail(address, 2)
+  const notice = await readMail(address, 3)
   expect(notice.subject).toBe('The address of your HowSure account was changed')
   expect(notice.text).not.toContain(next)
 
@@ -128,6 +137,7 @@ test('an address with an account learns it from the mail, the user does not', as
   await button(page, 'Change email address').click()
   await page.getByRole('textbox', { name: 'New email address' }).fill(address)
   await button(page, 'Send code').click()
+  await codeFromPresent(page, `new.${address}`)
   await expect(page.getByText(`We sent a mail to ${address}`)).toBeVisible()
   const mail = await readMail(address, 2)
   expect(mail.subject).toBe('This address has a HowSure account already')
@@ -249,6 +259,9 @@ test.describe('Accessibility', () => {
     await page.getByRole('textbox', { name: 'New email address' }).fill(`new.${address}`)
     await page.keyboard.press('Enter')
     await expect(code(page)).toBeFocused()
+    await check()
+    await codeFromPresent(page, address)
+    await expect(page.getByText('Now the code from your new address.')).toBeVisible()
     await check()
     await page.goBack()
     await expect(title(page)).toHaveText('Account')

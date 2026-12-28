@@ -10,23 +10,31 @@ import { Button, ErrorText, Form, FormButtons, Page, TextField } from '../ui'
 import { useIsOpen } from './useIsOpen'
 import { useMailedCode } from './useMailedCode'
 
-/** Asks for the new address, then for the code that was sent there. */
+/** Asks for the new address, then for the codes that were sent to the present one and there. */
 export default function ChangeAddress({
+  present,
   onChanged,
   onCancel,
 }: {
+  present: string
   onChanged: (email: string) => void
   onCancel: () => void
 }) {
   const mail = useMailedCode('email')
   const isOpen = useIsOpen()
-  const { sentTo, busy, problem } = mail
-  const [email, setEmail] = useState(sentTo ?? '')
+  const { sentTo, next, busy, problem } = mail
+  const [email, setEmail] = useState(next ?? sentTo ?? '')
 
   const ask = () => {
     const address = email.trim()
-    return mail.ask(address, () => call('post', '/me/email', { body: { email: address } }))
+    return mail.ask(present, () => call('post', '/me/email', { body: { email: address } }), address)
   }
+  const askNew = (address: string) =>
+    mail.confirm(async code => {
+      const body = { email: address, ...code }
+      const { confirmation } = await asUser(call('post', '/me/email/new', { body }))
+      return { confirmation, email: address }
+    })
   const confirm = () =>
     mail.confirm(async body => {
       try {
@@ -48,12 +56,18 @@ export default function ChangeAddress({
     <Page title={t('Change email address')}>
       <OfflineNote checksFirst>{t('You cannot change the address without it.')}</OfflineNote>
       {sentTo ? (
-        <Form onSubmit={confirm}>
+        // The second field is a new one, and gets the focus
+        <Form key={next ? 'present' : 'new'} onSubmit={next ? () => askNew(next) : confirm}>
+          <p className="text-gray-700">
+            {next
+              ? t('First the code from your present address. Then we send one to the new address.')
+              : t('Now the code from your new address.')}
+          </p>
           <CodeField email={sentTo} value={mail.code} onChange={mail.setCode} />
           {problem && <ErrorText>{problem}</ErrorText>}
           <FormButtons>
             <Button submit look="primary">
-              {busy ? t('Checking…') : t('Change address')}
+              {busy ? t('Checking…') : next ? t('Next') : t('Change address')}
             </Button>
             <Button look="quiet" onClick={mail.forget}>
               {t('Send again or change the address')}
@@ -67,7 +81,7 @@ export default function ChangeAddress({
         <Form onSubmit={ask}>
           <p className="text-gray-700">
             {t(
-              'We send a code to the new address. Nothing changes until you have entered it here.'
+              'We send a code to your present address, then one to the new address. Nothing changes until you have entered both here.'
             )}
           </p>
           <TextField

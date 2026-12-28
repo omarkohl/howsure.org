@@ -210,11 +210,38 @@ describe('the account page', () => {
       await userEvent.keyboard(` ${NEW} {Enter}`)
       expect(await field('Code')).toHaveFocus()
     }
+    /** Enters the code from the present address too */
+    async function askForNewCode() {
+      server['POST /api/me/email/new'] = ok({ confirmation: 'ID' })
+      await askForCode()
+      await userEvent.keyboard('654321{Enter}')
+      expect(await screen.findByText(NEW)).toBeVisible()
+      await waitFor(async () => expect(await field('Code')).toHaveFocus())
+      expect(await field('Code')).toHaveValue('')
+    }
+
+    it('needs the code from the present address first', async () => {
+      server['POST /api/me/email/new'] = refused(400, 'wrong_code')
+      await visit('/account')
+      await askForCode()
+      expect(screen.getByText(OMAR.email)).toBeVisible()
+      await userEvent.keyboard('123456{Enter}')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Message of wrong_code')
+      cleanup() // the phone drops the app
+      await visit('/account#email')
+      expect(await screen.findByText(/^First the code from your present address/)).toBeVisible()
+      server['POST /api/me/email/new'] = ok({ confirmation: 'ID2' })
+      await userEvent.type(await field('Code'), '123456{Enter}')
+      expect(await screen.findByText('Now the code from your new address.')).toBeVisible()
+      const body = { ...CODE, email: NEW }
+      expect(sent('POST /api/me/email/new')).toEqual([body, body])
+      expect(sent('POST /api/me/email/confirm')).toEqual([])
+    })
 
     it('works after the code from the mail', async () => {
       server['POST /api/me/email/confirm'] = refused(400, 'wrong_code')
       await visit('/account')
-      await askForCode()
+      await askForNewCode()
       expect(sent('POST /api/me/email')).toEqual([{ email: NEW }])
       expect(screen.getByText(NEW)).toBeVisible()
       await userEvent.keyboard('123 456{Enter}')
@@ -239,7 +266,7 @@ describe('the account page', () => {
       const { answer, arrive } = delayed({ ...OMAR, email: NEW })
       server['POST /api/me/email/confirm'] = answer
       await visit('/account')
-      await askForCode()
+      await askForNewCode()
       await userEvent.keyboard('123456{Enter}')
       await goByMenu('Calculator without saving')
       await heading('Wager Calculator')
@@ -251,7 +278,7 @@ describe('the account page', () => {
 
     it('still waits for the code after a restart, but not for another user nor for too long', async () => {
       await visit('/account')
-      await askForCode()
+      await askForNewCode()
       const reopen = async (url = '/account#email') => {
         cleanup()
         sessionStorage.clear()
@@ -270,7 +297,7 @@ describe('the account page', () => {
 
       vi.mocked(Date.now).mockRestore()
       await userEvent.keyboard(`${NEW}{Enter}`)
-      await field('Code')
+      expect(await field('Code')).toBeVisible()
       inAnotherTab(BAANI)
       expect(await field('New email address')).toHaveValue('')
       expect(stored()).not.toContain('howsure.code')
@@ -278,7 +305,7 @@ describe('the account page', () => {
 
     it('takes only a complete code, as a wrong one costs a try', async () => {
       await visit('/account')
-      await askForCode()
+      await askForNewCode()
       for (const typed of ['', '12345']) {
         if (typed) await userEvent.type(await field('Code'), typed)
         await userEvent.click(button('Change address'))
@@ -299,7 +326,7 @@ describe('the account page', () => {
       async code => {
         server['POST /api/me/email/confirm'] = refused(410, code)
         await visit('/account')
-        await askForCode()
+        await askForNewCode()
         await userEvent.keyboard('123456{Enter}')
         expect(await screen.findByRole('alert')).toHaveTextContent(`Message of ${code}`)
         expect(await field('New email address')).toHaveValue(NEW)
@@ -310,7 +337,7 @@ describe('the account page', () => {
     it('has worked if only the answer was lost', async () => {
       server['POST /api/me/email/confirm'] = 'offline'
       await visit('/account')
-      await askForCode()
+      await askForNewCode()
       await userEvent.keyboard('123456{Enter}')
       expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached')
       server['GET /api/me'] = ok({ ...OMAR, email: NEW })
@@ -322,7 +349,7 @@ describe('the account page', () => {
 
     it('can be sent again to another address, or left alone', async () => {
       await visit('/account')
-      await askForCode()
+      await askForNewCode()
       await userEvent.click(button('Send again or change the address'))
       expect(await field('New email address')).toHaveValue(NEW)
       server['POST /api/me/email'] = refused(429, 'too_many_mails')

@@ -9,9 +9,19 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
-// StartEmailChange sends a code to a new address and returns the id that the code belongs to. The answer
-// does not tell whether the address has an account: only its owner learns that, from the mail.
+// StartEmailChange sends a code to the present address and returns the id that the code belongs to. Without it,
+// somebody with a device that is logged in could take over the account.
 func (a *Auth) StartEmailChange(ctx context.Context, user store.User, address, client string, language mail.Language) (id string, err error) {
+	if _, err := otherAddress(user, address); err != nil {
+		return "", err // before the user has read a mail for nothing
+	}
+	c := store.Confirmation{Purpose: purposeEmail, Email: user.Email, UserID: user.ID}
+	return a.sendCode(ctx, client, c, func(code string) mail.Message {
+		return presentAddressMail(user.Email, code, a.baseURL, language)
+	})
+}
+
+func otherAddress(user store.User, address string) (string, error) {
 	address, ok := NormalizeAddress(address)
 	if !ok {
 		return "", ErrInvalidAddress
@@ -19,8 +29,26 @@ func (a *Auth) StartEmailChange(ctx context.Context, user store.User, address, c
 	if address == user.Email {
 		return "", ErrSameAddress
 	}
+	return address, nil
+}
+
+// AskNewAddress takes the code from the present address, sends one to the new address and returns the id that this
+// one belongs to. The answer does not tell whether the address has an account: only its owner learns that, from
+// the mail. The first code goes on working, as the second mail can fail.
+func (a *Auth) AskNewAddress(ctx context.Context, user store.User, address, id, code, client string, language mail.Language) (next string, err error) {
+	address, err = otherAddress(user, address)
+	if err != nil {
+		return "", err
+	}
 	var taken bool
-	err = a.store.Read(ctx, func(tx *store.Tx) (err error) {
+	err = a.withCode(ctx, purposeEmail, user.ID, id, code, func(tx *store.Tx, c store.Confirmation) error {
+		present, err := tx.User(user.ID)
+		if err != nil {
+			return err
+		}
+		if c.Email != present.Email { // the code of a new address
+			return ErrOver
+		}
 		taken, err = tx.EmailTaken(address)
 		return err
 	})
@@ -34,6 +62,25 @@ func (a *Auth) StartEmailChange(ctx context.Context, user store.User, address, c
 		}
 		return newAddressMail(address, code, language)
 	})
+}
+
+func presentAddressMail(address, code, baseURL string, language mail.Language) mail.Message {
+	return mail.Message{
+		To: address,
+		Subject: code + language.Of(" is your code to change the address of your HowSure account",
+			" ist dein Code, um die Adresse deines Kontos bei HowSure zu ändern"),
+		Body: language.Of(
+			"Your code to change the address of your HowSure account: "+code+"\n\n"+
+				"Enter it where you asked for it, within 15 minutes. Then the new address gets a code too.\n\n"+
+				"If you did not ask for this mail, give the code to nobody: somebody is using a device on which "+
+				"you are logged in. Log out on all devices:\n"+baseURL+"/account\n",
+			"Dein Code, um die Adresse deines Kontos bei HowSure zu ändern: "+code+"\n\n"+
+				"Gib ihn innerhalb von 15 Minuten dort ein, wo du ihn angefordert hast. Danach bekommt auch die neue "+
+				"Adresse einen Code.\n\n"+
+				"Wenn du diese Mail nicht angefordert hast, gib den Code niemandem: Jemand benutzt ein Gerät, auf "+
+				"dem du angemeldet bist. Melde dich auf allen Geräten ab:\n"+baseURL+"/account\n",
+		),
+	}
 }
 
 func newAddressMail(address, code string, language mail.Language) mail.Message {
@@ -70,18 +117,21 @@ func takenMail(address, baseURL string, language mail.Language) mail.Message {
 	}
 }
 
-// ConfirmEmailChange takes the code from the mail and tells the old address.
+// ConfirmEmailChange takes the code from the mail to the new address and tells the old one.
 func (a *Auth) ConfirmEmailChange(ctx context.Context, user store.User, id, code string, language mail.Language) (updated store.User, err error) {
 	var old string
 	err = a.withCode(ctx, purposeEmail, user.ID, id, code, func(tx *store.Tx, c store.Confirmation) error {
+		before, err := tx.User(user.ID) // the address may have changed since the session was read
+		if err != nil {
+			return err
+		}
+		if c.Email == before.Email { // the code of the present address
+			return ErrOver
+		}
 		if taken, err := tx.EmailTaken(c.Email); err != nil {
 			return err
 		} else if taken {
 			return ErrAddressTaken
-		}
-		before, err := tx.User(user.ID) // the address may have changed since the session was read
-		if err != nil {
-			return err
 		}
 		old = before.Email
 		// Whoever reads the old mailbox must not get in, or change anything, with a mail from before
@@ -99,7 +149,7 @@ func (a *Auth) ConfirmEmailChange(ctx context.Context, user store.User, id, code
 	if err != nil {
 		return updated, err
 	}
-	// The change stands without it: the old mailbox may be gone, which is a good reason for a change
+	// The change stands without it
 	if err := a.mail.Send(context.WithoutCancel(ctx), changedMail(old, a.baseURL, language)); err != nil {
 		slog.Error("notice of a changed address not sent", "error", err)
 	}
@@ -114,16 +164,14 @@ func changedMail(address, baseURL string, language mail.Language) mail.Message {
 		Body: language.Of(
 			"The email address of your account at "+baseURL+" was changed. This address does not log "+
 				"in to it any more.\n\n"+
-				"If you did not do this, somebody has used a device on which you are logged in. On a device that "+
-				"is still logged in, first change the address back, and only then log out on all devices:\n"+
-				baseURL+"/account\n\n"+
-				"If you have no such device, ask whoever runs the site for help.\n",
+				"If you did not do this, somebody has used a device on which you are logged in, and a code from "+
+				"this mailbox. Change the password of the mailbox, and ask whoever runs the site for help:\n"+
+				baseURL+"/contact\n",
 			"Die E-Mail-Adresse deines Kontos bei "+baseURL+" wurde geändert. Mit dieser Adresse kannst du dich "+
 				"dort nicht mehr anmelden.\n\n"+
-				"Wenn du das nicht warst, hat jemand ein Gerät benutzt, auf dem du angemeldet bist. Ändere auf einem "+
-				"Gerät, das noch angemeldet ist, zuerst die Adresse zurück, und melde dich erst dann auf allen "+
-				"Geräten ab:\n"+baseURL+"/account\n\n"+
-				"Wenn du kein solches Gerät hast, bitte die Person um Hilfe, die diese Seite betreibt.\n",
+				"Wenn du das nicht warst, hat jemand ein Gerät benutzt, auf dem du angemeldet bist, und einen Code "+
+				"aus diesem Postfach. Ändere das Passwort des Postfachs, und bitte die Person um Hilfe, die diese "+
+				"Seite betreibt:\n"+baseURL+"/contact\n",
 		),
 	}
 }

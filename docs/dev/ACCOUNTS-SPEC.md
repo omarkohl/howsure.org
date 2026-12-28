@@ -266,10 +266,10 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 - The page is in the user menu at the top (on a phone in the menu with all pages), with "Log out" below it.
   "Log out" there works at once, unless something is only on this device: then the account page opens, which
   shows what would be lost.
-- A new address is confirmed with a code that is sent to it. Nothing is needed from the old one, as its
-  mailbox may be lost. The old address gets a notice after the change, without the new address, and all
-  mails that were sent to it before stop working. All devices stay logged in. So the notice says what a
-  user whose account was taken over can do on such a device: change the address back, then log out on all.
+- A new address needs two codes, one after the other: from the present address, then from the new one, which
+  gets no mail before. The first code works for 15 minutes until the address has changed, as the second mail
+  can fail. The old address gets a notice after the change, without the new address, and all mails that were
+  sent to it before stop working. All devices stay logged in.
 - The answer to a new address does not tell whether it has an account already. In that case the mail has no
   code and says so. If the account comes while the mail is on its way, the code is refused.
 - Deleting is confirmed with a code that is sent to the address. It deletes the user, the claims they own
@@ -277,7 +277,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   account had before. SQLite overwrites what is deleted (`secure_delete`), and the server empties the
   write-ahead log after a deletion, unless somebody is reading at that moment. The browser forgets
   everything that the app has stored, also the settings of the tools.
-- Both mails have only a code, no link: the code is entered where the user is logged in. It works only
+- These mails have only a code, no link: the code is entered where the user is logged in. It works only
   for the user who asked for it. Limits and attempts are those of the login, counted together.
 - After a deletion the address is free again, but not the [username](#former-usernames).
 - The mails that the account has got still count for the limits, as a hash of the address and a time
@@ -456,28 +456,28 @@ shows before somebody agrees to a result to what the server then stores. The tes
 JSON over `/api/`, session cookie, errors as `{"error": {"code", "message"}}`. Someone else's
 claim answers 404, like one that does not exist. For shared wagers see [below](#api-1).
 
-| Request                                    | Does                                                |
-| ------------------------------------------ | --------------------------------------------------- |
-| `GET /health`                              | For the container check                             |
-| `POST /login`                              | Sends the mail, returns a confirmation id           |
-| `POST /login/lookup`                       | Token: whose login it is                            |
-| `POST /login/confirm`                      | Id and code, or token; sets the cookie              |
-| `POST /logout`                             | This device, or all with `{"all": true}`            |
-| `GET /me`, `PATCH /me`                     | Account; names, mails on or off                     |
-| `POST /me/email`, `POST /me/email/confirm` | New address: mail to the new, notice to the old     |
-| `GET /me/export`                           | Everything as one JSON file                         |
-| `POST /me/deletion`, and with `/confirm`   | Sends the code; deletes with the code               |
-| `POST /reminders/off`                      | Token from the link in a reminder; needs no login   |
-| `GET /tasks`                               | What waits for the user, for the start page         |
-| `GET /me/offline`                          | Lists and open claims, to use without a connection  |
-| `GET /me/stats`                            | Finished claims with all own numbers, and the duels |
-| `GET /claims`, `POST /claims`              | List (of one kind), with the bets of all; create    |
-| `GET`, `PATCH`, `DELETE /claims/{id}`      | One claim with entries, rounds and result           |
-| `POST /claims/{id}/entries`                | New log entry                                       |
-| `DELETE /claims/{id}/entries/{entry}`      | Not for entries of a round, nor for the only entry  |
-| `POST /claims/{id}/rounds`                 | Guests, invitations, numbers and max bets           |
-| `PUT`, `DELETE /claims/{id}/result`        | Set or clear                                        |
-| `POST /wagers`                             | A wager of the calculator, all of it or nothing     |
+| Request                                   | Does                                                |
+| ----------------------------------------- | --------------------------------------------------- |
+| `GET /health`                             | For the container check                             |
+| `POST /login`                             | Sends the mail, returns a confirmation id           |
+| `POST /login/lookup`                      | Token: whose login it is                            |
+| `POST /login/confirm`                     | Id and code, or token; sets the cookie              |
+| `POST /logout`                            | This device, or all with `{"all": true}`            |
+| `GET /me`, `PATCH /me`                    | Account; names, mails on or off                     |
+| `POST /me/email`, then `/new`, `/confirm` | New address: code from the present, then the new    |
+| `GET /me/export`                          | Everything as one JSON file                         |
+| `POST /me/deletion`, and with `/confirm`  | Sends the code; deletes with the code               |
+| `POST /reminders/off`                     | Token from the link in a reminder; needs no login   |
+| `GET /tasks`                              | What waits for the user, for the start page         |
+| `GET /me/offline`                         | Lists and open claims, to use without a connection  |
+| `GET /me/stats`                           | Finished claims with all own numbers, and the duels |
+| `GET /claims`, `POST /claims`             | List (of one kind), with the bets of all; create    |
+| `GET`, `PATCH`, `DELETE /claims/{id}`     | One claim with entries, rounds and result           |
+| `POST /claims/{id}/entries`               | New log entry                                       |
+| `DELETE /claims/{id}/entries/{entry}`     | Not for entries of a round, nor for the only entry  |
+| `POST /claims/{id}/rounds`                | Guests, invitations, numbers and max bets           |
+| `PUT`, `DELETE /claims/{id}/result`       | Set or clear                                        |
+| `POST /wagers`                            | A wager of the calculator, all of it or nothing     |
 
 Each change of a claim can carry `key`, `version` and `waited` (seconds), see "Saving without a connection".
 

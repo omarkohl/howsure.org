@@ -147,8 +147,11 @@ const account = {
   'Checking…': 'Wird geprüft…',
   'Change address': 'Adresse ändern',
   'Send again or change the address': 'Noch einmal senden oder die Adresse ändern',
-  'We send a code to the new address. Nothing changes until you have entered it here.':
-    'Wir schicken einen Code an die neue Adresse. Bis du ihn hier eingegeben hast, ändert sich nichts.',
+  'We send a code to your present address, then one to the new address. Nothing changes until you have entered both here.':
+    'Wir schicken einen Code an deine jetzige Adresse und danach einen an die neue. Bis du beide hier eingegeben hast, ändert sich nichts.',
+  'First the code from your present address. Then we send one to the new address.':
+    'Zuerst der Code von deiner jetzigen Adresse. Danach schicken wir einen an die neue.',
+  'Now the code from your new address.': 'Jetzt der Code von deiner neuen Adresse.',
   'New email address': 'Neue E-Mail-Adresse',
   'Send code': 'Code senden',
   'You cannot change the name without it.': 'Ohne sie kannst du den Namen nicht ändern.',

@@ -141,6 +141,22 @@ type mailedCode struct {
 	Code         string `json:"code"`
 }
 
+func (a *API) askNewAddress(w http.ResponseWriter, r *http.Request, user store.User) {
+	var body struct {
+		Email string `json:"email"`
+		mailedCode
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	id, err := a.Auth.AskNewAddress(r.Context(), user, body.Email, body.Confirmation, body.Code, a.client(r), languageOf(r))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, mailSent{id})
+}
+
 func (a *API) confirmEmailChange(w http.ResponseWriter, r *http.Request, user store.User) {
 	var body mailedCode
 	if !readJSON(w, r, &body) {

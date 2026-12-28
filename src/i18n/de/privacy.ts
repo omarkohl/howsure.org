@@ -93,8 +93,8 @@ const privacy = {
     '{logOut} macht hier dasselbe. Die anderen Geräte löschen ihre Kopien, sobald jemand die Website dort mit Verbindung öffnet. Deine Namen und was dort eingetippt, aber nicht beim Server angekommen ist, bleiben, der Text verborgen, bis du dich dort abmeldest.',
   'The only cookie keeps you logged in.': 'Das einzige Cookie hält dich angemeldet.',
   'What if I lose my mailbox?': 'Was, wenn ich mein Postfach verliere?',
-  'Change your address under “Account” on a device that is still logged in. That needs a code from the new mailbox, but nothing from the old one. If you are not logged in anywhere, only whoever runs this site can help.':
-    'Ändere deine Adresse unter „Konto“ auf einem Gerät, das noch angemeldet ist. Dafür brauchst du einen Code aus dem neuen Postfach, aber nichts aus dem alten. Wenn du nirgends angemeldet bist, kann nur helfen, wer diese Website betreibt.',
+  'Change your address under “Account” before you lose it: that needs a code from the present mailbox and one from the new one, so that nobody can take over your account with a device of yours. Without the mailbox, only whoever runs this site can help.':
+    'Ändere deine Adresse unter „Konto“, bevor du es verlierst: Dafür brauchst du einen Code aus dem jetzigen Postfach und einen aus dem neuen, damit niemand mit einem deiner Geräte dein Konto übernehmen kann. Ohne das Postfach kann nur helfen, wer diese Website betreibt.',
   'Can I take my data with me, or delete it?': 'Kann ich meine Daten mitnehmen oder löschen?',
   'Both, under “Account”. You can download one file with everything. If you delete the account, the server deletes everything in it at once, and nobody can bring it back. Only this stays for longer:':
     'Beides, unter „Konto“. Du kannst eine Datei mit allem herunterladen. Wenn du das Konto löschst, löscht der Server sofort alles darin, und niemand kann es zurückholen. Nur das bleibt länger:',

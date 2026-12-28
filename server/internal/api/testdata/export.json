@@ -27,6 +27,12 @@
       },
       {
         "purpose": "email",
+        "email": "omar@example.org",
+        "sentAt": "2027-01-15T09:00:00Z",
+        "usedAt": null
+      },
+      {
+        "purpose": "email",
         "email": "new@example.org",
         "sentAt": "2027-01-15T09:00:00Z",
         "usedAt": null

@@ -60,6 +60,8 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('DELETE', '/blocks/nobody')
   await send('GET', '/me/export')
   await send('POST', '/me/email', { email: address })
+  await send('POST', '/me/email/new', { email: address, confirmation: 'UNKNOWN', code: '123456' })
+  await send('POST', '/me/email/confirm', { confirmation: 'UNKNOWN', code: '123456' })
   await send('POST', '/me/deletion')
 
   await send('GET', '/health')
@@ -391,7 +393,9 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('PATCH', '/me', { displayName: 'Bob' })
   await send('GET', '/me/export')
   const next = `new.${address}`
-  const { confirmation } = await (await send('POST', '/me/email', { email: next })).json()
+  const present = await (await send('POST', '/me/email', { email: next })).json()
+  const first = { email: next, ...present, code: (await readMail(address, 2)).code }
+  const { confirmation } = await (await send('POST', '/me/email/new', first)).json()
   const { code } = await readMail(next)
   await send('POST', '/me/email/confirm', { confirmation: 'UNKNOWN', code })
   await send('POST', '/me/email/confirm', { confirmation, code })

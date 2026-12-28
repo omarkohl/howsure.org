@@ -55,6 +55,7 @@ func TestDeletingTheAccountGivesNoNewLoginMails(t *testing.T) {
 	s := newSite(t)
 	const login = "/api/login"
 	omar := s.user("omar")
+	s.wait(time.Hour) // the mail of the first login does not count any more
 	omar.askForAddress("new@example.org")
 	omar.deleteAccount("omar") // the second mail
 	again := s.browser()
@@ -71,7 +72,7 @@ func TestDeletingTheAccountGivesNoNewLoginMails(t *testing.T) {
 	}
 	plain := sha256.Sum256([]byte("omar@example.org"))
 	hashes := s.query(`SELECT hex(address_hash) FROM forgotten_mails`)
-	if len(hashes) != 3 || strings.EqualFold(hashes[0], hex.EncodeToString(plain[:])) {
+	if len(hashes) != 4 || strings.EqualFold(hashes[0], hex.EncodeToString(plain[:])) {
 		t.Errorf("hashes: %q", hashes)
 	}
 

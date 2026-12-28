@@ -31,7 +31,7 @@ export default function AccountPage() {
   const { view, open, close } = useHashView(
     VIEWS,
     asked =>
-      (asked !== 'delete' || !!email || !isChecked) &&
+      ((asked !== 'delete' && asked !== 'email') || !!email || !isChecked) &&
       ((asked !== 'name' && asked !== 'username') || hasAccount(account))
   )
   const [message, setMessage] = useState('')
@@ -85,8 +85,17 @@ export default function AccountPage() {
     )
   }
   if (view === 'email') {
+    if (!email) {
+      return (
+        <Page title={t('Change email address')}>
+          <OfflineNote>{t('You cannot change the address without it.')}</OfflineNote>
+          <p className="mt-4 text-gray-600">{t('Loading…')}</p>
+        </Page>
+      )
+    }
     return (
       <ChangeAddress
+        present={email}
         onChanged={address => {
           setMessage(
             t(

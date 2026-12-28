@@ -70,6 +70,7 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"PATCH /api/me":           a.loggedIn(a.patchMe),
 
 		"POST /api/me/email":            a.loggedIn(a.startEmailChange),
+		"POST /api/me/email/new":        a.loggedIn(a.askNewAddress),
 		"POST /api/me/email/confirm":    a.loggedIn(a.confirmEmailChange),
 		"POST /api/me/deletion":         a.loggedIn(a.startDeletion),
 		"POST /api/me/deletion/confirm": a.loggedIn(a.confirmDeletion),
