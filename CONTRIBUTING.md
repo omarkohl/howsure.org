@@ -25,7 +25,8 @@ By participating in this project, you agree to abide by our Code of Conduct:
   which needs `worker_threads.markAsUncloneable`)
 - [Bun](https://bun.sh/) package manager
 - GNU Make
-- For `server/`, and for `make precommit`: Go and golangci-lint, see
+- For `make dev`: Go, and Docker for the mails
+- For `make precommit`: Go and golangci-lint, see
   [Development](docs/dev/DEVELOPMENT.md#accounts-app-and-server-together)
 - Git for version control
 
@@ -33,7 +34,7 @@ By participating in this project, you agree to abide by our Code of Conduct:
 
 1. Fork the repository
 2. Clone your fork: `git clone https://github.com/omarkohl/howsure.org.git`
-3. Start development server: `make dev`
+3. Start app and server, with demo data: `make dev`
 4. Run tests: `make test`
 
 Run `make help` for the full list of commands.

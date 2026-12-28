@@ -35,7 +35,7 @@ Brier scoring calculator for friendly wagers. PWA with React + TypeScript + Tail
 - `src/Site.tsx`, `src/routes.ts`, `src/routeTable.ts` - The site shell: path routes (landing page, wager calculator, tool 2); route names live only in `routeTable.ts`
 - `src/App.tsx` - Holds the single `Wager` state and wires components to it
 - `src/account/` - Screens and API client of the accounts, only in the build with `VITE_ACCOUNTS=true`
-- `server/` - Go server for the accounts: serves the app and its API, stores in SQLite, sends mails, scores (packages: see the accounts spec). `make dev-accounts` starts it with the app, `make dev-seed` adds demo accounts with data
+- `server/` - Go server for the accounts: serves the app and its API, stores in SQLite, sends mails, scores (packages: see the accounts spec). `make dev` starts it with the app and new demo data, `make dev SEED=no` keeps the data
 - `shared/scoring-cases.json` - Test cases for the scoring in TypeScript and in Go
 - `playwright.accounts.config.ts`, `e2e-accounts/` - Browser tests of the build with accounts against the Go server
 - Headless UI for accessible primitives

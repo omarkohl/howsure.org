@@ -499,7 +499,7 @@ func TestAccountsThatAreThere(t *testing.T) {
 				t.Errorf("%q: user %+v, %v", line, user, err)
 			}
 		}
-		if !strings.Contains(output, "DEV_DIR='/else/where' make dev-accounts") {
+		if !strings.Contains(output, "DEV_DIR='/else/where' make dev SEED=no") {
 			t.Errorf("does not say how to start the app with this folder:\n%s", output)
 		}
 	}
