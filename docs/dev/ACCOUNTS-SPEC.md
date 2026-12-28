@@ -720,7 +720,8 @@ groups.
   filled in. "Make it a wager" opens that form on an existing prediction. The own numbers are only shown there; they can be
   opened and changed. The unit starts with the last one used, also in the calculator.
 - With two outcomes one slider is enough. Below the numbers stands what they mean ("You expect to be wrong about 1 time in 10")
-  and how often the user was wrong when they were as sure (`Certainty.tsx`, from 3 results on).
+  and how often the user was wrong when they were as sure (`Certainty.tsx`, from 3 results on). "Wrong" is every outcome but the
+  most likely one, so with more than two it can be most of the time; a lesson beside it explains that.
 - The expected day is among the first fields: without it, the claim never becomes due and there is no
   reminder. Other outcomes and details are behind a line that opens them.
 - Enter goes from a text to the number, and saves there.

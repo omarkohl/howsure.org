@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { logIn, ok, server, startFakeServer } from '../test/fakeServer'
 import Certainty from './Certainty'
@@ -35,9 +36,21 @@ it.each([
   [[99.5, 0.5], /wrong about 1 time in 200\./],
   [[100, 0], /never wrong/],
   [[50, 50], /as good as tossing a coin/],
+  [[55, 25, 20], /wrong almost half of the time\.$/],
+  [[40, 30, 30], /most likely answer is wrong about 6 times in 10\.$/],
+  [[22, 20, 20, 20, 18], /most likely answer is wrong about 8 times in 10\.$/],
+  [[40, 40, 20], /^Several answers are equally likely/],
 ])('says what %s percent mean', (numbers, text) => {
   render(<Certainty numbers={numbers} />)
   expect(screen.getByText((_, e) => e?.tagName === 'P')).toHaveTextContent(text)
+})
+
+it('explains what wrong means if there are several answers', async () => {
+  const { rerender } = render(<Certainty numbers={[60, 40]} />)
+  expect(screen.queryByRole('button')).toBeNull()
+  rerender(<Certainty numbers={[40, 35, 25]} />)
+  await userEvent.click(screen.getByRole('button', { name: 'What does “wrong” mean here?' }))
+  expect(await screen.findByRole('dialog')).toHaveTextContent(/any other answer/)
 })
 
 it('says how it went before, if that was often enough', async () => {

@@ -12,9 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Under “Account”, choose how days are written, such as 31.12.2026. It counts in texts and fields, on all your devices
 - Buttons beside a day move it by 1 or 7 days
 - Help on when the reminder of a result comes
+- With more than two outcomes, a short text explains what “You expect to be wrong” means
 
 ### Fixed
 
+- With more than two outcomes, “You expect to be wrong almost half of the time” also stood there when it was more than half
 - After “Add Outcome”, one can write in the new field at once
 - “Other outcomes, details” no longer closes when you delete the text of the details
 

@@ -8,6 +8,7 @@ import { Exaggeration, Steps, TenThings } from './Parts'
 export const LESSON_IDS = [
   'why',
   'percent',
+  'several',
   'find',
   'honest',
   'fair',
@@ -57,6 +58,29 @@ export const LESSONS: Record<LessonId, Lesson> = {
         <p>
           {t(
             'One result cannot tell whether a number was good. Many can. If everything that you call 70% happens, you were not sure enough.'
+          )}
+        </p>
+      </>
+    ),
+  },
+  several: {
+    title: 'What if there are more than two answers?',
+    short: 'Then even your favorite is often wrong.',
+    Body: () => (
+      <>
+        <p>
+          {t(
+            'Your favorite is the answer that you find most likely. You are wrong if any other answer happens, no matter which.'
+          )}
+        </p>
+        <p className="rounded-xl bg-amber-50 p-3">
+          {t(
+            'For example, the weather on Sunday: sun 40%, clouds 35%, rain 25%. Sun is your favorite, but in 60% of such cases it is cloudy or it rains. So you expect to be wrong 6 times in 10.'
+          )}
+        </p>
+        <p>
+          {t(
+            'That is no mistake. With many answers, one is rarely very sure. Only ask yourself whether it fits: would you be surprised if your favorite did not happen?'
           )}
         </p>
       </>
