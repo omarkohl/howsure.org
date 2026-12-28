@@ -102,6 +102,7 @@ describe('trackingScript', () => {
     start('/', true)
     for (const url of [
       `/wager#v=2&c=${encodeURIComponent(CLAIM)}`,
+      `/wager#faq=${encodeURIComponent(CLAIM)}`,
       `/login#${TOKEN}`,
       `/reminders#${TOKEN}`,
       `/join#${TOKEN}`,

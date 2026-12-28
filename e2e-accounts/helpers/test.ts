@@ -90,7 +90,7 @@ async function watch(
 ) {
   await context.setExtraHTTPHeaders({ 'X-Forwarded-For': clientAddress(worker) })
 
-  await context.route(/^https?:\/\/gc\.zgo\.at\/count\.js$/, route =>
+  await context.route(/\/count\.js$/, route =>
     route.fulfill({ contentType: 'text/javascript', body: COUNT_SCRIPT })
   )
   await context.route(/^https:\/\/e2e\.goatcounter\.com\//, async route => {

@@ -30,7 +30,7 @@ export function trackingScript(basePath: string, accounts: boolean): string {
           if (known.indexOf(segment) === -1) segment = segment.replace(/^(${withIds})\\/[^/]+$/, '$1')
         }
         path = segment !== null && known.indexOf(segment) !== -1 ? '/' + segment : '/not-found'
-        var faqMatch = window.location.hash.match(/[#?&]faq=([^&]+)/)
+        var faqMatch = window.location.hash.match(/[#?&]faq=([a-z0-9-]+)(?:&|$)/)
         if (faqMatch) path = '/faq/' + faqMatch[1]
         if (path === lastCounted) return
         lastCounted = path

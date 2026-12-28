@@ -38,13 +38,14 @@ try {
   // Replace placeholder URLs with actual site URL. With accounts, the server does it: it knows its address.
   if (!accounts) html = html.replace(/\{\{SITE_URL\}\}/g, siteUrl)
 
-  // Inject GoatCounter tracking code if configured
+  // Inject GoatCounter tracking code if configured. Its script is a copy in public/: one from another server could
+  // change at any time, and read everything on the page
   let trackingCode = ''
   if (goatcounterSite) {
     const goatcounterUrl = `https://${goatcounterSite}.goatcounter.com/count`
     trackingCode = `
     <script>${trackingScript(basePath, accounts)}</script>
-    <script data-goatcounter="${goatcounterUrl}" async src="//gc.zgo.at/count.js"></script>`
+    <script data-goatcounter="${goatcounterUrl}" async src="${basePath}count.js"></script>`
   }
   html = html.replace(/\s*<!-- TRACKING_CODE -->/g, trackingCode)
 

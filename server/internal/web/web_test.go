@@ -189,11 +189,11 @@ func TestPolicyWithoutAnalytics(t *testing.T) {
 func TestPolicyAllowsTheAnalyticsOfTheBuild(t *testing.T) {
 	const inline = "\n      window.goatcounter = {no_onload: true}\n    "
 	app := load(t, page+`<script>`+inline+`</script>
-    <script data-goatcounter="https://example.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>`)
+    <script data-goatcounter="https://example.goatcounter.com/count" async src="/count.js"></script>`)
 
 	sum := sha256.Sum256([]byte(inline))
 	hash := "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
-	if got, want := directive(t, app, "script-src"), []string{"'self'", hash, "gc.zgo.at"}; !slices.Equal(got, want) {
+	if got, want := directive(t, app, "script-src"), []string{"'self'", hash}; !slices.Equal(got, want) {
 		t.Errorf("script-src %q, want %q", got, want)
 	}
 	for _, name := range []string{"connect-src", "img-src"} {

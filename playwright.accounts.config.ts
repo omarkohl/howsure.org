@@ -77,7 +77,7 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         permissions: ['clipboard-write'],
         launchOptions: {
-          args: ['--host-resolver-rules=MAP *.zgo.at ~NOTFOUND, MAP *.goatcounter.com ~NOTFOUND'],
+          args: ['--host-resolver-rules=MAP *.goatcounter.com ~NOTFOUND'],
         },
       },
     },

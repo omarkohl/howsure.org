@@ -27,7 +27,6 @@ func contentSecurityPolicy(index string) string {
 	connect := []string{"'self'"}
 	img := []string{"'self'"}
 	if match := goatcounter.FindStringSubmatch(index); match != nil {
-		script = append(script, "gc.zgo.at")
 		connect = append(connect, match[1])
 		img = append(img, match[1])
 	}

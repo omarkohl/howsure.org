@@ -178,6 +178,8 @@ VITE_GITHUB_REPO_URL=https://github.com/yourusername/howsure.org bun run build
 #### `VITE_GOATCOUNTER_SITE` (Optional)
 
 GoatCounter site name for analytics tracking. If set, tracking code will be injected during build.
+The script is `public/count.js`, an unchanged copy of `https://gc.zgo.at/count.js`: a script from another server could
+change at any time and read everything on the page. Before you update it, read what it sends.
 
 **Privacy:** Only page views are tracked (route paths such as `/`, `/wager`, `/elicit`; FAQ pages as `/faq/<id>`). Wager data in the URL hash and the title of the tab, which holds the claim, are never sent to analytics. With accounts, all claims count as `/claims` and all groups as `/groups`, without their id.
 
