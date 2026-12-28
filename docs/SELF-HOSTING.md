@@ -111,6 +111,7 @@ For nginx, this is the part that matters:
 location / {
 	proxy_pass http://127.0.0.1:8080;
 	proxy_set_header X-Forwarded-For $remote_addr;
+	add_header Strict-Transport-Security max-age=31536000 always;
 }
 ```
 
