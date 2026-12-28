@@ -65,6 +65,43 @@ make build-accounts
 HOWSURE_APP_DIR=$PWD/dist-accounts HOWSURE_BASE_URL=http://127.0.0.1:8087 make dev-server
 ```
 
+### Screenshots
+
+The pictures in `docs/screenshots/` are on [one page](../SCREENSHOTS.md), and `result.webp` is in the README. To replace them:
+
+1. Run `make dev-accounts` and `make dev-seed`, and open the login link of Mia, so that all people are made up. Seed
+   again right before: the days count back from today.
+2. Use a browser in English with a window of 1280 × 800 (in the developer tools: the device toolbar, at 100%).
+3. Take each picture as in this table. The address comes after `http://localhost:5173`.
+
+| Picture      | Address                                    | What to do first                                                                                                   |
+| ------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `start`      | `/`                                        | Nothing                                                                                                            |
+| `new`        | `/`                                        | Under "Everyone", choose Ben and Zoe (the accounts), press the button for a wager with them, and enter a claim     |
+| `result`     | the wager "Our team wins on match day 6"   | Nothing                                                                                                            |
+| `phone`      | the same wager                             | Window of 390 × 844                                                                                                |
+| `rankings`   | the group "Match days"                     | Choose "Rankings"                                                                                                  |
+| `list`       | `/wagers#` and the search below            | Fold "New prediction or wager", open "More filters". Window about 1015 high, so that the totals are in the picture |
+| `stats`      | `/stats`                                   | Cut out the part from "On average you are …" to the end of the two charts, 1160 wide                               |
+| `calculator` | `/wager` and the end of the README example | Window 1000 wide, the whole page                                                                                   |
+| `elicit`     | `/elicit`                                  | Nothing                                                                                                            |
+
+The search of `list` uses several filters at once and compares with Ben. Paste it into the search field, with a date about two
+months ago:
+
+```text
+is:finished is:wager is:mine with:Ben group:"Match days" after:2026-11-01 sort:-score show:ben-demo
+```
+
+Save as PNG and convert without loss, which is smaller than PNG and, for these pictures, mostly smaller than with loss:
+
+```bash
+cwebp -lossless -z 9 list.png -o docs/screenshots/list.webp  # from the package "webp"
+```
+
+Look at each picture before the commit: no real names or addresses, no field with the focus, no text cut off. If it shows
+something else than before, change its text in `docs/SCREENSHOTS.md`.
+
 ### Docker image and releases
 
 ```bash

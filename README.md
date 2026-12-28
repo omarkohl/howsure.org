@@ -13,7 +13,7 @@
 
 People often disagree, or claim to be sure, without ever saying how sure. Here everybody says a number, and a small stake makes it an honest one. In time you see how good your numbers are. The aim is honest, calibrated beliefs, not gambling.
 
-<a href="docs/SCREENSHOTS.md"><img src="docs/screenshots/result.png" width="100%" alt="A finished wager: three friends at a round table, each with their number, and beside it who was closest and who pays whom"></a>
+<a href="docs/SCREENSHOTS.md"><img src="docs/screenshots/result.webp" width="100%" alt="A finished wager: three friends at a round table, each with their number, and beside it who was closest and who pays whom"></a>
 
 [More screenshots](docs/SCREENSHOTS.md)
 
