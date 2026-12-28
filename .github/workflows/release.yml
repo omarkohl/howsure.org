@@ -17,6 +17,8 @@ concurrency:
 jobs:
   # First, so that a wrong tag or a missing section fails before the long part
   notes:
+    # Forks get the tags too, but publish nothing. The other jobs need this one, so they are skipped with it.
+    if: github.repository == 'omarkohl/howsure.org'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
