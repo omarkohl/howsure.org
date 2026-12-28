@@ -93,7 +93,8 @@ func (r *mailer) sendAll(ctx context.Context, kind string, take func(ctx context
 func (r *mailer) send(ctx context.Context, m mail.Message) error {
 	finishing, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	defer cancel()
-	defer context.AfterFunc(ctx, func() { time.AfterFunc(finishTime, cancel) })()
+	limit := finishTime // not in the function: it can run after a test has ended, and the next one changes the time
+	defer context.AfterFunc(ctx, func() { time.AfterFunc(limit, cancel) })()
 	return r.mail.Send(finishing, m)
 }
 
