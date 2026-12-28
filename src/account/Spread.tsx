@@ -49,14 +49,14 @@ export default function Spread({ claim }: { claim: Claim }) {
               <ul
                 aria-label={outcome.label}
                 className="relative"
-                style={{ height: `${2.9 * (Math.max(...lanes) + 1)}rem` }}
+                style={{ height: `${3 * (Math.max(...lanes) + 1)}rem` }}
               >
                 {numbers.map(({ person, entry }, i) => {
                   const face = faceOf(claim, person)
                   return (
                     <li
                       key={person.id}
-                      style={{ left: `${all[i]}%`, top: `${2.9 * lanes[i]}rem` }}
+                      style={{ left: `${all[i]}%`, top: `${3 * lanes[i]}rem` }}
                       className="absolute flex -translate-x-1/2 flex-col items-center"
                     >
                       <Face

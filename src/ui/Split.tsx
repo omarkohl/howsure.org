@@ -21,7 +21,11 @@ export default function Split({
   const sheet = (
     <>
       <div className="min-w-0 flex-1 px-4 pt-5 pb-8 sm:px-7 lg:pt-7">{children}</div>
-      {foot && <div className="sticky bottom-0 z-10 bg-white px-4 py-3 sm:px-7">{foot}</div>}
+      {foot && (
+        <div className="sticky bottom-0 z-10 bg-white px-4 py-3 will-change-transform sm:px-7">
+          {foot}
+        </div>
+      )}
     </>
   )
   return (

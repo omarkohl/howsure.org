@@ -45,6 +45,9 @@
   --color-gray-700: #4a3a2b;
   --color-gray-800: #38291c;
   --color-gray-900: #2b1d12;
+  /* Whole pixels: with half ones, texts and buttons below move a little while one scrolls */
+  --leading-tight: round(up, 1.25em, 1px);
+  --leading-snug: round(up, 1.375em, 1px);
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
 }
@@ -76,8 +79,9 @@
 @media (width >= 64rem) {
   .site:has(.split) {
     --bar: 4.5rem;
+    --sheet: clamp(30rem, 42vw, 38rem);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(30rem, 42vw, 38rem);
+    grid-template-columns: minmax(0, 1fr) var(--sheet);
     grid-template-rows: var(--bar) 1fr;
   }
   .site:has(.split) main {
@@ -91,11 +95,10 @@
     background: var(--color-sun);
   }
   .split-table {
-    position: sticky;
-    top: var(--bar);
-    grid-area: 2 / 1;
-    align-self: start;
-    height: calc(100dvh - var(--bar));
+    /* Not sticky: at the end of a sheet with a broken height, that moved the table by a part of a pixel */
+    position: fixed;
+    inset: var(--bar) auto 0 0;
+    width: calc(100% - var(--sheet));
   }
   .split-sheet {
     grid-area: 2 / 2;
