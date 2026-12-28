@@ -60,7 +60,7 @@ jobs:
           cache-dependency-path: server/go.sum
 
       - name: Run linter of the server
-        uses: golangci/golangci-lint-action@v9.3.0
+        uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: v2.16.0
           working-directory: server
