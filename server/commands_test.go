@@ -96,7 +96,7 @@ func TestWrongCommands(t *testing.T) {
 	for _, args := range [][]string{
 		{"help"}, {"health", "now"}, {"test-mail"}, {"test-mail", "omar"}, {"test-mail", "Omar <test@example.org>"},
 		{"test-mail", "test@example.org", "bo@example.org"},
-		{"group-admin", "id"},
+		{"group-admin", "id"}, {"change-address", "omar"}, {"change-address", "omar", "a@example.org", "b@example.org"},
 	} {
 		if _, err := runCommand(t, validEnv, args...); err == nil || !strings.Contains(err.Error(), "test-mail <address>") {
 			t.Errorf("%q: %v, want how to use the commands", args, err)
@@ -165,6 +165,96 @@ func TestGroupAdminCommand(t *testing.T) {
 	}
 	if after, err := all.Get(t.Context(), devi.ID, group.ID); err != nil || !after.Admin {
 		t.Errorf("%+v %v", after, err)
+	}
+	if err := errors.Join(data.Close(), stop()); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestChangeAddressCommand(t *testing.T) {
+	cfg := testConfig(t)
+	env := map[string]string{
+		"HOWSURE_DB": cfg.db, "HOWSURE_BASE_URL": "https://howsure.example", "HOWSURE_MAIL_DIR": cfg.mailDir,
+		"HOWSURE_MAIL_FROM": "hello@howsure.example",
+	}
+	url, stop := serve(t, cfg) // it works beside the server
+	if res, _ := get(t, url+"/api/health"); res.StatusCode != http.StatusOK {
+		t.Fatal("the server has not started")
+	}
+	data, err := store.Open(t.Context(), cfg.db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := []byte("session of omar")
+	if err := data.Write(t.Context(), func(tx *store.Tx) error {
+		for _, name := range []string{"omar", "devi"} {
+			u, err := tx.EnsureUser(name+"@example.org", time.Now())
+			if err := errors.Join(err, tx.ChangeUsername(u, name), tx.AddSession(append(session, name...), u.ID, time.Now())); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	mails := func() []string {
+		files, err := filepath.Glob(filepath.Join(cfg.mailDir, "*.eml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return files
+	}
+
+	for want, args := range map[string][]string{
+		"no such user":         {"change-address", "nobody", "new@example.org"},
+		"not an email address": {"change-address", "omar", "new"},
+		"has an account":       {"change-address", "omar", "devi@example.org"},
+		"present address":      {"change-address", "omar", "Omar@example.org"},
+	} {
+		if _, err := runCommand(t, env, args...); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v", args, err)
+		}
+	}
+	if files := mails(); len(files) != 0 {
+		t.Errorf("mails without a change: %q", files)
+	}
+
+	output, err := runCommand(t, env, "change-address", "omar", " New@Example.org")
+	if err != nil || !strings.Contains(output, "omar logs in with new@example.org now") {
+		t.Errorf("%q %v", output, err)
+	}
+	if err := data.Read(t.Context(), func(tx *store.Tx) error {
+		id, err := tx.FindUser("omar", "")
+		if err != nil {
+			return err
+		}
+		if u, err := tx.User(id); err != nil || u.Email != "new@example.org" {
+			t.Errorf("%+v %v", u, err)
+		}
+		// Whoever has taken over the account is out; nobody else is
+		if _, _, err := tx.SessionUser(append(session, "omar"...), time.Unix(0, 0)); !errors.Is(err, store.ErrNotFound) {
+			t.Errorf("the session of omar: %v", err)
+		}
+		_, _, err = tx.SessionUser(append(session, "devi"...), time.Unix(0, 0))
+		return err
+	}); err != nil {
+		t.Error(err)
+	}
+	files := mails()
+	if len(files) != 1 || !strings.HasSuffix(files[0], "-omar@example.org.eml") {
+		t.Fatalf("mails: %q", files)
+	}
+	if notice, err := os.ReadFile(files[0]); err != nil || strings.Contains(string(notice), "new@") ||
+		!strings.Contains(string(notice), "/contact") {
+		t.Errorf("%s %v", notice, err)
+	}
+
+	// The old mailbox is often gone
+	env["HOWSURE_SMTP_URL"] = "smtps://user:pass@127.0.0.1:1"
+	delete(env, "HOWSURE_MAIL_DIR")
+	output, err = runCommand(t, env, "change-address", "omar", "third@example.org")
+	if err != nil || !strings.Contains(output, "third@example.org now") || !strings.Contains(output, "no notice") {
+		t.Errorf("%q %v", output, err)
 	}
 	if err := errors.Join(data.Close(), stop()); err != nil {
 		t.Error(err)

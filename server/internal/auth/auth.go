@@ -48,6 +48,7 @@ var (
 	ErrInvalidAddress     = errors.New("not an email address")
 	ErrSameAddress        = errors.New("the present address")
 	ErrAddressTaken       = errors.New("address has an account")
+	ErrNoUser             = errors.New("no such user")
 	ErrTooManyMails       = errors.New("too many mails to this address")
 	ErrTooManyInDay       = errors.New("too many mails to this address today")
 	ErrTooManyRequests    = errors.New("too many mails for this client")

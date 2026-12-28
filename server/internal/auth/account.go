@@ -134,16 +134,7 @@ func (a *Auth) ConfirmEmailChange(ctx context.Context, user store.User, id, code
 			return ErrAddressTaken
 		}
 		old = before.Email
-		// Whoever reads the old mailbox must not get in, or change anything, with a mail from before
-		if err := errors.Join(
-			tx.EndConfirmations(before, a.now()), tx.EndReminderLinks(user.ID), tx.EndSentMailLinks(user.ID),
-		); err != nil {
-			return err
-		}
-		if err := tx.SetEmail(user.ID, c.Email); err != nil {
-			return err
-		}
-		updated, err = tx.User(user.ID)
+		updated, err = a.moveTo(tx, before, c.Email)
 		return err
 	})
 	if err != nil {
@@ -156,11 +147,78 @@ func (a *Auth) ConfirmEmailChange(ctx context.Context, user store.User, id, code
 	return updated, nil
 }
 
+// moveTo gives an account another address that is free. Whoever reads the old mailbox must not get in, or change
+// anything, with a mail from before.
+func (a *Auth) moveTo(tx *store.Tx, user store.User, address string) (updated store.User, err error) {
+	if err := errors.Join(
+		tx.EndConfirmations(user, a.now()), tx.EndReminderLinks(user.ID), tx.EndSentMailLinks(user.ID),
+		tx.SetEmail(user.ID, address),
+	); err != nil {
+		return updated, err
+	}
+	return tx.User(user.ID)
+}
+
+// ChangeEmailByOperator is for somebody who has lost the mailbox, and needs no code. It ends all sessions, as
+// somebody else may have one. notice says why the old address was not told, which is no failure.
+func (a *Auth) ChangeEmailByOperator(ctx context.Context, username, address string) (updated store.User, notice, err error) {
+	var before store.User
+	err = a.store.Write(ctx, func(tx *store.Tx) error {
+		id, err := tx.FindUser(username, "")
+		if err != nil {
+			return err
+		}
+		if id == 0 {
+			return ErrNoUser
+		}
+		if before, err = tx.User(id); err != nil {
+			return err
+		}
+		address, err := otherAddress(before, address)
+		if err != nil {
+			return err
+		}
+		if taken, err := tx.EmailTaken(address); err != nil {
+			return err
+		} else if taken {
+			return ErrAddressTaken
+		}
+		if err := tx.DeleteSessionsOf(id); err != nil {
+			return err
+		}
+		updated, err = a.moveTo(tx, before, address)
+		return err
+	})
+	if err != nil {
+		return updated, nil, err
+	}
+	return updated, a.mail.Send(ctx, operatorMail(before.Email, a.baseURL, mail.Language(before.Language))), nil
+}
+
+func operatorMail(address, baseURL string, language mail.Language) mail.Message {
+	return mail.Message{
+		To:      address,
+		Subject: changedSubject(language),
+		Body: language.Of(
+			"Whoever runs "+baseURL+" has changed the email address of your account there, as somebody has asked "+
+				"for it. This address does not log in to it any more, and all devices are logged out.\n\n"+
+				"If that was not you, say so at once:\n"+baseURL+"/contact\n",
+			"Wer "+baseURL+" betreibt, hat die E-Mail-Adresse deines Kontos dort geändert, weil jemand darum gebeten "+
+				"hat. Mit dieser Adresse kannst du dich dort nicht mehr anmelden, und alle Geräte sind abgemeldet.\n\n"+
+				"Wenn du das nicht warst, melde dich sofort:\n"+baseURL+"/contact\n",
+		),
+	}
+}
+
+func changedSubject(language mail.Language) string {
+	return language.Of("The address of your HowSure account was changed", "Die Adresse deines Kontos bei HowSure wurde geändert")
+}
+
 // changedMail does not name the new address: somebody else may read the old mailbox by now.
 func changedMail(address, baseURL string, language mail.Language) mail.Message {
 	return mail.Message{
 		To:      address,
-		Subject: language.Of("The address of your HowSure account was changed", "Die Adresse deines Kontos bei HowSure wurde geändert"),
+		Subject: changedSubject(language),
 		Body: language.Of(
 			"The email address of your account at "+baseURL+" was changed. This address does not log "+
 				"in to it any more.\n\n"+

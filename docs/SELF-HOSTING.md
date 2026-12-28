@@ -247,6 +247,23 @@ Open pages that are too old for the new version say so, and load it with a click
 [restore](#restore) the backup from before the update: a version does not start with a database that a newer one
 has changed.
 
+## Somebody who has lost their mailbox
+
+Nobody can log in, or change the address of an account, without a code from its mailbox. You can give the account another
+address. **Whoever has the new address gets the whole account**, with all private predictions, so first make sure:
+
+- who is asking: call them, or ask a friend of theirs. A mail from a new address proves nothing.
+- that the new address is right and works: let them write to you from it.
+
+Then, with their username:
+
+```bash
+docker compose exec howsure /howsure change-address baani new@example.org
+```
+
+The server can go on running. The answer is `baani logs in with new@example.org now, and is logged out on all devices.`
+The old address gets a notice.
+
 ## A group without an active admin
 
 Only the admins of a group can invite and remove people. When the last one leaves, somebody else becomes admin. But if

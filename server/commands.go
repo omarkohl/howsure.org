@@ -10,6 +10,7 @@ import (
 	netmail "net/mail"
 	"time"
 
+	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/store"
@@ -20,6 +21,8 @@ var errUsage = errors.New(`unknown command. There are:
   howsure version              says which one this is
   howsure health               asks the running server if it works, for the check of a container
   howsure test-mail <address>  sends a mail, to try out the configuration
+  howsure change-address <username> <new address>
+                               for somebody who has lost their mailbox
   howsure group-admin <group id> <username>
                                makes a member an admin, for a group whose admins do not answer`)
 
@@ -33,6 +36,12 @@ func command(ctx context.Context, args []string, getenv func(string) string, out
 		return checkHealth(ctx, listenAddress(getenv))
 	case len(args) == 3 && args[0] == "group-admin":
 		return makeGroupAdmin(ctx, databasePath(getenv), args[1], args[2], out)
+	case len(args) == 3 && args[0] == "change-address":
+		cfg, err := readConfig(getenv)
+		if err != nil {
+			return err
+		}
+		return changeAddress(ctx, cfg, args[1], args[2], out)
 	case len(args) == 2 && args[0] == "test-mail":
 		if to, err := netmail.ParseAddress(args[1]); err != nil || to.Address != args[1] {
 			return errUsage
@@ -83,6 +92,30 @@ func makeGroupAdmin(ctx context.Context, db, group, username string, out io.Writ
 		return err
 	}
 	_, err = fmt.Fprintf(out, "%s is an admin of this group now.\n", username)
+	return err
+}
+
+// changeAddress works beside the running server.
+func changeAddress(ctx context.Context, cfg config, username, address string, out io.Writer) (err error) {
+	sender, err := newMailSender(cfg)
+	if err != nil {
+		return err
+	}
+	data, err := store.OpenExisting(ctx, cfg.db)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, data.Close()) }()
+	user, notice, err := auth.New(data, sender, cfg.baseURL, time.Now).ChangeEmailByOperator(ctx, username, address)
+	if err != nil {
+		return err
+	}
+	if _, err := fmt.Fprintf(out, "%s logs in with %s now, and is logged out on all devices.\n", user.Username, user.Email); err != nil {
+		return err
+	}
+	if notice != nil {
+		_, err = fmt.Fprintf(out, "The old address got no notice: %v\n", notice)
+	}
 	return err
 }
 
