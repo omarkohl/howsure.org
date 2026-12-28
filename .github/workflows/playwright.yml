@@ -1,0 +1,77 @@
+name: Playwright
+
+# One run of the E2E tests in one browser. e2e.yml and e2e-nightly.yml choose which.
+on:
+  workflow_call:
+    inputs:
+      browser:
+        type: string
+        required: true
+      accounts:
+        description: Test the build with accounts, served by the Go server
+        type: boolean
+        default: false
+      args:
+        description: More arguments for Playwright
+        type: string
+        default: ''
+      report:
+        description: Name of the artifact with the report
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # Without a limit, a run that hangs goes on for 6 hours
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # jsdom 30 pulls in undici 8, which needs worker_threads.markAsUncloneable
+      # (Node >=22.19). Keep this at or above jsdom's engines field.
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Go
+        if: inputs.accounts
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.27'
+          cache-dependency-path: server/go.sum
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # --with-deps installs the system libraries the browser needs, which
+      # `make install-playwright` doesn't, so run Playwright directly.
+      - name: Install the browser
+        run: bun x playwright install --with-deps ${{ inputs.browser }}
+
+      - name: Run E2E tests
+        run: >-
+          bun run ${{ inputs.accounts && 'test:e2e:accounts' || 'test:e2e' }}
+          --project=${{ inputs.browser }} ${{ inputs.args }}
+
+      # Traces of failed attempts (trace: on-first-retry) are the only way to
+      # debug a failure once the runner is gone.
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ inputs.report }}
+          path: |
+            playwright-report*/
+            test-results*/
+          retention-days: 14
+          if-no-files-found: ignore

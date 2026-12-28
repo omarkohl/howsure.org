@@ -167,8 +167,8 @@ may well see differently.
 - **The server writes its address into the page**, so that one image works for every domain.
 - **The guide uses a folder `data` with your own user**, not a Docker volume: a backup is then a plain copy.
 - **Backups need a stop of a few seconds.** A copy while running would need a command of its own.
-- **`release.yml` tests the accounts only in Chromium**, and starts the image for `arm64` in an emulator. All
-  three browsers have already run on the pull request.
+- **`release.yml` tests the accounts only in Chromium**, and starts the image for `arm64` in an emulator. Firefox
+  and WebKit run each night (`e2e-nightly.yml`), so look at that result before you push a tag.
 
 - **One page "Accounts and privacy" instead of more questions in the FAQ dialog.** The dialog belongs to the
   calculator; people need the answers before they log in.

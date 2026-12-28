@@ -251,10 +251,13 @@ Check text meets WCAG AA standards (4.5:1 ratio):
 
 ## Continuous Integration
 
-E2E tests run automatically on:
+E2E tests run automatically:
 
-- Pull requests
-- Pushes to main branch
-- Scheduled daily runs
+- On pull requests and pushes to `main`: only in Chromium, to be fast (`e2e.yml`). A new push cancels the run of
+  the one before it.
+- Each night on `main`: in Firefox and WebKit (`e2e-nightly.yml`), unless this commit has already passed.
+
+To run Firefox and WebKit at once, for example for a risky change of the UI:
+`gh workflow run e2e-nightly.yml --ref <branch>`.
 
 See [.github/workflows/](../../.github/workflows/) for CI configuration.

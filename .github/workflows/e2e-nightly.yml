@@ -1,0 +1,57 @@
+name: E2E nightly
+
+# The browsers that e2e.yml leaves out, as they take long. Start it by hand
+# before a release or for a risky change of the UI.
+on:
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Not again if this commit has already passed. After a failure it runs again.
+  changes:
+    # Forks need no nightly run
+    if: github.repository == 'omarkohl/howsure.org' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      passed: ${{ steps.runs.outputs.passed }}
+    steps:
+      - name: Look for a successful run of this commit
+        id: runs
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/e2e-nightly.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq .total_count)
+          echo "passed=$passed" | tee -a "$GITHUB_OUTPUT"
+
+  calculator:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.passed == '0'
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    uses: ./.github/workflows/playwright.yml
+    with:
+      browser: ${{ matrix.browser }}
+      report: playwright-report-${{ matrix.browser }}
+
+  accounts:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.passed == '0'
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    uses: ./.github/workflows/playwright.yml
+    with:
+      browser: ${{ matrix.browser }}
+      accounts: true
+      report: playwright-report-accounts-${{ matrix.browser }}

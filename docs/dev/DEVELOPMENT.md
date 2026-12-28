@@ -114,7 +114,8 @@ How to run it is in [SELF-HOSTING.md](../SELF-HOSTING.md). To publish a version:
 1. In [CHANGELOG.md](../../CHANGELOG.md), collect under "Unreleased" what changes for users and for whoever runs a
    server. For the release, move it to a section `## [1.2.3] - <date>`, and bring the links at the end of the file up
    to date. Links in a section need a whole address, as GitHub shows the text on its page of releases too.
-2. When that is on `main` and the CI is green, push a tag:
+2. When that is on `main` and the CI is green, also in Firefox and WebKit (`gh workflow run e2e-nightly.yml`, or the
+   run of last night), push a tag:
 
    ```bash
    jj tag set v1.2.3 -r main
