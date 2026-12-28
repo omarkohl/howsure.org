@@ -7,8 +7,8 @@ const Mug = ({ x, y, turn }: { x: number; y: number; turn: number }) => (
   </g>
 )
 
-/** The kitchen table, for a square box */
-export default function Wood() {
+/** The kitchen table, for a square box. `hasRoom`: something else lies in the place of a mug, at `COASTER` (seats.ts). */
+export default function Wood({ hasRoom = false }: { hasRoom?: boolean }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 300 300" className="absolute inset-[11%] size-[78%]">
       <ellipse cx="150" cy="160" rx="141" ry="139" fill="#a8741c" />
@@ -17,7 +17,7 @@ export default function Wood() {
       <g fill="none" stroke="#edcf98" strokeWidth="2.5">
         <path d="M34 96c70-22 160 10 232-8M20 132c60 16 90-14 150-4s70 16 110 2M19 172c70-20 120 18 262-6M34 212c60 14 150-16 232 0M74 250c50-14 110 10 156-4" />
       </g>
-      <Mug x={88} y={214} turn={30} />
+      {!hasRoom && <Mug x={88} y={214} turn={30} />}
       <Mug x={215} y={84} turn={200} />
       <g transform="translate(218 208) rotate(18)">
         <rect x="-17" y="-22" width="32" height="40" rx="3" fill="#fff" />

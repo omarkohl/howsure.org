@@ -13,6 +13,9 @@ export const FACE =
 export const NAME =
   'max-w-full rounded-lg px-2 py-0.5 text-sm leading-tight font-semibold lg:text-lg'
 export const NAME_COLORS = 'bg-white text-gray-900 shadow-[0_1px_3px_#0004]'
+/** On the table, at the lower left: names hang below the faces, so this place stays free with many people too */
+export const COASTER =
+  'absolute top-[67%] left-[33%] z-10 aspect-square w-[max(2.75rem,12%)] -translate-x-1/2 -translate-y-1/2'
 /** The question on the table */
 export const QUESTION =
   'line-clamp-5 text-lg leading-tight font-semibold wrap-anywhere lg:text-2xl xl:text-3xl'

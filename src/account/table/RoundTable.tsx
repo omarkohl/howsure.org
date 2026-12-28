@@ -4,7 +4,7 @@ import { t } from '../../i18n'
 import Face from '../../ui/Face'
 import Help from '../help/Help'
 import { isGuest, type Friend } from './people'
-import { FACE, MIDDLE, NAME, NAME_COLORS, seatAt, SEAT, TABLE } from '../../ui/seats'
+import { COASTER, FACE, MIDDLE, NAME, NAME_COLORS, seatAt, SEAT, TABLE } from '../../ui/seats'
 import Wood from '../../ui/Wood'
 
 /** The seats around the table, the user in front. With more people, the names would cover each other. */
@@ -23,6 +23,7 @@ export default function RoundTable({
   onYou,
   onToggle,
   onMore,
+  hasHelp = false,
   children,
 }: {
   label: string
@@ -36,15 +37,17 @@ export default function RoundTable({
   onToggle: (friend: Friend) => void
   /** Opens the list of all, where one can also add somebody */
   onMore: () => void
+  /** Only where the middle has little text, which it would cover */
+  hasHelp?: boolean
   children: ReactNode
 }) {
   const places = seats.length + 2
   return (
     <div role="group" aria-label={label} className={TABLE}>
-      <Wood />
-      {onYou && (
-        <div className="absolute top-3 right-0 z-10">
-          <Help topic="table" />
+      <Wood hasRoom={hasHelp} />
+      {hasHelp && (
+        <div className={COASTER}>
+          <Help topic="table" isCoaster />
         </div>
       )}
       <div className={`pointer-events-none ${MIDDLE}`}>{children}</div>

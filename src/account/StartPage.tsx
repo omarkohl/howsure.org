@@ -152,6 +152,7 @@ function Home({ name }: { name: string }) {
                 onYou={() => change({ isYouIn: !isYouIn })}
                 onToggle={toggle}
                 onMore={() => setIsSearching(true)}
+                hasHelp
               >
                 <Middle chosen={chosen} open={openWith(chosen)} todo={todo} />
               </RoundTable>
