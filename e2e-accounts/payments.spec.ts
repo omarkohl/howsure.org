@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, goByMenu, test } from './helpers/test'
 import { commonWager } from './helpers/wager'
+import { answer } from './helpers/vote'
 
 /** Who has paid whom, with two people */
 
@@ -21,8 +22,7 @@ async function agree(page: Page, other: Page, start: string, outcome: string): P
   await page.getByRole('button', { name: 'Propose', exact: true }).click()
   await expect(title(page)).toBeFocused()
   await other.reload()
-  await other.getByRole('button', { name: 'Agree', exact: true }).click()
-  await other.getByRole('dialog').getByRole('button', { name: 'Agree', exact: true }).click()
+  await answer(other, 'Agree')
   await expect(region(other, 'Result')).toBeVisible()
   await page.reload()
 }

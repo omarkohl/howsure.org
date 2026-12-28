@@ -1,11 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
+import { t } from '../i18n'
 import Link from '../Link'
 import { navigate, redirect } from '../navigation'
 import { pathFor } from '../routes'
 import { getOwner } from './account'
 import { asUser } from './session'
 import { ApiError, call } from './api'
+import Decision from './Decision'
 import { EditForm, UpdateForm } from './ClaimForms'
 import AnswerForm from './AnswerForm'
 import { BetForm } from './BetForm'
@@ -55,6 +57,7 @@ import {
   proposeName,
   proposeToCancel,
   proposeToShare,
+  questionOf,
   shareOf,
   stateOf,
   vote,
@@ -68,6 +71,7 @@ import {
   comeBack,
   hasChanged,
   leave,
+  hasLeft,
   listed,
   missingOf,
   orPresentState,
@@ -428,6 +432,11 @@ function ClaimView({
   const again = () => navigate(pathFor('new', import.meta.env.BASE_URL) + hashOfAgain(claim))
 
   const mustVote = canVote && ownVote(claim, proposal)?.agrees === null
+  // On arrival, only the question, until the user wants to see more. A later one must not take the place of what
+  // they are just reading or about to press: it has a dialog.
+  const [question, setQuestion] = useState(proposal?.id ?? null)
+  const decides =
+    mustVote && !hasLeft(claim) && view === 'now' && !asksResult && question === proposal.id
   const canAct = inTabs && !asksResult
   useShortcuts([
     ...(canAct && may.addEntry && !claim.waiting
@@ -578,8 +587,14 @@ function ClaimView({
         foot={
           hasFoot && (
             <>
-              {' '}
-              {asksResult ? (
+              {decides ? (
+                <Votes
+                  onVote={action => {
+                    setMessage('')
+                    void decideVote({ claim: loaded, proposal, action })
+                  }}
+                />
+              ) : asksResult ? (
                 <ResultPanel
                   claim={claim}
                   onSaved={(saved, text) => {
@@ -613,42 +628,59 @@ function ClaimView({
           aria-describedby="message"
           className="text-2xl font-semibold wrap-anywhere text-gray-900 focus:outline-none lg:text-3xl"
         >
-          {claim.text}
+          {decides ? questionOf(claim, proposal) : claim.text}
         </h1>
-        <p className="mt-1 text-xs text-gray-600">
-          <KindBadge isWager={isWager(claim)}>
-            {claim.result ? 'Finished' : 'Open'} {isWager(claim) ? 'wager' : 'prediction'}
-            {claim.result && `: ${resultInWords(claim.outcomes, claim.result)}`}
-          </KindBadge>{' '}
-          {proposal && (
-            <>
-              <ProposalBadge state={stateOf(claim, proposal)} />{' '}
-            </>
-          )}
-          {whoSeesClaim(claim, hasOthers(claim) || claim.waiting !== null)}
-          {!claim.result && claim.expectedOn && ` · Known by ${formatDay(claim.expectedOn)}`}
-        </p>
-        <YouHaveLeft claim={claim} onComeBack={isCopy ? undefined : () => setLeft(false)} />
-        <WhereTheLogIs claim={claim} />
-        {logsSeen(claim).map(({ person, groups }) => (
-          <p key={person.id} className="mt-2 text-sm wrap-anywhere text-gray-900">
-            You see all numbers of {person.name} in {listed(groups.map(g => g.name))}.
-          </p>
-        ))}
+        {!decides && (
+          <>
+            <p className="mt-1 text-xs text-gray-600">
+              <KindBadge isWager={isWager(claim)}>
+                {claim.result ? 'Finished' : 'Open'} {isWager(claim) ? 'wager' : 'prediction'}
+                {claim.result && `: ${resultInWords(claim.outcomes, claim.result)}`}
+              </KindBadge>{' '}
+              {proposal && (
+                <>
+                  <ProposalBadge state={stateOf(claim, proposal)} />{' '}
+                </>
+              )}
+              {whoSeesClaim(claim, hasOthers(claim) || claim.waiting !== null)}
+              {!claim.result && claim.expectedOn && ` · Known by ${formatDay(claim.expectedOn)}`}
+            </p>
+            <YouHaveLeft claim={claim} onComeBack={isCopy ? undefined : () => setLeft(false)} />
+            <WhereTheLogIs claim={claim} />
+            {logsSeen(claim).map(({ person, groups }) => (
+              <p key={person.id} className="mt-2 text-sm wrap-anywhere text-gray-900">
+                You see all numbers of {person.name} in {listed(groups.map(g => g.name))}.
+              </p>
+            ))}
+          </>
+        )}
         {isCopy ? (
           <CopyNote {...copy}>{withoutConnection}</CopyNote>
         ) : (
           <OfflineNote>{withoutConnection}</OfflineNote>
         )}
         <Waiting claimId={claim.id} />
-        <Folds
-          view={view}
-          onShow={tab => {
-            setMessage('')
-            show(tab)
-          }}
-          content={content}
-        />
+        {decides && (
+          <Decision
+            claim={shown}
+            proposal={proposal}
+            onWhole={() => {
+              setQuestion(null)
+              headingRef.current?.focus()
+            }}
+            onPropose={may.proposeResult ? () => openForm('propose') : undefined}
+          />
+        )}
+        {!decides && (
+          <Folds
+            view={view}
+            onShow={tab => {
+              setMessage('')
+              show(tab)
+            }}
+            content={content}
+          />
+        )}
       </Split>
       <RoundDialog asked={asked} onClose={() => setAsked(null)} onConfirm={decide} />
       <VoteDialog asked={askedVote} onClose={() => setAskedVote(null)} onConfirm={decideVote} />
@@ -665,6 +697,17 @@ const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Resolve'
 const againName = (claim: Claim) =>
   !isWager(claim) ? 'Predict again' : claim.result ? 'Bet again' : 'Copy as a new wager'
 const TO_WAGER = 'Make it a wager'
+
+const Votes = ({ onVote }: { onVote: (action: VoteAction) => void }) => (
+  <div className="flex gap-2">
+    <Button wide look="primary" onClick={() => onVote('agree')}>
+      {t('Agree')}
+    </Button>
+    <Button wide onClick={() => onVote('dispute')}>
+      {t('I do not agree')}
+    </Button>
+  </div>
+)
 
 /** What one does next comes first: a prediction gets new numbers, a wager waits for its result. */
 function Actions({
@@ -701,16 +744,7 @@ function Actions({
       {change.name}
     </Button>
   )
-  const votes = onVote && (
-    <div className="flex gap-2">
-      <Button wide look="primary" onClick={() => onVote('agree')}>
-        Agree
-      </Button>
-      <Button wide onClick={() => onVote('dispute')}>
-        I do not agree
-      </Button>
-    </div>
-  )
+  const votes = onVote && <Votes onVote={onVote} />
   const all = 'space-y-2 lg:flex lg:gap-2 lg:space-y-0 lg:[&_button]:w-auto'
   if (claim.waiting) {
     const missing = missingOf(claim)

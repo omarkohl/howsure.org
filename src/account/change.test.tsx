@@ -227,16 +227,11 @@ describe('a change that somebody proposes', () => {
     await visit('/claims/RAIN')
     const proposal = await card('Chau proposes to change the text')
     expect(proposal).toHaveTextContent('ClaimNow: It rainsProposed: It rains in Berlin')
-    expect(proposal).toHaveTextContent('You: no answer yet')
-    expect(proposal).toHaveTextContent(
-      /If you do not answer, that counts as a yes.*One no ends the proposal/
-    )
+    expect(proposal).toHaveTextContent(/If you do not answer, that counts as a yes/)
+    expect(within(proposal).getByText('in Berlin').tagName).toBe('MARK')
     expect(proposal).toHaveTextContent('The numbers and amounts of all stay as they are.')
-    await click('Agree')
-    expect(await dialog()).toHaveTextContent('so the text changes at once')
-    expect(await dialog()).toHaveTextContent('Proposed: It rains in Berlin')
     server[VOTE] = ok(CHANGED)
-    await confirm('Agree')
+    await click('Agree')
     expect(await screen.findByText('The text is changed.')).toBeVisible()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('It rains in Berlin')
     await openTab('Details')
@@ -248,6 +243,7 @@ describe('a change that somebody proposes', () => {
   it('leaves the text after one no', async () => {
     server[CLAIM] = ok(toChange(null))
     await visit('/claims/RAIN')
+    await click('See the whole wager')
     await click('I do not agree')
     expect(await dialog()).toHaveTextContent('Your no ends the proposal, and the text stays')
     server[VOTE] = ok({ ...WAGER, version: 5 })
@@ -320,6 +316,7 @@ describe('a new name for an outcome', () => {
       expect(place).not.toHaveTextContent(/30|50/) // of the others
     }
     warns(await card('Chau proposes to change the text'))
+    await click('See the whole wager')
     await click('Agree')
     warns(await dialog())
   })

@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
 import { askForMail, expect, predict, signUp, test, goByMenu } from './helpers/test'
 import { commonWager } from './helpers/wager'
+import { answer } from './helpers/vote'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -170,8 +171,7 @@ test('a common wager goes on without the account of the other person', async ({
   await expect(page.getByText('Deleted account').first()).toBeVisible()
   await expect(page.getByRole('main')).not.toContainText(bob)
   await expect(page.getByText('Somebody with a deleted account proposes')).toBeVisible()
-  await button(page, 'Agree').click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Agree', exact: true }).click()
+  await answer(page, 'Agree')
   const result = page.getByRole('region', { name: 'Result', exact: true })
   await expect(result).toContainText('You pay Deleted account')
   // Nobody else could say it

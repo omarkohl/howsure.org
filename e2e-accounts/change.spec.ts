@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, goByMenu, test, openPart } from './helpers/test'
 import { commonWager } from './helpers/wager'
+import { answer } from './helpers/vote'
 
 /** Once somebody else has bet on a text, all have to agree to another one. */
 
@@ -59,11 +60,9 @@ test('both agree to another text, and the old one is still there', async ({
   await card(other, 'Do you agree?').getByRole('link').click()
   const proposal = card(other, `${omar} proposes to change the text`)
   await expect(proposal).toContainText('Now: NoneProposed: At least 1 cm')
-  await expect(proposal).toContainText('You: no answer yet')
-  await button(other, 'Agree').click()
-  await expect(dialog(other)).toContainText('so the text changes at once')
-  await expect(dialog(other)).toContainText('Proposed: It snows in Berlin')
-  await confirm(other, 'Agree')
+  await expect(proposal).toContainText('Proposed: It snows in Berlin')
+  await expect(proposal).toContainText('with your yes, it counts at once')
+  await answer(other, 'Agree')
   await expect(other.getByText('The text is changed.')).toBeVisible()
   await expect(title(other)).toHaveText('It snows in Berlin')
 
@@ -87,8 +86,7 @@ test('one no keeps the text, and a payment stays as it is after a yes', async ({
   await other.reload()
   await proposeText(other, 'The bridge opens in June')
   await page.reload()
-  await button(page, 'I do not agree').click()
-  await confirm(page, 'I do not agree')
+  await answer(page, 'I do not agree')
   await expect(page.getByText(/The text stays as it is/)).toBeVisible()
   await expect(title(page)).toHaveText('The bridge opens in May')
 
@@ -100,8 +98,7 @@ test('one no keeps the text, and a payment stays as it is after a yes', async ({
   await expect(
     other.getByText(/While a result is proposed, nobody can change the text/)
   ).toBeVisible()
-  await button(other, 'Agree').click()
-  await confirm(other, 'Agree')
+  await answer(other, 'Agree')
   await expect(card(other, 'Result')).toContainText('5.09 $')
 
   await proposeText(other, 'The bridge opens in spring')
@@ -109,8 +106,7 @@ test('one no keeps the text, and a payment stays as it is after a yes', async ({
   await expect(card(page, `${bob} proposes to change the text`)).toContainText(
     'and so does who pays whom'
   )
-  await button(page, 'Agree').click()
-  await confirm(page, 'Agree')
+  await answer(page, 'Agree')
   await expect(title(page)).toHaveText('The bridge opens in spring')
   await expect(card(page, 'Result')).toContainText(`${bob} pays you 5.09 $`)
 })
@@ -132,8 +128,7 @@ test('a day that was changed without a connection does not undo a new text', asy
   await expect(page.getByText(/^Saved on this device\. It is sent when/)).toBeVisible()
 
   await other.reload()
-  await button(other, 'Agree').click()
-  await confirm(other, 'Agree')
+  await answer(other, 'Agree')
   await expect(title(other)).toHaveText('It rains')
   await page.context().setOffline(false)
   await expect(title(page)).toHaveText('It rains')
@@ -173,6 +168,7 @@ test.describe('Accessibility', () => {
     await other.reload()
     await expect(button(other, 'Agree')).toBeVisible()
     await check(other)
+    await button(other, 'See the whole wager').click()
     await button(other, 'Agree').click()
     await expect(dialog(other).getByRole('button', { name: 'Agree' })).toBeVisible()
     await check(other)

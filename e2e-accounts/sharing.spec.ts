@@ -3,6 +3,7 @@ import type { BrowserContext, Page } from '@playwright/test'
 import { linkOfNewGroup } from './helpers/group'
 import { inviteByLink } from './helpers/people'
 import { expect, goByMenu, predict, signUp, test, openPart } from './helpers/test'
+import { answer } from './helpers/vote'
 
 const PHONE = { width: 390, height: 844 }
 // axe adds styles of its own, which the policy blocks. Other tests check that one.
@@ -122,15 +123,14 @@ test('a wager that a group sees, for which all in it agree', async ({
   await takeBack()
   await check(page)
   await other.reload()
+  await button(other, 'See the whole wager').click()
   await expect(main(other)).toContainText('Your answer is missing')
-  await button(other, 'I do not agree').click()
-  await confirm(other, 'I do not agree')
+  await answer(other, 'I do not agree')
   await expect(other.getByText(/^Nothing changes about who sees the wager/)).toBeVisible()
   await page.reload()
   await takeBack()
   await other.reload()
-  await button(other, 'Agree').click()
-  await confirm(other, 'Agree')
+  await answer(other, 'Agree')
   await expect(other.getByText(`${GROUP} does not see this wager any more.`)).toBeVisible()
   await third.reload()
   await expect(title(third)).toHaveText('Page not found')
@@ -151,6 +151,7 @@ test('a wager that a group sees, for which all in it agree', async ({
     .click()
   await expect(main(other)).toContainText(`${omar} proposes to show this wager to ${GROUP}`)
   await expect(main(other)).toContainText('You are not in it.')
+  await button(other, 'See the whole wager').click()
   await button(other, 'Agree').click()
   await expect(other.getByRole('dialog')).toContainText('it counts at once')
   await comesIn(other)

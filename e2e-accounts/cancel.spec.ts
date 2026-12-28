@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, goByMenu, test, openPart } from './helpers/test'
 import { commonWager } from './helpers/wager'
+import { answer } from './helpers/vote'
 
 /** To cancel a bet that has started, all in it have to agree. */
 
@@ -43,11 +44,9 @@ test('both agree to cancel a bet, and it is still there afterwards', async ({
   await expect(card(other, 'Do you agree?')).toContainText('Your answer is missing')
   await card(other, 'Do you agree?').getByRole('link').click()
   await expect(card(other, `${omar} proposes to cancel the bet`)).toContainText(
-    'You: no answer yet'
+    'it is cancelled at once'
   )
-  await button(other, 'Agree').click()
-  await expect(dialog(other)).toContainText('so it is cancelled at once')
-  await confirm(other, 'Agree')
+  await answer(other, 'Agree')
   await expect(other.getByText('The bet is cancelled.')).toBeVisible()
   await expect(title(other)).toBeFocused()
 
@@ -69,16 +68,14 @@ test('one no keeps the bet, also after the result', async ({ page, address, open
   const { omar, bob } = await commonWager(page, other, address, 'The bridge opens in May')
   await proposeToCancel(page)
   await other.reload()
-  await button(other, 'I do not agree').click()
-  await confirm(other, 'I do not agree')
+  await answer(other, 'I do not agree')
   await expect(other.getByText('The bet is not cancelled: the proposal is over.')).toBeVisible()
 
   await button(other, 'Resolve').click()
   await button(other, 'Yes').click()
   await button(other, 'Propose').click()
   await page.reload()
-  await button(page, 'Agree').click()
-  await confirm(page, 'Agree')
+  await answer(page, 'Agree')
   await expect(card(page, 'Result')).toContainText(`${bob} pays you 5.09 $`)
 
   await proposeToCancel(page)
@@ -86,9 +83,7 @@ test('one no keeps the bet, also after the result', async ({ page, address, open
   const proposal = card(other, `${omar} proposes to cancel the bet`)
   await expect(proposal.getByRole('list', { name: 'What goes' })).toContainText('You lose 5.09 $')
   await expect(proposal).toContainText('Nobody has to pay.')
-  await expect(card(other, 'Result')).toContainText(`You pay ${omar} 5.09 $`)
-  await button(other, 'Agree').click()
-  await confirm(other, 'Agree')
+  await answer(other, 'Agree')
   await expect(card(other, 'Result')).toContainText('Nobody has to pay.')
 })
 
@@ -102,6 +97,7 @@ test('nobody can agree to what is withdrawn, or without a connection', async ({
   await commonWager(page, other, address, 'It snows')
   await proposeToCancel(page)
   await other.reload()
+  await button(other, 'See the whole wager').click()
   await button(other, 'Agree').click()
   await other.context().setOffline(true)
   await confirm(other, 'Agree')
@@ -146,6 +142,7 @@ test.describe('Accessibility', () => {
     await card(other, 'Do you agree?').getByRole('link').click()
     await expect(button(other, 'Agree')).toBeVisible()
     await check(other)
+    await button(other, 'See the whole wager').click()
     await button(other, 'Agree').click()
     await expect(dialog(other).getByRole('button', { name: 'Back', exact: true })).toBeVisible()
     await check(other)

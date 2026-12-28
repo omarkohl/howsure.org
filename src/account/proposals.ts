@@ -200,6 +200,21 @@ function newsOfSharing(before: Claim, now: Claim): string | null {
 export const whatIsProposed = (claim: Claim, proposal: ProposalToShare) =>
   `${whoProposes(claim, proposal)} ${proposal.share.withdraw ? 'that this wager is not shown any more to' : 'to show this wager to'} ${proposal.share.name}`
 
+/** What the user is asked, in one line */
+export function questionOf(claim: Claim, proposal: Proposal): string {
+  const who = whoProposes(claim, proposal)
+  switch (proposal.kind) {
+    case 'result':
+      return `${who} ${claim.result ? 'another result' : 'a result'}`
+    case 'cancel':
+      return `${who} to cancel the bet`
+    case 'change':
+      return `${who} to change the text`
+    case 'share':
+      return whatIsProposed(claim, proposal as ProposalToShare)
+  }
+}
+
 function newVotes(now: Claim, old: Proposal, open: Proposal): string | null {
   const news = open.voters.flatMap(({ participant, agrees }) => {
     const was = old.voters.find(v => v.participant === participant)

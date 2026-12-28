@@ -1,6 +1,7 @@
 import { percent, type Claim } from './claims'
 import { differencesOf, renamedIn, type Text } from './proposals'
 import { listed } from './roundActions'
+import { wordDiff, type Part } from './wordDiff'
 
 /** The present and the proposed text, for nobody to agree to what they have not read. */
 export default function WhatChanges({ claim, change }: { claim: Claim; change: Text }) {
@@ -11,19 +12,22 @@ export default function WhatChanges({ claim, change }: { claim: Claim; change: T
   return (
     <div className="space-y-3 text-sm wrap-anywhere text-gray-700">
       <dl className="space-y-3">
-        {differencesOf(claim, change).map(({ name, now, proposed }) => (
-          <div key={name}>
-            <dt className="font-medium text-gray-900">{name}</dt>
-            <dd className="mt-1 border-l-4 border-gray-300 pl-2 whitespace-pre-wrap">
-              <span className="font-medium">Now: </span>
-              {now}
-            </dd>
-            <dd className="mt-1 border-l-4 border-blue-600 pl-2 whitespace-pre-wrap text-gray-900">
-              <span className="font-medium">Proposed: </span>
-              {proposed}
-            </dd>
-          </div>
-        ))}
+        {differencesOf(claim, change).map(({ name, now, proposed }) => {
+          const [before, after] = wordDiff(now, proposed)
+          return (
+            <div key={name}>
+              <dt className="font-medium text-gray-900">{name}</dt>
+              <dd className="mt-1 border-l-4 border-gray-300 pl-2 whitespace-pre-wrap">
+                <span className="font-medium">Now: </span>
+                <Marked parts={before} look="bg-red-100 line-through" />
+              </dd>
+              <dd className="mt-1 border-l-4 border-blue-600 pl-2 whitespace-pre-wrap text-gray-900">
+                <span className="font-medium">Proposed: </span>
+                <Marked parts={after} look="bg-green-100 font-semibold" />
+              </dd>
+            </div>
+          )
+        })}
       </dl>
       {taken.length > 0 && (
         <p className="font-medium text-gray-900">
@@ -51,3 +55,14 @@ export default function WhatChanges({ claim, change }: { claim: Claim; change: T
     </div>
   )
 }
+
+const Marked = ({ parts, look }: { parts: Part[]; look: string }) =>
+  parts.map(({ text, isNew }, i) =>
+    isNew ? (
+      <mark key={i} className={`rounded text-inherit ${look}`}>
+        {text}
+      </mark>
+    ) : (
+      text
+    )
+  )

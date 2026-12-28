@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
 import { expect, goByMenu, test } from './helpers/test'
 import { commonWager } from './helpers/wager'
+import { answer } from './helpers/vote'
 
 /**
  * The result of a wager that several people with an account have to agree to. What happens after 7 days of silence
@@ -63,9 +64,7 @@ test('one proposes, the other agrees after a mail, and both see the same payment
   const proposal = card(other, `${omar} proposes a result`)
   await expect(proposal).toContainText(`You pay ${omar} 5.09 $`)
   await expect(proposal).toContainText(/If you do not answer, that counts as a yes after/)
-  await button(other, 'Agree').click()
-  await expect(other.getByRole('dialog')).toContainText(`You pay ${omar} 5.09 $`)
-  await confirm(other, 'Agree')
+  await answer(other, 'Agree')
   await expect(other.getByText('The result counts now: Yes.')).toBeVisible()
   await expect(card(other, 'Result')).toContainText(`You pay ${omar} 5.09 $`)
   await expect(title(other)).toBeFocused()
@@ -86,8 +85,7 @@ test('a dispute ends with another proposal, and the confirmed result can be corr
   await propose(page, 'Resolve', 'Yes')
 
   await other.reload()
-  await button(other, 'I do not agree').click()
-  await confirm(other, 'I do not agree')
+  await answer(other, 'I do not agree')
   await expect(other.getByText('Result disputed')).toBeVisible()
 
   // The page of Omar notices it by itself
@@ -100,8 +98,7 @@ test('a dispute ends with another proposal, and the confirmed result can be corr
   await button(page, 'Propose').click()
   await expect(card(page, `${bob} proposes a result`)).toContainText('No')
   await expect(page.getByText(/What you have chosen in the form is not sent/)).toBeVisible()
-  await button(page, 'Agree').click()
-  await confirm(page, 'Agree')
+  await answer(page, 'Agree')
   await expect(card(page, 'Result')).toContainText(`You pay ${bob} 4.51 $`)
 
   // It was the other way round
@@ -109,9 +106,9 @@ test('a dispute ends with another proposal, and the confirmed result can be corr
   await expect(card(page, 'You propose another result')).toContainText('Silence does not count')
   await expect(card(page, 'Result')).toContainText(`You pay ${bob} 4.51 $`)
   await other.reload()
+  await button(other, 'See the whole wager').click()
   await expect(card(other, 'Result')).toContainText(`${omar} pays you 4.51 $`)
-  await button(other, 'Agree').click()
-  await confirm(other, 'Agree')
+  await answer(other, 'Agree')
   await expect(card(other, 'Result')).toContainText(`You pay ${omar} 5.09 $`)
   await page.reload()
   await expect(card(page, 'Result')).toContainText(`${bob} pays you 5.09 $`)
@@ -138,8 +135,7 @@ test('a bet that started after the result was known does not count', async ({
   await expect(proposal).toContainText('Nobody has to pay.')
   await expect(proposal).toContainText('So it would not count.')
   await expect(proposal).toContainText('If you do not answer, that counts as a yes after')
-  await button(other, 'Agree').click()
-  await confirm(other, 'Agree')
+  await answer(other, 'Agree')
   await expect(card(other, 'Result')).toContainText('Nobody has to pay.')
   await expect(other.getByText(/each does not count: it started on/)).toBeVisible()
 })
@@ -154,6 +150,7 @@ test('somebody cannot agree to a proposal that has been replaced under their eye
   const { omar } = await commonWager(page, other, address, 'The bridge opens in May')
   await propose(page, 'Resolve', 'No')
   await other.reload()
+  await button(other, 'See the whole wager').click()
   await button(other, 'Agree').click()
   await expect(other.getByRole('dialog')).toContainText('Agree to “No”?')
   await button(page, 'Withdraw the proposal').click()
@@ -176,13 +173,14 @@ test('without a connection nobody can vote, and nothing is sent later', async ({
   const { omar } = await commonWager(page, other, address, 'It snows')
   await propose(page, 'Resolve', 'Yes')
   await other.reload()
+  await button(other, 'See the whole wager').click()
   await button(other, 'Agree').click()
   await other.context().setOffline(true)
   await confirm(other, 'Agree')
   await expect(other.getByRole('alert')).toContainText('cannot be reached')
   await other.context().setOffline(false)
   await other.reload()
-  await expect(card(other, `${omar} proposes a result`)).toContainText('You: no answer yet')
+  await expect(card(other, `${omar} proposes a result`)).toContainText('If you do not answer')
 })
 
 const region = (page: Page, name: string) => page.getByRole('region', { name })
@@ -209,8 +207,7 @@ test('the start page and the list say what waits for whom', async ({
   )
   await goByMenu(other, 'Home')
   await region(other, 'Do you agree?').getByRole('link').click()
-  await button(other, 'I do not agree').click()
-  await confirm(other, 'I do not agree')
+  await answer(other, 'I do not agree')
   await expect(other.getByText('You do not agree.')).toBeVisible()
   await goByMenu(other, 'Home')
   await expect(region(other, 'Disputed results').getByRole('link')).toContainText('It snows')
@@ -292,12 +289,13 @@ test.describe('Accessibility', () => {
     await region(other, 'Do you agree?').getByRole('link').click()
     await expect(card(other, `${omar} proposes a result`)).toBeVisible()
     await check(other)
+    await button(other, 'See the whole wager').click()
+    await check(other)
     await button(other, 'Agree').click()
     await expect(other.getByRole('dialog').getByRole('button', { name: 'Cancel' })).toBeVisible()
     await check(other)
     await other.keyboard.press('Escape')
-    await button(other, 'I do not agree').click()
-    await confirm(other, 'I do not agree')
+    await answer(other, 'I do not agree')
     await expect(other.getByText('Result disputed')).toBeVisible()
     await check(other)
     await goByMenu(other, 'Wagers and predictions')
