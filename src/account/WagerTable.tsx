@@ -1,4 +1,5 @@
 import { t } from '../i18n'
+import { QUESTION } from '../ui/seats'
 import TableOf, { type Seat } from '../ui/TableOf'
 import { peopleOf, percent, resultInWords, type Claim } from './claims'
 import { closestTo, faceOf, shownNumbers } from './shownNumbers'
@@ -48,7 +49,7 @@ export default function WagerTable({ claim }: { claim: Claim }) {
         return { ...place, isBest, says }
       })}
     >
-      <Middle claim={claim} places={places} />
+      <Middle claim={claim} />
     </TableOf>
   )
 }
@@ -98,31 +99,15 @@ function Thought({
   )
 }
 
-/** What happened, or what all of them believe together. The question itself is the heading of the page. */
-function Middle({ claim, places }: { claim: Claim; places: Place[] }) {
-  if (claim.result) {
-    return (
-      <p className="line-clamp-3 text-2xl font-semibold wrap-anywhere first-letter:uppercase lg:text-4xl">
+/** The question, and what happened */
+function Middle({ claim }: { claim: Claim }) {
+  if (!claim.result) return <p className={QUESTION}>{claim.text}</p>
+  return (
+    <>
+      <p className="line-clamp-3 text-sm leading-tight wrap-anywhere lg:text-xl">{claim.text}</p>
+      <p className="mt-1 line-clamp-2 text-2xl leading-tight font-semibold wrap-anywhere first-letter:uppercase lg:text-4xl">
         {resultInWords(claim.outcomes, claim.result)}
       </p>
-    )
-  }
-  const known = places.flatMap(s => (s.numbers ? [s.numbers] : []))
-  if (known.length < 2 || claim.outcomes.length > 2) {
-    return (
-      <p aria-hidden="true" className="text-6xl font-semibold lg:text-8xl">
-        ?
-      </p>
-    )
-  }
-  const mean = known.reduce((sum, numbers) => sum + numbers[0], 0) / known.length
-  return (
-    <p className="text-sm lg:text-lg">
-      {t('together')}
-      <strong className="block text-3xl leading-tight lg:text-5xl">
-        {Math.round(mean / 100)}%
-      </strong>
-      <span className="line-clamp-1 break-all">{claim.outcomes[0].label}</span>
-    </p>
+    </>
   )
 }

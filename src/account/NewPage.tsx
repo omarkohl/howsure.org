@@ -34,6 +34,7 @@ import { waysToInvite } from './table/invite'
 import WhyNot from './table/WhyNot'
 import RoundTable, { PLACES } from './table/RoundTable'
 import Certainty from './Certainty'
+import { QUESTION } from '../ui/seats'
 import Split from '../ui/Split'
 import { useKnown } from './table/useKnown'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
@@ -447,7 +448,7 @@ function TableOfPeople({
         onToggle={toggle}
         onMore={() => setIsSearching(true)}
       >
-        <p className="line-clamp-5 text-lg leading-tight font-semibold wrap-anywhere lg:text-3xl">
+        <p className={QUESTION}>
           {text ||
             (people.length === 0
               ? t('Tap whoever sees it differently')

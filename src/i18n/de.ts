@@ -305,7 +305,6 @@ const de = {
   'Who says what': 'Wer was sagt',
   ready: 'bereit',
   'hm…': 'hm…',
-  together: 'zusammen',
   happened: 'eingetreten',
   Log: 'Verlauf',
   Reasons: 'Gründe',

@@ -49,14 +49,14 @@ function Fold({
 }) {
   const id = useId()
   return (
-    <div className="border-t border-gray-200">
+    <div className="border-t border-gray-200 py-1">
       <h2>
         <button
           type="button"
           id={id}
           aria-expanded={isOpen}
           onClick={() => onToggle(!isOpen)}
-          className="flex min-h-12 w-full items-center gap-2 rounded-lg text-left font-medium text-gray-900 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+          className="flex min-h-12 w-full items-center gap-2 rounded-lg text-left font-medium text-gray-900 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset"
         >
           <ChevronRightIcon
             aria-hidden="true"

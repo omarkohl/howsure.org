@@ -31,6 +31,7 @@ import { account, guest } from './table/people'
 import { Button, ErrorText, Form, FormButtons, Page } from '../ui'
 import Face from '../ui/Face'
 import Split from '../ui/Split'
+import { QUESTION } from '../ui/seats'
 import TableOf from '../ui/TableOf'
 import { useArrival } from './useArrival'
 import { useHashView } from './useHashView'
@@ -217,8 +218,8 @@ function TableOfGroup({ group }: { group: Group }) {
         person: personOf(member),
       }))}
     >
-      <p aria-hidden="true" className="text-6xl font-semibold lg:text-8xl">
-        ?
+      <p aria-hidden="true" className={QUESTION}>
+        {group.name}
       </p>
     </TableOf>
   )

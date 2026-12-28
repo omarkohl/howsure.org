@@ -13,24 +13,37 @@ export default function Certainty({ numbers }: { numbers: number[] }) {
   const sure = Math.max(...numbers)
   const hasFavorite = numbers.filter(n => n === sure).length === 1
   const { wrong, all } = whenThisSure(data?.claims ?? [], sure * 100)
+  const history = (wrong: number, all: number) =>
+    t('When you were this sure before, you were wrong {wrong} of {all} times.', { wrong, all })
+  const hasHistory = (data?.claims.length ?? 0) >= LEAST
+  const noFavorite = t(
+    'No answer is more likely than the others for you. That is as good as tossing a coin.'
+  )
   return (
-    <p className="my-2 min-h-15 rounded-2xl bg-blue-100 px-4 py-3 text-sm leading-snug text-gray-900">
-      {hasFavorite ? (
-        <>
-          <strong className="font-semibold">{expected(100 - sure)}</strong>{' '}
-          {all >= LEAST &&
-            t('When you were this sure before, you were wrong {wrong} of {all} times.', {
-              wrong,
-              all,
-            })}{' '}
-          {sure >= VERY_SURE && t('Imagine that you are wrong. What was the reason?')}
-        </>
-      ) : (
-        t('No answer is more likely than the others for you. That is as good as tossing a coin.')
-      )}
-    </p>
+    <div className="my-2 grid items-center rounded-2xl bg-blue-100 px-4 py-3 text-sm leading-snug text-gray-900 *:col-start-1 *:row-start-1">
+      <p>
+        {hasFavorite ? (
+          <>
+            <strong className="font-semibold">{expected(100 - sure)}</strong>{' '}
+            {all >= LEAST && history(wrong, all)} {sure >= VERY_SURE && imagine()}
+          </>
+        ) : (
+          noFavorite
+        )}
+      </p>
+      {/* Room for the longest text, so that nothing below moves with the slider */}
+      <span aria-hidden="true" className="invisible">
+        <strong className="font-semibold">{expected(0.1)}</strong> {hasHistory && history(10, 10)}{' '}
+        {imagine()}
+      </span>
+      <span aria-hidden="true" className="invisible">
+        {noFavorite}
+      </span>
+    </div>
   )
 }
+
+const imagine = () => t('Imagine that you are wrong. What was the reason?')
 
 /** One can imagine times, but not percentages. */
 function expected(wrong: number): string {
