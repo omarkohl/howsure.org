@@ -104,7 +104,8 @@ test('no bar covers what has the focus', async ({ page, address }) => {
   const walk = async (key: string, end: Locator) => {
     for (let i = 0; i < 40; i++) {
       await page.keyboard.press(key)
-      expect(await isCovered(), await focused.ariaSnapshot()).toBe(false)
+      // WebKit scrolls a moment later
+      await expect.poll(isCovered, await focused.ariaSnapshot()).toBe(false)
       if (await end.evaluate(element => element === document.activeElement)) return
     }
     throw new Error(`${key} did not get to the end`)

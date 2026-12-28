@@ -37,7 +37,17 @@ export default function Split({
   const look = 'split-sheet flex flex-1 flex-col rounded-t-[1.75rem] bg-white lg:rounded-tr-none'
   const sheet = (
     <>
-      <div className="split-content min-w-0 flex-1 px-4 pt-5 pb-8 sm:px-7 lg:pt-7">{children}</div>
+      <div
+        className="split-content min-w-0 flex-1 px-4 pt-5 pb-8 sm:px-7 lg:pt-7"
+        // Firefox and Safari do not scroll to what is in the window, but behind a bar
+        onFocus={event => {
+          if (event.target.matches(':focus-visible')) {
+            event.target.scrollIntoView?.({ block: 'nearest' })
+          }
+        }}
+      >
+        {children}
+      </div>
       {foot && (
         <div
           ref={footRef}
