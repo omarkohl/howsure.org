@@ -27,6 +27,8 @@ export default function OutcomesList({
   fixed = false,
 }: OutcomesListProps) {
   const [deleteConfirm, setDeleteConfirm] = useState<{ index: number; label: string } | null>(null)
+  /** Whoever adds an outcome wants to write its label next */
+  const [added, setAdded] = useState<string | null>(null)
   const handleLabelChange = (index: number, label: string, previousValue: string) => {
     const updated = [...outcomes]
     const outcome = updated[index]
@@ -56,6 +58,7 @@ export default function OutcomesList({
       label: defaultLabel,
       touched: false, // New outcomes with default labels are untouched
     }
+    setAdded(newOutcome.id)
     onChange([...outcomes, newOutcome])
   }
 
@@ -91,6 +94,7 @@ export default function OutcomesList({
             <div className="min-w-0 flex-1">
               <input
                 type="text"
+                autoFocus={outcome.id === added}
                 value={outcome.label}
                 onChange={e => handleLabelChange(index, e.target.value, outcome.label)}
                 onFocus={e => e.target.select()}
