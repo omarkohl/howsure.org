@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -160,12 +160,10 @@ describe('betting again', () => {
     await click('Invite Chau')
     await heading('What do the others think?')
     expect(screen.getByText(/has not started\. Chau is not here any more\./)).toBeVisible()
-    expect(await field('Username')).toHaveValue('chau_1')
+    expect(seat('Chau')).toHaveAttribute('aria-pressed', 'true')
     // They can go
-    await click('Remove chau_1')
-    expect(await field('Name of the other person')).toHaveValue('')
-    expect(await field('Name of the other person')).toHaveFocus()
-    expect(screen.queryByRole('textbox', { name: 'Username' })).toBeNull()
+    await click('Chau')
+    expect(screen.getByText('Tap whoever bets with you.')).toBeVisible()
   })
 
   it('starts without people if nobody can be asked', async () => {
@@ -216,7 +214,8 @@ it('predicts again, without people', async () => {
 
   await heading('It rains again')
   await click('Make it a wager')
-  expect(await field('Name of the other person')).toHaveValue('')
+  await heading('What do the others think?')
+  expect(screen.queryByRole('button', { name: /^(Bet|Invite)/ })).toBeNull()
 })
 
 describe('a form that is filled in', () => {
@@ -294,8 +293,7 @@ describe('a form that is filled in', () => {
     cleanup()
     await visit('/claims/NEXT')
     await click('Make it a wager')
-    const invited = await screen.findByRole('group', { name: 'Invited person 1' })
-    expect(within(invited).getByRole('textbox', { name: 'Username' })).toHaveValue('chau_1')
-    expect(button('Send invitations')).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Invite Chau' })).toBeVisible()
+    expect(seat('Baani guest')).toHaveAttribute('aria-pressed', 'true')
   })
 })

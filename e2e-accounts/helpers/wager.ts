@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { readMail } from './mail'
+import { addGuest, inviteUser, passDevice } from './people'
 import { expect, predict, signUp } from './test'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -22,14 +23,11 @@ export async function commonWager(
   const bob = await signUp(other, bobsAddress)
   await predict(page, claim, '71')
   await button(page, 'Make it a wager').click()
-  if (guest) {
-    await page.getByRole('textbox', { name: /^Name of/ }).fill(guest)
-    await page.getByRole('spinbutton', { name: `${guest}’s probability for Yes` }).fill('99')
-  }
-  await button(page, '+ Invite someone').click()
-  await page.getByRole('textbox', { name: 'Username' }).fill(bob)
+  if (guest) await addGuest(page, guest)
+  await inviteUser(page, bob)
   await amount(page).fill('10')
-  await button(page, 'Send invitations').click()
+  if (guest) await passDevice(page, '10', { [guest]: { Yes: '99' } })
+  else await page.getByRole('button', { name: /^Invite / }).click()
   await expect(page.getByRole('region', { name: /^Waiting for/ })).toBeVisible()
   await other.goto((await readMail(bobsAddress, 2)).link)
   await other.getByRole('spinbutton', { name: 'Your probability for Yes' }).fill('23')

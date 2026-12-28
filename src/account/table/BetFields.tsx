@@ -1,7 +1,7 @@
 import Decimal from 'decimal.js'
 import { useState } from 'react'
 import { listOf, plural, t } from '../../i18n'
-import type { Friend } from './people'
+import { outsidersOf, type Friend } from './people'
 import { isDiscreteStake } from '../../domain/stakes'
 import { rounding } from '../bets'
 import type { NewBet } from '../claims'
@@ -73,8 +73,33 @@ export function AmountPicker({
 /** So many without a further tap */
 const FEW = 3
 
+export function GroupsOfBet({
+  bet: { people, table, groups: chosen },
+  groups,
+  fitting,
+  seenBy,
+  onChange,
+}: {
+  bet: NewBet
+  groups: GroupSummary[]
+  fitting: GroupSummary[]
+  seenBy: GroupSummary[]
+  onChange: (groups: GroupSummary[]) => void
+}) {
+  const home = groups.find(g => g.id === table)
+  return (
+    <GroupChoice
+      key={people.map(p => p.key).join()}
+      fitting={fitting}
+      chosen={seenBy.map(g => g.id)}
+      outsiders={chosen ? [] : outsidersOf(home, people)}
+      onChange={onChange}
+    />
+  )
+}
+
 /** Which groups see the wager. Only those with everybody in it are there to choose. */
-export function GroupChoice({
+function GroupChoice({
   fitting,
   chosen,
   outsiders,

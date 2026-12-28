@@ -19,6 +19,7 @@ import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
 import ClaimFacts from './ClaimFacts'
 import Folds from './Folds'
+import { FormMessage } from './formMessage'
 import { PARTS, type Part as PagePart } from './claimViews'
 import {
   formatDay,
@@ -507,10 +508,7 @@ function ClaimView({
   }`
   if (!inTabs) {
     return (
-      <div className="flex flex-1 flex-col">
-        <div role="status" className="mx-auto w-full max-w-2xl px-4 text-sm text-gray-900">
-          {shownMessage && <p className="pt-4">{shownMessage}</p>}
-        </div>
+      <FormMessage value={shownMessage}>
         {view === 'update' ? (
           <UpdateForm {...form} />
         ) : view === 'edit' ? (
@@ -563,7 +561,7 @@ function ClaimView({
             }}
           />
         ) : null}
-      </div>
+      </FormMessage>
     )
   }
   const hasFoot =

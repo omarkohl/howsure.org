@@ -6,7 +6,6 @@ import { redirect } from '../navigation'
 import { pathFor } from '../routes'
 import { decodeWagerFromHash } from '../storage/urlHash'
 import { getOwner } from './account'
-import { MAX_OTHERS } from './bets'
 import {
   againInHash,
   claimPath,
@@ -26,17 +25,16 @@ import Why from '../learn/Why'
 import { OfflineNote } from './notes'
 import { findWaiting } from './outbox'
 import SavedBefore from './SavedBefore'
-import { GroupChoice, StakeFields } from './table/BetFields'
+import { GroupsOfBet, StakeFields } from './table/BetFields'
 import PassDevice from './table/PassDevice'
-import PeopleSheet, { ROW } from './table/PeopleSheet'
-import { isGuest, outsidersOf, seated, type Friend } from './table/people'
-import { waysToInvite } from './table/invite'
+import { betName } from './table/betName'
+import type { Friend } from './table/people'
+import TableOfPeople from './table/TableOfPeople'
+import TooMany from './table/TooMany'
 import WhyNot from './table/WhyNot'
-import RoundTable, { PLACES } from './table/RoundTable'
 import Certainty from './Certainty'
-import { QUESTION } from '../ui/seats'
+import ClaimInput from './ClaimInput'
 import Split from '../ui/Split'
-import { useKnown } from './table/useKnown'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, Page, TextArea } from '../ui'
 import Unsaved from './Unsaved'
@@ -247,11 +245,7 @@ function NewForm({
                   ? t('Save')
                   : isBetween
                     ? t('Bet between {names}', { names: listOf(people.map(p => p.name)) })
-                    : guests.length === people.length
-                      ? t('Bet with {names}', { names: listOf(people.map(p => p.name)) })
-                      : t('Invite {names}', {
-                          names: listOf(people.filter(p => !isGuest(p)).map(p => p.name)),
-                        })}
+                    : betName(people)}
             </Button>
           )}
         </>
@@ -297,15 +291,10 @@ function NewForm({
       </Unsaved>
       <div className="mt-1 space-y-7">
         <div>
-          <input
-            aria-label={t('Claim')}
-            placeholder={t('It will snow on New Year’s Eve')}
+          <ClaimInput
             autoFocus={hasKeyboard()}
-            autoComplete="off"
-            enterKeyHint="next"
             value={draft.text}
-            onChange={event => change({ text: event.target.value })}
-            className="min-h-12 w-full border-b-3 border-gray-900 bg-transparent text-xl text-gray-900 placeholder:text-gray-500 focus:border-blue-600 focus:outline-none"
+            onChange={text => change({ text })}
           />
           <Why lesson="question" text="What is a good question?" />
           <details open={!fitsQuickForm({ ...draft, note: '', bet: undefined })}>
@@ -348,18 +337,9 @@ function NewForm({
           onChange={change}
         />
         {isBet && (
-          <GroupChoice
-            key={people.map(p => p.key).join()}
-            fitting={fitting}
-            chosen={seenBy.map(g => g.id)}
-            outsiders={
-              bet.groups
-                ? []
-                : outsidersOf(
-                    groups.find(g => g.id === bet.table),
-                    people
-                  )
-            }
+          <GroupsOfBet
+            bet={bet}
+            {...{ groups, fitting, seenBy }}
             onChange={groups => changeBet({ groups })}
           />
         )}
@@ -400,101 +380,4 @@ const hasKeyboard = () => !window.matchMedia?.('(pointer: coarse)').matches
 /** Why the page of the claim has opened with the form for the bet */
 export interface NotStarted {
   notStarted?: string
-}
-
-const TooMany = ({ people }: { people: Friend[] }) =>
-  people.length >= MAX_OTHERS && (
-    <p role="status" className="text-center text-sm text-gray-900">
-      {t('A wager has room for 8 people, you included.')}
-    </p>
-  )
-
-/** The usual friends. A tap is enough to bet with somebody. */
-function TableOfPeople({
-  bet: { people, table, isOfOthers },
-  text,
-  groups,
-  known,
-  onChange,
-}: {
-  bet: NewBet
-  text: string
-  groups: ReturnType<typeof useKnown>['groups']
-  known: Friend[]
-  onChange: (change: Partial<NewBet>) => void
-}) {
-  const [isSearching, setIsSearching] = useState(false)
-  // Those of the table from which the user has come are the nearest. Here, nobody sits at the table of a group
-  const group = groups.find(g => g.id === table)
-  const isNear = (f: Friend) => !!f.username && !!group?.usernames.includes(f.username)
-  const nearest = [...known.filter(isNear), ...known.filter(f => !isNear(f))]
-  const { seats, more } = seated(nearest, people, PLACES)
-  const toggle = (friend: Friend) => {
-    const isIn = people.some(p => p.key === friend.key)
-    if (!isIn && people.length >= MAX_OTHERS) return
-    onChange({
-      people: isIn ? people.filter(p => p.key !== friend.key) : [...people, friend],
-    })
-  }
-  return (
-    <>
-      <RoundTable
-        label={t('Who bets with you?')}
-        seats={seats}
-        more={more}
-        chosen={people}
-        isYouOn={!isOfOthers}
-        onYou={() => onChange({ isOfOthers: !isOfOthers })}
-        onToggle={toggle}
-        onMore={() => setIsSearching(true)}
-      >
-        <p className={QUESTION}>
-          {text ||
-            (people.length === 0
-              ? t('Tap whoever sees it differently')
-              : listOf([...(isOfOthers ? [] : [t('You')]), ...people.map(p => p.name)]))}
-        </p>
-      </RoundTable>
-      <PeopleSheet
-        title={t('Who bets with you?')}
-        isOpen={isSearching}
-        people={[...people.filter(p => !known.some(k => k.key === p.key)), ...nearest]}
-        groups={groups}
-        chosen={people}
-        onToggle={toggle}
-        onClose={() => setIsSearching(false)}
-        extra={(typed, done) => (
-          <Strangers
-            typed={typed}
-            onInvite={friend => {
-              toggle(friend)
-              done()
-            }}
-          />
-        )}
-      />
-    </>
-  )
-}
-
-/** For somebody with whom the user has never bet */
-function Strangers({ typed, onInvite }: { typed: string; onInvite: (friend: Friend) => void }) {
-  if (!typed) {
-    return (
-      <p className="text-sm text-gray-700">
-        {t('For somebody new, type a name, a username or an email address.')}
-      </p>
-    )
-  }
-  return (
-    <ul aria-label={t('Invite')} className="-mx-2">
-      {waysToInvite(typed).map(({ friend, text }) => (
-        <li key={friend.key}>
-          <button type="button" onClick={() => onInvite(friend)} className={ROW}>
-            <span className="font-medium wrap-anywhere text-blue-700 underline">{text}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  )
 }

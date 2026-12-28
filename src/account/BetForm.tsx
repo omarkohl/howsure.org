@@ -1,83 +1,121 @@
 import { useState } from 'react'
-import PayoutPreview from '../components/PayoutPreview'
-import {
-  basisOfBet,
-  betDraftName,
-  completed,
-  draftBetters,
-  MAX_OTHERS,
-  newBetDraft,
-  rounding,
-  toRound,
-  toWager,
-} from './bets'
-import { ClaimForm, type FormProps } from './ClaimForms'
-import { inWords } from './claims'
-import { AmountField, NumbersField } from './fields'
-import NewPeople from './NewPeople'
-import { toHundredths } from './ownNumbers'
-import { WHEN_IT_STARTS } from './startRule'
-import { toNextOnEnter } from './toNumbersOnEnter'
-import GroupsField from './GroupsField'
-import GroupsSeeIt from './GroupsSeeIt'
+import { listOf, t } from '../i18n'
+import Trans from '../i18n/Trans'
 import { TextArea } from '../ui'
+import { betDraftName, betDraftOf, completed, newBetForm, toRound, type BetFormDraft } from './bets'
+import Certainty from './Certainty'
+import { FormPage } from './ClaimForms'
+import { asOutcomes, inWords, type GuestBet, type NewBet } from './claims'
+import { NumbersField } from './fields'
+import GroupsSeeIt from './GroupsSeeIt'
+import { numbersFor, toHundredths } from './ownNumbers'
+import { GroupsOfBet, StakeFields } from './table/BetFields'
+import { betName } from './table/betName'
+import PassDevice from './table/PassDevice'
+import TableOfPeople from './table/TableOfPeople'
+import TooMany from './table/TooMany'
+import { useBet } from './useBet'
 import { useDraft } from './useDraft'
-import { useOwnGroups } from './useOwnGroups'
+import { useSaving, type FormProps } from './useSaving'
 import { usePresentNumbers } from './useWaiting'
 
-/**
- * Makes a wager of a prediction. The user types the numbers of people who are here; whoever is invited types
- * their own.
- */
-export function BetForm(props: FormProps) {
-  const { claim } = props
-  const { draft, change, clear } = useDraft(betDraftName(claim), newBetDraft, basisOfBet)
-  const ownGroups = useOwnGroups(draft.groups)
-  const bet = completed(claim, { ...draft, groups: ownGroups.kept }, usePresentNumbers(claim))
-  const { outcomes, own, guests, invited, stakes } = bet
-  const others = guests.length + invited.length
-  const invites = invited.length > 0
-  const haveOwnAmounts = guests.length > 0 && guests.every(g => g.maxBet)
+/** Makes a wager of a prediction: the same as the form for a new one, but what it is about is there already. */
+export function BetForm({ claim, onCancel, ...props }: FormProps) {
+  const { draft, change, clear } = useDraft<BetFormDraft>(betDraftName(claim), newBetForm)
+  const { bet } = draft
+  const changeBet = (what: Partial<NewBet>) => change({ bet: { ...bet, ...what } })
+  const { people, guests, stakes, groups, known, fitting, seenBy, decided, retryGroups } =
+    useBet(bet)
+  const { busy, error, send } = useSaving({
+    ...props,
+    clear,
+    onRefused: ({ code }) => {
+      if (code === 'not_found') retryGroups() // a group is gone
+    },
+  })
+  const present = usePresentNumbers(claim)
+  const outcomes = asOutcomes(claim)
+  const own = numbersFor(outcomes, draft.own ?? present)
   // Only at first: from then on, the user opens and closes it
   const [startsOpen] = useState(draft.own !== null || draft.note !== '')
-  // Whoever is filled in already needs no name
-  const [startsInField] = useState(() =>
-    [...draft.guests.map(g => g.name), ...draft.invited.map(p => p.text)].includes('')
-  )
+  const [isPassing, setIsPassing] = useState(false)
+  const [problem, setProblem] = useState('')
 
+  const start = (guestBets: Record<string, GuestBet> = {}) => {
+    const bet = betDraftOf(claim, { ...decided, guestBets }, draft)
+    const names = decided.groups.map(g => g.name)
+    send({
+      ...{ kind: 'bet', claim, body: toRound(completed(claim, bet, present)) },
+      ...(names.length > 0 && { groups: names }),
+    })
+  }
+  const submit = () => {
+    if (people.length === 0) return
+    if (bet.maxBet.lessThan('0.01')) return setProblem(t('Say how much is at stake.'))
+    setProblem('')
+    if (guests.length > 0) setIsPassing(true)
+    else start()
+  }
+
+  if (isPassing && guests.length > 0) {
+    return (
+      <PassDevice
+        text={claim.text}
+        {...{ outcomes, guests, stakes, busy, error }}
+        onDone={start}
+        onCancel={() => setIsPassing(false)}
+      />
+    )
+  }
   return (
-    <ClaimForm
-      title="What do the others think?"
-      submitLabel={invites ? 'Send invitations' : 'Start wager'}
-      onEnter={toNextOnEnter}
-      startsInField={startsInField}
-      change={{
-        kind: 'bet',
-        claim,
-        body: toRound(bet),
-        ...(ownGroups.kept.length > 0 && { groups: ownGroups.kept.map(g => g.name) }),
+    <FormPage
+      title={t('What do the others think?')}
+      claim={claim}
+      table={
+        <TableOfPeople
+          isYouFixed
+          bet={bet}
+          text={claim.text}
+          groups={groups}
+          known={known}
+          onChange={changeBet}
+        />
+      }
+      below={<TooMany people={people} />}
+      submitLabel={people.length > 0 ? betName(people) : null}
+      withoutConnection={t(
+        'Save it anyway: it waits on this device and is sent when there is a connection.'
+      )}
+      busy={busy}
+      error={problem || error}
+      onSubmit={submit}
+      onCancel={() => {
+        clear()
+        onCancel()
       }}
-      onRefused={({ code }) => {
-        if (code === 'not_found') ownGroups.retry()
-      }}
-      clear={clear}
-      {...props}
     >
+      {people.length === 0 && <p className="text-gray-900">{t('Tap whoever bets with you.')}</p>}
       <div>
-        <p className="mb-2 text-sm text-gray-700">
-          Your prediction is saved. It becomes a wager when you start it here.
-        </p>
         <p className="wrap-anywhere text-gray-900">
-          You say <strong>{inWords(claim.outcomes, toHundredths(own))}</strong>.
+          <Trans
+            text="You say {numbers}."
+            numbers={<strong>{inWords(claim.outcomes, toHundredths(own))}</strong>}
+          />
         </p>
         <details open={startsOpen}>
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-blue-700">
-            Change my numbers, or say why
+          <summary className="min-h-11 py-2 text-sm font-medium text-blue-700">
+            {t('Change my number, or say why')}
           </summary>
-          <div className="mt-2 space-y-6">
-            <NumbersField outcomes={outcomes} numbers={own} onChange={own => change({ own })} />
+          <div className="mt-2 space-y-4">
+            <NumbersField
+              whose={t('Your')}
+              outcomes={outcomes}
+              numbers={own}
+              onChange={own => change({ own })}
+            />
+            <Certainty numbers={own.map(n => n.probability.toNumber())} />
             <TextArea
-              label="Why?"
+              label={t('Why do you think so?')}
               optional
               value={draft.note}
               onChange={note => change({ note })}
@@ -86,47 +124,24 @@ export function BetForm(props: FormProps) {
         </details>
         <GroupsSeeIt claim={claim} />
       </div>
-
-      <NewPeople
-        outcomes={outcomes}
-        guests={draft.guests}
-        invited={draft.invited}
-        room={MAX_OTHERS - others}
-        onChange={change}
-      />
-
-      <div>
-        <AmountField
-          label={
-            haveOwnAmounts
-              ? 'You bet at most'
-              : !invites
-                ? undefined
-                : guests.length > 0
-                  ? 'You and your guests bet at most'
-                  : 'You bet at most'
-          }
-          maxBet={draft.maxBet}
-          stakes={stakes}
-          onChange={change}
-        />
-        <p className="mt-2 text-sm text-gray-600">
-          {invites
-            ? `The people you invite choose their own amounts. The lowest one counts for everybody: whoever is further off pays the others, up to that. All numbers, amounts and notes stay hidden until the wager starts. ${WHEN_IT_STARTS}`
-            : `Whoever is further off pays the others, up to ${haveOwnAmounts ? 'the lowest amount' : 'this amount'}.`}
-          {rounding(1 + others, stakes)}
-        </p>
-      </div>
-      <GroupsField own={ownGroups} invites={invites} onChange={groups => change({ groups })} />
-      {!invites && (
-        <PayoutPreview
-          {...toWager(draftBetters(bet))}
-          outcomes={outcomes}
-          stakes={stakes}
-          claim={claim.text}
-          resolvedOutcomeId={null}
-        />
+      {people.length > 0 && (
+        <>
+          <StakeFields bet={bet} stakes={stakes} onChange={changeBet} />
+          <GroupsOfBet
+            bet={bet}
+            {...{ groups, fitting, seenBy }}
+            onChange={groups => changeBet({ groups })}
+          />
+          <p className="text-sm wrap-anywhere text-gray-700">
+            {guests.length > 0
+              ? t(
+                  'Next, you give the device to {names}. Nobody sees your number and your amount until then.',
+                  { names: listOf(guests.map(p => p.name)) }
+                )
+              : t('Nobody sees your number before the others have said theirs.')}
+          </p>
+        </>
       )}
-    </ClaimForm>
+    </FormPage>
   )
 }

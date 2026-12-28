@@ -116,27 +116,41 @@ export default function ShareForm({
       onCancel={onCancel}
     >
       {asks && <p className="text-sm wrap-anywhere text-gray-700">{whoHasToAgree(claim)}</p>}
-      <fieldset className="space-y-1">
-        <legend className="text-sm font-medium text-gray-900">Which group?</legend>
+      <fieldset className="space-y-2">
+        <legend className="mb-2 font-semibold text-gray-900">Which group?</legend>
         {groups.map(({ id, name, members }) => (
-          <label key={id} className="flex min-h-11 items-center gap-3 text-gray-900">
+          <label
+            key={id}
+            className="flex min-h-14 items-center gap-3 rounded-2xl border border-gray-300 px-4 text-gray-900 has-checked:border-blue-600 has-checked:bg-blue-50 has-focus-visible:ring-2 has-focus-visible:ring-blue-500"
+          >
             <input
               type="radio"
               name="group"
+              aria-label={`${name}, ${inMembers(members)}`}
               checked={id === group?.id}
               onChange={() => setChosen({ id, name })}
-              className="h-5 w-5 shrink-0"
+              className="size-5 shrink-0"
             />
             <span className="min-w-0 wrap-anywhere">
-              {name}, {inMembers(members)}
+              <span className="font-semibold">{name}</span>{' '}
+              <span className="text-sm text-gray-700">{inMembers(members)}</span>
             </span>
           </label>
         ))}
         <GoneGroups groups={gone} />
       </fieldset>
-      <div className="space-y-2 text-sm text-gray-700">
-        <h2 className="font-medium text-gray-900">What the group sees</h2>
-        {isOfWager ? <WhatTheGroupSees /> : <OfTheLog claim={claim} />}
+      <div className="text-sm text-gray-700">
+        <p>
+          {isOfWager
+            ? 'All in the group see the numbers, notes and amounts of everybody, but only after the start.'
+            : 'All in the group see your numbers and notes for this, also those that you add later.'}
+        </p>
+        <details>
+          <summary className="min-h-11 py-2 font-medium text-blue-700">
+            What exactly does the group see?
+          </summary>
+          {isOfWager ? <WhatTheGroupSees /> : <OfTheLog claim={claim} />}
+        </details>
       </div>
     </FormPage>
   )

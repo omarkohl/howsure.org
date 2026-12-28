@@ -1,5 +1,6 @@
 import { answerOf, draftOfAnswer, toAnswer } from './bets'
-import { ClaimForm, type FormProps } from './ClaimForms'
+import { ClaimForm } from './ClaimForms'
+import type { FormProps } from './useSaving'
 import { asOutcomes, type Claim } from './claims'
 import { AmountField, NumbersField } from './fields'
 import { answerDraft } from './keepForAnswer'
@@ -78,9 +79,7 @@ export default function AnswerForm({
             outcomes={outcomes}
             guests={draft.newGuests}
             room={roomIn(claim) - draft.newGuests.length}
-            isOptional
-            canInvite={false}
-            onChange={({ guests }) => guests && change({ newGuests: guests })}
+            onChange={guests => change({ newGuests: guests })}
           />
         </>
       )}

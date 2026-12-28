@@ -1,8 +1,9 @@
 import Decimal from 'decimal.js'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
-import { getStakeName } from '../domain/stakes'
 import type { Outcome, Prediction } from '../domain/wager'
+import { t } from '../i18n'
+import Why from '../learn/Why'
 import Link from '../Link'
 import { redirect } from '../navigation'
 import { getOwner, hasAccount, nameOf, useAccount } from './account'
@@ -13,7 +14,8 @@ import { amountInWords, toAmount } from './bets'
 import { problemOfOwn } from './checks'
 import { claimPath, formatDay, fullName, inWords, toEntry, type Claim } from './claims'
 import { dropDraft, readDraft, writeDraft } from './drafts'
-import { AmountField, NumbersField } from './fields'
+import Certainty from './Certainty'
+import { NumbersField } from './fields'
 import { focusOnMount } from './focusOnMount'
 import { inMembers } from './groups'
 import { invalid } from './invalid'
@@ -22,6 +24,12 @@ import { keepForAnswer } from './keepForAnswer'
 import LoadFailed from './LoadFailed'
 import LogInFirst from './LogInFirst'
 import { CARD, NOTE } from './looks'
+import { AmountPicker } from './table/BetFields'
+import { account, guest } from './table/people'
+import Bubble from '../ui/Bubble'
+import { QUESTION } from '../ui/seats'
+import Split from '../ui/Split'
+import TableOf, { type Seat } from '../ui/TableOf'
 import { OfflineNote } from './notes'
 import { numbersFor } from './ownNumbers'
 import { preload } from './preload'
@@ -137,8 +145,8 @@ function Typed({ link, children }: { link: string; children: ReactNode }) {
 const hasInviter = ({ inviter }: Offer) => inviter.username !== null
 const titleOf = (offer: Offer) =>
   hasInviter(offer)
-    ? `${fullName(offer.inviter)} invites you to a wager`
-    : 'You are invited to a wager'
+    ? t('{name} invites you to a wager', { name: fullName(offer.inviter) })
+    : t('You are invited to a wager')
 
 const justAsk = <T,>(request: Promise<T>) => request
 
@@ -158,16 +166,52 @@ function ForVisitor({
   if (failure) return <Failed failure={failure} onRetry={() => void look()} />
   if (!offer) return <Page title="Loading…">{null}</Page>
   return (
-    <Page title={titleOf(offer)}>
-      <div className="mt-2 space-y-4 text-gray-700">
+    <Split table={<AtTable offer={offer} />}>
+      <h1
+        tabIndex={-1}
+        className="text-2xl font-semibold wrap-anywhere text-gray-900 focus:outline-none"
+      >
+        {titleOf(offer)}
+      </h1>
+      <div className="mt-3 space-y-4 text-gray-700">
         <p>
-          A wager between friends: everybody says how likely something is, and whoever is further
-          off pays the others. This site only does the calculation. No money goes through it.
+          {t(
+            'A wager between friends: everybody says how likely something is, and whoever is further off pays the others. This site only does the calculation. No money goes through it.'
+          )}
         </p>
-        <LogInFirst isNew={isNew}>You see what it is about after you have logged in.</LogInFirst>
+        <LogInFirst isNew={isNew}>
+          {t('You see what it is about after you have logged in.')}
+        </LogInFirst>
         <Decline offer={offer} link={link} onDeclined={() => setHasDeclined(true)} />
       </div>
-    </Page>
+    </Split>
+  )
+}
+
+/** Who sits there already. Before the login, one sees only who invites. */
+function AtTable({ offer: { inviter, claim } }: { offer: Offer }) {
+  const you: Seat = { id: 'you', name: t('You'), isYou: true, person: null }
+  const seatOf = ({ kind, name, username }: Offered['people'][number], i: number): Seat => ({
+    ...{ id: String(i), isYou: false, isGuest: kind === 'guest' },
+    name: name ?? fullName({ name, username }),
+    person: username ? account(username, name) : guest(name ?? ''),
+    says: <Bubble isDark>{t('ready')}</Bubble>,
+  })
+  const others = claim
+    ? [
+        ...claim.people.map(seatOf),
+        ...claim.invited.map((label, i) => ({
+          ...{ id: `invited ${i}`, name: label === BY_EMAIL ? t('Invited by email') : label },
+          ...{ isYou: false, person: guest(label), says: <Bubble>{t('hm…')}</Bubble> },
+        })),
+      ]
+    : inviter.username
+      ? [seatOf({ ...inviter, kind: 'account' }, 0)]
+      : []
+  return (
+    <TableOf label={t('Who takes part')} seats={[you, ...others]}>
+      <p className={QUESTION}>{claim ? claim.text : t('What do you think?')}</p>
+    </TableOf>
   )
 }
 
@@ -193,15 +237,19 @@ function Decline({
     })
   return (
     <>
-      <Button onClick={() => setIsAsked(true)}>Do not take part</Button>
+      <Button look="quiet" onClick={() => setIsAsked(true)}>
+        {t('Do not take part')}
+      </Button>
       {error && <ErrorText>{error}</ErrorText>}
       <ConfirmDialog
         isOpen={isAsked}
         onClose={() => setIsAsked(false)}
         onConfirm={() => void decline()}
-        title="Do not take part?"
-        message={`${offer.inviter.name ?? 'Whoever has invited you'} sees that you do not take part. ${needsLogin(link) ? 'The invitation ends.' : 'This link stops working.'}`}
-        confirmLabel="Do not take part"
+        title={t('Do not take part?')}
+        message={`${t('{name} sees that you do not take part.', {
+          name: offer.inviter.name ?? t('Whoever has invited you'),
+        })} ${needsLogin(link) ? t('The invitation ends.') : t('This link stops working.')}`}
+        confirmLabel={t('Do not take part')}
       />
     </>
   )
@@ -383,116 +431,122 @@ function JoinForm({
       }
     })
   return (
-    <Page title={titleOf(offer)} headingRef={headingRef}>
+    <Split
+      table={<AtTable offer={offer} />}
+      form={{
+        'aria-label': t('Your numbers'),
+        onKeyDownCapture: toNextOnEnter,
+        onSubmit: event => {
+          event.preventDefault()
+          void join()
+        },
+      }}
+      foot={
+        <div className="flex items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <Button submit wide look="primary">
+              {busy ? t('Sending…') : t('Take part')}
+            </Button>
+          </div>
+          <div className="shrink-0">
+            <Decline offer={offer} link={link} onDeclined={onDeclined} />
+          </div>
+        </div>
+      }
+    >
+      <h1
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-sm font-medium wrap-anywhere text-gray-700 focus:outline-none"
+      >
+        {titleOf(offer)}
+      </h1>
       {hasChanged && (
         <p
           role="alert"
-          className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-gray-900"
+          className="mt-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-gray-900"
         >
-          The wager has changed since you have typed your numbers, and nothing was sent. Read it
-          again, and check your numbers before you take part.
+          {t(
+            'The wager has changed since you have typed your numbers, and nothing was sent. Read it again, and check your numbers before you take part.'
+          )}
         </p>
       )}
-      <section aria-labelledby="offered" className={`${CARD} mt-4 space-y-3 text-sm text-gray-900`}>
-        <h2 id="offered" className="text-lg font-semibold wrap-anywhere">
+      <section aria-labelledby="offered" className="mt-1">
+        <h2 id="offered" className="text-2xl font-semibold wrap-anywhere text-gray-900">
           {claim.text}
         </h2>
         {claim.details && <p className={NOTE}>{claim.details}</p>}
-        <dl className="space-y-1">
-          <Row name="Outcomes">{claim.outcomes.join(', ')}</Row>
-          {claim.expectedOn && <Row name="Result expected on">{formatDay(claim.expectedOn)}</Row>}
-          <Row name="Bet in">{getStakeName(claim.stakes)}</Row>
-        </dl>
-        <div>
-          <p id="who" className="text-gray-600">
-            Who takes part
+        {claim.expectedOn && (
+          <p className="mt-1 text-sm text-gray-700">
+            {t('Known by {day}', { day: formatDay(claim.expectedOn) })}
           </p>
-          <ul aria-labelledby="who" className="wrap-anywhere">
-            {claim.people.map((person, i) => (
-              <li key={i}>
-                {fullName(person)}
-                {person.kind === 'guest' && ', without an account'}
-              </li>
-            ))}
-            {claim.invited.map((label, i) => (
-              <li key={`invited-${i}`}>{label === BY_EMAIL ? label : `${label}, invited`}</li>
-            ))}
-          </ul>
-        </div>
-        {claim.groups.length > 0 && (
-          <div className="space-y-1">
-            <p id="groups" className="text-gray-600">
-              Which groups see this wager
-            </p>
-            <ul aria-labelledby="groups" className="wrap-anywhere">
-              {claim.groups.map(({ name, members, member }, i) => (
-                <li key={i}>
-                  {name}, {inMembers(members)}
-                  {member && ', you are one of them'}
-                </li>
-              ))}
-            </ul>
-            <p>
-              Everybody in {claim.groups.length === 1 ? 'it' : 'them'}, now or later, sees all
-              numbers, notes and amounts, also yours, after the start, and who has to pay. If you
-              take part, you agree to that.
-            </p>
-          </div>
         )}
       </section>
       <OfflineNote>
-        You can only take part with one. What you type stays here until you close this tab.
+        {t('You can only take part with one. What you type stays here until you close this tab.')}
       </OfflineNote>
-      <form
-        noValidate
-        aria-label="Your numbers"
-        onKeyDownCapture={toNextOnEnter}
-        onSubmit={event => {
-          event.preventDefault()
-          void join()
-        }}
-        className="mt-6 space-y-6"
-      >
+      <div className="mt-6 space-y-7">
         <div>
-          <p className="mb-2 font-medium text-gray-900">How sure are you?</p>
+          <h3 className={HEADING}>{t('How likely is it?')}</h3>
           <NumbersField
+            whose={t('Your')}
             outcomes={outcomes}
             numbers={numbers}
             onChange={numbers => change({ numbers })}
           />
+          <Certainty numbers={numbers.map(n => n.probability.toNumber())} />
+          <Why lesson="find" text="How do I find my number?" />
         </div>
-        <TextArea label="Why?" optional value={draft.note} onChange={note => change({ note })} />
-        <div>
-          <AmountField
-            label="You bet at most"
+        <TextArea
+          label={t('Why do you think so?')}
+          optional
+          value={draft.note}
+          onChange={note => change({ note })}
+        />
+        <section aria-label={t('What is at stake?')} className="space-y-3">
+          <div className="flex items-baseline justify-between gap-4">
+            <h3 className={HEADING}>{t('What is at stake?')}</h3>
+            <Why lesson="why" text="Why a stake?" />
+          </div>
+          <AmountPicker
             maxBet={draft.maxBet}
             stakes={claim.stakes}
             isUnitFixed
             onChange={({ maxBet }) => maxBet && change({ maxBet })}
           />
-          <p className="mt-2 text-sm text-gray-600">
-            The lowest amount of all counts for everybody: whoever is further off pays the others,
-            up to that.
+          <p className="text-sm text-gray-600">
+            {t('Whoever is further off pays the others, up to this amount.')}{' '}
+            {t('The others choose their own amounts. The lowest one counts for everybody.')}
           </p>
-        </div>
-        <p className="text-sm text-gray-700">
-          Nobody sees your numbers, amount and note before the wager starts. Until then you can
-          change them or leave. After that, all who take part{' '}
-          {claim.groups.length > 0 && 'and the groups above '}
-          see them, and the bet counts. {WHEN_IT_STARTS}
-        </p>
-        {hasAccount(account) && (
-          <p className="text-sm wrap-anywhere text-gray-700">
-            You take part as <strong>{nameOf(account)}</strong>
-            {nameOf(account) !== account.username && ` (${account.username})`}.
+        </section>
+        {claim.groups.length > 0 && <SeenBy groups={claim.groups} />}
+        <div className="text-sm text-gray-700">
+          <p>
+            {t(
+              'Nobody sees your numbers, amount and note before the wager starts. Until then you can change them or leave.'
+            )}
           </p>
-        )}
-        {error && <ErrorText>{error}</ErrorText>}
-        <div className="flex flex-wrap gap-3">
-          <Button submit look="primary">
-            {busy ? 'Sending…' : 'Take part'}
-          </Button>
-          <Decline offer={offer} link={link} onDeclined={onDeclined} />
+          <details>
+            <summary className="min-h-11 py-2 font-medium text-blue-700">
+              {t('When does it start?')}
+            </summary>
+            <p>
+              {t(WHEN_IT_STARTS)}{' '}
+              {claim.groups.length > 0
+                ? t('After that, all who take part and the groups see them, and the wager counts.')
+                : t('After that, all who take part see them, and the wager counts.')}
+            </p>
+          </details>
+          {hasAccount(account) && (
+            <p className="wrap-anywhere">
+              {t('You take part as {name}.', {
+                name:
+                  nameOf(account) === account.username
+                    ? account.username
+                    : `${nameOf(account)} (${account.username})`,
+              })}
+            </p>
+          )}
           {username && (
             <BlockButton
               person={{ ...offer.inviter, username }}
@@ -503,19 +557,37 @@ function JoinForm({
             />
           )}
         </div>
-      </form>
-    </Page>
+        {error && <ErrorText>{error}</ErrorText>}
+      </div>
+    </Split>
+  )
+}
+
+const HEADING = 'font-semibold text-gray-900'
+
+/** Whoever joins agrees that these see it too. */
+function SeenBy({ groups }: { groups: Offered['groups'] }) {
+  return (
+    <section aria-labelledby="groups" className="text-sm text-gray-700">
+      <h3 id="groups" className={`text-base ${HEADING}`}>
+        {t('Who else can see it?')}
+      </h3>
+      <ul aria-labelledby="groups" className="wrap-anywhere text-gray-900">
+        {groups.map(({ name, members, member }, i) => (
+          <li key={i}>
+            {name}, {inMembers(members)}
+            {member && `, ${t('you are one of them')}`}
+          </li>
+        ))}
+      </ul>
+      <p>
+        {t(
+          'Everybody there, now or later, sees all numbers, notes and amounts, also yours, after the start, and who has to pay. If you take part, you agree to that.'
+        )}
+      </p>
+    </section>
   )
 }
 
 /** How the server calls somebody whose address was typed */
 const BY_EMAIL = 'Invited by email'
-
-function Row({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap gap-x-2">
-      <dt className="text-gray-600">{name}</dt>
-      <dd className="wrap-anywhere">{children}</dd>
-    </div>
-  )
-}

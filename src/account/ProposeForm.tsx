@@ -1,6 +1,7 @@
 import { call } from './api'
 import { labelsOf, resultInWords, type Claim } from './claims'
-import { FormPage, type FormProps } from './ClaimForms'
+import { FormPage } from './ClaimForms'
+import type { FormProps } from './useSaving'
 import { today, whenKnown } from './days'
 import { invalid } from './invalid'
 import Pills from '../ui/Pills'

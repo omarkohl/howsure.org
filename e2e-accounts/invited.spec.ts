@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
+import { inviteByLink, inviteUser } from './helpers/people'
 import { expect, goByMenu, predict, signUp, test } from './helpers/test'
 
 /** What is around the page of a wager with others: the start page, the lists, mails and blocks. */
@@ -20,15 +21,10 @@ const confirm = (page: Page, name: string) =>
 async function invite(page: Page, claim: string, username: string, ...links: string[]) {
   await predict(page, claim, '71')
   await button(page, 'Make it a wager').click()
-  await button(page, '+ Invite someone').click()
-  await page.getByRole('textbox', { name: 'Username' }).fill(username)
-  for (const name of links) {
-    await button(page, '+ Invite someone').click()
-    await button(page, 'Only a link').last().click()
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name)
-  }
+  await inviteUser(page, username)
+  for (const name of links) await inviteByLink(page, name)
   await amount(page).fill('20')
-  await button(page, 'Send invitations').click()
+  await page.getByRole('button', { name: /^Invite / }).click()
   await expect(page.getByRole('region', { name: /^Waiting for/ })).toContainText(username)
 }
 

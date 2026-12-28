@@ -30,7 +30,8 @@ export default function RoundTable({
   more: number
   chosen: Friend[]
   isYouOn: boolean
-  onYou: () => void
+  /** Not there if the user takes part in any case */
+  onYou?: () => void
   onToggle: (friend: Friend) => void
   /** Opens the list of all, where one can also add somebody */
   onMore: () => void
@@ -44,6 +45,7 @@ export default function RoundTable({
       <button
         type="button"
         aria-pressed={isYouOn}
+        disabled={!onYou}
         onClick={onYou}
         style={seatAt(0, places)}
         className={`group rounded-xl focus:outline-none ${SEAT}`}
@@ -101,7 +103,7 @@ export default function RoundTable({
 /** Whoever takes part has a tick: a ring alone is hard to see around a dark face. */
 const Ring = ({ isOn, children }: { isOn: boolean; children: ReactNode }) => (
   <span
-    className={`relative rounded-full p-1 transition-transform group-hover:scale-110 group-focus-visible:outline-3 group-focus-visible:outline-offset-4 group-focus-visible:outline-blue-500 motion-reduce:transition-none ${
+    className={`relative rounded-full p-1 transition-transform group-focus-visible:outline-3 group-focus-visible:outline-offset-4 group-focus-visible:outline-blue-500 group-enabled:group-hover:scale-110 motion-reduce:transition-none ${
       isOn ? 'bg-white ring-4 ring-blue-600' : ''
     }`}
   >

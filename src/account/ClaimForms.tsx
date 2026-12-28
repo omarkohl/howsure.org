@@ -1,8 +1,15 @@
-import { useId, type KeyboardEvent, type ReactNode } from 'react'
+import { useContext, useId, type KeyboardEvent, type ReactNode } from 'react'
+import { t } from '../i18n'
+import Split from '../ui/Split'
+import Certainty from './Certainty'
+import ClaimInput from './ClaimInput'
+import { FormMessage } from './formMessage'
+import PeopleAtTable from './PeopleAtTable'
 import {
   basisOfEdit,
   draftName,
   draftOf,
+  fitsQuickForm,
   hasOtherOutcomes,
   isWager,
   asOutcomes,
@@ -12,8 +19,6 @@ import {
   type Claim,
   type ClaimDraft,
 } from './claims'
-import { ApiError } from './api'
-import { save } from './delivery'
 import { ExpectedField, MoreFields, NumbersField } from './fields'
 import { focusOnMount } from './focusOnMount'
 import { OfflineNote } from './notes'
@@ -22,20 +27,10 @@ import { numbersFor } from './ownNumbers'
 import GroupsSeeIt from './GroupsSeeIt'
 import { groupsSee, updateName, youSeeIt } from './sharing'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
-import { Button, ErrorText, TextArea, TextField } from '../ui'
+import { Button, ErrorText, TextArea } from '../ui'
 import { useDraft } from './useDraft'
-import { useIsOpen } from './useIsOpen'
-import { useRequest } from './useRequest'
+import { useSaving, type FormProps } from './useSaving'
 import { usePresentNumbers } from './useWaiting'
-
-export interface FormProps {
-  claim: Claim
-  /** With whether the form is still there: the answer can take long */
-  onSaved: (claim: Claim, isOpen: boolean) => void
-  /** It waits for a connection, or the claim has changed elsewhere in the meantime */
-  onNotSaved: (why: 'waiting' | 'conflict', isOpen: boolean) => void
-  onCancel: () => void
-}
 
 /** New numbers of the user, in a wager only for the log. They start with the last ones. */
 export function UpdateForm(props: FormProps) {
@@ -65,6 +60,7 @@ export function UpdateForm(props: FormProps) {
         numbers={numbers}
         onChange={numbers => change({ numbers })}
       />
+      <Certainty numbers={numbers.map(n => n.probability.toNumber())} />
       <TextArea
         label="What has changed?"
         optional
@@ -85,33 +81,35 @@ export function EditForm(props: FormProps) {
   const see = groupsSee(claim, 'still ')
   return (
     <ClaimForm
-      title="Edit"
+      title={t('Edit')}
+      about={draft.text}
       change={{ kind: 'edit', claim, body: toChange(claim, draft) }}
       clear={edit.clear}
       {...props}
     >
       {claim.may.changeText ? (
         <>
-          <TextField
-            label="Claim"
-            autoComplete="off"
-            wide
-            value={draft.text}
-            onChange={text => change({ text })}
-          />
-          <MoreFields
-            draft={draft}
-            onChange={change}
-            outcomesFixedBy={
-              claim.may.changeOutcomes
-                ? undefined
-                : claim.result
-                  ? 'there is a result'
-                  : isWager(claim)
-                    ? 'people have bet on them'
-                    : 'there are older numbers for them'
-            }
-          />
+          <ClaimInput value={draft.text} onChange={text => change({ text })} />
+          <details open={!fitsQuickForm({ ...draft, key: '', note: '' })}>
+            <summary className="min-h-11 py-2 text-sm font-medium text-blue-700">
+              {t('Other outcomes, details')}
+            </summary>
+            <div className="mt-2 space-y-6">
+              <MoreFields
+                draft={draft}
+                onChange={change}
+                outcomesFixedBy={
+                  claim.may.changeOutcomes
+                    ? undefined
+                    : claim.result
+                      ? 'there is a result'
+                      : isWager(claim)
+                        ? 'people have bet on them'
+                        : 'there are older numbers for them'
+                }
+              />
+            </div>
+          </details>
         </>
       ) : (
         <p className="text-sm text-gray-700">
@@ -145,9 +143,12 @@ export function EditForm(props: FormProps) {
 
 interface PageProps {
   title: string
-  submitLabel?: string
+  /** Null: there is nothing to save yet */
+  submitLabel?: string | null
   /** Where Enter leads, as it must not save what the user has not looked at */
   onEnter?: (event: KeyboardEvent<HTMLFormElement>) => void
+  /** What it is about, while the user changes it */
+  about?: string
   /** One of the fields takes the focus, not the title */
   startsInField?: boolean
   claim: Claim
@@ -162,7 +163,6 @@ export function ClaimForm({
   onNotSaved,
   onCancel,
   onConflict,
-  onRefused,
   ...page
 }: FormProps &
   PageProps & {
@@ -172,29 +172,17 @@ export function ClaimForm({
     clear: () => void
     /** Can keep the form open: then it throws what the user has to read */
     onConflict?: (key: string) => Promise<void>
-    /** For a list that is out of date. The form shows the error itself. */
-    onRefused?: (error: ApiError) => void
   }) {
-  const { busy, error, run } = useRequest()
-  const isOpen = useIsOpen()
-  const send = async () => {
-    const result = await save(change, async key => {
-      if (isOpen()) await onConflict?.(key)
-    }).catch(error => {
-      if (error instanceof ApiError) onRefused?.(error)
-      throw error
-    })
-    if (isOpen()) clear()
-    if (result.kind === 'saved') onSaved(result.claim, isOpen())
-    else onNotSaved(result.kind, isOpen())
-  }
+  const { busy, error, send } = useSaving({ clear, onSaved, onNotSaved, onConflict })
   return (
     <FormPage
       {...page}
-      withoutConnection="Save it anyway: it waits on this device and is sent when there is a connection."
+      withoutConnection={t(
+        'Save it anyway: it waits on this device and is sent when there is a connection.'
+      )}
       busy={busy}
       error={error}
-      onSubmit={() => void run(send)}
+      onSubmit={() => send(change)}
       onCancel={() => {
         clear()
         onCancel()
@@ -203,12 +191,16 @@ export function ClaimForm({
   )
 }
 
+/** A form about a claim, beside the people who take part in it */
 export function FormPage({
   title,
-  submitLabel = 'Save',
+  table,
+  below,
+  submitLabel = t('Save'),
   onEnter = toNumbersOnEnter,
   startsInField = false,
   claim,
+  about,
   withoutConnection,
   busy,
   error,
@@ -216,6 +208,9 @@ export function FormPage({
   onCancel,
   children,
 }: PageProps & {
+  /** Instead of those who take part */
+  table?: ReactNode
+  below?: ReactNode
   /** What one can do then */
   withoutConnection: string
   busy: boolean
@@ -224,39 +219,52 @@ export function FormPage({
   onCancel: () => void
 }) {
   const titleId = useId()
+  const message = useContext(FormMessage)
   return (
-    <form
-      noValidate
-      aria-labelledby={titleId}
-      onKeyDownCapture={onEnter}
-      onSubmit={event => {
-        event.preventDefault()
-        onSubmit()
+    <Split
+      table={table ?? <PeopleAtTable claim={claim} text={about} />}
+      below={below}
+      form={{
+        'aria-labelledby': titleId,
+        onKeyDownCapture: onEnter,
+        onSubmit: event => {
+          event.preventDefault()
+          onSubmit()
+        },
       }}
-      className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6"
+      foot={
+        <div className="flex items-center gap-4">
+          <div className="min-w-0 flex-1">
+            {submitLabel !== null && (
+              <Button submit wide look="primary">
+                {busy ? t('Saving…') : submitLabel}
+              </Button>
+            )}
+          </div>
+          <div className="shrink-0">
+            <Button look="quiet" onClick={onCancel}>
+              {t('Cancel')}
+            </Button>
+          </div>
+        </div>
+      }
     >
-      <div>
-        <h1
-          id={titleId}
-          ref={startsInField ? undefined : focusOnMount}
-          tabIndex={-1}
-          className="text-2xl font-bold text-gray-900 focus:outline-none"
-        >
-          {title}
-        </h1>
-        <p className="mt-1 wrap-anywhere text-gray-700">{claim.text}</p>
+      <div role="status" className="text-sm text-gray-900">
+        {message && <p className="pb-3">{message}</p>}
       </div>
-      <OfflineNote checksFirst>{withoutConnection}</OfflineNote>
-      {children}
-      {error && <ErrorText>{error}</ErrorText>}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <Button submit look="primary">
-          {busy ? 'Saving…' : submitLabel}
-        </Button>
-        <Button look="quiet" onClick={onCancel}>
-          Cancel
-        </Button>
+      <h1
+        id={titleId}
+        ref={startsInField ? undefined : focusOnMount}
+        tabIndex={-1}
+        className="text-xl font-semibold text-gray-900 focus:outline-none"
+      >
+        {title}
+      </h1>
+      <div className="mt-3 space-y-6">
+        <OfflineNote checksFirst>{withoutConnection}</OfflineNote>
+        {children}
+        {error && <ErrorText>{error}</ErrorText>}
       </div>
-    </form>
+    </Split>
   )
 }

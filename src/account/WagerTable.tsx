@@ -1,4 +1,5 @@
 import { t } from '../i18n'
+import Bubble from '../ui/Bubble'
 import { QUESTION } from '../ui/seats'
 import TableOf, { type Seat } from '../ui/TableOf'
 import { peopleOf, percent, resultInWords, type Claim } from './claims'
@@ -54,9 +55,6 @@ export default function WagerTable({ claim }: { claim: Claim }) {
   )
 }
 
-const BUBBLE =
-  'order-first rounded-2xl rounded-bl-sm px-2.5 py-1 leading-tight font-semibold shadow-[0_2px_6px_#0003] lg:px-3.5 lg:text-xl'
-
 function Thought({
   claim,
   place: { numbers, isReady },
@@ -71,22 +69,14 @@ function Thought({
 }) {
   if (!numbers && isReady === null) return null
   if (!numbers) {
-    return (
-      <span
-        className={`${BUBBLE} ${isReady ? 'bg-gray-900 text-white' : 'bg-white text-gray-600'}`}
-      >
-        {isReady ? t('ready') : t('hm…')}
-      </span>
-    )
+    return <Bubble isDark={isReady === true}>{isReady ? t('ready') : t('hm…')}</Bubble>
   }
   const isOfTwo = claim.outcomes.length === 2
   // Of two, all say how likely the first one is. Of several, one sees what somebody believes most.
   const shown = outcome >= 0 ? outcome : isOfTwo ? 0 : numbers.indexOf(Math.max(...numbers))
   const { label } = claim.outcomes[shown]
   return (
-    <span
-      className={`${BUBBLE} max-w-full ${isBest ? 'bg-green-700 text-white' : 'bg-white text-gray-900'}`}
-    >
+    <Bubble isBest={isBest}>
       {percent(numbers[shown])}{' '}
       <span
         className={
@@ -95,7 +85,7 @@ function Thought({
       >
         {label}
       </span>
-    </span>
+    </Bubble>
   )
 }
 

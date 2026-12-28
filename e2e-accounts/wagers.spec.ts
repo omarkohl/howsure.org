@@ -1,14 +1,14 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
+import { addGuest, passDevice } from './helpers/people'
 import { expect, signUp, test, goByMenu, openPart } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const names = (page: Page) => page.getByRole('textbox', { name: /^Name of/ })
 const number = (page: Page, whose: string, outcome: string) =>
   page.getByRole('spinbutton', { name: `${whose} probability for ${outcome}` })
-const amount = (page: Page) => page.getByRole('spinbutton', { name: 'Everyone bets at most' })
+const amount = (page: Page) => page.getByRole('spinbutton', { name: 'You bet at most' })
 
 async function chooseUnit(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { name: /^Stakes/ }).click()
@@ -32,12 +32,13 @@ const stored = (page: Page) =>
   page.getByRole('table').getByRole('row').getByRole('cell', { name: /^[+-]/ })
 
 test.describe('Wagers with people who are here', () => {
-  test('a bet is as quick as in the calculator', async ({ page, address }) => {
+  test('a prediction becomes a bet at the table, and gets its result', async ({
+    page,
+    address,
+  }) => {
     await page.setViewportSize(PHONE)
     await signUp(page, address)
 
-    // The calculator needs 6 fields and 1 click (the same amount for everyone), then 2 clicks for the
-    // result. Here it is one field less, as one's own name is known, and one click more, as it is saved
     await goByMenu(page, 'New bet')
     await expect(page.getByRole('textbox', { name: 'Claim' })).toBeFocused()
     await page.keyboard.type('It will rain on Sunday')
@@ -45,14 +46,9 @@ test.describe('Wagers with people who are here', () => {
     await page.keyboard.type('70')
     await button(page, 'Save').click()
     await button(page, 'Make it a wager').click()
-    await expect(names(page)).toBeFocused()
-    await page.keyboard.type('Baani')
-    await page.keyboard.press('Enter')
-    await page.keyboard.type('40')
-    await page.keyboard.press('Enter')
-    await expect(amount(page)).toBeFocused()
-    await page.keyboard.type('10')
-    await page.keyboard.press('Enter')
+    await addGuest(page, 'Baani')
+    await button(page, '10').click()
+    await passDevice(page, '10', { Baani: { Yes: '40' } })
 
     await expect(page.getByText('The wager has started.')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'It will rain on Sunday' })).toBeFocused()
@@ -90,24 +86,23 @@ test.describe('Wagers with people who are here', () => {
 
     // An own number for the bet, and four others. Two of them say the same, but cannot lose the same:
     // the text of the claim decides who gets the rest
-    await page.getByText('Change my numbers, or say why').click()
+    await page.getByText('Change my number, or say why').click()
     await number(page, 'Your', 'Ann').fill('50.01')
     await number(page, 'Your', 'Bo').fill('30')
     await number(page, 'Your', 'Cy').fill('19.99')
     const people = { Baani: '85', Chau: '85', Devi: '33.33', Emil: '25' }
-    for (const [i, [name, ann]] of Object.entries(people).entries()) {
-      if (i > 0) await button(page, '+ Another person').click()
-      await names(page).last().fill(name)
-      await number(page, `${name}’s`, 'Ann').fill(ann)
-    }
+    for (const name of Object.keys(people)) await addGuest(page, name)
     await amount(page).fill('12.35')
     await chooseUnit(page, 'EUR')
+    await passDevice(
+      page,
+      '12.35',
+      Object.fromEntries(Object.entries(people).map(([name, ann]) => [name, { Ann: ann }]))
+    )
+    await expect(page.getByText('You risk at most 12.35 €.')).toBeVisible()
     const promised = await previewed(page, 3)
     expect(promised[1].slice(1, 3).sort()).toEqual(['-4.18 €', '-4.19 €'])
     expect(promised[2].slice(1, 3).sort()).toEqual(['-3.87 €', '-3.88 €'])
-    await button(page, 'Start wager').click()
-    await expect(page.getByText('You risk at most 12.35 €.')).toBeVisible()
-    expect(await previewed(page, 3)).toEqual(promised)
 
     await button(page, 'Resolve').click()
     await button(page, 'Ann').click()
@@ -135,16 +130,13 @@ test.describe('Wagers with people who are here', () => {
     await button(page, 'Save').click()
     await button(page, 'Make it a wager').click()
 
-    // Without a name, and with somebody who leaves again
-    await button(page, '+ Another person').click()
-    await names(page).last().fill('Baani')
+    // With somebody who leaves again
+    await addGuest(page, 'Chau')
+    await addGuest(page, 'Baani')
+    await page.getByRole('button', { name: 'Chau guest' }).click()
     await amount(page).fill('5')
     await chooseUnit(page, 'Cookies')
-    await button(page, 'Start wager').click()
-    await expect(page.getByRole('alert')).toHaveText('Each of the others needs a name.')
-    await button(page, 'Remove Person 1').click()
-    await number(page, 'Baani’s', 'Yes').fill('20')
-    await button(page, 'Start wager').click()
+    await passDevice(page, '5', { Baani: { Yes: '20' } })
     await expect(page.getByText('You risk at most 5 cookies.')).toBeVisible()
     await expect(page.getByRole('main')).not.toContainText('Do not tell Baani')
 
@@ -181,13 +173,12 @@ test.describe('Wagers with people who are here', () => {
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will rain')
     await button(page, 'Save').click()
     await button(page, 'Make it a wager').click()
-    await names(page).fill('Baani')
+    await addGuest(page, 'Baani')
     await page.goBack()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('It will rain')
     await page.goForward()
-    await expect(names(page)).toHaveValue('Baani')
-    await amount(page).fill('1')
-    await button(page, 'Start wager').click()
+    await expect(page.getByRole('button', { name: 'Baani guest', pressed: true })).toBeVisible()
+    await passDevice(page, '1', { Baani: {} })
     await expect(page.getByText('The wager has started.')).toBeVisible()
     await page.goBack()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wagers and predictions')
@@ -244,10 +235,9 @@ test.describe('A lost answer', () => {
     await page.getByRole('link', { name: /It will rain/ }).click()
     await button(page, 'Make it a wager').click()
 
-    await names(page).fill('Baani')
-    await amount(page).fill('5')
+    await addGuest(page, 'Baani')
     await loseAnswerTo('**/rounds')
-    await button(page, 'Start wager').click()
+    await passDevice(page, '5', { Baani: {} })
     await expect(page.getByRole('region', { name: 'Waiting to be sent' })).toContainText('Baani')
     await button(page, 'Try again').click()
     await expect(page.getByText('You risk at most 5.00')).toBeVisible()
@@ -283,13 +273,11 @@ test.describe('Accessibility', () => {
     await button(page, 'Save').click()
     await button(page, 'Make it a wager').click()
     const long = LONG.slice(0, 50)
-    await names(page).fill(long)
-    await button(page, '+ Another person').click()
-    await names(page).last().fill('Chau')
-    await number(page, 'Chau’s', 'Nobody').fill('90')
+    await addGuest(page, long)
+    await addGuest(page, 'Chau')
     await amount(page).fill('99999999.99')
     await check(page)
-    await button(page, 'Start wager').click()
+    await passDevice(page, '99999999.99', { [long]: {}, Chau: { Nobody: '90' } })
     await expect(page.getByText('The wager has started.')).toBeVisible()
     await button(page, 'More').click()
     await button(page, 'Add a private entry').click()

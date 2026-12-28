@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { BrowserContext, Page } from '@playwright/test'
 import { linkOfNewGroup } from './helpers/group'
+import { inviteByLink } from './helpers/people'
 import { expect, goByMenu, predict, signUp, test, openPart } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
@@ -65,16 +66,14 @@ test('a wager that a group sees, for which all in it agree', async ({
   // Omar chooses the group with the bet, and invites somebody who is not in it
   await predict(page, CLAIM, '70')
   await button(page, 'Make it a wager').click()
-  await button(page, '+ Invite someone').click()
-  await button(page, 'Only a link').click()
-  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Baani')
+  await inviteByLink(page, 'Baani')
   await bets(page, '10')
-  const choice = page.getByRole('checkbox', { name: `${GROUP}, 2 members` })
+  const choice = page.getByRole('checkbox', { name: GROUP })
   await expect(choice).not.toBeChecked()
   await choice.check()
-  await expect(main(page)).toContainText('the numbers, notes and amounts of everybody')
+  await expect(main(page)).toContainText('All members of the group see the wager')
   await check(page)
-  await button(page, 'Send invitations').click()
+  await button(page, 'Invite Baani').click()
   await page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed'))
   })
@@ -91,7 +90,7 @@ test('a wager that a group sees, for which all in it agree', async ({
   // Baani reads who will see it before she takes part
   const baani = await signUp(other, `baani-${address}`)
   await other.goto(invitation)
-  await expect(other.getByRole('list', { name: 'Which groups see this wager' })).toHaveText(
+  await expect(other.getByRole('list', { name: 'Who else can see it?' })).toHaveText(
     `${GROUP}, 2 members`
   )
   await expect(main(other)).toContainText('If you take part, you agree to that.')
@@ -185,7 +184,7 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   await expect(title(page)).toHaveText('Share with a group')
   await expect(title(page)).toBeFocused()
   await expect(page.getByRole('radio', { name: `${GROUP}, 1 member` })).toBeChecked()
-  await expect(main(page)).toContainText('All your numbers and notes')
+  await expect(main(page)).toContainText('All in the group see your numbers and notes for this')
   await check(page)
   await button(page, 'Share').click()
   await expect(page.getByText(`${GROUP} sees this now.`)).toBeVisible()

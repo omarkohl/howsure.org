@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
+import { addGuest, passDevice } from './helpers/people'
 import { askForMail, expect, signUp, test, goByMenu, openPart } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
@@ -50,9 +51,8 @@ test.describe('"How sure are you?" and the account', () => {
     await expect(page.getByRole('textbox', { name: /^Why/ })).toHaveValue('They are late')
     await button(page, 'Save').click()
     await button(page, 'Make it a wager').click()
-    await page.getByRole('textbox', { name: /^Name of/ }).fill('Baani')
-    await page.getByRole('spinbutton', { name: 'Everyone bets at most' }).fill('5')
-    await button(page, 'Start wager').click()
+    await addGuest(page, 'Baani')
+    await passDevice(page, '5', { Baani: {} })
     await expect(title(page)).toHaveText('The bridge opens on time')
     await expect(page.getByText('62.25%').first()).toBeVisible()
     await openPart(page, 'Details')

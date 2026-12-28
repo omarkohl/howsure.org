@@ -628,7 +628,7 @@ describe('writing without a connection', () => {
     async url => {
       await visit('/claims/RAIN')
       await heading('It rains')
-      const lists = ['GET /api/claims?kind=wagers', 'GET /api/groups', 'GET /api/people']
+      const lists = ['claims?kind=wagers', 'groups', 'people', 'me/stats'].map(l => `GET /api/${l}`)
       for (const name of ['GET /api/me', ...lists]) server[name] = 'offline'
       await act(async () => navigateTo(url))
       await note(NO_CONNECTION)

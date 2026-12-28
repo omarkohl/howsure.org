@@ -26,6 +26,7 @@ import {
   STARTED,
   WAGER as WITH_LOG,
 } from '../test/sharedClaims'
+import { addGuest } from '../test/people'
 import type { Claim, ClaimSummary } from './claims'
 import type { Proposal } from './proposals'
 
@@ -129,11 +130,10 @@ beforeEach(() => {
 })
 
 describe('the groups of a new wager', () => {
-  const fillIn = async () => {
-    await userEvent.type(await screen.findByRole('textbox', { name: /^Name/ }), 'Chau')
-    const amount = screen.getByRole('spinbutton', { name: /bets? at most/ })
-    await userEvent.clear(amount)
-    await userEvent.type(amount, '5')
+  const start = async () => {
+    await click('button', 'Bet with Chau')
+    await click('button', '5')
+    await click('button', 'Show all numbers')
   }
 
   it('are chosen with the first round, and it says what they see', async () => {
@@ -141,13 +141,14 @@ describe('the groups of a new wager', () => {
     server[GROUPS] = groups(CHOIR, QUIZ)
     server[ROUNDS] = ok({ ...WITH_GUEST, groups: [CHOIR] })
     await visit('/claims/SNOW#bet')
-    const choices = await screen.findByRole('group', { name: /^Which groups see this wager/ })
+    await heading('What do the others think?')
+    await addGuest('Chau')
+    const choices = await screen.findByRole('group', { name: 'Who else can see it?' })
+    // Chau is in none of them
     expect(within(choices).getAllByRole('checkbox', { checked: false })).toHaveLength(2)
-    expect(page()).not.toHaveTextContent('amounts of everybody')
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Choir, 3 members' }))
-    expect(page()).toHaveTextContent(/numbers, notes and amounts of everybody.*who join later/)
-    await fillIn()
-    await click('button', 'Start wager')
+    await userEvent.click(within(choices).getByRole('checkbox', { name: 'Choir' }))
+    expect(page()).toHaveTextContent(/members of the group see the wager/)
+    await start()
     await heading('It snows')
     expect(sent(ROUNDS)).toEqual([expect.objectContaining({ groups: ['CHOIR'] })])
     expect(page()).toHaveTextContent('You and Choir see it')
@@ -158,9 +159,10 @@ describe('the groups of a new wager', () => {
     server[SNOW] = ok(MINE)
     server[ROUNDS] = ok(WITH_GUEST)
     await visit('/claims/SNOW#bet')
-    await fillIn()
+    await heading('What do the others think?')
+    await addGuest('Chau')
     expect(screen.queryByRole('checkbox')).toBeNull()
-    await click('button', 'Start wager')
+    await start()
     await heading('It snows')
     expect(sent(ROUNDS)[0]).not.toHaveProperty('groups')
   })
@@ -170,15 +172,17 @@ describe('the groups of a new wager', () => {
     server[GROUPS] = groups(CHOIR, QUIZ)
     server[ROUNDS] = refused(404, 'not_found')
     await visit('/claims/SNOW#bet')
-    await userEvent.click(await screen.findByRole('checkbox', { name: /^Choir/ }))
-    await fillIn()
-    server[GROUPS] = groups(QUIZ)
-    await click('button', 'Start wager')
+    await heading('What do the others think?')
+    await addGuest('Chau')
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Quiz' }))
+    server[GROUPS] = groups(CHOIR)
+    await start()
     expect(await screen.findByText(/not in one of its groups any more/)).toBeVisible()
-    expect(await screen.findByText('You are not in Choir any more.')).toBeVisible()
-    expect(screen.getByRole('checkbox', { name: /^Quiz/ })).not.toBeChecked()
+    await click('button', 'Back to the form')
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Quiz' })).toBeNull())
+    expect(screen.getByRole('checkbox', { name: 'Choir' })).not.toBeChecked()
     server[ROUNDS] = ok(WITH_GUEST)
-    await click('button', 'Start wager')
+    await start()
     await heading('It snows')
     expect(sent(ROUNDS)[1]).not.toHaveProperty('groups')
   })
@@ -187,10 +191,11 @@ describe('the groups of a new wager', () => {
     server[SNOW] = ok(MINE)
     server[GROUPS] = groups(CHOIR)
     await visit('/claims/SNOW#bet')
-    await userEvent.click(await screen.findByRole('checkbox', { name: /^Choir/ }))
-    await fillIn()
+    await heading('What do the others think?')
+    await addGuest('Chau')
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Choir' }))
     connect(false)
-    await click('button', 'Start wager')
+    await start()
     await heading('It snows')
     server[ROUNDS] = refused(404, 'not_found')
     connect(true)
@@ -220,9 +225,7 @@ describe('who joins', () => {
     server[LOOKUP] = offer('ONE', CHOIR_SEEN)
     server[JOIN] = refused(409, 'conflict')
     await visit(`/join#${TOKEN}`)
-    expect(await items('Which groups see this wager')).toEqual([
-      'Choir, 3 members, you are one of them',
-    ])
+    expect(await items('Who else can see it?')).toEqual(['Choir, 3 members, you are one of them'])
     expect(page()).toHaveTextContent(/also yours, after the start.*If you take part, you agree/)
     const amount = screen.getByRole('spinbutton', { name: /bets? at most/ })
     await userEvent.clear(amount)
@@ -230,7 +233,7 @@ describe('who joins', () => {
     server[LOOKUP] = offer('TWO', CHOIR_SEEN, { name: 'Quiz', members: 2, member: false })
     await click('button', 'Take part')
     expect(await screen.findByText(/The wager has changed.*nothing was sent/)).toBeVisible()
-    expect(await items('Which groups see this wager')).toEqual([
+    expect(await items('Who else can see it?')).toEqual([
       'Choir, 3 members, you are one of them',
       'Quiz, 2 members',
     ])
@@ -241,7 +244,7 @@ describe('who joins', () => {
     server[LOOKUP] = offer('ONE')
     await visit(`/join#${TOKEN}`)
     await screen.findByRole('list', { name: 'Who takes part' })
-    expect(page()).not.toHaveTextContent('group')
+    expect(page()).not.toHaveTextContent(/groups? sees?/)
   })
 })
 

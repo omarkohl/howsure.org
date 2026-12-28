@@ -1,6 +1,6 @@
 import type Decimal from 'decimal.js'
 import { useState } from 'react'
-import { listOf, t } from '../i18n'
+import { t } from '../i18n'
 import Link from '../Link'
 import { redirect } from '../navigation'
 import { getOwner } from './account'
@@ -24,8 +24,8 @@ import { numbersFor, setFirstOfTwo } from './ownNumbers'
 import PeopleField from './PeopleField'
 import SavedBefore from './SavedBefore'
 import SavedHere, { type Last } from './SavedHere'
-import { GroupChoice } from './table/BetFields'
-import { isGuest } from './table/people'
+import { GroupsOfBet } from './table/BetFields'
+import { betName } from './table/betName'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, TextField } from '../ui'
 import Unsaved from './Unsaved'
@@ -80,6 +80,7 @@ function QuickForm({
     guests,
     stakes,
     known,
+    groups,
     fitting,
     seenBy,
     busy,
@@ -118,7 +119,6 @@ function QuickForm({
     if (guests.length === people.length && seenBy.length === 0) void sendAtOnce(guestBets)
     else send({ guestBets })
   }
-  const names = listOf(people.map(p => p.name))
   return (
     <>
       <FormCard title={t('New prediction or wager')}>
@@ -208,25 +208,15 @@ function QuickForm({
                 </div>
               )}
               {isBet && (
-                <GroupChoice
-                  key={people.map(p => p.key).join()}
-                  fitting={fitting}
-                  chosen={seenBy.map(g => g.id)}
-                  outsiders={[]}
+                <GroupsOfBet
+                  bet={bet}
+                  {...{ groups, fitting, seenBy }}
                   onChange={groups => changeBet({ groups })}
                 />
               )}
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-700">
                 <Button submit look="primary">
-                  {busy
-                    ? t('Saving…')
-                    : !isBet
-                      ? t('Save prediction')
-                      : guests.length === people.length
-                        ? t('Bet with {names}', { names })
-                        : t('Invite {names}', {
-                            names: listOf(people.filter(p => !isGuest(p)).map(p => p.name)),
-                          })}
+                  {busy ? t('Saving…') : !isBet ? t('Save prediction') : betName(people)}
                 </Button>
                 <Link to="new" suffix={isEmpty(draft) ? '' : hashOfDraft(draft.key)}>
                   {t('More fields')}

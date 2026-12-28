@@ -1,6 +1,7 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { addGuest, inviteByLink, inviteByMail } from '../test/people'
 import type { Claim } from './claims'
 import {
   BAANI,
@@ -184,25 +185,12 @@ describe('inviting', () => {
       ],
     })
     await visit('/claims/RAIN#bet')
-    await click('+ Invite someone')
-    // Nobody has typed a guest
-    expect(screen.queryByRole('textbox', { name: /^Name of/ })).toBeNull()
-    expect(field('Username')).toHaveFocus()
-    await userEvent.type(field('Username'), 'bo')
-    expect(screen.queryByRole('button', { name: 'chau' })).toBeNull()
-    await click('Bob (bob778)')
-    expect(field('Username')).toHaveValue('bob778')
-
-    await click('+ Invite someone')
-    await userEvent.click(screen.getAllByRole('button', { name: 'Email address' })[1])
-    await userEvent.type(field('Email address'), 'Emil@Example.org')
-    await click('+ Invite someone')
-    await userEvent.click(screen.getAllByRole('button', { name: 'Only a link' })[2])
-    await userEvent.type(field('Name'), ' Aunt Zoe ')
+    await click('Bob')
+    await inviteByMail('Emil@Example.org')
+    await inviteByLink('Aunt Zoe')
     // Whoever is invited chooses their own amount
     await enter(number('You bet at most'), '10')
-    expect(screen.queryByRole('button', { name: /^Preview payouts/ })).toBeNull()
-    await click('Send invitations')
+    await click('Invite Bob, Emil@Example.org and Aunt Zoe')
 
     expect(await now()).toBeVisible()
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
@@ -223,46 +211,31 @@ describe('inviting', () => {
     expect(await stored()).not.toContain('Example.org')
   })
 
-  it('goes together with people who are here, up to eight', async () => {
+  it('has room for eight people', async () => {
     await visit('/claims/RAIN#bet')
-    await userEvent.type(await screen.findByRole('textbox', { name: /^Name of/ }), 'Devi')
-    await click('+ Invite someone')
-    expect(number('Devi’s probability for Yes')).toBeVisible()
-    for (let i = 0; i < 5; i++) await click('+ Invite someone')
-    expect(screen.queryByRole('button', { name: '+ Invite someone' })).toBeNull()
-    expect(screen.queryByRole('button', { name: '+ Another person' })).toBeNull()
-    await click('Remove invited person 6')
-    await click('Remove Devi')
-    expect(button('+ Invite someone')).toBeVisible()
+    await heading('What do the others think?')
+    for (const name of ['Ada', 'Bea', 'Cem', 'Dora', 'Emil', 'Finn', 'Gina']) await addGuest(name)
+    expect(screen.getByText('A wager has room for 8 people, you included.')).toBeVisible()
   })
 
-  it('says what is missing before anything is sent', async () => {
+  it('says what is wrong before anything is sent', async () => {
     await visit('/claims/RAIN#bet')
-    await click('+ Invite someone')
-    await enter(number('You bet at most'), '10')
-    const problem = async (text: string, message: string) => {
-      await userEvent.clear(field(/^(Username|Email address|Name)$/))
-      if (text) await userEvent.type(field(/^(Username|Email address|Name)$/), text)
-      await click('Send invitations')
-      expect(await screen.findByRole('alert')).toHaveTextContent(message)
-    }
-    await problem('', 'Say whom you want to invite.')
-    await problem('Bob Smith', 'bob smith is not a username')
-    await problem('omar', 'You cannot invite yourself.')
-    await click('Email address')
-    await problem('bob', 'bob is not an email address')
-    await click('Only a link')
-    await problem('x'.repeat(51), 'longer than 50 characters')
+    await heading('What do the others think?')
+    await inviteByLink('x'.repeat(51))
+    await click(/^Invite xxx/)
+    expect(await screen.findByRole('alert')).toHaveTextContent('longer than 50 characters')
+    await enter(number('You bet at most'), '0')
+    await click(/^Invite xxx/)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Say how much is at stake.')
     expect(sent(ROUNDS)).toEqual([])
   })
 
   it('waits on the device without a connection', async () => {
+    server['GET /api/people'] = ok({ people: [{ name: 'Bob', username: 'bob778' }] })
     await visit('/claims/RAIN#bet')
-    await click('+ Invite someone')
-    await userEvent.type(field('Username'), 'bob778')
-    await enter(number('You bet at most'), '10')
+    await click('Bob')
     connect(false)
-    await click('Send invitations')
+    await click('Invite Bob')
     const waiting = await screen.findByRole('region', { name: 'Waiting to be sent' })
     expect(waiting).toHaveTextContent('Wager: You: Yes 70%; invited: bob778')
     server[ROUNDS] = ok(WAITING)
@@ -794,9 +767,10 @@ describe('the link of an invitation', () => {
     expect(screen.getByText('In Berlin')).toBeVisible()
     const others = within(screen.getByRole('list', { name: 'Who takes part' }))
     expect(others.getAllByRole('listitem').map(li => li.textContent)).toEqual([
-      'Baani (baani77)',
-      'Devi, without an account',
-      'Emil, invited',
+      expect.stringMatching(/^You/),
+      expect.stringMatching(/Baani ready$/),
+      expect.stringMatching(/Devi guest ready$/),
+      expect.stringMatching(/Emil hm…$/),
     ])
     expect(screen.getByText(/^You take part as/)).toHaveTextContent('You take part as omar')
 
@@ -804,7 +778,7 @@ describe('the link of an invitation', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The amount must be between')
     await enter(number('Your probability for Yes'), '25')
     await enter(number('You bet at most'), '7.50')
-    await userEvent.type(field('Why? (optional)'), 'Sunny')
+    await userEvent.type(field('Why do you think so? (optional)'), 'Sunny')
     await click('Take part')
     expect(await now()).toBeVisible()
     expect(screen.getByText('You take part.')).toBeVisible()
@@ -876,7 +850,7 @@ describe('the link of an invitation', () => {
     await screen.findByRole('heading', { level: 2, name: 'It rains' })
     await enter(number('Your probability for Yes'), '25')
     await enter(number('You bet at most'), '7.50')
-    await userEvent.type(field('Why? (optional)'), 'Sunny')
+    await userEvent.type(field('Why do you think so? (optional)'), 'Sunny')
     server[LOOKUP] = refused(410, 'invitation_over')
     await click('Take part')
     expect(await heading('This invitation does not work any more')).toBeVisible()
@@ -889,7 +863,7 @@ describe('the link of an invitation', () => {
     await visit(`/join#${TOKEN}`)
     await screen.findByRole('heading', { level: 2, name: 'It rains' })
     await enter(number('Your probability for Yes'), '25')
-    await userEvent.type(field('Why? (optional)'), 'Sunny')
+    await userEvent.type(field('Why do you think so? (optional)'), 'Sunny')
     server[LOOKUP] = refused(410, 'invitation_over')
     for (let reloads = 0; reloads < 2; reloads++) {
       const kept = { ...sessionStorage }
@@ -989,17 +963,6 @@ describe('when a wager starts', () => {
     await visit(`/join#${TOKEN}`)
     const form = await screen.findByRole('form', { name: 'Your numbers' })
     expect(form).toHaveTextContent(WHEN_IT_STARTS)
-    expect(form).toHaveTextContent('After that, all who take part see them, and the bet counts.')
-  })
-
-  it('is said to whoever invites, only if they do', async () => {
-    logIn()
-    server[CLAIM] = ok(PREDICTION)
-    await visit('/claims/RAIN#bet')
-    await screen.findByRole('button', { name: '+ Invite someone' })
-    const main = screen.getByRole('main')
-    expect(main).not.toHaveTextContent(WHEN_IT_STARTS)
-    await click('+ Invite someone')
-    expect(main).toHaveTextContent(WHEN_IT_STARTS)
+    expect(form).toHaveTextContent('After that, all who take part see them, and the wager counts.')
   })
 })

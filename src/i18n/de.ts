@@ -16,6 +16,12 @@ const de = {
   Invite: 'Einladen',
   More: 'Mehr',
   Save: 'Speichern',
+  Edit: 'Bearbeiten',
+  'What do the others think?': 'Was denken die anderen?',
+  'Tap whoever bets with you.': 'Tippe an, wer mit dir wettet.',
+  'You say {numbers}.': 'Du sagst {numbers}.',
+  'Change my number, or say why': 'Meine Zahl ändern oder begründen',
+  'Who takes part': 'Wer dabei ist',
   You: 'Du',
   Your: 'Deine',
   chosen: 'gewählt',
@@ -440,6 +446,41 @@ const de = {
   'You win {amount}.': 'Du gewinnst {amount}.',
   'You lose {amount}.': 'Du verlierst {amount}.',
 
+  // The page of an invitation
+  'You are invited to a wager': 'Du bist zu einer Wette eingeladen',
+  'A wager between friends: everybody says how likely something is, and whoever is further off pays the others. This site only does the calculation. No money goes through it.':
+    'Eine Wette unter Freunden: Alle sagen, wie wahrscheinlich etwas ist, und wer weiter danebenliegt, zahlt den anderen. Diese Seite rechnet nur. Hier fließt kein Geld.',
+  'You see what it is about after you have logged in.':
+    'Worum es geht, siehst du nach dem Anmelden.',
+  'Invited by email': 'Per E-Mail eingeladen',
+  'What do you think?': 'Was denkst du?',
+  'Do not take part': 'Nicht mitmachen',
+  'Do not take part?': 'Nicht mitmachen?',
+  '{name} sees that you do not take part.': '{name} sieht, dass du nicht mitmachst.',
+  'Whoever has invited you': 'Wer dich eingeladen hat,',
+  'The invitation ends.': 'Die Einladung endet.',
+  'This link stops working.': 'Dieser Link funktioniert dann nicht mehr.',
+  'Your numbers': 'Deine Zahlen',
+  'Sending…': 'Wird gesendet …',
+  'Take part': 'Mitmachen',
+  'The wager has changed since you have typed your numbers, and nothing was sent. Read it again, and check your numbers before you take part.':
+    'Die Wette hat sich geändert, seit du deine Zahlen eingegeben hast, und nichts wurde gesendet. Lies sie noch einmal und prüfe deine Zahlen, bevor du mitmachst.',
+  'Known by {day}': 'Bekannt bis {day}',
+  'You can only take part with one. What you type stays here until you close this tab.':
+    'Nur mit einer Verbindung kannst du mitmachen. Was du eingibst, bleibt hier, bis du diesen Tab schließt.',
+  'Nobody sees your numbers, amount and note before the wager starts. Until then you can change them or leave.':
+    'Niemand sieht deine Zahlen, deinen Betrag und deine Notiz, bevor die Wette beginnt. Bis dahin kannst du sie ändern oder aussteigen.',
+  'When does it start?': 'Wann beginnt sie?',
+  'It starts when nobody is missing any more. An invitation that nobody answers stops counting after 7 days, and whoever has invited can start earlier.':
+    'Sie beginnt, wenn niemand mehr fehlt. Eine Einladung ohne Antwort zählt nach 7 Tagen nicht mehr, und wer eingeladen hat, kann auch früher beginnen.',
+  'After that, all who take part and the groups see them, and the wager counts.':
+    'Danach sehen alle, die dabei sind, und die Gruppen sie, und die Wette zählt.',
+  'After that, all who take part see them, and the wager counts.':
+    'Danach sehen alle, die dabei sind, sie, und die Wette zählt.',
+  'You take part as {name}.': 'Du machst als {name} mit.',
+  'you are one of them': 'auch du',
+  'Everybody there, now or later, sees all numbers, notes and amounts, also yours, after the start, and who has to pay. If you take part, you agree to that.':
+    'Alle dort, jetzt oder später, sehen nach dem Beginn alle Zahlen, Notizen und Beträge, auch deine, und wer zahlen muss. Wenn du mitmachst, bist du damit einverstanden.',
   // Good thinking
   'Good thinking': 'Gutes Denken',
   'Good thinking, in 30 seconds': 'Gutes Denken, in 30 Sekunden',

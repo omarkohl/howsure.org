@@ -1,11 +1,12 @@
 import type { Outcome } from '../domain/wager'
 import { asOutcomes, peopleOf, type Claim } from './claims'
-import { FormPage, type FormProps } from './ClaimForms'
+import { FormPage } from './ClaimForms'
+import type { FormProps } from './useSaving'
 import { MoreFields } from './fields'
 import { invalid } from './invalid'
 import { differencesOf, proposeToChange, type Text } from './proposals'
 import { listed, orPresentState } from './roundActions'
-import { TextField } from '../ui'
+import ClaimInput from './ClaimInput'
 import { useDraft } from './useDraft'
 import { useIsOpen } from './useIsOpen'
 import { useRequest } from './useRequest'
@@ -106,13 +107,7 @@ export default function ChangeForm({
         {others.length === 1 ? 'is' : 'are'} asked. Whoever does not answer for 7 days agrees too,
         and one no ends the proposal. Until it is decided, the present text counts.
       </p>
-      <TextField
-        label="Claim"
-        autoComplete="off"
-        wide
-        value={draft.text}
-        onChange={text => change({ text })}
-      />
+      <ClaimInput value={draft.text} onChange={text => change({ text })} />
       <MoreFields
         draft={draft}
         onChange={({ outcomes, details }) =>

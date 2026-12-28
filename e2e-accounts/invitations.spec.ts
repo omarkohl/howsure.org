@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
+import { addGuest, inviteByLink, inviteByMail, inviteUser, passDevice } from './helpers/people'
 import { askForMail, expect, newUsername, predict, signUp, test } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
@@ -15,19 +16,12 @@ const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const confirm = (page: Page, name: string) =>
   page.getByRole('dialog').getByRole('button', { name, exact: true }).click()
 
-/** From the page of a prediction to the form with one person to invite. */
-async function startInviting(page: Page): Promise<void> {
-  await button(page, 'Make it a wager').click()
-  await button(page, '+ Invite someone').click()
-}
-
 /** Invites somebody with only a link, and returns it as the inviter copies it. */
-async function inviteByLink(page: Page, name: string): Promise<string> {
-  await startInviting(page)
-  await button(page, 'Only a link').click()
-  await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name)
+async function sendLink(page: Page, name: string): Promise<string> {
+  await button(page, 'Make it a wager').click()
+  await inviteByLink(page, name)
   await amount(page).fill('10')
-  await button(page, 'Send invitations').click()
+  await button(page, `Invite ${name}`).click()
   return linkFor(page, name)
 }
 
@@ -42,7 +36,7 @@ async function linkFor(page: Page, name: string): Promise<string> {
 
 async function takePart(page: Page, yes: string, most: string, why = ''): Promise<void> {
   await number(page, 'Your').fill(yes)
-  await page.getByRole('textbox', { name: 'Why? (optional)' }).fill(why)
+  await page.getByRole('textbox', { name: 'Why do you think so? (optional)' }).fill(why)
   await amount(page).fill(most)
   await button(page, 'Take part').click()
 }
@@ -58,12 +52,10 @@ test('two people see the numbers of each other only when both have answered', as
   const bob = await signUp(other, bobsAddress)
 
   await predict(page, 'It will snow on New Year’s Eve', '71')
-  await startInviting(page)
-  await expect(page.getByRole('textbox', { name: 'Username' })).toBeFocused()
-  await page.keyboard.type(bob)
-  await page.keyboard.press('Enter')
-  await page.keyboard.type('20')
-  await page.keyboard.press('Enter')
+  await button(page, 'Make it a wager').click()
+  await inviteUser(page, bob)
+  await button(page, '20').click()
+  await button(page, `Invite ${bob}`).click()
   await expect(waiting(page)).toHaveAccessibleName(`Waiting for ${bob}`)
   await expect(page.getByText(/Participants see it/)).toBeVisible()
 
@@ -83,7 +75,7 @@ test('two people see the numbers of each other only when both have answered', as
   await number(other, 'Your').fill('23')
   await page.reload()
   await expect(waiting(page)).toContainText('No numbers yet')
-  await other.getByRole('textbox', { name: 'Why? (optional)' }).fill('Too warm')
+  await other.getByRole('textbox', { name: 'Why do you think so? (optional)' }).fill('Too warm')
   await amount(other).fill('7')
   await button(other, 'Take part').click()
 
@@ -114,14 +106,11 @@ test('somebody without an account joins with a link, and the wager goes on witho
   const emil = `emil-${address}`
   await signUp(late, emil)
   await predict(page, 'It will rain', '64')
-  await startInviting(page)
-  await button(page, 'Only a link').click()
-  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Chau')
-  await button(page, '+ Invite someone').click()
-  await button(page, 'Email address').last().click()
-  await page.getByRole('textbox', { name: 'Email address' }).fill(emil)
+  await button(page, 'Make it a wager').click()
+  await inviteByLink(page, 'Chau')
+  await inviteByMail(page, emil)
   await amount(page).fill('10')
-  await button(page, 'Send invitations').click()
+  await button(page, /^Invite Chau and /).click()
   await expect(waiting(page)).toHaveAccessibleName('Waiting for Chau and Invited by email')
   await expect(page.getByText(emil)).toHaveCount(0)
   const link = await linkFor(page, 'Chau')
@@ -179,7 +168,7 @@ test('nobody has to take part, and a link ends when it is renewed', async ({
 }) => {
   await signUp(page, address)
   await predict(page, 'It will hail', '30')
-  const first = await inviteByLink(page, 'Baani')
+  const first = await sendLink(page, 'Baani')
   await button(page, 'New link for Baani').click()
   await confirm(page, 'New link')
   await expect(page.getByText('Baani has a new link.')).toBeVisible()
@@ -198,7 +187,7 @@ test('nobody has to take part, and a link ends when it is renewed', async ({
   // Nobody else is left
   await page.reload()
   await expect(page.getByText('Open prediction')).toBeVisible()
-  const third = await inviteByLink(page, 'Baani')
+  const third = await sendLink(page, 'Baani')
 
   await button(page, 'Withdraw the wager').click()
   await confirm(page, 'Withdraw')
@@ -215,14 +204,10 @@ test('whoever has joined can leave again, and the inviter decides on the present
 }) => {
   await signUp(page, address)
   await predict(page, 'It will thaw', '30')
-  await startInviting(page)
-  for (const name of ['Baani', 'Chau']) {
-    if (name === 'Chau') await button(page, '+ Invite someone').click()
-    await button(page, 'Only a link').last().click()
-    await page.getByRole('textbox', { name: 'Name', exact: true }).last().fill(name)
-  }
+  await button(page, 'Make it a wager').click()
+  for (const name of ['Baani', 'Chau']) await inviteByLink(page, name)
   await amount(page).fill('10')
-  await button(page, 'Send invitations').click()
+  await button(page, 'Invite Baani and Chau').click()
   const link = await linkFor(page, 'Baani')
   const other = await openDevice()
   const baani = await signUp(other, `baani-${address}`)
@@ -247,7 +232,7 @@ test('whoever has joined can leave again, and the inviter decides on the present
 test('an invitation does not stay for the next person', async ({ page, address, openDevice }) => {
   await signUp(page, address)
   await predict(page, 'Our secret', '30')
-  const link = await inviteByLink(page, 'Baani')
+  const link = await sendLink(page, 'Baani')
   const other = await openDevice()
   await signUp(other, `baani-${address}`)
   await other.goto(link)
@@ -272,7 +257,7 @@ test.describe('Privacy', () => {
   }) => {
     await signUp(page, address)
     await predict(page, 'Our secret', '30')
-    const link = await inviteByLink(page, 'Baani')
+    const link = await sendLink(page, 'Baani')
     const other = await openDevice()
     await expect.poll(() => analytics.at(-1)?.path).toBe('/claims')
     analytics.length = 0
@@ -306,18 +291,12 @@ test.describe('Accessibility', () => {
     await signUp(page, address)
     await predict(page, `Who finds the ${LONG}?`, '30')
     await button(page, 'Make it a wager').click()
-    await page.getByRole('textbox', { name: /^Name of/ }).fill(LONG.slice(0, 50))
+    await addGuest(page, LONG.slice(0, 50))
     for (let i = 0; i < 6; i++) {
-      await button(page, '+ Invite someone').click()
-      await button(page, 'Only a link').last().click()
-      await page
-        .getByRole('textbox', { name: 'Name', exact: true })
-        .last()
-        .fill(`${i}${LONG.slice(0, 49)}`)
+      await inviteByLink(page, `${i}${LONG.slice(0, 49)}`)
     }
-    await page.getByRole('spinbutton', { name: 'You and your guests bet at most' }).fill('10')
     await check(page)
-    await button(page, 'Send invitations').click()
+    await passDevice(page, '5', { [LONG.slice(0, 50)]: {} })
     await expect(waiting(page).getByRole('listitem')).toHaveCount(8)
     await expect(button(page, 'Invite someone else')).toHaveCount(0)
     await check(page)
@@ -347,7 +326,7 @@ test.describe('Accessibility', () => {
   test('the page of a link works for everybody', async ({ page, address, browser }) => {
     await signUp(page, address)
     await predict(page, `Who finds the ${LONG}?`, '30')
-    const link = await inviteByLink(page, 'Baani')
+    const link = await sendLink(page, 'Baani')
     const context = await browser.newContext({ bypassCSP: true, viewport: PHONE })
     const other = await context.newPage()
     await other.goto(link)

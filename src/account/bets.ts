@@ -14,26 +14,32 @@ import {
   toEntry,
   ownEntry,
   type Claim,
+  newBet,
   type Entry,
   type NewBet,
 } from './claims'
 import { writeDraft } from './drafts'
-import { ME, numbersFor, ownNumber, toHundredths } from './ownNumbers'
+import { numbersFor, ownNumber, toHundredths } from './ownNumbers'
 import { isGuest } from './table/people'
 import type { Chosen } from './useOwnGroups'
 
-/** Bets with people who are all here: one person types everything, with one amount for all. */
-export interface BetDraft {
+/** What makes a wager of a prediction, with the numbers for the outcomes of the claim */
+interface BetDraft {
   /** Null: the last ones in the log */
   own: Prediction[] | null
   note: string
   guests: GuestDraft[]
-  invited: InvitedDraft[]
+  invited: NewInvitation[]
   /** Those that see the wager */
   groups: Chosen[]
   maxBet: Decimal
   /** Null: the same as last time, in the calculator too */
   stakes: string | null
+}
+
+/** The form for it */
+export interface BetFormDraft extends Pick<BetDraft, 'own' | 'note'> {
+  bet: NewBet
 }
 
 export interface GuestDraft {
@@ -45,11 +51,6 @@ export interface GuestDraft {
   maxBet?: Decimal
 }
 
-/** Somebody who types their own numbers, on their own device */
-export interface InvitedDraft extends NewInvitation {
-  id: number
-}
-
 export type NewInvitation = components['schemas']['NewInvitation']
 
 /** With the user there are at most 8 people. */
@@ -58,47 +59,30 @@ export const MAX_OTHERS = 7
 export const newGuest = (id: number): GuestDraft => ({ id, name: '', numbers: [] })
 export const newInvitation = (): NewInvitation => ({ kind: 'username', text: '' })
 
-export const newBetDraft = (): BetDraft => ({
-  own: null,
-  note: '',
-  guests: [newGuest(1)],
-  invited: [],
-  groups: [],
-  maxBet: new Decimal(0),
-  stakes: null,
-})
+export const newBetForm = (): BetFormDraft => ({ own: null, note: '', bet: newBet() })
 
 export const betDraftName = ({ id }: Claim) => `bet.${id}`
 
-/** Drafts of an earlier version of the app do not have `invited` and `groups` */
-export const basisOfBet = ({ guests, maxBet, note, own, stakes }: BetDraft) => ({
-  ...{ own, note, guests, maxBet, stakes },
-})
-
 /** What the user has said about the bet before the claim was saved, whose outcomes have ids now */
-export function betDraftOf(claim: Claim, bet: NewBet): BetDraft {
+export function betDraftOf(
+  claim: Claim,
+  bet: NewBet,
+  { own, note }: Pick<BetDraft, 'own' | 'note'> = { own: null, note: ownEntry(claim)?.note ?? '' }
+): BetDraft {
   const outcomes = asOutcomes(claim)
-  const guests = bet.people.filter(isGuest)
-  const start = newBetDraft()
   return {
-    ...start,
-    ...{ stakes: bet.stakes, maxBet: bet.maxBet, groups: bet.groups ?? [] },
-    note: ownEntry(claim)?.note ?? '',
-    guests:
-      bet.people.length === 0
-        ? start.guests
-        : guests.map(({ key, name }, i) => ({
-            ...{ ...newGuest(i + 1), name },
-            numbers: (bet.guestBets[key]?.numbers ?? []).map((n, k) => ({
-              ...n,
-              outcomeId: outcomes[k].id,
-            })),
-            maxBet: bet.guestBets[key]?.maxBet,
-          })),
+    ...{ own, note, stakes: bet.stakes, maxBet: bet.maxBet, groups: bet.groups ?? [] },
+    guests: bet.people.filter(isGuest).map(({ key, name }, i) => ({
+      ...{ ...newGuest(i + 1), name },
+      numbers: (bet.guestBets[key]?.numbers ?? []).map((n, k) => ({
+        ...n,
+        outcomeId: outcomes[k].id,
+      })),
+      maxBet: bet.guestBets[key]?.maxBet,
+    })),
     invited: bet.people
       .filter(p => !isGuest(p))
-      .map(({ username, name, invite = 'username' as const }, i) => ({
-        id: guests.length + i + 1,
+      .map(({ username, name, invite = 'username' as const }) => ({
         kind: invite,
         text: username ?? name,
       })),
@@ -107,11 +91,11 @@ export function betDraftOf(claim: Claim, bet: NewBet): BetDraft {
 
 /** So that the form for the bet starts with it, if it could not be sent with the claim. */
 export function fillInBet(claim: Claim, bet: NewBet): void {
-  const start = basisOfBet(newBetDraft())
-  writeDraft<BetDraft>(betDraftName(claim), getOwner(), start, betDraftOf(claim, bet))
+  const { note } = betDraftOf(claim, bet)
+  writeDraft<BetFormDraft>(betDraftName(claim), getOwner(), newBetForm(), { own: null, note, bet })
 }
 
-/** The draft as the form shows it: with all numbers, for the outcomes that the claim has now. */
+/** With all numbers, for the outcomes that the claim has now. */
 export function completed(claim: Claim, draft: BetDraft, start = lastNumbers(claim)) {
   const outcomes = asOutcomes(claim)
   return {
@@ -292,16 +276,6 @@ export function toWager(betters: Better[]): {
     predictions: betters.flatMap(b => b.numbers.map(n => ({ ...n, participantId: b.id }))),
   }
 }
-
-export const draftBetters = ({ own, guests, maxBet }: ReturnType<typeof completed>): Better[] => [
-  { id: ME, name: 'You', maxBet, numbers: own },
-  ...guests.map(g => ({
-    id: `guest-${g.id}`,
-    name: g.name.trim(),
-    maxBet: g.maxBet ?? maxBet,
-    numbers: g.numbers,
-  })),
-]
 
 type Round = Claim['rounds'][number]
 

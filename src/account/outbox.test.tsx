@@ -15,6 +15,7 @@ import {
   UNCHANGED,
   visit,
 } from '../test/fakeServer'
+import { addGuest } from '../test/people'
 import type { Claim } from './claims'
 import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 
@@ -305,22 +306,16 @@ describe('a change of a claim without a connection', () => {
     keepClaim()
     await openOffline()
     await userEvent.click(button('Make it a wager'))
-    await userEvent.type(
-      await screen.findByRole('textbox', { name: 'Name of the other person' }),
-      'Baani'
-    )
-    await userEvent.click(button('Start wager'))
-    expect(await screen.findByRole('alert')).toHaveTextContent('The amount must be between')
-    const amount = screen.getByRole('spinbutton', { name: 'Everyone bets at most' })
-    await userEvent.clear(amount)
-    await userEvent.type(amount, '10')
-    await userEvent.click(button('Start wager'))
+    await addGuest('Baani')
+    await userEvent.click(button('Bet with Baani'))
+    await userEvent.click(await screen.findByRole('button', { name: '10' }))
+    await userEvent.click(button('Show all numbers'))
     expect(await waiting()).toHaveTextContent('Wager: You: Yes 70%; Baani: Yes 50%')
     server['POST /api/claims/RAIN/rounds'] = ok(RAIN)
     connect(true)
     await nothingWaits()
     expect(sent('POST /api/claims/RAIN/rounds')).toMatchObject([
-      { version: 1, own: { maxBet: 1000 }, guests: [{ name: 'Baani', maxBet: 1000 }] },
+      { version: 1, own: { maxBet: 500 }, guests: [{ name: 'Baani', maxBet: 1000 }] },
     ])
   })
 

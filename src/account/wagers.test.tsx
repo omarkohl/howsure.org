@@ -14,6 +14,7 @@ import {
   visit,
   UNCHANGED,
 } from '../test/fakeServer'
+import { addGuest } from '../test/people'
 import { NO_ROUND_WAITS, NOT_SHARED, OPEN } from '../test/noRound'
 
 const PREDICTION: Claim = {
@@ -126,10 +127,8 @@ const FINISHED: Claim = {
 
 const ROUNDS = 'POST /api/claims/RAIN/rounds'
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
-const names = () => screen.getAllByRole('textbox', { name: /^Name of/ })
 const number = (whose: string, outcome = 'Yes') =>
   screen.getByRole('spinbutton', { name: `${whose} probability for ${outcome}` })
-const amount = () => screen.getByRole('spinbutton', { name: 'Everyone bets at most' })
 
 async function enter(element: HTMLElement, text: string) {
   await userEvent.clear(element)
@@ -144,23 +143,30 @@ beforeEach(() => {
 })
 
 describe('a bet with people who are here', () => {
-  it('needs only the keyboard, and saves nothing that nobody has chosen', async () => {
+  const amount = () => screen.getByRole('spinbutton', { name: 'You bet at most' })
+
+  it('is made at the table, and each guest says a number and an amount of their own', async () => {
     server[ROUNDS] = ok(WAGER)
+    server['GET /api/people'] = ok({ people: [{ name: 'Bob', username: 'bob778' }] })
     await visit('/claims/RAIN')
     await userEvent.click(await screen.findByRole('button', { name: 'Make it a wager' }))
-    expect(await heading('What do the others think?')).toBeVisible()
+    expect(await heading('What do the others think?')).toHaveFocus()
     expect(screen.getByText(/^You say/)).toHaveTextContent('You say Yes 70%.')
-    expect(screen.getByText(/^Your prediction is saved/)).toBeVisible()
+    // Nothing to send yet, and those whom the user knows are there
+    expect(screen.queryByRole('button', { name: /^(Bet|Invite)/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'You' })).toBeDisabled()
+    await userEvent.click(await screen.findByRole('button', { name: 'Bob' }))
+    expect(button('Invite Bob')).toBeVisible()
+    await userEvent.click(button('Bob'))
 
-    expect(names()[0]).toHaveFocus()
-    expect(names()[0]).toHaveAccessibleName('Name of the other person')
-    await userEvent.keyboard(' Baani {Enter}')
-    expect(screen.getByText('How sure is Baani?')).toBeVisible()
-    expect(number('Baani’s')).toHaveFocus()
-    await userEvent.keyboard('40{Enter}')
-    expect(amount()).toHaveFocus()
+    await addGuest('Baani')
+    await enter(amount(), '10.50')
+    await userEvent.click(button('Bet with Baani'))
+    await heading('Give the device to Baani')
     expect(sent(ROUNDS)).toEqual([])
-    await userEvent.keyboard('10.50{Enter}')
+    await enter(number('Baani’s'), '40')
+    await userEvent.click(button('5'))
+    await userEvent.click(button('Show all numbers'))
 
     expect(await screen.findByText('The wager has started.')).toBeVisible()
     expect(await heading('It rains')).toHaveFocus()
@@ -170,64 +176,35 @@ describe('a bet with people who are here', () => {
         version: 1,
         stakes: 'usd',
         own: { probabilities: [7000, 3000], note: '', maxBet: 1050 },
-        guests: [{ name: 'Baani', probabilities: [4000, 6000], maxBet: 1050 }],
+        guests: [{ name: 'Baani', probabilities: [4000, 6000], maxBet: 500 }],
       },
     ])
   })
 
-  it('takes other own numbers, and people that come and go', async () => {
+  it('takes other own numbers, and shows what the server says', async () => {
     server[ROUNDS] = refused(400, 'invalid_input', 'Each guest needs a name.')
-    await visit('/claims/RAIN')
-    await userEvent.click(await screen.findByRole('button', { name: 'Make it a wager' }))
-    await userEvent.click(screen.getByText('Change my numbers, or say why'))
-    await enter(number('Your'), '80')
-    await userEvent.type(screen.getByRole('textbox', { name: 'Why? (optional)' }), 'Dark')
-
-    await userEvent.type(names()[0], 'Baani')
-    await userEvent.click(button('+ Another person'))
-    expect(names()[1]).toHaveAccessibleName('Name of other person 2')
-    expect(names()[1]).toHaveFocus()
-    await userEvent.click(button('+ Another person'))
-    await userEvent.type(names()[2], 'Chau')
-    await enter(number('Chau’s'), '10')
-    await userEvent.click(button('Remove Person 2'))
-    expect(screen.getByRole('group', { name: 'The others' })).toHaveFocus()
-    expect(names().map(n => (n as HTMLInputElement).value)).toEqual(['Baani', 'Chau'])
-    expect(number('Chau’s')).toHaveValue(10)
-    await enter(amount(), '5')
-
-    await userEvent.click(button('Start wager'))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Each guest needs a name.')
-    expect(sent(ROUNDS)).toEqual([
-      {
-        key: expect.any(String),
-        version: 1,
-        stakes: 'usd',
-        own: { probabilities: [8000, 2000], note: 'Dark', maxBet: 500 },
-        guests: [
-          { name: 'Baani', probabilities: [5000, 5000], maxBet: 500 },
-          { name: 'Chau', probabilities: [1000, 9000], maxBet: 500 },
-        ],
-      },
-    ])
-  })
-
-  it('has at most eight people', async () => {
     await visit('/claims/RAIN#bet')
-    for (let i = 0; i < 6; i++)
-      await userEvent.click(await screen.findByRole('button', { name: '+ Another person' }))
-    expect(names()).toHaveLength(7)
-    expect(screen.queryByRole('button', { name: '+ Another person' })).toBeNull()
+    await userEvent.click(await screen.findByText('Change my number, or say why'))
+    await enter(number('Your'), '80')
+    await userEvent.type(screen.getByRole('textbox', { name: /^Why do you think so/ }), 'Dark')
+    await addGuest('Baani')
+    await userEvent.click(button('Bet with Baani'))
+    await userEvent.click(await screen.findByRole('button', { name: '5' }))
+    await userEvent.click(button('Show all numbers'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Each guest needs a name.')
+    expect(sent(ROUNDS)).toMatchObject([
+      { own: { probabilities: [8000, 2000], note: 'Dark', maxBet: 500 } },
+    ])
   })
 
   it('remembers the unit, also from the calculator', async () => {
     localStorage.setItem('howsure.stakes', 'cookies')
     await visit('/claims/RAIN#bet')
+    await heading('What do the others think?')
+    await addGuest('Baani')
     const unit = await screen.findByRole('button', { name: /^Stakes/ })
     expect(unit).toHaveTextContent('Cookies')
     unit.focus()
-    await userEvent.keyboard('{Enter}') // would submit the form
-    expect(sent(ROUNDS)).toEqual([])
     await userEvent.keyboard(' ')
     await userEvent.click(await screen.findByRole('option', { name: /Hugs/ }))
     expect(unit).toHaveTextContent('Hugs')
@@ -236,8 +213,8 @@ describe('a bet with people who are here', () => {
 
   it('is still there after a reload, also with newer own numbers', async () => {
     const { unmount } = await visit('/claims/RAIN#bet')
-    await userEvent.type((await screen.findAllByRole('textbox', { name: /^Name of/ }))[0], 'Baani')
-    await enter(number('Baani’s'), '40')
+    await heading('What do the others think?')
+    await addGuest('Baani')
     await enter(amount(), '10')
     unmount()
     const newer = { ...PREDICTION.entries[0], id: 20, probabilities: [9000, 1000] }
@@ -247,8 +224,7 @@ describe('a bet with people who are here', () => {
     })
     await visit('/claims/RAIN#bet')
     expect(await screen.findByText(/^You say/)).toHaveTextContent('Yes 90%')
-    expect(names()[0]).toHaveValue('Baani')
-    expect(number('Baani’s')).toHaveValue(40)
+    expect(button('Baani guest')).toHaveAttribute('aria-pressed', 'true')
     expect(amount()).toHaveValue(10)
   })
 
@@ -261,28 +237,18 @@ describe('a bet with people who are here', () => {
     })
     await visit('/claims/RAIN#bet')
     expect(await screen.findByText(/^You say/)).toHaveTextContent('Sun 50% · Rain 30% · Snow 20%')
-    await userEvent.type(names()[0], 'Baani')
+    await addGuest('Baani')
+    await userEvent.click(button('Bet with Baani'))
+    await heading('Give the device to Baani')
     await enter(number('Baani’s', 'Sun'), '20')
     await enter(number('Baani’s', 'Rain'), '50')
     await enter(number('Baani’s', 'Snow'), '30')
-    await enter(amount(), '1')
-    await userEvent.click(button('Start wager'))
+    await userEvent.click(button('5'))
+    await userEvent.click(button('Show all numbers'))
     await waitFor(() => expect(sent(ROUNDS)).toHaveLength(1))
     expect(sent(ROUNDS)[0]).toMatchObject({
       guests: [{ name: 'Baani', probabilities: [2000, 5000, 3000] }],
     })
-  })
-
-  it('shows before the start what everybody can win', async () => {
-    await visit('/claims/RAIN#bet')
-    await userEvent.type((await screen.findAllByRole('textbox', { name: /^Name of/ }))[0], 'Baani')
-    await enter(number('Baani’s'), '40')
-    await userEvent.click(button('Preview payouts for each outcome'))
-    expect(screen.getByText(/give every participant a max bet above 0/)).toBeVisible()
-    await enter(amount(), '10')
-    const row = (await screen.findByRole('rowheader', { name: 'You' })).closest('tr')!
-    // Brier scores of 0.18 and 0.72, or 0.98 and 0.32
-    expect(row).toHaveTextContent('You+2.70 $-3.30 $')
   })
 
   it('is not offered for an address that is out of date', async () => {
@@ -306,31 +272,12 @@ describe('a bet with people who are here', () => {
 
   it('leaves the own numbers open while the user changes them', async () => {
     await visit('/claims/RAIN#bet')
-    const section = (await screen.findByText('Change my numbers, or say why')).closest('details')!
+    const section = (await screen.findByText('Change my number, or say why')).closest('details')!
     expect(section).not.toHaveAttribute('open')
-    await userEvent.click(screen.getByText('Change my numbers, or say why'))
+    await userEvent.click(screen.getByText('Change my number, or say why'))
     section.open = true // jsdom does not do it
-    const why = within(section).getByRole('textbox', { name: 'Why? (optional)' })
-    await userEvent.type(why, 'a{Backspace}')
+    await userEvent.type(within(section).getByRole('textbox', { name: /^Why/ }), 'a{Backspace}')
     expect(section).toHaveAttribute('open')
-  })
-
-  it('sends the letters of a name in one form', async () => {
-    server[ROUNDS] = ok(WAGER)
-    await visit('/claims/RAIN#bet')
-    fireEvent.change((await screen.findAllByRole('textbox', { name: /^Name of/ }))[0], {
-      target: { value: ' Zoe\u0308 ' },
-    })
-    await enter(amount(), '10')
-    await userEvent.click(button('Start wager'))
-    await waitFor(() => expect(sent(ROUNDS)).toMatchObject([{ guests: [{ name: 'Zo\u00eb' }] }]))
-  })
-
-  it('leaves Enter alone while a name is being composed', async () => {
-    await visit('/claims/RAIN#bet')
-    await userEvent.type((await screen.findAllByRole('textbox', { name: /^Name of/ }))[0], 'さくら')
-    fireEvent.keyDown(names()[0], { key: 'Enter', isComposing: true })
-    expect(names()[0]).toHaveFocus()
   })
 })
 
@@ -452,7 +399,8 @@ describe('the page of a wager', () => {
     server['DELETE /api/claims/RAIN'] = { status: 204 }
     server['GET /api/claims?kind=wagers'] = ok({ claims: [] })
     await visit('/claims/RAIN#edit')
-    expect(await screen.findByText(/people have bet on them/)).toBeVisible()
+    await userEvent.click(await screen.findByText('Other outcomes, details'))
+    expect(screen.getByText(/people have bet on them/)).toBeVisible()
     await userEvent.click(button('Cancel'))
     await userEvent.click(screen.getByRole('button', { name: 'Details' }))
     await userEvent.click(button('Delete wager'))
