@@ -19,7 +19,7 @@ People often disagree, or claim to be sure, without ever saying how sure. Here e
 
 ## With an account
 
-This is what the app is made for. Log in with a code from a mail, sit down with your friends at the table, and
+This is what the app is made for. Go to **[howsure.org](https://howsure.org)**, log in with a code from a mail, sit down with your friends at the table, and
 
 - make wagers with friends who have an account: everybody enters their own hidden number, and all agree on the result
 - make wagers with guests, who have none: you type their numbers, or they answer with a link. If they get an account later, they can take their old wagers along
@@ -29,11 +29,11 @@ This is what the app is made for. Log in with a code from a mail, sit down with 
 - dig deeper: one table with search and filters, statistics, and a comparison with your friends
 - get a mail when somebody invites you or proposes a result, and when a result is expected
 
-It needs a server: [run your own](docs/SELF-HOSTING.md) with one Docker container. [howsure.org](https://howsure.org) has no accounts at present. How it all works is in the [specification](docs/dev/ACCOUNTS-SPEC.md).
+If you prefer to keep the data yourself, [run your own server](docs/SELF-HOSTING.md) with one Docker container. How it all works is in the [specification](docs/dev/ACCOUNTS-SPEC.md).
 
 ## Without an account
 
-Two tools need no account and no server, and that will always stay so. Everything stays in your browser, and a link that you share holds all the data itself. Use them on **[howsure.org](https://howsure.org)**, on any device:
+Two tools need no account, and that will always stay so. Everything stays in your browser, and a link that you share holds all the data itself. Use them too on **[howsure.org](https://howsure.org)**, on any device:
 
 - **Wager calculator**: settle a friendly wager fairly, whatever each side believes ([example](https://howsure.org/wager#v=2&c=Who+will+become+the+next+mayor+of+Gotham+City%3F&d=Elections+will+be+held+in+November+of+2025.+This+bet+will+resolve+on+November+25th+2025.&s=usd&pn=Bruce%2CAlfred%2CClark&pb=3000%2C45%2C50&ol=Brunette+Nella%2CRob+Bones%2CAntonia+De+Ireland%2COther&pp=58%2C26%2C15%2C1%2C27%2C43%2C23%2C7%2C58%2C34%2C2%2C6&r=1), [FAQ](https://howsure.org/wager)).
 - **How sure are you?**: put a number on a belief, by choosing between prizes. The result can go straight into a wager.
@@ -86,7 +86,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security & Privacy
 
-Without an account, all calculations are client-side, and there is no data collection. What a server with accounts stores is on its page "Accounts and privacy". See [SECURITY.md](SECURITY.md).
+Without an account, all calculations are client-side, and there is no data collection. With an account, the server stores your wagers and predictions: what exactly, and for how long, is on the page "Accounts and privacy". See [SECURITY.md](SECURITY.md).
 
 ## License
 

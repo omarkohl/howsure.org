@@ -34,14 +34,14 @@ If you discover a security vulnerability in HowSure Tools, please report it resp
 
 ## Security Considerations
 
-### Without accounts, as on howsure.org
+### Without an account
 
 - No personal information is collected
 - No bet data is stored or transmitted
 - No cookies or tracking mechanisms
 - No server-side components to secure: all code runs in the user's browser
 
-### With accounts, on your own server
+### With an account, on howsure.org or your own server
 
 - The server stores mail addresses, predictions, wagers and groups, readable for whoever runs it. The page "Accounts and privacy" of the site says what, and for how long
 - How login, sessions and limits work: [ACCOUNTS-SPEC.md](docs/dev/ACCOUNTS-SPEC.md#login)
