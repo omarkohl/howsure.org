@@ -111,14 +111,23 @@ make test-image   # Starts it and tries it out (the CI does both on every PR)
 
 How to run it is in [SELF-HOSTING.md](../SELF-HOSTING.md). To publish a version:
 
-1. In [CHANGELOG.md](../../CHANGELOG.md), collect under "Unreleased" what changes for users and for whoever runs a
-   server. For the release, move it to a section `## [1.2.3] - <date>`, and bring the links at the end of the file up
-   to date. Links in a section need a whole address, as GitHub shows the text on its page of releases too.
-2. When that is on `main` and the CI is green, also in Firefox and WebKit (`gh workflow run e2e-nightly.yml`, or the
-   run of last night), push a tag:
+1. During development, collect in [CHANGELOG.md](../../CHANGELOG.md) under "Unreleased" what changes for users and for
+   whoever runs a server. Links there need a whole address, as GitHub shows the text on its page of releases too.
+2. Make the release commit, `chore: prepare release 1.2.3`:
+   - `CHANGELOG.md`: rename the section "Unreleased" to `## [1.2.3] - <date>`, and its link at the end of the file to
+     `[1.2.3]: https://github.com/omarkohl/howsure.org/compare/v1.2.2...v1.2.3`. **No "Unreleased" stays**, neither
+     the section nor the link, so that the changelog of the tag has only what is released.
+   - `package.json`: the version.
+   - `docs/SELF-HOSTING.md`: the number of the image, if one of its first two parts changes.
+3. Make a second commit right after it, `chore: start the next version`. It adds an empty section `## [Unreleased]`
+   above the new one, and the link
+   `[Unreleased]: https://github.com/omarkohl/howsure.org/compare/v1.2.3...HEAD`.
+4. When both are on `main` and the CI is green, also in Firefox and WebKit (`gh workflow run e2e-nightly.yml`, or the
+   run of last night), push a tag. It belongs on the **release commit**, not on `main`, which has the second one too:
 
    ```bash
-   jj tag set v1.2.3 -r main
+   jj tag set v1.2.3 -r <release commit>
+   jj file show -r v1.2.3 CHANGELOG.md | grep Unreleased # must show nothing
    git push origin v1.2.3
    ```
 
