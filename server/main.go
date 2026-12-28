@@ -64,7 +64,7 @@ func run(ctx context.Context, cfg config, listener net.Listener) error {
 	if err != nil {
 		return err
 	}
-	handler, jobs, queues, err := connect(cfg, data)
+	handler, jobs, queues, logins, err := connect(cfg, data)
 	if err != nil {
 		return errors.Join(err, data.Close())
 	}
@@ -84,11 +84,6 @@ func run(ctx context.Context, cfg config, listener net.Listener) error {
 	for _, q := range queues {
 		background.Go(func() { q.Run(ctx) })
 	}
-	mailsDone := make(chan struct{})
-	go func() {
-		defer close(mailsDone)
-		background.Wait()
-	}()
 	for _, warning := range cfg.warnings() {
 		slog.Warn(warning)
 	}
@@ -105,6 +100,12 @@ func run(ctx context.Context, cfg config, listener net.Listener) error {
 	if e := server.Shutdown(deadline); e != nil {
 		err = errors.Join(err, fmt.Errorf("requests cut off by the stop: %w", e))
 	}
+	mailsDone := make(chan struct{})
+	go func() { // now that no request can start another one
+		defer close(mailsDone)
+		background.Wait()
+		logins.Wait()
+	}()
 	select {
 	case <-mailsDone:
 	case <-deadline.Done():
@@ -115,10 +116,10 @@ func run(ctx context.Context, cfg config, listener net.Listener) error {
 
 // connect puts the parts together: what answers requests, what is done every hour, and what sends mails
 // at once.
-func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Queue, error) {
+func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Queue, *auth.Auth, error) {
 	sender, err := newMailSender(cfg)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	logins := auth.New(data, sender, cfg.baseURL, time.Now)
 	mails := reminders.New(data, sender, cfg.baseURL, time.Now)
@@ -156,9 +157,9 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 		// Normal during development, where Vite serves the app
 		slog.Warn("no built app, only /api/ is served", "folder", cfg.appDir)
 	default:
-		return nil, nil, nil, fmt.Errorf("built app: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("built app: %w", err)
 	}
-	return withSecurityHeaders(mux), jobs, []*reminders.Queue{invitations, results}, nil
+	return withSecurityHeaders(mux), jobs, []*reminders.Queue{invitations, results}, logins, nil
 }
 
 func newMailSender(cfg config) (mail.Sender, error) {

@@ -23,6 +23,7 @@ import { invalid } from './invalid'
 import { draftOf, needsLogin, whichOf } from './invitationLink'
 import { keepForAnswer } from './keepForAnswer'
 import LoadFailed from './LoadFailed'
+import { BY_EMAIL } from './linkMails'
 import LogInFirst from './LogInFirst'
 import { CARD, NOTE } from './looks'
 import { AmountPicker } from './table/BetFields'
@@ -602,6 +603,3 @@ function SeenBy({ groups }: { groups: Offered['groups'] }) {
     </section>
   )
 }
-
-/** How the server calls somebody whose address was typed */
-const BY_EMAIL = 'Invited by email'

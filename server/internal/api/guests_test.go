@@ -84,7 +84,14 @@ func TestGuestLinksEnd(t *testing.T) {
 	omar.offer(omar.create(rain), roundWith(baani))
 	first := omar.guestLink("Baani")
 	omar.send("POST", "/api/guests/accept", first).wantError(t, 409, "own_guest")
+	if again := omar.guestLink("baani"); again != first {
+		t.Error("the link that is with the guest already has changed")
+	}
+	fresh := omar.send("POST", "/api/guests/link", `{"name":"Baani","fresh":true}`).body
 	second := omar.guestLink("Baani")
+	if !strings.Contains(fresh, second[len(`{"token":`):len(second)-1]) {
+		t.Errorf("%s is not in %s", second, fresh)
+	}
 	devi.send("POST", "/api/guests/lookup", first).wantError(t, 410, "invitation_over")
 	s.wait(7*24*time.Hour - time.Second)
 	if res := devi.send("POST", "/api/guests/lookup", second); res.status != 200 {

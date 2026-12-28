@@ -33,6 +33,8 @@ import {
   withoutServer,
   type Claim,
 } from './claims'
+import type { NewGuest, Told } from './linkMails'
+import NewGuestLinks from './NewGuestLinks'
 import type { NotStarted } from './NewPage'
 import { CopyNote, OfflineNote, type Copy } from './notes'
 import { dropWaitingFor, withNumbers, withWaiting } from './outbox'
@@ -107,9 +109,15 @@ import { useTryKey } from './useTryKey'
 
 /** The page of an invitation, or of the claim that this is a copy of, has led here. A reload does not say it again. */
 function messageOnArrival(claim: Claim): string {
-  const { joined, copied, notStarted } = (window.history.state ?? {}) as Joined &
+  const { joined, copied, notStarted, mailProblems } = (window.history.state ?? {}) as Joined &
     Copied &
-    NotStarted
+    NotStarted &
+    Partial<Told>
+  if (mailProblems?.length) {
+    const { newGuests } = window.history.state as Told
+    window.history.replaceState({ newGuests }, '', window.location.href)
+    return mailProblems.join(' ')
+  }
   if (!joined && !copied && !notStarted) return ''
   window.history.replaceState(null, '', window.location.href)
   if (notStarted)
@@ -259,6 +267,10 @@ function ClaimView({
   const claim = withWaiting(isCopy ? withoutServer(loaded) : loaded, waiting)
   const [asksResult, setAsksResult] = useState(() => resolvesOnArrival(loaded)) // can open a form
   const { view, show, open, close } = useHashView(VIEWS, asked => possible(asked, claim))
+  // Before the message, which clears the history entry
+  const [newGuests, setNewGuests] = useState<NewGuest[]>(
+    () => (window.history.state as Partial<Told> | null)?.newGuests ?? []
+  )
   const [message, setMessageOnly] = useState(() => messageOnArrival(loaded))
   /** Why a form has closed that is not sent */
   const [refusal, setRefusal] = useState('')
@@ -410,10 +422,15 @@ function ClaimView({
   }
   const onSaved = (saved: Claim, formIsOpen: boolean) => {
     onChange(saved)
-    if (view === 'invite') setMessage(t('The invitation is made. The link is below.'))
-    else if (view !== 'bet') setMessage(t('Saved.'))
+    if (view !== 'bet') setMessage(t('Saved.'))
     else if (!saved.waiting) setMessage(t('The wager has started.'))
     if (formIsOpen) close()
+  }
+
+  /** The links of new people are on their way, or not */
+  const onTold = ({ newGuests, mailProblems }: Told) => {
+    setNewGuests(newGuests)
+    if (mailProblems.length > 0) setMessage(mailProblems.join(' '))
   }
 
   /** A conflict has its own place on the page */
@@ -477,9 +494,14 @@ function ClaimView({
   ])
 
   const shown = withNumbers(claim, waiting)
+  // Until they have joined with an account
+  const withLinks = newGuests.filter(
+    ({ name }) => !isCopy && claim.participants.some(p => p.kind === 'guest' && p.name === name)
+  )
   const content = {
     now: (
       <ClaimNow claim={shown} onMark={isCopy ? null : markPayment}>
+        {withLinks.length > 0 && <NewGuestLinks guests={withLinks} />}
         {proposal && (
           <ProposalCard
             claim={shown}
@@ -493,6 +515,7 @@ function ClaimView({
             claim={shown}
             isCopy={isCopy}
             hasUnsent={waiting.some(w => w.change.kind === 'answer')}
+            withLink={withLinks.map(g => g.name)}
             onInvite={() => openForm('invite')}
             onAction={ask}
           />
@@ -544,11 +567,11 @@ function ClaimView({
         ) : view === 'edit' ? (
           <EditForm {...form} />
         ) : view === 'bet' ? (
-          <BetForm {...form} />
+          <BetForm {...form} onTold={onTold} />
         ) : view === 'answer' ? (
           <AnswerForm {...form} onReload={onChange} />
         ) : view === 'invite' ? (
-          <InviteForm {...form} onReload={onChange} />
+          <InviteForm {...form} onReload={onChange} onTold={onTold} />
         ) : view === 'propose' ? (
           <ProposeForm
             {...form}

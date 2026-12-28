@@ -18,6 +18,7 @@ export default function WaitingRound({
   claim,
   isCopy,
   hasUnsent,
+  withLink,
   onInvite,
   onAction,
 }: {
@@ -26,6 +27,8 @@ export default function WaitingRound({
   isCopy: boolean
   /** The user has changed their numbers, but the server does not have them: it would start with the old ones */
   hasUnsent: boolean
+  /** Guests whose link is on the page already */
+  withLink: string[]
   onInvite: () => void
   onAction: (action: RoundAction) => void
 }) {
@@ -102,9 +105,12 @@ export default function WaitingRound({
                   <Name person={person} />
                 </p>
                 <Answer claim={claim} participant={person.id} answer={answer} />
-                {may.addGuests && !isCopy && guestsOf(claim).some(g => g.id === person.id) && (
-                  <GuestLink name={person.name} isShort />
-                )}
+                {may.addGuests &&
+                  !isCopy &&
+                  !withLink.includes(person.name) &&
+                  guestsOf(claim).some(g => g.id === person.id) && (
+                    <GuestLink name={person.name} isShort />
+                  )}
               </li>
             )
           )

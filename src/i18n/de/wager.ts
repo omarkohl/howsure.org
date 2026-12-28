@@ -317,7 +317,6 @@ const wager = {
   '{name} does not see this any more.': '{name} sieht das nicht mehr.',
   'You have left the wager.': 'Du hast die Wette verlassen.',
   'You are back in the wager.': 'Du bist wieder in der Wette.',
-  'The invitation is made. The link is below.': 'Die Einladung ist fertig. Der Link steht unten.',
   'Saved.': 'Gespeichert.',
   'The entry is deleted.': 'Der Eintrag ist gelöscht.',
   'What you change is sent when there is a connection.':
@@ -630,6 +629,39 @@ const wager = {
   'Load the version of the server': 'Stand des Servers laden',
   'Remove it here': 'Hier entfernen',
   'Could not copy it. Select the text above.': 'Das Kopieren ging nicht. Markiere den Text oben.',
+  'Say whom you invite.': 'Sag, wen du einlädst.',
+  'Add {name}': '{name} hinzufügen',
+  Next: 'Weiter',
+  'Who else bets with you?': 'Wer wettet noch mit dir?',
+  'Name, username or email address': 'Name, Benutzername oder E-Mail-Adresse',
+  'Next, you enter what {names} say. You get a link too, so that they can join later.':
+    'Als Nächstes gibst du ein, was {names} sagt. Du bekommst auch einen Link, damit die Person später dazukommen kann.',
+  'You get a link for {name}. They log in with it, and enter their number themselves.':
+    'Du bekommst einen Link für {name}. Damit meldet sich die Person an und gibt ihre Zahl selbst ein.',
+  'We send a link to {name}. The mail says who you are, but not what the wager is about.':
+    'Wir schicken einen Link an {name}. In der Mail steht, wer du bist, aber nicht, worum es in der Wette geht.',
+  'Email address of {name}': 'E-Mail-Adresse von {name}',
+  Send: 'Senden',
+  'Send by email to {name}': 'Per E-Mail senden an {name}',
+  'Send by email': 'Per E-Mail senden',
+  'It is on its way to {email}.': 'Er ist unterwegs an {email}.',
+  '{names} can join later': '{names}: später dazukommen',
+  'Only if you both want: with this link, they see all your wagers together in an account of their own, new or old. It is for one person and works once, for 7 days.':
+    'Nur wenn ihr beide wollt: Mit diesem Link sieht die Person alle eure gemeinsamen Wetten in ihrem eigenen Konto, ob neu oder schon vorhanden. Er ist für eine Person und funktioniert einmal, 7 Tage lang.',
+  'No mail to {email}: {problem}': 'Keine Mail an {email}: {problem}',
+  'The link for {name} is on its way to {email}.': 'Der Link für {name} ist unterwegs an {email}.',
+  'This is a new link. The old one does not work any more.':
+    'Das ist ein neuer Link. Der alte funktioniert nicht mehr.',
+  'Did somebody else get the link? Make a new one':
+    'Hat jemand anderes den Link bekommen? Neuen erstellen',
+  'We send a link with which {name} can join later. You can also send it yourself, or leave it.':
+    'Wir schicken einen Link, mit dem {name} später dazukommen kann. Du kannst ihn auch selbst schicken oder es lassen.',
+  'Get no more invitations by mail?': 'Keine Einladungen mehr per Mail bekommen?',
+  'Then nobody can have an invitation sent to your address from here, whoever it is. Your friends can still send you a link themselves.':
+    'Dann kann niemand mehr von hier aus eine Einladung an deine Adresse schicken lassen, egal wer. Deine Freunde können dir weiterhin selbst einen Link schicken.',
+  'No more invitations by mail': 'Keine Einladungen mehr per Mail',
+  'Nobody can have an invitation sent to your address from here any more.':
+    'Niemand kann mehr von hier aus eine Einladung an deine Adresse schicken lassen.',
 } as const
 
 export default wager

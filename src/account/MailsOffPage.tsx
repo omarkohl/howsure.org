@@ -23,6 +23,14 @@ const TEXTS = {
     done: 'Mails about invitations are off',
     after: 'You get no more mails about invitations. Your start page still shows them.',
   },
+  address: {
+    path: '/invitations/off' as const,
+    question: 'Get no more invitations by mail?',
+    about:
+      'Then nobody can have an invitation sent to your address from here, whoever it is. Your friends can still send you a link themselves.',
+    done: 'No more invitations by mail',
+    after: 'Nobody can have an invitation sent to your address from here any more.',
+  },
   results: {
     path: '/results/off' as const,
     question: 'Turn off mails about results and other questions?',
@@ -38,9 +46,15 @@ const TEXTS = {
  * For the link in a mail that turns such mails off. It works without a login, as the mail may be read on another device. The
  * button is there because programs that check mails open the links in them.
  */
-export default function MailsOffPage({ mails }: { mails: keyof typeof TEXTS }) {
-  const { path, question, about, done, after } = TEXTS[mails]
+export default function MailsOffPage({
+  mails,
+}: {
+  mails: 'reminders' | 'invitations' | 'results'
+}) {
   const [token] = useState(() => window.location.hash.slice(1))
+  // The mail came because a user has typed the address. Maybe there is no account, so nothing is said about one
+  const isAboutAddress = mails === 'invitations' && token.startsWith('address.')
+  const { path, question, about, done, after } = TEXTS[isAboutAddress ? 'address' : mails]
   const [isOff, setIsOff] = useState(false)
   const { busy, error, run } = useRequest()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -59,10 +73,12 @@ export default function MailsOffPage({ mails }: { mails: keyof typeof TEXTS }) {
       <Page title={t(done)} headingRef={headingRef}>
         <p className="mt-2 text-gray-700">
           {t(after)}{' '}
-          <Trans
-            text="You can turn the mails on again on your {accountPage}."
-            accountPage={accountPage}
-          />
+          {!isAboutAddress && (
+            <Trans
+              text="You can turn the mails on again on your {accountPage}."
+              accountPage={accountPage}
+            />
+          )}
         </p>
       </Page>
     )
@@ -77,7 +93,7 @@ export default function MailsOffPage({ mails }: { mails: keyof typeof TEXTS }) {
             {busy ? t('Turning off…') : t('Turn off')}
           </Button>
         )}
-        {(error || !token) && (
+        {(error || !token) && !isAboutAddress && (
           <p>
             {!token && `${t('A part of the link is missing.')} `}
             <Trans

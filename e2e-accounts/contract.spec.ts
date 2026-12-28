@@ -193,6 +193,11 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', `${alone}/rounds`, { stakes: 'eur', own: bet, guests: [guest] })
   await send('POST', '/guests/link', { name: 'Nobody' })
   const forGuest = await (await send('POST', '/guests/link', { name: guest.name })).json()
+  await send('POST', '/links/mail', {
+    token: forGuest.token,
+    email: `guest-${username}@example.org`,
+  })
+  await send('POST', '/links/mail', { token: 'unknown', email: 'nobody@example.org' })
   await send('POST', '/guests/accept', { token: forGuest.token }) // the owner
   for (const path of ['lookup', 'accept', 'lookup']) {
     await send('POST', `/guests/${path}`, { token: forGuest.token }, others)

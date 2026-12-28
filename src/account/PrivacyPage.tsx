@@ -135,7 +135,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             {t(
-              'Whom you invite: the username or the name that you type, with the link, and which account it was if there is one. An email address that you type there is not stored. This goes with the wager.'
+              'Whom you invite: the username or the name that you type, with the link, and which account it was if there is one. An email address that you type there is not stored: only a code that is made from it, for 90 days, as there are limits for such mails. This goes with the wager.'
             )}
           </li>
           <li>
@@ -268,7 +268,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             {t(
-              'For a day, a code that is made from your address. With it the server counts the mails that you have got or caused, and the people you have invited, as there are limits. Your address cannot be read from it.'
+              'For a day, a code that is made from your address. With it the server counts the mails that you have got or caused, and the people you have invited, as there are limits. Your address cannot be read from it. If you have refused invitations by mail for an address, such a code of it stays, or nobody would know. Whoever runs this site could find out with that code whether an address is one of these, but not read the address.'
             )}
           </li>
           <li>{t('The backups of this site, until whoever runs it deletes them.')}</li>

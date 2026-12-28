@@ -2,11 +2,12 @@ import Decimal from 'decimal.js'
 import { useState } from 'react'
 import { t } from '../../i18n'
 import type { Outcome } from '../../domain/wager'
+import { problemOfInvitation } from '../checks'
 import type { GuestBet } from '../claims'
 import { NumbersField } from '../fields'
 import { focusOnMount } from '../focusOnMount'
 import { numbersFor } from '../ownNumbers'
-import { Button, ErrorText } from '../../ui'
+import { Button, ErrorText, TextField } from '../../ui'
 import Bubble from '../../ui/Bubble'
 import { QUESTION } from '../../ui/seats'
 import Split from '../../ui/Split'
@@ -24,6 +25,7 @@ export default function PassDevice({
   guests,
   isYouIn = true,
   stakes,
+  submitLabel = t('Save wager'),
   busy,
   error,
   onDone,
@@ -35,6 +37,7 @@ export default function PassDevice({
   /** Not if the user only writes down a wager between others */
   isYouIn?: boolean
   stakes: string
+  submitLabel?: string
   busy: boolean
   error: string | null
   onDone: (bets: Record<string, GuestBet>) => void
@@ -49,10 +52,14 @@ export default function PassDevice({
     numbers: numbersFor(outcomes, said[guest.key]?.numbers ?? []),
     // Empty at first: the amount of the user is hidden too
     maxBet: said[guest.key]?.maxBet ?? new Decimal(0),
+    email: said[guest.key]?.email,
   }
   const change = (what: Partial<GuestBet>) => setSaid({ ...said, [guest.key]: { ...bet, ...what } })
   const next = () => {
     if (bet.maxBet.lessThan('0.01')) return setProblem(t('Say how much is at stake.'))
+    const email = bet.email?.trim()
+    const wrong = email ? problemOfInvitation({ kind: 'email', text: email }) : null
+    if (wrong) return setProblem(wrong)
     setProblem('')
     const all = { ...said, [guest.key]: bet }
     setSaid(all)
@@ -97,7 +104,7 @@ export default function PassDevice({
         <div className="flex items-center gap-4">
           <div className="min-w-0 flex-1">
             <Button submit wide look="primary">
-              {busy ? t('Saving…') : isLast ? t('Save wager') : t('Next person')}
+              {busy ? t('Saving…') : isLast ? submitLabel : t('Next person')}
             </Button>
           </div>
           <div className="shrink-0">
@@ -147,6 +154,20 @@ export default function PassDevice({
             {t('Everyone chooses an amount. The lowest one counts for everybody.')}
           </p>
         </section>
+        <TextField
+          label={t('Email address of {name}', { name: guest.name })}
+          optional
+          hint={t(
+            'We send a link with which {name} can join later. You can also send it yourself, or leave it.',
+            { name: guest.name }
+          )}
+          type="email"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={bet.email ?? ''}
+          onChange={email => change({ email })}
+        />
         {(problem || error) && <ErrorText>{problem || error}</ErrorText>}
       </div>
     </Split>

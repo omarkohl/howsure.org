@@ -1760,7 +1760,7 @@ export interface paths {
     /**
      * A link with which a guest of the user takes over their wagers with an account
      * @description For all wagers of the user with a guest of this name, without regard to case. It works for 7 days and one
-     *     account, and ends the one before for the same guest.
+     *     account. As long as there is one for the guest, it is the same again, for another 7 days.
      */
     post: {
       parameters: {
@@ -1777,6 +1777,8 @@ export interface paths {
           'application/json': {
             /** @description As in the wagers */
             name: string
+            /** @description Another link. The one before does not work any more. */
+            fresh?: boolean
           }
         }
       }
@@ -1792,6 +1794,59 @@ export interface paths {
               expiresAt: components['schemas']['Time']
             }
           }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/links/mail': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a link that the user has made to an email address
+     * @description The link is that of an invitation or of a guest. The address is not stored. `too_many_mails`: a user can send 10 a day,
+     *     an address gets 2 a day, and there is a limit for each connection. `mail_refused`: whoever has the address wants none.
+     *     The answer does not tell whether the address has an account.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            token: string
+            email: string
+          }
+        }
+      }
+      responses: {
+        /** @description It is on its way, if the address takes it */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
         }
         default: components['responses']['Error']
       }
@@ -4212,6 +4267,7 @@ export interface components {
       | 'too_many_groups'
       | 'too_many_invitations'
       | 'too_many_mails'
+      | 'mail_refused'
       | 'too_many_names'
       | 'unavailable'
       | 'username_missing'

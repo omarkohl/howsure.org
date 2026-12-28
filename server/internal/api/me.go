@@ -89,7 +89,12 @@ func (a *API) turnRemindersOff(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) turnInvitationMailsOff(w http.ResponseWriter, r *http.Request) {
-	turnOff(w, r, a.InvitationMails.TurnOff)
+	turnOff(w, r, func(ctx context.Context, token string) error {
+		if auth.IsAboutAddress(token) { // a mail that a user has sent to an address
+			return a.Auth.RefuseLinks(ctx, token)
+		}
+		return a.InvitationMails.TurnOff(ctx, token)
+	})
 }
 
 func (a *API) turnResultMailsOff(w http.ResponseWriter, r *http.Request) {

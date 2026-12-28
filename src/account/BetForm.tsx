@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { listOf, t } from '../i18n'
 import Trans from '../i18n/Trans'
 import { TextArea } from '../ui'
@@ -8,6 +8,7 @@ import { FormPage } from './ClaimForms'
 import { asOutcomes, inWords, type GuestBet, type NewBet } from './claims'
 import { NumbersField } from './fields'
 import GroupsSeeIt from './GroupsSeeIt'
+import { tellPeople, type Told } from './linkMails'
 import { numbersFor, toHundredths } from './ownNumbers'
 import { GroupsOfBet, StakeFields } from './table/BetFields'
 import { betName } from './table/betName'
@@ -20,15 +21,25 @@ import { useSaving, type FormProps } from './useSaving'
 import { usePresentNumbers } from './useWaiting'
 
 /** Makes a wager of a prediction: the same as the form for a new one, but what it is about is there already. */
-export function BetForm({ claim, onCancel, ...props }: FormProps) {
+export function BetForm({
+  claim,
+  onCancel,
+  onTold,
+  ...props
+}: FormProps & { onTold: (what: Told) => void }) {
   const { draft, change, clear } = useDraft<BetFormDraft>(betDraftName(claim), newBetForm)
   const { bet } = draft
   const changeBet = (what: Partial<NewBet>) => change({ bet: { ...bet, ...what } })
   const { people, guests, stakes, groups, known, fitting, seenBy, decided, retryGroups } =
     useBet(bet)
+  const guestBets = useRef<Record<string, GuestBet>>({})
   const { busy, error, send } = useSaving({
     ...props,
     clear,
+    onSaved: (saved, isOpen) => {
+      props.onSaved(saved, isOpen)
+      void tellPeople(saved, people, known, guestBets.current).then(onTold)
+    },
     onRefused: ({ code }) => {
       if (code === 'not_found') retryGroups() // a group is gone
     },
@@ -41,8 +52,9 @@ export function BetForm({ claim, onCancel, ...props }: FormProps) {
   const [isPassing, setIsPassing] = useState(false)
   const [problem, setProblem] = useState('')
 
-  const start = (guestBets: Record<string, GuestBet> = {}) => {
-    const bet = betDraftOf(claim, { ...decided, guestBets }, draft)
+  const start = (said: Record<string, GuestBet> = {}) => {
+    guestBets.current = said
+    const bet = betDraftOf(claim, { ...decided, guestBets: said }, draft)
     const names = decided.groups.map(g => g.name)
     send({
       ...{ kind: 'bet', claim, body: toRound(completed(claim, bet, present)) },

@@ -16,12 +16,17 @@ export default function PeopleField({
   known,
   chosen,
   isFull,
+  mayAddGuests = true,
+  placeholder = t('Nobody: a prediction'),
   onChange,
 }: {
   label: string
   known: Friend[]
   chosen: Friend[]
   isFull: boolean
+  mayAddGuests?: boolean
+  /** While nobody is chosen */
+  placeholder?: string
   onChange: (people: Friend[]) => void
 }) {
   const id = useId()
@@ -41,7 +46,7 @@ export default function PeopleField({
           ? friend.username
           : undefined,
     })),
-    ...(typed && !isKnown && !typed.includes('@')
+    ...(typed && mayAddGuests && !isKnown && !typed.includes('@')
       ? [
           {
             friend: guest(typed),
@@ -88,7 +93,7 @@ export default function PeopleField({
                 id={id}
                 autoComplete="off"
                 value={search}
-                placeholder={chosen.length === 0 ? t('Nobody: a prediction') : t('Somebody else')}
+                placeholder={chosen.length === 0 ? placeholder : t('Somebody else')}
                 onChange={event => setSearch(event.target.value)}
                 onBlur={() => setSearch('')}
                 className={`${PLAIN_FIELD} w-full text-gray-900 placeholder:text-gray-600`}

@@ -3,6 +3,7 @@ import { betDraftName, betDraftOf, cleanName, completed, toAmount, toRound } fro
 import { newBet, toNewClaim, type Claim, type GuestBet, type NewBet } from './claims'
 import { save as saveChange } from './delivery'
 import { dropDraft, dropNew } from './drafts'
+import { tellPeople, type Told } from './linkMails'
 import { toHundredths } from './ownNumbers'
 import { useBet } from './useBet'
 import { useIsOpen } from './useIsOpen'
@@ -17,6 +18,8 @@ export interface Done {
   id?: string
   /** The claim is there, but not the bet: why */
   notStarted?: string
+  /** What the page of the claim says about those who were just added */
+  told?: Told
 }
 
 /** A form for a new prediction or wager: with people it is a wager, without them a prediction. */
@@ -27,10 +30,13 @@ export function useNewClaim({
   const { draft, change, busy, error, earlier, save } = useNewPrediction(form)
   const { bet = newBet() } = draft
   const choices = useBet(bet)
-  const { people, guests, stakes, decided } = choices
+  const { people, guests, known, stakes, decided } = choices
   const starting = useRequest()
   const isOpen = useIsOpen()
   const about = { key: draft.key, text: draft.text.trim() }
+
+  const tell = (claim: Claim, guestBets: Record<string, GuestBet>) =>
+    tellPeople(claim, people, known, guestBets)
 
   /** The claim is there. If the bet does not start, the form for it goes on: saving has filled it in. */
   const startBet = (claim: Claim, bet: NewBet) =>
@@ -38,12 +44,13 @@ export function useNewClaim({
       try {
         const body = toRound(completed(claim, betDraftOf(claim, bet)))
         const names = bet.groups?.map(g => g.name) ?? []
-        await saveChange({
+        const result = await saveChange({
           ...{ kind: 'bet', claim, body },
           ...(names.length > 0 && { groups: names }),
         })
         dropDraft(betDraftName(claim))
-        if (isOpen()) onDone({ ...about, id: claim.id })
+        const told = result.kind === 'saved' ? await tell(result.claim, bet.guestBets) : undefined
+        if (isOpen()) onDone({ ...about, id: claim.id, told })
       } catch (error) {
         if (!(error instanceof ApiError)) throw error
         if (isOpen()) onDone({ ...about, id: claim.id, notStarted: error.message })
@@ -67,8 +74,9 @@ export function useNewClaim({
       const body = { key, text, details, expectedOn, outcomes, stakes, participants }
       const result = await saveChange({ kind: 'wager', body })
       dropNew(draft.key)
+      const told = result.kind === 'saved' ? await tell(result.claim, guestBets) : undefined
       if (!isOpen()) return
-      onDone({ key, text, id: result.kind === 'saved' ? result.claim.id : undefined })
+      onDone({ key, text, id: result.kind === 'saved' ? result.claim.id : undefined, told })
     })
 
   const send = (what: Partial<NewBet> = {}) => {

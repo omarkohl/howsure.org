@@ -119,7 +119,7 @@ describe('the start page', () => {
     await click('Guest 1 guest')
     await click('Link Guest 1 to an account')
     expect(await screen.findByText(/Send this link to Guest 1 only/)).toBeVisible()
-    expect(sent('POST /api/guests/link')).toEqual([{ name: 'Guest 1' }])
+    expect(sent('POST /api/guests/link')).toEqual([{ name: 'Guest 1', fresh: false }])
     const user = userEvent.setup() // with a clipboard
     await user.click(await button('Copy link for Guest 1'))
     expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/guest#SECRET`)

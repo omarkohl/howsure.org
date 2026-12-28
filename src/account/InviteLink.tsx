@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { t } from '../i18n'
 import { pathFor, type PageId } from '../routes'
 import { Button, TextField } from '../ui'
+import MailLink from './MailLink'
 
 /** The link of an invitation, to be sent to that person, or of a group. */
 export default function InviteLink({
@@ -50,6 +51,8 @@ export default function InviteLink({
           wide
         />
       )}
+      {/* That of a group is for many people */}
+      {(to === 'join' || to === 'guest') && <MailLink label={label} token={token} />}
     </>
   )
 }

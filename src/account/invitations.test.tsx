@@ -167,9 +167,16 @@ async function stored(): Promise<string> {
   return texts.join('\n')
 }
 
+/** In the field that finds people */
+const choose = async (typed: string, option: string | RegExp) => {
+  await userEvent.type(await screen.findByRole('combobox'), typed)
+  await userEvent.click(await screen.findByRole('option', { name: option }))
+}
+
 beforeEach(() => {
   const stop = startFakeServer()
   logIn()
+  server['POST /api/guests/link'] = ok({ token: 'SECRET', expiresAt: LATER })
   server[CLAIM] = ok(PREDICTION)
   server['GET /api/people'] = ok({ people: [] })
   return stop
@@ -350,7 +357,7 @@ describe('a wager that waits for people', () => {
     server[PLACE] = refused(400, 'invalid_input', 'bob778 is there already.')
     await visit('/claims/RAIN')
     await click('Invite someone else')
-    await userEvent.type(field('Username'), 'bob778')
+    await choose('bob778', 'Invite the user bob778')
     await click('Invite')
     expect(await screen.findByRole('alert')).toHaveTextContent('bob778 is there already.')
     // Without a connection nothing waits: only the server can make a link
@@ -373,12 +380,13 @@ describe('a wager that waits for people', () => {
     server[ANSWER] = ok(WAITING)
     await visit('/claims/RAIN')
     await click('Invite someone else')
-    await click('Guest')
-    await userEvent.type(field('Name'), 'Gustav')
-    await click('Add guest')
+    await choose('Gustav', /^Add Gustav as a guest/)
+    await click('Next')
+    await heading('What does Gustav say?')
+    await click('Add Gustav')
     expect(await screen.findByRole('alert')).toHaveTextContent('Say how much is at stake')
     await click('5')
-    await click('Add guest')
+    await click('Add Gustav')
     expect(await now()).toBeVisible()
     expect(sent(ANSWER)).toEqual([
       {
@@ -390,6 +398,57 @@ describe('a wager that waits for people', () => {
         ],
       },
     ])
+    // The link is there at once, for later
+    expect(await screen.findByRole('region', { name: 'Gustav can join later' })).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Copy link for Gustav' })).toBeVisible()
+    expect(sent('POST /api/links/mail')).toEqual([])
+  })
+
+  it('sends the link of a guest to their address, and says so', async () => {
+    server['PUT /api/claims/RAIN/rounds/1/answer'] = ok(WAITING)
+    server['POST /api/links/mail'] = { status: 204 }
+    await visit('/claims/RAIN')
+    await click('Invite someone else')
+    await choose('Gustav', /^Add Gustav as a guest/)
+    await click('Next')
+    await click('5')
+    const address = await screen.findByRole('textbox', { name: /^Email address of Gustav/ })
+    await userEvent.type(address, 'gustav')
+    await click('Add Gustav')
+    expect(await screen.findByRole('alert')).toHaveTextContent('is not an email address')
+    await userEvent.type(address, '@example.org')
+    await click('Add Gustav')
+    expect(await screen.findByText(/on its way to gustav@example.org/)).toBeVisible()
+    expect(sent('POST /api/links/mail')).toEqual([{ token: 'SECRET', email: 'gustav@example.org' }])
+  })
+
+  it('sends an invitation by mail, and says why if that is not possible', async () => {
+    const invited = structuredClone(WAITING)
+    invited.waiting!.invitations.push({
+      ...{ id: 3, label: 'Invited by email', state: 'waiting', token: 'Z', expiresAt: LATER },
+    })
+    server['POST /api/claims/RAIN/invitations'] = ok(invited)
+    server['POST /api/links/mail'] = refused(409, 'mail_refused', 'This person wants no mails.')
+    await visit('/claims/RAIN')
+    await click('Invite someone else')
+    await choose('zoe@example.org', /by mail$/)
+    await click('Invite')
+    expect(await screen.findByText('This person wants no mails.')).toBeVisible()
+    expect(sent('POST /api/links/mail')).toEqual([{ token: 'Z', email: 'zoe@example.org' }])
+  })
+
+  it('offers the people that the user knows, but not those who are there already', async () => {
+    server['GET /api/people'] = ok({
+      people: [
+        { name: 'Zoe', username: 'zoe' },
+        { name: 'Chau', username: 'chau' },
+      ],
+    })
+    await visit('/claims/RAIN')
+    await click('Invite someone else')
+    await userEvent.click(await screen.findByRole('combobox'))
+    expect(await screen.findByRole('option', { name: /Zoe/ })).toBeVisible()
+    expect(screen.queryByRole('option', { name: /Chau/ })).toBeNull()
   })
 
   it('makes a link for a guest who answers themselves', async () => {
@@ -397,10 +456,8 @@ describe('a wager that waits for people', () => {
     server[PLACE] = ok(WAITING)
     await visit('/claims/RAIN')
     await click('Invite someone else')
-    await click('Guest')
-    await userEvent.type(field('Name'), 'Gustav')
-    await click('They do, with a link')
-    await click('Make a link')
+    await choose('Gustav', 'Invite Gustav with a link')
+    await click('Invite')
     expect(await now()).toBeVisible()
     expect(sent(PLACE)[0]).toMatchObject({ kind: 'link', text: 'Gustav' })
   })
@@ -440,8 +497,7 @@ describe('a wager that waits for people', () => {
     server[PLACE] = refused(409, 'conflict')
     await visit('/claims/RAIN')
     await click('Invite someone else')
-    await click('Email address')
-    await userEvent.type(field('Email address'), 'zoe@example.org')
+    await choose('zoe@example.org', /by mail$/)
     const changed = structuredClone(WAITING)
     changed.version = 5
     changed.waiting!.invitations.push({
@@ -453,7 +509,7 @@ describe('a wager that waits for people', () => {
     expect(screen.getByText(/^Who takes part/)).toHaveTextContent(
       'Bo (no numbers yet), Invited by email (no numbers yet)'
     )
-    expect(field('Email address')).toHaveValue('zoe@example.org')
+    expect(button('Remove zoe@example.org')).toBeVisible()
   })
 
   it('cannot start with the old numbers while the new ones wait', async () => {

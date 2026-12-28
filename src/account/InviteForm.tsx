@@ -1,20 +1,20 @@
-import Decimal from 'decimal.js'
-import type { Prediction } from '../domain/wager'
+import { useState } from 'react'
 import { t } from '../i18n'
 import { ErrorText } from '../ui'
 import { call } from './api'
-import { answerOf, cleanName, newGuest, toAnswer, type NewInvitation } from './bets'
+import { answerOf, newGuest, toAnswer, type NewInvitation } from './bets'
 import { problemOf, problemOfInvitation } from './checks'
-import { asOutcomes, usernamesOf, type Claim } from './claims'
+import { asOutcomes, peopleOf, usernamesOf, type Claim, type GuestBet } from './claims'
 import { FormPage } from './ClaimForms'
-import { NumbersField } from './fields'
-import InviteFields from './InviteFields'
 import { invalid } from './invalid'
+import { tellPeople, type Told } from './linkMails'
 import { isAnswerTo } from './outbox'
-import { numbersFor } from './ownNumbers'
+import PeopleField from './PeopleField'
 import { orPresentState, statesInWords } from './roundActions'
 import { asUser } from './session'
-import { AmountPicker } from './table/BetFields'
+import PassDevice from './table/PassDevice'
+import { guest, isGuest, type Friend } from './table/people'
+import { useKnown } from './table/useKnown'
 import { toNextOnEnter } from './toNumbersOnEnter'
 import { useDraft } from './useDraft'
 import { useIsOpen } from './useIsOpen'
@@ -23,57 +23,84 @@ import type { FormProps } from './useSaving'
 import { useTryKey } from './useTryKey'
 import { useWaiting } from './useWaiting'
 
-export interface InviteDraft {
-  kind: 'username' | 'email' | 'guest'
-  text: string
-  /** For a guest: whether the user types what they say, or they do it themselves after a login */
-  isTyped: boolean
-  numbers: Prediction[]
-  /** Zero: not said. The amount of the user is hidden from the guest, so it does not stand there */
-  maxBet: Decimal
+interface InviteDraft {
+  person: Friend | null
 }
 
-const newDraft = (): InviteDraft => ({
-  ...{ kind: 'username', text: '', isTyped: true, numbers: [], maxBet: new Decimal(0) },
-})
-
-/** One more place in a round that waits. It cannot wait on the device: only the server can make a link. */
+/**
+ * One more place in a round that waits. Whom to choose, and what a guest says, is asked as in a new wager. It cannot
+ * wait on the device: only the server can make a link.
+ */
 export default function InviteForm({
   claim,
+  onTold,
   onSaved,
   onCancel,
   onReload,
-}: Omit<FormProps, 'onNotSaved'> & { onReload: (claim: FormProps['claim']) => void }) {
-  const { draft, change, clear } = useDraft<InviteDraft>(`invite.${claim.id}`, newDraft)
+}: Omit<FormProps, 'onNotSaved'> & {
+  onTold: (what: Told) => void
+  onReload: (claim: FormProps['claim']) => void
+}) {
+  const { draft, change, clear } = useDraft<InviteDraft>(`inviting.${claim.id}`, () => ({
+    person: null,
+  }))
+  const { person } = draft
+  const [isPassing, setIsPassing] = useState(false)
   const { busy, error, run } = useRequest()
   const isOpen = useIsOpen()
   const withKey = useTryKey()
   const hasUnsent = useWaiting(claim.id).some(w => isAnswerTo(w, claim))
-  const outcomes = asOutcomes(claim)
-  const isTyped = draft.kind === 'guest' && draft.isTyped && claim.may.addGuests
+  const taken = [
+    ...usernamesOf(claim).map(username => `@${username}`),
+    ...peopleOf(claim).map(p => guest(p.name).key),
+  ]
+  const { known } = useKnown()
+  const mayAddGuests = claim.may.addGuests
 
-  const send = async () => {
-    const saved = await orPresentState(
-      claim,
-      isTyped ? addGuest(claim, draft, withKey) : invite(claim, draft, withKey),
-      onReload
-    )
+  const finish = async (person: Friend, saving: Promise<Claim>, bet?: GuestBet) => {
+    const saved = await orPresentState(claim, saving, onReload)
+    const told = await tellPeople(saved, [person], [], bet ? { [person.key]: bet } : {})
     if (isOpen()) clear()
     onSaved(saved, isOpen())
+    onTold(told)
+  }
+  const submit = () => {
+    void run(async () => {
+      if (!person) throw invalid(t('Say whom you invite.'))
+      if (!isGuest(person)) await finish(person, invite(claim, person, withKey))
+      else if (!hasUnsent) setIsPassing(true)
+    })
+  }
+
+  if (isPassing && person && isGuest(person)) {
+    return (
+      <PassDevice
+        text={claim.text}
+        outcomes={asOutcomes(claim)}
+        guests={[person]}
+        stakes={claim.stakes!}
+        submitLabel={t('Add {name}', { name: person.name })}
+        busy={busy}
+        error={error}
+        onDone={bets => {
+          const bet = bets[person.key]
+          void run(() => finish(person, addGuest(claim, person, bet, withKey), bet))
+        }}
+        onCancel={() => setIsPassing(false)}
+      />
+    )
   }
   return (
     <FormPage
       title={t('Invite someone else')}
-      submitLabel={
-        isTyped ? t('Add guest') : draft.kind === 'guest' ? t('Make a link') : t('Invite')
-      }
+      submitLabel={person && isGuest(person) ? t('Next') : t('Invite')}
       claim={claim}
       onEnter={toNextOnEnter}
       startsInField
       withoutConnection={t('You can only invite somebody with one.')}
       busy={busy}
       error={error}
-      onSubmit={() => void run(send)}
+      onSubmit={submit}
       onCancel={() => {
         clear()
         onCancel()
@@ -82,43 +109,53 @@ export default function InviteForm({
       <p className="text-sm wrap-anywhere text-gray-700">
         {t('Who takes part: {people}.', { people: statesInWords(claim) })}
       </p>
-      <InviteFields
-        value={draft}
-        taken={usernamesOf(claim)}
-        mayType={claim.may.addGuests}
-        onChange={change}
+      <PeopleField
+        label={t('Who else bets with you?')}
+        placeholder={t('Name, username or email address')}
+        known={known.filter(f => !taken.includes(f.key) && (mayAddGuests || !isGuest(f)))}
+        chosen={person ? [person] : []}
+        isFull={person !== null}
+        mayAddGuests={mayAddGuests}
+        onChange={people => change({ person: people[0] ?? null })}
       />
-      {isTyped &&
-        (hasUnsent ? (
-          <ErrorText>
-            {t('Your last numbers are not sent yet. After that, you can add a guest.')}
-          </ErrorText>
-        ) : (
-          <>
-            <NumbersField
-              whose={t('{name}’s', { name: draft.text.trim() || t('Guest') })}
-              outcomes={outcomes}
-              numbers={numbersFor(outcomes, draft.numbers)}
-              onChange={numbers => change({ numbers })}
-            />
-            <AmountPicker
-              label={t('The guest bets at most')}
-              maxBet={draft.maxBet}
-              stakes={claim.stakes!}
-              isUnitFixed
-              onChange={({ maxBet }) => maxBet && change({ maxBet })}
-            />
-          </>
-        ))}
+      {person && <p className="text-sm wrap-anywhere text-gray-700">{whatFollows(person)}</p>}
+      {person && isGuest(person) && hasUnsent && (
+        <ErrorText>
+          {t('Your last numbers are not sent yet. After that, you can add a guest.')}
+        </ErrorText>
+      )}
     </FormPage>
   )
 }
 
+function whatFollows(person: Friend): string {
+  const { name } = person
+  if (isGuest(person)) {
+    return t('Next, you enter what {names} say. You get a link too, so that they can join later.', {
+      names: name,
+    })
+  }
+  if (person.invite === 'link') {
+    return t('You get a link for {name}. They log in with it, and enter their number themselves.', {
+      name,
+    })
+  }
+  if (person.invite === 'email') {
+    return t(
+      'We send a link to {name}. The mail says who you are, but not what the wager is about.',
+      { name }
+    )
+  }
+  return t('{name} sees the invitation in the app.', { name })
+}
+
 type WithKey = ReturnType<typeof useTryKey>
 
-async function invite(claim: Claim, draft: InviteDraft, withKey: WithKey): Promise<Claim> {
-  const kind = draft.kind === 'guest' ? 'link' : draft.kind
-  const body: NewInvitation = { kind, text: cleanName(draft.text) }
+async function invite(claim: Claim, person: Friend, withKey: WithKey): Promise<Claim> {
+  const body: NewInvitation = {
+    kind: person.invite ?? 'username',
+    text: person.username ?? person.name,
+  }
   const problem = problemOfInvitation(body)
   if (problem) throw invalid(problem)
   const { id, version } = claim
@@ -130,10 +167,12 @@ async function invite(claim: Claim, draft: InviteDraft, withKey: WithKey): Promi
 }
 
 /** The own answer stays as it is, with one more guest. */
-async function addGuest(claim: Claim, draft: InviteDraft, withKey: WithKey): Promise<Claim> {
-  const { text: name, numbers, maxBet } = draft
-  if (!name.trim()) throw invalid(t('Say who the guest is.'))
-  if (maxBet.lessThan('0.01')) throw invalid(t('Say how much is at stake.'))
+async function addGuest(
+  claim: Claim,
+  { name }: Friend,
+  { numbers, maxBet }: GuestBet,
+  withKey: WithKey
+): Promise<Claim> {
   const newGuests = [{ ...newGuest(1), name, numbers, maxBet }]
   const body = toAnswer(claim, { ...answerOf(claim), newGuests })
   const problem = problemOf({ kind: 'answer', claim, body })

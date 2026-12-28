@@ -158,6 +158,8 @@ export interface GuestBet {
   /** In the order of the outcomes */
   numbers: Prediction[]
   maxBet: Decimal
+  /** Where a link goes, with which they can join. Not part of the wager */
+  email?: string
 }
 
 export interface NewBet {

@@ -15,8 +15,6 @@ import (
 )
 
 const (
-	// keptForLogins are the mails of a day that these leave to people who want to log in.
-	keptForLogins = 200
 	// failures end a run: if the mail server does not answer, each try takes long.
 	failures = 3
 	// keep is how long the link in a mail works that turns such mails off.
@@ -103,7 +101,7 @@ func (r *mailer) send(ctx context.Context, m mail.Message) error {
 func (r *mailer) hasRoom(tx *store.Tx) (bool, error) {
 	now := r.now()
 	mails, err := tx.Mails(now.Add(-24*time.Hour), now)
-	return mails < auth.MailsPerDay-keptForLogins, err
+	return mails < auth.MailsPerDay-auth.KeptForLogins, err
 }
 
 func (r *mailer) turnOff(ctx context.Context, fn func(*store.Tx) error) error {

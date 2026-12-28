@@ -250,7 +250,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 - Addresses are stored in lower case and must be plain ASCII. They do not appear in logs.
 - The session cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` with the name prefix `__Host-`
   unless the base URL is `http:`. A visit extends it by 90 days, noted at most once per hour.
-- Limits: 3 mails per hour and address, 20 per hour and 50 per day and client address (in memory only,
+- Limits: 3 mails per hour and 12 per day and address, 20 per hour and 50 per day and client address (in memory only,
   client addresses are not stored; for IPv6 the /64 network), 500 per day in total to protect the
   mail account. From a list in `HOWSURE_PROXY_HEADER`, the last address counts, as the proxy adds it.
 - The browser remembers the username and the key of the account in `localStorage`. It decides which navigation to show
@@ -889,6 +889,14 @@ CREATE TABLE guest_links (                       -- see "Guests who get an accou
   user_id INTEGER REFERENCES users ON DELETE CASCADE  -- who has used it
 ) STRICT, WITHOUT ROWID;
 
+CREATE TABLE link_mails (                        -- see "Links by mail"
+  sender_hash BLOB,                              -- as in sent_mails; only for a day
+  address_hash BLOB NOT NULL,
+  token_hash BLOB NOT NULL UNIQUE,               -- of the link that refuses more of them
+  sent_at INTEGER NOT NULL
+) STRICT;
+CREATE TABLE refused_addresses (address_hash BLOB PRIMARY KEY) STRICT, WITHOUT ROWID;
+
 -- Mails that deleted accounts have got. They count for the limits, for a day.
 CREATE TABLE forgotten_mails (
   address_hash BLOB,                            -- as in given_invitations; null: not a mail with a code
@@ -912,8 +920,9 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
   can copy the link again, renew it, or withdraw it. A renewed invitation has a new link and 7 new days, and
   the old link ends. With one link for everybody the server could not know who is missing, so it could not
   reveal the round by itself.
-- The inviter chooses for each person: username, email address, or a guest who gets a link. The kinds
-  are not mixed in one field, or a typed first name could reach a stranger with that username.
+- The form for one more person has the same field as a new wager (`PeopleField`): it finds the people whom the user knows,
+  and offers for whatever else is typed a guest, a link, a username or a mail, each in words. So a typed first name
+  cannot reach a stranger with that username by accident.
 - People with whom the user has had a wager can be picked from a list, by display name: "Bob (bob778)". The
   username must be there too, wherever somebody chooses or accepts a person: a display name is not unique,
   so anybody can call themselves Bob. In a wager the display name is enough, unless two people have the same.
@@ -923,6 +932,8 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
 - The answer is the same in all cases: "If they have an account they will see it. Otherwise send
   them this link." The label is the username or name as typed; for an address it is "Invited by
   email", as the address is not stored.
+- An invitation by email address: the browser sends the link with `POST /links/mail` right after it, see
+  [Links by mail](#links-by-mail). If the address has an account, that gets the usual mail instead, and only one.
 - Mails are sent after the answer, so its duration says nothing about the address. Each invitation waits in the
   database for the decision about a mail, also a link or one to an unknown address, which gets none.
 - The link shows who invites. The claim is visible after logging in, together with the
@@ -949,10 +960,32 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
   it again, so nothing goes along that a camera has added, such as the place (`internal/pictures`).
 - Each picture has another id, so browsers keep it for a week. It is in the export, and goes with the account.
 
+### Links by mail
+
+`POST /links/mail` sends a link that the user has made, of an invitation or of a guest, to an address. Without limits this
+would be a way to bother strangers, and the mail server would soon count as a source of spam. So:
+
+- The mail has nothing in it that the user has typed: only their username (letters, digits, `_`), what this site is, and
+  the link. No text of the wager, no name of the guest.
+- 10 a day for one user, 2 a day to one address from all users together, 20 a day for one client address (in memory). They
+  count for the 500 mails of a day, and stop at 300, so that there is room for logins.
+- Each mail has a link `/invitations#address.<token>` with which its owner refuses all others, from everybody and for
+  good, without an account. It works for 90 days. After that, `mail_refused` tells the user to send the link themselves.
+- The answer is the same whether the address has an account or not, and the mail goes out after it. An owner who has blocked the
+  user, or wants no mails about invitations, gets none, and the user does not learn it. A stop of the server waits for
+  mails that are on their way.
+- Stored are hashes only: `link_mails` (sender for a day, address for 90 days) and `refused_addresses`. The hash of the
+  address has no key, as it must be the same after a restart; so whoever has the database can try out an address.
+- Codes for a login go to anybody's address too. For these there is a limit of 12 a day to one address, next to that of 3 an
+  hour.
+
 ### Guests who get an account
 
 - The owner of the wagers makes a link `/guest#<token>` for one guest name, and sends it. It works for 7 days and for one
-  account; a new one ends the one before.
+  account. The same link comes again as long as it works, with 7 new days: it may be with the guest already. A `fresh` one
+  ends it, for a link that somebody else has got.
+- Right after a guest was added, the page of the wager shows the link: the guest can join later, or never. In the step for the
+  guest there is an optional email address, to which it goes.
 - Without a login, the page only says who has sent it. After it, the user sees the texts of the wagers and accepts.
 - They take the place of the guest in all wagers of this owner with that name (without regard to case): numbers, results
   and payments are theirs, count in their statistics, and the owner does not speak for them any more. In a waiting round,
@@ -960,8 +993,8 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
 - Wagers in which the user takes part already keep the guest.
 - Guests of other owners do not change, also with the same name. Each owner sends an own link, whatever the name of the
   guest is there. The account can accept all of them, at any time.
-- A round that waits: "Invite someone else" offers a username, an email address or a guest. For a guest, the owner types the
-  numbers (`PUT …/answer`), or makes a link (an invitation of the kind `link`), with which they answer themselves. For people
+- A round that waits: with "Invite someone else", the owner types the numbers of a guest on the same page as in a new wager
+  (`PUT …/answer`), or makes a link (an invitation of the kind `link`), with which they answer themselves. For people
   whom the user knows to have an account, the page folds the link: they see the invitation in the app.
 
 ### Rounds
@@ -1191,33 +1224,34 @@ no part of the wager: the owner can always change it.
 
 ### API
 
-| Request                                               | Does                                              |
-| ----------------------------------------------------- | ------------------------------------------------- |
-| `GET /tasks`                                          | Also invitations, waiting rounds, votes, payments |
-| `POST /claims/{id}/rounds`                            | Also with invitations and groups; only once       |
-| `PUT /claims/{id}/rounds/{n}/answer`                  | Submit or replace own numbers (owner: and guests) |
-| `DELETE /claims/{id}/rounds/{n}/answer?version=`      | Leave it before the start                         |
-| `POST /claims/{id}/rounds/{n}/start`                  | Reveal without the missing people                 |
-| `DELETE /claims/{id}/rounds/{n}?version=`             | Withdraw a waiting round                          |
-| `POST /claims/{id}/invitations`                       | One more place while a round waits                |
-| `POST`, `DELETE /claims/{id}/invitations/{i}`         | Renew; withdraw (version, and what then happens)  |
-| `POST /invitations/lookup`                            | Token: who invites; logged in: also the claim     |
-| `POST /invitations/join`                              | Token or id, with `terms` and numbers             |
-| `POST /invitations/decline`                           | Token, or id with a login                         |
-| `POST /claims/{id}/proposals`                         | A result, to cancel, a text or a group            |
-| `PUT /claims/{id}/proposals/{p}/vote`                 | Agree or not                                      |
-| `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                          |
-| `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                              |
-| `POST /claims/{id}/copy`                              | Returns the new id; `key` as for a new claim      |
-| `POST`, `DELETE /claims/{id}/leave`                   | Leave, with `version`; come back                  |
-| `GET /payments`                                       | Open payments                                     |
-| `POST /invitations/off`, `/results/off`               | Token from the link in a mail; needs no login     |
-| `POST /guests/link`                                   | Name of a guest: a new link for them              |
-| `POST /guests/lookup`, `/guests/accept`               | Token                                             |
-| `GET /pictures`, `/pictures/{id}`                     | Pictures that the user can see                    |
-| `PUT`, `DELETE /me/picture`                           | The own one                                       |
-| `GET /people`                                         | People of earlier wagers                          |
-| `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them           |
+| Request                                               | Does                                               |
+| ----------------------------------------------------- | -------------------------------------------------- |
+| `GET /tasks`                                          | Also invitations, waiting rounds, votes, payments  |
+| `POST /claims/{id}/rounds`                            | Also with invitations and groups; only once        |
+| `PUT /claims/{id}/rounds/{n}/answer`                  | Submit or replace own numbers (owner: and guests)  |
+| `DELETE /claims/{id}/rounds/{n}/answer?version=`      | Leave it before the start                          |
+| `POST /claims/{id}/rounds/{n}/start`                  | Reveal without the missing people                  |
+| `DELETE /claims/{id}/rounds/{n}?version=`             | Withdraw a waiting round                           |
+| `POST /claims/{id}/invitations`                       | One more place while a round waits                 |
+| `POST`, `DELETE /claims/{id}/invitations/{i}`         | Renew; withdraw (version, and what then happens)   |
+| `POST /invitations/lookup`                            | Token: who invites; logged in: also the claim      |
+| `POST /invitations/join`                              | Token or id, with `terms` and numbers              |
+| `POST /invitations/decline`                           | Token, or id with a login                          |
+| `POST /claims/{id}/proposals`                         | A result, to cancel, a text or a group             |
+| `PUT /claims/{id}/proposals/{p}/vote`                 | Agree or not                                       |
+| `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                           |
+| `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                               |
+| `POST /claims/{id}/copy`                              | Returns the new id; `key` as for a new claim       |
+| `POST`, `DELETE /claims/{id}/leave`                   | Leave, with `version`; come back                   |
+| `GET /payments`                                       | Open payments                                      |
+| `POST /invitations/off`, `/results/off`               | Token from the link in a mail; needs no login      |
+| `POST /guests/link`                                   | Name of a guest: the link for them                 |
+| `POST /links/mail`                                    | Sends such a link, or an invitation, to an address |
+| `POST /guests/lookup`, `/guests/accept`               | Token                                              |
+| `GET /pictures`, `/pictures/{id}`                     | Pictures that the user can see                     |
+| `PUT`, `DELETE /me/picture`                           | The own one                                        |
+| `GET /people`                                         | People of earlier wagers                           |
+| `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them            |
 
 Tokens travel in the body, never in a path, so they do not reach server logs.
 

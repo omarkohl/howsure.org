@@ -143,12 +143,12 @@ function LoadBefore({ id, onLoaded }: { id: string; onLoaded: (claim: Claim) => 
 }
 
 /** "Back" must not lead to an empty form. */
-function leave({ id, notStarted }: Done): void {
+function leave({ id, notStarted, told }: Done): void {
   if (id === undefined) {
     redirect(pathFor('landing', import.meta.env.BASE_URL)) // it is in the list there
   } else if (notStarted) {
     redirect(`${claimPath(id)}#bet`, { notStarted } satisfies NotStarted)
-  } else redirect(claimPath(id))
+  } else redirect(claimPath(id), told)
 }
 
 function NewForm({

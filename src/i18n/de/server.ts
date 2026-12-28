@@ -174,6 +174,14 @@ const server = {
     'Diese Gruppe hat schon 100 Mitglieder. Mehr geht nicht.',
   'You are in 50 groups already. That is the most.':
     'Du bist schon in 50 Gruppen. Mehr geht nicht.',
+  'There were 12 mails to this address within a day. Use the last one, or try again tomorrow.':
+    'An diese Adresse gingen innerhalb eines Tages 12 Mails. Nimm die letzte oder versuche es morgen wieder.',
+  'You have sent enough mails for today. Send the link yourself, for example in a chat.':
+    'Du hast für heute genug Mails verschickt. Schick den Link selbst, zum Beispiel in einem Chat.',
+  'This address has got enough mails for today. Send the link yourself, for example in a chat.':
+    'Diese Adresse hat für heute genug Mails bekommen. Schick den Link selbst, zum Beispiel in einem Chat.',
+  'This person wants no mails from here. Send them the link yourself.':
+    'Diese Person möchte keine Mails von hier. Schick ihr den Link selbst.',
 } as const
 
 export default server

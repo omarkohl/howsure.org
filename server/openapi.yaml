@@ -827,7 +827,7 @@ paths:
       summary: A link with which a guest of the user takes over their wagers with an account
       description: |
         For all wagers of the user with a guest of this name, without regard to case. It works for 7 days and one
-        account, and ends the one before for the same guest.
+        account. As long as there is one for the guest, it is the same again, for another 7 days.
       requestBody:
         required: true
         content:
@@ -838,6 +838,11 @@ paths:
               additionalProperties: false
               properties:
                 name: { type: string, description: As in the wagers }
+                fresh:
+                  {
+                    type: boolean,
+                    description: Another link. The one before does not work any more.,
+                  }
       responses:
         '200':
           description: The new link
@@ -850,6 +855,30 @@ paths:
                 properties:
                   token: { type: string }
                   expiresAt: { $ref: '#/components/schemas/Time' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /links/mail:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Send a link that the user has made to an email address
+      description: |
+        The link is that of an invitation or of a guest. The address is not stored. `too_many_mails`: a user can send 10 a day,
+        an address gets 2 a day, and there is a limit for each connection. `mail_refused`: whoever has the address wants none.
+        The answer does not tell whether the address has an account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, email]
+              additionalProperties: false
+              properties:
+                token: { type: string }
+                email: { type: string }
+      responses:
+        '204': { description: 'It is on its way, if the address takes it' }
         default: { $ref: '#/components/responses/Error' }
 
   /guests/lookup:
@@ -3328,6 +3357,7 @@ components:
         - too_many_groups
         - too_many_invitations
         - too_many_mails
+        - mail_refused
         - too_many_names
         - unavailable
         - username_missing

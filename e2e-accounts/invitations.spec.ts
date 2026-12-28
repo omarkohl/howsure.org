@@ -41,6 +41,43 @@ async function takePart(page: Page, yes: string, most: string, why = ''): Promis
   await button(page, 'Take part').click()
 }
 
+test('a guest who is added later gets the link by mail, and has an account already', async ({
+  page,
+  address,
+  openDevice,
+}) => {
+  const victorsAddress = `victor-${address}`
+  const other = await openDevice()
+  const victor = await signUp(other, victorsAddress)
+  await signUp(page, address)
+  await predict(page, 'The bakery opens on Monday', '71')
+  await sendLink(page, 'Bo') // so the wager waits
+  await button(page, 'Invite someone else').click()
+  await page.getByRole('combobox', { name: 'Who else bets with you?' }).fill('Vic')
+  await page.getByRole('option', { name: /^Add Vic as a guest/ }).click()
+  await button(page, 'Next').click()
+  await expect(title(page)).toHaveText('What does Vic say?')
+  await number(page, 'Vic’s').fill('20')
+  await amount(page).fill('10')
+  await page.getByRole('textbox', { name: /^Email address of Vic/ }).fill(victorsAddress)
+  await button(page, 'Add Vic').click()
+  await expect(page.getByText(`on its way to ${victorsAddress}`)).toBeVisible()
+  await expect(button(page, 'Copy link for Vic')).toBeVisible()
+
+  const mail = await readMail(victorsAddress, 2) // the first one was for the login
+  expect(mail.subject).toContain('has a wager with you')
+  expect(mail.text).not.toContain('bakery')
+  await other.goto(mail.link)
+  await expect(title(other)).toHaveText('Are you Vic?')
+  await button(other, 'Yes, these are mine').click()
+  await expect(title(other)).toHaveText('These wagers are yours now')
+
+  // For the others, the guest is the person with the account now
+  await page.reload()
+  await expect(page.getByText(victor).first()).toBeVisible()
+  await expect(page.getByText('Vic', { exact: true })).toHaveCount(0)
+})
+
 test('two people see the numbers of each other only when both have answered', async ({
   page,
   address,

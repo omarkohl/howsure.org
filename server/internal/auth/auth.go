@@ -13,6 +13,7 @@ import (
 	netmail "net/mail"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -25,6 +26,7 @@ const (
 	mailLife        = 15 * time.Minute
 	codeAttempts    = 5
 	mailsPerAddress = 3  // an hour
+	mailsPerDay     = 12 // to one address, so that nobody can fill the mailbox of somebody else
 	mailsPerClient  = 20 // an hour
 	namesPerAccount = 3  // a day, as nobody can take the old ones
 	clientMailsADay = 50 // so that one client cannot use up what is left for all others
@@ -47,6 +49,7 @@ var (
 	ErrSameAddress        = errors.New("the present address")
 	ErrAddressTaken       = errors.New("address has an account")
 	ErrTooManyMails       = errors.New("too many mails to this address")
+	ErrTooManyInDay       = errors.New("too many mails to this address today")
 	ErrTooManyRequests    = errors.New("too many mails for this client")
 	ErrTooManyToday       = errors.New("too many mails today")
 	ErrMail               = errors.New("mail not sent")
@@ -77,6 +80,10 @@ type Auth struct {
 	hourly, daily *limiter
 	// For each account that changes its username
 	renames *limiter
+	// For each client that sends links to other people
+	links *limiter
+	// The mails that nobody waits for
+	sending sync.WaitGroup
 }
 
 func New(s *store.Store, sender mail.Sender, baseURL string, now func() time.Time) *Auth {
@@ -88,6 +95,7 @@ func New(s *store.Store, sender mail.Sender, baseURL string, now func() time.Tim
 		hourly:  newLimiter(mailsPerClient, time.Hour),
 		daily:   newLimiter(clientMailsADay, 24*time.Hour),
 		renames: newLimiter(namesPerAccount, 24*time.Hour),
+		links:   newLimiter(linksPerClient, 24*time.Hour),
 	}
 }
 
@@ -126,6 +134,11 @@ func (a *Auth) sendCode(ctx context.Context, client string, c store.Confirmation
 		}
 		if toAddress >= mailsPerAddress {
 			return ErrTooManyMails
+		}
+		if inDay, err := tx.MailsTo(c.Email, now.Add(-24*time.Hour), now); err != nil {
+			return err
+		} else if inDay >= mailsPerDay {
+			return ErrTooManyInDay
 		}
 		today, err := tx.Mails(now.Add(-24*time.Hour), now)
 		if err != nil {
@@ -280,6 +293,7 @@ func (a *Auth) CleanUp(ctx context.Context, earlier, later time.Time) error {
 	return a.store.Write(ctx, func(tx *store.Tx) error {
 		return errors.Join(
 			tx.DeleteConfirmations(earlier.Add(-24*time.Hour), later.Add(24*time.Hour)),
+			tx.DeleteLinkMails(earlier.Add(-linkRefusal), later.Add(24*time.Hour), earlier.Add(-24*time.Hour)),
 			tx.DeleteSessions(earlier.Add(-SessionLife)),
 			tx.CorrectSessions(later),
 		)

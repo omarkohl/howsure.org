@@ -37,8 +37,9 @@ type GuestWagers struct {
 
 var noSuchGuest = invalid("You have no wager with a guest of this name.")
 
-// NewGuestLink ends the link before for the same guest.
-func (c *Claims) NewGuestLink(ctx context.Context, owner int64, name string) (link GuestLink, err error) {
+// NewGuestLink returns the link that there is already for the guest, for another week. It may have been sent to them. A
+// fresh one ends that one, if it has got into the wrong hands.
+func (c *Claims) NewGuestLink(ctx context.Context, owner int64, name string, fresh bool) (link GuestLink, err error) {
 	name = names.Clean(name)
 	err = c.store.Write(ctx, func(tx *store.Tx) error {
 		places, err := placesOf(tx, owner, name)
@@ -53,16 +54,55 @@ func (c *Claims) NewGuestLink(ctx context.Context, owner int64, name string) (li
 			return err
 		}
 		now := c.now()
+		token := rand.Text()
 		for _, l := range old {
+			if !fresh && l.UserID == 0 && sameName(l.Name, name) && now.Before(l.ExpiresAt) {
+				token = l.Token
+			}
 			if sameName(l.Name, name) || !now.Before(l.ExpiresAt) {
 				if err := tx.DeleteGuestLink(l.Token); err != nil {
 					return err
 				}
 			}
 		}
-		added := store.GuestLink{Token: rand.Text(), OwnerID: owner, Name: places[0].Name, ExpiresAt: now.Add(guestLinkLife)}
+		added := store.GuestLink{Token: token, OwnerID: owner, Name: places[0].Name, ExpiresAt: now.Add(guestLinkLife)}
 		link = GuestLink{added.Token, added.ExpiresAt.Unix()}
 		return tx.AddGuestLink(added)
+	})
+	return link, err
+}
+
+// OwnLink is a link that a user has made for somebody else.
+type OwnLink struct {
+	ExpiresAt time.Time
+	// IsGuest: it is not an invitation, but for a guest who is in the wagers already
+	IsGuest bool
+	// HasAccount: it is known who that is, and the server tells them itself
+	HasAccount bool
+}
+
+// LinkOf returns ErrInvitationOver if the link does not work, or is not from the user.
+func (c *Claims) LinkOf(ctx context.Context, owner int64, token string) (link OwnLink, err error) {
+	err = c.store.Read(ctx, func(tx *store.Tx) error {
+		guest, err := tx.GuestLink(token)
+		if err == nil {
+			if guest.OwnerID != owner || guest.UserID != 0 || !c.now().Before(guest.ExpiresAt) {
+				return ErrInvitationOver
+			}
+			link = OwnLink{ExpiresAt: guest.ExpiresAt, IsGuest: true}
+			return nil
+		} else if !errors.Is(err, store.ErrNotFound) {
+			return err
+		}
+		i, found, err := Invited{Token: &token}.find(tx, 0, c.now())
+		if err != nil {
+			return err
+		}
+		if i.InviterID != owner || !found.isOpen(i, c.now()) {
+			return ErrInvitationOver
+		}
+		link = OwnLink{ExpiresAt: i.ExpiresAt, HasAccount: i.UserID != 0}
+		return nil
 	})
 	return link, err
 }
