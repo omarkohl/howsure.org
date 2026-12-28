@@ -232,7 +232,7 @@ Bets can have up to 8 outcomes with the default being 2, Yes and No.
 - **CDN**: Automatic global distribution via hosting provider
 - **HTTPS**: Required for PWA features (all providers support HTTPS by default)
 - **Continuous Deployment**: Automated deployment on git push via GitHub Actions or provider integrations
-- **GitHub Pages Deployment**:
+- **GitHub Pages Deployment** (howsure.org was there until 1.1, now it is the server with accounts):
   - Build command: `bun run build`
   - Publish directory: `dist`
   - Service worker requires HTTPS (automatically provided by GitHub Pages)

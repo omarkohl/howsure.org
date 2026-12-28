@@ -217,7 +217,7 @@ same items.
 - **The static site on GitHub Pages stays online** and keeps getting updates from `main`. It is
   built without the account features. If it ever has to stop following `main`, only its CI job is
   turned off, so the last version stays up. Taking it offline is the owner's step, once the server
-  runs.
+  runs. Done on 2026-12-28.
 - **SQLite** on a local volume, one container at a time. The server is the only true copy.
 - **Backup**: stop the container, copy the database file, start it again. Described in the setup
   guide, not automated here.

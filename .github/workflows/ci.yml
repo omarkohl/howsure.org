@@ -103,16 +103,6 @@ jobs:
 
       - name: Build application
         run: bun run build
-        env:
-          VITE_GITHUB_REPO_URL: https://github.com/${{ github.repository }}
-          VITE_SITE_URL: ${{ vars.SITE_URL }}
-          VITE_GOATCOUNTER_SITE: ${{ vars.GOATCOUNTER_SITE }}
-
-      - name: Upload build artifacts
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist/
-          retention-days: 7
 
   # Published only by release.yml
   image:
@@ -125,25 +115,3 @@ jobs:
 
       - name: Start it and try it out
         run: make test-image
-
-  deploy:
-    # Forks have no site
-    if: github.repository == 'omarkohl/howsure.org' && github.ref == 'refs/heads/main'
-    concurrency:
-      group: "pages"
-      cancel-in-progress: true
-    runs-on: ubuntu-latest
-    needs: [test, build]
-
-    permissions:
-      pages: write
-      id-token: write
-
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5

@@ -21,8 +21,8 @@ All three are built.
 ### Two builds of the app
 
 `VITE_ACCOUNTS=true` turns the account features on; only the Docker image sets it. Without it, the
-app shows no login, never calls `/api/` and keeps its present privacy text. So `main` can go on
-updating the static site on GitHub Pages during the whole release, and forks can stay static.
+app shows no login, never calls `/api/` and keeps its present privacy text. So
+anybody can still run a static site; howsure.org was one on GitHub Pages until 1.1.
 
 Dependencies of the server: `modernc.org/sqlite` only (no C compiler; tried with WAL and
 foreign keys). Routing, cross-origin protection (`http.CrossOriginProtection`) and SMTP come

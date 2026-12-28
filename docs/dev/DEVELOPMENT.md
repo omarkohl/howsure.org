@@ -145,21 +145,14 @@ very first release, make the package public in its settings on GitHub: until the
 
 ## Deployment
 
+[howsure.org](https://howsure.org) is the Docker image with accounts on a server, see above. The CI deploys nothing. The app
+without accounts still builds into `dist/`, for any static host.
+
 ### Environment Variables
 
 #### `VITE_SITE_URL`
 
 Public URL where the app is deployed. Used for Open Graph and Twitter Card meta tags.
-
-**GitHub Actions:**
-
-1. Go to repository **Settings** → **Secrets and variables** → **Actions**
-2. Click **Variables** tab → **New repository variable**
-3. Name: `SITE_URL`, Value: `https://yourdomain.com`
-
-The workflow uses `${{ vars.SITE_URL }}` during builds.
-
-**Local build:**
 
 ```bash
 VITE_SITE_URL=https://yourdomain.com bun run build
@@ -183,7 +176,7 @@ BASE_PATH=/howsure.org/ VITE_SITE_URL=https://user.github.io bun run build
 
 #### `VITE_GITHUB_REPO_URL`
 
-GitHub repository URL, automatically set in CI for repository info display.
+GitHub repository URL, to show information about the repository.
 
 ```bash
 VITE_GITHUB_REPO_URL=https://github.com/yourusername/howsure.org bun run build
@@ -197,13 +190,7 @@ change at any time and read everything on the page. Before you update it, read w
 
 **Privacy:** Only page views are tracked (route paths such as `/`, `/wager`, `/elicit`; FAQ pages as `/faq/<id>`). Wager data in the URL hash and the title of the tab, which holds the claim, are never sent to analytics. With accounts, all claims count as `/claims` and all groups as `/groups`, without their id.
 
-**GitHub Actions:**
-
-1. Go to repository **Settings** → **Secrets and variables** → **Actions**
-2. Click **Variables** tab → **New repository variable**
-3. Name: `GOATCOUNTER_SITE`, Value: `yoursite` (the part before `.goatcounter.com`)
-
-**Local build:**
+`yoursite` is the part before `.goatcounter.com`:
 
 ```bash
 VITE_GOATCOUNTER_SITE=yoursite bun run build
