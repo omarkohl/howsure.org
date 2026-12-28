@@ -229,7 +229,7 @@ func (s *seeder) addGroup(ctx context.Context, circles *groups.Groups, users []s
 	for _, email := range g.members[1:] {
 		s.clock = s.clock.Add(time.Hour)
 		joins := find(users, email).ID
-		if view, err = circles.Join(ctx, joins, link.Link.Token); err != nil {
+		if view, err = circles.Join(ctx, joins, claims.Invited{Token: &link.Link.Token}); err != nil {
 			return err
 		}
 		if slices.Contains(g.admins, email) {

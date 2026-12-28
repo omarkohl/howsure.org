@@ -7,6 +7,7 @@ import { navigate, redirect } from '../navigation'
 import { pathFor } from '../routes'
 import { ApiError, call } from './api'
 import { formatTime, fullName } from './claims'
+import { useChange, type Changes } from './groupChange'
 import GroupNameField from './GroupNameField'
 import {
   checkedName,
@@ -17,6 +18,7 @@ import {
   type Group,
   type Member,
 } from './groups'
+import InviteKnown from './InviteKnown'
 import InviteLink from './InviteLink'
 import { forgetGroup } from './keepCopy'
 import LoadFailed from './LoadFailed'
@@ -89,29 +91,6 @@ export default function GroupPage({
   return <Page title={t('Loading…')}>{null}</Page>
 }
 
-interface Changes {
-  group: Group
-  onChange: (group: Group) => void
-  /** Loads the present state, without the user */
-  onLook: () => void
-}
-
-/** Sends one change at a time. If somebody else was faster, the page shows the present state. */
-function useChange({ onChange, onLook }: Changes) {
-  const { busy, error, run } = useRequest()
-  const change = (request: () => Promise<Group>, then: () => void) =>
-    run(async () => {
-      try {
-        onChange(await asUser(request()))
-        then()
-      } catch (error) {
-        if (error instanceof ApiError && ['not_found', 'not_allowed'].includes(error.code)) onLook()
-        throw error
-      }
-    })
-  return { busy, error, change }
-}
-
 function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
   const { group } = changes
   const canChange = copy.copiedAt === null
@@ -181,6 +160,7 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
             name: t('Members'),
             content: (
               <>
+                {canManage && <InviteKnown {...changes} />}
                 {canManage && <Invite {...changes} />}
                 <Members {...changes} canManage={canManage} />
                 {canManage && (
@@ -195,7 +175,7 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
                 )}
                 {canChange && !group.admin && (
                   <p className="text-sm text-gray-700">
-                    {t('Only an admin can invite people, with a link to this group.')}
+                    {t('Only an admin can invite people to this group.')}
                   </p>
                 )}
                 {canChange && <Leave {...changes} />}
@@ -289,7 +269,7 @@ function Invite(changes: Changes) {
     )
   }
   return (
-    <Section title={t('Invite people')} headingRef={headingRef}>
+    <Section title={t('Invite with a link')} headingRef={headingRef}>
       <p role="status" className="text-sm text-gray-900">
         {works(group.link) && message}
       </p>

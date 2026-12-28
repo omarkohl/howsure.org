@@ -100,7 +100,7 @@ func (c *Claims) invite(tx *store.Tx, viewer int64, id string, list []NewInvitat
 			return invalid("%s is there already.", typed)
 		}
 		taken[strings.ToLower(typed)] = true
-		if err := c.count(tx, viewer); err != nil {
+		if err := c.CountInvitation(tx, viewer); err != nil {
 			return err
 		}
 		if err := tx.AddInvitation(store.Invitation{
@@ -128,8 +128,8 @@ func (c claim) takenNames() map[string]bool {
 	return taken
 }
 
-// count is for one more invitation of a user, or a renewed one.
-func (c *Claims) count(tx *store.Tx, user int64) error {
+// CountInvitation is for one more invitation of a user, or a renewed one, also to a group.
+func (c *Claims) CountInvitation(tx *store.Tx, user int64) error {
 	now := c.now()
 	given, err := tx.InvitationsGivenBy(user, now.Add(-24*time.Hour), now)
 	if err != nil {
@@ -201,7 +201,7 @@ func (c *Claims) Renew(ctx context.Context, viewer int64, id string, invitation 
 		if !found.isOpen(i, now) && found.people(now) >= maxPeople {
 			return tooMany
 		}
-		if err := c.count(tx, viewer); err != nil {
+		if err := c.CountInvitation(tx, viewer); err != nil {
 			return err
 		}
 		return tx.RenewInvitation(i.ID, viewer, rand.Text(), now.Add(invitationLife))
@@ -334,6 +334,18 @@ func (c *Claims) openInvitationsTo(tx *store.Tx, user int64) ([]Received, error)
 		}
 	}
 	return list, nil
+}
+
+// openGroupInvitationsTo is here, as they are on the start page too.
+func (c *Claims) openGroupInvitationsTo(tx *store.Tx, user int64) ([]Received, error) {
+	list := []Received{}
+	invitations, err := tx.GroupInvitationsTo(user)
+	for _, i := range invitations {
+		if i.IsOpen(c.now()) {
+			list = append(list, Received{i.ID, PersonOf(i.Inviter), i.CreatedAt.Unix(), i.ExpiresAt.Unix()})
+		}
+	}
+	return list, err
 }
 
 // inviterOf is without names if the account is deleted.

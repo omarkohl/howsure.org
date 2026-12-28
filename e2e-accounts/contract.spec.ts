@@ -324,6 +324,25 @@ test('the server answers every request as in openapi.yaml', async ({
     await outside.dispose()
     await send('POST', '/groups/join', { token: link.token }, others)
   }
+  // First in the app: the two are in a wager together
+  await send('POST', `${inGroup}/invitations`, { username }, others)
+  await send('POST', `${inGroup}/invitations`, { username: 'nobody' })
+  const invite = async () => {
+    await send('POST', `${inGroup}/invitations`, { username })
+    const { groupInvitations } = await (await send('GET', '/tasks', undefined, others)).json()
+    return { invitation: groupInvitations[0].id }
+  }
+  const toGroup = await invite()
+  await send('GET', '/me/export')
+  await send('GET', '/me/export', undefined, others)
+  await send('POST', '/groups/lookup', toGroup, others)
+  await send('POST', '/groups/decline', toGroup, others)
+  await send('POST', '/groups/decline', toGroup, others)
+  await send('POST', '/groups/join', await invite(), others)
+  await send('DELETE', await member())
+  const toWithdraw = (await invite()).invitation
+  await send('DELETE', `${inGroup}/invitations/${toWithdraw}`)
+  await send('DELETE', `${inGroup}/invitations/1`, undefined, others)
   for (const wrong of ['lookup', 'join']) {
     await send('POST', `/groups/${wrong}`, { token: 'unknown' })
   }

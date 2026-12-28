@@ -32,7 +32,7 @@ const ME = member(1, 'omar', { you: true, admin: true })
 const BAANI_K = member(2, 'baani', { name: 'Baani K.' })
 const TOM = member(3, 'tom')
 const group = (members: Group['members'], rest: Partial<Group> = {}): Group => ({
-  ...{ id: 'CHOIR', name: 'Choir', members, link: null, shared: [], withdrawn: [] },
+  ...{ id: 'CHOIR', name: 'Choir', members, link: null, invited: [], shared: [], withdrawn: [] },
   admin: members.some(m => m.you && m.admin),
   ...rest,
 })
@@ -128,7 +128,7 @@ describe('the list of groups', () => {
     await click('button', 'Create group')
     await heading('Choir')
     expect(sent('POST /api/groups')).toEqual([{ name: 'Choir' }])
-    expect(await screen.findByText(/^The group is there\. .*link/)).toBeVisible()
+    expect(await screen.findByText(/^The group is there\. .*invite/)).toBeVisible()
     expect(await screen.findByRole('button', { name: 'Make a link' })).toBeVisible()
   })
 
@@ -341,7 +341,7 @@ describe('leaving a group', () => {
   it('says nothing of that if there is another admin', async () => {
     const asked = await leave([ME, BAANI_K, { ...TOM, admin: true }])
     expect(asked).not.toHaveTextContent('becomes admin')
-    expect(asked).toHaveTextContent('need a link to come back')
+    expect(asked).toHaveTextContent('need a link or an invitation to come back')
   })
 
   it('says nothing of that to a member', async () => {
@@ -405,6 +405,120 @@ describe('without a connection', () => {
     await click('tab', 'Members')
     expect(await people()).toHaveLength(3)
     expect(button(/Remove|Make|Leave|Rename|link/)).toBeNull()
+  })
+})
+
+describe('an invitation in the app', () => {
+  const INVITE = 'POST /api/groups/CHOIR/invitations'
+  const chau = { id: 5, name: 'Chau N.', username: 'chau', open: true, expiresAt: LATER }
+  const listOfInvited = () => screen.queryByRole('list', { name: 'Invited' })
+  const field = () => screen.findByRole('combobox', { name: 'Whom do you want in the group?' })
+  beforeEach(() => {
+    server['GET /api/people'] = ok({
+      people: [
+        { name: 'Chau N.', username: 'chau' },
+        { name: 'Baani K.', username: 'baani' },
+      ],
+    })
+  })
+
+  it('is for people whom an admin knows and who are not in the group', async () => {
+    server[GROUP] = ok(ALL)
+    server[INVITE] = ok({ ...ALL, invited: [chau] })
+    await visit('/groups/CHOIR#members')
+    await userEvent.click(await field())
+    expect((await screen.findAllByRole('option')).map(o => o.textContent)).toEqual([
+      expect.stringContaining('Chau N.'),
+    ])
+    await userEvent.type(await field(), 'stranger')
+    expect(screen.queryAllByRole('option')).toEqual([])
+    await userEvent.clear(await field())
+    await click('button', 'Invite')
+    expect(await screen.findByText('Say whom you invite.')).toBeVisible()
+    expect(sent(INVITE)).toEqual([])
+
+    await userEvent.type(await field(), 'cha')
+    await userEvent.click(await screen.findByRole('option', { name: /Chau N\./ }))
+    await click('button', 'Invite')
+    expect(await screen.findByText('Chau N. sees the invitation in the app.')).toBeVisible()
+    expect(sent(INVITE)).toEqual([{ username: 'chau' }])
+    expect(listOfInvited()).toHaveTextContent(/Chau N\. \(chau\)Invited until 2 Oct 2096/)
+    expect(screen.getByRole('heading', { name: 'Invite friends' })).toHaveFocus()
+    expect(screen.queryByRole('combobox')).toBeNull() // nobody is left
+  })
+
+  it('can be withdrawn, and shows who has not joined', async () => {
+    const tom = { id: 6, name: 'tina', username: 'tina', open: false, expiresAt: LATER }
+    server[GROUP] = ok({ ...ALL, invited: [chau, tom] })
+    server['DELETE /api/groups/CHOIR/invitations/5'] = ok({ ...ALL, invited: [tom] })
+    server['DELETE /api/groups/CHOIR/invitations/6'] = ok(ALL)
+    await visit('/groups/CHOIR#members')
+    await screen.findByText('Has not joined')
+    await click('button', 'Withdraw the invitation of Chau N. (chau)')
+    expect(await screen.findByText('Chau N. (chau) is not invited any more.')).toBeVisible()
+    await click('button', 'Remove tina')
+    await waitFor(() => expect(listOfInvited()).toBeNull())
+  })
+
+  it('says why it cannot be given', async () => {
+    server[GROUP] = ok(ALL)
+    server[INVITE] = refused(429, 'too_many_invitations', 'You can give 20 invitations a day.')
+    await visit('/groups/CHOIR#members')
+    await userEvent.type(await field(), 'cha')
+    await userEvent.click(await screen.findByRole('option', { name: /Chau/ }))
+    await click('button', 'Invite')
+    expect(await screen.findByText('You can give 20 invitations a day.')).toBeVisible()
+    expect(button('Remove Chau N.')).toBeVisible()
+  })
+
+  it('is not offered to a member who is no admin', async () => {
+    server[GROUP] = ok(group([{ ...ME, admin: false }, BAANI_K]))
+    await visit('/groups/CHOIR#members')
+    await people()
+    expect(screen.queryByRole('combobox')).toBeNull()
+  })
+
+  const OFFER = {
+    joined: null,
+    group: { name: 'Choir', members: [{ name: 'Baani K.', username: 'baani' }] },
+  }
+
+  it('leads into the group', async () => {
+    server[LOOKUP] = ok(OFFER)
+    server[JOIN] = ok(ALL)
+    server[GROUP] = ok(ALL)
+    await visit('/groups/join#invitation=5')
+    await heading('You are invited to the group “Choir”')
+    expect(sent(LOOKUP)).toEqual([{ invitation: 5 }])
+    await click('button', 'Join the group')
+    await heading('Choir')
+    expect(sent(JOIN)).toEqual([{ invitation: 5 }])
+  })
+
+  it('can be declined', async () => {
+    server[LOOKUP] = ok(OFFER)
+    server['POST /api/groups/decline'] = { status: 204 }
+    await visit('/groups/join#invitation=5')
+    await click('button', 'Do not join')
+    expect(await dialog()).toHaveTextContent('see that you have not joined')
+    await confirm('Do not join')
+    await heading('You have not joined the group')
+    expect(sent('POST /api/groups/decline')).toEqual([{ invitation: 5 }])
+  })
+
+  it('says what has happened if it is over', async () => {
+    server[LOOKUP] = refused(410, 'invitation_over')
+    await visit('/groups/join#invitation=5')
+    await heading('This invitation does not work any more')
+    expect(screen.getByText(/^You have answered it/)).toBeVisible()
+  })
+
+  it('needs the login first', async () => {
+    localStorage.clear()
+    server['GET /api/me'] = NOT_LOGGED_IN
+    await visit('/groups/join#invitation=5')
+    expect(await screen.findByRole('main')).not.toHaveTextContent('Choir')
+    expect(sent(LOOKUP)).toEqual([])
   })
 })
 

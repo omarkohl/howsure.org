@@ -42,7 +42,7 @@ export interface Arrival {
 }
 
 const MESSAGES: Record<string, Text> = {
-  created: 'The group is there. Make a link to invite people.',
+  created: 'The group is there. Now you can invite people.',
   joined: 'You are in the group now.',
   earlier: 'You are in this group already.',
   left: 'You have left the group.',
@@ -77,7 +77,7 @@ export function whatFollows(group: Group): { message: string; isEnd: boolean } {
       : t('{name} becomes admin.', values)
   return {
     message: [
-      t('You do not see the group any more, and need a link to come back.'),
+      t('You do not see the group any more, and need a link or an invitation to come back.'),
       gone,
       needsAdmin && next,
     ]

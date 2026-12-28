@@ -61,6 +61,8 @@ type View struct {
 	Admin   bool     `json:"admin"`   // the user is one
 	Members []Member `json:"members"` // in the order of joining
 	Link    *Link    `json:"link"`    // only for admins; null also if there is none that works
+	// Invited are those who have not joined, the oldest invitation first; only for admins.
+	Invited []Invited `json:"invited"`
 	// Shared are the claims of which the group sees something. Also whoever joins later sees all of them.
 	Shared    []claims.Shared `json:"shared"`
 	Withdrawn []Withdrawn     `json:"withdrawn"` // the last one first
@@ -131,7 +133,7 @@ func (g group) find(is func(store.Member) bool) *store.Member {
 func (g group) hasLink(now time.Time) bool { return g.Token != "" && now.Before(g.ExpiresAt) }
 
 func (g group) view(user int64, now time.Time) View {
-	v := View{ID: g.ID, Name: g.Name, Members: []Member{}, Shared: []claims.Shared{}, Withdrawn: []Withdrawn{}}
+	v := View{ID: g.ID, Name: g.Name, Members: []Member{}, Invited: []Invited{}, Shared: []claims.Shared{}, Withdrawn: []Withdrawn{}}
 	for _, m := range g.members {
 		you := m.UserID == user
 		v.Members = append(v.Members, Member{m.ID, claims.PersonOf(m.Known), m.IsAdmin, you})
@@ -200,7 +202,17 @@ func (g *Groups) load(tx *store.Tx, user int64, id string) (View, error) {
 	if err != nil {
 		return View{}, err
 	}
-	v := found.view(user, g.now())
+	now := g.now()
+	v := found.view(user, now)
+	if v.Admin {
+		invitations, err := tx.GroupInvitations(id)
+		if err != nil {
+			return View{}, err
+		}
+		for _, i := range invitations {
+			v.Invited = append(v.Invited, Invited{i.ID, claims.PersonOf(i.User), i.IsOpen(now), i.ExpiresAt.Unix()})
+		}
+	}
 	if v.Shared, err = g.claims.SharedWith(tx, user, id); err != nil {
 		return View{}, err
 	}
@@ -339,7 +351,8 @@ func (g *Groups) Remove(ctx context.Context, user int64, id string, member int64
 
 // leave leaves no group without an admin, and no empty group.
 func leave(tx *store.Tx, id string, user int64) error {
-	if err := errors.Join(tx.RemoveMember(id, user), tx.PruneShares(id), tx.ForgetWithdrawals(id, user)); err != nil {
+	if err := errors.Join(tx.RemoveMember(id, user), tx.PruneShares(id), tx.ForgetWithdrawals(id, user),
+		tx.ForgetGroupInvitation(id, user)); err != nil {
 		return err
 	}
 	left, err := tx.Members(id)

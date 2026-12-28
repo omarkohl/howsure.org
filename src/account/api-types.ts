@@ -1,5 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
-export const API_VERSION = '10'
+export const API_VERSION = '11'
 export interface paths {
   '/health': {
     parameters: {
@@ -2582,6 +2582,99 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/groups/{id}/invitations': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['GroupId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Invite somebody on their start page, for 7 days
+     * @description Only for admins, and for somebody with whom the user is in a common claim or group. It counts for the 20 invitations
+     *     of a day (`too_many_invitations`). The user does not hear whether the person has blocked them.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['GroupId']
+        }
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            username: string
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Group']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/groups/{id}/invitations/{invitation}': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['GroupId']
+        invitation: number
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Withdraw an invitation, or take one that is over from the list
+     * @description Only for admins. No error if it is gone already.
+     */
+    delete: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['GroupId']
+          invitation: number
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Group']
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/groups/{id}/members/{member}': {
     parameters: {
       query?: never
@@ -2681,9 +2774,9 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * What a link to join leads to
-     * @description Works also without a login, but then it only says that the link works. Unknown, replaced and expired ones
-     *     get `invitation_over`.
+     * What a link to join, or an invitation, leads to
+     * @description A link works also without a login, but then it only says that the link works. Unknown, replaced, declined and
+     *     expired ones get `invitation_over`, and so does an invitation to somebody else.
      */
     post: {
       parameters: {
@@ -2695,7 +2788,7 @@ export interface paths {
         path?: never
         cookie?: never
       }
-      requestBody: components['requestBodies']['GroupToken']
+      requestBody: components['requestBodies']['InvitedToGroup']
       responses: {
         /** @description The link works */
         200: {
@@ -2736,7 +2829,7 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Join a group with its link
+     * Join a group with its link or an invitation
      * @description No error for somebody who is in the group already. A group can have 100 members (`group_full`), and
      *     somebody can be in 50 groups (`too_many_groups`).
      */
@@ -2750,9 +2843,59 @@ export interface paths {
         path?: never
         cookie?: never
       }
-      requestBody: components['requestBodies']['GroupToken']
+      requestBody: components['requestBodies']['InvitedToGroup']
       responses: {
         200: components['responses']['Group']
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/groups/decline': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Say no to an invitation
+     * @description A second request gets `invitation_over`.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            invitation: components['schemas']['InvitationId']
+          }
+        }
+      }
+      responses: {
+        /** @description Done */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
         default: components['responses']['Error']
       }
     }
@@ -3431,12 +3574,9 @@ export interface components {
       }
       claims: components['schemas']['ExportedClaim'][]
       /** @description To the user, who has not joined */
-      invitations: {
-        inviter: components['schemas']['Person']
-        createdAt: components['schemas']['Moment']
-        expiresAt: components['schemas']['Moment']
-        declinedAt: components['schemas']['MomentOrNull']
-      }[]
+      invitations: components['schemas']['ExportedReceived'][]
+      /** @description The same for groups */
+      groupInvitations: components['schemas']['ExportedReceived'][]
       /** @description Without the links to join, as whoever has the file could use them */
       groups: {
         name: components['schemas']['GroupName']
@@ -3448,12 +3588,26 @@ export interface components {
           username: components['schemas']['PersonUsername']
           admin: boolean
         }[]
+        /** @description Who has not joined; empty if the user is no admin */
+        invited: {
+          name: components['schemas']['PersonName']
+          username: components['schemas']['PersonUsername']
+          createdAt: components['schemas']['Moment']
+          expiresAt: components['schemas']['Moment']
+          open: boolean
+        }[]
         /** @description What the group sees of predictions that the user has taken back */
         withdrawn: {
           sharedAt: components['schemas']['Moment']
           withdrawnAt: components['schemas']['Moment']
         }[]
       }[]
+    }
+    ExportedReceived: {
+      inviter: components['schemas']['Person']
+      createdAt: components['schemas']['Moment']
+      expiresAt: components['schemas']['Moment']
+      declinedAt: components['schemas']['MomentOrNull']
     }
     ExportedShare: {
       name: components['schemas']['GroupName']
@@ -3739,17 +3893,20 @@ export interface components {
       tasks: components['schemas']['Tasks']
       payments: components['schemas']['PaymentList']
     }
+    Received: {
+      id: components['schemas']['InvitationId']
+      inviter: components['schemas']['Person']
+      createdAt: components['schemas']['Time']
+      expiresAt: components['schemas']['Time']
+    }
     Tasks: {
       /**
        * @description That the user has not answered yet, the oldest first. What they are about comes with
        *     `/invitations/lookup`: anybody can invite somebody whose username they know.
        */
-      invitations: {
-        id: components['schemas']['InvitationId']
-        inviter: components['schemas']['Person']
-        createdAt: components['schemas']['Time']
-        expiresAt: components['schemas']['Time']
-      }[]
+      invitations: components['schemas']['Received'][]
+      /** @description The same for groups, with `/groups/lookup`. Their ids are others. */
+      groupInvitations: components['schemas']['Received'][]
       /** @description Wagers that wait for people, the newest first */
       rounds: components['schemas']['ClaimSummary'][]
       /**
@@ -4022,6 +4179,15 @@ export interface components {
         token: components['schemas']['GroupToken']
         expiresAt: components['schemas']['Time']
       } | null
+      /** @description Who was invited and is not in the group, the oldest invitation first. Empty for whoever is no admin. */
+      invited: {
+        id: components['schemas']['InvitationId']
+        name: components['schemas']['PersonName']
+        username: components['schemas']['PersonUsername']
+        /** @description False after a no and after 7 days */
+        open: boolean
+        expiresAt: components['schemas']['Time']
+      }[]
       /** @description All of which the group sees something, what was shared last comes first */
       shared: components['schemas']['SharedClaim'][]
       /** @description Predictions that somebody has taken back, the last one first */
@@ -4484,11 +4650,16 @@ export interface components {
         }
       }
     }
-    GroupToken: {
+    /** @description The token of a link, or the id of an invitation from `/tasks` */
+    InvitedToGroup: {
       content: {
-        'application/json': {
-          token: components['schemas']['GroupToken']
-        }
+        'application/json':
+          | {
+              token: components['schemas']['GroupToken']
+            }
+          | {
+              invitation: components['schemas']['InvitationId']
+            }
       }
     }
     GuestToken: {

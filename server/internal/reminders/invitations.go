@@ -19,20 +19,41 @@ func NewInvitations(s *store.Store, sender mail.Sender, baseURL string, now func
 	return q
 }
 
-// takeInvitation decides about the next invitations until there is one for which a mail goes out.
-func (q *Queue) takeInvitation(ctx context.Context, without []int64) (next outgoing, err error) {
+// NewGroupInvitations sends the mails about invitations to groups. They have the same setting and count together.
+func NewGroupInvitations(s *store.Store, sender mail.Sender, baseURL string, now func() time.Time) *Queue {
+	q := NewInvitations(s, sender, baseURL, now)
+	q.name, q.take = "invitations to groups", q.takeGroupInvitation
+	return q
+}
+
+func (q *Queue) takeInvitation(ctx context.Context, without []int64) (outgoing, error) {
+	return q.takeNext(ctx, without, (*store.Tx).NextInvitationMail, (*store.Tx).SetMailWaits, q.invitationMessage)
+}
+
+func (q *Queue) takeGroupInvitation(ctx context.Context, without []int64) (outgoing, error) {
+	return q.takeNext(ctx, without, (*store.Tx).NextGroupInvitationMail, (*store.Tx).SetGroupMailWaits, q.groupInvitationMessage)
+}
+
+// takeNext decides about the next invitations until there is one for which a mail goes out.
+func (q *Queue) takeNext(
+	ctx context.Context,
+	without []int64,
+	nextMail func(*store.Tx, []int64, time.Time) (store.InvitationMail, error),
+	setWaits func(*store.Tx, store.InvitationMail, bool) error,
+	message func(m store.InvitationMail, token string) mail.Message,
+) (next outgoing, err error) {
 	now := q.now()
 	token := rand.Text()
 	found := false
 	err = q.store.Write(ctx, func(tx *store.Tx) error {
 		for {
-			m, err := tx.NextInvitationMail(without, now)
+			m, err := nextMail(tx, without, now)
 			if errors.Is(err, store.ErrNotFound) {
 				return nil // not an error here: that would undo the decisions about the others
 			} else if err != nil {
 				return err
 			}
-			if err := tx.SetMailWaits(m, false); err != nil {
+			if err := setWaits(tx, m, false); err != nil {
 				return err
 			}
 			if !m.Wanted {
@@ -44,8 +65,8 @@ func (q *Queue) takeInvitation(ctx context.Context, without []int64) (next outgo
 				continue
 			}
 			found = true
-			next = outgoing{q.invitationMessage(m, token), m.InvitationID, func(tx *store.Tx) error {
-				return errors.Join(tx.DeleteSentMail(hash(token)), tx.SetMailWaits(m, true))
+			next = outgoing{message(m, token), m.InvitationID, func(tx *store.Tx) error {
+				return errors.Join(tx.DeleteSentMail(hash(token)), setWaits(tx, m, true))
 			}, nil}
 			return tx.AddSentMail(q.kind, m.SenderID, m.UserID, hash(token), now)
 		}
@@ -79,6 +100,31 @@ func (q *Queue) invitationMessage(m store.InvitationMail, token string) mail.Mes
 	}
 }
 
+// groupInvitationMessage does not name the group either. Its link needs the login of the invited account.
+func (q *Queue) groupInvitationMessage(m store.InvitationMail, token string) mail.Message {
+	language := mail.Language(m.Language)
+	until := m.ExpiresAt.UTC()
+	return mail.Message{
+		To:      m.Email,
+		Subject: m.Sender + language.Of(" invites you to a group", " lädt dich in eine Gruppe ein"),
+		Body: fmt.Sprintf(language.Of(
+			"The user %s invites you to a group on HowSure.\n\n"+
+				"See which one, and join or decline:\n%s/groups/join#invitation=%d\n\n"+
+				"This invitation works until %s UTC.\n\n"+
+				"If you do not know %[1]s, ignore this mail. You can block people in your account.\n\n"+
+				"To get no more mails about invitations, open this link:\n%[2]s/invitations#%[5]s\n",
+			"%s lädt dich auf HowSure in eine Gruppe ein.\n\n"+
+				"Sieh nach, in welche, und tritt bei oder lehne ab:\n%s/groups/join#invitation=%d\n\n"+
+				"Diese Einladung funktioniert bis %s UTC.\n\n"+
+				"Wenn du %[1]s nicht kennst, ignoriere diese Mail. In deinem Konto kannst du Leute blockieren.\n\n"+
+				"Um keine Mails über Einladungen mehr zu bekommen, öffne diesen Link:\n%[2]s/invitations#%[5]s\n"),
+			m.Sender, q.baseURL, m.InvitationID, language.Day(until)+until.Format(", 15:04"), token),
+	}
+}
+
+// keepGroupInvitations is how long the admins see that somebody has not joined.
+const keepGroupInvitations = 30 * 24 * time.Hour
+
 // CleanUp deletes what nobody needs any more, and what a clock that was wrong has left in the future. The
 // time is between earlier and later. It does so for the mails of all kinds. Who has caused a mail is only needed for the limit of a day.
 func (q *Queue) CleanUp(ctx context.Context, earlier, later time.Time) error {
@@ -88,6 +134,7 @@ func (q *Queue) CleanUp(ctx context.Context, earlier, later time.Time) error {
 			tx.DeleteInvitationCounts(earlier.Add(-day), later.Add(day)),
 			tx.ForgetSenders(earlier.Add(-day)),
 			tx.ForgetClaimMails(earlier.Add(-perClaim), later.Add(day)),
+			tx.DeleteGroupInvitations(earlier.Add(-keepGroupInvitations)),
 			tx.DeleteSentMails(earlier.Add(-keep), later.Add(day)),
 		)
 	})

@@ -7,6 +7,10 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
+type guestToken struct {
+	Token string `json:"token"`
+}
+
 func (a *API) newGuestLink(w http.ResponseWriter, r *http.Request, user store.User) {
 	var guest struct {
 		Name  string `json:"name"`
@@ -46,7 +50,7 @@ func (a *API) mailLink(w http.ResponseWriter, r *http.Request, user store.User) 
 }
 
 func (a *API) lookUpGuest(w http.ResponseWriter, r *http.Request, user store.User) {
-	var link groupLink
+	var link guestToken
 	if !readJSON(w, r, &link) {
 		return
 	}
@@ -59,7 +63,7 @@ func (a *API) lookUpGuest(w http.ResponseWriter, r *http.Request, user store.Use
 }
 
 func (a *API) acceptGuest(w http.ResponseWriter, r *http.Request, user store.User) {
-	var link groupLink
+	var link guestToken
 	if readJSON(w, r, &link) {
 		answerDone(w, r, a.Claims.AcceptGuest(r.Context(), user.ID, link.Token))
 	}

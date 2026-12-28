@@ -538,7 +538,15 @@ describe('the page of open payments', () => {
 
 describe('the start page', () => {
   const tasks = (toGet: number, toPay: number, forOthers = 0) => ({
-    ...{ invitations: [], rounds: [], proposals: [], results: [], latest: [], hasClaims: true },
+    ...{
+      invitations: [],
+      groupInvitations: [],
+      rounds: [],
+      proposals: [],
+      results: [],
+      latest: [],
+      hasClaims: true,
+    },
     payments: { toGet, toPay, forOthers },
   })
 

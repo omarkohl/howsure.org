@@ -124,11 +124,13 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 	logins := auth.New(data, sender, cfg.baseURL, time.Now)
 	mails := reminders.New(data, sender, cfg.baseURL, time.Now)
 	invitations := reminders.NewInvitations(data, sender, cfg.baseURL, time.Now)
+	groupInvitations := reminders.NewGroupInvitations(data, sender, cfg.baseURL, time.Now)
 	results := reminders.NewResults(data, sender, cfg.baseURL, time.Now)
 	wagers := claims.New(data, time.Now)
 	jobs := []job{
 		{"reminders", mails.SendDue},
 		{"invitations", invitations.SendDue}, // what is left from a stop or a failure
+		{"invitations to groups", groupInvitations.SendDue},
 		{"proposals", withTwoReadings(time.Now, wagers.CheckProposals)},
 		{"result mails", results.SendDue}, // also the reminders that the job before has found
 		{"old reminders", withTwoReadings(time.Now, mails.CleanUp)},
@@ -139,16 +141,17 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/api/", api.New(api.Config{
-		Store:           data,
-		Auth:            logins,
-		Claims:          wagers,
-		Groups:          groups.New(data, time.Now),
-		Reminders:       mails,
-		InvitationMails: invitations,
-		ResultMails:     results,
-		BaseURL:         cfg.baseURL,
-		ProxyHeader:     cfg.proxyHeader,
-		Contact:         cfg.contact,
+		Store:                data,
+		Auth:                 logins,
+		Claims:               wagers,
+		Groups:               groups.New(data, time.Now),
+		Reminders:            mails,
+		InvitationMails:      invitations,
+		GroupInvitationMails: groupInvitations,
+		ResultMails:          results,
+		BaseURL:              cfg.baseURL,
+		ProxyHeader:          cfg.proxyHeader,
+		Contact:              cfg.contact,
 	}))
 	app, err := web.Load(os.DirFS(cfg.appDir), cfg.baseURL)
 	switch {
@@ -160,7 +163,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 	default:
 		return nil, nil, nil, nil, fmt.Errorf("built app: %w", err)
 	}
-	return withSecurityHeaders(mux), jobs, []*reminders.Queue{invitations, results}, logins, nil
+	return withSecurityHeaders(mux), jobs, []*reminders.Queue{invitations, groupInvitations, results}, logins, nil
 }
 
 func newMailSender(cfg config) (mail.Sender, error) {

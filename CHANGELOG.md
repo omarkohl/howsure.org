@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Admins of a group invite people from their wagers and groups in the app. These see the invitation on their start page and get a mail, as with wagers
 - Under “Account”, choose how days are written, such as 31.12.2026. It counts in texts and fields, on all your devices
 - Buttons beside a day move it by 1 or 7 days
 - Help on when the reminder of a result comes

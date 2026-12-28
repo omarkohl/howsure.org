@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HowSure
-  version: '10'
+  version: '11'
   description: |
     The API of the server with accounts. All bodies are JSON. The length of a text is its number of
     Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
@@ -1190,6 +1190,44 @@ paths:
         '200': { $ref: '#/components/responses/Group' }
         default: { $ref: '#/components/responses/Error' }
 
+  /groups/{id}/invitations:
+    parameters:
+      - { $ref: '#/components/parameters/GroupId' }
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Invite somebody on their start page, for 7 days
+      description: |
+        Only for admins, and for somebody with whom the user is in a common claim or group. It counts for the 20 invitations
+        of a day (`too_many_invitations`). The user does not hear whether the person has blocked them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              additionalProperties: false
+              properties:
+                username: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Group' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /groups/{id}/invitations/{invitation}:
+    parameters:
+      - { $ref: '#/components/parameters/GroupId' }
+      - name: invitation
+        in: path
+        required: true
+        schema: { type: integer }
+      - { $ref: '#/components/parameters/Account' }
+    delete:
+      summary: Withdraw an invitation, or take one that is over from the list
+      description: Only for admins. No error if it is gone already.
+      responses:
+        '200': { $ref: '#/components/responses/Group' }
+        default: { $ref: '#/components/responses/Error' }
+
   /groups/{id}/members/{member}:
     parameters:
       - { $ref: '#/components/parameters/GroupId' }
@@ -1232,11 +1270,11 @@ paths:
     parameters:
       - { $ref: '#/components/parameters/Account' }
     post:
-      summary: What a link to join leads to
+      summary: What a link to join, or an invitation, leads to
       description: |
-        Works also without a login, but then it only says that the link works. Unknown, replaced and expired ones
-        get `invitation_over`.
-      requestBody: { $ref: '#/components/requestBodies/GroupToken' }
+        A link works also without a login, but then it only says that the link works. Unknown, replaced, declined and
+        expired ones get `invitation_over`, and so does an invitation to somebody else.
+      requestBody: { $ref: '#/components/requestBodies/InvitedToGroup' }
       responses:
         '200':
           description: The link works
@@ -1268,13 +1306,34 @@ paths:
     parameters:
       - { $ref: '#/components/parameters/Account' }
     post:
-      summary: Join a group with its link
+      summary: Join a group with its link or an invitation
       description: |
         No error for somebody who is in the group already. A group can have 100 members (`group_full`), and
         somebody can be in 50 groups (`too_many_groups`).
-      requestBody: { $ref: '#/components/requestBodies/GroupToken' }
+      requestBody: { $ref: '#/components/requestBodies/InvitedToGroup' }
       responses:
         '200': { $ref: '#/components/responses/Group' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /groups/decline:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Say no to an invitation
+      description: A second request gets `invitation_over`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invitation]
+              additionalProperties: false
+              properties:
+                invitation: { $ref: '#/components/schemas/InvitationId' }
+      responses:
+        '204':
+          description: Done
         default: { $ref: '#/components/responses/Error' }
 
   /wagers:
@@ -1587,16 +1646,23 @@ components:
             additionalProperties: false
             properties:
               name: { $ref: '#/components/schemas/GroupName' }
-    GroupToken:
+    InvitedToGroup:
+      description: The token of a link, or the id of an invitation from `/tasks`
       required: true
       content:
         application/json:
           schema:
-            type: object
-            required: [token]
-            additionalProperties: false
-            properties:
-              token: { $ref: '#/components/schemas/GroupToken' }
+            oneOf:
+              - type: object
+                required: [token]
+                additionalProperties: false
+                properties:
+                  token: { $ref: '#/components/schemas/GroupToken' }
+              - type: object
+                required: [invitation]
+                additionalProperties: false
+                properties:
+                  invitation: { $ref: '#/components/schemas/InvitationId' }
     GuestToken:
       required: true
       content:
@@ -1772,7 +1838,7 @@ components:
         Amounts are in whole units of the stakes and probabilities in percent, not in hundredths as
         elsewhere. People and outcomes have their names instead of ids.
       type: object
-      required: [account, claims, invitations, groups]
+      required: [account, claims, invitations, groups, groupInvitations]
       additionalProperties: false
       properties:
         account:
@@ -1883,21 +1949,17 @@ components:
         invitations:
           description: To the user, who has not joined
           type: array
-          items:
-            type: object
-            required: [inviter, createdAt, expiresAt, declinedAt]
-            additionalProperties: false
-            properties:
-              inviter: { $ref: '#/components/schemas/Person' }
-              createdAt: { $ref: '#/components/schemas/Moment' }
-              expiresAt: { $ref: '#/components/schemas/Moment' }
-              declinedAt: { $ref: '#/components/schemas/MomentOrNull' }
+          items: { $ref: '#/components/schemas/ExportedReceived' }
+        groupInvitations:
+          description: The same for groups
+          type: array
+          items: { $ref: '#/components/schemas/ExportedReceived' }
         groups:
           description: Without the links to join, as whoever has the file could use them
           type: array
           items:
             type: object
-            required: [name, createdAt, joinedAt, admin, members, withdrawn]
+            required: [name, createdAt, joinedAt, admin, members, invited, withdrawn]
             additionalProperties: false
             properties:
               name: { $ref: '#/components/schemas/GroupName' }
@@ -1914,6 +1976,19 @@ components:
                     name: { $ref: '#/components/schemas/PersonName' }
                     username: { $ref: '#/components/schemas/PersonUsername' }
                     admin: { type: boolean }
+              invited:
+                description: Who has not joined; empty if the user is no admin
+                type: array
+                items:
+                  type: object
+                  required: [name, username, createdAt, expiresAt, open]
+                  additionalProperties: false
+                  properties:
+                    name: { $ref: '#/components/schemas/PersonName' }
+                    username: { $ref: '#/components/schemas/PersonUsername' }
+                    createdAt: { $ref: '#/components/schemas/Moment' }
+                    expiresAt: { $ref: '#/components/schemas/Moment' }
+                    open: { type: boolean }
               withdrawn:
                 description: What the group sees of predictions that the user has taken back
                 type: array
@@ -1924,6 +1999,16 @@ components:
                   properties:
                     sharedAt: { $ref: '#/components/schemas/Moment' }
                     withdrawnAt: { $ref: '#/components/schemas/Moment' }
+
+    ExportedReceived:
+      type: object
+      required: [inviter, createdAt, expiresAt, declinedAt]
+      additionalProperties: false
+      properties:
+        inviter: { $ref: '#/components/schemas/Person' }
+        createdAt: { $ref: '#/components/schemas/Moment' }
+        expiresAt: { $ref: '#/components/schemas/Moment' }
+        declinedAt: { $ref: '#/components/schemas/MomentOrNull' }
 
     ExportedShare:
       type: object
@@ -2422,9 +2507,20 @@ components:
         tasks: { $ref: '#/components/schemas/Tasks' }
         payments: { $ref: '#/components/schemas/PaymentList' }
 
+    Received:
+      type: object
+      required: [id, inviter, createdAt, expiresAt]
+      additionalProperties: false
+      properties:
+        id: { $ref: '#/components/schemas/InvitationId' }
+        inviter: { $ref: '#/components/schemas/Person' }
+        createdAt: { $ref: '#/components/schemas/Time' }
+        expiresAt: { $ref: '#/components/schemas/Time' }
+
     Tasks:
       type: object
-      required: [invitations, rounds, proposals, results, latest, payments, hasClaims]
+      required:
+        [invitations, groupInvitations, rounds, proposals, results, latest, payments, hasClaims]
       additionalProperties: false
       properties:
         invitations:
@@ -2432,15 +2528,11 @@ components:
             That the user has not answered yet, the oldest first. What they are about comes with
             `/invitations/lookup`: anybody can invite somebody whose username they know.
           type: array
-          items:
-            type: object
-            required: [id, inviter, createdAt, expiresAt]
-            additionalProperties: false
-            properties:
-              id: { $ref: '#/components/schemas/InvitationId' }
-              inviter: { $ref: '#/components/schemas/Person' }
-              createdAt: { $ref: '#/components/schemas/Time' }
-              expiresAt: { $ref: '#/components/schemas/Time' }
+          items: { $ref: '#/components/schemas/Received' }
+        groupInvitations:
+          description: The same for groups, with `/groups/lookup`. Their ids are others.
+          type: array
+          items: { $ref: '#/components/schemas/Received' }
         rounds:
           description: |
             Wagers that wait for people, the newest first
@@ -2870,7 +2962,7 @@ components:
 
     Group:
       type: object
-      required: [id, name, admin, members, link, shared, withdrawn]
+      required: [id, name, admin, members, link, invited, shared, withdrawn]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2899,6 +2991,20 @@ components:
                 token: { $ref: '#/components/schemas/GroupToken' }
                 expiresAt: { $ref: '#/components/schemas/Time' }
             - type: 'null'
+        invited:
+          description: |
+            Who was invited and is not in the group, the oldest invitation first. Empty for whoever is no admin.
+          type: array
+          items:
+            type: object
+            required: [id, name, username, open, expiresAt]
+            additionalProperties: false
+            properties:
+              id: { $ref: '#/components/schemas/InvitationId' }
+              name: { $ref: '#/components/schemas/PersonName' }
+              username: { $ref: '#/components/schemas/PersonUsername' }
+              open: { type: boolean, description: False after a no and after 7 days }
+              expiresAt: { $ref: '#/components/schemas/Time' }
         shared:
           description: All of which the group sees something, what was shared last comes first
           type: array

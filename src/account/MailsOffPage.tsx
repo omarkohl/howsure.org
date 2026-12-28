@@ -19,7 +19,7 @@ const TEXTS = {
     path: '/invitations/off' as const,
     question: 'Turn off mails about invitations?',
     about:
-      'You get a mail when somebody invites you to a wager. Without these mails, your start page still shows them.',
+      'You get a mail when somebody invites you to a wager or a group. Without these mails, your start page still shows them.',
     done: 'Mails about invitations are off',
     after: 'You get no more mails about invitations. Your start page still shows them.',
   },

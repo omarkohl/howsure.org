@@ -164,6 +164,10 @@ const server = {
     'Das wurde inzwischen entschieden, zurückgezogen oder ersetzt. Es wurde nichts geändert.',
 
   // Groups
+  '{_a} is in the group already.': '{_a} ist schon in der Gruppe.',
+  '{_a} is invited already.': '{_a} ist schon eingeladen.',
+  'Here you can only invite people with whom you share a wager or a group. Send others the link.':
+    'Hier kannst du nur Leute einladen, mit denen du eine Wette oder eine Gruppe teilst. Schick anderen den Link.',
   'The name is longer than {_a} characters.': 'Der Name ist länger als {_a} Zeichen.',
   'The group does not see this wager.': 'Die Gruppe sieht diese Wette nicht.',
   'The group sees this wager already.': 'Die Gruppe sieht diese Wette schon.',

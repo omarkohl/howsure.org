@@ -1446,6 +1446,21 @@ CREATE TABLE withdrawals (                      -- what the group sees of a with
 ) STRICT;
 CREATE INDEX withdrawals_group ON withdrawals (group_id);
 CREATE INDEX withdrawals_user ON withdrawals (user_id);
+
+-- 0024
+CREATE TABLE group_invitations (                -- on the start page of one account
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  group_id TEXT NOT NULL REFERENCES groups ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  inviter_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  declined_at INTEGER,
+  mail_waits INTEGER NOT NULL DEFAULT 1,
+  UNIQUE (group_id, user_id)
+) STRICT;
+CREATE INDEX group_invitations_user ON group_invitations (user_id);
+CREATE INDEX group_invitations_inviter ON group_invitations (inviter_id);
 ```
 
 ### Groups
@@ -1453,6 +1468,15 @@ CREATE INDEX withdrawals_user ON withdrawals (user_id);
 - The join link `/groups/join#<token>` works for several people, 7 days long. Any admin can make a
   new one, which ends the old one, and all admins see it. It shows the name of the group and who is in it only after
   logging in; before that, only that it works. A new group has no link.
+- **Invitation in the app**: an admin picks somebody with whom they share a claim or a group (`Knows`). The answer for others is the
+  same as for a name that nobody has; these need the link. It is on the start page of the person for 7 days, with who invites but
+  not to which group. The id works only for the invited account (`/groups/join#invitation=<id>`), so there is no token.
+  - It counts for the 20 invitations of a day. The mail has the setting, the limits and the link to turn it off of the invitations
+    to wagers, but a queue of its own (`NewGroupInvitations`).
+  - Admins see who is invited, until when, and who has not joined, for 30 days after the end, and can withdraw it. A new one
+    takes the place of the last. As with wagers, a block hides it, and the inviter does not hear of that.
+  - The row stays after joining, as the answer can get lost, and goes when the person leaves: nobody comes back with an old one.
+  - It goes with the account of the inviter. If the inviter is no admin any more, it still works.
 - Members see each other's names and usernames, who is an admin, and the order in which they have joined. For everybody
   else, a group answers 404, like one that does not exist.
 - Admins rename the group, appoint admins and remove members (the link may have been forwarded).
@@ -1472,13 +1496,13 @@ CREATE INDEX withdrawals_user ON withdrawals (user_id);
 In the browser:
 
 - `/groups` lists the groups, with a form for a new one. The page of a group has three tabs: "Shared", "Rankings"
-  (`#rankings`), and "Members" (`#members`) with the link (for admins), what an admin can do, and "Leave the group".
+  (`#rankings`), and "Members" (`#members`) with the invitations and the link (for admins), what an admin can do, and "Leave the group".
 - The question before each action says what follows: that removing ends the link, who becomes admin after the last one,
   that the last member takes the group along.
 - After `not_found` or `not_allowed`, the page loads the present state. It also does so when the user comes back to it.
 - `/groups/join` follows the rules for the token of an invitation: it goes through a login and the choice of a username,
   belongs to the account that has opened it, and is in no offline copy. Whoever is in the group already gets
-  straight to it. There is nothing to decline.
+  straight to it. A link has nothing to decline; an invitation in the app has.
 - Offline, one can read the list and the groups that were opened before, without the link and without actions. Leaving
   deletes the copy of the group at once, and so does its page if the group is gone. The copies of all claims go with
   it that have to do with the group (`groupsIn`).
@@ -1618,7 +1642,10 @@ a connection there are none, and no copy stays on the device: others can withdra
 | `GET`, `PATCH /groups/{id}`                     | Members, what is shared; rename |
 | `GET /shared`                                   | What all own groups see         |
 | `POST /groups/{id}/link`                        | New join link                   |
-| `POST /groups/lookup`, `/groups/join`           | Token                           |
+| `POST /groups/lookup`, `/groups/join`           | Token, or id of an invitation   |
+| `POST /groups/decline`                          | Id of an invitation             |
+| `POST /groups/{id}/invitations`                 | Username of somebody known      |
+| `DELETE /groups/{id}/invitations/{i}`           | Withdraw                        |
 | `PATCH`, `DELETE /groups/{id}/members/{member}` | Appoint; remove, or leave       |
 | `GET /groups/{id}/rankings`                     | Both rankings, both periods     |
 | `PUT`, `DELETE /claims/{id}/shares/{group}`     | Share or withdraw the own log   |

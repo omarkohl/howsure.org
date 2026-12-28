@@ -20,6 +20,8 @@ const latest = 5
 type Tasks struct {
 	// Invitations are those that the user has not answered yet, the oldest first.
 	Invitations []Received `json:"invitations"`
+	// GroupInvitations are the same for groups. Their ids are others.
+	GroupInvitations []Received `json:"groupInvitations"`
 	// Rounds are the wagers that wait for people, the newest first.
 	Rounds []Summary `json:"rounds"`
 	// Proposals are the claims in which something waits for somebody's consent, the newest first. If the user has agreed
@@ -58,6 +60,9 @@ func (c *Claims) listsOf(tx *store.Tx, user int64) (predictions, wagers []Summar
 
 func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary) (tasks Tasks, err error) {
 	if tasks.Invitations, err = c.openInvitationsTo(tx, user); err != nil {
+		return tasks, err
+	}
+	if tasks.GroupInvitations, err = c.openGroupInvitationsTo(tx, user); err != nil {
 		return tasks, err
 	}
 	payments, err := paymentsOf(tx, user)

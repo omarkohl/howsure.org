@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
@@ -149,7 +150,7 @@ func TestGroupAdminCommand(t *testing.T) {
 	if group, err = all.NewLink(t.Context(), omar.ID, group.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := all.Join(t.Context(), devi.ID, group.Link.Token); err != nil {
+	if _, err := all.Join(t.Context(), devi.ID, claims.Invited{Token: &group.Link.Token}); err != nil {
 		t.Fatal(err)
 	}
 

@@ -76,6 +76,7 @@ beforeEach(() => {
         },
       },
     ],
+    invited: [],
     withdrawn: [],
   })
   return stop

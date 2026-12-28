@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { BrowserContext, Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
+import { commonWager } from './helpers/wager'
 import { askForMail, expect, goByMenu, newUsername, signUp, test } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
@@ -141,5 +142,58 @@ test.describe('Accessibility', () => {
     await expect(page.getByText(/This is from .* You cannot change the group/)).toBeVisible()
     await expect(page.getByRole('button', { name: /link|Leave|Rename/ })).toHaveCount(0)
     await setOffline(context, false)
+  })
+
+  test('somebody known gets an invitation in the app', async ({ page, address, openDevice }) => {
+    test.slow()
+    const other = await openDevice()
+    await other.setViewportSize(PHONE)
+    const { omar, bob, bobsAddress } = await commonWager(page, other, address, 'It rains')
+    const check = async (page: Page) => {
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      const width = await page.evaluate(() => document.documentElement.scrollWidth)
+      expect(width).toBeLessThanOrEqual(PHONE.width)
+    }
+    const invite = async () => {
+      await page.getByRole('combobox', { name: 'Whom do you want in the group?' }).fill(bob)
+      await page.getByRole('option', { name: bob }).click()
+      await button(page, 'Invite').click()
+      await expect(page.getByText(`${bob} sees the invitation in the app.`)).toBeVisible()
+    }
+    const invitations = other.getByRole('region', { name: 'Invitations' })
+    const look = async () => {
+      await other.goto('/')
+      await expect(invitations).toContainText(`${omar} invites you to a group`)
+      await expect(invitations).not.toContainText('choir')
+      await invitations.getByRole('link').click()
+      await expect(title(other)).toHaveText('You are invited to the group “Tuesday choir”')
+    }
+    await createGroup(page, 'Tuesday choir')
+    await invite()
+    await expect(page.getByRole('list', { name: 'Invited' })).toContainText(`${bob}Invited until`)
+    await check(page)
+    const mail = await readMail(bobsAddress, 3)
+    expect(mail.subject).toBe(`${omar} invites you to a group`)
+    expect(mail.text).not.toContain('choir')
+
+    await look()
+    await check(other)
+    await button(other, 'Do not join').click()
+    await confirm(other, 'Do not join')
+    await expect(title(other)).toHaveText('You have not joined the group')
+    await page.reload()
+    await expect(page.getByRole('list', { name: 'Invited' })).toContainText('Has not joined')
+    await check(page)
+
+    await invite()
+    await look()
+    await button(other, 'Join the group').click()
+    await expect(title(other)).toHaveText('Tuesday choir')
+    await goByMenu(other, 'Home')
+    await expect(other.getByRole('button', { name: /^New/ })).toBeVisible()
+    await expect(invitations).toHaveCount(0)
+    await page.reload()
+    await expect(members(page)).toHaveCount(2)
+    await expect(page.getByRole('list', { name: 'Invited' })).toHaveCount(0)
   })
 })

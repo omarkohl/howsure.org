@@ -417,7 +417,15 @@ describe('the question who sees a wager', () => {
     })
     const proposals = [line('ASKED', false), line('ANSWERED', true)]
     server['GET /api/tasks'] = ok({
-      ...{ invitations: [], rounds: [], proposals, results: [], latest: [], hasClaims: true },
+      ...{
+        invitations: [],
+        groupInvitations: [],
+        rounds: [],
+        proposals,
+        results: [],
+        latest: [],
+        hasClaims: true,
+      },
       payments: { toGet: 0, toPay: 0, forOthers: 0 },
     })
     await visit('/')

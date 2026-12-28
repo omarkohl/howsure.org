@@ -15,6 +15,8 @@ type Exported struct {
 	JoinedAt  time.Time        `json:"joinedAt"`
 	Admin     bool             `json:"admin"`
 	Members   []ExportedMember `json:"members"`
+	// Invited are those who have not joined, if the user is an admin.
+	Invited []ExportedInvited `json:"invited"`
 	// Withdrawn are the predictions that the user has taken back. The group sees that.
 	Withdrawn []ExportedWithdrawal `json:"withdrawn"`
 }
@@ -24,14 +26,22 @@ type ExportedWithdrawal struct {
 	WithdrawnAt time.Time `json:"withdrawnAt"`
 }
 
+// ExportedInvited is without the id, which only a page needs.
+type ExportedInvited struct {
+	claims.Person
+	CreatedAt time.Time `json:"createdAt"`
+	ExpiresAt time.Time `json:"expiresAt"`
+	Open      bool      `json:"open"`
+}
+
 type ExportedMember struct {
 	claims.Person
 	Admin bool `json:"admin"`
 }
 
-// Export returns all groups of a user.
-func (g *Groups) Export(ctx context.Context, user int64) (list []Exported, err error) {
-	list = []Exported{}
+// Export returns all groups of a user, and the invitations to others.
+func (g *Groups) Export(ctx context.Context, user int64) (list []Exported, received []claims.ExportedReceived, err error) {
+	list, received = []Exported{}, []claims.ExportedReceived{}
 	err = g.store.Read(ctx, func(tx *store.Tx) error {
 		all, err := tx.GroupsOf(user)
 		if err != nil {
@@ -56,9 +66,33 @@ func (g *Groups) Export(ctx context.Context, user int64) (list []Exported, err e
 			for _, other := range found.members {
 				e.Members = append(e.Members, ExportedMember{claims.PersonOf(other.Known), other.IsAdmin})
 			}
+			e.Invited = []ExportedInvited{}
+			if m.IsAdmin {
+				invitations, err := tx.GroupInvitations(m.GroupID)
+				if err != nil {
+					return err
+				}
+				for _, i := range invitations {
+					e.Invited = append(e.Invited, ExportedInvited{
+						claims.PersonOf(i.User), i.CreatedAt.UTC(), i.ExpiresAt.UTC(), i.IsOpen(g.now()),
+					})
+				}
+			}
 			list = append(list, e)
+		}
+		invitations, err := tx.GroupInvitationsTo(user)
+		if err != nil {
+			return err
+		}
+		for _, i := range invitations {
+			r := claims.ExportedReceived{Inviter: claims.PersonOf(i.Inviter), CreatedAt: i.CreatedAt.UTC(), ExpiresAt: i.ExpiresAt.UTC()}
+			if !i.DeclinedAt.IsZero() {
+				at := i.DeclinedAt.UTC()
+				r.DeclinedAt = &at
+			}
+			received = append(received, r)
 		}
 		return nil
 	})
-	return list, err
+	return list, received, err
 }

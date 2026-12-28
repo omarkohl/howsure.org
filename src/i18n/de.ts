@@ -76,6 +76,8 @@ const de = {
   '{name} is blocked.': '{name} ist blockiert.',
   Invitations: 'Einladungen',
   '{name} invites you to a wager': '{name} lädt dich zu einer Wette ein',
+  '{name} invites you to a group': '{name} lädt dich in eine Gruppe ein',
+  'of {name} to a group': 'von {name} in eine Gruppe',
   'Until {time}': 'Bis {time}',
   'Look at the invitation': 'Einladung ansehen',
   'of {name}': 'von {name}',

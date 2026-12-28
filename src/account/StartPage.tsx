@@ -266,8 +266,8 @@ function Middle({ chosen, open, todo }: { chosen: Friend[]; open: number; todo: 
 const isDueNow = (claim: ClaimSummary) => claim.expectedOn! <= today()
 
 /** What only the user can move on */
-const waitingFor = ({ invitations, proposals, results }: Tasks) => [
-  ...invitations.filter(isOpen),
+const waitingFor = ({ invitations, groupInvitations, proposals, results }: Tasks) => [
+  ...[...invitations, ...groupInvitations].filter(isOpen),
   ...proposals.filter(claim => ASKED.includes(stateInList(claim))),
   ...results.filter(isDueNow),
 ]
@@ -318,10 +318,12 @@ function Overview({
     <>
       <Invitations
         invitations={tasks.invitations}
+        toGroups={tasks.groupInvitations}
         onBlocked={username =>
           onTasks({
             ...tasks,
             invitations: tasks.invitations.filter(i => i.inviter.username !== username),
+            groupInvitations: tasks.groupInvitations.filter(i => i.inviter.username !== username),
           })
         }
       />
@@ -431,9 +433,11 @@ const isOpen = ({ expiresAt }: Invitation) => expiresAt * 1000 > Date.now()
 /** Who invites, but not to what: anybody who knows a username could put any text here. */
 function Invitations({
   invitations,
+  toGroups,
   onBlocked,
 }: {
   invitations: Invitation[]
+  toGroups: Invitation[]
   onBlocked: (username: string) => void
 }) {
   const titleId = useId()
@@ -442,7 +446,10 @@ function Invitations({
   useEffect(() => {
     if (blocked) messageRef.current?.focus() // the button is gone
   }, [blocked])
-  const open = invitations.filter(isOpen)
+  const open = [
+    ...invitations.map(i => ({ ...i, isToGroup: false })),
+    ...toGroups.map(i => ({ ...i, isToGroup: true })),
+  ].filter(isOpen)
   return (
     <>
       <p
@@ -459,11 +466,16 @@ function Invitations({
             {t('Invitations')}
           </h2>
           <ul className="max-w-2xl space-y-3">
-            {open.map(({ id, inviter, expiresAt }) => (
-              <li key={id} className={'bg-glow space-y-1 rounded-2xl px-3 pt-2.5'}>
+            {open.map(({ id, inviter, expiresAt, isToGroup }) => (
+              <li
+                key={`${isToGroup} ${id}`}
+                className={'bg-glow space-y-1 rounded-2xl px-3 pt-2.5'}
+              >
                 <p className="wrap-anywhere text-gray-900">
                   <Trans
-                    text="{name} invites you to a wager"
+                    text={
+                      isToGroup ? '{name} invites you to a group' : '{name} invites you to a wager'
+                    }
                     name={<strong>{fullName(inviter)}</strong>}
                   />
                 </p>
@@ -472,12 +484,16 @@ function Invitations({
                 </p>
                 <div className="flex flex-wrap items-center gap-x-6">
                   <Link
-                    to="join"
+                    to={isToGroup ? 'groupJoin' : 'join'}
                     suffix={`#${invitationHash(id)}`}
                     className="flex min-h-11 items-center text-sm font-medium text-blue-700 underline"
                   >
                     {t('Look at the invitation')}{' '}
-                    <span className="sr-only">{t('of {name}', { name: inviter.username! })}</span>
+                    <span className="sr-only">
+                      {isToGroup
+                        ? t('of {name} to a group', { name: inviter.username! })
+                        : t('of {name}', { name: inviter.username! })}
+                    </span>
                   </Link>
                   <BlockButton
                     person={{ ...inviter, username: inviter.username! }}

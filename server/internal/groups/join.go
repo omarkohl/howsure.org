@@ -8,7 +8,7 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
-// Offer is what a link leads to.
+// Offer is what a link or an invitation leads to.
 type Offer struct {
 	// Joined is the id of the group if the user is in it already.
 	Joined *string  `json:"joined"`
@@ -20,11 +20,11 @@ type Offered struct {
 	Members []claims.Person `json:"members"`
 }
 
-// LookUp shows what a link leads to. user is 0 without a login: then it only says that the link works, as it may have
+// LookUp shows what a link or an invitation leads to. user is 0 without a login: then it only says that the link works, as it may have
 // got into the hands of somebody else.
-func (g *Groups) LookUp(ctx context.Context, user int64, token string) (offer Offer, err error) {
+func (g *Groups) LookUp(ctx context.Context, user int64, which claims.Invited) (offer Offer, err error) {
 	err = g.store.Read(ctx, func(tx *store.Tx) error {
-		found, err := g.byToken(tx, token)
+		found, err := g.find(tx, user, which)
 		if err != nil || user == 0 {
 			return err
 		}
@@ -55,9 +55,9 @@ func (g *Groups) byToken(tx *store.Tx, token string) (group, error) {
 }
 
 // Join does nothing for somebody who is in the group already: the answer to the first request may have been lost.
-func (g *Groups) Join(ctx context.Context, user int64, token string) (v View, err error) {
+func (g *Groups) Join(ctx context.Context, user int64, which claims.Invited) (v View, err error) {
 	err = g.store.Write(ctx, func(tx *store.Tx) error {
-		found, err := g.byToken(tx, token)
+		found, err := g.find(tx, user, which)
 		if err != nil {
 			return err
 		}
