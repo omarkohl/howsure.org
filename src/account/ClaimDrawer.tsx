@@ -1,5 +1,5 @@
 import { XMarkIcon } from '@heroicons/react/24/outline'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent as KeyEvent } from 'react'
 import { t } from '../i18n'
 import Link from '../Link'
 import { ErrorText, IconButton } from '../ui'
@@ -7,6 +7,7 @@ import ClaimNow from './ClaimNow'
 import type { Row } from './claimQuery'
 import { formatDay, isWager, kindInWords, resultInWords, type Claim } from './claims'
 import KindBadge from './KindBadge'
+import { fitted, keepDrawerWidth, LEAST, mostOf, readDrawerWidth } from './drawerWidth'
 import { CopyNote } from './notes'
 import { useLoad } from './useLoad'
 
@@ -18,7 +19,8 @@ const REST = 200
  * on through the rows. One can only read here. What one can do is on the page of the claim, in one place.
  */
 export default function ClaimDrawer({ row, onClose }: { row: Row; onClose: () => void }) {
-  const ref = useRef<HTMLElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(readDrawerWidth)
   const [rested, setRested] = useState<string | null>(null)
   useEffect(() => {
     ref.current!.scrollTop = 0
@@ -38,27 +40,72 @@ export default function ClaimDrawer({ row, onClose }: { row: Row; onClose: () =>
   }, [])
   return (
     <aside
-      ref={ref}
       aria-label={t('Details beside the table')}
-      className="fixed inset-y-0 right-0 z-20 w-104 overflow-y-auto border-l border-gray-300 bg-white px-6 pt-4 pb-8 shadow-2xl"
+      style={{ width: fitted(width, window.innerWidth) }}
+      className="fixed inset-y-0 right-0 z-20 border-l border-gray-300 bg-white shadow-2xl"
     >
-      <div className="flex items-center justify-between gap-4">
-        <Link to="claims" suffix={`/${row.id}`}>
-          {t('Open the page')}
-        </Link>
-        <IconButton name={t('Close the details')} onClick={onClose}>
-          <XMarkIcon aria-hidden="true" className="size-6" />
-        </IconButton>
+      <Edge width={width} onChange={setWidth} />
+      <div ref={ref} className="h-full overflow-y-auto px-6 pt-4 pb-8">
+        <div className="flex items-center justify-between gap-4">
+          <Link to="claims" suffix={`/${row.id}`}>
+            {t('Open the page')}
+          </Link>
+          <IconButton name={t('Close the details')} onClick={onClose}>
+            <XMarkIcon aria-hidden="true" className="size-6" />
+          </IconButton>
+        </div>
+        <div role="status">
+          <h2 className="mt-2 text-xl font-semibold wrap-anywhere text-gray-900">{row.text}</h2>
+        </div>
+        {rested === row.id ? (
+          <Content key={row.id} id={row.id} />
+        ) : (
+          <p className="mt-4 text-gray-600">{t('Loading…')}</p>
+        )}
       </div>
-      <div role="status">
-        <h2 className="mt-2 text-xl font-semibold wrap-anywhere text-gray-900">{row.text}</h2>
-      </div>
-      {rested === row.id ? (
-        <Content key={row.id} id={row.id} />
-      ) : (
-        <p className="mt-4 text-gray-600">{t('Loading…')}</p>
-      )}
     </aside>
+  )
+}
+
+/** With the arrow keys, in px */
+const STEP = 32
+
+/** The left edge, which one can drag, or move with the arrow keys. */
+function Edge({ width, onChange }: { width: number; onChange: (width: number) => void }) {
+  const screen = window.innerWidth
+  const now = fitted(width, screen)
+  const onKeyDown = (event: KeyEvent) => {
+    const step = { ArrowLeft: STEP, ArrowRight: -STEP }[event.key]
+    if (!step) return
+    event.preventDefault()
+    const next = fitted(now + step, screen)
+    onChange(next)
+    keepDrawerWidth(next)
+  }
+  return (
+    <div
+      role="separator"
+      tabIndex={0}
+      aria-label={t('Width of the details')}
+      aria-orientation="vertical"
+      aria-valuenow={now}
+      aria-valuemin={LEAST}
+      aria-valuemax={mostOf(screen)}
+      onKeyDown={onKeyDown}
+      onPointerDown={event => {
+        if (event.button !== 0) return
+        event.preventDefault() // no text is selected
+        event.currentTarget.setPointerCapture(event.pointerId)
+      }}
+      onPointerMove={event => {
+        if (event.currentTarget.hasPointerCapture(event.pointerId))
+          onChange(fitted(screen - event.clientX, screen))
+      }}
+      onLostPointerCapture={() => keepDrawerWidth(now)}
+      className="group absolute inset-y-0 -left-2 z-10 flex w-4 cursor-col-resize touch-none items-center justify-center focus:outline-none"
+    >
+      <span className="h-12 w-1.5 rounded-full bg-gray-400 group-hover:bg-blue-600 group-focus-visible:h-full group-focus-visible:bg-blue-600" />
+    </div>
   )
 }
 

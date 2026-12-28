@@ -359,13 +359,36 @@ describe('on a wide screen, everything', () => {
     expect(head()).not.toHaveAttribute('aria-sort')
   })
 
-  it('opens a claim with a click anywhere in its row, without room beside the table', async () => {
+  it('stays in the table with every click, and has a link to the page', async () => {
     setWidth(950)
     server['GET /api/claims/Tom-runs'] = refused(404, 'not_found')
     await visit('/wagers')
     const row = await screen.findByRole('row', { name: /Tom runs/ })
     await userEvent.click(within(row).getByText('Yes 70%'))
+    await userEvent.click(within(row).getByText('Yes 70%'))
+    await userEvent.click(within(row).getByRole('link'))
+    expect(window.location.pathname).toBe('/wagers')
+    await userEvent.click(screen.getByRole('link', { name: 'Open the page' }))
     expect(await heading('Page not found')).toBeVisible()
     expect(window.location.pathname).toBe('/wagers/Tom-runs')
+  })
+
+  it('keeps how wide the details are', async () => {
+    server['GET /api/claims/Tom-runs'] = refused(404, 'not_found')
+    const open = async () => {
+      const { unmount } = await visit('/wagers')
+      await userEvent.click(await screen.findByRole('link', { name: /Tom runs/ }))
+      return unmount
+    }
+    const edge = () => screen.getByRole('separator', { name: 'Width of the details' })
+    const unmount = await open()
+    const before = Number(edge().getAttribute('aria-valuenow'))
+    edge().focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(Number(edge().getAttribute('aria-valuenow'))).toBeGreaterThan(before)
+    const wide = edge().getAttribute('aria-valuenow')!
+    unmount()
+    await open()
+    expect(edge()).toHaveAttribute('aria-valuenow', wide)
   })
 })

@@ -144,9 +144,8 @@ export default function ClaimTable({
   rows: Row[]
   query: Query
   /** The id of the row that is shown beside the table */
-  open?: string | null
-  /** Shows a row beside the table. Without it, a row leads to its page. */
-  onOpen?: (id: string) => void
+  open: string | null
+  onOpen: (id: string) => void
   onQuery: (query: Query) => void
 }) {
   const isCompared = query.show.length > 0
@@ -224,12 +223,10 @@ export default function ClaimTable({
           {rows.map(row => (
             <tr
               key={row.id}
-              onClickCapture={
-                onOpen && row.id !== open ? e => showBeside(e, row.id, onOpen) : undefined
-              }
+              onClickCapture={e => showBeside(e, row.id, open, onOpen)}
               onClick={followLink}
               // The focus moves with the keys, and what is beside the table follows
-              onFocus={() => open && open !== row.id && onOpen?.(row.id)}
+              onFocus={() => open && open !== row.id && onOpen(row.id)}
               aria-current={row.id === open || undefined}
               className="cursor-pointer align-top focus-within:bg-blue-50 hover:bg-gray-50 aria-current:bg-blue-100"
             >
@@ -354,22 +351,28 @@ function Total({ value, totals }: { value: Value; totals: Totals }) {
   return null
 }
 
-/** One click shows the row beside the table, the next one on the same row leads to its page. */
+/**
+ * A click shows the row beside the table, never its page: that has a link there. Only the enter key on the row that is
+ * already open goes on to the page, so that the keyboard has a short way too.
+ */
 function showBeside(
   event: MouseEvent<HTMLTableRowElement>,
   id: string,
+  open: string | null,
   onOpen: (id: string) => void
 ): void {
   const { button, ctrlKey, metaKey, shiftKey, altKey } = event
   if (button !== 0 || ctrlKey || metaKey || shiftKey || altKey) return // a new tab
   if (window.getSelection()?.toString()) return
+  const isKey = event.detail === 0
+  if (isKey && id === open) return
   event.preventDefault()
   event.stopPropagation()
   event.currentTarget.querySelector('a')!.focus()
-  onOpen(id)
+  if (id !== open) onOpen(id)
 }
 
-/** The whole row leads to the page, for the mouse. For everything else there is the link in it. */
+/** A new tab from anywhere in the row, not only from the link in it */
 function followLink(event: MouseEvent<HTMLTableRowElement>): void {
   const isOnLink = (event.target as Element).closest('a') !== null
   if (isOnLink || window.getSelection()?.toString()) return

@@ -357,6 +357,7 @@ const de = {
     'Spalten von jemand anderem, zum Vergleichen. Mehrere sind möglich.',
   'Only these columns for each person': 'Nur diese Spalten für jede Person',
   'See the details': 'Einzelheiten ansehen',
+  'Width of the details': 'Breite der Einzelheiten',
   'Close the details': 'Einzelheiten schließen',
   'Details beside the table': 'Einzelheiten neben der Tabelle',
   'Open the page': 'Seite öffnen',

@@ -61,6 +61,7 @@ test.describe('Predictions', () => {
     const item = page.getByRole('row', { name: /It will snow in Berlin/ })
     await expect(item).toContainText('Yes 31%')
     await item.getByRole('link').click()
+    await page.getByRole('link', { name: 'Open the page' }).click()
     await openPart(page, 'Details')
     await page.getByRole('button', { name: 'Delete prediction' }).click()
     await page
@@ -294,6 +295,7 @@ test.describe('Results', () => {
       .getByRole('row', { name: /^It will rain.* No .*Yes 70%/ })
       .getByRole('link')
       .click()
+    await page.getByRole('link', { name: 'Open the page' }).click()
 
     // The claim was made after yesterday
     await page.getByRole('button', { name: 'More', exact: true }).click()

@@ -157,6 +157,7 @@ test.describe('Wagers with people who are here', () => {
       .getByRole('row', { name: /It will snow Baani Yes 50%/ })
       .getByRole('link')
       .click()
+    await page.getByRole('link', { name: 'Open the page' }).click()
     await openPart(page, 'Details')
     await button(page, 'Delete wager').click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
@@ -233,6 +234,7 @@ test.describe('A lost answer', () => {
     await expect(page.getByRole('link', { name: /It will rain/ })).toHaveCount(1)
     await expect(page.getByRole('region', { name: 'Waiting to be sent' })).toHaveCount(0)
     await page.getByRole('link', { name: /It will rain/ }).click()
+    await page.getByRole('link', { name: 'Open the page' }).click()
     await button(page, 'Make it a wager').click()
 
     await addGuest(page, 'Baani')

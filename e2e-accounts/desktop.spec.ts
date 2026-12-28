@@ -134,13 +134,36 @@ test('one table has everything, can be searched, and remembers it', async ({ pag
   await page.keyboard.press('/')
   await page.keyboard.type('CAFE')
   await expect(claims(page)).toHaveText([/^The café opens/])
-  // The first click shows it beside the table, the second one opens its page
+  // A click shows it beside the table, where the way to its page is
   await page.getByRole('row', { name: /café/ }).getByText('Yes 70%').click()
   const beside = page.getByRole('complementary', { name: 'Details beside the table' })
   await expect(beside.getByRole('heading', { name: 'The café opens' })).toBeVisible()
-  await expect(title(page)).toHaveText('Wagers and predictions')
   await claims(page).click()
+  await expect(title(page)).toHaveText('Wagers and predictions')
+
+  // As wide as one likes, also after a reload
+  const width = async () => (await beside.boundingBox())!.width
+  const before = await width()
+  const edge = (await beside.getByRole('separator').boundingBox())!
+  await page.mouse.move(edge.x + edge.width / 2, 300)
+  await page.mouse.down()
+  await page.mouse.move(edge.x - 200, 300, { steps: 4 })
+  await page.mouse.up()
+  const wide = await width()
+  expect(wide).toBeGreaterThan(before + 150)
+  await page.reload()
+  await claims(page).click()
+  expect(await width()).toBeCloseTo(wide, 0)
+
+  await beside.getByRole('link', { name: 'Open the page' }).click()
   await expect(title(page)).toHaveText('The café opens')
+  // Where one is, and the way back to the list
+  const up = page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Wagers and predictions' })
+    .filter({ visible: true })
+    .first()
+  await expect(up).toHaveText('Wagers and predictions')
   await page.goBack()
   await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('CAFE ')
   await expect(claims(page)).toHaveText([/^The café opens/])

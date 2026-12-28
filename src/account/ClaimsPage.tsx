@@ -13,7 +13,7 @@ import type { FullRow } from './rows'
 import { SharedRow } from './SharedClaims'
 import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from '../ui'
-import { useFitsColumns, useFitsTable } from './useMinWidth'
+import { useFitsTable } from './useMinWidth'
 import { hashOfQuery, useQuery } from './useQuery'
 import { useRows } from './useRows'
 
@@ -102,13 +102,12 @@ function Found({
   onClear: () => void
 }) {
   const fitsTable = useFitsTable()
-  const fitsDrawer = useFitsColumns()
   const [open, setOpen] = useState<string | null>(null)
   const found = sorted(
     rows.filter(row => matchesQuery(row, query)),
     query
   )
-  const opened = fitsDrawer ? found.find(row => row.id === open) : undefined
+  const opened = fitsTable ? found.find(row => row.id === open) : undefined
   return (
     <div className="mt-4">
       {opened && <ClaimDrawer row={opened} onClose={() => setOpen(null)} />}
@@ -130,7 +129,7 @@ function Found({
                 rows={found}
                 {...{ query, onQuery }}
                 open={opened?.id ?? null}
-                onOpen={fitsDrawer ? setOpen : undefined}
+                onOpen={setOpen}
               />
             ) : (
               <ul className="-mx-3" aria-label={t('Wagers and predictions')}>
