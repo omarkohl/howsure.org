@@ -9,8 +9,8 @@ WORKDIR /src
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 COPY . .
-# The commit shows in the app, with a link if the repository is known
-ARG COMMIT COMMIT_DATE VITE_GITHUB_REPO_URL
+# They show in the app, with links if the repository is known
+ARG VERSION=dev COMMIT COMMIT_DATE VITE_GITHUB_REPO_URL
 # Counts the visits of everybody who runs the image, so the published one has none
 ARG VITE_GOATCOUNTER_SITE
 RUN bun run build:accounts

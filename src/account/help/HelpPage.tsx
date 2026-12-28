@@ -1,10 +1,12 @@
 import { t } from '../../i18n'
 import Link from '../../Link'
+import { Outside } from '../../SiteMenu'
 import { Page } from '../../ui'
 import { TOPIC_IDS, TOPICS } from './topics'
 
 /** How the app works. Whoever has no account can read it too. */
 export default function HelpPage() {
+  const repo = __REPO_URL__.trim()
   return (
     <Page title={t('Help')}>
       <ol className="mt-4 max-w-2xl list-decimal space-y-2 pl-5 text-gray-900 marker:font-semibold">
@@ -34,6 +36,11 @@ export default function HelpPage() {
         <li>
           <Link to="privacy">{t('Accounts and privacy')}</Link>
         </li>
+        {repo && (
+          <li>
+            <Outside href={repo}>{t('Source code on GitHub')}</Outside>
+          </li>
+        )}
       </ul>
     </Page>
   )

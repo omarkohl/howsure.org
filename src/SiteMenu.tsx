@@ -75,24 +75,39 @@ export default function SiteMenu({
   )
 }
 
+/** A release has a number, any other build a date and a commit. */
+function versionOf(repo: string): { name: string; href: string } | null {
+  if (__VERSION__) return { name: __VERSION__, href: `${repo}/releases/tag/v${__VERSION__}` }
+  if ([__COMMIT_DATE__, __COMMIT_HASH__].some(part => !part || part === 'unknown')) return null
+  return {
+    name: `${__COMMIT_DATE__} (${__COMMIT_HASH__})`,
+    href: `${repo}/commit/${__COMMIT_HASH__}`,
+  }
+}
+
 function Version() {
   const repo = __REPO_URL__.trim()
-  const version = `${__COMMIT_DATE__} (${__COMMIT_HASH__})`
-  const isKnown = ![__COMMIT_DATE__, __COMMIT_HASH__].some(part => !part || part === 'unknown')
+  const version = versionOf(repo)
   return (
     <p className="flex flex-wrap justify-center gap-x-6 pb-1 text-sm text-gray-600">
-      {isKnown && (
+      {version && (
         <span>
           {t('Version')}:{' '}
-          {repo ? <Outside href={`${repo}/commit/${__COMMIT_HASH__}`}>{version}</Outside> : version}
+          {repo ? <Outside href={version.href}>{version.name}</Outside> : version.name}
         </span>
       )}
-      {repo && <Outside href={`${repo}/issues`}>{t('Report a bug')}</Outside>}
+      {repo && (
+        <>
+          <Outside href={repo}>GitHub</Outside>
+          <Outside href={`${repo}/issues`}>{t('Report a bug')}</Outside>
+        </>
+      )}
     </p>
   )
 }
 
-function Outside({ href, children }: { href: string; children: ReactNode }) {
+/** A link that leaves the site */
+export function Outside({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a
       href={href}

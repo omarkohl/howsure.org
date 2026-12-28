@@ -41,6 +41,8 @@ function getBuildInfo() {
 }
 
 const buildInfo = getBuildInfo()
+// Only releases have a number, see release.yml
+const version = /^\d+\.\d+\.\d+/.test(process.env.VERSION ?? '') ? process.env.VERSION : ''
 const basePath = normalizeBasePath(process.env.BASE_PATH)
 // The build with accounts: only the Go server in server/ can serve it, as it needs /api/
 const accounts = process.env.VITE_ACCOUNTS === 'true'
@@ -107,6 +109,7 @@ export default defineConfig({
   ...(accounts && { server: { proxy: { '/api/': 'http://127.0.0.1:8087' } } }),
   define: {
     __ACCOUNTS__: JSON.stringify(accounts),
+    __VERSION__: JSON.stringify(version),
     __COMMIT_HASH__: JSON.stringify(buildInfo.commitHash),
     __COMMIT_DATE__: JSON.stringify(buildInfo.commitDate),
     __REPO_URL__: JSON.stringify(process.env.VITE_GITHUB_REPO_URL || ''),
