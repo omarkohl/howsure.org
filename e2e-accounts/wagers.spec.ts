@@ -240,9 +240,12 @@ test.describe('A lost answer', () => {
     await addGuest(page, 'Baani')
     await loseAnswerTo('**/rounds')
     await passDevice(page, '5', { Baani: {} })
-    await expect(page.getByRole('region', { name: 'Waiting to be sent' })).toContainText('Baani')
-    await button(page, 'Try again').click()
-    await expect(page.getByText('You risk at most 5.00')).toBeVisible()
+    // The app tries again at once if it hears from the server otherwise, and can be faster than the user
+    await expect(async () => {
+      const again = button(page, 'Try again')
+      if (await again.isVisible()) await again.click({ timeout: 500 })
+      await expect(page.getByText('You risk at most 5.00')).toBeVisible({ timeout: 1000 })
+    }).toPass()
 
     await goByMenu(page, 'Wagers and predictions')
     await expect(page.getByRole('link', { name: /It will rain/ })).toHaveCount(1)
