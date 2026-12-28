@@ -4,7 +4,7 @@ All notable changes for users and for whoever runs a server.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-28
 
 ### Added
 
@@ -36,5 +36,5 @@ The first release with a number, and the first with accounts. The tools without 
 
 - The wager calculator and "How sure are you?" have the same new look. They still need no account, and old links go on working
 
-[Unreleased]: https://github.com/omarkohl/howsure.org/compare/v1.0.0...HEAD
+[1.1.0]: https://github.com/omarkohl/howsure.org/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/omarkohl/howsure.org/releases/tag/v1.0.0
