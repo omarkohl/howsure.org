@@ -289,6 +289,9 @@ export interface paths {
             /** @enum {unknown} */
             language?: 'en' | 'de'
             stakes?: string
+            amount?: number
+            shortcuts?: boolean
+            startsWithTable?: boolean
           }
         }
       }
@@ -3246,7 +3249,14 @@ export interface components {
       mailResult: boolean
       language: components['schemas']['LanguageOrNull']
       stakes: components['schemas']['StakesOrNull']
+      amount: components['schemas']['AmountOrNull']
+      /** @description Uses keyboard shortcuts */
+      shortcuts: boolean
+      /** @description The app opens with the table of everything */
+      startsWithTable: boolean
     }
+    /** @description At stake in the last wager, in hundredths. Null until then. */
+    AmountOrNull: number | null
     /**
      * @description Chosen last on any device, and used for mails. Null until then.
      * @enum {unknown}
@@ -3275,6 +3285,9 @@ export interface components {
         mailResult: boolean
         language: components['schemas']['LanguageOrNull']
         stakes: components['schemas']['StakesOrNull']
+        amount: components['schemas']['AmountOrNull']
+        shortcuts: boolean
+        startsWithTable: boolean
         createdAt: components['schemas']['Moment']
         /** @description One for each device that is logged in */
         sessions: {

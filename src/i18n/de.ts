@@ -66,7 +66,7 @@ const de = {
   'Open with you': 'Offen mit dir',
   Results: 'Ergebnisse',
   'Results of the others': 'Ergebnisse der anderen',
-  'No wagers yet. What do you see differently?': 'Noch keine Wetten. Was seht ihr verschieden?',
+  'No wagers yet. What do you disagree on?': 'Noch keine Wetten. Worüber seid ihr euch uneinig?',
   'At the table of {groups}, you also see wagers without you.':
     'Am Tisch von {groups} siehst du auch Wetten ohne dich.',
   'Do you know the result?': 'Weißt du, wie es ausging?',
@@ -280,7 +280,10 @@ const de = {
   'If this is not you, there is nothing to do.': 'Wenn du das nicht bist, musst du nichts tun.',
 
   // Settings
-  'On this device': 'Auf diesem Gerät',
+  'How you use the app': 'Wie du die App benutzt',
+  'Keyboard shortcuts are off. You can turn them on under “Account”.':
+    'Tastenkürzel sind aus. Du kannst sie unter „Konto“ einschalten.',
+  'Turn on now': 'Jetzt einschalten',
   'Start with the table of all wagers and predictions':
     'Mit der Tabelle aller Wetten und Vorhersagen beginnen',
   'The icon at the top left still leads to the main screen.':

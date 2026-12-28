@@ -160,6 +160,9 @@ paths:
                 mailResult: { type: boolean }
                 language: { enum: [en, de] }
                 stakes: { type: string, pattern: '^[a-z-]{1,20}$' }
+                amount: { type: integer, minimum: 1, maximum: 100000000000 }
+                shortcuts: { type: boolean }
+                startsWithTable: { type: boolean }
       responses:
         '200':
           description: The changed account
@@ -1657,6 +1660,9 @@ components:
           mailResult,
           language,
           stakes,
+          amount,
+          shortcuts,
+          startsWithTable,
         ]
       additionalProperties: false
       properties:
@@ -1682,6 +1688,14 @@ components:
           description: Wants a mail when somebody proposes a result, and the reminder of it
         language: { $ref: '#/components/schemas/LanguageOrNull' }
         stakes: { $ref: '#/components/schemas/StakesOrNull' }
+        amount: { $ref: '#/components/schemas/AmountOrNull' }
+        shortcuts: { type: boolean, description: Uses keyboard shortcuts }
+        startsWithTable: { type: boolean, description: The app opens with the table of everything }
+
+    AmountOrNull:
+      description: At stake in the last wager, in hundredths. Null until then.
+      type: [integer, 'null']
+      minimum: 1
 
     LanguageOrNull:
       description: Chosen last on any device, and used for mails. Null until then.
@@ -1716,6 +1730,9 @@ components:
             - mailResult
             - language
             - stakes
+            - amount
+            - shortcuts
+            - startsWithTable
             - createdAt
             - sessions
             - mails
@@ -1736,6 +1753,9 @@ components:
             mailResult: { type: boolean }
             language: { $ref: '#/components/schemas/LanguageOrNull' }
             stakes: { $ref: '#/components/schemas/StakesOrNull' }
+            amount: { $ref: '#/components/schemas/AmountOrNull' }
+            shortcuts: { type: boolean }
+            startsWithTable: { type: boolean }
             createdAt: { $ref: '#/components/schemas/Moment' }
             sessions:
               description: One for each device that is logged in

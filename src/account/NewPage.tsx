@@ -37,6 +37,7 @@ import ClaimInput from './ClaimInput'
 import Split from '../ui/Split'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, Page, TextArea } from '../ui'
+import { hasKeyboard } from '../ui/hasKeyboard'
 import Unsaved from './Unsaved'
 import { useLoad } from './useLoad'
 import { useNewClaim, type Done } from './useNewClaim'
@@ -374,9 +375,6 @@ function NewForm({
 }
 
 const HEADING = 'font-semibold text-gray-900'
-
-/** With a touch screen, the keyboard would cover the table and most of the form. */
-const hasKeyboard = () => !window.matchMedia?.('(pointer: coarse)').matches
 
 /** Why the page of the claim has opened with the form for the bet */
 export interface NotStarted {

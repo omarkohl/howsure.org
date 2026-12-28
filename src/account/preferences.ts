@@ -1,10 +1,21 @@
 import { getLanguage, LANGUAGES, takeOverLanguage } from '../i18n'
-import { forgetChoices, getChoices } from '../storage/choices'
+import { getSavedAmount, takeOverAmount } from '../storage/amountPreference'
+import { forgetChoices, getChoices, type Choice } from '../storage/choices'
 import { getSavedStakes, takeOverStakes } from '../storage/stakesPreference'
 import { call, type Me } from './api'
+import { isTurnedOn, SETTINGS, takeOverSetting } from './userSettings'
+
+/** What the account should have, as it is on this device. Null: nothing */
+const VALUES = {
+  language: getLanguage,
+  stakes: getSavedStakes,
+  amount: getSavedAmount,
+  shortcuts: () => isTurnedOn('shortcuts'),
+  startsWithTable: () => isTurnedOn('startsWithTable'),
+} satisfies Record<Choice, () => unknown>
 
 /**
- * Language and stakes belong to the account: the last choice counts on all devices. What was chosen here and has not
+ * What somebody prefers belongs to the account: the last choice counts on all devices. What was chosen here and has not
  * reached the server yet, for example without a connection or before the login, is newer than what the account has.
  */
 export function syncPreferences(me: Me, asked = sentChoices): Promise<void> {
@@ -12,21 +23,23 @@ export function syncPreferences(me: Me, asked = sentChoices): Promise<void> {
     if (!me.username) return // not before the account is complete
     if (asked !== sentChoices) return // the answer can be older than what has gone to the server since
     const chosen = getChoices()
+    const isOpen = (choice: Choice) => !chosen.includes(choice)
+    if (me.stakes && isOpen('stakes')) takeOverStakes(me.stakes)
+    if (me.amount && isOpen('amount')) takeOverAmount(me.amount)
+    SETTINGS.filter(isOpen).forEach(setting => takeOverSetting(setting, me[setting]))
     // Mails need a language, also of whoever has never chosen one
     if (me.language === null && toldLanguageOf !== me.key) {
       toldLanguageOf = me.key
-      return sendPreferences(true, stakesToSend())
+      return sendPreferences([...chosen.filter(c => c !== 'language'), 'language'])
     }
-    if (me.language && !chosen.includes('language') && me.language in LANGUAGES)
+    if (me.language && isOpen('language') && me.language in LANGUAGES)
       await takeOverLanguage(me.language).catch(() => {}) // without a connection, it stays as it was
-    if (me.stakes && !chosen.includes('stakes')) takeOverStakes(me.stakes)
-    return sendPreferences(chosen.includes('language'), stakesToSend())
+    return sendPreferences(chosen)
   })
 }
 
 /** After a choice on this page. Without an answer of the server, the next sync sends it. */
-export const sendChoices = () =>
-  next(() => sendPreferences(getChoices().includes('language'), stakesToSend()))
+export const sendChoices = () => next(() => sendPreferences(getChoices()))
 
 /** How often something has gone to the server. Whoever asks for the account notes it before. */
 let sentChoices = 0
@@ -39,22 +52,16 @@ let toldLanguageOf: string | null = null
 let last = Promise.resolve()
 const next = (work: () => Promise<void>) => (last = last.then(work))
 
-const stakesToSend = () => (getChoices().includes('stakes') ? getSavedStakes() : null)
-
-async function sendPreferences(withLanguage: boolean, stakes: string | null): Promise<void> {
-  const language = withLanguage ? getLanguage() : null
-  if (!language && !stakes) return
+async function sendPreferences(choices: Choice[]): Promise<void> {
+  const known = choices.filter(c => c in VALUES && VALUES[c]() !== null) // maybe from another version
+  if (known.length === 0) return
+  const body = Object.fromEntries(known.map(c => [c, VALUES[c]()]))
   try {
-    await call('patch', '/me', {
-      body: { ...(language && { language }), ...(stakes && { stakes }) },
-    })
+    await call('patch', '/me', { body })
   } catch {
     return
   }
   sentChoices++
   // Unless there is a newer choice by now
-  forgetChoices([
-    ...(language === getLanguage() ? (['language'] as const) : []),
-    ...(stakes && stakes === getSavedStakes() ? (['stakes'] as const) : []),
-  ])
+  forgetChoices(known.filter(c => VALUES[c]() === body[c]))
 }

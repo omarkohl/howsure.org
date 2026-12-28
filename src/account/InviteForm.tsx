@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { t } from '../i18n'
 import { ErrorText } from '../ui'
+import { hasKeyboard } from '../ui/hasKeyboard'
 import { call } from './api'
 import { answerOf, newGuest, toAnswer, type NewInvitation } from './bets'
 import { problemOf, problemOfInvitation } from './checks'
@@ -96,7 +97,7 @@ export default function InviteForm({
       submitLabel={person && isGuest(person) ? t('Next') : t('Invite')}
       claim={claim}
       onEnter={toNextOnEnter}
-      startsInField
+      startsInField={hasKeyboard()}
       withoutConnection={t('You can only invite somebody with one.')}
       busy={busy}
       error={error}
@@ -111,6 +112,7 @@ export default function InviteForm({
       </p>
       <PeopleField
         label={t('Who else bets with you?')}
+        autoFocus={hasKeyboard()}
         placeholder={t('Name, username or email address')}
         known={known.filter(f => !taken.includes(f.key) && (mayAddGuests || !isGuest(f)))}
         chosen={person ? [person] : []}

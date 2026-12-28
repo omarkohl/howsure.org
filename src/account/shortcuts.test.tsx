@@ -1,10 +1,11 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   heading,
   logIn,
   ok,
+  OMAR,
   refused,
   sent,
   server,
@@ -13,6 +14,7 @@ import {
   visit,
   UNCHANGED,
   openMenu,
+  turnOnShortcuts,
 } from '../test/fakeServer'
 import type { Claim, ClaimSummary } from './claims'
 import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
@@ -89,7 +91,7 @@ beforeEach(() => {
   const cleanUp = startFakeServer()
   logIn()
   setWidth(1280)
-  localStorage.setItem('howsure.shortcuts', 'on')
+  turnOnShortcuts()
   server['GET /api/claims?kind=predictions'] = ok({
     claims: ['A', 'B', 'C'].map(summary),
   })
@@ -175,13 +177,39 @@ describe('the keyboard', () => {
     expect(await help()).not.toHaveTextContent('Update my numbers')
   })
 
+  it('says for a moment how to turn them on, if somebody asks for the help', async () => {
+    localStorage.clear()
+    logIn()
+    server['GET /api/blocks'] = ok({ people: [] })
+    server['PATCH /api/me'] = ok(OMAR)
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      await visit('/account')
+      await heading('Account')
+      await keyboard('?')
+      expect(await screen.findByText(/^Keyboard shortcuts are off/)).toBeVisible()
+      act(() => void vi.advanceTimersByTime(5100))
+      expect(screen.queryByText(/^Keyboard shortcuts are off/)).toBeNull()
+
+      await keyboard('?')
+      const button = await screen.findByRole('button', { name: 'Turn on now' })
+      act(() => button.focus()) // now it stays
+      act(() => void vi.advanceTimersByTime(20_000))
+      await userEvent.click(button)
+      expect(await help()).toHaveTextContent('You can turn them off')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('does nothing with single keys until that is turned on in the account', async () => {
-    localStorage.removeItem('howsure.shortcuts')
+    localStorage.clear()
+    logIn()
     server['GET /api/blocks'] = ok({ people: [] })
     const { unmount } = await visit('/account')
     await heading('Account')
-    await keyboard('?n')
-    expect(screen.queryByRole('dialog')).toBeNull()
+    await keyboard('n')
+    expect(await heading('Account')).toBeVisible()
     await openMenu()
     expect(screen.queryByRole('button', { name: 'Keyboard shortcuts' })).toBeNull()
     await keyboard('{Escape}')
@@ -245,7 +273,7 @@ describe('the start of the app', () => {
   const pathAtStart = async (path: string) => {
     window.history.replaceState(null, '', path)
     vi.resetModules()
-    const { openChosenStart } = await import('./deviceSettings')
+    const { openChosenStart } = await import('./userSettings')
     openChosenStart()
     return window.location.pathname
   }

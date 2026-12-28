@@ -13,15 +13,18 @@ import (
 )
 
 type me struct {
-	Key            string  `json:"key"`
-	Username       *string `json:"username"`
-	DisplayName    *string `json:"displayName"`
-	Email          string  `json:"email"`
-	RemindResult   bool    `json:"remindResult"`
-	MailInvitation bool    `json:"mailInvitation"`
-	MailResult     bool    `json:"mailResult"`
-	Language       *string `json:"language"`
-	Stakes         *string `json:"stakes"`
+	Key             string  `json:"key"`
+	Username        *string `json:"username"`
+	DisplayName     *string `json:"displayName"`
+	Email           string  `json:"email"`
+	RemindResult    bool    `json:"remindResult"`
+	MailInvitation  bool    `json:"mailInvitation"`
+	MailResult      bool    `json:"mailResult"`
+	Language        *string `json:"language"`
+	Stakes          *string `json:"stakes"`
+	Amount          *int64  `json:"amount"`
+	Shortcuts       bool    `json:"shortcuts"`
+	StartsWithTable bool    `json:"startsWithTable"`
 }
 
 func meOf(user store.User) me {
@@ -31,6 +34,10 @@ func meOf(user store.User) me {
 	}
 	m.Username, m.DisplayName = orNil(user.Username), orNil(user.DisplayName)
 	m.Language, m.Stakes = orNil(user.Language), orNil(user.Stakes)
+	m.Shortcuts, m.StartsWithTable = user.Shortcuts, user.StartsWithTable
+	if user.Amount > 0 {
+		m.Amount = &user.Amount
+	}
 	return m
 }
 
@@ -47,13 +54,16 @@ func (a *API) getMe(w http.ResponseWriter, _ *http.Request, user store.User) {
 
 func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 	var body struct {
-		Username       *string `json:"username"`
-		DisplayName    *string `json:"displayName"`
-		RemindResult   *bool   `json:"remindResult"`
-		MailInvitation *bool   `json:"mailInvitation"`
-		MailResult     *bool   `json:"mailResult"`
-		Language       *string `json:"language"`
-		Stakes         *string `json:"stakes"`
+		Username        *string `json:"username"`
+		DisplayName     *string `json:"displayName"`
+		RemindResult    *bool   `json:"remindResult"`
+		MailInvitation  *bool   `json:"mailInvitation"`
+		MailResult      *bool   `json:"mailResult"`
+		Language        *string `json:"language"`
+		Stakes          *string `json:"stakes"`
+		Amount          *int64  `json:"amount"`
+		Shortcuts       *bool   `json:"shortcuts"`
+		StartsWithTable *bool   `json:"startsWithTable"`
 	}
 	if !readJSON(w, r, &body) {
 		return
@@ -61,7 +71,8 @@ func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 	hasNames := body.Username != nil || body.DisplayName != nil
 	settings := auth.Settings{
 		RemindResult: body.RemindResult, MailInvitation: body.MailInvitation, MailResult: body.MailResult,
-		Language: body.Language, Stakes: body.Stakes,
+		Language: body.Language, Stakes: body.Stakes, Amount: body.Amount,
+		Shortcuts: body.Shortcuts, StartsWithTable: body.StartsWithTable,
 	}
 	hasSettings := settings != auth.Settings{}
 	if !hasNames && !hasSettings {

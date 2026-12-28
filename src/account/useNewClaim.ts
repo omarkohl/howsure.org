@@ -1,3 +1,4 @@
+import { saveAmount } from '../storage/amountPreference'
 import { ApiError } from './api'
 import { betDraftName, betDraftOf, cleanName, completed, toAmount, toRound } from './bets'
 import { newBet, toNewClaim, type Claim, type GuestBet, type NewBet } from './claims'
@@ -81,6 +82,7 @@ export function useNewClaim({
 
   const send = (what: Partial<NewBet> = {}) => {
     const sent = { ...decided, ...what }
+    if (people.length > 0) saveAmount(bet.maxBet)
     void save(
       result => {
         if (result.kind === 'saved' && people.length > 0) void startBet(result.claim, sent)

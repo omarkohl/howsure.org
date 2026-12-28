@@ -167,6 +167,14 @@ async function stored(): Promise<string> {
   return texts.join('\n')
 }
 
+const withGustav: Claim = {
+  ...WAITING,
+  participants: [
+    ...WAITING.participants,
+    { id: 8, kind: 'guest', name: 'Gustav', username: null, leftAt: null },
+  ],
+}
+
 /** In the field that finds people */
 const choose = async (typed: string, option: string | RegExp) => {
   await userEvent.type(await screen.findByRole('combobox'), typed)
@@ -377,7 +385,7 @@ describe('a wager that waits for people', () => {
 
   it('adds a guest whose numbers the user types, and leaves the own answer as it is', async () => {
     const ANSWER = 'PUT /api/claims/RAIN/rounds/1/answer'
-    server[ANSWER] = ok(WAITING)
+    server[ANSWER] = ok(withGustav)
     await visit('/claims/RAIN')
     await click('Invite someone else')
     await choose('Gustav', /^Add Gustav as a guest/)
@@ -405,7 +413,7 @@ describe('a wager that waits for people', () => {
   })
 
   it('sends the link of a guest to their address, and says so', async () => {
-    server['PUT /api/claims/RAIN/rounds/1/answer'] = ok(WAITING)
+    server['PUT /api/claims/RAIN/rounds/1/answer'] = ok(withGustav)
     server['POST /api/links/mail'] = { status: 204 }
     await visit('/claims/RAIN')
     await click('Invite someone else')

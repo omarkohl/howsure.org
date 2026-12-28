@@ -8,6 +8,7 @@ import { TextField } from '../../ui'
 import { ROW } from './PeopleSheet'
 import { EVERYONE, isFound } from './people'
 import Sheet from '../../ui/Sheet'
+import { hasKeyboard } from '../../ui/hasKeyboard'
 
 /** More than that beside each other is confusing, also with a lot of room. */
 const FEW = 6
@@ -60,6 +61,7 @@ export default function TablePicker({
             label={t('Search groups')}
             autoComplete="off"
             wide
+            data-autofocus={hasKeyboard() || undefined}
             value={search}
             onChange={setSearch}
           />

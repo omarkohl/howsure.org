@@ -40,6 +40,7 @@ const server = {
     'Du hast deinen Benutzernamen an einem Tag 3 Mal geändert. Versuche es morgen noch einmal.',
   'There is no such language.': 'Diese Sprache gibt es nicht.',
   'There is no such unit.': 'Diese Einheit gibt es nicht.',
+  'There is no such amount.': 'Diesen Betrag gibt es nicht.',
   'This picture cannot be used. Choose another one.': 'Dieses Bild geht nicht. Wähle ein anderes.',
   'You cannot block yourself.': 'Du kannst dich nicht selbst blockieren.',
 

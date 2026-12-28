@@ -23,14 +23,19 @@ type User struct {
 	MailResult bool
 	// Language and Stakes are what the user has chosen last. Empty until then.
 	Language, Stakes string
+	// Amount is what the user had at stake last, in hundredths; 0 until then
+	Amount int64
+	// How the user likes to use the app
+	Shortcuts, StartsWithTable bool
 }
 
 const userColumns = `users.id, users.key, users.email, ifnull(users.username, ''), ifnull(users.display_name, ''),
-	users.remind_result, users.mail_invitation, users.mail_result, ifnull(users.language, ''), ifnull(users.preferred_stakes, '')`
+	users.remind_result, users.mail_invitation, users.mail_result, ifnull(users.language, ''), ifnull(users.preferred_stakes, ''),
+	ifnull(users.preferred_amount, 0), users.uses_shortcuts, users.starts_with_table`
 
 func (u *User) fields() []any {
 	return []any{&u.ID, &u.Key, &u.Email, &u.Username, &u.DisplayName, &u.RemindResult, &u.MailInvitation, &u.MailResult,
-		&u.Language, &u.Stakes}
+		&u.Language, &u.Stakes, &u.Amount, &u.Shortcuts, &u.StartsWithTable}
 }
 
 // EnsureUser returns the account of an address, and creates it first if there is none.
@@ -112,6 +117,18 @@ func (t *Tx) SetLanguage(user int64, language string) error {
 
 func (t *Tx) SetUserStakes(user int64, stakes string) error {
 	return t.exec(`UPDATE users SET preferred_stakes = ? WHERE id = ?`, stakes, user)
+}
+
+func (t *Tx) SetUserAmount(user, amount int64) error {
+	return t.exec(`UPDATE users SET preferred_amount = ? WHERE id = ?`, amount, user)
+}
+
+func (t *Tx) SetShortcuts(user int64, on bool) error {
+	return t.exec(`UPDATE users SET uses_shortcuts = ? WHERE id = ?`, on, user)
+}
+
+func (t *Tx) SetStartsWithTable(user int64, on bool) error {
+	return t.exec(`UPDATE users SET starts_with_table = ? WHERE id = ?`, on, user)
 }
 
 // DeleteUser also deletes the sessions, all mails to the address, and the claims that the user owns. Those

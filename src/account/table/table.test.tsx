@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { heading, logIn, ok, sent, server, startFakeServer, visit } from '../../test/fakeServer'
 import type { ClaimSummary } from '../claims'
 
@@ -110,6 +110,25 @@ describe('the start page', () => {
     const outside = within(await screen.findByRole('region', { name: 'Not in this group' }))
     await userEvent.click(outside.getByRole('button', { name: /Nora/ }))
     expect(screen.queryByRole('region', { name: 'Not in this group' })).toBeNull()
+  })
+
+  it('lets one type at once with a keyboard, but not on a phone, where that covers the list', async () => {
+    const search = () => screen.findByRole('textbox', { name: /^Search/ })
+    const { unmount } = await visit('/')
+    await button('tom')
+    await click('Somebody else')
+    const field = await search()
+    await waitFor(() => expect(field).toHaveFocus())
+    unmount()
+    const real = window.matchMedia
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      ...real(query),
+      ...(query === '(pointer: coarse)' && { matches: true }),
+    }))
+    await visit('/')
+    await button('tom')
+    await click('Somebody else')
+    expect(await search()).not.toHaveFocus()
   })
 
   it('gives a guest a link to get an account', async () => {

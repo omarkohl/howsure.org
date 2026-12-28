@@ -24,6 +24,7 @@ import {
   type Answer,
   goByMenu,
   openMenu,
+  turnOnShortcuts,
 } from '../test/fakeServer'
 import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
 
@@ -974,7 +975,7 @@ describe('the statistics', () => {
   })
 
   it('can be filtered by kind and time, also with keys, and remember it', async () => {
-    localStorage.setItem('howsure.shortcuts', 'on')
+    turnOnShortcuts()
     server[STATS] = ok({
       claims: [
         finished({ knownOn: '2025-06-01' }),

@@ -39,6 +39,9 @@ export const OMAR = {
   mailResult: true,
   language: 'en' as 'en' | 'de' | null,
   stakes: null as string | null,
+  amount: null as number | null,
+  shortcuts: false,
+  startsWithTable: false,
 }
 export const BAANI = { ...OMAR, key: 'key-of-baani', username: 'baani', email: 'baani@example.org' }
 export const NOT_LOGGED_IN = refused(401, 'not_logged_in')
@@ -167,6 +170,12 @@ export const remember = ({ key, username, displayName }: typeof OMAR) =>
 export function logIn() {
   remember(OMAR)
   server['GET /api/me'] = ok(OMAR)
+}
+
+/** In the account, and so also in this browser */
+export function turnOnShortcuts() {
+  localStorage.setItem('howsure.shortcuts', 'on')
+  server['GET /api/me'] = ok({ ...OMAR, shortcuts: true })
 }
 
 /** Somebody logs in or out in another tab. Pages that are not shown may miss that. */

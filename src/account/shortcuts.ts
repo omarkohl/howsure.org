@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from 'react'
-import { isTurnedOn } from './deviceSettings'
+import { isTurnedOn } from './userSettings'
 
 export interface Shortcut {
   /** As in `event.key`. "g p" is one after the other. */
@@ -37,6 +37,9 @@ const isField = (target: EventTarget | null): target is HTMLElement =>
   target.matches(TYPING) &&
   !target.closest('[role=listbox], [role=dialog]')
 
+/** Somebody asks for the help, but the shortcuts are off. */
+export const SHORTCUTS_OFF = 'howsure:shortcuts-off'
+
 const PATIENCE = 1500 // ms between two keys of one shortcut
 let begun = { keys: '', at: 0 }
 
@@ -51,9 +54,13 @@ export function handleKey(event: KeyboardEvent): void {
   begun = { keys: '', at: 0 }
   if (event.defaultPrevented || event.isComposing) return
   if (key === 'Escape' && isField(target)) return target.blur() // from here on, keys are shortcuts
-  if (event.ctrlKey || event.metaKey || event.altKey || !isTurnedOn('shortcuts')) return
+  if (event.ctrlKey || event.metaKey || event.altKey) return
   if (target instanceof Element && target.closest(TYPING)) return
   if (document.querySelector('[role=dialog]')) return
+  if (!isTurnedOn('shortcuts')) {
+    if (key === '?' && !event.repeat) window.dispatchEvent(new Event(SHORTCUTS_OFF))
+    return
+  }
 
   // With caps lock too
   const keys = before + (event.shiftKey ? key : key.toLowerCase())

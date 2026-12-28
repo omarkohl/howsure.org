@@ -20,7 +20,7 @@ import { claimIdOf, type Waiting } from './outbox'
 import { fromCalculator, fromHere } from './returnAddress'
 import { Button, Page } from '../ui'
 import Face from '../ui/Face'
-import { isTurnedOn } from './deviceSettings'
+import { isTurnedOn } from './userSettings'
 import { showShortcuts } from './shortcuts'
 import { useWaiting } from './useWaiting'
 

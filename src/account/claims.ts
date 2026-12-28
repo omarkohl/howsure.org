@@ -1,3 +1,4 @@
+import { preferredAmount } from '../storage/amountPreference'
 import { locale, t } from '../i18n'
 import Decimal from 'decimal.js'
 import type { Outcome, Prediction, Wager } from '../domain/wager'
@@ -179,7 +180,7 @@ export interface NewBet {
 
 export const newBet = (people: Friend[] = [], table = EVERYONE): NewBet => ({
   ...{ people, table, stakes: null, groups: null, guestBets: {} },
-  maxBet: new Decimal(5),
+  maxBet: preferredAmount(),
 })
 
 export const newKey = () => crypto.randomUUID()

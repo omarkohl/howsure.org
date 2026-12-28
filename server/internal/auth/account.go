@@ -179,10 +179,17 @@ func (a *Auth) Delete(ctx context.Context, user store.User, id, code string, lea
 }
 
 // Settings are what a user can change besides the names. Nil changes nothing.
+// maxAmount is more than anybody can have at stake in a wager.
+const maxAmount = 100_000_000_000
+
 type Settings struct {
 	RemindResult, MailInvitation, MailResult *bool
 	// Language and Stakes are what they have chosen last, for all their devices.
 	Language, Stakes *string
+	// Amount is what they had at stake last, in hundredths
+	Amount *int64
+	// How they like to use the app
+	Shortcuts, StartsWithTable *bool
 }
 
 func (a *Auth) SetSettings(ctx context.Context, user store.User, s Settings) (updated store.User, err error) {
@@ -192,6 +199,9 @@ func (a *Auth) SetSettings(ctx context.Context, user store.User, s Settings) (up
 	if s.Stakes != nil && !stakesID.MatchString(*s.Stakes) {
 		return updated, ErrInvalidStakes
 	}
+	if s.Amount != nil && (*s.Amount < 1 || *s.Amount > maxAmount) {
+		return updated, ErrInvalidAmount
+	}
 	err = a.store.Write(ctx, func(tx *store.Tx) error {
 		if err := errors.Join(
 			set(tx.SetRemindResult, user.ID, s.RemindResult),
@@ -199,6 +209,9 @@ func (a *Auth) SetSettings(ctx context.Context, user store.User, s Settings) (up
 			set(tx.SetMailResult, user.ID, s.MailResult),
 			set(tx.SetLanguage, user.ID, s.Language),
 			set(tx.SetUserStakes, user.ID, s.Stakes),
+			set(tx.SetUserAmount, user.ID, s.Amount),
+			set(tx.SetShortcuts, user.ID, s.Shortcuts),
+			set(tx.SetStartsWithTable, user.ID, s.StartsWithTable),
 		); err != nil {
 			return err
 		}

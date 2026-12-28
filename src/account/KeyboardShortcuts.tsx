@@ -1,10 +1,11 @@
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { t } from '../i18n'
-import { isTurnedOn } from './deviceSettings'
 import { navigate } from '../navigation'
 import { pathFor, type PageId } from '../routes'
-import { activeShortcuts, handleKey, useShortcuts, type Shortcut } from './shortcuts'
+import { activeShortcuts, handleKey, SHORTCUTS_OFF, useShortcuts, type Shortcut } from './shortcuts'
+import ShortcutsOff from './ShortcutsOff'
+import { isTurnedOn, turn } from './userSettings'
 import { Button } from '../ui'
 
 const goTo = (page: PageId, suffix = '') => {
@@ -28,6 +29,8 @@ const inForms = () => [
 export default function KeyboardShortcuts() {
   /** Those of the page on which the help was opened; null if it is closed */
   const [shown, setShown] = useState<Shortcut[] | null>(null)
+  const [saysOff, setSaysOff] = useState(false)
+  const closeOff = useCallback(() => setSaysOff(false), [])
   useShortcuts(
     [
       { keys: 'n', label: t('New wager or prediction'), run: () => goTo('new') },
@@ -41,38 +44,58 @@ export default function KeyboardShortcuts() {
     ].map(shortcut => ({ ...shortcut, everywhere: true }))
   )
   useEffect(() => {
+    const onOff = () => setSaysOff(true)
     window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
+    window.addEventListener(SHORTCUTS_OFF, onOff)
+    return () => {
+      window.removeEventListener('keydown', handleKey)
+      window.removeEventListener(SHORTCUTS_OFF, onOff)
+    }
   }, [])
 
   const here = shown?.filter(s => !s.everywhere) ?? []
   const everywhere = shown?.filter(s => s.everywhere) ?? []
   const close = () => setShown(null)
   return (
-    <Dialog open={shown !== null} onClose={close} className="relative z-50">
-      <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-      <div className="fixed inset-0 flex items-center justify-center p-4">
-        <DialogPanel className="max-h-full w-full max-w-2xl space-y-6 overflow-y-auto rounded-lg bg-white p-6 text-left shadow-xl">
-          <DialogTitle className="text-lg font-semibold text-gray-900">
-            {t('Keyboard shortcuts')}
-          </DialogTitle>
-          <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
-            <div className="space-y-6">
-              {here.length > 0 && <Keys title={t('On this page')} shortcuts={here} />}
-              <Keys title={t('In forms')} shortcuts={inForms()} />
-            </div>
-            <Keys title={t('Everywhere')} shortcuts={everywhere} />
-          </div>
-          <p className="text-sm text-gray-600">
-            {t('Single keys do nothing while you type in a field.')}{' '}
-            {isTurnedOn('shortcuts')
-              ? t('You can turn them off under “Account”.')
-              : t('They are off: turn them on under “Account”.')}
-          </p>
-          <Button onClick={close}>{t('Close')}</Button>
-        </DialogPanel>
+    <>
+      {/* Always there, so that screen readers notice what comes into it */}
+      <div role="status" className="fixed inset-x-4 bottom-6 z-50 flex justify-center">
+        {saysOff && (
+          <ShortcutsOff
+            onClose={closeOff}
+            onTurnOn={() => {
+              turn('shortcuts', true)
+              closeOff()
+              setShown(activeShortcuts())
+            }}
+          />
+        )}
       </div>
-    </Dialog>
+      <Dialog open={shown !== null} onClose={close} className="relative z-50">
+        <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
+        <div className="fixed inset-0 flex items-center justify-center p-4">
+          <DialogPanel className="max-h-full w-full max-w-2xl space-y-6 overflow-y-auto rounded-lg bg-white p-6 text-left shadow-xl">
+            <DialogTitle className="text-lg font-semibold text-gray-900">
+              {t('Keyboard shortcuts')}
+            </DialogTitle>
+            <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+              <div className="space-y-6">
+                {here.length > 0 && <Keys title={t('On this page')} shortcuts={here} />}
+                <Keys title={t('In forms')} shortcuts={inForms()} />
+              </div>
+              <Keys title={t('Everywhere')} shortcuts={everywhere} />
+            </div>
+            <p className="text-sm text-gray-600">
+              {t('Single keys do nothing while you type in a field.')}{' '}
+              {isTurnedOn('shortcuts')
+                ? t('You can turn them off under “Account”.')
+                : t('They are off: turn them on under “Account”.')}
+            </p>
+            <Button onClick={close}>{t('Close')}</Button>
+          </DialogPanel>
+        </div>
+      </Dialog>
+    </>
   )
 }
 

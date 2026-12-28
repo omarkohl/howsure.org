@@ -1,3 +1,4 @@
+import { hasKeyboard } from './ui/hasKeyboard'
 import { t } from './i18n'
 import Trans from './i18n/Trans'
 import { useState, useEffect, useMemo } from 'react'
@@ -158,8 +159,7 @@ function App() {
     window.history.replaceState(null, '', url)
 
     // On phones and tablets the share sheet (messenger apps etc.) beats the clipboard
-    const isTouchDevice = window.matchMedia?.('(pointer: coarse)').matches ?? false
-    if (typeof navigator.share === 'function' && isTouchDevice) {
+    if (typeof navigator.share === 'function' && !hasKeyboard()) {
       try {
         await navigator.share({ title: claim.trim() || t('Wager Calculator'), url })
         return

@@ -1,14 +1,13 @@
-import { useState } from 'react'
 import { t, type Text } from '../i18n'
 import { Button } from '../ui'
-import { isTurnedOn, turn, type DeviceSetting } from './deviceSettings'
 import { Section } from './Section'
 import { showShortcuts } from './shortcuts'
+import { turn, useSetting, type Setting as SettingName } from './userSettings'
 
 /** For those who use the app a lot. Nobody else has to know about it. */
-export default function DeviceSection() {
+export default function UsageSection() {
   return (
-    <Section title={t('On this device')}>
+    <Section title={t('How you use the app')}>
       <Setting
         setting="startsWithTable"
         label="Start with the table of all wagers and predictions"
@@ -26,17 +25,13 @@ export default function DeviceSection() {
   )
 }
 
-function Setting({ setting, label, note }: { setting: DeviceSetting; label: Text; note: Text }) {
-  const [isOn, setIsOn] = useState(() => isTurnedOn(setting))
+function Setting({ setting, label, note }: { setting: SettingName; label: Text; note: Text }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-gray-900">
       <input
         type="checkbox"
-        checked={isOn}
-        onChange={event => {
-          turn(setting, event.target.checked)
-          setIsOn(event.target.checked)
-        }}
+        checked={useSetting(setting)}
+        onChange={event => turn(setting, event.target.checked)}
         className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
       />
       <span>

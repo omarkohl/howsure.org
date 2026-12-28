@@ -6,6 +6,7 @@ import type { GroupSummary } from '../groups'
 import { PLAIN_FIELD } from '../../ui/looks'
 import { guest, isFound, isGuest, type Friend } from './people'
 import Sheet from '../../ui/Sheet'
+import { hasKeyboard } from '../../ui/hasKeyboard'
 
 export const ROW =
   'flex min-h-13 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-gray-100 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset aria-pressed:bg-gray-100'
@@ -56,6 +57,7 @@ export default function PeopleSheet({
         label={t('Search, or type a new name')}
         autoComplete="off"
         wide
+        data-autofocus={hasKeyboard() || undefined}
         value={search}
         onChange={setSearch}
       />

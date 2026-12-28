@@ -20,6 +20,7 @@ import {
   visit,
   UNCHANGED,
   goByMenu,
+  turnOnShortcuts,
 } from '../test/fakeServer'
 import type { Claim, ClaimSummary } from './claims'
 import { dayOf } from './days'
@@ -82,7 +83,7 @@ const links = (inside: Awaited<ReturnType<typeof section>>) =>
 beforeEach(() => {
   const cleanUp = startFakeServer()
   logIn()
-  localStorage.setItem('howsure.shortcuts', 'on')
+  turnOnShortcuts()
   return cleanUp
 })
 

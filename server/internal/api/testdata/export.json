@@ -9,6 +9,9 @@
     "mailResult": true,
     "language": null,
     "stakes": null,
+    "amount": null,
+    "shortcuts": false,
+    "startsWithTable": false,
     "createdAt": "2027-01-15T08:00:00Z",
     "sessions": [
       {

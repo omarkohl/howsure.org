@@ -18,12 +18,14 @@ export default function PeopleField({
   isFull,
   mayAddGuests = true,
   placeholder = t('Nobody: a prediction'),
+  autoFocus = false,
   onChange,
 }: {
   label: string
   known: Friend[]
   chosen: Friend[]
   isFull: boolean
+  autoFocus?: boolean
   mayAddGuests?: boolean
   /** While nobody is chosen */
   placeholder?: string
@@ -91,6 +93,7 @@ export default function PeopleField({
             <Combobox immediate value={null as Friend | null} onChange={add} by="key">
               <ComboboxInput
                 id={id}
+                autoFocus={autoFocus}
                 autoComplete="off"
                 value={search}
                 placeholder={chosen.length === 0 ? placeholder : t('Somebody else')}

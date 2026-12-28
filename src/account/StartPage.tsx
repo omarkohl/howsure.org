@@ -409,7 +409,7 @@ function With({
         shared={theirs.filter(({ result }) => result)}
       />
       {all.length + theirs.length === 0 && (
-        <p className="mt-6 text-gray-700">{t('No wagers yet. What do you see differently?')}</p>
+        <p className="mt-6 text-gray-700">{t('No wagers yet. What do you disagree on?')}</p>
       )}
       {others.length > 0 && (
         <p className="mt-6 text-sm text-gray-700">

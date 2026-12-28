@@ -113,6 +113,7 @@ var answers = map[error]answer{
 	auth.ErrInvalidDisplayName: {http.StatusBadRequest, "invalid_display_name",
 		"The name must have 1 to 50 visible characters."},
 	auth.ErrInvalidLanguage: {http.StatusBadRequest, "invalid_input", "There is no such language."},
+	auth.ErrInvalidAmount:   {http.StatusBadRequest, "invalid_input", "There is no such amount."},
 	auth.ErrInvalidStakes:   {http.StatusBadRequest, "invalid_input", "There is no such unit."},
 	auth.ErrUsernameTaken: {http.StatusConflict, "username_taken",
 		"This name is taken."},

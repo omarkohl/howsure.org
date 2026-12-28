@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getSavedAmount } from '../storage/amountPreference'
 import { getSavedStakes, saveStakes } from '../storage/stakesPreference'
 import {
   logIn,
@@ -33,6 +34,19 @@ describe('language and stakes', () => {
     await waitFor(() => expect(document.documentElement.lang).toBe('de'))
     expect(getSavedStakes()).toBe('chf')
     expect(sent(PATCH)).toEqual([])
+  })
+
+  it('come with how somebody likes to use the app, also if it was another way here', async () => {
+    localStorage.setItem('howsure.startsWithTable', 'on') // from another account
+    server['GET /api/me'] = ok({ ...OMAR, amount: 750, shortcuts: true, startsWithTable: false })
+    await visit('/account')
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', { name: /^Use keyboard shortcuts/ })).toBeChecked()
+    )
+    expect(screen.getByRole('checkbox', { name: /^Start with the table/ })).not.toBeChecked()
+    expect(getSavedAmount()).toBe(750)
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Start with the table/ }))
+    await waitFor(() => expect(sent(PATCH)).toEqual([{ startsWithTable: true }]))
   })
 
   it('go to the account when somebody chooses them', async () => {

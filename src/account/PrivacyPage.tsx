@@ -125,7 +125,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>
             {t(
-              'Your email address, your username, your name and your picture if you give them, your language and your last stakes, and what you save: predictions with all their numbers and notes, wagers with names and stakes, and the results, with the time of each. If it had to wait for a connection, that is also when you made it, as your device says. That time counts, and both are shown. It stays until you delete it. A wager that others with an account have joined can only go with all of the accounts.'
+              'Your email address, your username, your name and your picture if you give them, your language, your last stakes and how you like to use the app, and what you save: predictions with all their numbers and notes, wagers with names and stakes, and the results, with the time of each. If it had to wait for a connection, that is also when you made it, as your device says. That time counts, and both are shown. It stays until you delete it. A wager that others with an account have joined can only go with all of the accounts.'
             )}
           </li>
           <li>

@@ -12,6 +12,7 @@ import {
   startFakeServer,
   UNCHANGED,
   visit,
+  turnOnShortcuts,
 } from '../test/fakeServer'
 import type { Claim } from './claims'
 import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
@@ -75,7 +76,7 @@ const button = (name: string) => screen.getByRole('button', { name })
 beforeEach(() => {
   const stop = startFakeServer()
   logIn()
-  localStorage.setItem('howsure.shortcuts', 'on')
+  turnOnShortcuts()
   server['GET /api/people'] = ok({ people: [{ name: 'Baani', username: 'baani' }] })
   setWidth(1280)
   return stop
