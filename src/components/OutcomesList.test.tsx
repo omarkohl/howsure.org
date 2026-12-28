@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -54,6 +55,26 @@ describe('OutcomesList', () => {
     render(<OutcomesList outcomes={outcomes} predictions={emptyPredictions} onChange={vi.fn()} />)
 
     expect(screen.getByRole('button', { name: /add outcome/i })).toBeInTheDocument()
+  })
+
+  it('lets the keyboard go on in the field that was added', async () => {
+    const user = userEvent.setup()
+    function Page() {
+      const [outcomes, setOutcomes] = useState<Outcome[]>([
+        { id: '1', label: 'Yes' },
+        { id: '2', label: 'No' },
+      ])
+      return <OutcomesList outcomes={outcomes} predictions={[]} onChange={setOutcomes} />
+    }
+    render(<Page />)
+    expect(document.body).toHaveFocus()
+    for (const name of ['Outcome 3', 'Outcome 4']) {
+      screen.getByRole('button', { name: 'Add Outcome' }).focus()
+      await user.keyboard('{Enter}')
+      expect(screen.getByRole('textbox', { name })).toHaveFocus()
+    }
+    await user.keyboard('Maybe')
+    expect(screen.getByRole('textbox', { name: 'Outcome 4' })).toHaveValue('Maybe')
   })
 
   it('hides add outcome button when 8 outcomes', () => {
