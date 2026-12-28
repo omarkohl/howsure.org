@@ -1,3 +1,4 @@
+import type { DateFormat } from '../account/dateFormat'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createElement } from 'react'
@@ -42,6 +43,7 @@ export const OMAR = {
   amount: null as number | null,
   shortcuts: false,
   startsWithTable: false,
+  dateFormat: 'auto' as DateFormat,
 }
 export const BAANI = { ...OMAR, key: 'key-of-baani', username: 'baani', email: 'baani@example.org' }
 export const NOT_LOGGED_IN = refused(401, 'not_logged_in')

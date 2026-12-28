@@ -558,7 +558,8 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   Ctrl or Cmd with Enter always saves a form. In a list, J and K choose a claim, and R asks for its result.
 - "How you use the app" in the account (`userSettings.ts`) can also make the app start with the table in place of the main
   screen. These settings, the language, and the unit and amount of the last wager belong to the account, not to the device:
-  the last choice counts everywhere (`preferences.ts`). The browser keeps a copy for the start and without a connection.
+  the last choice counts everywhere (`preferences.ts`). So does the format of days (`dateFormat.ts`): with a chosen one, the fields
+  for a day are for text, as no page can change how the browser writes a day in its own (`useDayInput.tsx`). The browser keeps a copy for the start and without a connection.
 - Focus: a field gets it by itself only if typing is clearly the next step, and there is a keyboard (`ui/hasKeyboard.ts`).
   With a touch screen, only a field that somebody has just asked for with a tap: else the keyboard covers what they have
   not read yet.

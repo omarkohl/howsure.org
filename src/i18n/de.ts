@@ -293,6 +293,16 @@ const de = {
   'How you use the app': 'Wie du die App benutzt',
   'Keyboard shortcuts are off. You can turn them on under “Account”.':
     'Tastenkürzel sind aus. Du kannst sie unter „Konto“ einschalten.',
+  'How days are written': 'Wie Tage geschrieben werden',
+  Automatic: 'Automatisch',
+  'Also in the fields in which you enter a day. With “Automatic”, your browser decides how they look.':
+    'Auch in den Feldern, in die du einen Tag einträgst. Bei „Automatisch“ entscheidet dein Browser, wie sie aussehen.',
+  'DD.MM.YYYY': 'TT.MM.JJJJ',
+  'DD/MM/YYYY': 'TT/MM/JJJJ',
+  'MM/DD/YYYY': 'MM/TT/JJJJ',
+  'YYYY-MM-DD': 'JJJJ-MM-TT',
+  'Open the calendar': 'Kalender öffnen',
+  'This is no day. Write it like {example}.': 'Das ist kein Tag. Schreib ihn wie {example}.',
   'Turn on now': 'Jetzt einschalten',
   'Start with the table of all wagers and predictions':
     'Mit der Tabelle aller Wetten und Vorhersagen beginnen',

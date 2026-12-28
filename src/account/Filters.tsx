@@ -1,3 +1,5 @@
+import { ErrorText } from '../ui'
+import { useDayInput } from './useDayInput'
 import { useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { t } from '../i18n'
 import Columns from './Columns'
@@ -258,16 +260,25 @@ function Day({
   value: string | null
   onChange: (value: string | null) => void
 }) {
+  const { input, onText, picker, error } = useDayInput({
+    // One can also type only a year or a month as text
+    value: value?.length === 10 ? value : '',
+    onChange: day => onChange(day || null),
+  })
   return (
-    <label className={LABEL}>
-      {label}
-      <input
-        type="date"
-        // One can also type only a year or a month as text
-        value={value?.length === 10 ? value : ''}
-        onChange={event => onChange(event.target.value || null)}
-        className={`${PLAIN_FIELD} mt-1 block text-gray-900`}
-      />
-    </label>
+    <div>
+      <div className="flex items-end">
+        <label className={LABEL}>
+          {label}
+          <input
+            {...input}
+            onChange={event => onText(event.target.value)}
+            className={`${PLAIN_FIELD} mt-1 block text-gray-900 ${input.type === 'text' ? 'w-32' : ''}`}
+          />
+        </label>
+        {picker}
+      </div>
+      {error && <ErrorText>{error}</ErrorText>}
+    </div>
   )
 }

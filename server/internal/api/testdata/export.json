@@ -12,6 +12,7 @@
     "amount": null,
     "shortcuts": false,
     "startsWithTable": false,
+    "dateFormat": "auto",
     "createdAt": "2027-01-15T08:00:00Z",
     "sessions": [
       {

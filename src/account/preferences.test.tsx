@@ -49,6 +49,16 @@ describe('language and stakes', () => {
     await waitFor(() => expect(sent(PATCH)).toEqual([{ startsWithTable: true }]))
   })
 
+  it('come with how days are written, and one can choose that', async () => {
+    server['GET /api/me'] = ok({ ...OMAR, dateFormat: 'DD/MM/YYYY' })
+    await visit('/account')
+    const choice = await screen.findByRole('combobox', { name: 'How days are written' })
+    await waitFor(() => expect(choice).toHaveValue('DD/MM/YYYY'))
+    await userEvent.selectOptions(choice, '31.12.2026')
+    await userEvent.selectOptions(choice, 'Automatic')
+    await waitFor(() => expect(sent(PATCH)).toContainEqual({ dateFormat: 'auto' }))
+  })
+
   it('go to the account when somebody chooses them', async () => {
     await visit('/account')
     await openMenu()

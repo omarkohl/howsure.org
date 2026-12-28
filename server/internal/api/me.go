@@ -25,6 +25,7 @@ type me struct {
 	Amount          *int64  `json:"amount"`
 	Shortcuts       bool    `json:"shortcuts"`
 	StartsWithTable bool    `json:"startsWithTable"`
+	DateFormat      string  `json:"dateFormat"`
 }
 
 func meOf(user store.User) me {
@@ -34,7 +35,7 @@ func meOf(user store.User) me {
 	}
 	m.Username, m.DisplayName = orNil(user.Username), orNil(user.DisplayName)
 	m.Language, m.Stakes = orNil(user.Language), orNil(user.Stakes)
-	m.Shortcuts, m.StartsWithTable = user.Shortcuts, user.StartsWithTable
+	m.Shortcuts, m.StartsWithTable, m.DateFormat = user.Shortcuts, user.StartsWithTable, user.DateFormat
 	if user.Amount > 0 {
 		m.Amount = &user.Amount
 	}
@@ -64,6 +65,7 @@ func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 		Amount          *int64  `json:"amount"`
 		Shortcuts       *bool   `json:"shortcuts"`
 		StartsWithTable *bool   `json:"startsWithTable"`
+		DateFormat      *string `json:"dateFormat"`
 	}
 	if !readJSON(w, r, &body) {
 		return
@@ -72,7 +74,7 @@ func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 	settings := auth.Settings{
 		RemindResult: body.RemindResult, MailInvitation: body.MailInvitation, MailResult: body.MailResult,
 		Language: body.Language, Stakes: body.Stakes, Amount: body.Amount,
-		Shortcuts: body.Shortcuts, StartsWithTable: body.StartsWithTable,
+		Shortcuts: body.Shortcuts, StartsWithTable: body.StartsWithTable, DateFormat: body.DateFormat,
 	}
 	hasSettings := settings != auth.Settings{}
 	if !hasNames && !hasSettings {

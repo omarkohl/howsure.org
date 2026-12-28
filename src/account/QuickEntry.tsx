@@ -1,4 +1,5 @@
 import type Decimal from 'decimal.js'
+import DayField from './DayField'
 import { useState } from 'react'
 import { t } from '../i18n'
 import Link from '../Link'
@@ -162,11 +163,11 @@ function QuickForm({
                   isFull={people.length >= MAX_OTHERS}
                   onChange={people => changeBet({ people, groups: null })}
                 />
-                <TextField
+                <DayField
                   label={t('Result expected')}
                   optional
                   wide
-                  type="date"
+                  withSteps={false}
                   value={draft.expectedOn}
                   onChange={expectedOn => change({ expectedOn })}
                 />

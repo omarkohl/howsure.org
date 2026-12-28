@@ -3,6 +3,7 @@ import { getSavedAmount, takeOverAmount } from '../storage/amountPreference'
 import { forgetChoices, getChoices, type Choice } from '../storage/choices'
 import { getSavedStakes, takeOverStakes } from '../storage/stakesPreference'
 import { call, type Me } from './api'
+import { getDateFormat, takeOverDateFormat } from './dateFormat'
 import { isTurnedOn, SETTINGS, takeOverSetting } from './userSettings'
 
 /** What the account should have, as it is on this device. Null: nothing */
@@ -12,6 +13,7 @@ const VALUES = {
   amount: getSavedAmount,
   shortcuts: () => isTurnedOn('shortcuts'),
   startsWithTable: () => isTurnedOn('startsWithTable'),
+  dateFormat: getDateFormat,
 } satisfies Record<Choice, () => unknown>
 
 /**
@@ -27,6 +29,7 @@ export function syncPreferences(me: Me, asked = sentChoices): Promise<void> {
     if (me.stakes && isOpen('stakes')) takeOverStakes(me.stakes)
     if (me.amount && isOpen('amount')) takeOverAmount(me.amount)
     SETTINGS.filter(isOpen).forEach(setting => takeOverSetting(setting, me[setting]))
+    if (isOpen('dateFormat')) takeOverDateFormat(me.dateFormat)
     // Mails need a language, also of whoever has never chosen one
     if (me.language === null && toldLanguageOf !== me.key) {
       toldLanguageOf = me.key

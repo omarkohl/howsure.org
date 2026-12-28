@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 
 	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/store"
@@ -296,7 +297,11 @@ type Settings struct {
 	Amount *int64
 	// How they like to use the app
 	Shortcuts, StartsWithTable *bool
+	// DateFormat is one of dateFormats
+	DateFormat *string
 }
+
+var dateFormats = []string{"auto", "DD.MM.YYYY", "DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"}
 
 func (a *Auth) SetSettings(ctx context.Context, user store.User, s Settings) (updated store.User, err error) {
 	if s.Language != nil && !mail.Language(*s.Language).Known() {
@@ -308,6 +313,9 @@ func (a *Auth) SetSettings(ctx context.Context, user store.User, s Settings) (up
 	if s.Amount != nil && (*s.Amount < 1 || *s.Amount > maxAmount) {
 		return updated, ErrInvalidAmount
 	}
+	if s.DateFormat != nil && !slices.Contains(dateFormats, *s.DateFormat) {
+		return updated, ErrInvalidDateFormat
+	}
 	err = a.store.Write(ctx, func(tx *store.Tx) error {
 		if err := errors.Join(
 			set(tx.SetRemindResult, user.ID, s.RemindResult),
@@ -318,6 +326,7 @@ func (a *Auth) SetSettings(ctx context.Context, user store.User, s Settings) (up
 			set(tx.SetUserAmount, user.ID, s.Amount),
 			set(tx.SetShortcuts, user.ID, s.Shortcuts),
 			set(tx.SetStartsWithTable, user.ID, s.StartsWithTable),
+			set(tx.SetDateFormat, user.ID, s.DateFormat),
 		); err != nil {
 			return err
 		}

@@ -5,7 +5,8 @@
 const KEY = 'howsure.choices'
 const EVENT = 'howsure:choice'
 
-export type Choice = 'language' | 'stakes' | 'amount' | 'shortcuts' | 'startsWithTable'
+export type Choice =
+  'language' | 'stakes' | 'amount' | 'shortcuts' | 'startsWithTable' | 'dateFormat'
 
 export function getChoices(): Choice[] {
   try {

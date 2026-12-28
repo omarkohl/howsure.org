@@ -5,6 +5,7 @@ import { t, useLanguage } from './i18n'
 import SiteMenu, { type MenuPage } from './SiteMenu'
 import TopBar, { type Parent } from './TopBar'
 import { TopBarSlot } from './topBarSlot'
+import { useDateFormat } from './account/dateFormat'
 import AccountPage from './account/AccountPage'
 import JoinPage from './account/JoinPage'
 import LearnPage from './learn/LearnPage'
@@ -230,6 +231,7 @@ function Site() {
 
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const language = useLanguage()
+  useDateFormat() // all pages write days
   const mainRef = useRef<HTMLElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
   /** Null before the first render: the browser itself takes care of the page it opens */

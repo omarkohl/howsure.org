@@ -76,7 +76,7 @@ const help = {
   'Does it work on all my devices?': 'Geht es auf allen meinen Geräten?',
   'Yes, log in with the same email address. Without a connection you can still read, and write down something new. It is sent later.':
     'Ja, melde dich mit derselben E-Mail-Adresse an. Ohne Verbindung kannst du trotzdem lesen und etwas Neues aufschreiben. Es wird später gesendet.',
-  'In your {page} you choose keyboard shortcuts, your picture, and whether the app starts with the table.':
-    'Unter {page} wählst du Tastenkürzel, dein Bild und ob die App mit der Tabelle beginnt.',
+  'In your {page} you choose keyboard shortcuts, your picture, how days are written, and whether the app starts with the table.':
+    'Unter {page} wählst du Tastenkürzel, dein Bild, wie Tage geschrieben werden und ob die App mit der Tabelle beginnt.',
 }
 export default help

@@ -27,15 +27,17 @@ type User struct {
 	Amount int64
 	// How the user likes to use the app
 	Shortcuts, StartsWithTable bool
+	// DateFormat is such as "DD.MM.YYYY", or "auto"
+	DateFormat string
 }
 
 const userColumns = `users.id, users.key, users.email, ifnull(users.username, ''), ifnull(users.display_name, ''),
 	users.remind_result, users.mail_invitation, users.mail_result, ifnull(users.language, ''), ifnull(users.preferred_stakes, ''),
-	ifnull(users.preferred_amount, 0), users.uses_shortcuts, users.starts_with_table`
+	ifnull(users.preferred_amount, 0), users.uses_shortcuts, users.starts_with_table, users.date_format`
 
 func (u *User) fields() []any {
 	return []any{&u.ID, &u.Key, &u.Email, &u.Username, &u.DisplayName, &u.RemindResult, &u.MailInvitation, &u.MailResult,
-		&u.Language, &u.Stakes, &u.Amount, &u.Shortcuts, &u.StartsWithTable}
+		&u.Language, &u.Stakes, &u.Amount, &u.Shortcuts, &u.StartsWithTable, &u.DateFormat}
 }
 
 // EnsureUser returns the account of an address, and creates it first if there is none.
@@ -129,6 +131,10 @@ func (t *Tx) SetShortcuts(user int64, on bool) error {
 
 func (t *Tx) SetStartsWithTable(user int64, on bool) error {
 	return t.exec(`UPDATE users SET starts_with_table = ? WHERE id = ?`, on, user)
+}
+
+func (t *Tx) SetDateFormat(user int64, format string) error {
+	return t.exec(`UPDATE users SET date_format = ? WHERE id = ?`, format, user)
 }
 
 // DeleteUser also deletes the sessions, all mails to the address, and the claims that the user owns. Those

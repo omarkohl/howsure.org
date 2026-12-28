@@ -185,6 +185,7 @@ paths:
                 amount: { type: integer, minimum: 1, maximum: 100000000000 }
                 shortcuts: { type: boolean }
                 startsWithTable: { type: boolean }
+                dateFormat: { $ref: '#/components/schemas/DateFormat' }
       responses:
         '200':
           description: The changed account
@@ -1713,6 +1714,7 @@ components:
           amount,
           shortcuts,
           startsWithTable,
+          dateFormat,
         ]
       additionalProperties: false
       properties:
@@ -1741,6 +1743,11 @@ components:
         amount: { $ref: '#/components/schemas/AmountOrNull' }
         shortcuts: { type: boolean, description: Uses keyboard shortcuts }
         startsWithTable: { type: boolean, description: The app opens with the table of everything }
+        dateFormat: { $ref: '#/components/schemas/DateFormat' }
+
+    DateFormat:
+      description: For days in the app. `auto` is as the language and the browser do.
+      enum: [auto, DD.MM.YYYY, DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD]
 
     AmountOrNull:
       description: At stake in the last wager, in hundredths. Null until then.
@@ -1783,6 +1790,7 @@ components:
             - amount
             - shortcuts
             - startsWithTable
+            - dateFormat
             - createdAt
             - sessions
             - mails
@@ -1806,6 +1814,7 @@ components:
             amount: { $ref: '#/components/schemas/AmountOrNull' }
             shortcuts: { type: boolean }
             startsWithTable: { type: boolean }
+            dateFormat: { $ref: '#/components/schemas/DateFormat' }
             createdAt: { $ref: '#/components/schemas/Moment' }
             sessions:
               description: One for each device that is logged in

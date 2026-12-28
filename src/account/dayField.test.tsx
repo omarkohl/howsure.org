@@ -1,7 +1,8 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { heading, logIn, startFakeServer, visit } from '../test/fakeServer'
+import { heading, logIn, ok, OMAR, server, startFakeServer, visit } from '../test/fakeServer'
+import { formatDay, formatTime } from './claims'
 import { addDays, daysFromNow } from './days'
 
 beforeEach(() => {
@@ -32,6 +33,46 @@ describe('the buttons beside a day', () => {
     await heading('What do you think will happen?')
     await userEvent.click(button('1 day later'))
     expect(day()).toHaveValue(daysFromNow(1))
+  })
+})
+
+describe('with a format of the user', () => {
+  beforeEach(() => {
+    localStorage.setItem('howsure.dateFormat', 'DD.MM.YYYY')
+    server['GET /api/me'] = ok({ ...OMAR, dateFormat: 'DD.MM.YYYY' })
+  })
+
+  it('a day is typed and shown in it', async () => {
+    await visit('/new')
+    await heading('What do you think will happen?')
+    await userEvent.type(day(), '1.2.2199')
+    expect(day()).toHaveValue('1.2.2199')
+    await userEvent.click(button('1 day later'))
+    expect(day()).toHaveValue('02.02.2199')
+    await userEvent.type(day(), '{Backspace}8')
+    await userEvent.tab()
+    expect(day()).toHaveValue('02.02.2198')
+    await userEvent.click(button('No idea'))
+    expect(day()).toHaveValue('')
+  })
+
+  it('says if it is no day, and keeps it', async () => {
+    await visit('/new')
+    await heading('What do you think will happen?')
+    await userEvent.type(day(), '31.2.2199')
+    expect(screen.queryByRole('alert')).toBeNull()
+    await userEvent.tab()
+    expect(screen.getByRole('alert')).toHaveTextContent('Write it like 31.12.2026.')
+    expect(day()).toHaveValue('31.2.2199')
+    await userEvent.type(day(), '{Home}{Delete}{Delete}28')
+    await userEvent.tab()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(day()).toHaveValue('28.02.2199')
+  })
+
+  it('texts have it too', () => {
+    expect(formatDay('2026-12-31')).toBe('31.12.2026')
+    expect(formatTime(new Date(2026, 11, 31, 9, 5).getTime() / 1000)).toBe('31.12.2026, 09:05')
   })
 })
 

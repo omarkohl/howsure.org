@@ -1,5 +1,13 @@
 import { t, type Text } from '../i18n'
 import { Button } from '../ui'
+import {
+  chooseDateFormat,
+  DATE_FORMATS,
+  useDateFormat,
+  writeDay,
+  type DateFormat,
+} from './dateFormat'
+import { Choice } from './Filters'
 import { Section } from './Section'
 import { showShortcuts } from './shortcuts'
 import { turn, useSetting, type Setting as SettingName } from './userSettings'
@@ -18,10 +26,36 @@ export default function UsageSection() {
         label="Use keyboard shortcuts"
         note="Single keys then do something, for example N for a new wager. They do nothing while you type in a field."
       />
+      <DateFormatSetting />
       <Button look="quiet" onClick={showShortcuts}>
         {t('Show all shortcuts')}
       </Button>
     </Section>
+  )
+}
+
+function DateFormatSetting() {
+  const format = useDateFormat()
+  return (
+    <div className="space-y-1 text-sm text-gray-600">
+      <Choice
+        label={t('How days are written')}
+        value={format}
+        onChange={value => chooseDateFormat(value as DateFormat)}
+      >
+        <option value="auto">{t('Automatic')}</option>
+        {DATE_FORMATS.map(format => (
+          <option key={format} value={format}>
+            {writeDay('2026-12-31', format)}
+          </option>
+        ))}
+      </Choice>
+      <p>
+        {t(
+          'Also in the fields in which you enter a day. With “Automatic”, your browser decides how they look.'
+        )}
+      </p>
+    </div>
   )
 }
 

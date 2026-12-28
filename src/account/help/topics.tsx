@@ -236,7 +236,7 @@ export const TOPICS: Record<TopicId, Topic> = {
         </p>
         <p>
           <Trans
-            text="In your {page} you choose keyboard shortcuts, your picture, and whether the app starts with the table."
+            text="In your {page} you choose keyboard shortcuts, your picture, how days are written, and whether the app starts with the table."
             page={<Link to="account">{t('Account')}</Link>}
           />
         </p>

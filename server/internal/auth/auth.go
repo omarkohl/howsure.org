@@ -63,6 +63,7 @@ var (
 	ErrInvalidLanguage    = errors.New("unknown language")
 	ErrInvalidStakes      = errors.New("invalid stakes")
 	ErrInvalidAmount      = errors.New("invalid amount")
+	ErrInvalidDateFormat  = errors.New("unknown date format")
 )
 
 // stakesID is as for wagers: the server does not know the list of units.

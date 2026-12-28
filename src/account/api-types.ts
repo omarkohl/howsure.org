@@ -334,6 +334,7 @@ export interface paths {
             amount?: number
             shortcuts?: boolean
             startsWithTable?: boolean
+            dateFormat?: components['schemas']['DateFormat']
           }
         }
       }
@@ -3351,7 +3352,13 @@ export interface components {
       shortcuts: boolean
       /** @description The app opens with the table of everything */
       startsWithTable: boolean
+      dateFormat: components['schemas']['DateFormat']
     }
+    /**
+     * @description For days in the app. `auto` is as the language and the browser do.
+     * @enum {unknown}
+     */
+    DateFormat: 'auto' | 'DD.MM.YYYY' | 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD'
     /** @description At stake in the last wager, in hundredths. Null until then. */
     AmountOrNull: number | null
     /**
@@ -3385,6 +3392,7 @@ export interface components {
         amount: components['schemas']['AmountOrNull']
         shortcuts: boolean
         startsWithTable: boolean
+        dateFormat: components['schemas']['DateFormat']
         createdAt: components['schemas']['Moment']
         /** @description One for each device that is logged in */
         sessions: {

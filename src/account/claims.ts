@@ -1,3 +1,5 @@
+import { dayOf } from './days'
+import { getDateFormat, writeDay } from './dateFormat'
 import { preferredAmount } from '../storage/amountPreference'
 import { locale, t } from '../i18n'
 import Decimal from 'decimal.js'
@@ -75,15 +77,17 @@ const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 
 
 /** A calendar day such as 2026-12-31, the same one everywhere on earth. */
 export function formatDay(day: string): string {
+  const format = getDateFormat()
+  if (format !== 'auto') return writeDay(day, format)
   return new Date(day).toLocaleDateString(locale(), { ...DAY, timeZone: 'UTC' })
 }
 
 export function formatTime(seconds: number): string {
-  return new Date(seconds * 1000).toLocaleString(locale(), {
-    ...DAY,
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const date = new Date(seconds * 1000)
+  const time = { hour: '2-digit', minute: '2-digit' } as const
+  if (getDateFormat() !== 'auto')
+    return `${formatDay(dayOf(seconds))}, ${date.toLocaleTimeString(locale(), time)}`
+  return date.toLocaleString(locale(), { ...DAY, ...time })
 }
 
 /**

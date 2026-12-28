@@ -41,6 +41,7 @@ const server = {
   'There is no such language.': 'Diese Sprache gibt es nicht.',
   'There is no such unit.': 'Diese Einheit gibt es nicht.',
   'There is no such amount.': 'Diesen Betrag gibt es nicht.',
+  'There is no such date format.': 'Dieses Datumsformat gibt es nicht.',
   'This picture cannot be used. Choose another one.': 'Dieses Bild geht nicht. Wähle ein anderes.',
   'You cannot block yourself.': 'Du kannst dich nicht selbst blockieren.',
 
