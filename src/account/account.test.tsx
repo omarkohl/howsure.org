@@ -56,7 +56,7 @@ describe('with accounts', () => {
         'Log in',
         'Wager Calculator',
         'How sure are you?',
-        'Good thinking',
+        'Why all this?',
         'Accounts and privacy',
       ])
       expect(fetch).not.toHaveBeenCalled()
@@ -334,7 +334,7 @@ describe('with accounts', () => {
         'My groups',
         'Open payments',
         'My statistics',
-        'Good thinking',
+        'Why all this?',
         'How sure are you?',
         'Calculator without saving',
         'Account',
@@ -538,7 +538,7 @@ describe('the static build', () => {
     for (const url of ['/', '/login', '/account', '/new', '/claims', '/claims/abc']) {
       const { unmount } = await visit(url)
       await openMenu()
-      expect(navLinks()).toEqual(['Home', 'Wager Calculator', 'How sure are you?', 'Good thinking'])
+      expect(navLinks()).toEqual(['Home', 'Wager Calculator', 'How sure are you?', 'Why all this?'])
       expect(screen.queryByText(/log in|hello/i)).toBeNull()
       if (url !== '/')
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Page not found')

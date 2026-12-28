@@ -15,14 +15,14 @@ export function Page({
   children,
 }: {
   title: string
-  /** For lists, charts and several columns. Text and forms are easier to read in a narrow one. */
+  /** For lists, charts and several columns. Text and forms are easier to read in a narrow one, at the same left edge. */
   wide?: boolean
   /** To send the user there when the page changes its content */
   headingRef?: Ref<HTMLHeadingElement>
   children: ReactNode
 }) {
   return (
-    <div className={`mx-auto w-full px-4 py-8 ${wide ? 'max-w-6xl sm:px-6 lg:px-8' : 'max-w-2xl'}`}>
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       {/* It gets the focus after a navigation, which is no place to act */}
       <h1
         ref={headingRef}
@@ -31,7 +31,7 @@ export function Page({
       >
         {title}
       </h1>
-      {children}
+      {wide ? children : <div className="max-w-2xl">{children}</div>}
     </div>
   )
 }
@@ -41,7 +41,7 @@ const LOOKS = {
   secondary: 'border border-gray-300 bg-white px-4 text-gray-900 hover:bg-gray-50',
   quiet: 'text-blue-700 underline',
   /** A question beside something, which must not stand out */
-  hint: 'text-gray-700 underline decoration-dotted underline-offset-4',
+  hint: 'text-gray-700 focus-visible:ring-inset underline decoration-dotted underline-offset-4',
   danger: 'bg-red-700 px-4 text-white hover:bg-red-800',
   /** One more row of a list */
   add: 'flex w-full max-w-xl items-center justify-center gap-2 border border-dashed border-gray-400 bg-white px-4 text-gray-700 hover:bg-gray-50',

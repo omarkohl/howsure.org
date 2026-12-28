@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { ClockIcon } from '@heroicons/react/16/solid'
+import { t } from '../i18n'
 import Link from '../Link'
 import { ApiError } from './api'
 import { amountInWords } from './bets'
@@ -99,7 +101,7 @@ export default function PaymentsPage() {
   const hasGuest = data?.payments.some(p => !p.toGet && p.kind === 'guest')
   const canMark = loaded.copiedAt === null
   return (
-    <Page title="Open payments">
+    <Page title={t('Open payments')} wide>
       <p className="mt-1 text-sm text-gray-700">
         What wagers with a result have left to pay. You pay each other outside of this site.
       </p>
@@ -140,10 +142,10 @@ export default function PaymentsPage() {
           No payment is open. After the result of a wager, you see here who pays whom.
         </p>
       ) : (
-        <>
+        <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
           <Side
             title="You owe"
-            hint={`Whoever gets it marks it as received.${hasGuest ? ' For somebody without an account, whoever has made the wager does it.' : ''}`}
+            hint={`Have you paid? Then you are done: whoever gets it confirms it here.${hasGuest ? ' For somebody without an account, whoever has made the wager does it.' : ''}`}
             groups={owed}
             onMark={canMark ? change : null}
           />
@@ -159,7 +161,7 @@ export default function PaymentsPage() {
             groups={between}
             onMark={canMark ? change : null}
           />
-        </>
+        </div>
       )}
     </Page>
   )
@@ -180,7 +182,7 @@ function Side({
 }) {
   if (groups.length === 0) return null
   return (
-    <section aria-label={title} className="mt-8 space-y-3">
+    <section aria-label={title} className="min-w-0 space-y-3">
       <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
       <p className="text-sm text-gray-600">{hint}</p>
       <ul className="space-y-3">
@@ -220,6 +222,12 @@ function PersonAndUnit({ group, onMark }: { group: Group; onMark: OnMark }) {
                 {p.text}
               </Link>
               {payments.length > 1 && <span className="text-gray-700">{amount}</span>}
+              {from.isYou && !p.mayMark && (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900">
+                  <ClockIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                  {t('{name} has not confirmed it yet', { name: to.name })}
+                </span>
+              )}
               {p.mayMark && onMark && (
                 <Button
                   name={`${markName(from)}: ${transferInWords(amount, from, to)}, ${p.text}`}

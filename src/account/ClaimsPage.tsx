@@ -382,7 +382,7 @@ function Choice({
       <select
         value={value}
         onChange={event => onChange(event.target.value)}
-        className={`${PLAIN_FIELD} mt-1 block max-w-52 text-gray-900`}
+        className={`${PLAIN_FIELD} mt-1 block w-full max-w-52 min-w-40 text-gray-900`}
       >
         {children}
       </select>

@@ -1,5 +1,6 @@
 import { ChevronRightIcon } from '@heroicons/react/20/solid'
 import { useState } from 'react'
+import { t } from '../i18n'
 import Link from '../Link'
 import { navigate } from '../navigation'
 import { ApiError, call } from './api'
@@ -30,7 +31,7 @@ export default function GroupsPage() {
   const { data, error, retry } = loaded
   const [isAdding, setIsAdding] = useState(false)
   return (
-    <Page title="My groups">
+    <Page title={t('My groups')} wide>
       <div role="status" className="text-sm text-gray-900">
         {message && <p className="mt-2">{message}</p>}
       </div>
@@ -46,7 +47,7 @@ export default function GroupsPage() {
       ) : data.groups.length === 0 ? (
         <p className="mt-6 text-gray-900">You are in no group yet.</p>
       ) : (
-        <ul aria-label="Groups" className="-mx-3 mt-4 space-y-1">
+        <ul aria-label="Groups" className="-mx-3 mt-4 grid gap-x-8 gap-y-1 lg:grid-cols-2">
           {data.groups.map(({ id, name, members, usernames, admin }) => (
             <li key={id}>
               <Link to="groups" suffix={`/${id}`} className={`${ROW} py-3.5 hover:bg-gray-50`}>
@@ -73,7 +74,9 @@ export default function GroupsPage() {
         </div>
       )}
       {(error || data?.groups.length === 0 || isAdding) && (
-        <NewGroup onSilence={retry} hasFocus={isAdding} />
+        <div className="max-w-2xl">
+          <NewGroup onSilence={retry} hasFocus={isAdding} />
+        </div>
       )}
     </Page>
   )

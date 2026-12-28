@@ -171,7 +171,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'groupJoin') return `${t('Invitation')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'groups') return `${t('My groups')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'privacy') return `${t('Accounts and privacy')} – ${SITE_NAME}`
-  if (route === 'learn') return `${t('Good thinking')} – ${SITE_NAME}`
+  if (route === 'learn') return `${t('Why all this?')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'claims') return `${t('Wagers and predictions')} – ${SITE_NAME}`
   switch (route) {
     case 'elicit':
@@ -189,7 +189,7 @@ function titleFor(route: RouteId): string {
 const TOOLS: MenuPage[] = [
   { to: 'wager', name: 'Wager Calculator' },
   { to: 'elicit', name: 'How sure are you?' },
-  { to: 'learn', name: 'Good thinking' },
+  { to: 'learn', name: 'Why all this?' },
 ]
 
 /** Sends keyboard and screen reader users to the new page. */

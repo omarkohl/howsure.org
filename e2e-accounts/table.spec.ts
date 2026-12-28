@@ -104,7 +104,7 @@ test.describe('Accessibility', () => {
     await expect(page.getByRole('heading', { name: 'Why bet with friends?' })).toBeVisible()
     await check()
     await page.goto('/learn')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good thinking')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Why all this?')
     await check()
   })
 })

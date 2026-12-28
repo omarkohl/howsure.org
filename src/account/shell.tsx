@@ -68,7 +68,7 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
             { to: 'stats', name: 'My statistics' },
           ],
           [
-            { to: 'learn', name: 'Good thinking' },
+            { to: 'learn', name: 'Why all this?' },
             { to: 'elicit', name: 'How sure are you?' },
             {
               to: 'wager',

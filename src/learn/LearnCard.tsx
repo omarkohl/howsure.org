@@ -32,8 +32,8 @@ export default function LearnCard() {
   const sheet = <LessonSheet id={open} onChange={setOpen} />
   if (!id) return sheet
   return (
-    <aside aria-label={t('Good thinking')} className="mt-10 rounded-2xl bg-blue-50 px-4 pt-3 pb-1">
-      <p className="text-sm text-gray-700">{t('Good thinking, in 30 seconds')}</p>
+    <aside aria-label={t('Why all this?')} className="mt-10 rounded-2xl bg-blue-50 px-4 pt-3 pb-1">
+      <p className="text-sm text-gray-700">{t('Why all this? In 30 seconds:')}</p>
       <p className="text-lg font-semibold text-gray-900">{t(LESSONS[id].title)}</p>
       <p className="text-gray-900">{t(LESSONS[id].short)}</p>
       <div className="flex flex-wrap items-center gap-x-6">

@@ -488,14 +488,45 @@ const de = {
   'Everyone chooses an amount. The lowest one counts for everybody.':
     'Alle wählen einen Betrag. Der niedrigste gilt für alle.',
   'Save wager': 'Wette speichern',
-  // Good thinking
-  'Good thinking': 'Gutes Denken',
-  'Good thinking, in 30 seconds': 'Gutes Denken, in 30 Sekunden',
+  // Why all this?
+  'We are often more sure than we should be. Wagers with friends show that in a friendly way, and with practice one gets better. Here is how.':
+    'Wir sind uns oft sicherer, als wir sein sollten. Wetten mit Freunden zeigen das auf nette Art, und mit Übung wird man besser. So geht es.',
+  'What is epistemology?': 'Was ist Epistemologie?',
+  'The part of philosophy that asks what we know, and how.':
+    'Der Teil der Philosophie, der fragt, was wir wissen und woher.',
+  'Epistemology asks: what is knowledge, and when is a belief justified? One practical answer is that beliefs are not simply true or false. You hold each one more or less strongly, for example at 70%. Philosophers call this number a credence.':
+    'Die Epistemologie oder Erkenntnistheorie fragt: Was ist Wissen, und wann ist eine Überzeugung gerechtfertigt? Eine praktische Antwort lautet: Man glaubt etwas nicht einfach oder glaubt es nicht, sondern mehr oder weniger stark, zum Beispiel zu 70 %. In der Philosophie heißt diese Zahl Glaubensgrad.',
+  'New evidence moves the number up or down. Bayes’ rule says how far: much if the evidence fits only one of the answers, and little if it fits all of them.':
+    'Neue Hinweise verschieben die Zahl nach oben oder unten. Der Satz von Bayes sagt, wie weit: viel, wenn der Hinweis nur zu einer der Antworten passt, und wenig, wenn er zu allen passt.',
+  'And what do wagers have to do with it? In 1926, the philosopher Frank Ramsey proposed to measure how strongly somebody believes something by the bets that they would accept. This app does just that. Over time, you also see whether your numbers are calibrated: whether what you call 70% happens in 70% of the cases.':
+    'Und was haben Wetten damit zu tun? 1926 schlug der Philosoph Frank Ramsey vor, die Stärke einer Überzeugung daran zu messen, welche Wetten jemand annehmen würde. Genau das macht diese App. Mit der Zeit siehst du auch, ob deine Zahlen kalibriert sind: ob das, was du mit 70 % bewertest, in 70 % der Fälle eintritt.',
+  'What is epistemic hygiene?': 'Was ist epistemische Hygiene?',
+  'Small habits that keep wrong beliefs away.':
+    'Kleine Gewohnheiten, die falsche Überzeugungen fernhalten.',
+  'You wash your hands so that you do not get ill, and do not make others ill. Epistemic hygiene is the same for beliefs: with a few habits, you catch fewer wrong ones, and pass on fewer.':
+    'Du wäschst dir die Hände, um nicht krank zu werden und niemanden anzustecken. Epistemische Hygiene ist dasselbe für Überzeugungen: Mit ein paar Gewohnheiten fängst du dir weniger falsche ein und gibst weniger davon weiter.',
+  'Say your number first.': 'Sag zuerst deine Zahl.',
+  'Whoever hears the others before is pulled towards them. That is why numbers stay hidden here at first.':
+    'Wer vorher die anderen hört, wird zu ihnen hingezogen. Deshalb bleiben die Zahlen hier zuerst verborgen.',
+  'Ask where you know it from.': 'Frag dich, woher du es weißt.',
+  'Have you seen it, or only heard it often? Hearing it five times from the same source counts once.':
+    'Hast du es gesehen oder nur oft gehört? Fünfmal aus derselben Quelle zählt einmal.',
+  'Look for what speaks against it.': 'Such nach dem, was dagegen spricht.',
+  'What would you expect to see if you were wrong? Then look for exactly that.':
+    'Was müsstest du sehen, wenn du falsch liegst? Such genau danach.',
+  'Change your mind in small steps.': 'Ändere deine Meinung in kleinen Schritten.',
+  'From 80% to 65% is no defeat. You only take in what is new.':
+    'Von 80 % auf 65 % ist keine Niederlage. Du nimmst nur auf, was neu ist.',
+  'Write it down.': 'Schreib es auf.',
+  'Afterwards, we all believe that we knew it before. A saved number does not.':
+    'Hinterher glauben wir alle, wir hätten es gewusst. Eine gespeicherte Zahl glaubt das nicht.',
+  '{name} has not confirmed it yet': '{name} hat es noch nicht bestätigt',
+  'Why all this?': 'Wozu das Ganze?',
+  'Why all this? In 30 seconds:': 'Wozu das Ganze? In 30 Sekunden:',
+  'For the curious': 'Für Neugierige',
   'Read it': 'Lesen',
   'Not now': 'Nicht jetzt',
   'All of them': 'Alle',
-  'How to find out how sure you should be, and why bets with friends help. Nobody is born with it, but one can learn it.':
-    'Wie du herausfindest, wie sicher du sein solltest, und warum Wetten mit Freunden dabei helfen. Niemand kann das von Geburt an, aber man kann es lernen.',
   'Next: {title}': 'Weiter: {title}',
   'You say': 'Du sagst',
   'You believe': 'Du glaubst',

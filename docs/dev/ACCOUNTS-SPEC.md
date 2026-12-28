@@ -683,7 +683,7 @@ groups.
   reminder. Other outcomes and details are behind a line that opens them.
 - Enter goes from a text to the number, and saves there.
 
-**Good thinking** (`/learn`): 9 short lessons on belief, bets and mistakes. Small questions beside the fields open the one
+**Why all this?** (`/learn`): short lessons on belief, wagers and mistakes, and two for the curious (epistemology, epistemic hygiene). Small questions beside the fields open the one
 that fits. The start page offers one after the other, until the user has read or passed over all.
 
 **Languages**: English and German. The English text is the key, so the type checker finds a missing translation

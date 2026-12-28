@@ -15,7 +15,11 @@ export const LESSON_IDS = [
   'question',
   'wrong',
   'gambling',
+  'epistemology',
+  'hygiene',
 ] as const
+/** The words that philosophers have for it */
+export const FOR_THE_CURIOUS: readonly LessonId[] = ['epistemology', 'hygiene']
 export type LessonId = (typeof LESSON_IDS)[number]
 
 interface Lesson {
@@ -193,6 +197,66 @@ export const LESSONS: Record<LessonId, Lesson> = {
             'Keep the stakes so small that losing is funny. If it is ever hard for you to stop betting, please do not use this app, and talk to somebody about it.'
           )}
         </p>
+      </>
+    ),
+  },
+  epistemology: {
+    title: 'What is epistemology?',
+    short: 'The part of philosophy that asks what we know, and how.',
+    Body: () => (
+      <>
+        <p>
+          {t(
+            'Epistemology asks: what is knowledge, and when is a belief justified? One practical answer is that beliefs are not simply true or false. You hold each one more or less strongly, for example at 70%. Philosophers call this number a credence.'
+          )}
+        </p>
+        <p>
+          {t(
+            'New evidence moves the number up or down. Bayes’ rule says how far: much if the evidence fits only one of the answers, and little if it fits all of them.'
+          )}
+        </p>
+        <p>
+          {t(
+            'And what do wagers have to do with it? In 1926, the philosopher Frank Ramsey proposed to measure how strongly somebody believes something by the bets that they would accept. This app does just that. Over time, you also see whether your numbers are calibrated: whether what you call 70% happens in 70% of the cases.'
+          )}
+        </p>
+      </>
+    ),
+  },
+  hygiene: {
+    title: 'What is epistemic hygiene?',
+    short: 'Small habits that keep wrong beliefs away.',
+    Body: () => (
+      <>
+        <p>
+          {t(
+            'You wash your hands so that you do not get ill, and do not make others ill. Epistemic hygiene is the same for beliefs: with a few habits, you catch fewer wrong ones, and pass on fewer.'
+          )}
+        </p>
+        <Steps
+          steps={[
+            {
+              title: 'Say your number first.',
+              text: 'Whoever hears the others before is pulled towards them. That is why numbers stay hidden here at first.',
+            },
+            {
+              title: 'Ask where you know it from.',
+              text: 'Have you seen it, or only heard it often? Hearing it five times from the same source counts once.',
+            },
+            {
+              title: 'Look for what speaks against it.',
+              text: 'What would you expect to see if you were wrong? Then look for exactly that.',
+            },
+            {
+              title: 'Change your mind in small steps.',
+              text: 'From 80% to 65% is no defeat. You only take in what is new.',
+            },
+            {
+              title: 'Write it down.',
+              text: 'Afterwards, we all believe that we knew it before. A saved number does not.',
+            },
+          ]}
+        />
       </>
     ),
   },
