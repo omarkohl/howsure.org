@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HowSure
-  version: '9'
+  version: '10'
   description: |
     The API of the server with accounts. All bodies are JSON. The length of a text is its number of
     Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
@@ -2438,6 +2438,7 @@ components:
         - shared
         - left
         - proposals
+        - bets
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2478,6 +2479,10 @@ components:
         waiting:
           type: boolean
           description: A round waits for people. Then it is a wager, also if nothing counts yet.
+        bets:
+          description: Empty before the start, for a prediction, and for somebody who has left
+          type: array
+          items: { $ref: '#/components/schemas/PersonalBet' }
         hasBet:
           type: boolean
           description: The user takes part in a round that has started, so there can be a result.
@@ -2883,13 +2888,18 @@ components:
           description: Null if the group does not see that there is one, or if there is none
           oneOf:
             - type: object
-              required: [people, waiting, disputed]
+              required: [people, waiting, disputed, bets, stakes]
               additionalProperties: false
               properties:
                 people: { type: array, items: { $ref: '#/components/schemas/Party' } }
+                stakes: { oneOf: [{ $ref: '#/components/schemas/Stakes' }, { type: 'null' }] }
                 waiting: { type: boolean, description: A round waits for people }
                 disputed:
                   { type: boolean, description: Somebody does not agree with a proposed result }
+                bets:
+                  description: Empty before the start
+                  type: array
+                  items: { $ref: '#/components/schemas/PersonalBet' }
             - { type: 'null' }
 
     Person:
@@ -3236,6 +3246,25 @@ components:
         kind: { $ref: '#/components/schemas/PersonKind' }
         name: { type: [string, 'null'] }
         username: { type: [string, 'null'] }
+
+    PersonalBet:
+      type: object
+      description: What somebody has said in a wager that has started, and what came of it
+      required: [kind, name, username, probabilities, brier, payout]
+      additionalProperties: false
+      properties:
+        kind: { $ref: '#/components/schemas/PersonKind' }
+        name: { type: [string, 'null'] }
+        username: { type: [string, 'null'] }
+        probabilities:
+          type: array
+          items: { type: integer, minimum: 0, maximum: 10000 }
+        brier:
+          description: Of these numbers alone. Null without a valid result, or if the wager is cancelled
+          type: [number, 'null']
+        payout:
+          description: In hundredths of the unit. Null in the same cases
+          type: [integer, 'null']
 
     PaymentList:
       type: object

@@ -1,6 +1,6 @@
 import type { ResultOf } from './api'
 import { isDue } from './claimList'
-import type { Row } from './claimQuery'
+import type { Bet, Row } from './claimQuery'
 import type { ClaimSummary } from './claims'
 import type { Group } from './groups'
 import { stateInList } from './proposals'
@@ -10,6 +10,12 @@ export type Shared = Group['shared'][number]
 
 /** A row with what it is made of, for the lists on a phone */
 export type FullRow = Row & { own?: ClaimSummary; shared?: Shared }
+
+const toBets = (bets: ClaimSummary['bets']): Bet[] =>
+  bets.map(({ kind, name, username, probabilities, brier, payout }) => ({
+    ...{ isYou: kind === 'you', name, username },
+    ...{ numbers: probabilities, score: brier, payout },
+  }))
 
 const ofOwn = (claim: ClaimSummary, groups: Row['groups'], today: string): FullRow => ({
   id: claim.id,
@@ -28,6 +34,7 @@ const ofOwn = (claim: ClaimSummary, groups: Row['groups'], today: string): FullR
   payout: claim.payout,
   stakes: claim.stakes,
   score: claim.score,
+  bets: toBets(claim.bets),
   groups,
   own: claim,
 })
@@ -44,7 +51,8 @@ const ofGroup = (claim: Shared, groups: Row['groups'], today: string): FullRow =
     left: false,
     state: wager?.disputed ? 'disputed' : null,
     isDue: !result && !wager?.waiting && expectedOn !== null && expectedOn <= today,
-    ...{ payout: null, stakes: null, score: null },
+    ...{ payout: null, stakes: wager?.stakes ?? null, score: null },
+    bets: toBets(wager?.bets ?? []),
     shared: claim,
   }
 }

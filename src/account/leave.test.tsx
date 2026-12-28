@@ -146,7 +146,7 @@ describe('the list', () => {
   const summary = (text: string, left: boolean) => ({
     ...{ id: text.replace(' ', '-'), text, expectedOn: null, others: ['Chau'], usernames: [null] },
     ...{ outcomes: WAGER.outcomes, probabilities: [7000, 3000], updatedAt: 1, result: null },
-    ...{ stakes: 'eur', payout: null, score: null, waiting: false, hasBet: true },
+    ...{ stakes: 'eur', payout: null, score: null, waiting: false, hasBet: true, bets: [] },
     ...{ shared: true, left, proposals: [] },
   })
 

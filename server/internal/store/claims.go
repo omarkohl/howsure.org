@@ -82,6 +82,23 @@ type Summary struct {
 	Shared        bool   // somebody else with an account takes part
 	Left          bool   // the user has left it
 	Proposals     []OpenProposal
+	Bets          []SummaryBet // of a round that has started, not for somebody who has left
+}
+
+// SummaryBet is what one person in a list has said, and what came of it.
+type SummaryBet struct {
+	UserID        int64   `json:"user"`
+	Username      string  `json:"username"`
+	DisplayName   string  `json:"displayName"`
+	GuestName     string  `json:"guest"`
+	Probabilities []int64 `json:"probabilities"`
+	Brier         *int64  `json:"brier"` // both nil without a valid result
+	Payout        *int64  `json:"payout"`
+}
+
+// Participant is only for the name.
+func (b SummaryBet) Participant() Participant {
+	return Participant{UserID: b.UserID, Username: b.Username, DisplayName: b.DisplayName, GuestName: b.GuestName}
 }
 
 // OpenProposal is what a list says about a proposal.
@@ -381,7 +398,16 @@ func (t *Tx) ClaimsOf(user int64, wagers bool, endAfter time.Time) ([]Summary, e
 				FROM proposals WHERE claim_id = claims.id
 					-- Only those in the round decide about cancelling it
 					AND (kind = 'result' OR (NOT explicit OR created_at > ?) AND (kind <> 'cancel' OR EXISTS (SELECT 1 FROM round_participants
-						WHERE round_id = payload ->> 'round' AND participant_id = participants.id))))
+						WHERE round_id = payload ->> 'round' AND participant_id = participants.id)))), (
+				SELECT json_group_array(json_object('user', ifnull(users.id, 0), 'username', ifnull(username, ''),
+					'displayName', ifnull(display_name, ''), 'guest', ifnull(guest_name, ''), 'brier', brier, 'payout', payout,
+					'probabilities', json((SELECT json_group_array(probability ORDER BY position)
+						FROM entries AS said JOIN entry_values ON entry_id = said.id JOIN outcomes ON outcomes.id = outcome_id
+						WHERE said.round_id = rounds.id AND said.participant_id = others.id))) ORDER BY others.id)
+				FROM rounds JOIN round_participants ON round_participants.round_id = rounds.id
+				JOIN participants AS others ON others.id = round_participants.participant_id
+				LEFT JOIN users ON users.id = others.user_id
+				WHERE rounds.claim_id = claims.id AND revealed_at IS NOT NULL AND participants.left_at IS NULL)
 		FROM claims
 		JOIN participants ON participants.claim_id = claims.id AND user_id = ?
 		LEFT JOIN entries ON entries.id = (
@@ -392,15 +418,16 @@ func (t *Tx) ClaimsOf(user int64, wagers bool, endAfter time.Time) ([]Summary, e
 		func(rows *sql.Rows) (s Summary, err error) {
 			var created, updated int64
 			var result resultColumns
-			var others, usernames, outcomes, probabilities, proposals []byte
+			var others, usernames, outcomes, probabilities, proposals, bets []byte
 			if err := rows.Scan(&s.ID, &s.OwnerID, &s.Text, &s.Details, &s.ExpectedOn, &s.Stakes, &created,
 				&result.outcome, &result.knownOn, &result.knownAt, &result.set, &result.made, &updated, &s.Payout, &others, &usernames, &outcomes,
-				&probabilities, &s.Waits, &s.HasBet, &s.Shared, &s.Left, &proposals); err != nil {
+				&probabilities, &s.Waits, &s.HasBet, &s.Shared, &s.Left, &proposals, &bets); err != nil {
 				return s, err
 			}
 			s.CreatedAt, s.UpdatedAt, s.Result = time.Unix(created, 0), time.Unix(updated, 0), result.result()
 			return s, errors.Join(json.Unmarshal(others, &s.Others), json.Unmarshal(usernames, &s.Usernames), json.Unmarshal(outcomes, &s.Outcomes),
-				json.Unmarshal(probabilities, &s.Probabilities), json.Unmarshal(proposals, &s.Proposals))
+				json.Unmarshal(probabilities, &s.Probabilities), json.Unmarshal(proposals, &s.Proposals),
+				json.Unmarshal(bets, &s.Bets))
 		})
 }
 

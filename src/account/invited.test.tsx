@@ -34,6 +34,7 @@ const wager = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
     shared: false,
     left: false,
     proposals: [],
+    bets: [],
   },
   outcomes: [
     { id: 1, label: 'Yes' },

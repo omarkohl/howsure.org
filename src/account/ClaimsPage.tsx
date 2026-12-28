@@ -1,6 +1,7 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { plural, t } from '../i18n'
 import Link from '../Link'
+import ClaimDrawer from './ClaimDrawer'
 import ClaimKeys from './ClaimKeys'
 import { choose, EVERYTHING, formatQuery, matchesQuery, sorted, type Query } from './claimQuery'
 import { ClaimRow } from './ClaimRows'
@@ -12,7 +13,7 @@ import type { FullRow } from './rows'
 import { SharedRow } from './SharedClaims'
 import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from '../ui'
-import { useFitsTable } from './useMinWidth'
+import { useFitsColumns, useFitsTable } from './useMinWidth'
 import { hashOfQuery, useQuery } from './useQuery'
 import { useRows } from './useRows'
 
@@ -84,7 +85,10 @@ export default function ClaimsPage() {
 }
 
 /** The statistics are about finished ones only, and have no order */
-const NO_STATE = { state: null, whose: null, sort: null, down: false }
+const NO_STATE = {
+  ...{ state: null, whose: null, sort: null, down: false },
+  ...{ of: null, show: [], columns: null },
+}
 
 function Found({
   rows,
@@ -98,12 +102,16 @@ function Found({
   onClear: () => void
 }) {
   const fitsTable = useFitsTable()
+  const fitsDrawer = useFitsColumns()
+  const [open, setOpen] = useState<string | null>(null)
   const found = sorted(
     rows.filter(row => matchesQuery(row, query)),
     query
   )
+  const opened = fitsDrawer ? found.find(row => row.id === open) : undefined
   return (
     <div className="mt-4">
+      {opened && <ClaimDrawer row={opened} onClose={() => setOpen(null)} />}
       {/* Always there, so that screen readers notice when the number changes */}
       <p role="status" className="text-sm text-gray-600">
         {rows.length === 0
@@ -118,7 +126,12 @@ function Found({
         <div className="mt-2">
           <ClaimKeys>
             {fitsTable ? (
-              <ClaimTable rows={found} query={query} onQuery={onQuery} />
+              <ClaimTable
+                rows={found}
+                {...{ query, onQuery }}
+                open={opened?.id ?? null}
+                onOpen={fitsDrawer ? setOpen : undefined}
+              />
             ) : (
               <ul className="-mx-3" aria-label={t('Wagers and predictions')}>
                 {found.map(({ id, own, shared }) => (
@@ -129,6 +142,13 @@ function Found({
               </ul>
             )}
           </ClaimKeys>
+          {fitsTable && query.show.length > 0 && (
+            <p className="mt-3 text-sm text-gray-600">
+              {t(
+                'Beside others, your score of a wager is that of your number in the wager alone, so that it is fair. Averages are only comparable if they are about the same wagers.'
+              )}
+            </p>
+          )}
           {found.some(row => row.score !== null) && (
             <p className="mt-3 text-sm text-gray-600">
               {t(

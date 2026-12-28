@@ -171,7 +171,11 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
         }}
         tabs={[
           { id: 'shared', name: t('Shared'), content: <SharedClaims group={group} /> },
-          { id: 'rankings', name: t('Rankings'), content: <Rankings group={group.id} /> },
+          {
+            id: 'rankings',
+            name: t('Rankings'),
+            content: <Rankings group={group.id} name={group.name} />,
+          },
           {
             id: 'members',
             name: t('Members'),

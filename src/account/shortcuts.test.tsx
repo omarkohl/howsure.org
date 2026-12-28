@@ -77,6 +77,7 @@ const summary = (id: string): ClaimSummary => ({
     shared: false,
     left: false,
     proposals: [],
+    bets: [],
     outcomes: claim(id).outcomes,
     probabilities: [7000, 3000],
     updatedAt: 1,
@@ -122,6 +123,8 @@ describe('the keyboard', () => {
     await keyboard('j{ArrowDown}')
     expect(await link('It is C')).toHaveFocus()
     await keyboard('jk')
+    expect(await link('It is B')).toHaveFocus()
+    await keyboard('{Enter}') // beside the table
     expect(await link('It is B')).toHaveFocus()
     await keyboard('{Enter}')
     expect(await heading('It is B')).toHaveFocus()

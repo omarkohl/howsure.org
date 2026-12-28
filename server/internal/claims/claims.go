@@ -603,6 +603,7 @@ type Summary struct {
 	Left   bool `json:"left"`   // the viewer has left it
 	// Proposals wait for somebody, not always for the viewer.
 	Proposals []store.OpenProposal `json:"proposals"`
+	Bets      []PersonalBet        `json:"bets"`
 }
 
 // List returns the claims in which the viewer takes part, the newest first.
@@ -649,6 +650,7 @@ func (c *Claims) listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, err
 			Left:          s.Left,
 			Proposals:     s.Proposals,
 			HasBet:        s.HasBet,
+			Bets:          saidIn(s.Bets, viewer),
 		})
 	}
 	return list, nil

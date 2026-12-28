@@ -23,7 +23,7 @@ const rowOf = ({ id, text, stakes, knownOn, knownAt, payout, score, duels }: Fin
   people: duels.map(({ name, username }) => ({ name, username })),
   ...{ outcomes: [], numbers: [], expectedOn: null, groups: [], state: null },
   result: { outcome: null, knownOn, knownAt },
-  ...{ waiting: false, left: false, isDue: false },
+  ...{ waiting: false, left: false, isDue: false, bets: [] },
 })
 
 const hasScore = (claim: Finished): claim is Scored => claim.score !== null

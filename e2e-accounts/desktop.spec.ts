@@ -113,7 +113,12 @@ test('one table has everything, can be searched, and remembers it', async ({ pag
   await page.keyboard.press('/')
   await page.keyboard.type('CAFE')
   await expect(claims(page)).toHaveText([/^The café opens/])
+  // The first click shows it beside the table, the second one opens its page
   await page.getByRole('row', { name: /café/ }).getByText('Yes 70%').click()
+  const beside = page.getByRole('complementary', { name: 'Details beside the table' })
+  await expect(beside.getByRole('heading', { name: 'The café opens' })).toBeVisible()
+  await expect(title(page)).toHaveText('Wagers and predictions')
+  await claims(page).click()
   await expect(title(page)).toHaveText('The café opens')
   await page.goBack()
   await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('CAFE ')
@@ -142,6 +147,42 @@ test.describe('Accessibility', () => {
     await page.goto('/wagers')
     await expect(claims(page)).toHaveCount(2)
     await check()
+    const { id } = await (
+      await page.request.post('/api/wagers', {
+        data: {
+          ...{ key: 'a wager to compare', text: 'Tom runs', details: 'In May', expectedOn: null },
+          ...{ outcomes: ['Yes', 'No'], stakes: 'eur' },
+          participants: [
+            { name: null, probabilities: [7000, 3000], maxBet: 500 },
+            { name: 'Nora', probabilities: [2000, 8000], maxBet: 500 },
+          ],
+        },
+      })
+    ).json()
+    await page.goto(`/wagers/${id}`)
+    await page.getByRole('button', { name: 'Resolve' }).click()
+    await page.getByRole('button', { name: 'Yes', exact: true }).click()
+    await expect(page.getByText('Finished wager: Yes')).toBeVisible()
+    await goByMenu(page, 'Wagers and predictions')
+    await page.getByRole('button', { name: 'All', exact: true }).click()
+    await page.getByRole('button', { name: 'Columns', exact: true }).click()
+    await page.getByRole('checkbox', { name: 'Nora' }).check()
+    await check()
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect(page.getByRole('columnheader', { name: 'Nora', exact: true })).toBeVisible()
+    await expect(page.getByRole('row', { name: /^All of these/ })).toContainText('1 lost')
+    await check()
+    await page
+      .getByRole('row', { name: /^Tom runs/ })
+      .getByRole('link')
+      .click()
+    await expect(page.getByText('In May')).toBeVisible()
+    await check()
+    await page.keyboard.press('j')
+    await expect(
+      page.getByRole('complementary').getByRole('heading', { name: 'The café opens' })
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
     await page.keyboard.press('?')
     const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
     await expect(help).toContainText('Next in the list')

@@ -1,5 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
-export const API_VERSION = '9'
+export const API_VERSION = '10'
 export interface paths {
   '/health': {
     parameters: {
@@ -3694,6 +3694,8 @@ export interface components {
       score: components['schemas']['Score'] | null
       /** @description A round waits for people. Then it is a wager, also if nothing counts yet. */
       waiting: boolean
+      /** @description Empty before the start, for a prediction, and for somebody who has left */
+      bets: components['schemas']['PersonalBet'][]
       /** @description The user takes part in a round that has started, so there can be a result. */
       hasBet: boolean
       /** @description Somebody else with an account takes part, so nobody can set the result alone. */
@@ -3943,10 +3945,13 @@ export interface components {
       /** @description Null if the group does not see that there is one, or if there is none */
       wager: {
         people: components['schemas']['Party'][]
+        stakes: components['schemas']['Stakes'] | null
         /** @description A round waits for people */
         waiting: boolean
         /** @description Somebody does not agree with a proposed result */
         disputed: boolean
+        /** @description Empty before the start */
+        bets: components['schemas']['PersonalBet'][]
       } | null
     }
     Person: {
@@ -4178,6 +4183,17 @@ export interface components {
       kind: components['schemas']['PersonKind']
       name: string | null
       username: string | null
+    }
+    /** @description What somebody has said in a wager that has started, and what came of it */
+    PersonalBet: {
+      kind: components['schemas']['PersonKind']
+      name: string | null
+      username: string | null
+      probabilities: number[]
+      /** @description Of these numbers alone. Null without a valid result, or if the wager is cancelled */
+      brier: number | null
+      /** @description In hundredths of the unit. Null in the same cases */
+      payout: number | null
     }
     /** @description In both lists, those of the newest results first */
     PaymentList: {

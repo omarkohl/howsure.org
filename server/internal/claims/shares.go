@@ -165,9 +165,11 @@ type LogOwner struct {
 }
 
 type SharedWager struct {
-	People   []Party `json:"people"`
-	Waiting  bool    `json:"waiting"`  // a round waits
-	Disputed bool    `json:"disputed"` // somebody does not agree with a proposed result
+	People   []Party       `json:"people"`
+	Waiting  bool          `json:"waiting"`  // a round waits
+	Disputed bool          `json:"disputed"` // somebody does not agree with a proposed result
+	Bets     []PersonalBet `json:"bets"`
+	Stakes   *string       `json:"stakes"`
 }
 
 // SharedWith lists what the members of a group see, for one of them.
@@ -206,7 +208,7 @@ func (c *Claims) SharedWith(tx *store.Tx, viewer int64, group string) ([]Shared,
 }
 
 func (c claim) sharedWager(viewer int64) *SharedWager {
-	w := SharedWager{People: []Party{}, Waiting: c.waiting() != nil}
+	w := SharedWager{People: []Party{}, Waiting: c.waiting() != nil, Bets: c.said(viewer), Stakes: orNull(c.Stakes)}
 	for _, p := range c.participants {
 		if c.isShownIn(p) {
 			w.People = append(w.People, Party{kindOf(p, viewer), personOf(p)})

@@ -12,6 +12,7 @@ const wager = (text: string, people: (string | null)[], more = {}): ClaimSummary
   usernames: people,
   ...{ waiting: false, hasBet: true, shared: false, left: false },
   proposals: [],
+  bets: [],
   outcomes: [
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },

@@ -3,7 +3,16 @@ import type { MouseEvent, ReactNode } from 'react'
 import PayoutAmount from '../components/PayoutAmount'
 import Link from '../Link'
 import { listOf, t, translated, type Text } from '../i18n'
-import { choose, dayOfRow, type Query, type Row, type Sort } from './claimQuery'
+import {
+  betOf,
+  choose,
+  dayOfRow,
+  valuesOf,
+  type Query,
+  type Row,
+  type Sort,
+  type Value,
+} from './claimQuery'
 import { DELETED, formatDay, inWords, resultInWords } from './claims'
 import DueBadge from './DueBadge'
 import KindBadge from './KindBadge'
@@ -42,11 +51,6 @@ const COLUMNS: Column[] = [
     },
   },
   {
-    sort: 'numbers',
-    name: 'You say',
-    cell: ({ outcomes, numbers }) => inWords(outcomes, numbers) || null,
-  },
-  {
     sort: 'day',
     name: 'Day',
     short: true,
@@ -69,11 +73,28 @@ const COLUMNS: Column[] = [
         <span className="font-medium text-gray-900">{resultInWords(outcomes, result)}</span>
       ),
   },
+]
+
+interface ValueColumn {
+  value: Value
+  /** For the user without a comparison, and below the name of somebody */
+  own: Text
+  name: Text
+  cell: (values: NonNullable<ReturnType<typeof valuesOf>>, row: Row) => ReactNode
+}
+
+const VALUE_COLUMNS: ValueColumn[] = [
   {
-    sort: 'score',
-    name: 'Your score',
-    short: true,
-    cell: ({ outcomes, score }) => {
+    value: 'numbers',
+    own: 'You say',
+    name: 'Number',
+    cell: ({ numbers }, { outcomes }) => inWords(outcomes, numbers) || null,
+  },
+  {
+    value: 'score',
+    own: 'Your score',
+    name: 'Score',
+    cell: ({ score }, { outcomes }) => {
       if (score === null) return null
       const guess = blindGuess(outcomes.length)
       return (
@@ -87,10 +108,10 @@ const COLUMNS: Column[] = [
     },
   },
   {
-    sort: 'payout',
-    name: 'You win or lose',
-    short: true,
-    cell: ({ payout, stakes }) =>
+    value: 'payout',
+    own: 'You win or lose',
+    name: 'Won or lost',
+    cell: ({ payout }, { stakes }) =>
       payout !== null && stakes !== null ? (
         <span className={`font-medium ${colorOf(payout)}`}>
           <PayoutAmount amount={payout / 100} stakes={stakes} />
@@ -100,35 +121,63 @@ const COLUMNS: Column[] = [
 ]
 
 /** What one click on the head of a column does: up, down, and back to the newest first. */
-function nextSort(query: Query, sort: Sort): Query {
-  if (query.sort !== sort) return choose(query, { sort, down: false })
-  return query.down ? choose(query, { sort: null, down: false }) : choose(query, { down: true })
+function nextSort(query: Query, sort: Sort, of: string | null): Query {
+  if (query.sort !== sort || query.of !== of) return choose(query, { sort, of, down: false })
+  return query.down
+    ? choose(query, { sort: null, of: null, down: false })
+    : choose(query, { down: true })
 }
+
+const CELL = 'px-3 py-3 lg:px-4'
+/** Between two people */
+const EDGE = 'border-l border-gray-300'
+const NOTHING = <span className="text-gray-600">–</span>
 
 /** Everything that was found, where there is room for columns. A list shows the same on a phone. */
 export default function ClaimTable({
   rows,
   query,
+  open,
+  onOpen,
   onQuery,
 }: {
   rows: Row[]
   query: Query
+  /** The id of the row that is shown beside the table */
+  open?: string | null
+  /** Shows a row beside the table. Without it, a row leads to its page. */
+  onOpen?: (id: string) => void
   onQuery: (query: Query) => void
 }) {
+  const isCompared = query.show.length > 0
   const columns = COLUMNS.filter(({ cell }) => rows.some(row => cell(row) !== null))
-  const head = (sort: Sort, name: Text) => {
-    const isSorted = query.sort === sort
+  const cellOf = (row: Row, who: string | null, { cell }: ValueColumn) => {
+    const values = valuesOf(row, who, isCompared)
+    return values && cell(values, row)
+  }
+  const chosen = VALUE_COLUMNS.filter(c => !query.columns || query.columns.includes(c.value))
+  const people = [null, ...query.show].map(who => ({
+    who,
+    name: who === null ? t('You') : nameOf(rows, who),
+    // Beside others, everybody has the same columns
+    columns: isCompared
+      ? chosen
+      : chosen.filter(c => rows.some(row => cellOf(row, who, c) !== null)),
+  }))
+  const head = (sort: Sort, name: Text, of: string | null = null, whose = '', edge = '') => {
+    const isSorted = query.sort === sort && query.of === of
     const Icon = query.down ? ChevronDownIcon : ChevronUpIcon
     return (
       <th
-        key={sort}
+        key={`${sort} ${of}`}
         scope="col"
         aria-sort={isSorted ? (query.down ? 'descending' : 'ascending') : undefined}
-        className={`p-0 whitespace-nowrap ${sort === 'claim' ? 'w-2/5' : ''}`}
+        className={`p-0 align-bottom whitespace-nowrap ${edge} ${sort === 'claim' ? (isCompared ? 'w-1/4' : 'w-2/5') : ''}`}
       >
         <button
           type="button"
-          onClick={() => onQuery(nextSort(query, sort))}
+          aria-label={whose ? `${t(name)}: ${whose}` : undefined}
+          onClick={() => onQuery(nextSort(query, sort, of))}
           className="flex min-h-10 w-full items-center gap-1 px-3 text-left font-semibold hover:bg-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset lg:px-4"
         >
           {t(name)}
@@ -137,22 +186,52 @@ export default function ClaimTable({
       </th>
     )
   }
+  const totals = people.map(({ who }) => totalsOf(rows, who, isCompared))
+  const hasTotals = totals.some(({ scored, payouts }) => scored > 0 || payouts.size > 0)
   return (
     <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
       <table className="w-full text-left text-sm text-gray-700">
         <caption className="sr-only">{t('Wagers and predictions')}</caption>
         <thead className="border-b border-gray-200 bg-gray-100 text-xs text-gray-900">
+          {isCompared && (
+            <tr>
+              <td colSpan={1 + columns.length} />
+              {people.map(({ who, name, columns }) => (
+                <th
+                  key={who}
+                  scope="colgroup"
+                  colSpan={columns.length}
+                  className={`max-w-60 truncate px-3 pt-2 text-sm font-semibold lg:px-4 ${EDGE}`}
+                >
+                  {name}
+                </th>
+              ))}
+            </tr>
+          )}
           <tr>
             {head('claim', 'Claim')}
             {columns.map(({ sort, name }) => head(sort, name))}
+            {people.map(({ who, name, columns }) =>
+              columns.map((c, i) =>
+                isCompared
+                  ? head(c.value, c.name, who, name, i === 0 ? EDGE : '')
+                  : head(c.value, c.own)
+              )
+            )}
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-200">
           {rows.map(row => (
             <tr
               key={row.id}
+              onClickCapture={
+                onOpen && row.id !== open ? e => showBeside(e, row.id, onOpen) : undefined
+              }
               onClick={followLink}
-              className="cursor-pointer align-top focus-within:bg-blue-50 hover:bg-gray-50"
+              // The focus moves with the keys, and what is beside the table follows
+              onFocus={() => open && open !== row.id && onOpen?.(row.id)}
+              aria-current={row.id === open || undefined}
+              className="cursor-pointer align-top focus-within:bg-blue-50 hover:bg-gray-50 aria-current:bg-blue-100"
             >
               <th scope="row" className="p-0 font-medium">
                 <Link
@@ -165,19 +244,129 @@ export default function ClaimTable({
                 </Link>
               </th>
               {columns.map(({ sort, cell, short }) => (
-                <td key={sort} className="px-3 py-3 lg:px-4">
+                <td key={sort} className={CELL}>
                   {/* Without a least width, a narrow column breaks after each letter */}
                   <div className={short ? 'whitespace-nowrap' : 'min-w-24 wrap-anywhere'}>
-                    {cell(row) ?? <span className="text-gray-600">–</span>}
+                    {cell(row) ?? NOTHING}
                   </div>
                 </td>
               ))}
+              {people.map(({ who, columns }) =>
+                columns.map((c, i) => (
+                  <td
+                    key={`${who} ${c.value}`}
+                    className={`${CELL} ${isCompared && i === 0 ? EDGE : ''}`}
+                  >
+                    <div
+                      className={
+                        c.value === 'numbers' ? 'min-w-24 wrap-anywhere' : 'whitespace-nowrap'
+                      }
+                    >
+                      {cellOf(row, who, c) ?? NOTHING}
+                    </div>
+                  </td>
+                ))
+              )}
             </tr>
           ))}
         </tbody>
+        {hasTotals && (
+          <tfoot className="border-t-2 border-gray-300 bg-gray-50 align-top text-gray-900">
+            <tr>
+              <th scope="row" colSpan={1 + columns.length} className={`font-semibold ${CELL}`}>
+                {t('All of these together')}
+              </th>
+              {people.map(({ who, columns }, p) =>
+                columns.map((c, i) => (
+                  <td
+                    key={`${who} ${c.value}`}
+                    className={`whitespace-nowrap ${CELL} ${isCompared && i === 0 ? EDGE : ''}`}
+                  >
+                    <Total value={c.value} totals={totals[p]} />
+                  </td>
+                ))
+              )}
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   )
+}
+
+/** As the wagers call somebody, who is in the search by username */
+const nameOf = (rows: Row[], who: string) => {
+  for (const row of rows) {
+    const bet = betOf(row, who)
+    if (bet?.name) return bet.name
+  }
+  return who
+}
+
+interface Totals {
+  scored: number
+  score: number
+  won: number
+  lost: number
+  /** By unit */
+  payouts: Map<string, number>
+}
+
+function totalsOf(rows: Row[], who: string | null, isCompared: boolean): Totals {
+  const totals: Totals = { scored: 0, score: 0, won: 0, lost: 0, payouts: new Map() }
+  for (const row of rows) {
+    const { score = null, payout = null } = valuesOf(row, who, isCompared) ?? {}
+    if (score !== null) {
+      totals.scored++
+      totals.score += score
+    }
+    if (payout !== null && row.stakes !== null) {
+      if (payout > 0) totals.won++
+      if (payout < 0) totals.lost++
+      totals.payouts.set(row.stakes, (totals.payouts.get(row.stakes) ?? 0) + payout)
+    }
+  }
+  return totals
+}
+
+function Total({ value, totals }: { value: Value; totals: Totals }) {
+  const { scored, score, won, lost, payouts } = totals
+  if (value === 'score' && scored > 0) {
+    return (
+      <>
+        <p className="font-semibold">{formatScore(score / scored)}</p>
+        <p className="text-xs text-gray-700">{t('average of {n}', { n: scored })}</p>
+      </>
+    )
+  }
+  if (value === 'payout' && payouts.size > 0) {
+    return (
+      <>
+        {[...payouts].map(([stakes, sum]) => (
+          <p key={stakes} className={`font-semibold ${colorOf(sum)}`}>
+            <PayoutAmount amount={sum / 100} stakes={stakes} />
+          </p>
+        ))}
+        <p className="text-xs text-gray-700">{t('{won} won, {lost} lost', { won, lost })}</p>
+      </>
+    )
+  }
+  return null
+}
+
+/** One click shows the row beside the table, the next one on the same row leads to its page. */
+function showBeside(
+  event: MouseEvent<HTMLTableRowElement>,
+  id: string,
+  onOpen: (id: string) => void
+): void {
+  const { button, ctrlKey, metaKey, shiftKey, altKey } = event
+  if (button !== 0 || ctrlKey || metaKey || shiftKey || altKey) return // a new tab
+  if (window.getSelection()?.toString()) return
+  event.preventDefault()
+  event.stopPropagation()
+  event.currentTarget.querySelector('a')!.focus()
+  onOpen(id)
 }
 
 /** The whole row leads to the page, for the mouse. For everything else there is the link in it. */

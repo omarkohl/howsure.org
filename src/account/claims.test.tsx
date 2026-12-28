@@ -128,6 +128,7 @@ const summaryOf = ({ id, text, expectedOn, outcomes, result, stakes }: Claim) =>
   stakes,
   others: [],
   usernames: [],
+  bets: [],
   payout: null,
   proposals: [],
   score: null,

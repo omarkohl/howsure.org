@@ -469,6 +469,7 @@ describe('the page of a wager', () => {
       usernames: [null, null],
       probabilities: [8000, 2000],
       hasBet: true,
+      bets: [],
     }
     server['GET /api/claims?kind=wagers'] = ok({ claims: [open] })
     await visit('/wagers')

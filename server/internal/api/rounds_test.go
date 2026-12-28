@@ -54,7 +54,9 @@ func TestWagerWithAGuest(t *testing.T) {
 	}
 	b.send("GET", "/api/claims?kind=wagers", "").want(t, 200, fmt.Sprintf(`{"claims":[`+
 		`{"id":%q,"text":"It rains tomorrow","expectedOn":null,"outcomes":[{"id":%d,"label":"Yes"},{"id":%d,"label":"No"}],`+
-		`"others":["Baani"],"usernames":[null],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null,"waiting":false,"hasBet":true,"shared":false,"left":false,"proposals":[]}]}`,
+		`"others":["Baani"],"usernames":[null],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null,"waiting":false,"hasBet":true,"shared":false,"left":false,"proposals":[],"bets":[`+
+		`{"kind":"you","name":"omar","username":"omar","probabilities":[8000,2000],"brier":null,"payout":null},`+
+		`{"kind":"guest","name":"Baani","username":null,"probabilities":[4000,6000],"brier":null,"payout":null}]}]}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID))
 }
 
@@ -84,6 +86,38 @@ func TestWagersInTheList(t *testing.T) {
 	b.send("PUT", "/api/claims/"+c.ID+"/result", `{"outcome":null,`+today+`}`).claim(t)
 	if invalid := summary("finished"); invalid.Payout != nil {
 		t.Errorf("no valid result: %+v", invalid)
+	}
+}
+
+// The table compares people, so the lists have what each one said and won, but only after the start.
+func TestTheListsHaveTheBetsOfAll(t *testing.T) {
+	s := newSite(t)
+	omar, devi, eve := s.user("omar"), s.user("devi"), s.user("eve")
+	g := s.groupOf(omar, eve)
+	c := omar.offer(omar.create(rain), strings.Replace(roundWith("", byLink("Devi")), `"stakes"`, `"groups":["`+g.ID+`"],"stakes"`, 1))
+	inGroup := func(b *browser) []claims.PersonalBet {
+		return b.send("GET", "/api/groups/"+g.ID, "").group(t).Shared[0].Wager.Bets
+	}
+	if own, others := omar.list("wagers", "")[0].Bets, inGroup(eve); len(own) != 0 || len(others) != 0 {
+		t.Fatalf("before the start: %+v, %+v", own, others)
+	}
+	c = devi.join(token(c, 0), devisBet).claim(t)
+	c = devi.vote(c, omar.propose(c, s.happened(c, 0)).claim(t).Proposals[0].ID, true).claim(t)
+	round := c.Rounds[0].Participants
+	for name, bets := range map[string][]claims.PersonalBet{
+		"omar": omar.list("wagers", "finished")[0].Bets, "devi": devi.list("wagers", "finished")[0].Bets, "eve": inGroup(eve),
+	} {
+		if len(bets) != 2 || *bets[0].Name != "omar" || *bets[1].Username != "devi" || bets[1].Probabilities[0] != 3456 {
+			t.Fatalf("%s sees %+v", name, bets)
+		}
+		for i, b := range bets {
+			if *b.Brier != *round[i].Brier || *b.Payout != *round[i].Payout {
+				t.Errorf("%s sees %+v, but it is %+v", name, b, round[i])
+			}
+			if (b.Kind == "you") != (*b.Name == name) {
+				t.Errorf("%s sees the kind %s of %s", name, b.Kind, *b.Name)
+			}
+		}
 	}
 }
 

@@ -155,7 +155,7 @@ describe('the summary', () => {
 const ROW: Row = {
   ...{ id: '', text: '', isWager: false, isMine: true, people: [], outcomes: [], numbers: [] },
   ...{ expectedOn: null, waiting: false, left: false, state: null, isDue: false },
-  ...{ payout: null, stakes: null, score: null, groups: [] },
+  ...{ payout: null, stakes: null, score: null, bets: [], groups: [] },
   result: { outcome: null, knownOn: '2026-12-01' },
 }
 

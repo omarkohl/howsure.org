@@ -291,7 +291,7 @@ test.describe('Results', () => {
     await expect(page.getByText('Nothing matches this search.')).toBeVisible()
     await page.getByRole('button', { name: 'Finished' }).click()
     await page
-      .getByRole('row', { name: /^It will rain.* Yes 70% .* No/ })
+      .getByRole('row', { name: /^It will rain.* No .*Yes 70%/ })
       .getByRole('link')
       .click()
 

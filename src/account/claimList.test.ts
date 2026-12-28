@@ -8,6 +8,7 @@ const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
   ...{ id: text, text, expectedOn: null, others: [], usernames: [], result: null, stakes: null },
   ...{ payout: null, score: null, waiting: false, hasBet: false, shared: false, left: false },
   proposals: [],
+  bets: [],
   outcomes: [
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },
@@ -52,7 +53,7 @@ describe('the rows with everything', () => {
         { kind: 'account', name: null, username: 'bob' },
         { kind: 'account', name: 'Tom', username: 'tom' },
       ],
-      ...{ waiting: false, disputed: false },
+      ...{ waiting: false, disputed: false, bets: [], stakes: 'eur' },
     },
     ...rest,
   })

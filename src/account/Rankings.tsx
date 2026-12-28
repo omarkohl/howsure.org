@@ -2,19 +2,22 @@ import Trans from '../i18n/Trans'
 import { t } from '../i18n'
 import { useState, type ReactNode } from 'react'
 import type { ResultOf } from './api'
+import Link from '../Link'
+import { EVERYTHING, formatQuery } from './claimQuery'
 import { fullName } from './claims'
 import Pills from '../ui/Pills'
 import { formatScore } from './score'
 import { Section } from './Section'
 import { Button, ErrorText } from '../ui'
 import { useLoad } from './useLoad'
+import { hashOfQuery } from './useQuery'
 import { useWhenVisible } from './useWhenVisible'
 
 type Ranking = ResultOf<'/groups/{id}/rankings', 'get'>['allTime']['wagers']
 type Period = 'thisYear' | 'allTime'
 
 /** Who of a group is better, in the wagers and in the predictions that it sees */
-export default function Rankings({ group }: { group: string }) {
+export default function Rankings({ group, name }: { group: string; name: string }) {
   const { data, error, code, retry, look } = useLoad('/groups/{id}/rankings', {
     path: { id: group },
   })
@@ -49,6 +52,13 @@ export default function Rankings({ group }: { group: string }) {
           'How much better somebody’s Brier score is than the average of the others in the same wager. More is better, and 0 is as good as the others. Guests do not count.'
         )}
       </Table>
+      {wagers.places.length > 0 && (
+        <p>
+          <Link to="claims" suffix={hashOfQuery(detailsOf(name, wagers, period, data.year))}>
+            {t('See the details')}
+          </Link>
+        </p>
+      )}
       <Table
         title={t('Predictions')}
         things={t('predictions')}
@@ -67,6 +77,18 @@ export default function Rankings({ group }: { group: string }) {
     </>
   )
 }
+
+/** The table with the finished wagers of the group, and the best others beside the user */
+const detailsOf = (group: string, { places }: Ranking, period: Period, year: number) =>
+  formatQuery({
+    ...EVERYTHING,
+    ...{ state: 'finished', kind: 'wager', group },
+    after: period === 'thisYear' ? String(year) : null,
+    show: places
+      .filter(p => !p.you)
+      .flatMap(p => p.username ?? [])
+      .slice(0, 3),
+  })
 
 const withSign = (score: number) =>
   `${score > 0 ? '+' : score < 0 ? '−' : ''}${formatScore(Math.abs(score))}`

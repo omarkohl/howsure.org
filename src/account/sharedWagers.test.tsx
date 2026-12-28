@@ -411,7 +411,7 @@ describe('the question who sees a wager', () => {
         usernames: [null],
         waiting: false,
       },
-      ...{ result: null, payout: null, updatedAt: STARTED, left: false },
+      ...{ result: null, payout: null, updatedAt: STARTED, left: false, bets: [] },
       ...{ hasBet: true, shared: true, createdAt: STARTED },
       proposals: [{ kind: 'share', disputed: false, voted }],
     })
@@ -508,6 +508,7 @@ it('a group lists its wagers with who takes part and how they stand', async () =
             people: [party('you', 'omar', 'omar'), party('account', 'Baani K.', 'baani')],
             waiting: true,
             disputed: true,
+            ...{ bets: [], stakes: 'eur' },
           },
         },
         { ...LINE, id: 'RAIN', text: 'It rains' },

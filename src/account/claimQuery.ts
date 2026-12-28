@@ -6,6 +6,20 @@ import type { ProposalState } from './proposals'
  * `is:open with:bob rain`. So people can learn it, and the address can hold it.
  */
 
+/** What the table can show for each person */
+export const VALUES = ['numbers', 'score', 'payout'] as const
+export type Value = (typeof VALUES)[number]
+
+/** What somebody has said in a wager that has started, and what came of it */
+export interface Bet {
+  isYou: boolean
+  name: string | null
+  username: string | null
+  numbers: number[]
+  score: number | null
+  payout: number | null
+}
+
 /** A claim in the table: a prediction or wager of the user, or one that a group shows them */
 export interface Row {
   id: string
@@ -28,6 +42,8 @@ export interface Row {
   payout: number | null
   stakes: string | null
   score: number | null
+  /** Of all, the user too. Empty before the start and for a prediction */
+  bets: Bet[]
   /** Those of the user which see it */
   groups: { id: string; name: string }[]
 }
@@ -54,12 +70,19 @@ export interface Query {
   /** Null: the newest first */
   sort: Sort | null
   down: boolean
+  /** Whose value the order is about. Null: of the user, or of nobody */
+  of: string | null
+  /** People beside the user with columns of their own, each by username or, for a guest, by name */
+  show: string[]
+  /** Which columns each person has. Null: all */
+  columns: Value[] | null
   words: string[]
 }
 
 export const EVERYTHING: Query = {
   ...{ state: null, kind: null, whose: null, people: [], group: null },
   ...{ after: null, before: null, sort: null, down: false, words: [] },
+  ...{ of: null, show: [], columns: null },
 }
 
 /** Without case and accents, as one types quickly */
@@ -82,8 +105,15 @@ function meaning(key: string, value: string, query: Query): Partial<Query> | nul
   if (key === 'after' && isDay) return { after: value }
   if (key === 'before' && isDay) return { before: value }
   if (key === 'sort') {
-    const sort = oneOf(SORTS, low.replace(/^-/, ''))
-    return sort ? { sort, down: low.startsWith('-') } : null
+    const [, minus, name, of] = /^(-?)([a-z]+)(?::(.+))?$/is.exec(value) ?? []
+    const sort = oneOf(SORTS, (name ?? '').toLowerCase())
+    if (!sort || (of && !oneOf(VALUES, sort))) return null
+    return { sort, down: minus === '-', of: of?.trim() || null }
+  }
+  if (key === 'show' && value) return { show: [...new Set([...query.show, value])] }
+  if (key === 'columns') {
+    const columns = VALUES.filter(v => low.split(',').includes(v))
+    return columns.length > 0 ? { columns } : null
   }
   return null
 }
@@ -111,7 +141,11 @@ export const formatQuery = (query: Query): string =>
     ...(query.group ? [`group:${quoted(query.group)}`] : []),
     ...(query.after ? [`after:${query.after}`] : []),
     ...(query.before ? [`before:${query.before}`] : []),
-    ...(query.sort ? [`sort:${query.down ? '-' : ''}${query.sort}`] : []),
+    ...(query.sort
+      ? [`sort:${quoted(`${query.down ? '-' : ''}${query.sort}${query.of ? `:${query.of}` : ''}`)}`]
+      : []),
+    ...query.show.map(name => `show:${quoted(name)}`),
+    ...(query.columns ? [`columns:${query.columns.join()}`] : []),
     ...query.words.map(quoted),
   ].join(' ')
 
@@ -151,6 +185,25 @@ export function matchesQuery(row: Row, query: Query): boolean {
   )
 }
 
+/** How `show:` and the order call somebody */
+export const keyOf = ({ username, name }: Pick<Bet, 'name' | 'username'>) => username ?? name ?? ''
+
+export const betOf = (row: Row, who: string) =>
+  row.bets.find(b => !b.isYou && plain(keyOf(b)) === plain(who)) ?? null
+
+/** The values of one person in a row. Null: they have no part in it, or it has not started. */
+export function valuesOf(
+  row: Row,
+  who: string | null,
+  isCompared: boolean
+): Omit<Bet, 'name' | 'username' | 'isYou'> | null {
+  if (who === null) {
+    // The score of the user counts all their numbers. Beside others, only those of the wager are fair
+    return (isCompared && row.bets.find(b => b.isYou)) || (row.isMine ? row : null)
+  }
+  return betOf(row, who)
+}
+
 /** Rows without a value come last, whatever the direction. */
 const VALUE: Record<Sort, (row: Row) => string | number | null> = {
   claim: row => plain(row.text),
@@ -162,9 +215,14 @@ const VALUE: Record<Sort, (row: Row) => string | number | null> = {
   payout: row => row.payout,
 }
 
-export function sorted<R extends Row>(rows: R[], { sort, down }: Query): R[] {
+export function sorted<R extends Row>(rows: R[], { sort, down, of, show }: Query): R[] {
   if (!sort) return rows
-  const value = VALUE[sort]
+  const kind = oneOf(VALUES, sort)
+  const value = (row: Row) => {
+    if (!kind || (!of && show.length === 0)) return VALUE[sort](row)
+    const values = valuesOf(row, of, true)
+    return kind === 'numbers' ? (values?.numbers[0] ?? null) : (values?.[kind] ?? null)
+  }
   return [...rows].sort((a, b) => {
     const [x, y] = [value(a), value(b)]
     if (x === y) return 0

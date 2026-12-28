@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { t } from '../i18n'
+import Columns from './Columns'
 import type { Kind, Query, RowState, Sort, Whose } from './claimQuery'
 import { monthsAgo } from './days'
 import type { FullRow } from './rows'
@@ -170,6 +171,7 @@ export default function Filters({
               onChange({
                 sort: (value.replace('-', '') || null) as Sort | null,
                 down: value.startsWith('-'),
+                of: null,
               })
             }
           >
@@ -188,6 +190,7 @@ export default function Filters({
         >
           {showsMore ? t('Fewer filters') : t('More filters')}
         </button>
+        {fitsTable && !isFinished && <Columns {...{ rows, query, onChange }} />}
       </div>
       {showsMore && (
         <div className="flex flex-wrap items-end gap-3">

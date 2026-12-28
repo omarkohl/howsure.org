@@ -269,6 +269,7 @@ describe('the start page', () => {
       waiting: false,
 
       hasBet: true,
+      bets: [],
 
       shared: true,
       left: false,

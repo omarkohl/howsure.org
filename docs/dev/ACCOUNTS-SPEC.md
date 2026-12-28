@@ -465,7 +465,7 @@ claim answers 404, like one that does not exist. For shared wagers see [below](#
 | `GET /tasks`                               | What waits for the user, for the start page         |
 | `GET /me/offline`                          | Lists and open claims, to use without a connection  |
 | `GET /me/stats`                            | Finished claims with all own numbers, and the duels |
-| `GET /claims`, `POST /claims`              | List (of one kind); create with numbers             |
+| `GET /claims`, `POST /claims`              | List (of one kind), with the bets of all; create    |
 | `GET`, `PATCH`, `DELETE /claims/{id}`      | One claim with entries, rounds and result           |
 | `POST /claims/{id}/entries`                | New log entry                                       |
 | `DELETE /claims/{id}/entries/{entry}`      | Not for entries of a round, nor for the only entry  |
@@ -526,6 +526,12 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   them, so this works offline too. The search is a text such as `is:open with:bob` (`claimQuery.ts`); the buttons and selects
   write the same text. It is in the address behind the #, for bookmarks and for coming back: no server and no visit counter gets
   it, but the history of the browser has it.
+- The table compares people: "Columns" adds up to 4 of them, each with the number, the score and what they won or lost, in
+  the search as `show:bob` and `columns:score,payout`. Beside others, the score of the user in a wager is that of the number in the
+  wager alone. The last line has averages, and sums for each unit. The lists of the API have these values in `bets`,
+  which is empty before the start. "See the details" in the rankings opens the table with the wagers of the group.
+- On a wide screen, a click on a row shows it beside the table (`ClaimDrawer.tsx`), and the second one opens its page. The
+  focus stays in the table, so the keys go on through the rows. One can only read there: what one can do is on the page.
 - Keyboard: `shortcuts.ts` has the rules. Components offer shortcuts for as long as they are on the page, and
   the help (`?`) lists exactly these. Single keys do nothing in text fields, in dialogs and with Ctrl, Alt or
   Cmd. They are off until the user turns them on, in the account (WCAG 2.1.4); only then the menu has the help. While they are off, `?` says for 5

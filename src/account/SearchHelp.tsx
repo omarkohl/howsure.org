@@ -12,6 +12,8 @@ const PARTS: [string, Text][] = [
   ['group:"Quiz night"', 'A group that can see it'],
   ['after:2026-09  before:2026-10', 'The day of the result, or on which it is expected'],
   ['sort:day  sort:-score', 'The order. With - the other way round.'],
+  ['show:bob  sort:score:bob', 'Columns of somebody else, to compare. Several are possible.'],
+  ['columns:score,payout', 'Only these columns for each person'],
 ]
 
 /** The search does the same as the filters, only faster for whoever knows it. */

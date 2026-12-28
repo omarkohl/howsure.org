@@ -89,6 +89,13 @@ describe('the rankings of a group', () => {
       'true'
     )
 
+    // The table with the wagers behind it, the others beside the user
+    expect(screen.getByRole('link', { name: 'See the details' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(
+        /^\/wagers#is:finished\+is:wager\+group:\w+\+after:2026\+show:baani\+show:devi$/
+      )
+    )
     const wagers = screen.getByRole('region', { name: 'Wagers' })
     expect(wagers).toHaveTextContent(/More is better/)
     expect(wagers).toHaveTextContent(/at least 5 wagers/)

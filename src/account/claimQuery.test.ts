@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choose, formatQuery, matchesQuery, parseQuery, type Row } from './claimQuery'
+import { choose, formatQuery, matchesQuery, parseQuery, sorted, type Row } from './claimQuery'
 
 const row = (text: string, rest: Partial<Row> = {}): Row => ({
   id: text,
@@ -21,6 +21,7 @@ const row = (text: string, rest: Partial<Row> = {}): Row => ({
   payout: null,
   stakes: null,
   score: null,
+  bets: [],
   groups: [],
   ...rest,
 })
@@ -40,6 +41,51 @@ const ROWS: Row[] = [
   row('Gone', { isWager: true, left: true }),
 ]
 const found = (text: string) => ROWS.filter(r => matchesQuery(r, parseQuery(text))).map(r => r.text)
+
+describe('the columns of others', () => {
+  const bet = (name: string, score: number | null, rest = {}) => ({
+    ...{
+      isYou: false,
+      name,
+      username: name.toLowerCase(),
+      numbers: [5000, 5000],
+      score,
+      payout: null,
+    },
+    ...rest,
+  })
+  const ROWS = [
+    row('Prediction', { score: 0.3 }),
+    row('One', {
+      isWager: true,
+      score: 0.4,
+      bets: [bet('You', 0.1, { isYou: true }), bet('Bob', 0.5)],
+    }),
+    row('Two', {
+      isWager: true,
+      score: 0.4,
+      bets: [bet('You', 0.2, { isYou: true }), bet('Bob', 0.2)],
+    }),
+    row('Theirs', { isWager: true, isMine: false, bets: [bet('Bob', 0.1), bet('Tom', 0.9)] }),
+  ]
+  const order = (text: string) => sorted(ROWS, parseQuery(text)).map(r => r.text)
+
+  it('are in the text, with what they show', () => {
+    const text = 'sort:-score:bob show:bob show:"Aunt Zoe" columns:score,payout'
+    expect(parseQuery(text)).toMatchObject({
+      ...{ sort: 'score', down: true, of: 'bob' },
+      ...{ show: ['bob', 'Aunt Zoe'], columns: ['score', 'payout'] },
+    })
+    expect(formatQuery(parseQuery(text))).toBe(text)
+    expect(formatQuery(parseQuery('sort:"score:Aunt Zoe"'))).toBe('sort:"score:Aunt Zoe"')
+    expect(parseQuery('columns:x sort:day:bob').words).toEqual(['columns:x', 'sort:day:bob'])
+  })
+
+  it('can be what the order is about', () => {
+    expect(order('show:bob sort:score:bob')).toEqual(['Theirs', 'Two', 'One', 'Prediction'])
+    expect(order('show:bob sort:score')).toEqual(['One', 'Two', 'Prediction', 'Theirs']) // only of the wager
+  })
+})
 
 describe('a search', () => {
   it('finds words in the claim, the outcomes and the names, without case and accents', () => {

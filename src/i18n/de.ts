@@ -340,6 +340,28 @@ const de = {
   'Result expected': 'Ergebnis erwartet',
   Result: 'Ergebnis',
   'Your score': 'Deine Punktzahl',
+  Number: 'Zahl',
+  'Won or lost': 'Gewonnen oder verloren',
+  Columns: 'Spalten',
+  'Columns ({n} compared)': 'Spalten ({n} verglichen)',
+  'Compare with': 'Vergleichen mit',
+  'Nobody yet: this needs a wager that has started.':
+    'Noch niemand: Dafür braucht es eine Wette, die begonnen hat.',
+  'Up to {n} people, beside your own columns.':
+    'Bis zu {n} Personen, neben deinen eigenen Spalten.',
+  'For each person': 'Für jede Person',
+  'All of these together': 'Alle hier zusammen',
+  'average of {n}': 'Durchschnitt von {n}',
+  '{won} won, {lost} lost': '{won} gewonnen, {lost} verloren',
+  'Columns of somebody else, to compare. Several are possible.':
+    'Spalten von jemand anderem, zum Vergleichen. Mehrere sind möglich.',
+  'Only these columns for each person': 'Nur diese Spalten für jede Person',
+  'See the details': 'Einzelheiten ansehen',
+  'Close the details': 'Einzelheiten schließen',
+  'Details beside the table': 'Einzelheiten neben der Tabelle',
+  'Open the page': 'Seite öffnen',
+  'Beside others, your score of a wager is that of your number in the wager alone, so that it is fair. Averages are only comparable if they are about the same wagers.':
+    'Neben anderen zählt bei einer Wette nur deine Zahl aus der Wette, damit es fair ist. Durchschnitte sind nur vergleichbar, wenn es um die gleichen Wetten geht.',
   'You win or lose': 'Du gewinnst oder verlierst',
   'Wagers and predictions': 'Wetten und Vorhersagen',
   'What only your groups can see is missing here at the moment.':

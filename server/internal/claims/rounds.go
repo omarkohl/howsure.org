@@ -39,8 +39,7 @@ func (c claim) viewOfRound(viewer int64, r store.Round) Round {
 	for _, b := range r.Bets {
 		p := RoundParticipant{Participant: b.ParticipantID, MaxBet: b.MaxBet}
 		if b.Score != nil {
-			brier := float64(b.Score.Brier) / (certain * certain)
-			p.Brier, p.Payout = &brier, &b.Score.Payout
+			p.Brier, p.Payout = brierOf(b.Score.Brier), &b.Score.Payout
 		}
 		view.Participants = append(view.Participants, p)
 	}
