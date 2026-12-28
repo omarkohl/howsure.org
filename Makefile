@@ -1,12 +1,11 @@
-.PHONY: help dev dev-accounts dev-dir dev-server dev-seed mailpit mailpit-stop build build-accounts image test-image preview lint typecheck lint-watch test test-watch test-ui test-coverage test-e2e test-e2e-headed test-e2e-ui test-e2e-accounts format format-check server-test server-lint server-format scoring-cases api-types precommit install install-playwright clean clean-all
+.PHONY: help dev dev-app dev-dir dev-server dev-seed mailpit mailpit-stop build build-accounts image test-image preview lint typecheck lint-watch test test-watch test-ui test-coverage test-e2e test-e2e-headed test-e2e-ui test-e2e-accounts format format-check server-test server-lint server-format scoring-cases api-types precommit install install-playwright clean clean-all
 
 SHELL := /usr/bin/env bash
 
 help:
 	@printf "Available commands:\n"
 	@printf "\nDevelopment:\n"
-	@printf "  %-28s %s\n" "make dev"                "Start development server"
-	@printf "  %-28s %s\n" "make dev-accounts"       "Start it with the account features and the Go server"
+	@printf "  %-28s %s\n" "make dev"                "Start app and Go server, with new demo data (SEED=no: keep the data)"
 	@printf "  %-28s %s\n" "make dev-seed"           "Add demo accounts with data, and print links to log in"
 	@printf "  %-28s %s\n" "make mailpit"            "Start Mailpit in Docker: it shows the mails of the Go server"
 	@printf "  %-28s %s\n" "make mailpit-stop"       "End it, with all mails in it"
@@ -64,12 +63,16 @@ PROJECTS = $(BROWSERS:%=--project=%)
 install-playwright: install
 	bun x playwright install $(BROWSERS)
 
-dev: install
-	bun x vite
+# The demo data replaces what the demo accounts had. `make dev SEED=no` keeps it. Only yes does it, so that nothing is
+# lost with SEED=false or 0. Not with ?=, as the environment may have a variable of this name.
+SEED = yes
 
 # Vite serves the app and hands /api/ to the Go server
-dev-accounts: install
-	VITE_ACCOUNTS=true $(MAKE) -j2 dev-server dev
+dev: install $(if $(filter yes,$(SEED)),dev-seed)
+	$(MAKE) -j2 dev-server dev-app
+
+dev-app: install
+	bun run dev
 
 # Holds the db. HOWSURE_DB from the environment has no effect on purpose: it may be a real one.
 export DEV_DIR ?= $(CURDIR)/tmp/dev

@@ -6,7 +6,7 @@
 git clone https://github.com/omarkohl/howsure.org.git
 cd howsure.org
 make help        # List all available commands
-make dev         # Start dev server
+make dev         # Start app and server, with demo data
 make test        # Run unit and integration tests
 make build       # Production build
 make lint        # Lint the code
@@ -25,9 +25,10 @@ The account features exist only in a build with `VITE_ACCOUNTS=true`, which need
 `server/`. What it does: [ACCOUNTS-SPEC.md](ACCOUNTS-SPEC.md).
 
 ```bash
-make dev-accounts   # App with the account features, and the server
-make mailpit        # Mails of the server on http://localhost:8025 (dev-accounts starts it too)
-make dev-seed       # Demo accounts with data, and links to log in
+make dev            # App with the account features, and the server with new demo data
+make dev SEED=no    # The same, but the data stays as it is
+make mailpit        # Mails of the server on http://localhost:8025 (make dev starts it too)
+make dev-seed       # Only the demo accounts with data, and links to log in
 make server-test    # Go tests (included in make precommit)
 make server-lint    # Go linter (included too)
 make scoring-cases  # After a change of the scoring in TypeScript: new test cases for Go
@@ -38,7 +39,7 @@ make test-e2e-accounts  # Browser tests with app and server (included too)
 You need [Go](https://go.dev/dl/) 1.27, [golangci-lint](https://golangci-lint.run/) 2 for the linter
 and a C compiler for the race detector in the tests. The mails need [Docker](https://docs.docker.com/engine/install/).
 
-`make dev-accounts` starts Vite on `http://localhost:5173`, the address to open, and the server on
+`make dev` starts Vite on `http://localhost:5173`, the address to open, and the server on
 `127.0.0.1:8087`; Vite hands `/api/` over to it. The database is
 `tmp/dev/db`. Delete the folder to start from zero. `make dev-server` starts only the server, for example to restart it after a change in Go.
 
@@ -46,12 +47,12 @@ The server sends its mails to [Mailpit](https://mailpit.axllent.org/), which del
 `http://localhost:8025`. `make mailpit` starts it in the background; `make mailpit-stop` ends it and forgets the
 mails. `scripts/mailpit.sh` has the version.
 
-`make dev-seed` fills the database with demo accounts, with or without the server running: one with
+`make dev` first runs `make dev-seed`, which also works while the server runs. It fills the database with demo accounts: one with
 predictions and wagers of 18 months, one that has common wagers with it, a new one, and one that the first has
 blocked. Three of them have groups: one as an admin, one without being one. One group has a link to join, and one enough results
 for its rankings. A fifth account is deleted, but its wager with the first one is still there. It prints a login link for each of the
 others. Running it again replaces their claims, also those with other people, and their groups with
-the same ones as of today and leaves other accounts alone. One prediction is expected today, so after noon (UTC) the
+the same ones as of today and leaves other accounts alone; `make dev SEED=no` does not do that. One prediction is expected today, so after noon (UTC) the
 server sends a reminder, at its start or within an hour. It also sends mails about an invitation and a proposed result. The data is in
 `server/cmd/dev-seed/data.go`. It follows the rules of the server, so a
 change of the rules can make it fail.
@@ -69,8 +70,8 @@ HOWSURE_APP_DIR=$PWD/dist-accounts HOWSURE_BASE_URL=http://127.0.0.1:8087 make d
 
 The pictures in `docs/screenshots/` are on [one page](../SCREENSHOTS.md), and `result.webp` is in the README. To replace them:
 
-1. Run `make dev-accounts` and `make dev-seed`, and open the login link of Mia, so that all people are made up. Seed
-   again right before: the days count back from today.
+1. Run `make dev`, and open the login link of Mia, so that all people are made up. Do it
+   right before: the days count back from today.
 2. Use a browser in English with a window of 1280 × 800 (in the developer tools: the device toolbar, at 100%).
 3. Take each picture as in this table. The address comes after `http://localhost:5173`.
 

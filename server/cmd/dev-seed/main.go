@@ -157,14 +157,15 @@ func (s *seeder) run(ctx context.Context) (report string, err error) {
 	}
 	return fmt.Sprintf(`Demo data is in %s
 %s%s
-Start the app, if it is not running:
-  %s dev-accounts
-Then open a link. Each works once, until %s. To use two accounts at the same time, open
+If the app is not running, start it without replacing this data:
+  %[4]s dev SEED=no
+Then open a link. Each works once, until %[5]s. To use two accounts at the same time, open
 the second one in a private window.
 
-To log in again, enter the address on %s/login
-The code is in the newest mail on %s
-Or run this command again: new data, new links.
+To log in again, enter the address on %[6]s/login
+The code is in the newest mail on %[7]s
+For new data and new links:
+  %[4]s dev-seed
 `, s.cfg.db(), replaced, lines.String(), s.cfg.make, s.today.Add(linkLife).Format("2 January"), s.cfg.baseURL,
 		mailpitURL), nil
 }
@@ -614,11 +615,12 @@ func checkTables(ctx context.Context, path string) error {
 		return fmt.Errorf(`database %s: its tables are not those of the present version
 
 If the database is from an earlier state of the development, stop the server, delete the database and
-run make dev-seed again:
+try again:
 
   rm -f '%s'{,-shm,-wal}
 
-This removes everything in it, also the accounts and claims you made yourself`, path, path)
+This removes everything in it, also the accounts and claims you made yourself. To
+keep it, start the app with make dev SEED=no`, path, path)
 	}
 	return nil
 }

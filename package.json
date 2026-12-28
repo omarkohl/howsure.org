@@ -4,7 +4,7 @@
   "description": "Calculate fair betting odds for friendly wagers using Brier scoring.",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "VITE_ACCOUNTS=true vite --clearScreen false",
     "build": "tsc -b && vite build && node scripts/inject-meta.js",
     "build:accounts": "tsc --noEmit && VITE_ACCOUNTS=true vite build --mode accounts --outDir dist-accounts && VITE_ACCOUNTS=true node scripts/inject-meta.js dist-accounts",
     "preview": "vite preview",
