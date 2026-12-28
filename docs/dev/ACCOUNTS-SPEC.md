@@ -536,6 +536,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   the help (`?`) lists exactly these. Single keys do nothing in text fields, in dialogs and with Ctrl, Alt or
   Cmd. They are off until the user turns them on, in the account (WCAG 2.1.4); only then the menu has the help. While they are off, `?` says for 5
   seconds that they are, and how to turn them on.
+  With shortcuts and a keyboard, "New" also has a field that finds people by name. It repeats the table on the left, so nobody else gets it.
   Ctrl or Cmd with Enter always saves a form. In a list, J and K choose a claim, and R asks for its result.
 - "How you use the app" in the account (`userSettings.ts`) can also make the app start with the table in place of the main
   screen. These settings, the language, and the unit and amount of the last wager belong to the account, not to the device:

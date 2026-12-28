@@ -1,7 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { heading, logIn, ok, sent, server, startFakeServer, visit } from '../../test/fakeServer'
+import {
+  heading,
+  logIn,
+  ok,
+  sent,
+  server,
+  startFakeServer,
+  turnOnShortcuts,
+  visit,
+} from '../../test/fakeServer'
 import type { ClaimSummary } from '../claims'
 
 /** The table with the friends, on the start page and in the form for something new */
@@ -308,6 +317,23 @@ describe('a new wager', () => {
         guests: [{ name: 'Guest 1', probabilities: [2000, 8000], maxBet: 200 }],
       },
     ])
+  })
+
+  it('has a field for people beside the table for whoever uses the keyboard', async () => {
+    const { unmount } = await visit('/new')
+    await button('Save')
+    expect(screen.queryByRole('combobox', { name: /^Who bets with you/ })).toBeNull()
+    unmount()
+    turnOnShortcuts()
+    await visit('/new')
+    const field = await screen.findByRole('combobox', { name: /^Who bets with you/ })
+    await userEvent.type(field, 'bo{Enter}')
+    await userEvent.type(field, 'Nora{Enter}')
+    // Both show the same
+    expect(await button('bob')).toHaveAttribute('aria-pressed', 'true')
+    expect(await button(/^Nora/)).toHaveAttribute('aria-pressed', 'true')
+    await click('bob')
+    expect(screen.queryByRole('button', { name: /^Remove bob/ })).toBeNull()
   })
 
   it('can be with somebody new', async () => {

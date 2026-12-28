@@ -66,6 +66,27 @@ test('a day at the desk without a mouse', async ({ page, address }) => {
   await expect(title(page)).toHaveText('My statistics')
 })
 
+test('a wager without a mouse, with people from the form', async ({ page, address }) => {
+  await signUp(page, address)
+  await page.goto('/new')
+  await expect(page.getByRole('textbox', { name: 'Claim' })).toBeVisible()
+  const people = page.getByRole('combobox', { name: /^Who bets with you/ })
+  await expect(people).toBeHidden() // the table is enough
+  await useShortcuts(page)
+  await page.keyboard.press('n')
+  await page.keyboard.type('It will rain')
+  await people.focus()
+  await page.keyboard.type('Nora')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Tom')
+  await page.keyboard.press('Enter')
+  // The table shows the same people
+  for (const name of [/^Nora/, /^Tom/]) {
+    await expect(page.getByRole('button', { name, pressed: true })).toBeVisible()
+  }
+  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeVisible()
+})
+
 test('the app can start with the table', async ({ page, address }) => {
   await signUp(page, address)
   await goByMenu(page, 'Account')
@@ -179,9 +200,9 @@ test.describe('Accessibility', () => {
     await expect(page.getByText('In May')).toBeVisible()
     await check()
     await page.keyboard.press('j')
-    await expect(
-      page.getByRole('complementary').getByRole('heading', { name: 'The café opens' })
-    ).toBeVisible()
+    // The others are of the same moment, so either can be the next
+    const beside = page.getByRole('complementary').getByRole('heading', { level: 2 })
+    await expect(beside).toHaveText(/^(The café opens|Donaudampf)/)
     await page.keyboard.press('Escape')
     await page.keyboard.press('?')
     const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' })

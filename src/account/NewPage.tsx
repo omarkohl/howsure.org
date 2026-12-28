@@ -38,6 +38,9 @@ import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, Page, TextArea } from '../ui'
 import { hasKeyboard } from '../ui/hasKeyboard'
 import Unsaved from './Unsaved'
+import { useSetting } from './userSettings'
+import PeopleField from './PeopleField'
+import { MAX_OTHERS } from './bets'
 import { useLoad } from './useLoad'
 import { useNewClaim, type Done } from './useNewClaim'
 import { QUICK } from './useNewPrediction'
@@ -183,6 +186,8 @@ function NewForm({
     sendAtOnce,
   } = useNewClaim({ name, start, isResult, onDone: leave })
   const { again } = draft
+  // The table shows the same people, and is enough with a mouse or a finger
+  const withoutMouse = useSetting('shortcuts') && hasKeyboard()
   const isBet = plan === 'bet'
   const isBetween = plan === 'between'
   const [isPassing, setIsPassing] = useState(false)
@@ -312,28 +317,37 @@ function NewForm({
           </details>
         </div>
         {!bet.isOfOthers && (
-          <>
-            <div>
-              <h2 className={HEADING}>{t('How likely is it?')}</h2>
-              <NumbersField
-                whose={t('Your')}
-                outcomes={draft.outcomes}
-                numbers={draft.numbers}
-                onChange={numbers => change({ numbers })}
-              />
-              <Certainty numbers={draft.numbers.map(n => n.probability.toNumber())} />
-              <div className="flex flex-wrap gap-x-6">
-                <Why lesson="find" text="How do I find my number?" />
-                {isBet && <Why lesson="honest" text="Can I win more with another number?" />}
-              </div>
-            </div>
-            <TextArea
-              label={t('Why do you think so?')}
-              optional
-              value={draft.note}
-              onChange={note => change({ note })}
+          <div>
+            <h2 className={HEADING}>{t('How likely is it?')}</h2>
+            <NumbersField
+              whose={t('Your')}
+              outcomes={draft.outcomes}
+              numbers={draft.numbers}
+              onChange={numbers => change({ numbers })}
             />
-          </>
+            <Certainty numbers={draft.numbers.map(n => n.probability.toNumber())} />
+            <div className="flex flex-wrap gap-x-6">
+              <Why lesson="find" text="How do I find my number?" />
+              {isBet && <Why lesson="honest" text="Can I win more with another number?" />}
+            </div>
+          </div>
+        )}
+        {withoutMouse && (
+          <PeopleField
+            label={t('Who bets with you? (optional)')}
+            known={known}
+            chosen={people}
+            isFull={people.length >= MAX_OTHERS}
+            onChange={people => changeBet({ people })}
+          />
+        )}
+        {!bet.isOfOthers && (
+          <TextArea
+            label={t('Why do you think so?')}
+            optional
+            value={draft.note}
+            onChange={note => change({ note })}
+          />
         )}
         {(isBet || isBetween) && <StakeFields bet={bet} stakes={stakes} onChange={changeBet} />}
         <ExpectedField
