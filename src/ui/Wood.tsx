@@ -1,4 +1,4 @@
-const Mug = ({ x, y, turn }: { x: number; y: number; turn: number }) => (
+export const Mug = ({ x, y, turn }: { x: number; y: number; turn: number }) => (
   <g transform={`translate(${x} ${y}) rotate(${turn})`}>
     <rect x="12" y="-4" width="12" height="8" rx="4" fill="#fff" />
     <circle r="15" cy="3" fill="#0002" />

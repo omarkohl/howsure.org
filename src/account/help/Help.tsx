@@ -2,13 +2,14 @@ import { QuestionMarkCircleIcon } from '@heroicons/react/24/outline'
 import { useState } from 'react'
 import { t } from '../../i18n'
 import Link from '../../Link'
+import Coaster from '../../ui/Coaster'
 import Sheet from '../../ui/Sheet'
 import { TOPICS, type TopicId } from './topics'
 
 const ICON =
   'flex size-11 items-center justify-center rounded-full text-gray-600 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset'
 const COASTER =
-  'size-full -rotate-12 rounded-full bg-blue-600 p-1 text-xl font-semibold text-white shadow-[0_3px_0_#0003] transition hover:scale-110 hover:rotate-0 focus:outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-blue-500 motion-reduce:transition-none lg:text-3xl'
+  'size-full -rotate-12 rounded-[15%] transition hover:scale-110 hover:rotate-0 focus:outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-blue-500 motion-reduce:transition-none'
 
 /**
  * A small question mark beside a thing that new users wonder about. At most three on a page: with more, nobody sees them,
@@ -34,16 +35,7 @@ export default function Help({
         onClick={() => setIsOpen(true)}
         className={isCoaster ? COASTER : ICON}
       >
-        {isCoaster ? (
-          <span
-            aria-hidden="true"
-            className="flex size-full items-center justify-center rounded-full border-2 border-white/70"
-          >
-            ?
-          </span>
-        ) : (
-          <QuestionMarkCircleIcon aria-hidden="true" className="size-5" />
-        )}
+        {isCoaster ? <Coaster /> : <QuestionMarkCircleIcon aria-hidden="true" className="size-5" />}
       </button>
       <Sheet title={t(title)} isOpen={isOpen} onClose={() => setIsOpen(false)}>
         <div className="min-h-0 space-y-3 overflow-y-auto text-gray-900">
