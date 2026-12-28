@@ -1,6 +1,6 @@
 import type { components } from './api-types'
 
-/** On `/join`, the hash is the token of a link or, from the start page, the id of an invitation to the account. */
+/** On `/join` and `/groups/join`, the hash is the token of a link or, from the start page, the id of an invitation to the account. */
 export const invitationHash = (id: number) => `invitation=${id}`
 
 const idIn = (hash: string) => /^invitation=(\d+)$/.exec(hash)?.[1]

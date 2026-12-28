@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 
+	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
@@ -17,10 +18,6 @@ type seenList struct {
 
 type groupName struct {
 	Name string `json:"name"`
-}
-
-type groupLink struct {
-	Token string `json:"token"`
 }
 
 func answerGroup(w http.ResponseWriter, r *http.Request, group groups.View, err error) {
@@ -116,11 +113,11 @@ func (a *API) removeMember(w http.ResponseWriter, r *http.Request, user store.Us
 }
 
 func (a *API) lookUpGroup(w http.ResponseWriter, r *http.Request, user store.User) {
-	var link groupLink
-	if !readJSON(w, r, &link) {
+	var which claims.Invited
+	if !readJSON(w, r, &which) {
 		return
 	}
-	offer, err := a.Groups.LookUp(r.Context(), user.ID, link.Token)
+	offer, err := a.Groups.LookUp(r.Context(), user.ID, which)
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -129,10 +126,41 @@ func (a *API) lookUpGroup(w http.ResponseWriter, r *http.Request, user store.Use
 }
 
 func (a *API) joinGroup(w http.ResponseWriter, r *http.Request, user store.User) {
-	var link groupLink
-	if !readJSON(w, r, &link) {
+	var which claims.Invited
+	if !readJSON(w, r, &which) {
 		return
 	}
-	group, err := a.Groups.Join(r.Context(), user.ID, link.Token)
+	group, err := a.Groups.Join(r.Context(), user.ID, which)
+	answerGroup(w, r, group, err)
+}
+
+func (a *API) declineGroup(w http.ResponseWriter, r *http.Request, user store.User) {
+	var body struct {
+		Invitation int64 `json:"invitation"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	answerDone(w, r, a.Groups.Decline(r.Context(), user.ID, body.Invitation))
+}
+
+func (a *API) inviteToGroup(w http.ResponseWriter, r *http.Request, user store.User) {
+	var body struct {
+		Username string `json:"username"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	group, err := a.Groups.Invite(r.Context(), user.ID, r.PathValue("id"), body.Username)
+	answerGroup(w, r, group, err)
+	a.GroupInvitationMails.Wake()
+}
+
+func (a *API) withdrawGroupInvitation(w http.ResponseWriter, r *http.Request, user store.User) {
+	invitation, ok := number(w, r, "invitation")
+	if !ok {
+		return
+	}
+	group, err := a.Groups.Withdraw(r.Context(), user.ID, r.PathValue("id"), invitation)
 	answerGroup(w, r, group, err)
 }

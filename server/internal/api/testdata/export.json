@@ -201,5 +201,6 @@
     }
   ],
   "invitations": [],
-  "groups": []
+  "groups": [],
+  "groupInvitations": []
 }

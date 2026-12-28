@@ -218,8 +218,8 @@ const account = {
   'You get no more mails about expected results.':
     'Du bekommst keine Mails über erwartete Ergebnisse mehr.',
   'Turn off mails about invitations?': 'Mails über Einladungen ausschalten?',
-  'You get a mail when somebody invites you to a wager. Without these mails, your start page still shows them.':
-    'Du bekommst eine Mail, wenn dich jemand zu einer Wette einlädt. Auch ohne diese Mails zeigt deine Startseite die Einladungen.',
+  'You get a mail when somebody invites you to a wager or a group. Without these mails, your start page still shows them.':
+    'Du bekommst eine Mail, wenn dich jemand zu einer Wette oder in eine Gruppe einlädt. Auch ohne diese Mails zeigt deine Startseite die Einladungen.',
   'Mails about invitations are off': 'Mails über Einladungen sind aus',
   'You get no more mails about invitations. Your start page still shows them.':
     'Du bekommst keine Mails über Einladungen mehr. Deine Startseite zeigt sie weiterhin.',
@@ -288,8 +288,8 @@ const account = {
   '+ Another person': '+ Noch eine Person',
 
   // Groups
-  'The group is there. Make a link to invite people.':
-    'Die Gruppe ist da. Mach einen Link, um Leute einzuladen.',
+  'The group is there. Now you can invite people.':
+    'Die Gruppe ist da. Jetzt kannst du Leute einladen.',
   'You are in the group now.': 'Du bist jetzt in der Gruppe.',
   'You are in this group already.': 'Du bist schon in dieser Gruppe.',
   'You have left the group.': 'Du hast die Gruppe verlassen.',
@@ -323,11 +323,29 @@ const account = {
   Shared: 'Geteilt',
   Rankings: 'Ranglisten',
   'Rename the group': 'Gruppe umbenennen',
-  'Only an admin can invite people, with a link to this group.':
-    'Nur wer die Gruppe verwaltet, kann mit einem Link Leute einladen.',
+  'Only an admin can invite people to this group.':
+    'Nur wer die Gruppe verwaltet, kann Leute einladen.',
   'There is a new link. Send it to the people whom you want in the group.':
     'Es gibt einen neuen Link. Schick ihn allen, die in die Gruppe sollen.',
-  'Invite people': 'Leute einladen',
+  'Invite with a link': 'Mit einem Link einladen',
+  'Invite friends': 'Freunde einladen',
+  'Whom do you want in the group?': 'Wen möchtest du in der Gruppe haben?',
+  'Name or username': 'Name oder Benutzername',
+  'These are the people from your wagers and groups. Send others the link.':
+    'Hier findest du die Leute aus deinen Wetten und Gruppen. Schick anderen den Link.',
+  '{name} is not invited any more.': '{name} ist nicht mehr eingeladen.',
+  Invited: 'Eingeladen',
+  'Invited until {time}': 'Eingeladen bis {time}',
+  'Has not joined': 'Nicht beigetreten',
+  'You have answered it, or it was withdrawn or is older than 7 days, or you have blocked whoever has sent it. Perhaps the group is gone.':
+    'Du hast sie schon beantwortet, sie wurde zurückgezogen oder ist älter als 7 Tage, oder du hast die Person blockiert, von der sie kommt. Vielleicht gibt es auch die Gruppe nicht mehr.',
+  'Do not join': 'Nicht beitreten',
+  'Do not join?': 'Nicht beitreten?',
+  'The admins of the group see that you have not joined. The invitation ends.':
+    'Wer die Gruppe verwaltet, sieht, dass du nicht beigetreten bist. Die Einladung gilt dann nicht mehr.',
+  'You have not joined the group': 'Du bist der Gruppe nicht beigetreten',
+  'If you change your mind, ask for a new invitation. {link}':
+    'Wenn du es dir anders überlegst, bitte um eine neue Einladung. {link}',
   'The link works for several people until {time}. Whoever has it can join.':
     'Der Link gilt für mehrere Leute bis {time}. Wer ihn hat, kann beitreten.',
   'Replacing…': 'Wird ersetzt…',
@@ -360,8 +378,8 @@ const account = {
   'You cannot make a group without it.': 'Ohne sie kannst du keine Gruppe anlegen.',
   'You are in no group yet.': 'Du bist noch in keiner Gruppe.',
   'You are an admin.': 'Du verwaltest sie.',
-  'Others get in with a link that you send them. To join one of their groups, ask them for it.':
-    'Andere kommen mit einem Link dazu, den du ihnen schickst. Für eine ihrer Gruppen bitte sie um den Link.',
+  'Then you invite friends in the app, and others with a link. To join a group of somebody else, ask them for an invitation.':
+    'Danach lädst du Freunde in der App ein und andere mit einem Link. Für eine Gruppe von jemand anderem bitte um eine Einladung.',
   'Create group': 'Gruppe anlegen',
   'The group needs a name.': 'Die Gruppe braucht einen Namen.',
   'In a group, people show each other their predictions and wagers, and compare how good they are. The others see only what is shared with the group.':
@@ -373,8 +391,8 @@ const account = {
   '{name}, who has been in it for the longest time, becomes admin.':
     '{name} ist am längsten dabei und verwaltet sie dann.',
   '{name} becomes admin.': '{name} verwaltet sie dann.',
-  'You do not see the group any more, and need a link to come back.':
-    'Du siehst die Gruppe nicht mehr und brauchst einen Link, um zurückzukommen.',
+  'You do not see the group any more, and need a link or an invitation to come back.':
+    'Du siehst die Gruppe nicht mehr und brauchst einen Link oder eine Einladung, um zurückzukommen.',
   'The rankings need a connection.': 'Die Ranglisten brauchen eine Verbindung.',
   'This year ({year})': 'Dieses Jahr ({year})',
   'How much better somebody’s Brier score is than the average of the others in the same wager. More is better, and 0 is as good as the others. Guests do not count.':

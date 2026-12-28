@@ -16,7 +16,7 @@ import (
 )
 
 // Version is that of the requests and answers in openapi.yaml, which says when to raise it.
-const Version = "10"
+const Version = "11"
 
 type Config struct {
 	Store     *store.Store
@@ -24,8 +24,8 @@ type Config struct {
 	Claims    *claims.Claims
 	Groups    *groups.Groups
 	Reminders *reminders.Reminders
-	// These two have to run, or nothing is sent.
-	InvitationMails, ResultMails *reminders.Queue
+	// These have to run, or nothing is sent.
+	InvitationMails, GroupInvitationMails, ResultMails *reminders.Queue
 	// BaseURL is the public origin.
 	BaseURL string
 	// ProxyHeader is the header with the client address that the reverse proxy sets; empty without one.
@@ -132,10 +132,13 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"PATCH /api/groups/{id}":                                    a.member(a.renameGroup),
 		"GET /api/groups/{id}/rankings":                             a.member(a.getRankings),
 		"POST /api/groups/{id}/link":                                a.member(a.newGroupLink),
+		"POST /api/groups/{id}/invitations":                         a.member(a.inviteToGroup),
+		"DELETE /api/groups/{id}/invitations/{invitation}":          a.member(a.withdrawGroupInvitation),
 		"PATCH /api/groups/{id}/members/{member}":                   a.member(a.appointAdmin),
 		"DELETE /api/groups/{id}/members/{member}":                  a.member(a.removeMember),
 		"POST /api/groups/lookup":                                   a.memberOrNobody(a.lookUpGroup),
 		"POST /api/groups/join":                                     a.member(a.joinGroup),
+		"POST /api/groups/decline":                                  a.member(a.declineGroup),
 		"GET /api/me/stats":                                         a.member(a.getStats),
 	}
 }

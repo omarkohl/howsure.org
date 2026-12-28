@@ -155,7 +155,7 @@ func TestSeedTwice(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := circles.Join(t.Context(), stranger.ID, linked.Link.Token); err != nil {
+		if _, err := circles.Join(t.Context(), stranger.ID, claims.Invited{Token: &linked.Link.Token}); err != nil {
 			t.Fatal(err)
 		}
 	}

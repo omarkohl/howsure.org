@@ -281,6 +281,7 @@ describe('the start page', () => {
     server['GET /api/tasks'] = ok({
       ...{
         invitations: [],
+        groupInvitations: [],
         rounds: [],
         results: [],
         latest: [],

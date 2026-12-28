@@ -204,6 +204,8 @@ type export struct {
 	// Invitations are those that the user has got and not accepted.
 	Invitations []claims.ExportedReceived `json:"invitations"`
 	Groups      []groups.Exported         `json:"groups"`
+	// GroupInvitations are like Invitations.
+	GroupInvitations []claims.ExportedReceived `json:"groupInvitations"`
 }
 
 type exportedAccount struct {
@@ -257,7 +259,7 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 		fail(w, r, err)
 		return
 	}
-	memberships, err := a.Groups.Export(r.Context(), user.ID)
+	memberships, asked, err := a.Groups.Export(r.Context(), user.ID)
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -291,5 +293,5 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 	for _, b := range records.Blocked {
 		account.Blocked = append(account.Blocked, exportedBlock{b.Username, b.Since.UTC()})
 	}
-	writeJSON(w, http.StatusOK, export{account, all, received, memberships})
+	writeJSON(w, http.StatusOK, export{account, all, received, memberships, asked})
 }

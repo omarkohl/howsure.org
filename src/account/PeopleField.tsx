@@ -17,6 +17,7 @@ export default function PeopleField({
   chosen,
   isFull,
   mayAddGuests = true,
+  onlyKnown = false,
   placeholder = t('Nobody: a prediction'),
   autoFocus = false,
   onChange,
@@ -27,6 +28,8 @@ export default function PeopleField({
   isFull: boolean
   autoFocus?: boolean
   mayAddGuests?: boolean
+  /** Nobody new, also not with a link */
+  onlyKnown?: boolean
   /** While nobody is chosen */
   placeholder?: string
   onChange: (people: Friend[]) => void
@@ -48,7 +51,7 @@ export default function PeopleField({
           ? friend.username
           : undefined,
     })),
-    ...(typed && mayAddGuests && !isKnown && !typed.includes('@')
+    ...(typed && mayAddGuests && !onlyKnown && !isKnown && !typed.includes('@')
       ? [
           {
             friend: guest(typed),
@@ -57,7 +60,7 @@ export default function PeopleField({
           },
         ]
       : []),
-    ...(typed ? waysToInvite(typed).filter(({ friend }) => isNew(friend)) : []),
+    ...(typed && !onlyKnown ? waysToInvite(typed).filter(({ friend }) => isNew(friend)) : []),
   ]
   const add = (friend: Friend | null) => {
     if (friend) onChange([...chosen, friend])

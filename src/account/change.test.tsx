@@ -387,7 +387,14 @@ describe('the start page', () => {
 
   it('asks those who have not answered', async () => {
     server['GET /api/tasks'] = ok({
-      ...{ invitations: [], rounds: [], results: [], latest: [], hasClaims: true },
+      ...{
+        invitations: [],
+        groupInvitations: [],
+        rounds: [],
+        results: [],
+        latest: [],
+        hasClaims: true,
+      },
       payments: { toGet: 0, toPay: 0, forOthers: 0 },
       proposals: [summary('RAIN', 'It rains', false), summary('SNOW', 'It snows', true)],
     })

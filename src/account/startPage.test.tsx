@@ -65,6 +65,7 @@ const claim = (text: string, expectedOn: string): ClaimSummary => ({
 const tasks = (...results: ClaimSummary[]) =>
   ok({
     invitations: [],
+    groupInvitations: [],
     rounds: [],
     proposals: [],
     results,
@@ -147,6 +148,7 @@ describe('the start page', () => {
   it('explains itself to a new account', async () => {
     server[TASKS] = ok({
       invitations: [],
+      groupInvitations: [],
       rounds: [],
       proposals: [],
       results: [],
@@ -203,7 +205,7 @@ describe('the start page', () => {
     await visit('/')
     await section('Do you know the result?')
     const { answer, arrive } = delayed({
-      ...{ invitations: [], rounds: [], proposals: [] },
+      ...{ invitations: [], groupInvitations: [], rounds: [], proposals: [] },
       results: [claim('Of Baani', day(0))],
       latest: [],
       payments: { toGet: 0, toPay: 0, forOthers: 0 },
@@ -299,6 +301,7 @@ describe('the short form above the predictions', () => {
       server[LIST] = ok({ claims: [claim(text, '')] })
       server[TASKS] = ok({
         invitations: [],
+        groupInvitations: [],
         rounds: [],
         proposals: [],
         results: [],

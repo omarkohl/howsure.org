@@ -61,8 +61,8 @@ const help = {
     'Alle, die mitmachen, und die Gruppen, die du wählst. Eine Gruppe sieht die Zahlen erst nach dem Beginn.',
   'You can choose a group only if everybody in the wager belongs to it. A wager never adds anybody to a group.':
     'Du kannst eine Gruppe nur wählen, wenn alle in der Wette dazugehören. Eine Wette fügt nie jemanden zu einer Gruppe hinzu.',
-  'In {page} you make a group, and invite friends with a link.':
-    'Unter {page} machst du eine Gruppe und lädst Freunde mit einem Link ein.',
+  'In {page} you make a group, and invite friends in the app or with a link.':
+    'Unter {page} machst du eine Gruppe und lädst Freunde in der App oder mit einem Link ein.',
   'What does the score say?': 'Was sagt die Punktzahl?',
   'How far your numbers were from what happened: 0 is perfect, 2 is the worst. Always saying 50% gives 0.5 for a question with two answers. So less than that means that you know something.':
     'Wie weit deine Zahlen von dem weg waren, was passiert ist: 0 ist perfekt, 2 ist am schlechtesten. Wer bei zwei Antworten immer 50 % sagt, bekommt 0,5. Weniger heißt also, dass du etwas weißt.',

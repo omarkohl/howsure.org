@@ -36,6 +36,9 @@ const canSeePicture = `(pictures.user_id = ?1
 		WHERE mine.user_id = ?1 AND theirs.user_id = pictures.user_id)
 	OR EXISTS (SELECT 1 FROM invitations
 		WHERE invitations.user_id = ?1 AND inviter_id = pictures.user_id AND declined_at IS NULL
+			AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocks.user_id = ?1 AND blocked_id = inviter_id))
+	OR EXISTS (SELECT 1 FROM group_invitations
+		WHERE group_invitations.user_id = ?1 AND inviter_id = pictures.user_id AND declined_at IS NULL
 			AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocks.user_id = ?1 AND blocked_id = inviter_id)))`
 
 // PicturesFor returns all that a user can see.

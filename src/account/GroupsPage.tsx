@@ -100,7 +100,7 @@ function NewGroup({ onSilence, hasFocus }: { onSilence: () => void; hasFocus: bo
     <Section title={t('New group')}>
       <p className="text-sm text-gray-700">
         {t(
-          'Others get in with a link that you send them. To join one of their groups, ask them for it.'
+          'Then you invite friends in the app, and others with a link. To join a group of somebody else, ask them for an invitation.'
         )}
       </p>
       <Form onSubmit={() => void create()}>

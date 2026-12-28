@@ -145,6 +145,7 @@ describe('reading without a connection', () => {
     const ALL = 'GET /api/me/offline'
     const tasks = {
       invitations: [],
+      groupInvitations: [],
       rounds: [],
       proposals: [],
       results: [],
@@ -293,6 +294,7 @@ describe('reading without a connection', () => {
     await readOnline()
     server['GET /api/tasks'] = ok({
       invitations: [],
+      groupInvitations: [],
       rounds: [],
       proposals: [],
       results: [],
@@ -349,10 +351,10 @@ describe('the copies for reading', () => {
     await visit('/')
     await heading('Hello, omar')
     // The other tab has read something already
-    await (await caches.open('howsure.answers.10.key-of-baani')).put('/x', new Response('{}'))
+    await (await caches.open('howsure.answers.11.key-of-baani')).put('/x', new Response('{}'))
     inAnotherTab(BAANI)
     await heading('Hello, baani')
-    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.10.key-of-baani']))
+    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.11.key-of-baani']))
 
     connect(false)
     cleanup()
@@ -796,6 +798,7 @@ describe('writing without a connection', () => {
     server['GET /api/me'] = answer
     server['GET /api/tasks'] = delayed({
       invitations: [],
+      groupInvitations: [],
       rounds: [],
       proposals: [],
       results: [],

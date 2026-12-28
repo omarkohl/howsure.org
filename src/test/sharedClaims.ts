@@ -95,7 +95,15 @@ export const LINE = {
   logs: [{ participant: 8, ...party('account', 'Baani K.', 'baani') }],
 }
 export const group = (rest: Partial<Group> = {}): Group => ({
-  ...{ id: 'CHOIR', name: 'Choir', admin: true, link: null, shared: [], withdrawn: [] },
+  ...{
+    id: 'CHOIR',
+    name: 'Choir',
+    admin: true,
+    link: null,
+    invited: [],
+    shared: [],
+    withdrawn: [],
+  },
   members: [
     { id: 1, name: 'omar', username: 'omar', admin: true, you: true },
     { id: 2, name: 'Baani K.', username: 'baani', admin: false, you: false },

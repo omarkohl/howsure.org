@@ -81,7 +81,7 @@ export default function PrivacyPage() {
       <Question title={t('What do the others in a group see?')}>
         <p>
           {t(
-            'Your name and username, whether you are an admin, and the order in which people have joined. Whoever has the link of the group sees its name and who is in it after a login. Nothing of your predictions and wagers, unless it is shared with the group. All who are in the group, now or later, see what is shared:'
+            'Your name and username, whether you are an admin, and the order in which people have joined. Whoever has the link of the group, or is invited by an admin, sees its name and who is in it after a login. The admins see who is invited and has not joined. Nothing of your predictions and wagers, unless it is shared with the group. All who are in the group, now or later, see what is shared:'
           )}
         </p>
         <ul className="list-disc space-y-1 pl-5">
@@ -154,7 +154,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             {t(
-              'Your groups: their names, who is in them and since when, who is an admin, the link to join, what is shared with them since when, and when you have deleted or taken back something that was shared. When you leave, or an admin removes you, only wagers stay in which others of the group take part. With the last person the group is deleted.'
+              'Your groups: their names, who is in them and since when, who is an admin, the link to join, who is invited, what is shared with them since when, and when you have deleted or taken back something that was shared. When you leave, or an admin removes you, only wagers stay in which others of the group take part. With the last person the group is deleted.'
             )}
           </li>
           <li>
@@ -191,7 +191,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             {t(
-              'When somebody invites you to a wager. It has their username, but not what it is about.'
+              'When somebody invites you to a wager or a group. It has their username, but not what it is about.'
             )}
           </li>
           <li>

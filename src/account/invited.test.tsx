@@ -62,6 +62,7 @@ const TASKS = 'GET /api/tasks'
 const tasks = (some: object) =>
   ok({
     invitations: [],
+    groupInvitations: [],
     rounds: [],
     proposals: [],
     results: [],
@@ -104,6 +105,25 @@ describe('an invitation on the start page', () => {
     await heading('Baani K. (baani) invites you to a wager')
     expect(sent(LOOKUP)).toEqual([{ invitation: 7 }])
     expect(await screen.findByRole('heading', { name: 'It rains' })).toBeVisible()
+  })
+
+  it('can be to a group, and goes too with whoever is blocked', async () => {
+    server[TASKS] = tasks({
+      invitations: [invitation(7, 'baani')],
+      groupInvitations: [invitation(7, 'baani'), invitation(8, 'tom')],
+    })
+    server[BLOCK] = ok({ people: [{ name: 'baani', username: 'baani' }] })
+    await visit('/')
+    const all = await invitations()
+    expect(all).toHaveLength(3)
+    expect(all[1]).toHaveTextContent(/^baani invites you to a group.*Until /)
+    expect(
+      screen.getByRole('link', { name: 'Look at the invitation of tom to a group' })
+    ).toHaveAttribute('href', '/groups/join#invitation=8')
+    await userEvent.click(screen.getAllByRole('button', { name: 'Block baani' })[1])
+    await confirm('Block')
+    await screen.findByText('baani is blocked.')
+    expect(await invitations()).toHaveLength(1)
   })
 
   it('is something that waits', async () => {

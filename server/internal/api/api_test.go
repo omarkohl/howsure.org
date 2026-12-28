@@ -34,7 +34,7 @@ type site struct {
 	store *store.Store
 	auth  *auth.Auth
 	// These send only when a test says so
-	invitationMails, resultMails *reminders.Queue
+	invitationMails, groupInvitationMails, resultMails *reminders.Queue
 
 	mu    sync.Mutex
 	now   time.Time
@@ -65,6 +65,8 @@ func newSite(t *testing.T, change ...func(*Config)) *site {
 	cfg.Reminders = reminders.New(s.store, s, cfg.BaseURL, s.time)
 	s.invitationMails = reminders.NewInvitations(s.store, s, cfg.BaseURL, s.time)
 	cfg.InvitationMails = s.invitationMails
+	s.groupInvitationMails = reminders.NewGroupInvitations(s.store, s, cfg.BaseURL, s.time)
+	cfg.GroupInvitationMails = s.groupInvitationMails
 	s.resultMails = reminders.NewResults(s.store, s, cfg.BaseURL, s.time)
 	cfg.ResultMails = s.resultMails
 	server.Config.Handler = New(cfg)

@@ -185,7 +185,7 @@ export const TOPICS: Record<TopicId, Topic> = {
         </p>
         <p>
           <Trans
-            text="In {page} you make a group, and invite friends with a link."
+            text="In {page} you make a group, and invite friends in the app or with a link."
             page={<Link to="groups">{t('My groups')}</Link>}
           />
         </p>
