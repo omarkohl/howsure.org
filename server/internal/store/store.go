@@ -24,6 +24,9 @@ type Store struct {
 
 // Open opens the database file, creates it if it is missing, and brings its tables up to date.
 func Open(ctx context.Context, path string) (*Store, error) {
+	if err := createPrivate(path); err != nil {
+		return nil, fmt.Errorf("database %s: %w", path, err)
+	}
 	if err := migrate(ctx, path, migrations()); err != nil {
 		return nil, fmt.Errorf("database %s: %w", path, err)
 	}
@@ -32,6 +35,16 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		return nil, fmt.Errorf("database %s: %w", path, err)
 	}
 	return &Store{db, []byte(rand.Text())}, nil
+}
+
+// createPrivate makes a new file that only its owner can read. SQLite would let everybody on the machine read it, and
+// gives its other files the mode of this one. The mode of an existing file stays: it may be chosen.
+func createPrivate(path string) error {
+	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return err
+	}
+	return f.Close()
 }
 
 // OpenExisting is for a command beside the server, which may be of another version: it changes no tables.

@@ -132,6 +132,24 @@ func TestDataSurvivesReopening(t *testing.T) {
 	}
 }
 
+// The folder can be open to others on the machine.
+func TestOnlyTheOwnerCanReadTheFiles(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "db")
+	s := open(t, path)
+	if err := s.Write(t.Context(), func(tx *Tx) error { return tx.exec(`CREATE TABLE t (x)`) }); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{path, path + "-wal", path + "-shm"} {
+		info, err := os.Stat(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if mode := info.Mode().Perm(); mode != 0o600 {
+			t.Errorf("%s has the mode %o", filepath.Base(name), mode)
+		}
+	}
+}
+
 func TestOpenReportsThePath(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "missing", "db")
 	if _, err := Open(t.Context(), path); err == nil || !strings.Contains(err.Error(), path) {
