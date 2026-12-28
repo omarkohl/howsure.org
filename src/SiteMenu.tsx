@@ -1,4 +1,4 @@
-import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react'
+import { Popover, PopoverBackdrop, PopoverButton, PopoverPanel } from '@headlessui/react'
 import { Bars3Icon } from '@heroicons/react/24/outline'
 import type { ReactNode } from 'react'
 import { t, type Text } from './i18n'
@@ -38,7 +38,9 @@ export default function SiteMenu({
         <span className="sr-only">{name}</span>
         {face ?? <Bars3Icon aria-hidden="true" className="size-7" />}
       </PopoverButton>
-      <PopoverPanel className="absolute top-full right-0 z-40 mt-1 max-h-[calc(100dvh-5rem)] w-[min(34rem,calc(100vw-1.5rem))] overflow-y-auto rounded-3xl bg-white p-3 shadow-xl focus:outline-none">
+      {/* White sheets on yellow are everywhere: without this, the menu is one more of them */}
+      <PopoverBackdrop className="fixed inset-0 z-30 bg-black/30" />
+      <PopoverPanel className="absolute top-full right-0 z-40 mt-1 max-h-[calc(100dvh-5rem)] w-[min(34rem,calc(100vw-1.5rem))] overflow-y-auto rounded-3xl bg-white p-3 shadow-2xl ring-1 ring-black/20 focus:outline-none">
         {({ close }) => (
           <>
             <div className="gap-x-3 sm:columns-2">

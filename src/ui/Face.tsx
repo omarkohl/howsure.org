@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { t } from '../i18n'
 import { usePicture, YOU } from './pictures'
 
-/** Dark enough for white letters, and away from the colors of the table */
+/** Of the user. Not black: that is for what is selected */
+const YOUR_COLOR = '#0b5563'
+
+/** Dark enough for white letters, and away from the colors of the table and of the user */
 const COLORS = [
   '#1f5fbf',
   '#7a2f8f',
-  '#0b6e69',
+  '#c2185b',
   '#a8480b',
   '#47553b',
   '#b3261e',
@@ -65,7 +68,7 @@ export default function Face({
   return (
     <span
       aria-hidden="true"
-      style={{ backgroundColor: person ? colorOf(person.key) : '#2b1d12' }}
+      style={{ backgroundColor: person ? colorOf(person.key) : YOUR_COLOR }}
       className={`${look} text-white`}
     >
       {person ? initials(person.name) : t('You')}
