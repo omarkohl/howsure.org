@@ -76,9 +76,21 @@
   flex-direction: column;
   background: none;
 }
+/* Details beside the table cover nothing of the page */
+.site main {
+  padding-right: var(--drawer, 0px);
+}
+
+/* The browser scrolls to what gets the focus, but does not know that the bars cover a part of the window. Not for the
+   button in the bar itself: the page would jump. */
+html:has(.split-content :focus) {
+  scroll-padding-block: calc(var(--bar, 0px) + 0.75rem) calc(var(--foot, 0px) + 0.75rem);
+}
 @media (width >= 64rem) {
-  .site:has(.split) {
+  html {
     --bar: 4.5rem;
+  }
+  .site:has(.split) {
     --sheet: clamp(30rem, 42vw, 38rem);
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--sheet);

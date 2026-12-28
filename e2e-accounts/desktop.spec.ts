@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, goByMenu, openPart, predict, signUp, test } from './helpers/test'
 
 test.use({ viewport: { width: 1280, height: 800 } })
@@ -85,6 +85,51 @@ test('a wager without a mouse, with people from the form', async ({ page, addres
     await expect(page.getByRole('button', { name, pressed: true })).toBeVisible()
   }
   await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeVisible()
+})
+
+test('no bar covers what has the focus', async ({ page, address }) => {
+  await signUp(page, address)
+  for (let day = 1; day <= 8; day++) await save(page, { text: `It rains on day ${day}` })
+
+  const focused = page.locator(':focus')
+  const isCovered = () =>
+    focused.evaluate(element => {
+      const { left, width, top, bottom } = element.getBoundingClientRect()
+      return [top + 2, bottom - 2].some(y => {
+        const there = document.elementFromPoint(left + width / 2, y)
+        return !there || !(element.contains(there) || there.contains(element))
+      })
+    })
+  /** From one end of the sheet to the other */
+  const walk = async (key: string, end: Locator) => {
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press(key)
+      expect(await isCovered(), await focused.ariaSnapshot()).toBe(false)
+      if (await end.evaluate(element => element === document.activeElement)) return
+    }
+    throw new Error(`${key} did not get to the end`)
+  }
+  const main = page.getByRole('main')
+  // At any one height, everything can be in sight by luck
+  for (const height of [480, 510, 540]) {
+    await page.setViewportSize({ width: 1280, height })
+    await page.goto('/')
+    const links = main.getByRole('link', { name: /It rains on day/ })
+    await expect(links.first()).toBeVisible()
+    await links.first().focus()
+    await walk('Tab', main.getByRole('button', { name: 'New prediction' }))
+    await walk('Shift+Tab', links.first())
+    await page.goto('/new')
+    await page.getByRole('textbox', { name: 'Claim' }).focus()
+    await walk('Tab', main.getByRole('textbox', { name: /^Why do you think so/ }))
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/wagers')
+  await claims(page).first().click()
+  await expect(page.getByRole('complementary')).toBeVisible()
+  await main.getByRole('textbox', { name: 'What do you think will happen?' }).focus()
+  await walk('Tab', main.getByLabel(/^Result expected/))
 })
 
 test('friends side by side use the whole screen, and the statistics are about any of them', async ({

@@ -125,13 +125,20 @@ function Found({
     top.current = topOfOpen()
     setOpen(id)
   }
+  // All of the page makes room, also the form above: index.css has the rule. Before the row is put back below.
+  useLayoutEffect(() => {
+    if (!isBeside) return
+    const { style } = document.documentElement
+    style.setProperty('--drawer', `${drawer}px`)
+    return () => void style.removeProperty('--drawer')
+  }, [isBeside, drawer])
   useLayoutEffect(() => {
     const [before, after] = [top.current, topOfOpen()]
     if (before !== null && after !== null && before !== after) window.scrollBy(0, after - before)
     top.current = null
   }, [isBeside])
   return (
-    <div ref={ref} className="mt-4" style={isBeside ? { paddingRight: drawer } : undefined}>
+    <div ref={ref} className="mt-4">
       {opened && (
         <ClaimDrawer row={opened} width={drawer} onWidth={setWidth} onClose={() => change(null)} />
       )}

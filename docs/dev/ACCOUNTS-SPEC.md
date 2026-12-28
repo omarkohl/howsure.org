@@ -553,6 +553,9 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 - Focus: a field gets it by itself only if typing is clearly the next step, and there is a keyboard (`ui/hasKeyboard.ts`).
   With a touch screen, only a field that somebody has just asked for with a tap: else the keyboard covers what they have
   not read yet.
+- No bar may cover what has the focus. The browser scrolls to it, but does not know the bars: `Split` measures the one at the
+  bottom, and `index.css` keeps the distance. The details beside the table make the page narrower (`--drawer`), except the top bar,
+  whose buttons stay in place.
 - "Accounts and privacy" (`/privacy`) says for users what an account is for, who can read what, and what is
   stored, mailed and deleted. It is in the menu, below each page for visitors, and on the login page, and has to change with the code. If the
   build has analytics, it says so. The FAQ of the calculator links to it.

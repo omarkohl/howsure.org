@@ -1,4 +1,4 @@
-import type { FormHTMLAttributes, ReactNode } from 'react'
+import { useLayoutEffect, useRef, type FormHTMLAttributes, type ReactNode } from 'react'
 
 /** A page with the table beside a white sheet, or above it on a phone. index.css has the grid, which is of the site. */
 export default function Split({
@@ -17,12 +17,32 @@ export default function Split({
   form?: FormHTMLAttributes<HTMLFormElement>
   children: ReactNode
 }) {
+  // It can grow a lot, and must not cover what gets the focus: index.css has the distance
+  const footRef = useRef<HTMLDivElement>(null)
+  const hasFoot = !!foot
+  useLayoutEffect(() => {
+    const bar = footRef.current
+    if (!bar || !window.ResizeObserver) return
+    const { style } = document.documentElement
+    const measure = () => style.setProperty('--foot', `${bar.offsetHeight}px`)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(bar)
+    return () => {
+      observer.disconnect()
+      style.removeProperty('--foot')
+    }
+  }, [hasFoot])
+
   const look = 'split-sheet flex flex-1 flex-col rounded-t-[1.75rem] bg-white lg:rounded-tr-none'
   const sheet = (
     <>
-      <div className="min-w-0 flex-1 px-4 pt-5 pb-8 sm:px-7 lg:pt-7">{children}</div>
+      <div className="split-content min-w-0 flex-1 px-4 pt-5 pb-8 sm:px-7 lg:pt-7">{children}</div>
       {foot && (
-        <div className="sticky bottom-0 z-10 bg-white px-4 py-3 will-change-transform sm:px-7">
+        <div
+          ref={footRef}
+          className="sticky bottom-0 z-10 bg-white px-4 py-3 will-change-transform sm:px-7"
+        >
           {foot}
         </div>
       )}
