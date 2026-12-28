@@ -657,6 +657,14 @@ const de = {
     '„Ich bin sicher“ zu sagen, kostet nichts. Geht es um etwas, und sei es ein Keks, fragen wir uns: Bin ich das wirklich?',
   'That is the point here. A wager shows who sees something that you do not see, and later who was closer to the truth. The amount does not matter much.':
     'Genau darum geht es hier. Eine Wette zeigt, wer etwas sieht, das du nicht siehst, und später, wer näher an der Wahrheit war. Der Betrag ist nicht so wichtig.',
+  'What if there are more than two answers?': 'Was, wenn es mehr als zwei Antworten gibt?',
+  'Then even your favorite is often wrong.': 'Dann ist auch dein Favorit oft falsch.',
+  'Your favorite is the answer that you find most likely. You are wrong if any other answer happens, no matter which.':
+    'Dein Favorit ist die Antwort, die du am wahrscheinlichsten findest. Du liegst falsch, wenn irgendeine andere eintritt, egal welche.',
+  'For example, the weather on Sunday: sun 40%, clouds 35%, rain 25%. Sun is your favorite, but in 60% of such cases it is cloudy or it rains. So you expect to be wrong 6 times in 10.':
+    'Zum Beispiel das Wetter am Sonntag: Sonne 40 %, Wolken 35 %, Regen 25 %. Sonne ist dein Favorit, aber in 60 % solcher Fälle ist es bewölkt oder es regnet. Du erwartest also, 6 von 10 Malen falsch zu liegen.',
+  'That is no mistake. With many answers, one is rarely very sure. Only ask yourself whether it fits: would you be surprised if your favorite did not happen?':
+    'Das ist kein Fehler. Bei vielen Antworten ist man selten sehr sicher. Frag dich nur, ob es passt: Wärst du überrascht, wenn dein Favorit nicht eintritt?',
   'What does 70% mean?': 'Was bedeuten 70 %?',
   'A number for “maybe” that you can check later.':
     'Eine Zahl für „vielleicht“, die man später überprüfen kann.',
@@ -735,6 +743,11 @@ const de = {
     'Keine Antwort ist für dich wahrscheinlicher als die anderen. Das ist so gut wie eine Münze zu werfen.',
   'You expect to be never wrong about this. Really never?':
     'Du erwartest, hier nie falsch zu liegen. Wirklich nie?',
+  'Several answers are equally likely for you, and none is more likely.':
+    'Mehrere Antworten sind für dich gleich wahrscheinlich, und keine ist wahrscheinlicher.',
+  'What does “wrong” mean here?': 'Was heißt hier „falsch“?',
+  'You expect that your most likely answer is wrong about {n} times in 10.':
+    'Du erwartest, dass deine wahrscheinlichste Antwort etwa {n} von 10 Malen falsch ist.',
   'You expect to be wrong almost half of the time.':
     'Du erwartest, fast jedes zweite Mal falsch zu liegen.',
   'You expect to be wrong about 1 time in 3.': 'Du erwartest, etwa 1 von 3 Malen falsch zu liegen.',
