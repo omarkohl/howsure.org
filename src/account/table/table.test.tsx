@@ -171,12 +171,12 @@ describe('who is chosen', () => {
     await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'It snows')
     expect(screen.queryByText('How likely is it?')).toBeNull()
     await click('Bet between Guest 1 and Nora')
-    await heading('Give the device to Guest 1')
+    await heading('What does Guest 1 say?')
     await click('5')
     await click('Next person')
-    await heading('Give the device to Nora')
+    await heading('What does Nora say?')
     await click('2')
-    await click('Show all numbers')
+    await click('Save wager')
     await waitFor(() => expect(sent('POST /api/wagers')).toHaveLength(1))
     expect(sent('POST /api/wagers')).toMatchObject([
       {
@@ -264,7 +264,7 @@ describe('a new bet', () => {
     await click('Guest 1 guest')
     await click('10')
     await click('Bet with Guest 1')
-    await heading('Give the device to Guest 1')
+    await heading('What does Guest 1 say?')
     const number = screen.getByRole('spinbutton', { name: /probability for Yes$/ })
     expect(number).toHaveValue(50) // not that of the user
     await userEvent.clear(number)
@@ -272,12 +272,12 @@ describe('a new bet', () => {
     // The amount of the user is hidden too
     const amount = () => screen.getByRole('spinbutton', { name: 'You bet at most' })
     expect(amount()).toHaveValue(0)
-    await click('Show all numbers')
+    await click('Save wager')
     expect(screen.getByRole('alert')).toHaveTextContent('Say how much is at stake.')
     expect(sent(CREATE)).toEqual([])
     await click('2')
     expect(amount()).toHaveValue(2)
-    await click('Show all numbers')
+    await click('Save wager')
     await waitFor(() => expect(sent(round)).toHaveLength(1))
     expect(sent(CREATE)).toMatchObject([{ text: 'It snows', probabilities: [5000, 5000] }])
     expect(sent(round)).toMatchObject([

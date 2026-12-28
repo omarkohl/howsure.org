@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
 import { expect, predict, signUp, test } from './helpers/test'
 import { commonWager } from './helpers/wager'
+import { answer } from './helpers/vote'
 
 /** The same bet or prediction once more, after its result. */
 
@@ -13,8 +14,6 @@ const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: true })
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true })
-const confirm = (page: Page, name: string) =>
-  page.getByRole('dialog').getByRole('button', { name, exact: true }).click()
 
 /** All agree that it has happened. */
 async function finish(page: Page, other: Page): Promise<void> {
@@ -23,8 +22,7 @@ async function finish(page: Page, other: Page): Promise<void> {
   await button(page, 'Propose').click()
   await expect(button(page, 'Withdraw the proposal')).toBeVisible()
   await other.reload()
-  await button(other, 'Agree').click()
-  await confirm(other, 'Agree')
+  await answer(other, 'Agree')
   await expect(other.getByText(/^Finished wager/)).toBeVisible()
   await page.reload()
   await expect(page.getByText(/^Finished wager/)).toBeVisible()
@@ -61,7 +59,7 @@ test('a finished wager starts once more with the same people', async ({
   await expect(page.getByRole('region', { name: /^Waiting for/ })).toContainText(bob)
 
   await other.goto((await readMail(bobsAddress, 4)).link)
-  await expect(other.getByText('Snow in June')).toBeVisible()
+  await expect(other.getByRole('heading', { name: 'Snow in June' })).toBeVisible()
   await other.getByRole('spinbutton', { name: 'You bet at most' }).fill('5')
   await button(other, 'Take part').click()
   await expect(other.getByText(/the wager has started/)).toBeVisible()
@@ -119,7 +117,7 @@ test.describe('Accessibility', () => {
     await expect(field(page, 'Claim')).toBeVisible()
     await check()
     await button(page, /^Invite/).click()
-    await expect(title(page)).toHaveText(/^Give the device to/)
+    await expect(title(page)).toHaveText(/^What does/)
     await expect(title(page)).toBeFocused()
     await check()
   })

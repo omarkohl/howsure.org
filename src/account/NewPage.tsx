@@ -207,6 +207,7 @@ function NewForm({
         text={draft.text.trim()}
         outcomes={draft.outcomes}
         guests={guests}
+        isYouIn={!isBetween}
         stakes={stakes}
         busy={busy}
         error={error}
@@ -355,14 +356,14 @@ function NewForm({
                 'Nobody is chosen, so this is a prediction just for you. You can still bet on it later.'
               )
             : isBetween
-              ? t('Next, you give the device to {names}, one after the other.', {
+              ? t('Next, you enter what {names} say, one after the other.', {
                   names: listOf(people.map(p => p.name)),
                 })
               : !isBet
                 ? ''
                 : guests.length > 0
                   ? t(
-                      'Next, you give the device to {names}. Nobody sees your number and your amount until then.',
+                      'Next, you enter what {names} say. Until then, your number and your amount stay hidden.',
                       { names: listOf(guests.map(p => p.name)) }
                     )
                   : t('Nobody sees your number before the others have said theirs.')}

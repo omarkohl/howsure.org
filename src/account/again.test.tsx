@@ -134,10 +134,10 @@ describe('betting again', () => {
     await userEvent.type(claim, 'It snows on 24 December 2027')
     server[ROUNDS] = ok({ ...WAGER, id: 'NEXT', askAgain: null, result: null })
     await click('Invite Chau')
-    await heading('Give the device to Baani')
+    await heading('What does Baani say?')
     expect(sent(CREATE)).toEqual([]) // Baani may think of something else
     await click('5')
-    await click('Show all numbers')
+    await click('Save wager')
     await heading('It snows on 24 December 2027')
     expect(sent(CREATE)).toMatchObject([
       {
@@ -232,7 +232,7 @@ describe('a form that is filled in', () => {
     server['GET /api/me/stats'] = NOT_LOGGED_IN
     await click('Invite Chau')
     await click('5')
-    await click('Show all numbers')
+    await click('Save wager')
     await screen.findByRole('link', { name: 'Log in again' })
     await click('Back to the form')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026!')
@@ -251,7 +251,7 @@ describe('a form that is filled in', () => {
     server[ROUNDS] = ok({ ...WAGER, id: 'NEXT', askAgain: null, result: null })
     await click('Invite Chau')
     await click('5')
-    await click('Show all numbers')
+    await click('Save wager')
     await vi.waitFor(() => expect(sent(ROUNDS)).toHaveLength(1))
     await heading('It snows on 24 December 2026!')
     cleanup()
@@ -285,7 +285,7 @@ describe('a form that is filled in', () => {
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026')
     await click('Invite Chau')
     await click('5')
-    await click('Show all numbers')
+    await click('Save wager')
     await heading('Hello, omar')
     expect(sent(CREATE)).toEqual([])
     connect(true)

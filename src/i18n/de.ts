@@ -150,8 +150,6 @@ const de = {
   'Invite {names}': '{names} einladen',
   'Nobody is chosen, so this is a prediction just for you. You can still bet on it later.':
     'Niemand ist gewählt, also ist das eine Vorhersage nur für dich. Du kannst später noch darauf wetten.',
-  'Next, you give the device to {names}. Nobody sees your number and your amount until then.':
-    'Als Nächstes gibst du das Gerät an {names}. Bis dahin sieht niemand deine Zahl und deinen Betrag.',
   'Nobody sees your number before the others have said theirs.':
     'Niemand sieht deine Zahl, bevor die anderen ihre gesagt haben.',
   'A wager has room for 8 people, you included.':
@@ -160,8 +158,6 @@ const de = {
   'Why a stake?': 'Warum ein Einsatz?',
   'Usual amounts': 'Übliche Beträge',
   'You bet at most': 'Du setzt höchstens',
-  'Everyone chooses an amount, and nobody sees it. The lowest one counts for everybody.':
-    'Alle wählen einen Betrag, und niemand sieht ihn. Der niedrigste gilt für alle.',
   'Whoever is further off pays the others, up to this amount.':
     'Wer weiter daneben liegt, bezahlt die anderen, bis zu diesem Betrag.',
   'The others choose their own amounts. The lowest one counts for everybody.':
@@ -171,11 +167,7 @@ const de = {
   'All members of the group see the wager, its numbers and your note, but only after the start.':
     'Alle Mitglieder der Gruppe sehen die Wette, ihre Zahlen und deine Notiz, aber erst nach dem Start.',
   'Only the people in the wager see it.': 'Nur die Beteiligten sehen es.',
-  'Give the device to {name}': 'Gib das Gerät an {name}',
-  '{name}, how likely is it? Nobody sees your number before all have said theirs.':
-    '{name}, wie wahrscheinlich ist das? Niemand sieht deine Zahl, bevor alle ihre gesagt haben.',
   '{name}’s': '{name}:',
-  'Show all numbers': 'Alle Zahlen zeigen',
   'Next person': 'Nächste Person',
 
   // The frame of the site
@@ -481,6 +473,21 @@ const de = {
   'you are one of them': 'auch du',
   'Everybody there, now or later, sees all numbers, notes and amounts, also yours, after the start, and who has to pay. If you take part, you agree to that.':
     'Alle dort, jetzt oder später, sehen nach dem Beginn alle Zahlen, Notizen und Beträge, auch deine, und wer zahlen muss. Wenn du mitmachst, bist du damit einverstanden.',
+  'See the whole wager': 'Die ganze Wette ansehen',
+  Agree: 'Zustimmen',
+  'I do not agree': 'Ich stimme nicht zu',
+  'Next, you enter what {names} say. Until then, your number and your amount stay hidden.':
+    'Als Nächstes gibst du ein, was {names} sagen. Bis dahin bleiben deine Zahl und dein Betrag verborgen.',
+  'Next, you enter what {names} say, one after the other.':
+    'Als Nächstes gibst du nacheinander ein, was {names} sagen.',
+  'Ask {name}, and type in the answers.': 'Frag {name} und gib die Antworten ein.',
+  'Or hand over the device, so that both of you answer without knowing the number of the other. That is the most honest way.':
+    'Oder gib das Gerät weiter, damit ihr beide antwortet, ohne die Zahl des anderen zu kennen. Das ist am ehrlichsten.',
+  'Or hand over the device, so that nobody hears the number before all have said theirs.':
+    'Oder gib das Gerät weiter, damit niemand die Zahl hört, bevor alle ihre gesagt haben.',
+  'Everyone chooses an amount. The lowest one counts for everybody.':
+    'Alle wählen einen Betrag. Der niedrigste gilt für alle.',
+  'Save wager': 'Wette speichern',
   // Good thinking
   'Good thinking': 'Gutes Denken',
   'Good thinking, in 30 seconds': 'Gutes Denken, in 30 Sekunden',
@@ -603,8 +610,6 @@ const de = {
   'Between {names}': 'Zwischen {names}',
   'Say what the bet is about.': 'Sag, worum es bei der Wette geht.',
   'Bet between {names}': 'Wette zwischen {names}',
-  'Next, you give the device to {names}, one after the other.':
-    'Als Nächstes gibst du das Gerät {names}, einem nach dem anderen.',
   'Tap a friend to bet with them': 'Tippe auf jemanden, um zu wetten',
   'Open wagers': 'Offene Wetten',
   'Open predictions': 'Offene Vorhersagen',

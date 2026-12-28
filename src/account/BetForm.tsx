@@ -135,7 +135,7 @@ export function BetForm({ claim, onCancel, ...props }: FormProps) {
           <p className="text-sm wrap-anywhere text-gray-700">
             {guests.length > 0
               ? t(
-                  'Next, you give the device to {names}. Nobody sees your number and your amount until then.',
+                  'Next, you enter what {names} say. Until then, your number and your amount stay hidden.',
                   { names: listOf(guests.map(p => p.name)) }
                 )
               : t('Nobody sees your number before the others have said theirs.')}

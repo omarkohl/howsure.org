@@ -133,7 +133,7 @@ describe('the groups of a new wager', () => {
   const start = async () => {
     await click('button', 'Bet with Chau')
     await click('button', '5')
-    await click('button', 'Show all numbers')
+    await click('button', 'Save wager')
   }
 
   it('are chosen with the first round, and it says what they see', async () => {
@@ -331,7 +331,7 @@ describe('showing a wager to a group later', () => {
   it('needs a connection', async () => {
     server[SNOW] = ok({ ...SEEN, proposals: proposed().proposals })
     const { unmount } = await visit('/claims/SNOW')
-    await heading('It snows')
+    await heading('Baani K. proposes to show this wager to Quiz')
     await waitFor(async () => {
       const [name] = await caches.keys()
       expect(await (await caches.open(name)).match('/claims/SNOW')).toBeDefined()
@@ -353,6 +353,7 @@ describe('the question who sees a wager', () => {
     server[SNOW] = ok(proposed())
     server[VOTE] = ok({ ...SEEN, groups: [{ ...QUIZ, member: false }] })
     await visit('/claims/SNOW')
+    await click('button', 'See the whole wager')
     const card = await screen.findByRole('region', {
       name: 'Baani K. proposes to show this wager to Quiz',
     })
@@ -378,8 +379,6 @@ describe('the question who sees a wager', () => {
     server[VOTE] = ok(WAGER)
     await visit('/claims/SNOW')
     await click('button', 'I do not agree')
-    expect(await dialog()).toHaveTextContent('Your no ends the proposal, and nothing changes')
-    await confirm('I do not agree')
     expect(await screen.findByText(/^Nothing changes about who sees the wager/)).toBeVisible()
   })
 
@@ -398,6 +397,7 @@ describe('the question who sees a wager', () => {
       may: { ...proposed().may, answer: true },
     })
     await visit('/claims/SNOW')
+    await click('button', 'See the whole wager')
     await heading('It snows')
     expect(button('Agree')).toBeVisible()
     await click('button', 'Change my numbers')

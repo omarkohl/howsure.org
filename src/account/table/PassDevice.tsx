@@ -6,16 +6,23 @@ import type { GuestBet } from '../claims'
 import { NumbersField } from '../fields'
 import { focusOnMount } from '../focusOnMount'
 import { numbersFor } from '../ownNumbers'
-import { Button, ErrorText, FormButtons, Page } from '../../ui'
-import Face from '../../ui/Face'
+import { Button, ErrorText } from '../../ui'
+import Bubble from '../../ui/Bubble'
+import { QUESTION } from '../../ui/seats'
+import Split from '../../ui/Split'
+import TableOf, { type Seat } from '../../ui/TableOf'
 import { AmountPicker } from './BetFields'
 import type { Friend } from './people'
 
-/** One guest after the other says a number and an amount, on this device. Nobody sees those of the others. */
+/**
+ * What one guest after the other says. Often the user only asks them, or writes down what is agreed already. Handing
+ * over the device is the more honest way, as nobody sees the numbers of the others.
+ */
 export default function PassDevice({
   text,
   outcomes,
   guests,
+  isYouIn = true,
   stakes,
   busy,
   error,
@@ -25,6 +32,8 @@ export default function PassDevice({
   text: string
   outcomes: Outcome[]
   guests: Friend[]
+  /** Not if the user only writes down a wager between others */
+  isYouIn?: boolean
   stakes: string
   busy: boolean
   error: string | null
@@ -50,35 +59,82 @@ export default function PassDevice({
     if (isLast) onDone(all)
     else setIndex(index + 1)
   }
+  const seats: Seat[] = [
+    ...(isYouIn
+      ? [
+          {
+            id: 'you',
+            name: t('You'),
+            isYou: true,
+            person: null,
+            says: <Bubble isDark>{t('ready')}</Bubble>,
+          },
+        ]
+      : []),
+    ...guests.map((g, i) => ({
+      ...{ id: g.key, name: g.name, isYou: false, isGuest: true, person: g },
+      isBest: i === index,
+      says: (
+        <Bubble isDark={i < index}>{i < index ? t('ready') : i === index ? '?' : t('hm…')}</Bubble>
+      ),
+    })),
+  ]
   return (
-    <Page
+    <Split
       key={guest.key}
-      title={t('Give the device to {name}', { name: guest.name })}
-      headingRef={focusOnMount}
-    >
-      <form
-        noValidate
-        onSubmit={event => {
+      table={
+        <TableOf label={t('Who takes part')} seats={seats}>
+          <p className={QUESTION}>{text}</p>
+        </TableOf>
+      }
+      form={{
+        onSubmit: event => {
           event.preventDefault()
           next()
-        }}
-        className="mt-6 space-y-6"
-      >
-        <div className="flex items-center gap-4 rounded-2xl bg-white p-4">
-          <Face person={guest} isGuest className="size-14 text-lg" />
-          <p className="min-w-0 text-lg font-semibold wrap-anywhere text-gray-900">{text}</p>
+        },
+      }}
+      foot={
+        <div className="flex items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <Button submit wide look="primary">
+              {busy ? t('Saving…') : isLast ? t('Save wager') : t('Next person')}
+            </Button>
+          </div>
+          <div className="shrink-0">
+            <Button look="quiet" onClick={onCancel}>
+              {t('Back to the form')}
+            </Button>
+          </div>
         </div>
-        <p className="text-gray-700">
-          {t('{name}, how likely is it? Nobody sees your number before all have said theirs.', {
-            name: guest.name,
-          })}
-        </p>
-        <NumbersField
-          whose={t('{name}’s', { name: guest.name })}
-          outcomes={outcomes}
-          numbers={bet.numbers}
-          onChange={numbers => change({ numbers })}
-        />
+      }
+    >
+      <h1
+        ref={focusOnMount}
+        tabIndex={-1}
+        className="text-2xl font-semibold wrap-anywhere text-gray-900 focus:outline-none"
+      >
+        {t('What does {name} say?', { name: guest.name })}
+      </h1>
+      <p className="mt-2 text-gray-700">
+        {t('Ask {name}, and type in the answers.', { name: guest.name })}{' '}
+        {isYouIn
+          ? t(
+              'Or hand over the device, so that both of you answer without knowing the number of the other. That is the most honest way.'
+            )
+          : t(
+              'Or hand over the device, so that nobody hears the number before all have said theirs.'
+            )}
+      </p>
+      <div className="mt-6 space-y-7">
+        <div>
+          <h2 className="font-semibold text-gray-900">{t('How likely is it?')}</h2>
+          <NumbersField
+            whose={t('{name}’s', { name: guest.name })}
+            outcomes={outcomes}
+            numbers={bet.numbers}
+            onChange={numbers => change({ numbers })}
+          />
+        </div>
         <section aria-label={t('What is at stake?')} className="space-y-3">
           <h2 className="font-semibold text-gray-900">{t('What is at stake?')}</h2>
           <AmountPicker
@@ -88,21 +144,11 @@ export default function PassDevice({
             onChange={({ maxBet }) => maxBet && change({ maxBet })}
           />
           <p className="text-sm text-gray-600">
-            {t(
-              'Everyone chooses an amount, and nobody sees it. The lowest one counts for everybody.'
-            )}
+            {t('Everyone chooses an amount. The lowest one counts for everybody.')}
           </p>
         </section>
         {(problem || error) && <ErrorText>{problem || error}</ErrorText>}
-        <FormButtons>
-          <Button submit look="primary">
-            {busy ? t('Saving…') : isLast ? t('Show all numbers') : t('Next person')}
-          </Button>
-          <Button look="quiet" onClick={onCancel}>
-            {t('Back to the form')}
-          </Button>
-        </FormButtons>
-      </form>
-    </Page>
+      </div>
+    </Split>
   )
 }

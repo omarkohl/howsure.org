@@ -26,13 +26,13 @@ export async function passDevice(
   await button(page, /^(Bet with|Invite) /).click()
   const names = Object.keys(guests)
   for (const [i, name] of names.entries()) {
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Give the device to ${name}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`What does ${name} say?`)
     for (const [outcome, number] of Object.entries(guests[name])) {
       await page
         .getByRole('spinbutton', { name: `${name}’s probability for ${outcome}` })
         .fill(number)
     }
     await page.getByRole('spinbutton', { name: 'You bet at most' }).fill(amount)
-    await button(page, i < names.length - 1 ? 'Next person' : 'Show all numbers').click()
+    await button(page, i < names.length - 1 ? 'Next person' : 'Save wager').click()
   }
 }

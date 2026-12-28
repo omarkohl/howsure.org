@@ -309,7 +309,7 @@ describe('a change of a claim without a connection', () => {
     await addGuest('Baani')
     await userEvent.click(button('Bet with Baani'))
     await userEvent.click(await screen.findByRole('button', { name: '10' }))
-    await userEvent.click(button('Show all numbers'))
+    await userEvent.click(button('Save wager'))
     expect(await waiting()).toHaveTextContent('Wager: You: Yes 70%; Baani: Yes 50%')
     server['POST /api/claims/RAIN/rounds'] = ok(RAIN)
     connect(true)

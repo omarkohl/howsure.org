@@ -162,11 +162,11 @@ describe('a bet with people who are here', () => {
     await addGuest('Baani')
     await enter(amount(), '10.50')
     await userEvent.click(button('Bet with Baani'))
-    await heading('Give the device to Baani')
+    await heading('What does Baani say?')
     expect(sent(ROUNDS)).toEqual([])
     await enter(number('Baani’s'), '40')
     await userEvent.click(button('5'))
-    await userEvent.click(button('Show all numbers'))
+    await userEvent.click(button('Save wager'))
 
     expect(await screen.findByText('The wager has started.')).toBeVisible()
     expect(await heading('It rains')).toHaveFocus()
@@ -190,7 +190,7 @@ describe('a bet with people who are here', () => {
     await addGuest('Baani')
     await userEvent.click(button('Bet with Baani'))
     await userEvent.click(await screen.findByRole('button', { name: '5' }))
-    await userEvent.click(button('Show all numbers'))
+    await userEvent.click(button('Save wager'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Each guest needs a name.')
     expect(sent(ROUNDS)).toMatchObject([
       { own: { probabilities: [8000, 2000], note: 'Dark', maxBet: 500 } },
@@ -239,12 +239,12 @@ describe('a bet with people who are here', () => {
     expect(await screen.findByText(/^You say/)).toHaveTextContent('Sun 50% · Rain 30% · Snow 20%')
     await addGuest('Baani')
     await userEvent.click(button('Bet with Baani'))
-    await heading('Give the device to Baani')
+    await heading('What does Baani say?')
     await enter(number('Baani’s', 'Sun'), '20')
     await enter(number('Baani’s', 'Rain'), '50')
     await enter(number('Baani’s', 'Snow'), '30')
     await userEvent.click(button('5'))
-    await userEvent.click(button('Show all numbers'))
+    await userEvent.click(button('Save wager'))
     await waitFor(() => expect(sent(ROUNDS)).toHaveLength(1))
     expect(sent(ROUNDS)[0]).toMatchObject({
       guests: [{ name: 'Baani', probabilities: [2000, 5000, 3000] }],

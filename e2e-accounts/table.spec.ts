@@ -26,11 +26,11 @@ test('friends at one table bet with one phone, and find their bets again', async
   await betWithNora(page)
   await button(page, 'Bet with Nora').click()
 
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Give the device to Nora')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('What does Nora say?')
   await expect(page.getByText('80')).toBeHidden()
   await page.getByRole('spinbutton', { name: /probability for Yes$/ }).fill('30')
   await button(page, '5').click()
-  await button(page, 'Show all numbers').click()
+  await button(page, 'Save wager').click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('It rains on Sunday')
   await expect(page.getByText('30%').first()).toBeVisible()
 
@@ -53,7 +53,7 @@ test('a guest gets an account and finds the old bets there', async ({
   await button(page, 'Bet with Nora').click()
   await page.getByRole('spinbutton', { name: /probability for Yes$/ }).fill('30')
   await button(page, '5').click()
-  await button(page, 'Show all numbers').click()
+  await button(page, 'Save wager').click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('It rains on Sunday')
   await page.goto('/')
   await button(page, 'Nora guest').click()
@@ -125,9 +125,9 @@ test('a bet between two guests, whom the user has at the table', async ({ page, 
   await button(page, 'Bet between Nora and Tom').click()
   for (const [name, number, next] of [
     ['Nora', '80', 'Next person'],
-    ['Tom', '30', 'Show all numbers'],
+    ['Tom', '30', 'Save wager'],
   ]) {
-    await expect(page.getByRole('heading', { name: `Give the device to ${name}` })).toBeVisible()
+    await expect(page.getByRole('heading', { name: `What does ${name} say?` })).toBeVisible()
     await page.getByRole('spinbutton', { name: `${name}’s probability for Yes` }).fill(number)
     await button(page, '5').click()
     await button(page, next).click()
