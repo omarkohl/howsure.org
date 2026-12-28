@@ -508,7 +508,7 @@ var miasClaims = []claim{
 		bet: &bet{
 			stakes: "cookies", most: 6, own: numbers{7, []float64{50, 30, 20}, "Everybody likes cheese"},
 			guests: []guest{
-				{"Ben", []float64{20, 70, 10}}, {"Sofía from accounting", []float64{25, 25, 50}},
+				{"Karl", []float64{20, 70, 10}}, {"Sofía from accounting", []float64{25, 25, 50}},
 				{"Jürgen", []float64{33.33, 33.34, 33.33}},
 			},
 		},
@@ -518,15 +518,15 @@ var miasClaims = []claim{
 		numbers: []numbers{yes(180, 40, "")},
 		bet: &bet{
 			stakes: "eur", most: 20, own: yes(178, 65, "The clouds come from the west"),
-			guests: []guest{says("Ben", 30), says("Nora", 85.5), says("Tom", 10)},
+			guests: []guest{says("Karl", 30), says("Nora", 85.5), says("Tom", 10)},
 		},
 		result:   finished(176, 0),
 		received: 170,
 	},
 	{
-		text:    "Ben eats a whole pizza alone",
+		text:    "Karl eats a whole pizza alone",
 		numbers: []numbers{yes(86, 80, "")},
-		bet:     &bet{stakes: "i-was-wrong", most: 1, own: yes(84, 85, ""), guests: []guest{says("Ben", 99)}},
+		bet:     &bet{stakes: "i-was-wrong", most: 1, own: yes(84, 85, ""), guests: []guest{says("Karl", 99)}},
 		result:  finished(83, 1),
 	},
 	{
