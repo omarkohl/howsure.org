@@ -901,6 +901,60 @@ paths:
         '204': { description: Done }
         default: { $ref: '#/components/responses/Error' }
 
+  /pictures:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: The pictures of people that the user can see, the own one included
+      description: |
+        Those of people in a common group or claim, and of those who invite the user. Everybody else has initials.
+      responses:
+        '200': { $ref: '#/components/responses/Pictures' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /pictures/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      summary: One of these pictures
+      description: Another picture gets another id, so browsers can keep it.
+      responses:
+        '200':
+          description: The picture
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Error' }
+
+  /me/picture:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    put:
+      summary: Show a picture instead of the initials
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jpeg]
+              additionalProperties: false
+              properties:
+                jpeg:
+                  type: string
+                  description: A square JPEG in base64, at most 256 pixels wide
+      responses:
+        '200': { $ref: '#/components/responses/Pictures' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Show the initials again
+      responses:
+        '200': { $ref: '#/components/responses/Pictures' }
+        default: { $ref: '#/components/responses/Error' }
+
   /blocks:
     parameters:
       - { $ref: '#/components/parameters/Account' }
@@ -1489,6 +1543,25 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Group' }
+    Pictures:
+      description: All that the user can see
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [pictures]
+            additionalProperties: false
+            properties:
+              pictures:
+                type: array
+                items:
+                  type: object
+                  required: [username, id]
+                  additionalProperties: false
+                  properties:
+                    username: { type: string }
+                    id: { type: string }
+
     People:
       description: People with an account
       content:
@@ -1595,8 +1668,10 @@ components:
             - invitationMails
             - resultMails
             - blocked
+            - picture
           additionalProperties: false
           properties:
+            picture: { description: A JPEG in base64, type: [string, 'null'] }
             key: { type: string }
             username: { type: [string, 'null'] }
             displayName: { type: [string, 'null'] }

@@ -13,6 +13,7 @@ import { encodeWagerToHash } from '../storage/urlHash'
 import { dismissNotice, getAccount, hasAccount, nameOf, useAccount } from './account'
 import { claimPath } from './claims'
 import { loadNewVersion, useOutdated } from './connection'
+import LoadPictures from './LoadPictures'
 import LogOut from './LogOut'
 import { LogOutItem } from './MenuParts'
 import { claimIdOf, type Waiting } from './outbox'
@@ -47,6 +48,7 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
   }
   return (
     <>
+      {!account.unconfirmed && <LoadPictures key={account.key} username={account.username} />}
       <Link
         to="claims"
         current={current}

@@ -498,6 +498,17 @@ const de = {
     one: '{found} von {n} Ergebnis',
     other: '{found} von {n} Ergebnissen',
   },
+  // The picture of the user
+  'This file is no picture that your browser can read. Choose another one.':
+    'Diese Datei ist kein Bild, das dein Browser lesen kann. Wähle eine andere.',
+  'Your picture is saved.': 'Dein Bild ist gespeichert.',
+  'Your picture is removed.': 'Dein Bild ist entfernt.',
+  'Your picture': 'Dein Bild',
+  'Your picture is for people in your groups and wagers, and for those whom you invite.':
+    'Dein Bild sehen Leute aus deinen Gruppen und Wetten, und alle, die du einlädst.',
+  'Change the picture': 'Bild ändern',
+  'Choose a picture': 'Bild auswählen',
+  'Remove the picture': 'Bild entfernen',
   // Why all this?
   'We are often more sure than we should be. Wagers with friends show that in a friendly way, and with practice one gets better. Here is how.':
     'Wir sind uns oft sicherer, als wir sein sollten. Wetten mit Freunden zeigen das auf nette Art, und mit Übung wird man besser. So geht es.',

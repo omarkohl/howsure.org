@@ -8,6 +8,7 @@ import ChangeName from './ChangeName'
 import DeviceSection from './DeviceSection'
 import DeleteAccount from './DeleteAccount'
 import ExportButton from './ExportButton'
+import OwnPicture from './OwnPicture'
 import LogOut from './LogOut'
 import { OfflineNote } from './notes'
 import { asUser, refreshAccount } from './session'
@@ -108,6 +109,7 @@ export default function AccountPage() {
         {message && <p className="mt-2">{message}</p>}
       </div>
       <OfflineNote>You cannot change something here, or log out, without it.</OfflineNote>
+      {hasAccount(account) && <OwnPicture username={account.username} />}
       <dl className="mt-4 space-y-3">
         {hasAccount(account) && (
           <div>

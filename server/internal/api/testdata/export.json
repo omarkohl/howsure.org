@@ -30,7 +30,8 @@
     "reminders": [],
     "invitationMails": [],
     "resultMails": [],
-    "blocked": []
+    "blocked": [],
+    "picture": null
   },
   "claims": [
     {

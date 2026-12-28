@@ -871,7 +871,12 @@ CREATE TABLE former_usernames (
   name_hash BLOB PRIMARY KEY
 ) STRICT, WITHOUT ROWID;
 
--- Mails that deleted accounts have got. They count for the limits, for a day.
+CREATE TABLE pictures (                          -- see "Profile pictures"
+  user_id INTEGER NOT NULL UNIQUE REFERENCES users ON DELETE CASCADE,
+  id TEXT PRIMARY KEY,                           -- random, another one for each picture
+  jpeg BLOB NOT NULL
+) STRICT;
+
 CREATE TABLE guest_links (                       -- see "Guests who get an account"
   token TEXT PRIMARY KEY,
   owner_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
@@ -880,6 +885,7 @@ CREATE TABLE guest_links (                       -- see "Guests who get an accou
   user_id INTEGER REFERENCES users ON DELETE CASCADE  -- who has used it
 ) STRICT, WITHOUT ROWID;
 
+-- Mails that deleted accounts have got. They count for the limits, for a day.
 CREATE TABLE forgotten_mails (
   address_hash BLOB,                            -- as in given_invitations; null: not a mail with a code
   sent_at INTEGER NOT NULL
@@ -929,6 +935,15 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
 - Whoever has joined and sends the request again, as the answer was lost, gets the claim. A second
   invitation to the same claim is refused.
 - Declining a link needs no login: nobody should have to create an account to say no.
+
+### Profile pictures
+
+- Without a picture, a face shows the initials. Guests have none.
+- Seen by: people in a common group or claim, and whoever has an open invitation from the user by username or email
+  address. For everybody else, `GET /pictures/{id}` answers "not found". The page of a link before the login shows initials.
+- The browser cuts out the middle and makes it 256 x 256 pixels. The server takes only a small square JPEG and encodes
+  it again, so nothing goes along that a camera has added, such as the place (`internal/pictures`).
+- Each picture has another id, so browsers keep it for a week. It is in the export, and goes with the account.
 
 ### Guests who get an account
 
@@ -1190,6 +1205,8 @@ no part of the wager: the owner can always change it.
 | `POST /invitations/off`, `/results/off`               | Token from the link in a mail; needs no login     |
 | `POST /guests/link`                                   | Name of a guest: a new link for them              |
 | `POST /guests/lookup`, `/guests/accept`               | Token                                             |
+| `GET /pictures`, `/pictures/{id}`                      | Pictures that the user can see                    |
+| `PUT`, `DELETE /me/picture`                           | The own one                                       |
 | `GET /people`                                         | People of earlier wagers                          |
 | `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them           |
 

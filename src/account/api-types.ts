@@ -1904,6 +1904,146 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/pictures': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The pictures of people that the user can see, the own one included
+     * @description Those of people in a common group or claim, and of those who invite the user. Everybody else has initials.
+     */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Pictures']
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/pictures/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    /**
+     * One of these pictures
+     * @description Another picture gets another id, so browsers can keep it.
+     */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          id: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description The picture */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'image/jpeg': string
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/me/picture': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Show a picture instead of the initials */
+    put: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @description A square JPEG in base64, at most 256 pixels wide */
+            jpeg: string
+          }
+        }
+      }
+      responses: {
+        200: components['responses']['Pictures']
+        default: components['responses']['Error']
+      }
+    }
+    post?: never
+    /** Show the initials again */
+    delete: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Pictures']
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/blocks': {
     parameters: {
       query?: never
@@ -3057,6 +3197,8 @@ export interface components {
      */
     Export: {
       account: {
+        /** @description A JPEG in base64 */
+        picture: string | null
         key: string
         username: string | null
         displayName: string | null
@@ -4070,6 +4212,20 @@ export interface components {
       }
       content: {
         'application/json': components['schemas']['Group']
+      }
+    }
+    /** @description All that the user can see */
+    Pictures: {
+      headers: {
+        [name: string]: unknown
+      }
+      content: {
+        'application/json': {
+          pictures: {
+            username: string
+            id: string
+          }[]
+        }
       }
     }
     /** @description People with an account */

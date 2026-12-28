@@ -32,6 +32,34 @@ const stored = (page: Page) =>
     ...(await caches.keys()).filter(name => name.startsWith('howsure')),
   ])
 
+test('a picture takes the place of the initials, also for those in a wager', async ({
+  page,
+  address,
+  openDevice,
+}) => {
+  const other = await openDevice()
+  await commonWager(page, other, address, 'It snows')
+  const picture = (of: Page) => of.locator('img[src^="/api/pictures/"]')
+  await expect(picture(page)).toHaveCount(0)
+
+  await openAccount(page)
+  const part = page.getByRole('region', { name: 'Your picture' })
+  await page.getByLabel('Your picture').last().setInputFiles('public/og-image.png')
+  await expect(part.getByRole('status')).toHaveText('Your picture is saved.')
+  await expect(picture(page).first()).toBeVisible()
+  await other.reload()
+  await expect(picture(other).first()).toBeVisible()
+
+  await page
+    .getByLabel('Your picture')
+    .last()
+    .setInputFiles({ name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('no picture') })
+  await expect(part.getByRole('alert')).toContainText('Choose another one')
+  await part.getByRole('button', { name: 'Remove the picture' }).click()
+  await expect(part.getByRole('status')).toHaveText('Your picture is removed.')
+  await expect(picture(page)).toHaveCount(0)
+})
+
 test('another address leads to the same account', async ({ page, address, openDevice }) => {
   const name = await signUp(page, address)
   await predict(page, 'The bridge opens', '70')

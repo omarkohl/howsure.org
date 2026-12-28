@@ -73,6 +73,7 @@ export function problemsWith(
     response = document.components.responses[at.split('/').at(-1)!] as typeof response
   }
   if (!response.content) return body === '' ? null : `${where}: has a body`
+  if ('image/jpeg' in response.content) return body === '' ? `${where}: is empty` : null
 
   const schema = `openapi#${at}${pointer('content', 'application/json', 'schema')}`
   const validate = validators.get(schema) ?? ajv.compile({ $ref: schema })

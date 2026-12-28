@@ -3,6 +3,10 @@ import { readMail } from './helpers/mail'
 import { operations, pathOf, problemsWith } from './helpers/openapi'
 import { expect, test } from './helpers/test'
 
+/** A small JPEG, all orange */
+const ORANGE =
+  '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABQb/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCuAkTb/9k='
+
 test('the server answers every request as in openapi.yaml', async ({
   playwright,
   baseURL,
@@ -46,6 +50,10 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', '/payments')
   await send('GET', '/people')
   await send('GET', '/blocks')
+  await send('GET', '/pictures')
+  await send('GET', '/pictures/unknown')
+  await send('PUT', '/me/picture', { jpeg: '' })
+  await send('DELETE', '/me/picture')
   await send('GET', '/groups')
   await send('GET', '/shared')
   await send('PUT', '/blocks/nobody')
@@ -171,6 +179,11 @@ test('the server answers every request as in openapi.yaml', async ({
   const ready = await (await send('GET', wager)).json()
   await send('POST', `${wager}/rounds/1/start`, { version: ready.version })
   await send('GET', wager)
+  await send('PUT', '/me/picture', { jpeg: ORANGE })
+  const { pictures } = await (await send('GET', '/pictures')).json()
+  await send('GET', `/pictures/${pictures[0].id}`)
+  await send('GET', '/me/export')
+  await send('DELETE', '/me/picture')
   await send('GET', '/people')
   await send('PUT', `/blocks/${username}`)
   await send('GET', '/blocks')

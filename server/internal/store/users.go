@@ -144,6 +144,7 @@ type Records struct {
 	// ResultMails is when the mails about proposed results went out.
 	ResultMails []time.Time
 	Blocked     []Known
+	Picture     []byte // nil if there is none
 }
 
 type SentMail struct {
@@ -207,7 +208,10 @@ func (t *Tx) RecordsOf(u User) (r Records, err error) {
 	if r.ResultMails, err = t.sentMails(ResultMails, u.ID); err != nil {
 		return r, err
 	}
-	r.Blocked, err = t.BlockedBy(u.ID)
+	if r.Blocked, err = t.BlockedBy(u.ID); err != nil {
+		return r, err
+	}
+	r.Picture, err = t.PictureOf(u.ID)
 	return r, err
 }
 

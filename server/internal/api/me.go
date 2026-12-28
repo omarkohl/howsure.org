@@ -171,6 +171,8 @@ type exportedAccount struct {
 	// ResultMails are those about proposed results.
 	ResultMails []exportedSentMail `json:"resultMails"`
 	Blocked     []exportedBlock    `json:"blocked"`
+	// Picture is a JPEG in base64, or null.
+	Picture []byte `json:"picture"`
 }
 
 type exportedSession struct {
@@ -218,6 +220,7 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 		me: meOf(user), CreatedAt: records.CreatedAt.UTC(),
 		Sessions: []exportedSession{}, Mails: []exportedMail{}, Reminders: []exportedReminder{},
 		InvitationMails: []exportedSentMail{}, ResultMails: []exportedSentMail{}, Blocked: []exportedBlock{},
+		Picture: records.Picture,
 	}
 	for _, seen := range records.Sessions {
 		account.Sessions = append(account.Sessions, exportedSession{seen.UTC()})

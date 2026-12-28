@@ -382,7 +382,7 @@ describe('the copies for reading', () => {
   it('are not made of the answer to a request from before the session has ended', async () => {
     const { answer, arrive } = delayed(LIST)
     server[OPEN] = answer
-    for (const path of ['me', 'claims?kind=wagers', 'shared', 'groups', 'people']) {
+    for (const path of ['me', 'claims?kind=wagers', 'shared', 'groups', 'people', 'pictures']) {
       server[`GET /api/${path}`] = NOT_LOGGED_IN
     }
     await visit('/claims')

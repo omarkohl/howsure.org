@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { t } from '../i18n'
+import { usePicture, YOU } from './pictures'
 
 /** Dark enough for white letters, and away from the colors of the table */
 const COLORS = [
@@ -24,7 +26,7 @@ const initials = (name: string) =>
 const colorOf = (key: string) =>
   COLORS[[...key].reduce((sum, c) => (sum * 31 + c.codePointAt(0)!) % 9973, 7) % COLORS.length]
 
-/** Whoever has an account is a full circle, a guest an empty one with a dashed line. */
+/** Whoever has an account is a full circle, with a picture if they have one, a guest an empty one with a dashed line. */
 export default function Face({
   person,
   isGuest = false,
@@ -35,6 +37,9 @@ export default function Face({
   isGuest?: boolean
   className?: string
 }) {
+  const picture = usePicture(person ? person.key : YOU)
+  // Without a connection, or if it was replaced a moment ago
+  const [failed, setFailed] = useState<string | null>(null)
   const look = `flex shrink-0 items-center justify-center rounded-full font-semibold ${className}`
   if (person && isGuest) {
     return (
@@ -44,6 +49,17 @@ export default function Face({
       >
         {initials(person.name)}
       </span>
+    )
+  }
+  if (picture && picture !== failed) {
+    return (
+      <img
+        src={picture}
+        alt=""
+        draggable={false}
+        onError={() => setFailed(picture)}
+        className={`shrink-0 rounded-full object-cover ${className}`}
+      />
     )
   }
   return (

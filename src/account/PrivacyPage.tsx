@@ -65,6 +65,10 @@ export default function PrivacyPage() {
           </li>
           <li>Nobody sees your email address.</li>
           <li>
+            If you choose a picture, people in your groups and wagers see it, and those whom you
+            invite by username. Everybody else sees nothing, not even that you have one.
+          </li>
+          <li>
             If you invite somebody by email address or username, the site does not tell you whether
             they have an account. Nor does it tell people that you have blocked them.
           </li>
@@ -118,12 +122,12 @@ export default function PrivacyPage() {
       <Question title="What does the server store?">
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            Your email address, your username, your name if you give one, and what you save:
-            predictions with all their numbers and notes, wagers with names and stakes, and the
-            results, with the time of each. If it had to wait for a connection, that is also when
-            you made it, as your device says. That time counts, and both are shown. It stays until
-            you delete it. A wager that others with an account have joined can only go with all of
-            the accounts.
+            Your email address, your username, your name and your picture if you give them, and what
+            you save: predictions with all their numbers and notes, wagers with names and stakes,
+            and the results, with the time of each. If it had to wait for a connection, that is also
+            when you made it, as your device says. That time counts, and both are shown. It stays
+            until you delete it. A wager that others with an account have joined can only go with
+            all of the accounts.
           </li>
           <li>
             If you change your username, a code that is made from the old one, so that nobody can
