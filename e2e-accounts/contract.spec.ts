@@ -63,6 +63,7 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/me/deletion')
 
   await send('GET', '/health')
+  await send('GET', '/contact')
   await send('POST', '/login', { email: address })
   const { link } = await readMail(address)
   await send('POST', '/login/lookup', { token: link.split('#')[1] })
@@ -405,5 +406,6 @@ test('the server answers every request as in openapi.yaml', async ({
 
   // A reminder takes a day, too long for this test. The Go tests turn them off.
   expect([...succeeded, 'POST /reminders/off'].sort()).toEqual([...operations].sort())
-  expect([...failed, 'GET /health'].sort()).toEqual([...operations].sort())
+  // These two have nothing to refuse
+  expect([...failed, 'GET /health', 'GET /contact'].sort()).toEqual([...operations].sort())
 })
