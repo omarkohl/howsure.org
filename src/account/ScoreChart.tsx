@@ -25,10 +25,13 @@ export default function ScoreChart({
   scored,
   averages,
   guess,
+  name,
 }: {
   scored: Scored[]
   averages: number[]
   guess: number
+  /** Null: of the user */
+  name: string | null
 }) {
   const [active, setActive] = useState<number | null>(null)
   // The scale ends below the worst score, at a multiple of 0.5
@@ -47,7 +50,9 @@ export default function ScoreChart({
   const shown = active === null || active > last ? null : active
   return (
     <section className="min-w-0 space-y-3">
-      <h2 className="text-lg font-semibold text-gray-900">{t('Do you get better?')}</h2>
+      <h2 className="text-lg font-semibold text-gray-900">
+        {name === null ? t('Do you get better?') : t('Does {name} get better?', { name })}
+      </h2>
       <p className="text-sm text-gray-700">
         {t(
           'The higher, the better: 0 is perfect. The results are in the order in which they were known.'
@@ -59,7 +64,7 @@ export default function ScoreChart({
           className="w-full touch-pan-y"
           role="img"
           aria-label={t(
-            'Your scores, one result after the other. The table at the end of the page has the same numbers.'
+            'The scores, one result after the other. The table with the same wagers and predictions has the numbers.'
           )}
           onPointerDown={event => setActive(nearest(event.clientX, event.currentTarget))}
           onPointerMove={event => setActive(nearest(event.clientX, event.currentTarget))}

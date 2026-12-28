@@ -926,7 +926,7 @@ describe('the statistics', () => {
   })
   const tile = (name: string) => screen.getByText(name).closest('div')
   const pick = (name: string) => userEvent.click(screen.getByRole('button', { name }))
-  const amount = () => screen.getByText(/^\d+ of \d+ results?/)
+  const amount = () => screen.getByText(/^(\d+ of )?\d+ results?/)
 
   beforeEach(() => {
     count = 0
@@ -957,10 +957,10 @@ describe('the statistics', () => {
       '75%9 of 12 times. You gave it 70% on average. That fits well.'
     )
     expect(tile('Changing your mind')).toHaveTextContent('–')
-    expect(screen.getByRole('img', { name: /^Your scores, one result after/ })).toBeVisible()
-    expect(screen.getByRole('img', { name: /^What you said against what happened/ })).toBeVisible()
+    expect(screen.getByRole('img', { name: /^The scores, one result after/ })).toBeVisible()
+    expect(screen.getByRole('img', { name: /^What was said against what happened/ })).toBeVisible()
     const rows = within(
-      screen.getByRole('table', { name: 'What you said against what happened' })
+      screen.getByRole('table', { name: 'What was said against what happened' })
     ).getAllByRole('row')
     expect([...rows[1].children].map(cell => cell.textContent)).toEqual([
       '70–80%',
@@ -1019,6 +1019,69 @@ describe('the statistics', () => {
     expect(amount()).toHaveTextContent('1 of 2 results')
     expect(window.location.hash).toBe('#snow')
     expect(screen.queryByRole('group', { name: 'State' })).toBeNull()
+  })
+
+  describe('of somebody else', () => {
+    const bet = (name: string, yes: number, brier: number, payout: number, username = null) => ({
+      ...{ kind: name === 'omar' ? 'you' : username ? 'account' : 'guest', name, username },
+      ...{ probabilities: [yes, 10000 - yes], brier, payout },
+    })
+    const bob = 'bob' as unknown as null
+    /** In a group, without the user */
+    const theirs = (id: string, ...bets: object[]) => ({
+      ...{ id, text: id, expectedOn: null, sharedAt: 9, logs: [] },
+      outcomes: OUTCOMES,
+      result: { outcome: 1, knownOn: '2026-07-01', knownAt: 50, setAt: 50, madeAt: null },
+      wager: { people: [], ...{ waiting: false, disputed: false, stakes: 'eur' }, bets },
+    })
+    const OUTCOMES = ['Yes', 'No'].map((label, i) => ({ id: i + 1, label }))
+
+    beforeEach(() => {
+      server[STATS] = ok({ claims: [finished({})] })
+      server['GET /api/shared'] = ok({
+        groups: [
+          {
+            ...{ id: 'G', name: 'Choir' },
+            shared: [
+              theirs('Sun', bet('Bob', 9000, 0.02, 300, bob), bet('Nora', 4000, 0.72, -300)),
+              theirs('Fog', bet('Bob', 2000, 1.28, -100, bob), bet('Nora', 5000, 0.5, 100)),
+            ],
+          },
+          { ...{ id: 'E', name: 'Empty' }, shared: [] },
+        ],
+      })
+    })
+
+    it('are a choice away, and count what they said in wagers', async () => {
+      await visit('/stats')
+      const whose = await screen.findByRole('combobox', { name: 'Statistics of' })
+      await userEvent.selectOptions(whose, 'Bob')
+      expect(await heading('Statistics of Bob')).toBeVisible()
+      expect(screen.getByText(/^2 results/)).toBeVisible()
+      expect(tile('Average score')).toHaveTextContent('0.65')
+      expect(screen.getByText(/^On average Bob is 85% sure, and right 50%/)).toBeVisible()
+      expect(screen.queryByText('Changing your mind')).toBeNull()
+      expect(screen.getByRole('row', { name: /Nora ?guest 2 1 1$/ })).toBeVisible()
+      expect(screen.getByRole('table', { name: /^Wins, losses/ })).toHaveTextContent('+2.00 €11')
+      // Exactly these are in the table
+      expect(screen.getByRole('link', { name: 'Table' })).toHaveAttribute(
+        'href',
+        '/wagers#is:finished+of:bob+show:bob'
+      )
+      // The menu has those of the user
+      await goByMenu('My statistics')
+      expect(await heading('My statistics')).toBeVisible()
+    })
+
+    it('are offered where the user has no results', async () => {
+      await visit('/stats#group:Choir')
+      expect(await screen.findByText(/^You have no results here/)).toBeVisible()
+      await pick('Nora (guest)')
+      expect(await heading('Statistics of Nora')).toBeVisible()
+      expect(amount()).toHaveTextContent('2 results')
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Seen by' }), 'Empty')
+      expect(screen.getByText('Nothing matches this search.')).toBeVisible()
+    })
   })
 
   it('say when the numbers are too different for a chart', async () => {

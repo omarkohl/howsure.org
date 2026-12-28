@@ -224,7 +224,7 @@ export default function Filters({
 
 const LABEL = 'text-sm font-medium text-gray-700'
 
-function Choice({
+export function Choice({
   label,
   value,
   onChange,

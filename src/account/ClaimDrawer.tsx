@@ -7,7 +7,7 @@ import ClaimNow from './ClaimNow'
 import type { Row } from './claimQuery'
 import { formatDay, isWager, kindInWords, resultInWords, type Claim } from './claims'
 import KindBadge from './KindBadge'
-import { fitted, keepDrawerWidth, LEAST, mostOf, readDrawerWidth } from './drawerWidth'
+import { fitted, keepDrawerWidth, LEAST, mostOf } from './drawerWidth'
 import { CopyNote } from './notes'
 import { useLoad } from './useLoad'
 
@@ -18,9 +18,19 @@ const REST = 200
  * What a row of the table is about, beside the table. It is no dialog: the focus stays in the table, so that the keys go
  * on through the rows. One can only read here. What one can do is on the page of the claim, in one place.
  */
-export default function ClaimDrawer({ row, onClose }: { row: Row; onClose: () => void }) {
+export default function ClaimDrawer({
+  row,
+  width,
+  onWidth,
+  onClose,
+}: {
+  row: Row
+  /** In px */
+  width: number
+  onWidth: (width: number) => void
+  onClose: () => void
+}) {
   const ref = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(readDrawerWidth)
   const [rested, setRested] = useState<string | null>(null)
   useEffect(() => {
     ref.current!.scrollTop = 0
@@ -41,10 +51,10 @@ export default function ClaimDrawer({ row, onClose }: { row: Row; onClose: () =>
   return (
     <aside
       aria-label={t('Details beside the table')}
-      style={{ width: fitted(width, window.innerWidth) }}
+      style={{ width }}
       className="fixed inset-y-0 right-0 z-20 border-l border-gray-300 bg-white shadow-2xl"
     >
-      <Edge width={width} onChange={setWidth} />
+      <Edge width={width} onChange={onWidth} />
       <div ref={ref} className="h-full overflow-y-auto px-6 pt-4 pb-8">
         <div className="flex items-center justify-between gap-4">
           <Link to="claims" suffix={`/${row.id}`}>
@@ -73,12 +83,11 @@ const STEP = 32
 /** The left edge, which one can drag, or move with the arrow keys. */
 function Edge({ width, onChange }: { width: number; onChange: (width: number) => void }) {
   const screen = window.innerWidth
-  const now = fitted(width, screen)
   const onKeyDown = (event: KeyEvent) => {
     const step = { ArrowLeft: STEP, ArrowRight: -STEP }[event.key]
     if (!step) return
     event.preventDefault()
-    const next = fitted(now + step, screen)
+    const next = fitted(width + step, screen)
     onChange(next)
     keepDrawerWidth(next)
   }
@@ -88,7 +97,7 @@ function Edge({ width, onChange }: { width: number; onChange: (width: number) =>
       tabIndex={0}
       aria-label={t('Width of the details')}
       aria-orientation="vertical"
-      aria-valuenow={now}
+      aria-valuenow={width}
       aria-valuemin={LEAST}
       aria-valuemax={mostOf(screen)}
       onKeyDown={onKeyDown}
@@ -101,7 +110,7 @@ function Edge({ width, onChange }: { width: number; onChange: (width: number) =>
         if (event.currentTarget.hasPointerCapture(event.pointerId))
           onChange(fitted(screen - event.clientX, screen))
       }}
-      onLostPointerCapture={() => keepDrawerWidth(now)}
+      onLostPointerCapture={() => keepDrawerWidth(width)}
       className="group absolute inset-y-0 -left-2 z-10 flex w-4 cursor-col-resize touch-none items-center justify-center focus:outline-none"
     >
       <span className="h-12 w-1.5 rounded-full bg-gray-400 group-hover:bg-blue-600 group-focus-visible:h-full group-focus-visible:bg-blue-600" />

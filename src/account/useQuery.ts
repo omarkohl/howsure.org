@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ROUTE_CHANGE_EVENT } from '../routeTable'
 import { formatQuery, parseQuery, type Query } from './claimQuery'
 
 /** What the table shows without anything in the address */
@@ -54,6 +55,16 @@ export function useQuery(start = START) {
     tryToWrite()
     return () => clearTimeout(timer)
   }, [text, start])
+  // A link to the same page with another search, and the way back from it
+  useEffect(() => {
+    const { pathname } = window.location
+    const read = () => {
+      if (window.location.pathname === pathname) setText(toGoOn(textInHash(start)))
+    }
+    const events = ['popstate', ROUTE_CHANGE_EVENT]
+    events.forEach(name => window.addEventListener(name, read))
+    return () => events.forEach(name => window.removeEventListener(name, read))
+  }, [start])
   return {
     text,
     query: parseQuery(text),

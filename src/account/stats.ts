@@ -1,6 +1,6 @@
 import { isDiscreteStake } from '../domain/stakes'
 import type { components } from './api-types'
-import { matchesQuery, type Query, type Row } from './claimQuery'
+import { betOf, matchesQuery, type Query, type Row } from './claimQuery'
 import { blindGuess } from './score'
 
 /** What the finished claims say about the user. All probabilities are in hundredths of a percent. */
@@ -25,6 +25,42 @@ const rowOf = ({ id, text, stakes, knownOn, knownAt, payout, score, duels }: Fin
   result: { outcome: null, knownOn, knownAt },
   ...{ waiting: false, left: false, isDue: false, bets: [] },
 })
+
+/** The finished wagers of somebody else, in the order of their results */
+export const finishedBy = (who: string, rows: Row[]): Finished[] =>
+  rows.flatMap(row => finishedOf(row, who)).sort((a, b) => a.knownAt - b.knownAt)
+
+/**
+ * What somebody else has said in a finished wager. Only this number of theirs is known, not when they changed their mind.
+ * Empty: they have no part in it, or it has no valid result.
+ */
+function finishedOf(row: Row, who: string): Finished[] {
+  const bet = betOf(row, who)
+  const outcome = row.outcomes.findIndex(o => o.id === row.result?.outcome)
+  if (!bet || bet.score === null || !row.result || outcome < 0) return []
+  const { score, payout, numbers } = bet
+  const { knownOn, knownAt = 1 } = row.result
+  return [
+    {
+      ...{
+        id: row.id,
+        text: row.text,
+        outcome,
+        knownOn,
+        knownAt,
+        stakes: row.stakes,
+        payout,
+        score,
+      },
+      numbers: [{ from: knownAt - 1, probabilities: numbers }],
+      duels: row.bets.flatMap(other => {
+        const name = other.name ?? other.username
+        if (other === bet || name === null || other.score === null) return []
+        return [{ name, username: other.username, lead: other.score - score }]
+      }),
+    },
+  ]
+}
 
 const hasScore = (claim: Finished): claim is Scored => claim.score !== null
 

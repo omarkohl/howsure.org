@@ -87,6 +87,69 @@ test('a wager without a mouse, with people from the form', async ({ page, addres
   await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeVisible()
 })
 
+test('friends side by side use the whole screen, and the statistics are about any of them', async ({
+  page,
+  address,
+}) => {
+  await page.setViewportSize({ width: 1800, height: 700 })
+  await signUp(page, address)
+  await useShortcuts(page)
+  for (let i = 0; i < 12; i++) {
+    const response = await page.request.post('/api/wagers', {
+      data: {
+        ...{
+          key: `wager number ${i} of friends`,
+          text: `Tom runs ${i}, however long it takes him`,
+        },
+        ...{ details: '', expectedOn: null, outcomes: ['Yes', 'No'], stakes: 'eur' },
+        participants: [
+          { name: null, probabilities: [7000, 3000], maxBet: 500 },
+          { name: 'Nora', probabilities: [2000, 8000], maxBet: 500 },
+          { name: 'Paul', probabilities: [6000, 4000], maxBet: 500 },
+          { name: 'Lea', probabilities: [5000, 5000], maxBet: 500 },
+        ],
+      },
+    })
+    expect(response.ok()).toBe(true)
+  }
+  const table = page.getByRole('table', { name: 'Wagers and predictions' })
+  const width = async () => (await table.boundingBox())!.width
+  await page.goto('/wagers')
+  await expect(claims(page)).toHaveCount(12)
+  expect(await width()).toBeLessThan(1152)
+  await page.goto('/wagers#show:Nora+show:Paul+show:Lea')
+  await page.reload()
+  await expect(page.getByRole('columnheader', { name: 'Lea', exact: true })).toBeVisible()
+  expect(await width()).toBeGreaterThan(1152)
+
+  // The table makes room, and the row stays under the pointer
+  const row = table.getByRole('row').nth(9)
+  await row.scrollIntoViewIfNeeded()
+  const before = (await row.boundingBox())!.y
+  await row.getByRole('link').click()
+  const beside = page.getByRole('complementary', { name: 'Details beside the table' })
+  await expect(beside).toBeVisible()
+  expect(Math.abs((await row.boundingBox())!.y - before)).toBeLessThan(2)
+  const end = (await beside.boundingBox())!.x
+  const box = (await table.locator('..').boundingBox())!
+  expect(box.x + box.width).toBeLessThanOrEqual(end)
+
+  await page.getByRole('link', { name: 'Open the page' }).click()
+  await page.getByRole('button', { name: 'Resolve' }).click()
+  await page.getByRole('button', { name: 'No', exact: true }).click()
+  await expect(page.getByText('Finished wager: No')).toBeVisible()
+  await goByMenu(page, 'My statistics')
+  await page.getByRole('combobox', { name: 'Statistics of' }).selectOption('Nora (guest)')
+  await expect(title(page)).toHaveText('Statistics of Nora')
+  await expect(page.getByText(/^On average Nora is 80% sure/)).toBeVisible()
+  await title(page).click()
+  await page.keyboard.press('v')
+  await expect(title(page)).toHaveText('Wagers and predictions')
+  await expect(claims(page)).toHaveCount(1)
+  await page.goBack()
+  await expect(title(page)).toHaveText('Statistics of Nora')
+})
+
 test('the app can start with the table', async ({ page, address }) => {
   await signUp(page, address)
   await goByMenu(page, 'Account')
@@ -227,6 +290,12 @@ test.describe('Accessibility', () => {
     const beside = page.getByRole('complementary').getByRole('heading', { level: 2 })
     await expect(beside).toHaveText(/^(The café opens|Donaudampf)/)
     await page.keyboard.press('Escape')
+    await page.goto('/stats#of:Nora')
+    await expect(title(page)).toHaveText('Statistics of Nora')
+    await expect(page.getByText(/^1 result/)).toBeVisible()
+    await check()
+    await goByMenu(page, 'Wagers and predictions')
+    await expect(claims(page).first()).toBeVisible()
     await page.keyboard.press('?')
     const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
     await expect(help).toContainText('Next in the list')

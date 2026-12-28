@@ -64,6 +64,8 @@ export interface Query {
   /** All of them take part */
   people: string[]
   group: string | null
+  /** Only wagers in which this person has said a number, by username or, for a guest, by name */
+  about: string | null
   /** Days, or only the beginning of one, such as 2026-09 */
   after: string | null
   before: string | null
@@ -80,7 +82,7 @@ export interface Query {
 }
 
 export const EVERYTHING: Query = {
-  ...{ state: null, kind: null, whose: null, people: [], group: null },
+  ...{ state: null, kind: null, whose: null, people: [], group: null, about: null },
   ...{ after: null, before: null, sort: null, down: false, words: [] },
   ...{ of: null, show: [], columns: null },
 }
@@ -102,6 +104,7 @@ function meaning(key: string, value: string, query: Query): Partial<Query> | nul
   }
   if (key === 'with' && value) return { people: [...query.people, value] }
   if (key === 'group' && value) return { group: value }
+  if (key === 'of' && value) return { about: value }
   if (key === 'after' && isDay) return { after: value }
   if (key === 'before' && isDay) return { before: value }
   if (key === 'sort') {
@@ -139,6 +142,7 @@ export const formatQuery = (query: Query): string =>
     ...[query.state, query.kind, query.whose].flatMap(v => (v ? [`is:${v}`] : [])),
     ...query.people.map(name => `with:${quoted(name)}`),
     ...(query.group ? [`group:${quoted(query.group)}`] : []),
+    ...(query.about ? [`of:${quoted(query.about)}`] : []),
     ...(query.after ? [`after:${query.after}`] : []),
     ...(query.before ? [`before:${query.before}`] : []),
     ...(query.sort
@@ -166,7 +170,7 @@ const isNamed = (search: string, name: string | null) =>
   name !== null && ` ${plain(name)}`.includes(` ${plain(search)}`)
 
 export function matchesQuery(row: Row, query: Query): boolean {
-  const { state, kind, whose, people, group, after, before, words } = query
+  const { state, kind, whose, people, group, about, after, before, words } = query
   const day = dayOfRow(row)
   const content = plain(
     [row.text, ...row.outcomes.map(o => o.label), ...row.people.map(p => p.name ?? '')].join('\n')
@@ -179,6 +183,7 @@ export function matchesQuery(row: Row, query: Query): boolean {
     (whose === null || row.isMine === (whose === 'mine')) &&
     people.every(n => row.people.some(p => isNamed(n, p.name) || isNamed(n, p.username))) &&
     (group === null || row.groups.some(g => plain(g.name) === plain(group))) &&
+    (about === null || betOf(row, about) !== null) &&
     (after === null || (day !== null && day >= after)) &&
     (before === null || (day !== null && day < before)) &&
     words.every(word => content.includes(plain(word)))

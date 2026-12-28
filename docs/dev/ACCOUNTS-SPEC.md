@@ -396,7 +396,13 @@ It is computed when read, as a deleted entry changes it.
 
 ### Statistics page
 
-It has the search and the filters of the table (`Filters.tsx`), also in the address, and a link to the same rows in the table.
+It is the other view of the table: "Table" and "Statistics" (`ViewSwitch.tsx`) are two addresses with the same heading, search and
+filters, and the search goes along. So one sees which wagers and predictions count: the table also has those
+without a valid result, which get no score.
+
+"Statistics of" chooses the user or anybody whose numbers in finished wagers they can see (`of:bob` in the search). For others
+only these numbers count (`bets` of the lists): the server does not tell their predictions, nor when they changed their mind.
+Where somebody has no results, for example in a group, the page offers those who have some.
 
 It starts with one sentence: how sure the user is on average, and how often they are right. Then "You and your friends"
 counts for each person whose numbers of the wager had the better Brier score (`duels`, from the server). The rest is for digging deeper.
@@ -631,7 +637,8 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
 Chosen with a prototype of three layouts each, on a phone. The pictures show the structure, not the
 final look.
 
-**Width**: from 1024 px, lists, statistics, the start page, "New" and the page of a claim use up to 1152 px, with
+**Width**: beside others, the table is as wide as its columns need, up to the whole screen, and leaves room for the open details.
+Otherwise, from 1024 px, lists, statistics, the start page, "New" and the page of a claim use up to 1152 px, with
 two columns. Other forms and texts stay narrow, as long lines are hard to read.
 
 **Lists**: one table for predictions, wagers and the wagers of others in the own groups, from 896 px; cards below. A click on the head

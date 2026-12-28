@@ -61,42 +61,51 @@ const account = {
 
   // Statistics
   'Do things happen as often as you say?': 'Passiert es so oft, wie du sagst?',
-  'Your numbers are spread out too much to tell yet. This needs at least three results with similar numbers.':
-    'Deine Zahlen liegen noch zu weit auseinander. Dafür braucht es mindestens drei Ergebnisse mit ähnlichen Zahlen.',
-  'On the line, things you called 70% likely happened 70% of the time. Below it, they happened less often than you said, above it more often.':
-    'Auf der Linie ist das, was du mit 70 % bewertet hast, in 70 % der Fälle passiert. Darunter ist es seltener passiert, als du gesagt hast, darüber öfter.',
-  'What you said against what happened. The table below has the same numbers.':
-    'Was du gesagt hast und was passiert ist. Die Tabelle darunter hat dieselben Zahlen.',
-  'You said': 'Du hast gesagt',
+  'Do things happen as often as {name} says?': 'Passiert es so oft, wie {name} sagt?',
+  'Does {name} get better?': 'Wird {name} besser?',
+  'The numbers are spread out too much to tell yet. This needs at least three results with similar numbers.':
+    'Die Zahlen liegen noch zu weit auseinander. Dafür braucht es mindestens drei Ergebnisse mit ähnlichen Zahlen.',
+  'On the line, things called 70% likely happened 70% of the time. Below it, they happened less often than that, above it more often.':
+    'Auf der Linie ist das, was mit 70 % bewertet wurde, in 70 % der Fälle passiert. Darunter ist es seltener passiert, darüber öfter.',
+  'What was said against what happened. The table below has the same numbers.':
+    'Was gesagt wurde und was passiert ist. Die Tabelle darunter hat dieselben Zahlen.',
+  Said: 'Gesagt',
   'It happened': 'Es ist passiert',
-  'What you said against what happened': 'Was du gesagt hast und was passiert ist',
+  'What was said against what happened': 'Was gesagt wurde und was passiert ist',
   'On average': 'Im Schnitt',
   Happened: 'Passiert',
-  'With two outcomes, “Yes 8%” counts as “No 92%”. If you changed your mind, each number counts for as long as you kept it. Groups with fewer than 3 results are left out.':
-    'Bei zwei Antworten zählt „Ja 8 %“ als „Nein 92 %“. Wenn du deine Meinung geändert hast, zählt jede Zahl so lange, wie du bei ihr geblieben bist. Bereiche mit weniger als 3 Ergebnissen fehlen.',
+  'With two outcomes, “Yes 8%” counts as “No 92%”.':
+    'Bei zwei Antworten zählt „Ja 8 %“ als „Nein 92 %“.',
+  'If you changed your mind, each number counts for as long as you kept it.':
+    'Wenn du deine Meinung geändert hast, zählt jede Zahl so lange, wie du bei ihr geblieben bist.',
+  'Groups with fewer than 3 results are left out.':
+    'Bereiche mit weniger als 3 Ergebnissen fehlen.',
   'Do you get better?': 'Wirst du besser?',
   'The higher, the better: 0 is perfect. The results are in the order in which they were known.':
     'Je höher, desto besser: 0 ist perfekt. Die Ergebnisse stehen in der Reihenfolge, in der sie bekannt wurden.',
-  'Your scores, one result after the other. The table at the end of the page has the same numbers.':
-    'Deine Punkte, ein Ergebnis nach dem anderen. Die Tabelle am Ende der Seite hat dieselben Zahlen.',
+  'The scores, one result after the other. The table with the same wagers and predictions has the numbers.':
+    'Die Punkte, ein Ergebnis nach dem anderen. Die Tabelle mit denselben Wetten und Vorhersagen hat die Zahlen.',
   '{claim}{day} · average {value}': '{claim}{day} · Durchschnitt {value}',
   'one result': 'ein Ergebnis',
   'average of the last {WINDOW}': 'Durchschnitt der letzten {WINDOW}',
   'blind guess: {value}': 'blind geraten: {value}',
   'Nothing is finished yet. As soon as one of your predictions has a result, you see here how good it was.':
     'Noch ist nichts beendet. Sobald eine deiner Vorhersagen ein Ergebnis hat, siehst du hier, wie gut sie war.',
-  'With fewer than {n}, the numbers still say more about luck than about you.':
-    'Bei weniger als {n} sagen die Zahlen noch mehr über das Glück als über dich.',
+  'With fewer than {n}, the numbers still say more about luck than about skill.':
+    'Bei weniger als {n} sagen die Zahlen noch mehr über Glück als über Können.',
   'There is no score: these results were known before your first number, or your numbers count in your own copy.':
     'Es gibt keine Punkte: Diese Ergebnisse waren vor deiner ersten Zahl bekannt, oder deine Zahlen zählen in deiner eigenen Kopie.',
   'Average score': 'Punkte im Schnitt',
   'Lead over a blind guess': 'Vorsprung vor blindem Raten',
   '100% is perfect, 0% is as good as guessing.': '100 % ist perfekt, 0 % ist so gut wie geraten.',
   'Your favorite happened': 'Dein Favorit ist eingetreten',
+  'The favorite happened': 'Der Favorit ist eingetreten',
+  '{right} of {claims} times. It got {percent} on average.':
+    '{right} von {claims} Mal. Im Schnitt bekam er {percent}.',
   '{right} of {claims} times. You gave it {percent} on average.':
     '{right} von {claims} Mal. Du hast ihm im Schnitt {percent} gegeben.',
-  'You never had one: your most likely outcomes were equally likely.':
-    'Du hattest nie einen: Deine wahrscheinlichsten Antworten waren gleich wahrscheinlich.',
+  'There never was one: the most likely outcomes were equally likely.':
+    'Es gab nie einen: Die wahrscheinlichsten Antworten waren gleich wahrscheinlich.',
   'Changing your mind': 'Wenn du deine Meinung änderst',
   'The scores of your first and of your last numbers, for the {n} claims that you updated.': {
     one: 'Die Punkte deiner ersten und deiner letzten Zahlen, für die eine Aussage, bei der du sie geändert hast.',
@@ -105,17 +114,25 @@ const account = {
   },
   'Update your numbers when you learn something new. Then you see here whether that helps.':
     'Ändere deine Zahlen, wenn du etwas Neues erfährst. Dann siehst du hier, ob das hilft.',
-  'Your score is the Brier score: 0 is perfect, 2 is the worst. In each claim, a number counts for as long as you kept it. A blind guess gives every outcome the same probability.':
-    'Deine Punkte sind der Brier-Score: 0 ist perfekt, 2 ist am schlechtesten. In jeder Aussage zählt eine Zahl so lange, wie du bei ihr geblieben bist. Blind raten heißt, allen Antworten dieselbe Wahrscheinlichkeit zu geben.',
+  'The score is the Brier score: 0 is perfect, 2 is the worst.':
+    'Die Punkte sind der Brier-Score: 0 ist perfekt, 2 ist am schlechtesten.',
+  'In each claim, a number counts for as long as you kept it.':
+    'In jeder Aussage zählt eine Zahl so lange, wie du bei ihr geblieben bist.',
+  'A blind guess gives every outcome the same probability.':
+    'Blind raten heißt, allen Antworten dieselbe Wahrscheinlichkeit zu geben.',
   'You are a bit too sure.': 'Du bist dir etwas zu sicher.',
+  '{name} is a bit too sure.': '{name} ist sich etwas zu sicher.',
+  '{name} could be more sure.': '{name} könnte sich sicherer sein.',
   'You could be more sure.': 'Du könntest dir sicherer sein.',
   'That fits well.': 'Das passt gut.',
   'It made no difference.': 'Es machte keinen Unterschied.',
   'It helped.': 'Es hat geholfen.',
   'It did not help.': 'Es hat nicht geholfen.',
   'Your best calls': 'Deine besten Vorhersagen',
+  'The best calls': 'Die besten Vorhersagen',
+  'The biggest surprises': 'Die größten Überraschungen',
   'Your biggest surprises': 'Deine größten Überraschungen',
-  'What your wagers brought': 'Was deine Wetten gebracht haben',
+  'What the wagers brought': 'Was die Wetten gebracht haben',
   'Wins, losses and the balance': 'Gewinne, Verluste und der Saldo',
   Balance: 'Saldo',
   Won: 'Gewonnen',

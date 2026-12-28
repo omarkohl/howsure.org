@@ -171,7 +171,7 @@ export default function ClaimTable({
         key={`${sort} ${of}`}
         scope="col"
         aria-sort={isSorted ? (query.down ? 'descending' : 'ascending') : undefined}
-        className={`p-0 align-bottom whitespace-nowrap ${edge} ${sort === 'claim' ? (isCompared ? 'w-1/4' : 'w-2/5') : ''}`}
+        className={`p-0 align-bottom whitespace-nowrap ${edge} ${sort === 'claim' && !isCompared ? 'w-2/5' : ''}`}
       >
         <button
           type="button"
@@ -188,7 +188,10 @@ export default function ClaimTable({
   const totals = people.map(({ who }) => totalsOf(rows, who, isCompared))
   const hasTotals = totals.some(({ scored, payouts }) => scored > 0 || payouts.size > 0)
   return (
-    <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
+    <div
+      // Beside others, only as wide as the columns need
+      className={`overflow-x-auto rounded-2xl border border-gray-200 bg-white ${isCompared ? 'mx-auto w-fit max-w-full min-w-[min(100%,68rem)]' : ''}`}
+    >
       <table className="w-full text-left text-sm text-gray-700">
         <caption className="sr-only">{t('Wagers and predictions')}</caption>
         <thead className="border-b border-gray-200 bg-gray-100 text-xs text-gray-900">
@@ -234,7 +237,7 @@ export default function ClaimTable({
                 <Link
                   to="claims"
                   suffix={`/${row.id}`}
-                  className="block min-w-40 px-3 py-3 wrap-anywhere text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset lg:px-4"
+                  className={`block min-w-40 px-3 py-3 wrap-anywhere text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset lg:px-4 ${isCompared ? 'max-w-96' : ''}`}
                 >
                   <span className="line-clamp-3">{row.text}</span>
                   {!row.isWager && <KindBadge isWager={false} />}

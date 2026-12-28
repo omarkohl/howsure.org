@@ -6,12 +6,13 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
-import { FIELD } from './looks'
+import { FIELD, PAGE_WIDTH } from './looks'
 
 export function Page({
   title,
   wide = false,
   headingRef,
+  below,
   children,
 }: {
   title: string
@@ -19,10 +20,12 @@ export function Page({
   wide?: boolean
   /** To send the user there when the page changes its content */
   headingRef?: Ref<HTMLHeadingElement>
+  /** What decides itself how wide it is */
+  below?: ReactNode
   children: ReactNode
 }) {
-  return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+  const content = (
+    <div className={`${PAGE_WIDTH} ${below ? 'pt-8' : 'py-8'}`}>
       {/* It gets the focus after a navigation, which is no place to act */}
       <h1
         ref={headingRef}
@@ -33,6 +36,13 @@ export function Page({
       </h1>
       {wide ? children : <div className="max-w-2xl">{children}</div>}
     </div>
+  )
+  if (!below) return content
+  return (
+    <>
+      {content}
+      <div className="pb-8">{below}</div>
+    </>
   )
 }
 

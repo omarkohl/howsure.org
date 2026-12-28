@@ -28,12 +28,12 @@ export default function Link({
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     // Already here: a push would drop the hash that holds the wager. A list, a group, or "New" with and
-    // without a result, is another page of the same route.
+    // without a result, or the statistics of somebody else, is another page of the same route.
     const { pathname, search, hash } = window.location
     const isHere =
       to === 'claims' || to === 'groups'
         ? pathname + search === href
-        : to === 'new'
+        : to === 'new' || to === 'stats'
           ? pathname + hash === href
           : routeFromPath(pathname, BASE) === to
     if (isHere) return

@@ -296,6 +296,8 @@ const de = {
   // Statistics
   'On average you are {said}% sure, and right {right}% of the time.':
     'Im Durchschnitt bist du dir zu {said} % sicher und hast in {right} % der Fälle recht.',
+  'On average {name} is {said}% sure, and right {right}% of the time.':
+    'Im Durchschnitt ist sich {name} zu {said} % sicher und hat in {right} % der Fälle recht.',
   'You are a bit too sure. Leave more room for surprises.':
     'Du bist dir etwas zu sicher. Lass mehr Platz für Überraschungen.',
   'You know more than you think: you can be more sure.':
@@ -527,7 +529,24 @@ const de = {
   'Last 12 months': 'Letzte 12 Monate',
   'Last 3 months': 'Letzte 3 Monate',
   'See these in the table': 'Diese in der Tabelle ansehen',
-  'Statistics about these': 'Statistik zu diesen',
+  Table: 'Tabelle',
+  Statistics: 'Statistik',
+  View: 'Ansicht',
+  'Table or statistics': 'Tabelle oder Statistik',
+  'Statistics of': 'Statistik von',
+  'Statistics of {name}': 'Statistik von {name}',
+  '{name} (guest)': '{name} (Gast)',
+  'Only numbers in wagers that you can see count here, not the predictions of {name}.':
+    'Hier zählen nur Zahlen aus Wetten, die du sehen kannst, nicht die Vorhersagen von {name}.',
+  'You have no results here. These people have some:':
+    'Du hast hier keine Ergebnisse. Diese Personen haben welche:',
+  '{name} has no results here. These people have some:':
+    '{name} hat hier keine Ergebnisse. Diese Personen haben welche:',
+  '{name} and the others': '{name} und die anderen',
+  '{name} was closer': '{name} war näher dran',
+  'The other was closer': 'Die andere Person war näher dran',
+  'Wagers with a number of somebody. The statistics are about them then.':
+    'Wetten mit einer Zahl von jemandem. Die Statistik handelt dann von dieser Person.',
   '{n} results': { one: '{n} Ergebnis', other: '{n} Ergebnisse' },
   '{found} of {n} results': {
     one: '{found} von {n} Ergebnis',

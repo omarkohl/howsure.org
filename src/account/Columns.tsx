@@ -4,7 +4,8 @@ import { t, type Text } from '../i18n'
 import Face from '../ui/Face'
 import Sheet from '../ui/Sheet'
 import { account, guest } from './table/people'
-import { keyOf, VALUES, type Bet, type Query, type Row, type Value } from './claimQuery'
+import { peopleIn } from './peopleIn'
+import { keyOf, VALUES, type Query, type Row, type Value } from './claimQuery'
 
 const NAMES: Record<Value, Text> = {
   numbers: 'Number',
@@ -14,17 +15,6 @@ const NAMES: Record<Value, Text> = {
 
 /** With more, one sees no difference any more */
 const MOST = 4
-
-/** Those with whom one can compare, the ones in most wagers first */
-function peopleIn(rows: Row[]): Bet[] {
-  const found = new Map<string, { bet: Bet; n: number }>()
-  for (const bet of rows.flatMap(row => row.bets)) {
-    if (bet.isYou || (!bet.name && !bet.username)) continue
-    const key = keyOf(bet).toLowerCase()
-    found.set(key, { bet, n: (found.get(key)?.n ?? 0) + 1 })
-  }
-  return [...found.values()].sort((a, b) => b.n - a.n).map(({ bet }) => bet)
-}
 
 /** More columns of the table, for whoever wants to compare. Without a choice, there are only those of the user. */
 export default function Columns({
@@ -37,7 +27,7 @@ export default function Columns({
   onChange: (change: Partial<Query>) => void
 }) {
   const [isOpen, setIsOpen] = useState(false)
-  const people = peopleIn(rows)
+  const people = peopleIn(rows.flatMap(row => row.bets))
   const isShown = (key: string) => show.some(s => s.toLowerCase() === key.toLowerCase())
   // Somebody without columns cannot be what the order is about
   const change = (what: Partial<Query>) =>

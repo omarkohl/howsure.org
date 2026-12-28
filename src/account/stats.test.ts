@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { parseQuery, type Row } from './claimQuery'
-import { balances, calibration, extremes, filtered, rivals, summary, type Finished } from './stats'
+import {
+  balances,
+  calibration,
+  extremes,
+  filtered,
+  finishedBy,
+  rivals,
+  summary,
+  type Finished,
+} from './stats'
 
 let count = 0
 /** A claim that was known 100 seconds after 100. The numbers are [from, probabilities], in percent. */
@@ -37,6 +46,37 @@ describe('the user and the others', () => {
         { name: 'Bob', username: null, wagers: 1, closer: 1, farther: 0 },
       ]
     )
+  })
+})
+
+describe('somebody else', () => {
+  const bet = (name: string, score: number | null, isYou = false) => ({
+    ...{ isYou, name, username: null, numbers: [6000, 4000], score, payout: 0 },
+  })
+  const row = (
+    id: string,
+    knownAt: number,
+    bets: Row['bets'],
+    outcome: number | null = 1
+  ): Row => ({
+    ...{ id, text: id, isWager: true, isMine: false, people: [], numbers: [], expectedOn: null },
+    outcomes: ['Yes', 'No'].map((label, i) => ({ id: i + 1, label })),
+    result: { outcome, knownOn: '2026-12-01', knownAt },
+    ...{ waiting: false, left: false, state: null, isDue: false, groups: [] },
+    ...{ payout: null, stakes: 'eur', score: null, bets },
+  })
+
+  it('has the wagers with a number of theirs and a valid result, the oldest first', () => {
+    const rows = [
+      row('new', 300, [bet('Bob', 0.32), bet('omar', 0.5, true)]),
+      row('old', 100, [bet('Bob', 0.32)]),
+      row('without Bob', 200, [bet('Nora', 0.32)]),
+      row('no valid result', 200, [bet('Bob', null)], null),
+    ]
+    const found = finishedBy('bob', rows)
+    expect(found.map(c => c.id)).toEqual(['old', 'new'])
+    expect(found[1].duels).toMatchObject([{ name: 'omar', lead: expect.closeTo(0.18) }])
+    expect(summary(found)).toMatchObject({ score: 0.32, updates: null, favorites: { right: 2 } })
   })
 })
 

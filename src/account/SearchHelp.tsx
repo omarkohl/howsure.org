@@ -9,6 +9,7 @@ const PARTS: [string, Text][] = [
   ['is:wager  is:prediction', 'The kind'],
   ['is:mine  is:others', 'With you, or only between others'],
   ['with:bob  with:"Bob Ross"', 'Who takes part. Several are possible.'],
+  ['of:bob', 'Wagers with a number of somebody. The statistics are about them then.'],
   ['group:"Quiz night"', 'A group that can see it'],
   ['after:2026-09  before:2026-10', 'The day of the result, or on which it is expected'],
   ['sort:day  sort:-score', 'The order. With - the other way round.'],

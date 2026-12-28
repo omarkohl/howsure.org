@@ -174,7 +174,7 @@ test.describe('Predictions', () => {
     await page.getByRole('button', { name: 'OK', exact: true }).click()
     await predict(page, 'My own', '60')
     await goByMenu(page, 'Wagers and predictions')
-    await expect(page.getByRole('main').getByRole('link')).toHaveText([/^My own/])
+    await expect(page.getByRole('table').getByRole('link')).toHaveText([/^My own/])
   })
 
   test('after "Log out on all devices", the others do not show what was typed', async ({
@@ -382,11 +382,11 @@ test.describe('Results', () => {
     // Seven times 0.18 and three times 0.98
     await expect(page.getByText('10 results', { exact: true })).toBeVisible()
     await expect(page.getByText('0.42', { exact: true }).first()).toBeVisible()
-    await expect(page.getByRole('img', { name: /^Your scores/ })).toBeVisible()
-    await expect(page.getByRole('img', { name: /^What you said against/ })).toBeVisible()
+    await expect(page.getByRole('img', { name: /^The scores/ })).toBeVisible()
+    await expect(page.getByRole('img', { name: /^What was said against/ })).toBeVisible()
     await expect(
       page
-        .getByRole('table', { name: /^What you said/ })
+        .getByRole('table', { name: /^What was said/ })
         .getByRole('row')
         .last()
     ).toHaveText('70–80%70%70%10')
