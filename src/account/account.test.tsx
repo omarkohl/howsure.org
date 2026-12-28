@@ -59,6 +59,7 @@ describe('with accounts', () => {
         'Why all this?',
         'Help',
         'Accounts and privacy',
+        'Contact',
       ])
       expect(fetch).not.toHaveBeenCalled()
     })
@@ -341,6 +342,7 @@ describe('with accounts', () => {
         'Calculator without saving',
         'Account',
         'Accounts and privacy',
+        'Contact',
       ])
       expect(inMenu().getByRole('link', { name: 'Calculator without saving' })).toHaveAttribute(
         'href',

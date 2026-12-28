@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	netmail "net/mail"
 	"strings"
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
@@ -29,6 +30,8 @@ type Config struct {
 	BaseURL string
 	// ProxyHeader is the header with the client address that the reverse proxy sets; empty without one.
 	ProxyHeader string
+	// Contact is who runs the site; nil if they do not say it.
+	Contact *netmail.Address
 }
 
 type API struct {
@@ -58,6 +61,7 @@ func New(cfg Config) *API {
 func (a *API) routes() map[string]http.HandlerFunc {
 	return map[string]http.HandlerFunc{
 		"GET /api/health":         a.health,
+		"GET /api/contact":        a.getContact,
 		"POST /api/login":         a.startLogin,
 		"POST /api/login/confirm": a.confirmLogin,
 		"POST /api/login/lookup":  a.lookUpLogin,
@@ -182,6 +186,20 @@ func (a *API) health(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (a *API) getContact(w http.ResponseWriter, _ *http.Request) {
+	type contact struct {
+		Name  string `json:"name"`
+		Email string `json:"email"`
+	}
+	var answer struct {
+		Contact *contact `json:"contact"`
+	}
+	if a.Contact != nil {
+		answer.Contact = &contact{a.Contact.Name, a.Contact.Address}
+	}
+	writeJSON(w, http.StatusOK, answer)
 }
 
 // secure says whether the site is public under https. Only then may cookies be limited to it.

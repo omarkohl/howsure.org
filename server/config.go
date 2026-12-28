@@ -18,6 +18,7 @@ type config struct {
 	smtpURL     *url.URL // exactly one of smtpURL and mailDir is set
 	mailDir     string
 	mailFrom    *mail.Address
+	contact     *mail.Address // nil if not set
 	proxyHeader string
 }
 
@@ -53,6 +54,11 @@ func readConfig(getenv func(string) string) (config, error) {
 	if cfg.mailFrom, err = mail.ParseAddress(getenv("HOWSURE_MAIL_FROM")); err != nil {
 		refuse("HOWSURE_MAIL_FROM must be an email address, with or without a name: HowSure <hello@howsure.example>")
 	}
+	if contact := getenv("HOWSURE_CONTACT"); contact != "" {
+		if cfg.contact, err = mail.ParseAddress(contact); err != nil || cfg.contact.Name == "" {
+			refuse("HOWSURE_CONTACT must be a name with an email address: Ada Lovelace <ada@howsure.example>")
+		}
+	}
 	if !headerName.MatchString(cfg.proxyHeader) {
 		refuse("HOWSURE_PROXY_HEADER must be the name of a header, like X-Forwarded-For")
 	}
@@ -71,6 +77,9 @@ func (c config) warnings() []string {
 	var warnings []string
 	if u.Scheme == "http" {
 		warnings = append(warnings, "HOWSURE_BASE_URL is without HTTPS: others in the network can read everything and take over sessions")
+	}
+	if c.contact == nil {
+		warnings = append(warnings, "HOWSURE_CONTACT is not set: visitors do not learn who runs this site")
 	}
 	if c.proxyHeader == "" {
 		warnings = append(warnings, "HOWSURE_PROXY_HEADER is not set: all visitors together share the limit of login mails for one")

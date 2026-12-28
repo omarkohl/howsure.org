@@ -2,6 +2,7 @@ package main
 
 import (
 	"maps"
+	"net/mail"
 	"strings"
 	"testing"
 )
@@ -37,6 +38,7 @@ func TestConfigAcceptsAllVariables(t *testing.T) {
 		"HOWSURE_ADDR":         "127.0.0.1:9000",
 		"HOWSURE_APP_DIR":      "dist",
 		"HOWSURE_BASE_URL":     "http://localhost:5173/",
+		"HOWSURE_CONTACT":      "Ada Lovelace <ada@howsure.example>",
 		"HOWSURE_DB":           "tmp/db",
 		"HOWSURE_MAIL_DIR":     "tmp/mails",
 		"HOWSURE_MAIL_FROM":    "hello@howsure.example",
@@ -47,7 +49,10 @@ func TestConfigAcceptsAllVariables(t *testing.T) {
 	}
 	want := config{
 		addr: "127.0.0.1:9000", appDir: "dist", baseURL: "http://localhost:5173", db: "tmp/db",
-		mailDir: "tmp/mails", mailFrom: cfg.mailFrom, proxyHeader: "X-Forwarded-For",
+		mailDir: "tmp/mails", mailFrom: cfg.mailFrom, contact: cfg.contact, proxyHeader: "X-Forwarded-For",
+	}
+	if cfg.contact == nil || cfg.contact.Name != "Ada Lovelace" || cfg.contact.Address != "ada@howsure.example" {
+		t.Errorf("contact: %v", cfg.contact)
 	}
 	if cfg != want {
 		t.Errorf("got %+v, want %+v", cfg, want)
@@ -86,6 +91,8 @@ func TestConfigRefuses(t *testing.T) {
 		{"number sign in the password", map[string]string{"HOWSURE_SMTP_URL": "smtps://user:12#34secret@mail.example:465"}, "HOWSURE_SMTP_URL"},
 		{"no sender", map[string]string{"HOWSURE_MAIL_FROM": ""}, "HOWSURE_MAIL_FROM"},
 		{"sender that is no address", map[string]string{"HOWSURE_MAIL_FROM": "HowSure"}, "HOWSURE_MAIL_FROM"},
+		{"contact without a name", map[string]string{"HOWSURE_CONTACT": "ada@howsure.example"}, "HOWSURE_CONTACT"},
+		{"contact without an address", map[string]string{"HOWSURE_CONTACT": "Ada"}, "HOWSURE_CONTACT"},
 		{"proxy header that is no header", map[string]string{"HOWSURE_PROXY_HEADER": "X-Real-IP: 1"}, "HOWSURE_PROXY_HEADER"},
 	}
 	for _, tt := range tests {
@@ -115,6 +122,16 @@ func TestConfigReportsAllProblemsAtOnce(t *testing.T) {
 	}
 }
 
+func TestConfigWarnsWithoutAContact(t *testing.T) {
+	cfg, err := readConfig(lookupIn(validEnv))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if warnings := strings.Join(cfg.warnings(), "\n"); !strings.Contains(warnings, "HOWSURE_CONTACT") {
+		t.Errorf("got %q", warnings)
+	}
+}
+
 func TestConfigWarnings(t *testing.T) {
 	for _, tt := range []struct {
 		baseURL, proxyHeader string
@@ -129,7 +146,7 @@ func TestConfigWarnings(t *testing.T) {
 		{"http://127.0.0.1:8080", "", nil},
 		{"http://[::1]:8080", "", nil},
 	} {
-		warnings := config{baseURL: tt.baseURL, proxyHeader: tt.proxyHeader}.warnings()
+		warnings := config{baseURL: tt.baseURL, proxyHeader: tt.proxyHeader, contact: &mail.Address{}}.warnings()
 		if len(warnings) != len(tt.want) {
 			t.Errorf("%s: got %q, want %q", tt.baseURL, warnings, tt.want)
 			continue

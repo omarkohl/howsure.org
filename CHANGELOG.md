@@ -20,6 +20,7 @@ The first release with a number, and the first with accounts. The tools without 
 - One table for everything, with search, filters, statistics and a comparison of friends
 - Help, and short lessons on good thinking
 - German, beside English
+- A page with who runs the site, set with `HOWSURE_CONTACT`
 - A server for the accounts, as a Docker image for amd64 and arm64: `ghcr.io/omarkohl/howsure.org`. It needs a domain, a reverse proxy with HTTPS and a mail account with SMTP; see the [guide](https://github.com/omarkohl/howsure.org/blob/main/docs/SELF-HOSTING.md)
 
 ### Changed

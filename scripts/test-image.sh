@@ -34,7 +34,8 @@ docker volume create "$name" > /dev/null
 docker run --detach --name "$name" --read-only --cap-drop ALL --security-opt no-new-privileges \
   --volume "$name:/data" --publish 127.0.0.1::8080 \
   --env HOWSURE_BASE_URL=http://howsure.example --env HOWSURE_MAIL_FROM=hello@howsure.example \
-  --env HOWSURE_MAIL_DIR=/data/mails "$image" > /dev/null
+  --env HOWSURE_MAIL_DIR=/data/mails \
+  --env 'HOWSURE_CONTACT=Ada Lovelace <ada@howsure.example>' "$image" > /dev/null
 wait_until_healthy
 
 page=$(request /claims/some-id)
@@ -43,6 +44,7 @@ page=$(request /claims/some-id)
 script=$(grep --only-matching --max-count 1 '/assets/[^"]*\.js' <<< "$page")
 request "$script" > "$folder/script"
 grep --quiet '/me/export' "$folder/script" || fail "the app is built without accounts"
+[[ $(request /api/contact) == *'"name":"Ada Lovelace"'* ]] || fail "no contact"
 
 version=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$name")
 [[ -n $version && $(docker exec "$name" /howsure version) == "$version" ]] || fail "the label says version $version"

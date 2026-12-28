@@ -172,8 +172,8 @@ may well see differently.
 
 - **One page "Accounts and privacy" instead of more questions in the FAQ dialog.** The dialog belongs to the
   calculator; people need the answers before they log in.
-- **The page does not say who runs the site, or how to reach them.** Only the operator knows; there is no setting
-  for it. If you have to publish a legal notice for howsure.org, it needs one.
+- **The page "Contact" says who runs the site**, from `HOWSURE_CONTACT`, as only the operator knows. It has a name
+  and an email address, no postal address.
 - **The page tells people that Google sees their IP address**, because of the font. The version without accounts
   loads the same font and does not say so; its text stays as you wanted.
 

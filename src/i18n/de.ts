@@ -197,6 +197,13 @@ const de = {
   'Log in again': 'Wieder anmelden',
   'Look at it': 'Ansehen',
   'Accounts and privacy': 'Konten und Datenschutz',
+  Contact: 'Kontakt',
+  'Who runs this site?': 'Wer betreibt diese Seite?',
+  'Whoever runs this site does not say who they are.':
+    'Wer diese Seite betreibt, gibt hier keinen Kontakt an.',
+  'This site is run by {name}.': 'Diese Seite betreibt {name}.',
+  'Write to {email} if you have a question, cannot log in any more, or something is wrong.':
+    'Schreib an {email}, wenn du eine Frage hast, nicht mehr hineinkommst oder etwas nicht stimmt.',
   'How sure are you?': 'Wie sicher bist du?',
   'Calculator without saving': 'Rechner ohne Speichern',
   'You have no username yet.': 'Du hast noch keinen Benutzernamen.',

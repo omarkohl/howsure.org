@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	netmail "net/mail"
 	"regexp"
 	"strings"
 	"sync"
@@ -196,6 +197,9 @@ func (r response) wantError(t *testing.T, status int, code string) {
 func TestAnswers(t *testing.T) {
 	working := newSite(t)
 	closed := newSite(t)
+	contact := newSite(t, func(cfg *Config) {
+		cfg.Contact = &netmail.Address{Name: "Ada Lovelace", Address: "ada@howsure.example"}
+	})
 	if err := closed.store.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -209,6 +213,9 @@ func TestAnswers(t *testing.T) {
 		body   string
 	}{
 		{"health", working, "GET", "/api/health", 200, "", `{"status":"ok"}`},
+		{"nobody to contact", working, "GET", "/api/contact", 200, "", `{"contact":null}`},
+		{"contact", contact, "GET", "/api/contact", 200, "",
+			`{"contact":{"name":"Ada Lovelace","email":"ada@howsure.example"}}`},
 		{"health without the database", closed, "GET", "/api/health", 503, "",
 			`{"error":{"code":"unavailable","message":"The database does not answer."}}`},
 		{"internal error", closed, "GET", "/api/me", 500, "",

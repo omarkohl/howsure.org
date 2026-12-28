@@ -35,6 +35,8 @@ export const ACCOUNT_SEGMENTS = {
   /** The same for the mails about proposed results */
   results: 'results',
   privacy: 'privacy',
+  /** Who runs the site */
+  contact: 'contact',
   help: 'help',
 } as const
 

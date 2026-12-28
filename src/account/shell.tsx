@@ -46,6 +46,7 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
             [
               { to: 'help', name: 'Help' },
               { to: 'privacy', name: 'Accounts and privacy' },
+              { to: 'contact', name: 'Contact' },
             ],
           ]}
         />
@@ -88,6 +89,7 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
           [
             { to: 'account', name: 'Account' },
             { to: 'privacy', name: 'Accounts and privacy' },
+            { to: 'contact', name: 'Contact' },
           ],
         ]}
         more={close => (
@@ -258,6 +260,9 @@ export function AccountEnd({ current }: { current: RouteId }) {
     <Footer>
       <Link to="privacy" current={current}>
         {t('Accounts and privacy')}
+      </Link>
+      <Link to="contact" current={current}>
+        {t('Contact')}
       </Link>
     </Footer>
   )

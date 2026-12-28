@@ -1,6 +1,7 @@
 import Trans from '../i18n/Trans'
 import { t } from '../i18n'
 import type { ReactNode } from 'react'
+import Link from '../Link'
 import { Page } from '../ui'
 
 /** Must say what the code does: whoever changes what is stored, sent or deleted changes this too. */
@@ -237,6 +238,11 @@ export default function PrivacyPage() {
           {t(
             'Change your address under “Account” on a device that is still logged in. That needs a code from the new mailbox, but nothing from the old one. If you are not logged in anywhere, only whoever runs this site can help.'
           )}
+        </p>
+        <p>
+          <Link to="contact" className="text-blue-700 underline">
+            {t('Who runs this site?')}
+          </Link>
         </p>
       </Question>
       <Question title={t('Can I take my data with me, or delete it?')}>

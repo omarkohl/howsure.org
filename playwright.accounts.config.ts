@@ -30,6 +30,7 @@ const serverFor = (browser: Browser, command: string) => ({
     HOWSURE_DB: `${DATA_DIR}/${browser}.db`,
     HOWSURE_SMTP_URL: `smtp://localhost:${SMTP_PORT}`,
     HOWSURE_MAIL_FROM: 'howsure@localhost',
+    HOWSURE_CONTACT: 'Ada Lovelace <ada@howsure.example>',
     // Each test is another client, because of the limits for each
     HOWSURE_PROXY_HEADER: 'X-Forwarded-For',
   },

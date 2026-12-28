@@ -45,6 +45,7 @@ Save this as `howsure.env`, with your own values:
 HOWSURE_BASE_URL=https://howsure.example
 HOWSURE_MAIL_FROM=HowSure <hello@howsure.example>
 HOWSURE_SMTP_URL=smtps://user:password@mail.example:465
+HOWSURE_CONTACT=Ada Lovelace <ada@howsure.example>
 ```
 
 It holds a password. Then send yourself a mail, and start the server if it has arrived:
@@ -70,6 +71,7 @@ Run only one container with the same data, and keep the data on a local disk, no
 | `HOWSURE_BASE_URL`     | Required. The address that people open, with `https://` and without a path                                     |
 | `HOWSURE_MAIL_FROM`    | Required. The sender of the mails, with or without a name                                                      |
 | `HOWSURE_SMTP_URL`     | Required. The mail server, see [Mail](#mail)                                                                   |
+| `HOWSURE_CONTACT`      | Your name and email address, for the page "Contact". Everybody can read them                                   |
 | `HOWSURE_PROXY_HEADER` | The header with the address of the visitor, see [below](#limit-for-each-visitor)                               |
 | `HOWSURE_ADDR`         | Where the server listens in the container. Default `:8080`                                                     |
 | `HOWSURE_DB`           | The database file in the container. Default `/data/db`                                                         |

@@ -35,6 +35,28 @@ paths:
                   status: { const: ok }
         default: { $ref: '#/components/responses/Error' }
 
+  /contact:
+    get:
+      summary: Who runs the site, also for visitors
+      responses:
+        '200':
+          description: What the server is configured with, null if nothing
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [contact]
+                additionalProperties: false
+                properties:
+                  contact:
+                    type: [object, 'null']
+                    required: [name, email]
+                    additionalProperties: false
+                    properties:
+                      name: { type: string }
+                      email: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+
   /login:
     post:
       summary: Send a mail with a code and a link
