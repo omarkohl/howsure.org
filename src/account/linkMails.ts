@@ -1,3 +1,4 @@
+import { listOf, t } from '../i18n'
 import { ApiError, call } from './api'
 import { cleanName } from './bets'
 import type { Claim, GuestBet } from './claims'
@@ -15,6 +16,8 @@ export interface NewGuest {
 /** What came of the links for those who were just added, in the history entry too */
 export interface Told {
   newGuests: NewGuest[]
+  /** Addresses of invited people to which a link went */
+  mailedTo: string[]
   /** Why mails to invited people were not sent */
   mailProblems: string[]
 }
@@ -49,23 +52,30 @@ async function mailGuests(guests: { name: string; email?: string }[]): Promise<N
 /** As the server calls whoever is invited with an address, which it does not keep */
 export const BY_EMAIL = 'Invited by email'
 
-/** Sends the links of those who were just invited by address: the latest ones, in the same order. */
-async function mailInvited(claim: Claim, addresses: string[]): Promise<string[]> {
-  if (addresses.length === 0) return []
-  const invited = (claim.waiting?.invitations ?? [])
-    .filter(i => i.label === BY_EMAIL && i.state === 'waiting' && i.token)
+/** Sends the links of those who were just invited: among those with the same label, the latest ones in the same order. */
+async function mailInvited(
+  claim: Claim,
+  people: { label: string; email: string }[]
+): Promise<Pick<Told, 'mailedTo' | 'mailProblems'>> {
+  const waiting = (claim.waiting?.invitations ?? [])
+    .filter(i => i.state === 'waiting' && i.token)
     .sort((a, b) => a.id - b.id)
-    .slice(-addresses.length)
-  const problems: string[] = []
-  for (const [i, { token }] of invited.entries()) {
+  const mailedTo: string[] = []
+  const mailProblems: string[] = []
+  for (const [i, { label, email }] of people.entries()) {
+    const after = people.slice(i + 1).filter(p => p.label === label).length
+    const same = waiting.filter(w => w.label === label)
+    const token = same[same.length - 1 - after]?.token
+    if (!token) continue
     try {
-      await mailLink(token!, addresses[i])
+      await mailLink(token, email)
+      mailedTo.push(email)
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
-      problems.push(error.message)
+      mailProblems.push(error.message)
     }
   }
-  return problems
+  return { mailedTo, mailProblems }
 }
 
 /**
@@ -82,7 +92,21 @@ export async function tellPeople(
     .filter(isGuest)
     .map(({ key, name }) => ({ key, name, email: guestBets[key]?.email }))
     .filter(({ key, email }) => email?.trim() || !known.some(k => k.key === key))
-  const addresses = people.flatMap(p => (p.invite === 'email' ? [p.name] : []))
-  const newGuests = await mailGuests(guests)
-  return { newGuests, mailProblems: await mailInvited(claim, addresses) }
+  const invited = people.flatMap(({ invite, name, email }) =>
+    invite === 'email'
+      ? [{ label: BY_EMAIL, email: name }]
+      : invite && email
+        ? [{ label: cleanName(name), email }]
+        : []
+  )
+  return { newGuests: await mailGuests(guests), ...(await mailInvited(claim, invited)) }
 }
+
+/** What the page of the claim says about the mails. Empty: nothing */
+export const mailsInWords = ({ mailedTo = [], mailProblems = [] }: Partial<Told>): string =>
+  [
+    mailedTo.length > 0 && t('A link is on its way to {emails}.', { emails: listOf(mailedTo) }),
+    ...mailProblems,
+  ]
+    .filter(Boolean)
+    .join(' ')

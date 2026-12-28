@@ -36,7 +36,7 @@ export function useNewClaim({
   const isOpen = useIsOpen()
   const about = { key: draft.key, text: draft.text.trim() }
 
-  const tell = (claim: Claim, guestBets: Record<string, GuestBet>) =>
+  const tell = (claim: Claim, { people, guestBets }: Pick<NewBet, 'people' | 'guestBets'>) =>
     tellPeople(claim, people, known, guestBets)
 
   /** The claim is there. If the bet does not start, the form for it goes on: saving has filled it in. */
@@ -50,7 +50,7 @@ export function useNewClaim({
           ...(names.length > 0 && { groups: names }),
         })
         dropDraft(betDraftName(claim))
-        const told = result.kind === 'saved' ? await tell(result.claim, bet.guestBets) : undefined
+        const told = result.kind === 'saved' ? await tell(result.claim, bet) : undefined
         if (isOpen()) onDone({ ...about, id: claim.id, told })
       } catch (error) {
         if (!(error instanceof ApiError)) throw error
@@ -75,7 +75,8 @@ export function useNewClaim({
       const body = { key, text, details, expectedOn, outcomes, stakes, participants }
       const result = await saveChange({ kind: 'wager', body })
       dropNew(draft.key)
-      const told = result.kind === 'saved' ? await tell(result.claim, guestBets) : undefined
+      const told =
+        result.kind === 'saved' ? await tell(result.claim, { people, guestBets }) : undefined
       if (!isOpen()) return
       onDone({ key, text, id: result.kind === 'saved' ? result.claim.id : undefined, told })
     })

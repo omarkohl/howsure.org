@@ -27,8 +27,8 @@ import { findWaiting } from './outbox'
 import SavedBefore from './SavedBefore'
 import { GroupsOfBet, StakeFields } from './table/BetFields'
 import PassDevice from './table/PassDevice'
+import { withLinks, type Friend } from './table/people'
 import { betName } from './table/betName'
-import type { Friend } from './table/people'
 import TableOfPeople from './table/TableOfPeople'
 import TooMany from './table/TooMany'
 import WhyNot from './table/WhyNot'
@@ -212,7 +212,11 @@ function NewForm({
         stakes={stakes}
         busy={busy}
         error={error}
-        onDone={guestBets => (isBetween ? void sendAtOnce(guestBets) : send({ guestBets }))}
+        onDone={(guestBets, byLink) =>
+          isBetween
+            ? void sendAtOnce(guestBets)
+            : send({ guestBets, people: withLinks(people, byLink) })
+        }
         onCancel={() => setIsPassing(false)}
       />
     )

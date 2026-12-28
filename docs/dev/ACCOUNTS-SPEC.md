@@ -680,7 +680,8 @@ groups.
   only a filter in the list of all people.
 - **Groups**: only those with every chosen account in them can be chosen. One is preselected if all are members of it: that of
   the table, else the one that had a wager last. With somebody from outside, also a guest, none is, and the form says why.
-- **Guests** get the device one after the other, before anything is sent. Each
+- **Guests** get the device one after the other, before anything is sent. For each, the user can choose instead that they
+  answer themselves: then it is an invitation with a link, which the page of the wager shows once it is saved. Each
   enters numbers and the most they want to bet, and does not see those of the others.
 - "Save" sends the claim, then the wager. If the wager is refused or there is no connection, the claim page has the form for it,
   filled in. "Make it a wager" opens that form on an existing prediction. The own numbers are only shown there; they can be

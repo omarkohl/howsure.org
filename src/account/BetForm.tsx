@@ -14,6 +14,7 @@ import { numbersFor, toHundredths } from './ownNumbers'
 import { GroupsOfBet, StakeFields } from './table/BetFields'
 import { betName } from './table/betName'
 import PassDevice from './table/PassDevice'
+import { withLinks } from './table/people'
 import TableOfPeople from './table/TableOfPeople'
 import TooMany from './table/TooMany'
 import { useBet } from './useBet'
@@ -33,13 +34,13 @@ export function BetForm({
   const changeBet = (what: Partial<NewBet>) => change({ bet: { ...bet, ...what } })
   const { people, guests, stakes, groups, known, fitting, seenBy, decided, retryGroups } =
     useBet(bet)
-  const guestBets = useRef<Record<string, GuestBet>>({})
+  const sentBet = useRef<Pick<NewBet, 'people' | 'guestBets'>>({ people: [], guestBets: {} })
   const { busy, error, send } = useSaving({
     ...props,
     clear,
     onSaved: (saved, isOpen) => {
       props.onSaved(saved, isOpen)
-      void tellPeople(saved, people, known, guestBets.current).then(onTold)
+      void tellPeople(saved, sentBet.current.people, known, sentBet.current.guestBets).then(onTold)
     },
     onRefused: ({ code }) => {
       if (code === 'not_found') retryGroups() // a group is gone
@@ -53,10 +54,11 @@ export function BetForm({
   const [isPassing, setIsPassing] = useState(false)
   const [problem, setProblem] = useState('')
 
-  const start = (said: Record<string, GuestBet> = {}) => {
-    guestBets.current = said
+  const start = (said: Record<string, GuestBet> = {}, byLink: Record<string, string> = {}) => {
+    const people = withLinks(decided.people, byLink)
+    sentBet.current = { people, guestBets: said }
     saveAmount(decided.maxBet)
-    const bet = betDraftOf(claim, { ...decided, guestBets: said }, draft)
+    const bet = betDraftOf(claim, { ...decided, people, guestBets: said }, draft)
     const names = decided.groups.map(g => g.name)
     send({
       ...{ kind: 'bet', claim, body: toRound(completed(claim, bet, present)) },

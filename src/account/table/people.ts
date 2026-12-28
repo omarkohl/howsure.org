@@ -10,6 +10,8 @@ export interface Friend {
   username: string | null
   /** With a link or an email address, which is the name then: nobody knows yet who that is */
   invite?: 'link' | 'email'
+  /** Where the link goes, if the name is not the address */
+  email?: string
 }
 
 export const isGuest = ({ username, invite }: Friend) => username === null && !invite
@@ -20,6 +22,10 @@ export const stranger = (invite: 'link' | 'email', name: string): Friend => ({
   username: null,
   invite,
 })
+
+/** Those who answer themselves are no guests any more. `byLink` has their keys, and an address or nothing. */
+export const withLinks = (people: Friend[], byLink: Record<string, string>): Friend[] =>
+  people.map(p => (p.key in byLink ? { ...stranger('link', p.name), email: byLink[p.key] } : p))
 
 /** A group, or everybody whom the user knows */
 export const EVERYONE = 'everyone'

@@ -14,7 +14,7 @@ import PeopleField from './PeopleField'
 import { orPresentState, statesInWords } from './roundActions'
 import { asUser } from './session'
 import PassDevice from './table/PassDevice'
-import { guest, isGuest, type Friend } from './table/people'
+import { guest, isGuest, withLinks, type Friend } from './table/people'
 import { useKnown } from './table/useKnown'
 import { toNextOnEnter } from './toNumbersOnEnter'
 import { useDraft } from './useDraft'
@@ -83,9 +83,14 @@ export default function InviteForm({
         submitLabel={t('Add {name}', { name: person.name })}
         busy={busy}
         error={error}
-        onDone={bets => {
+        onDone={(bets, byLink) => {
+          const [who] = withLinks([person], byLink)
           const bet = bets[person.key]
-          void run(() => finish(person, addGuest(claim, person, bet, withKey), bet))
+          void run(() =>
+            isGuest(who)
+              ? finish(who, addGuest(claim, who, bet, withKey), bet)
+              : finish(who, invite(claim, who, withKey))
+          )
         }}
         onCancel={() => setIsPassing(false)}
       />

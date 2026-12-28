@@ -430,6 +430,29 @@ describe('a wager that waits for people', () => {
     expect(sent('POST /api/links/mail')).toEqual([{ token: 'SECRET', email: 'gustav@example.org' }])
   })
 
+  it('lets a guest answer alone after all, and sends them the link', async () => {
+    const invited = structuredClone(WAITING)
+    invited.waiting!.invitations.push({
+      ...{ id: 3, label: 'Gustav', state: 'waiting', token: 'G', expiresAt: LATER },
+    })
+    server['POST /api/claims/RAIN/invitations'] = ok(invited)
+    server['POST /api/links/mail'] = { status: 204 }
+    await visit('/claims/RAIN')
+    await click('Invite someone else')
+    await choose('Gustav', /^Add Gustav as a guest/)
+    await click('Next')
+    await click('Gustav, with a link')
+    expect(screen.queryByRole('spinbutton')).toBeNull()
+    await userEvent.type(field(/^Email address of Gustav/), 'gustav@example.org')
+    await click('Add Gustav')
+    expect(await screen.findByText(/on its way to gustav@example.org/)).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Copy link for Gustav' })).toBeVisible()
+    expect(sent('POST /api/claims/RAIN/invitations')[0]).toMatchObject({
+      ...{ kind: 'link', text: 'Gustav' },
+    })
+    expect(sent('POST /api/links/mail')).toEqual([{ token: 'G', email: 'gustav@example.org' }])
+  })
+
   it('sends an invitation by mail, and says why if that is not possible', async () => {
     const invited = structuredClone(WAITING)
     invited.waiting!.invitations.push({

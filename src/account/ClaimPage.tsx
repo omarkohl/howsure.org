@@ -33,7 +33,7 @@ import {
   withoutServer,
   type Claim,
 } from './claims'
-import type { NewGuest, Told } from './linkMails'
+import { mailsInWords, type NewGuest, type Told } from './linkMails'
 import NewGuestLinks from './NewGuestLinks'
 import type { NotStarted } from './NewPage'
 import { CopyNote, OfflineNote, type Copy } from './notes'
@@ -109,14 +109,14 @@ import { useTryKey } from './useTryKey'
 
 /** The page of an invitation, or of the claim that this is a copy of, has led here. A reload does not say it again. */
 function messageOnArrival(claim: Claim): string {
-  const { joined, copied, notStarted, mailProblems } = (window.history.state ?? {}) as Joined &
+  const { joined, copied, notStarted, ...told } = (window.history.state ?? {}) as Joined &
     Copied &
     NotStarted &
     Partial<Told>
-  if (mailProblems?.length) {
-    const { newGuests } = window.history.state as Told
-    window.history.replaceState({ newGuests }, '', window.location.href)
-    return mailProblems.join(' ')
+  const aboutMails = mailsInWords(told)
+  if (aboutMails) {
+    window.history.replaceState({ newGuests: told.newGuests }, '', window.location.href)
+    return aboutMails
   }
   if (!joined && !copied && !notStarted) return ''
   window.history.replaceState(null, '', window.location.href)
@@ -428,9 +428,10 @@ function ClaimView({
   }
 
   /** The links of new people are on their way, or not */
-  const onTold = ({ newGuests, mailProblems }: Told) => {
-    setNewGuests(newGuests)
-    if (mailProblems.length > 0) setMessage(mailProblems.join(' '))
+  const onTold = (told: Told) => {
+    setNewGuests(told.newGuests)
+    const aboutMails = mailsInWords(told)
+    if (aboutMails) setMessage(aboutMails)
   }
 
   /** A conflict has its own place on the page */

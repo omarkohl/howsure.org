@@ -9,6 +9,7 @@ import { focusOnMount } from '../focusOnMount'
 import { numbersFor } from '../ownNumbers'
 import { Button, ErrorText, TextField } from '../../ui'
 import Bubble from '../../ui/Bubble'
+import Pills from '../../ui/Pills'
 import { QUESTION } from '../../ui/seats'
 import Split from '../../ui/Split'
 import TableOf, { type Seat } from '../../ui/TableOf'
@@ -40,10 +41,13 @@ export default function PassDevice({
   submitLabel?: string
   busy: boolean
   error: string | null
-  onDone: (bets: Record<string, GuestBet>) => void
+  /** With the keys of those who answer themselves with a link, and the address to which it goes, or an empty text */
+  onDone: (bets: Record<string, GuestBet>, byLink: Record<string, string>) => void
   onCancel: () => void
 }) {
   const [said, setSaid] = useState<Record<string, GuestBet>>({})
+  /** Who answers themselves */
+  const [apart, setApart] = useState<string[]>([])
   const [problem, setProblem] = useState('')
   const [index, setIndex] = useState(0)
   const guest = guests[index]
@@ -54,17 +58,23 @@ export default function PassDevice({
     maxBet: said[guest.key]?.maxBet ?? new Decimal(0),
     email: said[guest.key]?.email,
   }
+  const isApart = apart.includes(guest.key)
   const change = (what: Partial<GuestBet>) => setSaid({ ...said, [guest.key]: { ...bet, ...what } })
   const next = () => {
-    if (bet.maxBet.lessThan('0.01')) return setProblem(t('Say how much is at stake.'))
+    if (!isApart && bet.maxBet.lessThan('0.01')) return setProblem(t('Say how much is at stake.'))
     const email = bet.email?.trim()
     const wrong = email ? problemOfInvitation({ kind: 'email', text: email }) : null
     if (wrong) return setProblem(wrong)
     setProblem('')
     const all = { ...said, [guest.key]: bet }
     setSaid(all)
-    if (isLast) onDone(all)
-    else setIndex(index + 1)
+    if (isLast) {
+      const byLink = Object.fromEntries(apart.map(key => [key, all[key].email?.trim() ?? '']))
+      onDone(
+        Object.fromEntries(Object.entries(all).filter(([key]) => !apart.includes(key))),
+        byLink
+      )
+    } else setIndex(index + 1)
   }
   const seats: Seat[] = [
     ...(isYouIn
@@ -82,7 +92,9 @@ export default function PassDevice({
       ...{ id: g.key, name: g.name, isYou: false, isGuest: true, person: g },
       isBest: i === index,
       says: (
-        <Bubble isDark={i < index}>{i < index ? t('ready') : i === index ? '?' : t('hm…')}</Bubble>
+        <Bubble isDark={i < index && !apart.includes(g.key)}>
+          {i < index && !apart.includes(g.key) ? t('ready') : i === index ? '?' : t('hm…')}
+        </Bubble>
       ),
     })),
   ]
@@ -122,45 +134,81 @@ export default function PassDevice({
       >
         {t('What does {name} say?', { name: guest.name })}
       </h1>
-      <p className="mt-2 text-gray-700">
-        {t('Ask {name}, and type in the answers.', { name: guest.name })}{' '}
-        {isYouIn
-          ? t(
-              'Or hand over the device, so that both of you answer without knowing the number of the other. That is the most honest way.'
-            )
-          : t(
-              'Or hand over the device, so that nobody hears the number before all have said theirs.'
-            )}
-      </p>
-      <div className="mt-6 space-y-7">
-        <div>
-          <h2 className="font-semibold text-gray-900">{t('How likely is it?')}</h2>
-          <NumbersField
-            whose={t('{name}’s', { name: guest.name })}
-            outcomes={outcomes}
-            numbers={bet.numbers}
-            onChange={numbers => change({ numbers })}
+      {isYouIn && (
+        <div className="mt-3">
+          <Pills
+            label={t('Who enters it?')}
+            options={[
+              { value: 'user', name: t('I do') },
+              { value: 'guest', name: t('{name}, with a link', { name: guest.name }) },
+            ]}
+            value={isApart ? 'guest' : 'user'}
+            onChange={who => {
+              setProblem('')
+              setApart([
+                ...apart.filter(key => key !== guest.key),
+                ...(who === 'guest' ? [guest.key] : []),
+              ])
+            }}
           />
         </div>
-        <section aria-label={t('What is at stake?')} className="space-y-3">
-          <h2 className="font-semibold text-gray-900">{t('What is at stake?')}</h2>
-          <AmountPicker
-            maxBet={bet.maxBet}
-            stakes={stakes}
-            isUnitFixed
-            onChange={({ maxBet }) => maxBet && change({ maxBet })}
-          />
-          <p className="text-sm text-gray-600">
-            {t('Everyone chooses an amount. The lowest one counts for everybody.')}
-          </p>
-        </section>
+      )}
+      {isApart ? (
+        <p className="mt-3 text-gray-700">
+          {t(
+            '{name} logs in with the link and answers alone. The wager waits until then. You get the link to copy when it is saved.',
+            { name: guest.name }
+          )}
+        </p>
+      ) : (
+        <p className="mt-3 text-gray-700">
+          {t('Ask {name}, and type in the answers.', { name: guest.name })}{' '}
+          {isYouIn
+            ? t(
+                'Or hand over the device, so that both of you answer without knowing the number of the other. That is the most honest way.'
+              )
+            : t(
+                'Or hand over the device, so that nobody hears the number before all have said theirs.'
+              )}
+        </p>
+      )}
+      <div className="mt-6 space-y-7">
+        {!isApart && (
+          <>
+            <div>
+              <h2 className="font-semibold text-gray-900">{t('How likely is it?')}</h2>
+              <NumbersField
+                whose={t('{name}’s', { name: guest.name })}
+                outcomes={outcomes}
+                numbers={bet.numbers}
+                onChange={numbers => change({ numbers })}
+              />
+            </div>
+            <section aria-label={t('What is at stake?')} className="space-y-3">
+              <h2 className="font-semibold text-gray-900">{t('What is at stake?')}</h2>
+              <AmountPicker
+                maxBet={bet.maxBet}
+                stakes={stakes}
+                isUnitFixed
+                onChange={({ maxBet }) => maxBet && change({ maxBet })}
+              />
+              <p className="text-sm text-gray-600">
+                {t('Everyone chooses an amount. The lowest one counts for everybody.')}
+              </p>
+            </section>
+          </>
+        )}
         <TextField
           label={t('Email address of {name}', { name: guest.name })}
           optional
-          hint={t(
-            'We send a link with which {name} can join later. You can also send it yourself, or leave it.',
-            { name: guest.name }
-          )}
+          hint={
+            isApart
+              ? t('We send the link there. You can also send it yourself.')
+              : t(
+                  'We send a link with which {name} can join later. You can also send it yourself, or leave it.',
+                  { name: guest.name }
+                )
+          }
           type="email"
           autoComplete="off"
           autoCapitalize="none"
