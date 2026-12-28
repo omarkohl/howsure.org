@@ -30,13 +30,14 @@ Who is better than the others in the same wagers.
 
 ### All wagers and predictions
 
-Search, filters and more columns, for people who like to dig.
+Combine filters: here the finished wagers with Ben in one group since November, with Ben's numbers
+beside your own.
 
 <img src="screenshots/list.png" width="80%" alt="All wagers and predictions">
 
 ### Statistics
 
-Do your numbers mean what they say?
+Do your numbers mean what they say, and do you get better?
 
 <img src="screenshots/stats.png" width="80%" alt="Statistics">
 
