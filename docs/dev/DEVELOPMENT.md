@@ -72,13 +72,24 @@ make image        # Builds howsure:dev
 make test-image   # Starts it and tries it out (the CI does both on every PR)
 ```
 
-How to run it is in [SELF-HOSTING.md](../SELF-HOSTING.md). To publish a version, create a
-[release on GitHub](https://github.com/omarkohl/howsure.org/releases/new) with a tag such as `v1.2.3` and write
-into its notes what changes for users and for whoever runs a server. `release.yml` then tests the image and
-pushes it to `ghcr.io`. A new number at the end only for fixes, one in the middle for new features and
-changes of the database. To make a release of a prerelease, publish a new one: only publishing starts the
-workflow, not the removal of the mark "pre-release". After the very first release, make the package public in its settings on GitHub:
-until then nobody else can get it.
+How to run it is in [SELF-HOSTING.md](../SELF-HOSTING.md). To publish a version:
+
+1. In [CHANGELOG.md](../../CHANGELOG.md), collect under "Unreleased" what changes for users and for whoever runs a
+   server. For the release, move it to a section `## [1.2.3] - <date>`, and bring the links at the end of the file up
+   to date. Links in a section need a whole address, as GitHub shows the text on its page of releases too.
+2. When that is on `main` and the CI is green, push a tag:
+
+   ```bash
+   jj tag set v1.2.3 -r main
+   git push origin v1.2.3
+   ```
+
+`release.yml` then runs the checks, tests the image, pushes it to `ghcr.io`, and publishes a release on GitHub with
+the section of the changelog. Without a section for the version it stops at once. A tag such as `v1.2.3-beta.1`
+makes a prerelease, which needs a section of its own.
+
+A new number at the end only for fixes, one in the middle for new features and changes of the database. After the
+very first release, make the package public in its settings on GitHub: until then nobody else can get it.
 
 ## Deployment
 

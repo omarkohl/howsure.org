@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { imageTags } from './imageTags.ts'
 
-const tags = (tag: string, published: string[] = [tag], isPrerelease = false) =>
-  imageTags('Owner/HowSure.org', { tag, isPrerelease }, published).map(name =>
+const tags = (tag: string, published: string[] = []) =>
+  imageTags('Owner/HowSure.org', tag, published).map(name =>
     name.replace('ghcr.io/owner/howsure.org:', '')
   )
 
 describe('imageTags', () => {
   it('names the image in lower case, as registries want it', () => {
-    expect(imageTags('Owner/HowSure.org', { tag: 'v1.0.0', isPrerelease: true }, [])).toEqual([
-      'ghcr.io/owner/howsure.org:1.0.0',
+    expect(imageTags('Owner/HowSure.org', 'v1.0.0-beta.1', [])).toEqual([
+      'ghcr.io/owner/howsure.org:1.0.0-beta.1',
     ])
   })
 
@@ -28,7 +28,6 @@ describe('imageTags', () => {
 
   it('gives a prerelease only its own number, and does not count others', () => {
     expect(tags('v1.3.0-beta.1')).toEqual(['1.3.0-beta.1'])
-    expect(tags('v1.3.0', ['v1.3.0'], true)).toEqual(['1.3.0'])
     expect(tags('v1.2.3', ['v1.2.3', 'v2.0.0-rc.1', 'something'])).toEqual([
       '1.2.3',
       '1.2',
