@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Buttons beside a day move it by 1 or 7 days
+- Help on when the reminder of a result comes
+
 ### Fixed
 
 - “Other outcomes, details” no longer closes when you delete the text of the details

@@ -152,8 +152,8 @@ const de = {
   'It will snow on New Year’s Eve': 'An Silvester schneit es',
   'How likely is it?': 'Wie wahrscheinlich ist das?',
   'Can I win more with another number?': 'Gewinne ich mit einer anderen Zahl mehr?',
-  'You are reminded then to say what happened.':
-    'Dann wirst du daran erinnert, zu sagen, was passiert ist.',
+  'On this day, you are reminded to say what happened.':
+    'An diesem Tag wirst du daran erinnert, zu sagen, was passiert ist.',
   'Who bets with you?': 'Wer wettet mit dir?',
   'Tap whoever sees it differently': 'Tippe an, wer es anders sieht',
   'Other outcomes, details': 'Andere Antworten, Einzelheiten',
@@ -735,6 +735,10 @@ const de = {
         '{names} sind nicht in deiner Gruppe, deshalb ist keine Gruppe ausgewählt. Eine Wette nimmt niemanden in eine Gruppe auf.',
     },
   'When do you expect the result?': 'Wann erwartest du das Ergebnis?',
+  '7 days earlier': '7 Tage früher',
+  '1 day earlier': '1 Tag früher',
+  '1 day later': '1 Tag später',
+  '7 days later': '7 Tage später',
   'Usual days': 'Übliche Tage',
   'In a week': 'In einer Woche',
   'In a month': 'In einem Monat',

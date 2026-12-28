@@ -43,6 +43,13 @@ const help = {
     'Andere mit einem Konto werden gefragt, ob sie zustimmen. Wer 7 Tage lang nicht antwortet, stimmt zu. Stimmt jemand nicht zu, redet darüber und schlagt etwas anderes vor.',
   'Nobody can tell what happened? “No valid result” ends it, and nobody pays.':
     'Niemand kann sagen, was passiert ist? „Kein gültiges Ergebnis“ beendet die Wette, und niemand zahlt.',
+  'When does the reminder come?': 'Wann kommt die Erinnerung?',
+  'On the day itself, not after it: you get a mail within about an hour after {time} (12:00 UTC), when the day has begun everywhere on earth. If the result is not known yet, choose a later day, and you are reminded again.':
+    'Am Tag selbst, nicht erst danach: Du bekommst eine Mail innerhalb von etwa einer Stunde nach {time} Uhr (12:00 UTC), wenn der Tag überall auf der Erde begonnen hat. Wenn das Ergebnis noch nicht bekannt ist, wähle einen späteren Tag, dann wirst du wieder erinnert.',
+  'In a wager, everybody with an account gets one. No mail comes if the result is already there or proposed, if numbers are still missing, or if you choose a day for which that time is over.':
+    'Bei einer Wette bekommen alle mit Konto eine. Es kommt keine Mail, wenn das Ergebnis schon da oder vorgeschlagen ist, wenn noch Zahlen fehlen oder wenn du einen Tag wählst, für den diese Zeit schon vorbei ist.',
+  'You can turn these mails off in your {page}. The start page shows in any case what waits for a result, from the beginning of the day.':
+    'Unter {page} kannst du diese Mails abschalten. Die Startseite zeigt auf jeden Fall, was auf ein Ergebnis wartet, ab dem Beginn des Tages.',
   'How do we pay each other?': 'Wie zahlen wir uns aus?',
   'Outside of this app, as you like. {page} shows who owes whom. Whoever gets something marks it as received, then it is done.':
     'Außerhalb der App, wie ihr wollt. {page} zeigt, wer wem etwas schuldet. Wer etwas bekommt, markiert es als erhalten, dann ist es erledigt.',

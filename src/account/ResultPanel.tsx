@@ -4,10 +4,11 @@ import { useState } from 'react'
 import { asUser } from './session'
 import { call } from './api'
 import { isWager, type Claim } from './claims'
+import DayField from './DayField'
 import { today, whenKnown } from './days'
 import { save as saveChange } from './delivery'
 import { focusOnMount } from './focusOnMount'
-import { Button, ErrorText, TextField } from '../ui'
+import { Button, ErrorText } from '../ui'
 import { useRequest } from './useRequest'
 
 /** Asks what happened. One click is enough if it happened today. */
@@ -76,7 +77,7 @@ export default function ResultPanel({
           />
         </p>
       ) : (
-        <TextField
+        <DayField
           label={t('Known since')}
           hint={
             isWager(claim)
@@ -85,7 +86,6 @@ export default function ResultPanel({
                 )
               : t('Your numbers count until the end of this day.')
           }
-          type="date"
           max={today()}
           value={day}
           onChange={setDay}

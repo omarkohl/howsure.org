@@ -10,7 +10,9 @@ import type { Outcome, Prediction } from '../domain/wager'
 import { saveStakes } from '../storage/stakesPreference'
 import { fitsQuickForm, type ClaimDraft } from './claims'
 import { ME, numbersFor, setFirstOfTwo } from './ownNumbers'
-import { TextArea, TextField } from '../ui'
+import DayField from './DayField'
+import Help from './help/Help'
+import { TextArea } from '../ui'
 import Pills from '../ui/Pills'
 import { t } from '../i18n'
 import { daysFromNow } from './days'
@@ -245,22 +247,20 @@ export function FoldedFields(props: ComponentProps<typeof MoreFields>) {
 
 /** Without this day, nothing reminds the user of the claim. */
 export function ExpectedField({
-  hint,
   draft,
   onChange,
 }: {
-  hint?: string
   draft: ClaimDraft
   onChange: (change: Partial<ClaimDraft>) => void
 }) {
   const set = (expectedOn: string) => onChange({ expectedOn })
   return (
     <div className="space-y-2">
-      <TextField
+      <DayField
         label={t('When do you expect the result?')}
         optional
-        hint={hint}
-        type="date"
+        hint={t('On this day, you are reminded to say what happened.')}
+        help={<Help topic="reminder" />}
         value={draft.expectedOn}
         onChange={set}
       />

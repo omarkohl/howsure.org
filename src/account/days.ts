@@ -24,6 +24,14 @@ export function monthsAgo(months: number): string {
   )
 }
 
+/** The same day if there is no such one: in a browser, one can type a year with more than 4 digits. */
+export function addDays(day: string, days: number): string {
+  const date = new Date(day)
+  date.setUTCDate(date.getUTCDate() + days)
+  const year = date.getUTCFullYear() // NaN if it is no day
+  return year >= 1 && year <= 9999 ? date.toISOString().slice(0, 10) : day
+}
+
 export function daysFromNow(days: number): string {
   const date = new Date()
   return dayOf(

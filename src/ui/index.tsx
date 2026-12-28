@@ -126,7 +126,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 
 /** What can stay empty stands back until something is in it. */
 const fieldLook = (stepsBack: boolean) =>
-  `mt-1 w-full ${FIELD} ${stepsBack ? 'border-gray-300 bg-gray-50 text-gray-500 focus:bg-white focus:text-gray-900' : 'border-gray-400 bg-white text-gray-900'}`
+  `w-full ${FIELD} ${stepsBack ? 'border-gray-300 bg-gray-50 text-gray-500 focus:bg-white focus:text-gray-900' : 'border-gray-400 bg-white text-gray-900'}`
 
 function Label({ id, optional, children }: { id: string; optional: boolean; children: string }) {
   return (
@@ -148,6 +148,10 @@ type TextFieldProps = {
   onChange: (value: string) => void
   /** As wide as the form */
   wide?: boolean
+  /** Beside the label */
+  help?: ReactNode
+  /** Buttons in the same line, for the same value */
+  after?: ReactNode
   ref?: Ref<HTMLInputElement>
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'id' | 'className'>
 
@@ -158,27 +162,35 @@ export function TextField({
   value,
   onChange,
   wide,
+  help,
+  after,
   ...input
 }: TextFieldProps) {
   const id = useId()
   return (
     <div>
-      <Label id={id} optional={optional}>
-        {label}
-      </Label>
+      <div className="flex items-center">
+        <Label id={id} optional={optional}>
+          {label}
+        </Label>
+        {help}
+      </div>
       {hint && (
         <p id={`${id}-hint`} className="text-sm text-gray-600">
           {hint}
         </p>
       )}
-      <input
-        {...input}
-        id={id}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        value={value}
-        onChange={event => onChange(event.target.value)}
-        className={`${fieldLook(optional && !value)} ${wide ? '' : 'max-w-sm'}`}
-      />
+      <div className={`@container mt-1 flex items-center gap-1 ${wide ? '' : 'max-w-sm'}`}>
+        <input
+          {...input}
+          id={id}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          className={`min-w-0 ${fieldLook(optional && !value)}`}
+        />
+        {after}
+      </div>
     </div>
   )
 }
@@ -205,7 +217,7 @@ export function TextArea({
         rows={2}
         value={value}
         onChange={event => onChange(event.target.value)}
-        className={`${fieldLook(optional && !value)} block field-sizing-content py-2`}
+        className={`${fieldLook(optional && !value)} mt-1 block field-sizing-content py-2`}
       />
     </div>
   )

@@ -4,6 +4,7 @@ import { call } from './api'
 import { labelsOf, resultInWords, type Claim } from './claims'
 import { FormPage } from './ClaimForms'
 import type { FormProps } from './useSaving'
+import DayField from './DayField'
 import { today, whenKnown } from './days'
 import { invalid } from './invalid'
 import Pills from '../ui/Pills'
@@ -18,7 +19,7 @@ import {
 } from './proposals'
 import { orPresentState } from './roundActions'
 import { asUser } from './session'
-import { Button, TextField } from '../ui'
+import { Button } from '../ui'
 import { useDraft } from './useDraft'
 import { useIsOpen } from './useIsOpen'
 import { useRequest } from './useRequest'
@@ -166,12 +167,11 @@ export default function ProposeForm({
           />
         </p>
       ) : (
-        <TextField
+        <DayField
           label={t('Known since')}
           hint={t(
             'For the own scores, the numbers count until the end of this day. A wager that started later does not count, unless all agree to it.'
           )}
-          type="date"
           max={today()}
           value={draft.day}
           onChange={day => change({ day })}

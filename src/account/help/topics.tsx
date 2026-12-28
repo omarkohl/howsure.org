@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { t, type Text } from '../../i18n'
+import { locale, t, type Text } from '../../i18n'
 import Trans from '../../i18n/Trans'
 import Link from '../../Link'
 
@@ -13,6 +13,7 @@ export const TOPIC_IDS = [
   'hidden',
   'guests',
   'result',
+  'reminder',
   'payments',
   'predictions',
   'groups',
@@ -21,6 +22,13 @@ export const TOPIC_IDS = [
   'devices',
 ] as const
 export type TopicId = (typeof TOPIC_IDS)[number]
+
+/** The server sends the reminders from then on: `DayBegun` in `server/internal/store/reminders.go`. */
+const noonUtc = () =>
+  new Date(new Date().setUTCHours(12, 0, 0, 0)).toLocaleTimeString(locale(), {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 
 interface Topic {
   title: Text
@@ -113,6 +121,30 @@ export const TOPICS: Record<TopicId, Topic> = {
           )}
         </p>
         <p>{t('Nobody can tell what happened? “No valid result” ends it, and nobody pays.')}</p>
+      </>
+    ),
+  },
+  reminder: {
+    title: 'When does the reminder come?',
+    Body: () => (
+      <>
+        <p>
+          {t(
+            'On the day itself, not after it: you get a mail within about an hour after {time} (12:00 UTC), when the day has begun everywhere on earth. If the result is not known yet, choose a later day, and you are reminded again.',
+            { time: noonUtc() }
+          )}
+        </p>
+        <p>
+          {t(
+            'In a wager, everybody with an account gets one. No mail comes if the result is already there or proposed, if numbers are still missing, or if you choose a day for which that time is over.'
+          )}
+        </p>
+        <p>
+          <Trans
+            text="You can turn these mails off in your {page}. The start page shows in any case what waits for a result, from the beginning of the day."
+            page={<Link to="account">{t('Account')}</Link>}
+          />
+        </p>
       </>
     ),
   },

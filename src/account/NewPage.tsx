@@ -342,11 +342,7 @@ function NewForm({
           />
         )}
         {(isBet || isBetween) && <StakeFields bet={bet} stakes={stakes} onChange={changeBet} />}
-        <ExpectedField
-          hint={t('You are reminded then to say what happened.')}
-          draft={draft}
-          onChange={change}
-        />
+        <ExpectedField draft={draft} onChange={change} />
         {isBet && (
           <GroupsOfBet
             bet={bet}
