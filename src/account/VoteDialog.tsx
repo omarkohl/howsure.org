@@ -64,7 +64,7 @@ function textsToCancel({ claim, proposal, action }: AskedVote): Texts {
   switch (action) {
     case 'agree':
       return {
-        title: `Agree to cancel the bet?`,
+        title: `Agree to cancel the wager?`,
         message: `${whoProposes(claim, proposal)} it. ${
           isLastVote(claim, proposal)
             ? 'Nobody else is missing, so it is cancelled at once. You cannot undo this.'
@@ -74,14 +74,14 @@ function textsToCancel({ claim, proposal, action }: AskedVote): Texts {
       }
     case 'dispute':
       return {
-        title: `Keep the bet?`,
-        message: `Your no ends the proposal, and the bet counts as before.`,
+        title: `Keep the wager?`,
+        message: `Your no ends the proposal, and the wager counts as before.`,
         confirm: 'I do not agree',
       }
     case 'withdraw':
       return {
         title: 'Withdraw the proposal?',
-        message: `All answers to it are gone, and the bet counts as before. Everybody in it can propose the same again.`,
+        message: `All answers to it are gone, and the wager counts as before. Everybody in it can propose the same again.`,
         confirm: 'Withdraw',
       }
   }

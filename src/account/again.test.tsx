@@ -114,7 +114,7 @@ describe('betting again', () => {
   it('starts with the text, the people and the unit, and saves nothing before that is asked for', async () => {
     await visit('/claims/SNOW')
     await click('More')
-    await click('Bet again')
+    await click('Wager again')
     const claim = await field('Claim')
     expect(claim).toHaveValue('It snows on 24 December 2026')
     expect(claim).toHaveFocus()
@@ -153,7 +153,7 @@ describe('betting again', () => {
     ])
   })
 
-  it('has the people in the form for the bet if the server refuses that', async () => {
+  it('has the people in the form for the wager if the server refuses that', async () => {
     server[ROUNDS] = refused(400, 'invalid_input', 'Chau is not here any more.')
     await visit('/new#again=SNOW')
     await userEvent.click(await screen.findByRole('button', { name: 'Baani guest' }))
@@ -182,7 +182,7 @@ describe('betting again', () => {
     })
     await visit('/claims/SNOW')
     await click('More')
-    expect(button('Bet again')).toBeVisible()
+    expect(button('Wager again')).toBeVisible()
   })
 
   it('copies a wager that is still open', async () => {
@@ -281,7 +281,7 @@ describe('a form that is filled in', () => {
     cleanup()
     await visit('/claims/SNOW')
     await click('More')
-    await click('Bet again')
+    await click('Wager again')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026')
     await click('Invite Chau')
     await click('5')

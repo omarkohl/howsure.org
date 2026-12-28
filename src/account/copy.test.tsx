@@ -105,7 +105,7 @@ describe('making a copy', () => {
     await visit('/claims/RAIN#details')
     await click('Make my own copy')
     expect(await dialog()).toHaveTextContent('Your numbers and notes go along')
-    expect(await dialog()).toHaveTextContent('The bet stays here')
+    expect(await dialog()).toHaveTextContent('The wager stays here')
     await confirm('Make a copy')
     expect(await screen.findByText('This is your own copy. Only you see it.')).toBeVisible()
     expect(window.location.pathname).toBe('/claims/MINE')

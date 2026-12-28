@@ -236,7 +236,7 @@ describe('Chart', () => {
     )
     expect(lines()).toHaveLength(1)
     expect(screen.getByRole('figure')).not.toHaveTextContent('Baani')
-    expect(screen.getByText(/The bet counts all the same/)).toBeVisible()
+    expect(screen.getByText(/The wager counts all the same/)).toBeVisible()
   })
 
   it('has hollow marks for what only the user sees of a wager', () => {

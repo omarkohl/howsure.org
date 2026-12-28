@@ -30,7 +30,7 @@ export default function Apart({ claim }: { claim: Claim }) {
               }
             )}
       </p>
-      <Why lesson="why" text="What a bet is good for" />
+      <Why lesson="why" text="What a wager is good for" />
     </section>
   )
 }

@@ -117,7 +117,7 @@ var answers = map[error]answer{
 	claims.ErrHasRound: {http.StatusConflict, "has_round",
 		"This is a wager already."},
 	claims.ErrRoundEntry: {http.StatusConflict, "round_entry",
-		"This is part of the bet. It cannot be deleted."},
+		"This is part of the wager. It cannot be deleted."},
 	claims.ErrLogMoved: {http.StatusConflict, "log_moved",
 		"You have made a copy of this. Private numbers belong there now."},
 	claims.ErrLastEntry: {http.StatusConflict, "last_entry",
@@ -171,7 +171,7 @@ var answers = map[error]answer{
 	groups.ErrTooManyGroups: {http.StatusConflict, "too_many_groups",
 		"You are in 50 groups already. That is the most."},
 	claims.ErrOutcomesFixed: {http.StatusConflict, "outcomes_fixed",
-		"Outcomes can only be added or removed before there is a second entry or a bet."},
+		"Outcomes can only be added or removed before there is a second entry or a wager."},
 }
 
 // fail answers with an error. Errors that nobody expects are logged.

@@ -695,7 +695,7 @@ function ClaimView({
 
 const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Resolve')
 const againName = (claim: Claim) =>
-  !isWager(claim) ? 'Predict again' : claim.result ? 'Bet again' : 'Copy as a new wager'
+  !isWager(claim) ? 'Predict again' : claim.result ? 'Wager again' : 'Copy as a new wager'
 const TO_WAGER = 'Make it a wager'
 
 const Votes = ({ onVote }: { onVote: (action: VoteAction) => void }) => (

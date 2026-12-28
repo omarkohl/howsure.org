@@ -151,7 +151,7 @@ function WaitingCard({ claim, round }: { claim: Claim; round: number }) {
       <p className="text-xs text-gray-600">
         {formatTime(claim.waiting!.createdAt)} · only you see these numbers
       </p>
-      <h2 className="mt-1 text-sm font-semibold text-gray-900">Bet · waiting for answers</h2>
+      <h2 className="mt-1 text-sm font-semibold text-gray-900">Wager · waiting for answers</h2>
       <ul className="mt-2 space-y-2 text-sm text-gray-900">
         {claim.entries
           .filter(entry => entry.round === round)
@@ -253,7 +253,7 @@ function RoundCard({
         )}
       </p>
       <h2 className="mt-1 text-sm font-semibold text-gray-900">
-        Bet · up to {amountInWords(most, stakes)} each
+        Wager · up to {amountInWords(most, stakes)} each
         {round.cancelledAt !== null && ' · cancelled'}
       </h2>
       {round.cancelledAt !== null ? (
@@ -270,7 +270,7 @@ function RoundCard({
       {said}
       {round.mayCancel ? (
         <Button look="quiet" onClick={onCancel}>
-          Cancel the bet
+          Cancel the wager
         </Button>
       ) : (
         <WhyNotCancel claim={claim} round={round} />
@@ -288,8 +288,8 @@ function WhyNotCancel({ claim, round }: { claim: Claim; round: Round }) {
     open?.round === round.number
       ? 'It is proposed to cancel the bet: see above.'
       : asked
-        ? `First all have to decide ${asked}: see above. After that, you can propose to cancel the bet.`
+        ? `First all have to decide ${asked}: see above. After that, you can propose to cancel the wager.`
         : proposalOf(claim) &&
-          'While a result is proposed, nobody can cancel the bet. If you want that, do not agree, or withdraw the proposal.'
+          'While a result is proposed, nobody can cancel the wager. If you want that, do not agree, or withdraw the proposal.'
   return why && <p className="mt-2 text-sm text-gray-700">{why}</p>
 }

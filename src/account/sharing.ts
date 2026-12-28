@@ -33,7 +33,7 @@ export function whoSeesClaim(claim: Claim, hasOthers: boolean): string {
 /** For an entry that not all in the wager see, or null */
 export function whoSees(claim: Claim, entry: Entry): string | null {
   if (!isPrivate(claim, entry)) return null
-  if (!isOwn(claim, entry)) return 'not part of the bet'
+  if (!isOwn(claim, entry)) return 'not part of the wager'
   // Before the start, no group sees it either
   return `only ${entry.round === null ? youSeeIt(claim) : 'you see it'}`
 }

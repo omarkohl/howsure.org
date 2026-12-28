@@ -46,10 +46,10 @@ export default function PrivacyPage() {
             take part see the numbers, the amount and the note of your answer, and that stays so.
           </li>
           <li>
-            If somebody proposes a result, to cancel the bet, to change the text of a wager, or
+            If somebody proposes a result, to cancel the wager, to change the text of a wager, or
             which groups see it, all who take part see who does it, what they propose, and who
             agrees, does not agree or has not answered. Whoever does not answer for 7 days agrees,
-            except to cancel the bet.
+            except to cancel the wager.
           </li>
           <li>
             When all have agreed to another text, everybody in the wager goes on seeing the earlier
@@ -80,7 +80,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>
             A prediction, if you share it: the question, all your numbers with their notes and
-            times, also those that you add later, those of a bet, and those of a wager that never
+            times, also those that you add later, those of a wager, and those of a wager that never
             started, and the result. If it is part of a wager, they see nothing of the wager and of
             the others in it.
           </li>
@@ -119,7 +119,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>
             Your email address, your username, your name if you give one, and what you save:
-            predictions with all their numbers and notes, wagers with names and bets, and the
+            predictions with all their numbers and notes, wagers with names and stakes, and the
             results, with the time of each. If it had to wait for a connection, that is also when
             you made it, as your device says. That time counts, and both are shown. It stays until
             you delete it. A wager that others with an account have joined can only go with all of
@@ -135,10 +135,10 @@ export default function PrivacyPage() {
             goes with the wager.
           </li>
           <li>
-            Whether you agree to a proposed result, to cancel the bet, to another text or to a group
-            that sees the wager, until that is decided or withdrawn. After that, only the result
-            stays, when the bet was cancelled, the earlier texts, the groups that see the wager, and
-            that you once did not agree to a result.
+            Whether you agree to a proposed result, to cancel the wager, to another text or to a
+            group that sees the wager, until that is decided or withdrawn. After that, only the
+            result stays, when the wager was cancelled, the earlier texts, the groups that see the
+            wager, and that you once did not agree to a result.
           </li>
           <li>
             Who has to pay whom after a wager, and when somebody has marked it as received. The

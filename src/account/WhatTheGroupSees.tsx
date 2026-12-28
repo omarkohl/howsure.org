@@ -12,7 +12,7 @@ export default function WhatTheGroupSees({ isSeveral = false }: { isSeveral?: bo
         later. What somebody has opened can stay on their device, even if the group does not see it
         any more.
       </li>
-      <li>Numbers outside of the bets stay hidden, unless people share these themselves.</li>
+      <li>Numbers outside of the wagers stay hidden, unless people share these themselves.</li>
     </ul>
   )
 }

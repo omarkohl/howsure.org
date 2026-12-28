@@ -179,7 +179,7 @@ describe('the total of adjusted values', () => {
     expect(describeTotal(totalState(dec(60, 38.999)))).toBe('1 point not yet placed')
   })
 
-  it('allows a bet only at exactly 100', () => {
+  it('allows a wager only at exactly 100', () => {
     expect(canBet(dec(60, 40))).toBe(true)
     expect(canBet(dec(60, 39.99))).toBe(false)
     expect(canBet(dec(60.01, 40))).toBe(false)
@@ -225,7 +225,7 @@ describe('normalizePercents', () => {
     expect(() => normalizePercents([])).toThrow('zero')
   })
 
-  it('makes the bet possible', () => {
+  it('makes the wager possible', () => {
     expect(canBet(normalizePercents(dec(12, 34, 56)))).toBe(true)
   })
 })

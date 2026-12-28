@@ -5,6 +5,6 @@ import { isGuest, type Friend } from './people'
 export function betName(people: Friend[]): string {
   const invited = people.filter(p => !isGuest(p))
   return invited.length === 0
-    ? t('Bet with {names}', { names: listOf(people.map(p => p.name)) })
+    ? t('Wager with {names}', { names: listOf(people.map(p => p.name)) })
     : t('Invite {names}', { names: listOf(invited.map(p => p.name)) })
 }

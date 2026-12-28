@@ -61,7 +61,7 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
         face={<Face person={null} className="size-10 text-sm" />}
         groups={[
           [
-            { to: 'new', name: 'New bet' },
+            { to: 'new', name: 'New wager' },
             { to: 'claims', name: 'Wagers and predictions' },
             { to: 'groups', name: 'My groups' },
             { to: 'payments', name: 'Open payments' },

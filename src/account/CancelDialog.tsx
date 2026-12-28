@@ -29,7 +29,7 @@ export default function CancelDialog({
       isOpen={asked !== null}
       onClose={onClose}
       onConfirm={() => asked && onConfirm(asked)}
-      title="Cancel the bet?"
+      title="Cancel the wager?"
       message={
         others.length === 0
           ? 'It is cancelled at once, as nobody else in it has an account. You cannot undo this.'

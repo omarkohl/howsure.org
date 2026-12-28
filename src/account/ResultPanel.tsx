@@ -71,7 +71,7 @@ export default function ResultPanel({
           label="Known since"
           hint={
             isWager(claim)
-              ? 'For your own score, your numbers count until the end of this day. The bet counts in any case.'
+              ? 'For your own score, your numbers count until the end of this day. The wager counts in any case.'
               : 'Your numbers count until the end of this day.'
           }
           type="date"

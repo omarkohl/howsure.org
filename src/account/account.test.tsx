@@ -329,7 +329,7 @@ describe('with accounts', () => {
       expect(navLinks()).toEqual([
         'Home',
         'Wagers and predictions', // the icon
-        'New bet',
+        'New wager',
         'Wagers and predictions',
         'My groups',
         'Open payments',

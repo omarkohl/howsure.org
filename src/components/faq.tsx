@@ -344,7 +344,7 @@ export const FAQ_ENTRIES = [
         </p>
         <p className="mb-3">
           {t(
-            "Think of it this way: if you take all your bets where you assign 40% probability then you expect to win 40% of those bets. Or more practically: saying 40% means you'd consider it roughly fair if someone offered you 3:2 odds ($2 bet pays $5 total if Tom wins the election)."
+            "Think of it this way: if you take all your wagers where you assign 40% probability then you expect to win 40% of those wagers. Or more practically: saying 40% means you'd consider it roughly fair if someone offered you 3:2 odds ($2 bet pays $5 total if Tom wins the election)."
           )}
         </p>
         <p className="mb-3">

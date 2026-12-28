@@ -125,7 +125,7 @@ describe('the short form above the table', () => {
     expect(button('Remove Nora')).toBeVisible()
     await userEvent.clear(number('How likely is it for Nora, in percent?'))
     await userEvent.type(number('How likely is it for Nora, in percent?'), '20')
-    await userEvent.click(button('Bet with Nora'))
+    await userEvent.click(button('Wager with Nora'))
     expect(await screen.findByText(/^“It rains” is saved\./)).toBeVisible()
     expect(sent('POST /api/wagers')).toEqual([
       {
@@ -179,7 +179,7 @@ describe('the short form above the table', () => {
     await form()
     await userEvent.type(claimField(), 'It rains')
     await add('Nora', 'Add Nora as a guest')
-    await userEvent.click(button('Bet with Nora'))
+    await userEvent.click(button('Wager with Nora'))
     const waiting = await screen.findByRole('region', { name: 'Waiting to be sent' })
     expect(waiting).toHaveTextContent('It rainsNew wager: You: Yes 50%; Nora: Yes 50%')
     server['POST /api/wagers'] = ok(RAIN)
@@ -191,12 +191,12 @@ describe('the short form above the table', () => {
     await visit('/claims')
     await form()
     await add('Omar', 'Add Omar as a guest')
-    const start = button('Bet with Omar')
+    const start = button('Wager with Omar')
     const says = async (text: string) => {
       await userEvent.click(start)
       expect(await screen.findByRole('alert')).toHaveTextContent(text)
     }
-    await says('Say what the bet is about.')
+    await says('Say what the wager is about.')
     await userEvent.type(claimField(), 'It rains')
     await says('Another person cannot have your name.')
     expect(sent('POST /api/wagers')).toEqual([])
@@ -210,7 +210,7 @@ describe('the short form above the table', () => {
     await userEvent.click(screen.getByRole('link', { name: 'More fields' }))
     await heading('What do you think will happen?')
     expect(screen.getByRole('textbox', { name: 'Claim' })).toHaveValue('It rains')
-    expect(button('Bet with Nora')).toBeVisible()
+    expect(button('Wager with Nora')).toBeVisible()
   })
 
   it('is one field on a phone until somebody uses it', async () => {

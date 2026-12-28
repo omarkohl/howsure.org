@@ -110,7 +110,7 @@ function QuickForm({
   const submit = () => {
     setProblem('')
     if (!isBet) return send()
-    if (!draft.text.trim()) return setProblem(t('Say what the bet is about.'))
+    if (!draft.text.trim()) return setProblem(t('Say what the wager is about.'))
     if (bet.maxBet.lessThan('0.01')) return setProblem(t('Say how much is at stake.'))
     // Here everybody sees what is typed, so one amount for all is enough
     const guestBets: Record<string, GuestBet> = Object.fromEntries(

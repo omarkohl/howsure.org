@@ -185,7 +185,7 @@ describe('proposing', () => {
     expect(await heading('It rains')).toHaveFocus()
   })
 
-  it('leaves the choice about a bet that started after the result was known', async () => {
+  it('leaves the choice about a wager that started after the result was known', async () => {
     server[PROPOSE] = ok(proposed([[true], [null]], { by: 5 }))
     await visit('/claims/RAIN#propose')
     await click('Yes')
@@ -197,7 +197,7 @@ describe('proposing', () => {
     expect(await follows()).toHaveTextContent('Nobody has to pay')
     expect(screen.getByText(/does not answer for 7 days agrees too/)).toBeVisible()
     await click('Count it all the same')
-    expect(screen.getByText(/silence does not count, as the bet would count/)).toBeVisible()
+    expect(screen.getByText(/silence does not count, as the wager would count/)).toBeVisible()
     expect(await follows()).toHaveTextContent('Chau pays you 4.50 €')
     expect(await follows()).toHaveTextContent('It would count all the same')
     await click('Propose')
@@ -479,7 +479,7 @@ describe('a confirmed result', () => {
     expect(await card('Result')).toHaveTextContent('Chau pays you 4.50 €')
   })
 
-  it('says why a bet does not count', async () => {
+  it('says why a wager does not count', async () => {
     const [round] = WAGER.rounds
     server[CLAIM] = ok({
       ...{ ...FINISHED, settlements: [], rounds: [{ ...round, counts: false }] },

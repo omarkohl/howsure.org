@@ -17,7 +17,7 @@ export default function DeviceSection() {
       <Setting
         setting="shortcuts"
         label="Use keyboard shortcuts"
-        note="Single keys then do something, for example N for a new bet. They do nothing while you type in a field."
+        note="Single keys then do something, for example N for a new wager. They do nothing while you type in a field."
       />
       <Button look="quiet" onClick={showShortcuts}>
         {t('Show all shortcuts')}

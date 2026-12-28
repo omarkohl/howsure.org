@@ -76,7 +76,7 @@ function OfLog({ claim, isCopy, onShare, onStop }: Props) {
     <Groups
       title={wager ? 'Groups that see all my numbers' : 'Shared with'}
       none={
-        wager ? 'None. Your numbers outside of the bets are only for you.' : 'No group sees this.'
+        wager ? 'None. Your numbers outside of the wagers are only for you.' : 'No group sees this.'
       }
       groups={logGroups}
       stop={isCopy ? null : { label: 'Stop sharing', name: g => `Stop sharing with ${g}` }}
@@ -85,7 +85,7 @@ function OfLog({ claim, isCopy, onShare, onStop }: Props) {
         return {
           title: `Stop sharing with ${name}?`,
           message: `The group does not see your numbers and notes any more${
-            groups.some(g => g.id === id) ? ', except for those of the bets' : ''
+            groups.some(g => g.id === id) ? ', except for those of the wagers' : ''
           }. ${STAYS} The group sees that you have withdrawn a prediction, and when, but not which one.${
             mayReturn
               ? ''

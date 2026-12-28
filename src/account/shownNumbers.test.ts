@@ -26,7 +26,7 @@ const claim = (entries: ReturnType<typeof entry>[], outcome: number | null = nul
 const names = (found: ReturnType<typeof closestTo>) => found.map(({ person }) => person.name)
 
 describe('the numbers of a wager', () => {
-  it('are those of the bet, not a newer private one', () => {
+  it('are those of the wager, not a newer private one', () => {
     const [mine] = shownNumbers(claim([entry(1, 7000), entry(1, 2000, null), entry(2, 4000)]))
     expect(mine.entry.probabilities[0]).toBe(7000)
   })

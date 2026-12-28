@@ -52,7 +52,7 @@ export function UpdateForm(props: FormProps) {
     >
       {isWager(claim) && (
         <p className="text-sm wrap-anywhere text-gray-700">
-          What do you think now? Only {youSeeIt(claim)}: the bet stays as it is.
+          What do you think now? Only {youSeeIt(claim)}: the wager stays as it is.
         </p>
       )}
       <NumbersField

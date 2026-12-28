@@ -22,7 +22,7 @@ const inDays = (page: Page, days: number) =>
   }, days)
 
 async function expectResult(page: Page, text: string, days: number): Promise<void> {
-  await goByMenu(page, 'New bet')
+  await goByMenu(page, 'New wager')
   await page.getByRole('textbox', { name: 'Claim' }).fill(text)
   await day(page).fill(await inDays(page, days))
   await button(page, 'Save').click()

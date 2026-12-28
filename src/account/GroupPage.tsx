@@ -143,7 +143,7 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
       table={<TableOfGroup group={group} />}
       foot={
         <Button look="primary" wide onClick={() => betIn(group)}>
-          {t('New bet')}
+          {t('New wager')}
         </Button>
       }
     >

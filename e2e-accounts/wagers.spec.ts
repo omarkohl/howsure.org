@@ -32,14 +32,14 @@ const stored = (page: Page) =>
   page.getByRole('table').getByRole('row').getByRole('cell', { name: /^[+-]/ })
 
 test.describe('Wagers with people who are here', () => {
-  test('a prediction becomes a bet at the table, and gets its result', async ({
+  test('a prediction becomes a wager at the table, and gets its result', async ({
     page,
     address,
   }) => {
     await page.setViewportSize(PHONE)
     await signUp(page, address)
 
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     await expect(page.getByRole('textbox', { name: 'Claim' })).toBeFocused()
     await page.keyboard.type('It will rain on Sunday')
     await page.keyboard.press('Enter')
@@ -75,7 +75,7 @@ test.describe('Wagers with people who are here', () => {
 
   test('the server pays what the browser has promised', async ({ page, address }) => {
     await signUp(page, address)
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     await page.getByRole('textbox', { name: 'Claim' }).fill('Who wins the “Größten Preis”? 🐎')
     await page.getByText('Other outcomes, details').click()
     await button(page, 'Add Outcome').click()
@@ -122,7 +122,7 @@ test.describe('Wagers with people who are here', () => {
     address,
   }) => {
     await signUp(page, address)
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will snow')
     await page
       .getByRole('textbox', { name: 'Why do you think so? (optional)' })
@@ -147,7 +147,7 @@ test.describe('Wagers with people who are here', () => {
     await expect(page.getByRole('main')).toContainText('you say Yes 90%. Only you see it')
     await openPart(page, 'Log')
     await expect(page.getByRole('region', { name: 'Log' }).getByRole('heading')).toHaveText(
-      'Bet · up to 5 cookies each'
+      'Wager · up to 5 cookies each'
     )
     await expect(button(page, 'Make it a wager')).toHaveCount(0)
     await expect(page.getByText('only you see it', { exact: true })).toBeVisible()
@@ -169,7 +169,7 @@ test.describe('Wagers with people who are here', () => {
   }) => {
     await signUp(page, address)
     await goByMenu(page, 'Wagers and predictions')
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will rain')
     await button(page, 'Save').click()
     await button(page, 'Make it a wager').click()
@@ -224,7 +224,7 @@ test.describe('A lost answer', () => {
         },
         { times: 1 }
       )
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will rain')
     await loseAnswerTo('**/api/claims')
     await button(page, 'Save').click()
@@ -263,7 +263,7 @@ test.describe('Accessibility', () => {
   test('a wager works for everybody on a phone', async ({ page, address }) => {
     test.slow() // axe needs its time in Firefox
     await signUp(page, address)
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     await page.getByRole('textbox', { name: 'Claim' }).fill(`Who finds the ${LONG}?`)
     await page.getByText('Other outcomes, details').click()
     await button(page, 'Add Outcome').click()

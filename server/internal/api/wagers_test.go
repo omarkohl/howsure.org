@@ -59,7 +59,7 @@ func TestSaveAWagerOfOthers(t *testing.T) {
 	s := newSite(t)
 	b := s.user("omar")
 	alone := `{"text":"Who wins?","outcomes":["Ann","Bo"],"stakes":"eur","participants":[{"name":"Tom","probabilities":[1000,9000],"maxBet":1000}]}`
-	b.send("POST", "/api/wagers", alone).wantInvalid(t, "A wager is a bet with 2 to 8 people.")
+	b.send("POST", "/api/wagers", alone).wantInvalid(t, "A wager needs 2 to 8 people.")
 	c := b.send("POST", "/api/wagers", strings.Replace(alone, `}]}`, `},{"name":"Baani","probabilities":[9000,1000],"maxBet":500}]}`, 1)).claim(t)
 	if !c.TakesPart || !c.May.SetResult || !c.May.Delete || len(c.Entries) != 2 || len(c.Rounds[0].Participants) != 2 || c.AtRisk != 0 {
 		t.Errorf("claim %+v", c)

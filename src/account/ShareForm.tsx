@@ -166,8 +166,8 @@ function OfTheLog({ claim }: { claim: Claim }) {
       </li>
       {isWager(claim) && (
         <li>
-          Your numbers and notes of your bets too, once the wager has started, or has ended without
-          a start.
+          Your numbers and notes of your wagers too, once the wager has started, or has ended
+          without a start.
           {!seesWager && ' But nothing else of the wager, and not that there is one.'}
         </li>
       )}

@@ -166,8 +166,8 @@ function Home({ name }: { name: string }) {
                   {plan === 'prediction'
                     ? t('New prediction')
                     : plan === 'bet'
-                      ? t('Bet with {names}', { names: listOf(chosen.map(f => f.name)) })
-                      : t('Bet between {names}', { names: listOf(chosen.map(f => f.name)) })}
+                      ? t('Wager with {names}', { names: listOf(chosen.map(f => f.name)) })
+                      : t('Wager between {names}', { names: listOf(chosen.map(f => f.name)) })}
                 </Button>
               )}
             </>

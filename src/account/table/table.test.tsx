@@ -86,7 +86,7 @@ describe('the start page', () => {
     expect(screen.getByText(/closer to the truth in 1 of 2 wagers/)).toBeVisible()
 
     await click('tom')
-    expect(await button('Bet with bob and tom')).toBeVisible()
+    expect(await button('Wager with bob and tom')).toBeVisible()
     expect(rows('Open with you')).toEqual([expect.stringContaining('It snows')])
   })
 
@@ -135,7 +135,7 @@ describe('who is chosen', () => {
     expect(await button('New prediction')).toBeVisible()
     await click('bob')
     expect(await you()).toHaveAttribute('aria-pressed', 'true')
-    expect(await button('Bet with bob')).toBeVisible()
+    expect(await button('Wager with bob')).toBeVisible()
     await click('bob')
     await click('New prediction')
     await heading('What do you think will happen?')
@@ -153,7 +153,7 @@ describe('who is chosen', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'bob and tom' })).toBeVisible()
     expect(rows('Open between the others')).toEqual([expect.stringContaining('The bus is late')])
     expect(screen.getByText(/^bob and tom have accounts/)).toBeVisible()
-    expect(screen.queryByRole('button', { name: /^Bet/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Wager/ })).toBeNull()
   })
 
   it('can be two guests, whose bet the user writes down', async () => {
@@ -163,14 +163,14 @@ describe('who is chosen', () => {
     await click('Everyone')
     await click('Guest 1 guest')
     await click('You')
-    expect(screen.getByText(/^A bet needs two people/)).toBeVisible()
+    expect(screen.getByText(/^A wager needs two people/)).toBeVisible()
     await click('Somebody else')
     await userEvent.type(await screen.findByRole('textbox', { name: /^Search/ }), 'Nora')
     await click(/^Add Nora as a guest/)
-    await click('Bet between Guest 1 and Nora')
+    await click('Wager between Guest 1 and Nora')
     await userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), 'It snows')
     expect(screen.queryByText('How likely is it?')).toBeNull()
-    await click('Bet between Guest 1 and Nora')
+    await click('Wager between Guest 1 and Nora')
     await heading('What does Guest 1 say?')
     await click('5')
     await click('Next person')
@@ -189,7 +189,7 @@ describe('who is chosen', () => {
     ])
   })
 
-  it('lists a bet of guests as one of others', async () => {
+  it('lists a wager of guests as one of others', async () => {
     server['GET /api/claims?kind=wagers'] = ok({
       claims: [wager('It fogs', [null, null], { hasBet: false, probabilities: [] })],
     })
@@ -203,7 +203,7 @@ describe('who is chosen', () => {
   })
 })
 
-describe('a new bet', () => {
+describe('a new wager', () => {
   const CREATE = 'POST /api/claims'
   const type = async (text: string) =>
     userEvent.type(await screen.findByRole('textbox', { name: 'Claim' }), text)
@@ -212,7 +212,7 @@ describe('a new bet', () => {
   it('starts with the friends of the table, and shows it to their usual group only', async () => {
     await visit('/')
     await click('bob')
-    await click('Bet with bob')
+    await click('Wager with bob')
     await heading('What do you think will happen?')
     expect(await button('bob')).toHaveAttribute('aria-pressed', 'true')
     expect(group('Flat')).toBeChecked()
@@ -225,7 +225,7 @@ describe('a new bet', () => {
   it('is shown to no group once somebody from outside takes part, unless the user wants that', async () => {
     await visit('/')
     await click('bob')
-    await click('Bet with bob')
+    await click('Wager with bob')
     expect(await screen.findByRole('checkbox', { name: 'Flat' })).toBeChecked()
     await click('Guest 1 guest')
     expect(group('Flat')).not.toBeChecked()
@@ -263,7 +263,7 @@ describe('a new bet', () => {
     await type('It snows')
     await click('Guest 1 guest')
     await click('10')
-    await click('Bet with Guest 1')
+    await click('Wager with Guest 1')
     await heading('What does Guest 1 say?')
     const number = screen.getByRole('spinbutton', { name: /probability for Yes$/ })
     expect(number).toHaveValue(50) // not that of the user

@@ -142,7 +142,7 @@ beforeEach(() => {
   return stop
 })
 
-describe('a bet with people who are here', () => {
+describe('a wager with people who are here', () => {
   const amount = () => screen.getByRole('spinbutton', { name: 'You bet at most' })
 
   it('is made at the table, and each guest says a number and an amount of their own', async () => {
@@ -161,7 +161,7 @@ describe('a bet with people who are here', () => {
 
     await addGuest('Baani')
     await enter(amount(), '10.50')
-    await userEvent.click(button('Bet with Baani'))
+    await userEvent.click(button('Wager with Baani'))
     await heading('What does Baani say?')
     expect(sent(ROUNDS)).toEqual([])
     await enter(number('Baani’s'), '40')
@@ -188,7 +188,7 @@ describe('a bet with people who are here', () => {
     await enter(number('Your'), '80')
     await userEvent.type(screen.getByRole('textbox', { name: /^Why do you think so/ }), 'Dark')
     await addGuest('Baani')
-    await userEvent.click(button('Bet with Baani'))
+    await userEvent.click(button('Wager with Baani'))
     await userEvent.click(await screen.findByRole('button', { name: '5' }))
     await userEvent.click(button('Save wager'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Each guest needs a name.')
@@ -238,7 +238,7 @@ describe('a bet with people who are here', () => {
     await visit('/claims/RAIN#bet')
     expect(await screen.findByText(/^You say/)).toHaveTextContent('Sun 50% · Rain 30% · Snow 20%')
     await addGuest('Baani')
-    await userEvent.click(button('Bet with Baani'))
+    await userEvent.click(button('Wager with Baani'))
     await heading('What does Baani say?')
     await enter(number('Baani’s', 'Sun'), '20')
     await enter(number('Baani’s', 'Rain'), '50')
@@ -301,7 +301,7 @@ describe('the page of a wager', () => {
     ).toHaveTextContent('Chau-6.10')
   })
 
-  it('keeps private entries apart from the bet', async () => {
+  it('keeps private entries apart from the wager', async () => {
     server['GET /api/claims/RAIN'] = ok(WAGER)
     const added = {
       ...WAGER.entries[0],
@@ -313,7 +313,7 @@ describe('the page of a wager', () => {
     await visit('/claims/RAIN')
     await userEvent.click(await screen.findByRole('button', { name: 'More' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Add a private entry' }))
-    expect(screen.getByText(/Only you see it: the bet stays as it is/)).toBeVisible()
+    expect(screen.getByText(/Only you see it: the wager stays as it is/)).toBeVisible()
     await enter(number('Your'), '5')
     await userEvent.click(button('Save'))
     expect(await screen.findByText(/^Since /)).toHaveTextContent(/you say Yes 5%\. Only you see/)
@@ -324,7 +324,7 @@ describe('the page of a wager', () => {
       .children
     expect([...items].map(li => li.textContent!.replace(/^.*?, \d\d:\d\d/, ''))).toEqual([
       ' · only you see itDeleteYes 5%Clouds',
-      'Bet · up to 10.00 € eachYou Yes 80%Baani Yes 40%Chau Yes 10%Look at the sky',
+      'Wager · up to 10.00 € eachYou Yes 80%Baani Yes 40%Chau Yes 10%Look at the sky',
       ' · only you see itDeleteYes 70%Clouds',
     ])
     expect(screen.getAllByRole('button', { name: /^Delete the entry/ })).toHaveLength(2)
@@ -377,7 +377,7 @@ describe('the page of a wager', () => {
     expect(screen.queryByRole('table')).toBeNull()
   })
 
-  it('counts for the bet even if the result was known before, but not for the own score', async () => {
+  it('counts for the wager even if the result was known before, but not for the own score', async () => {
     server['GET /api/claims/RAIN'] = ok({
       ...FINISHED,
       result: { ...FINISHED.result!, knownAt: 1_789_000_000 },
@@ -385,13 +385,13 @@ describe('the page of a wager', () => {
     })
     await visit('/claims/RAIN')
     expect(await screen.findByText(/^You have no score of your own/)).toBeVisible()
-    expect(screen.getAllByText(/^Counts for the bet, but not for your own score/)).toHaveLength(1)
+    expect(screen.getAllByText(/^Counts for the wager, but not for your own score/)).toHaveLength(1)
     await userEvent.click(screen.getByRole('button', { name: 'Log' }))
-    expect(screen.getByText(/^The numbers of the bet are not here/)).toBeVisible()
+    expect(screen.getByText(/^The numbers of the wager are not here/)).toBeVisible()
     expect(screen.queryByText(/before the first number/)).toBeNull()
     await userEvent.click(button('More'))
     await userEvent.click(button('Change result'))
-    expect(screen.getByText(/The bet counts in any case/)).toBeVisible()
+    expect(screen.getByText(/The wager counts in any case/)).toBeVisible()
   })
 
   it('says why the outcomes are fixed, and goes back to the wagers when it is deleted', async () => {

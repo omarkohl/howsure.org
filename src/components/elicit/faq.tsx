@@ -24,7 +24,7 @@ export const ELICIT_FAQ_ENTRIES = [
         </p>
         <p>
           {t(
-            'A quick run takes about six questions. A thorough run takes around fifteen to eighteen and comes out tighter. Nothing here is a bet, and nobody pays anything.'
+            'A quick run takes about six questions. A thorough run takes around fifteen to eighteen and comes out tighter. Nothing here is a wager, and nobody pays anything.'
           )}
         </p>
       </>

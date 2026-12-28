@@ -42,7 +42,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
         </p>
         <p>
           {t(
-            'That is the point here. A bet shows who sees something that you do not see, and later who was closer to the truth. The amount does not matter much.'
+            'That is the point here. A wager shows who sees something that you do not see, and later who was closer to the truth. The amount does not matter much.'
           )}
         </p>
       </>
@@ -121,7 +121,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
         </dl>
         <p>
           {t(
-            'And if you say 70% and Bob says 90%? With even odds, both want the same side, so there is no bet. Here there is one.'
+            'And if you say 70% and Bob says 90%? With even odds, both want the same side, so there is no wager. Here there is one.'
           )}
         </p>
       </>
@@ -184,7 +184,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
   },
   gambling: {
     title: 'Is this gambling?',
-    short: 'No. Nobody earns money with your bets.',
+    short: 'No. Nobody earns money with your wagers.',
     Body: () => (
       <>
         <p>
@@ -217,7 +217,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
         </p>
         <p>
           {t(
-            'And what do wagers have to do with it? In 1926, the philosopher Frank Ramsey proposed to measure how strongly somebody believes something by the bets that they would accept. This app does just that. Over time, you also see whether your numbers are calibrated: whether what you call 70% happens in 70% of the cases.'
+            'And what do wagers have to do with it? In 1926, the philosopher Frank Ramsey proposed to measure how strongly somebody believes something by the wagers that they would accept. This app does just that. Over time, you also see whether your numbers are calibrated: whether what you call 70% happens in 70% of the cases.'
           )}
         </p>
       </>

@@ -106,7 +106,7 @@ export function TooLate({ claim, entry }: { claim: Claim; entry: Entry }) {
     <p className="mt-1 text-sm text-gray-700">
       {entry.round === null
         ? 'Does not count: the result was known already.'
-        : 'Counts for the bet, but not for your own score: the result was known already.'}
+        : 'Counts for the wager, but not for your own score: the result was known already.'}
     </p>
   )
 }

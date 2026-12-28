@@ -141,7 +141,7 @@ func (c *Claims) count(tx *store.Tx, user int64) error {
 	return tx.CountInvitation(user, now)
 }
 
-var tooMany = invalid("A wager is a bet with %d to %d people, open invitations included.", minPeople, maxPeople)
+var tooMany = invalid("A wager needs %d to %d people, open invitations included.", minPeople, maxPeople)
 
 // people counts those who take part or still can.
 func (c claim) people(now time.Time) int {

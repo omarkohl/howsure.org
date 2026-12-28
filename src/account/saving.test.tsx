@@ -219,7 +219,7 @@ describe('the calculator with an account', () => {
       /rounded for Artem.* It changes payouts by up to 0\.\d\d €\.$/
     )
     expect(screen.getByText(/^The result/)).toHaveTextContent(
-      'The result Yes is saved too, as known since today. It counts for the bet, but not for your own score'
+      'The result Yes is saved too, as known since today. It counts for the wager, but not for your own score'
     )
   })
 

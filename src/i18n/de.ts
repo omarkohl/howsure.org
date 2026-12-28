@@ -38,7 +38,7 @@ const de = {
   // The start page
   'Hello, {name}': 'Hallo, {name}',
   'The table': 'Der Tisch',
-  'New bet': 'Neue Wette',
+  'New wager': 'Neue Wette',
   'Your friends': 'Deine Freunde',
   '{n} open': '{n} offen',
   'open with {names}': 'offen mit {names}',
@@ -119,7 +119,7 @@ const de = {
   'You all see it much the same way.': 'Ihr seht das alle ziemlich gleich.',
   'You and {name} are {points} points apart on “{outcome}”. What does {name} know that you do not?':
     'Du und {name} liegt bei „{outcome}“ {points} Punkte auseinander. Was weiß {name}, das du nicht weißt?',
-  'What a bet is good for': 'Wozu eine Wette gut ist',
+  'What a wager is good for': 'Wozu eine Wette gut ist',
   'You can also {start}.': 'Du kannst auch {start}.',
   'start with an empty form': 'mit einem leeren Formular anfangen',
   'Say how much is at stake.': 'Sag, um wie viel es geht.',
@@ -146,7 +146,7 @@ const de = {
   'Other outcomes, details': 'Andere Antworten, Einzelheiten',
   'Your first try was saved, without your last changes.':
     'Dein erster Versuch wurde gespeichert, ohne deine letzten Änderungen.',
-  'Bet with {names}': 'Mit {names} wetten',
+  'Wager with {names}': 'Mit {names} wetten',
   'Invite {names}': '{names} einladen',
   'Nobody is chosen, so this is a prediction just for you. You can still bet on it later.':
     'Niemand ist gewählt, also ist das eine Vorhersage nur für dich. Du kannst später noch darauf wetten.',
@@ -277,7 +277,7 @@ const de = {
   'The icon at the top left still leads to the main screen.':
     'Das Symbol oben links führt weiterhin zum Hauptbildschirm.',
   'Use keyboard shortcuts': 'Tastenkürzel benutzen',
-  'Single keys then do something, for example N for a new bet. They do nothing while you type in a field.':
+  'Single keys then do something, for example N for a new wager. They do nothing while you type in a field.':
     'Einzelne Tasten tun dann etwas, zum Beispiel N für eine neue Wette. Während du in ein Feld schreibst, tun sie nichts.',
   'Show all shortcuts': 'Alle Tastenkürzel zeigen',
 
@@ -498,7 +498,7 @@ const de = {
     'Die Epistemologie oder Erkenntnistheorie fragt: Was ist Wissen, und wann ist eine Überzeugung gerechtfertigt? Eine praktische Antwort lautet: Man glaubt etwas nicht einfach oder glaubt es nicht, sondern mehr oder weniger stark, zum Beispiel zu 70 %. In der Philosophie heißt diese Zahl Glaubensgrad.',
   'New evidence moves the number up or down. Bayes’ rule says how far: much if the evidence fits only one of the answers, and little if it fits all of them.':
     'Neue Hinweise verschieben die Zahl nach oben oder unten. Der Satz von Bayes sagt, wie weit: viel, wenn der Hinweis nur zu einer der Antworten passt, und wenig, wenn er zu allen passt.',
-  'And what do wagers have to do with it? In 1926, the philosopher Frank Ramsey proposed to measure how strongly somebody believes something by the bets that they would accept. This app does just that. Over time, you also see whether your numbers are calibrated: whether what you call 70% happens in 70% of the cases.':
+  'And what do wagers have to do with it? In 1926, the philosopher Frank Ramsey proposed to measure how strongly somebody believes something by the wagers that they would accept. This app does just that. Over time, you also see whether your numbers are calibrated: whether what you call 70% happens in 70% of the cases.':
     'Und was haben Wetten damit zu tun? 1926 schlug der Philosoph Frank Ramsey vor, die Stärke einer Überzeugung daran zu messen, welche Wetten jemand annehmen würde. Genau das macht diese App. Mit der Zeit siehst du auch, ob deine Zahlen kalibriert sind: ob das, was du mit 70 % bewertest, in 70 % der Fälle eintritt.',
   'What is epistemic hygiene?': 'Was ist epistemische Hygiene?',
   'Small habits that keep wrong beliefs away.':
@@ -541,7 +541,7 @@ const de = {
     'Reden kostet nichts. Ein kleiner Einsatz bringt uns zum Nachdenken.',
   'It costs nothing to say “I am sure”. With something at stake, even a cookie, we ask ourselves: am I really?':
     '„Ich bin sicher“ zu sagen, kostet nichts. Geht es um etwas, und sei es ein Keks, fragen wir uns: Bin ich das wirklich?',
-  'That is the point here. A bet shows who sees something that you do not see, and later who was closer to the truth. The amount does not matter much.':
+  'That is the point here. A wager shows who sees something that you do not see, and later who was closer to the truth. The amount does not matter much.':
     'Genau darum geht es hier. Eine Wette zeigt, wer etwas sieht, das du nicht siehst, und später, wer näher an der Wahrheit war. Der Betrag ist nicht so wichtig.',
   'What does 70% mean?': 'Was bedeuten 70 %?',
   'A number for “maybe” that you can check later.':
@@ -574,7 +574,7 @@ const de = {
     'Du erwartest 2,00 € Gewinn, Bob nur 0,50 €.',
   'With your numbers, for up to 10 €': 'Mit euren Zahlen, um höchstens 10 €',
   'Both of you expect to win the same: 0.63 €.': 'Ihr erwartet beide gleich viel Gewinn: 0,63 €.',
-  'And if you say 70% and Bob says 90%? With even odds, both want the same side, so there is no bet. Here there is one.':
+  'And if you say 70% and Bob says 90%? With even odds, both want the same side, so there is no wager. Here there is one.':
     'Und wenn du 70 % sagst und Bob 90 %? Bei eins zu eins wollen beide dieselbe Seite, also gibt es keine Wette. Hier schon.',
   'Why am I too sure?': 'Warum bin ich mir zu sicher?',
   'Most people are, above all with hard questions.':
@@ -601,7 +601,7 @@ const de = {
   'Ask two questions. Did somebody else see it coming, and what did they know? And how often does this happen to you at 90%?':
     'Stell dir zwei Fragen. Hat es jemand kommen sehen, und was wusste die Person? Und wie oft passiert dir das bei 90 %?',
   'Is this gambling?': 'Ist das Glücksspiel?',
-  'No. Nobody earns money with your bets.': 'Nein. Niemand verdient an euren Wetten.',
+  'No. Nobody earns money with your wagers.': 'Nein. Niemand verdient an euren Wetten.',
   'Gambling lives from chance, big hopes and a house that always wins. Here there is no house: what one friend loses, another one gets, and no money moves through this site.':
     'Glücksspiel lebt vom Zufall, von großen Hoffnungen und einer Bank, die immer gewinnt. Hier gibt es keine Bank: Was die einen verlieren, bekommen die anderen, und über diese Seite fließt kein Geld.',
   'Keep the stakes so small that losing is funny. If it is ever hard for you to stop betting, please do not use this app, and talk to somebody about it.':
@@ -626,11 +626,12 @@ const de = {
   'You expect to be wrong about 1 time in 3.': 'Du erwartest, etwa 1 von 3 Malen falsch zu liegen.',
   'You expect to be wrong about 1 time in {n}.':
     'Du erwartest, etwa 1 von {n} Malen falsch zu liegen.',
-  '{names} are not in your group, so no group is chosen. A bet does not add anybody to a group.': {
-    one: '{names} ist nicht in deiner Gruppe, deshalb ist keine Gruppe ausgewählt. Eine Wette nimmt niemanden in eine Gruppe auf.',
-    other:
-      '{names} sind nicht in deiner Gruppe, deshalb ist keine Gruppe ausgewählt. Eine Wette nimmt niemanden in eine Gruppe auf.',
-  },
+  '{names} are not in your group, so no group is chosen. A wager does not add anybody to a group.':
+    {
+      one: '{names} ist nicht in deiner Gruppe, deshalb ist keine Gruppe ausgewählt. Eine Wette nimmt niemanden in eine Gruppe auf.',
+      other:
+        '{names} sind nicht in deiner Gruppe, deshalb ist keine Gruppe ausgewählt. Eine Wette nimmt niemanden in eine Gruppe auf.',
+    },
   'When do you expect the result?': 'Wann erwartest du das Ergebnis?',
   'Usual days': 'Übliche Tage',
   'In a week': 'In einer Woche',
@@ -639,8 +640,8 @@ const de = {
   'No idea': 'Keine Ahnung',
   'Back to the form': 'Zurück zum Formular',
   'Between {names}': 'Zwischen {names}',
-  'Say what the bet is about.': 'Sag, worum es bei der Wette geht.',
-  'Bet between {names}': 'Wette zwischen {names}',
+  'Say what the wager is about.': 'Sag, worum es bei der Wette geht.',
+  'Wager between {names}': 'Wette zwischen {names}',
   'Tap a friend to bet with them': 'Tippe auf jemanden, um zu wetten',
   'Open wagers': 'Offene Wetten',
   'Open predictions': 'Offene Vorhersagen',
@@ -648,9 +649,9 @@ const de = {
     'Beginne mit etwas, dessen Ergebnis du bald kennst. Dann siehst du, wie gut deine Vorhersage war. Niemand zum Wetten da? Beginne mit einer eigenen Vorhersage.',
   'Each of them chooses an amount. The lowest one counts for everybody.':
     'Alle wählen einen eigenen Betrag. Der niedrigste gilt für alle.',
-  'Nobody is chosen. Tap yourself for a prediction, and others too for a bet.':
+  'Nobody is chosen. Tap yourself for a prediction, and others too for a wager.':
     'Niemand ist ausgewählt. Tippe auf dich für eine Vorhersage, und auch auf andere für eine Wette.',
-  'A bet needs two people. Tap yourself or somebody else.':
+  'A wager needs two people. Tap yourself or somebody else.':
     'Für eine Wette braucht es zwei. Tippe auf dich oder auf jemand anderen.',
   '{names} have accounts and bet there. Tap yourself to bet with them.': {
     one: '{names} hat ein eigenes Konto und wettet dort. Tippe auf dich, um mitzuwetten.',

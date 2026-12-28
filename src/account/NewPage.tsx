@@ -191,7 +191,7 @@ function NewForm({
   const submit = () => {
     setProblem('')
     if (!canSend) return
-    if (isBetween && !draft.text.trim()) return setProblem(t('Say what the bet is about.'))
+    if (isBetween && !draft.text.trim()) return setProblem(t('Say what the wager is about.'))
     if (isBet && bet.maxBet.lessThan('0.01')) {
       return setProblem(t('Say how much is at stake.'))
     }
@@ -245,7 +245,7 @@ function NewForm({
                 : plan === 'prediction'
                   ? t('Save')
                   : isBetween
-                    ? t('Bet between {names}', { names: listOf(people.map(p => p.name)) })
+                    ? t('Wager between {names}', { names: listOf(people.map(p => p.name)) })
                     : betName(people)}
             </Button>
           )}

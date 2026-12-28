@@ -152,7 +152,7 @@ export async function signUp(page: Page, address: string): Promise<string> {
 
 /** Fills the form of a new prediction with two outcomes and saves it. */
 export async function predict(page: Page, claim: string, yes: string, note = ''): Promise<void> {
-  await goByMenu(page, 'New bet')
+  await goByMenu(page, 'New wager')
   await page.getByRole('textbox', { name: 'Claim' }).fill(claim)
   await page.keyboard.press('Enter') // to the number
   await page.keyboard.type(yes)

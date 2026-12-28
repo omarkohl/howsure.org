@@ -72,7 +72,7 @@ test.describe('Predictions', () => {
 
   test('with three outcomes', async ({ page, address }) => {
     await signUp(page, address)
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     await page.getByRole('textbox', { name: 'Claim' }).fill('Weather on New Year’s Eve')
     await page.getByText('Other outcomes, details').click()
     await page.getByRole('button', { name: 'Add Outcome' }).click()
@@ -114,7 +114,7 @@ test.describe('Predictions', () => {
   test('a long outcome fits on a phone', async ({ page, address }) => {
     await page.setViewportSize(PHONE)
     await signUp(page, address)
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     await page.getByRole('textbox', { name: 'Claim' }).fill('Who wins?')
     await page.getByText('Other outcomes, details').click()
     const long = 'Donaudampfschifffahrtsgesellschaftskapitänsmützenhersteller'
@@ -145,7 +145,7 @@ test.describe('Predictions', () => {
     const claims = await context.newPage()
     await claims.goto(page.url())
     await expect(claims.getByRole('heading', { name: 'Our secret' })).toBeVisible()
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     await page.getByRole('textbox', { name: 'Claim' }).fill('Another secret')
 
     // Somebody else opens the link from their mail in a third tab
@@ -182,7 +182,7 @@ test.describe('Predictions', () => {
     openDevice,
   }) => {
     await signUp(page, address)
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     const claim = page.getByRole('textbox', { name: 'Claim' })
     await claim.fill('Our secret')
     await page.reload()
@@ -406,7 +406,7 @@ test.describe('Accessibility', () => {
 
   test('the forms work for everybody on a phone', async ({ page, address }) => {
     await signUp(page, address)
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     await page.getByRole('textbox', { name: 'Claim' }).fill(`The ${LONG} is found`)
     await page.getByText('Other outcomes, details').click()
     await page.getByPlaceholder('Outcome label').first().fill(LONG)

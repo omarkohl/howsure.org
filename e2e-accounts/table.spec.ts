@@ -24,7 +24,7 @@ test('friends at one table bet with one phone, and find their bets again', async
 }) => {
   await signUp(page, address)
   await betWithNora(page)
-  await button(page, 'Bet with Nora').click()
+  await button(page, 'Wager with Nora').click()
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('What does Nora say?')
   await expect(page.getByText('80')).toBeHidden()
@@ -39,7 +39,7 @@ test('friends at one table bet with one phone, and find their bets again', async
   await expect(page.getByRole('region', { name: 'Open with you' }).getByRole('link')).toContainText(
     'It rains on Sunday'
   )
-  await button(page, 'Bet with Nora').click()
+  await button(page, 'Wager with Nora').click()
   await expect(button(page, 'Nora guest')).toHaveAttribute('aria-pressed', 'true')
 })
 
@@ -50,7 +50,7 @@ test('a guest gets an account and finds the old bets there', async ({
 }) => {
   await signUp(page, address)
   await betWithNora(page)
-  await button(page, 'Bet with Nora').click()
+  await button(page, 'Wager with Nora').click()
   await page.getByRole('spinbutton', { name: /probability for Yes$/ }).fill('30')
   await button(page, '5').click()
   await button(page, 'Save wager').click()
@@ -109,7 +109,7 @@ test.describe('Accessibility', () => {
   })
 })
 
-test('a bet between two guests, whom the user has at the table', async ({ page, address }) => {
+test('a wager between two guests, whom the user has at the table', async ({ page, address }) => {
   await signUp(page, address)
   const add = async (name: string) => {
     await button(page, 'Somebody else').click()
@@ -120,9 +120,9 @@ test('a bet between two guests, whom the user has at the table', async ({ page, 
   await expect(page.getByText(/^Nobody is chosen/)).toBeVisible()
   await add('Nora')
   await add('Tom')
-  await button(page, 'Bet between Nora and Tom').click()
+  await button(page, 'Wager between Nora and Tom').click()
   await page.getByRole('textbox', { name: 'Claim' }).fill('The cat comes home')
-  await button(page, 'Bet between Nora and Tom').click()
+  await button(page, 'Wager between Nora and Tom').click()
   for (const [name, number, next] of [
     ['Nora', '80', 'Next person'],
     ['Tom', '30', 'Save wager'],

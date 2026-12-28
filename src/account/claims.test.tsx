@@ -456,7 +456,7 @@ describe('the form', () => {
 
   it('starts in the first field, also when it is opened from another page', async () => {
     await visit('/')
-    await goByMenu('New bet')
+    await goByMenu('New wager')
     expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveFocus()
     expect(announced()).toContain('What do you think will happen?')
   })

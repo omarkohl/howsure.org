@@ -102,14 +102,14 @@ describe('proposing to cancel a round', () => {
   it('starts from the round and says who has to agree and what is left', async () => {
     await visit('/claims/RAIN')
     await openRounds()
-    await click('Cancel the bet')
+    await click('Cancel the wager')
     const question = await dialog()
-    expect(question).toHaveTextContent('Cancel the bet?')
+    expect(question).toHaveTextContent('Cancel the wager?')
     expect(question).toHaveTextContent('needs a yes of Chau within 7 days')
     expect(question).toHaveTextContent('You and Chau bet up to 5.00 € each.')
     server[PROPOSE] = ok(toCancel(true, 5))
     await confirm('Propose it')
-    expect(await screen.findByText(/^You propose to cancel the bet\./)).toBeVisible()
+    expect(await screen.findByText(/^You propose to cancel the wager\./)).toBeVisible()
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
     expect(sent(PROPOSE)).toMatchObject([{ kind: 'cancel', round: 1, version: 3 }])
     expect(await screen.findByText(/It is proposed to cancel the bet: see/)).toBeVisible()
@@ -124,7 +124,7 @@ describe('proposing to cancel a round', () => {
     server[CLAIM] = ok(claim)
     await visit('/claims/RAIN')
     await openRounds()
-    await click('Cancel the bet')
+    await click('Cancel the wager')
     expect(await dialog()).toHaveTextContent('It is cancelled at once')
     server[PROPOSE] = ok({
       ...claim,
@@ -133,8 +133,8 @@ describe('proposing to cancel a round', () => {
       rounds: [{ ...claim.rounds[0], counts: false, cancelledAt: LATER, mayCancel: false }],
     })
     await confirm('Cancel it for good')
-    expect(await screen.findByText('The bet is cancelled.')).toBeVisible()
-    expect(screen.queryByRole('button', { name: /^Cancel the bet/ })).toBeNull()
+    expect(await screen.findByText('The wager is cancelled.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /^Cancel the wager/ })).toBeNull()
   })
 
   it('names what goes and who pays then after the result', async () => {
@@ -155,7 +155,7 @@ describe('proposing to cancel a round', () => {
     server[CLAIM] = ok(finished)
     await visit('/claims/RAIN')
     await openRounds()
-    await click('Cancel the bet')
+    await click('Cancel the wager')
     const list = within(await dialog()).getByRole('list', { name: 'What goes' })
     expect(list).toHaveTextContent('You win 3.00 €Chau loses 3.00 €')
     expect(await dialog()).toHaveTextContent('After that:Nobody has to pay.')
@@ -165,25 +165,25 @@ describe('proposing to cancel a round', () => {
   it('shows how the wager is now if it has changed, and sends nothing again', async () => {
     await visit('/claims/RAIN')
     await openRounds()
-    await click('Cancel the bet')
+    await click('Cancel the wager')
     server[PROPOSE] = refused(409, 'conflict')
     server[CLAIM] = ok(toCancel(null))
     await confirm('Propose it')
     expect(await screen.findByRole('alert')).toHaveTextContent('decide again')
-    expect((await screen.findAllByText(/^Chau proposes to cancel the bet/))[0]).toBeVisible()
+    expect((await screen.findAllByText(/^Chau proposes to cancel the wager/))[0]).toBeVisible()
     expect(sent(PROPOSE)).toHaveLength(1)
   })
 
   it('needs a connection', async () => {
     const { unmount } = await visit('/claims/RAIN')
     await openRounds()
-    await screen.findByRole('button', { name: 'Cancel the bet' })
+    await screen.findByRole('button', { name: 'Cancel the wager' })
     unmount()
     connect(false)
     await visit('/claims/RAIN')
     await openRounds()
-    await screen.findByText(/^Bet ·/)
-    expect(screen.queryByRole('button', { name: /^Cancel the bet/ })).toBeNull()
+    await screen.findByText(/^Wager ·/)
+    expect(screen.queryByRole('button', { name: /^Cancel the wager/ })).toBeNull()
   })
 })
 
@@ -191,12 +191,12 @@ describe('a round that somebody wants to cancel', () => {
   it('can be cancelled by the last one, who sees what goes', async () => {
     server[CLAIM] = ok(toCancel(null))
     await visit('/claims/RAIN')
-    const proposal = await card('Chau proposes to cancel the bet')
+    const proposal = await card('Chau proposes to cancel the wager')
     expect(proposal).toHaveTextContent('Silence does not count')
     expect(proposal).toHaveTextContent('is cancelled at once, and you cannot undo this')
     server[VOTE] = ok(CANCELLED)
     await click('Agree')
-    expect(await screen.findByText('The bet is cancelled.')).toBeVisible()
+    expect(await screen.findByText('The wager is cancelled.')).toBeVisible()
     expect(sent(VOTE)).toMatchObject([{ agree: true }])
   })
 
@@ -205,10 +205,12 @@ describe('a round that somebody wants to cancel', () => {
     await visit('/claims/RAIN')
     await click('See the whole wager')
     await click('I do not agree')
-    expect(await dialog()).toHaveTextContent('Your no ends the proposal, and the bet counts')
+    expect(await dialog()).toHaveTextContent('Your no ends the proposal, and the wager counts')
     server[VOTE] = ok({ ...WAGER, version: 5 })
     await confirm('I do not agree')
-    expect(await screen.findByText('The bet is not cancelled: the proposal is over.')).toBeVisible()
+    expect(
+      await screen.findByText('The wager is not cancelled: the proposal is over.')
+    ).toBeVisible()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -216,7 +218,7 @@ describe('a round that somebody wants to cancel', () => {
     server[CLAIM] = ok(toCancel(null))
     await visit('/claims/RAIN')
     await click('Resolve')
-    expect(await screen.findByText(/That ends with your proposal: the bet counts/)).toBeVisible()
+    expect(await screen.findByText(/That ends with your proposal: the wager counts/)).toBeVisible()
   })
 
   it('is news on an open page', async () => {
@@ -224,8 +226,8 @@ describe('a round that somebody wants to cancel', () => {
     await screen.findByRole('button', { name: 'Log' })
     server[CLAIM] = ok(toCancel(null))
     comeBack()
-    expect(await screen.findByText('Chau proposes to cancel the bet.')).toBeVisible()
-    expect(newsOf(toCancel(true, 5), CANCELLED)).toBe('The bet is cancelled.')
+    expect(await screen.findByText('Chau proposes to cancel the wager.')).toBeVisible()
+    expect(newsOf(toCancel(true, 5), CANCELLED)).toBe('The wager is cancelled.')
     expect(newsOf(CANCELLED, CANCELLED)).toBeNull()
   })
 })
@@ -238,8 +240,8 @@ describe('a cancelled round', () => {
     expect(screen.getAllByText(/90%/).length).toBeGreaterThan(0)
     expect(screen.queryByText(/Only you see it/)).toBeNull()
     await openRounds()
-    expect(await screen.findByText(/^Bet ·/)).toHaveTextContent('cancelled')
-    expect(screen.queryByRole('button', { name: 'Cancel the bet' })).toBeNull()
+    expect(await screen.findByText(/^Wager ·/)).toHaveTextContent('cancelled')
+    expect(screen.queryByRole('button', { name: 'Cancel the wager' })).toBeNull()
   })
 
   it('pays nothing, whatever happens', () => {

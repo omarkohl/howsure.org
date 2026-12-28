@@ -28,8 +28,8 @@ describe('the language', () => {
 
 describe('the texts', () => {
   it('put values where the translation wants them', async () => {
-    const text = 'Bet with {names}'
-    expect(t(text, { names: 'Bob' })).toBe('Bet with Bob')
+    const text = 'Wager with {names}'
+    expect(t(text, { names: 'Bob' })).toBe('Wager with Bob')
     await setLanguage('de')
     expect(t(text, { names: 'Bob' })).toBe('Mit Bob wetten')
   })
@@ -42,8 +42,8 @@ describe('the texts', () => {
   })
 
   it('take elements', () => {
-    const { container } = render(<Trans text="Bet with {names}" names={<b>Bob</b>} />)
-    expect(container.innerHTML).toBe('Bet with <b>Bob</b>')
+    const { container } = render(<Trans text="Wager with {names}" names={<b>Bob</b>} />)
+    expect(container.innerHTML).toBe('Wager with <b>Bob</b>')
   })
 
   it('list names as the language does', async () => {

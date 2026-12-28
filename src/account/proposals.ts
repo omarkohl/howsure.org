@@ -47,7 +47,7 @@ export const shareOf = ({ proposals }: Claim) =>
 /** What all have to decide before there can be another question, or null */
 export function whatIsAsked(claim: Claim): string | null {
   const toCancel = cancelOf(claim)
-  if (toCancel) return 'whether to cancel the bet'
+  if (toCancel) return 'whether to cancel the wager'
   if (changeOf(claim)) return 'whether to change the text'
   return shareOf(claim) ? 'who sees the wager' : null
 }
@@ -155,16 +155,16 @@ function newsOfCancelling(before: Claim, now: Claim): string | null {
   const isNew = ({ number, cancelledAt }: Round) =>
     cancelledAt !== null && before.rounds.some(r => r.number === number && r.cancelledAt === null)
   const cancelled = now.rounds.find(isNew)
-  if (cancelled) return 'The bet is cancelled.'
+  if (cancelled) return 'The wager is cancelled.'
   const old = cancelOf(before)
   const open = cancelOf(now)
   if (open && open.id !== old?.id) {
-    return `${whoProposes(now, open)} to cancel the bet.${
+    return `${whoProposes(now, open)} to cancel the wager.${
       isOwn(now, open) ? ' It is cancelled when all in it have agreed.' : ''
     }`
   }
   if (open) return newVotes(now, old!, open)
-  return old ? 'The bet is not cancelled: the proposal is over.' : null
+  return old ? 'The wager is not cancelled: the proposal is over.' : null
 }
 
 function newsOfChange(before: Claim, now: Claim): string | null {
@@ -207,7 +207,7 @@ export function questionOf(claim: Claim, proposal: Proposal): string {
     case 'result':
       return `${who} ${claim.result ? 'another result' : 'a result'}`
     case 'cancel':
-      return `${who} to cancel the bet`
+      return `${who} to cancel the wager`
     case 'change':
       return `${who} to change the text`
     case 'share':

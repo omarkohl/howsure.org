@@ -516,7 +516,7 @@ describe('a slow server', () => {
     server['POST /api/claims'] = answer
     await userEvent.click(button('Save'))
     await goByMenu('Home')
-    await goByMenu('New bet')
+    await goByMenu('New wager')
     const field = await screen.findByRole('textbox', { name: 'Claim' })
     await userEvent.clear(field)
     await userEvent.type(field, 'It snows')

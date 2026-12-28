@@ -99,7 +99,7 @@ test.describe('Offline', () => {
     await expect(later.getByRole('main')).toContainText('80% Yes')
   })
 
-  test('a bet that was made offline says so, and that the time could be faked', async ({
+  test('a wager that was made offline says so, and that the time could be faked', async ({
     page,
     context,
     address,
@@ -115,7 +115,7 @@ test.describe('Offline', () => {
     await page.getByRole('combobox', { name: 'Who bets with you? (optional)' }).fill('Baani')
     await page.getByRole('option', { name: 'Add Baani as a guest' }).click()
     await page.getByRole('spinbutton', { name: 'Everyone bets at most' }).fill('5')
-    await page.getByRole('button', { name: 'Bet with Baani' }).click()
+    await page.getByRole('button', { name: 'Wager with Baani' }).click()
     await expect(waiting(page)).toContainText('The train will be late')
     await expect(waiting(page)).toContainText('The time at which you saved it counts')
 
@@ -125,7 +125,7 @@ test.describe('Offline', () => {
     await page.getByRole('link', { name: /The train will be late/ }).click()
     const note = page.getByRole('region', { name: 'Made without a connection' })
     await expect(note).toContainText('could be faked')
-    await expect(note).toContainText('you can cancel the bet under “Log”')
+    await expect(note).toContainText('you can cancel the wager under “Log”')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await openPart(page, 'Log')
     await expect(page.getByRole('main')).toContainText(/Made .* without a connection, received/)
@@ -221,7 +221,7 @@ test.describe('Offline', () => {
     await expect(other.getByRole('heading', { name: /^Hello/ })).toBeVisible()
     await setOffline(context, true)
     for (const tab of [page, other]) {
-      await goByMenu(tab, 'New bet')
+      await goByMenu(tab, 'New wager')
       await expect(lost(tab)).toBeVisible()
     }
     await first.fill('The train will be late')
@@ -330,7 +330,7 @@ test.describe('A lost answer', () => {
   test('loses nothing and saves nothing twice', async ({ page, context, address }) => {
     await signUp(page, address)
     await context.route('**/api/claims', async route => void (await route.fetch()))
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     await page.getByRole('textbox', { name: 'Claim' }).fill('The train will be late')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(waiting(page)).toContainText('The train will be late') // after 3 seconds
@@ -357,7 +357,7 @@ test('a page that is older than the server says so and loses nothing', async ({
     window.fetch = (url, init) =>
       send(url, { ...init, headers: { ...init?.headers, 'X-Api-Version': '0' } })
   })
-  await goByMenu(page, 'New bet')
+  await goByMenu(page, 'New wager')
   await page.getByRole('textbox', { name: 'Claim' }).fill('It will snow')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('There is a new version of this app.')).toBeVisible()

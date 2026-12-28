@@ -182,7 +182,7 @@ function ResultCard({
             </summary>
             <p>
               0 is perfect, 2 is the worst. Each of your numbers counts for as long as you kept it
-              {isWager(claim) && ', also those outside of the bet'}.{' '}
+              {isWager(claim) && ', also those outside of the wager'}.{' '}
               <Link to="stats">My statistics</Link>
             </p>
           </details>
@@ -214,19 +214,19 @@ function MadeOffline({ claim, round }: { claim: Claim; round: Claim['rounds'][nu
     >
       {hasOthers(claim) || madeAt === null ? (
         <p>
-          Some numbers of the bet were made without a connection, and the server got them later.
+          Some numbers of the wager were made without a connection, and the server got them later.
           “Log” shows when.
         </p>
       ) : (
         <p>
-          This bet was made on {formatTime(madeAt)} without a connection. The server got it on{' '}
+          This wager was made on {formatTime(madeAt)} without a connection. The server got it on{' '}
           {formatTime(round.createdAt)}.
         </p>
       )}
       {claim.takesPart && (
         <p className="mt-2">
           The first time counts. It comes from the device, so it could be faked. If you do not trust
-          it, you can cancel the bet under “Log”{hasOthers(claim) && ', if all in it agree'}.
+          it, you can cancel the wager under “Log”{hasOthers(claim) && ', if all in it agree'}.
         </p>
       )}
     </section>
@@ -240,8 +240,8 @@ function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }
   if (round.cancelledAt !== null) {
     return (
       <p className="text-sm text-gray-700">
-        <strong>Cancelled:</strong> the bet for up to {amountInWords(stakeOf(round), stakes)} each.
-        Nobody pays anything for it.
+        <strong>Cancelled:</strong> the wager for up to {amountInWords(stakeOf(round), stakes)}{' '}
+        each. Nobody pays anything for it.
       </p>
     )
   }
@@ -267,15 +267,15 @@ function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }
   if (!round.counts) {
     return (
       <p className="text-sm text-gray-700">
-        The bet for up to {amountInWords(stakeOf(round), stakes)} each does not count: it started on{' '}
-        {formatTime(round.revealedAt)}, when the result was known already.
+        The wager for up to {amountInWords(stakeOf(round), stakes)} each does not count: it started
+        on {formatTime(round.revealedAt)}, when the result was known already.
       </p>
     )
   }
   return (
     <table className="w-full text-sm text-gray-900">
       <caption className="pb-1 text-left text-gray-700">
-        The bet for up to {amountInWords(stakeOf(round), stakes)} each
+        The wager for up to {amountInWords(stakeOf(round), stakes)} each
       </caption>
       <thead>
         <tr className="border-b border-gray-300 text-gray-600">
@@ -334,8 +334,8 @@ function Reasons({ claim }: { claim: Claim }) {
                   {person.isYou ? 'you say' : `${person.name} says`}{' '}
                   <strong>{inWords(claim.outcomes, newer.probabilities)}</strong>.{' '}
                   {person.isYou
-                    ? `Only ${youSeeIt(claim)}: the bet stays as it is.`
-                    : 'The bet stays as it is.'}
+                    ? `Only ${youSeeIt(claim)}: the wager stays as it is.`
+                    : 'The wager stays as it is.'}
                 </p>
               )}
             </div>

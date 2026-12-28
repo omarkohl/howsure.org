@@ -360,7 +360,7 @@ it is an error (404).
 - If a wager was started or a result set in the meantime, or an earlier try was saved and its answer was
   lost, the form shows the claim as it is now and says that nothing was saved, or that the numbers can
   differ from the ones just typed.
-- The list of wagers shows the own number in the bet, the names of the others and the own payout. Both lists
+- The list of wagers shows the own number in the wager, the names of the others and the own payout. Both lists
   show the own score of what is finished, and can be sorted by it.
 - With guests only, a round counts also if the result was known before it: the payouts are for the people
   in it to agree on. For the own score, numbers from after that moment do not count, as always.
@@ -397,7 +397,7 @@ It is computed when read, as a deleted entry changes it.
 ### Statistics page
 
 It starts with one sentence: how sure the user is on average, and how often they are right. Then "You and your friends"
-counts for each person whose numbers of the bet had the better Brier score (`duels`, from the server). The rest is for digging deeper.
+counts for each person whose numbers of the wager had the better Brier score (`duels`, from the server). The rest is for digging deeper.
 
 The server sends the finished claims with all numbers of the user; the page calculates (`stats.ts`). So the
 filters (kind, and when the result was known) work at once and without a connection, and a new number needs
@@ -485,7 +485,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   claim keeps spaces around it.
 - The calculator allows what an account cannot store: missing names, numbers that do not add up, no
   amount, long texts. The page lists each problem with the name of its field instead of the form.
-- A result that is set already comes along, as known since today. It counts for the bet, but the own
+- A result that is set already comes along, as known since today. It counts for the wager, but the own
   numbers get no score, as they are not older than the result.
 - The login from the calculator goes on with `/save#<wager>`. The address of that page is in the history
   entry of the login page, and in `localStorage` with the confirmation id (15 minutes), for a link that
@@ -586,7 +586,7 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   a minute or more. The browser sends how long that was, not a time of day, as the clock of a device can be
   wrong. `madeAt` counts if there is one: for the order of the entries, the personal score, the chart, and for a
   result "known since today". Nobody can check it, so both times are shown, with a note that the first one could
-  be faked. A bet says it next to its numbers, and that the people can agree to cancel it.
+  be faked. A wager says it next to its numbers, and that the people can agree to cancel it.
   Among honest people it is the better time. Both are in the export.
 - What is not saved yet in "New" is also kept in `localStorage` until it is saved or discarded. That
   begins when the connection is gone, and in any case with "Save", before the request. Each text has its own
@@ -627,7 +627,7 @@ from 0 to 100% (`Spread.tsx`), who differs most from the user, the reasons, and 
 
 - The log has a chart only if somebody has changed their mind (`hasHistory`). A number stays valid until it is changed, so the
   chart draws steps. Entries only the user can see have hollow dots.
-- In a wager, the table and the line show the numbers of the bet, and the reasons also a newer private one. With a result the page
+- In a wager, the table and the line show the numbers of the wager, and the reasons also a newer private one. With a result the page
   says first who was closest, then who pays whom, then the Brier score and the payout of each person. Before that
   it shows the most the user can lose, and the preview of the calculator.
 - With more than two outcomes, the user picks the one the chart shows.
@@ -655,10 +655,10 @@ wager last. The seat after them opens the list of all, with a search, and adds a
 - **Only the user chosen**: what waits for the user, their open wagers, those between the others of the group, the last results, their open predictions.
   Each list shows 3 rows first.
 - **Somebody chosen**: all open and finished wagers with all of those people, also those between them which the group sees,
-  and how often the user was closer to the truth. "Bet with …" opens "New" with them.
+  and how often the user was closer to the truth. "Wager with …" opens "New" with them.
 - **A guest chosen**: "… wants an account" makes a [link for them](#guests-who-get-an-account).
 
-### A bet between guests
+### A wager between guests
 
 The user writes it down for others and takes no part. They own the wager and see it as "Between Nora, Tom", but have no
 numbers, no score and nothing at risk in it. `POST /wagers` takes it if nobody in it is the user and all are guests: whoever has an
@@ -674,7 +674,7 @@ groups.
   the table, else the one that had a wager last. With somebody from outside, also a guest, none is, and the form says why.
 - **Guests** get the device one after the other, before anything is sent. Each
   enters numbers and the most they want to bet, and does not see those of the others.
-- "Save" sends the claim, then the bet. If the bet is refused or there is no connection, the claim page has the form for it,
+- "Save" sends the claim, then the wager. If the wager is refused or there is no connection, the claim page has the form for it,
   filled in. "Make it a wager" opens that form on an existing prediction. The own numbers are only shown there; they can be
   opened and changed. The unit starts with the last one used, also in the calculator.
 - With two outcomes one slider is enough. Below the numbers stands what they mean ("You expect to be wrong about 1 time in 10")
@@ -968,12 +968,12 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
 - "At risk" is the lowest max bet of the round, or the user's own max bet while it waits (`atRisk`). It is 0 if the round
   does not count.
 - A round with guests only is revealed at once.
-- While the round waits, there can be no result and no proposal of one: nobody has a bet yet. If the event
+- While the round waits, there can be no result and no proposal of one: nobody has a wager yet. If the event
   has happened already, the owner withdraws the round, or starts it, and then sets or proposes the result.
 
 ### Proposals
 
-One mechanism for everything that needs the others. All who have an account and a bet vote; while the round
+One mechanism for everything that needs the others. All who have an account and a wager vote; while the round
 waits, those who have answered, about a change of the text and about `share`. The proposer's vote is a yes. One no closes the proposal, except for a result. The
 proposer can withdraw it. If nobody else has a vote, it is accepted at once, and `PUT /claims/{id}/result` does the same.
 The kind `share` is described in [Sharing](#sharing).
@@ -1026,7 +1026,7 @@ after a decision. What was decided, withdrawn or replaced is deleted.
 - The round stays visible with all numbers, but pays nothing: no Brier score, no payout, not in
   the settlements, in `atRisk` or in the statistics of payouts. In a request, `counts` of the round is false.
 - **The numbers stay entries of each person's log**, in the chart, and in the own time-weighted score and the
-  calibration: they were what the person thought. Else a bad prediction could be removed with the bet.
+  calibration: they were what the person thought. Else a bad prediction could be removed with the wager.
 - Together with a result: not while one is proposed or disputed, as the others agree to what it pays.
   A proposed result ends an open proposal to cancel: that was an answer from before somebody knew who wins. After a
   confirmed result it is possible: everybody has to say yes anyway, as for a correction.
@@ -1038,7 +1038,7 @@ after a decision. What was decided, withdrawn or replaced is deleted.
 
 **Change** of text, details or labels: the owner changes them freely until another person with an
 account has submitted numbers. New people also accept the present text by joining. The set of outcomes stays fixed, as [without others](#predictions-and-wagers). The expected date is
-no part of the bet: the owner can always change it.
+no part of the wager: the owner can always change it.
 
 - After that, any participant proposes the whole new text (`PATCH` answers `needs_others`), with the version of the claim
   that they have seen. All with an account are asked, also those who only wait for a round: they have entered
@@ -1076,11 +1076,11 @@ no part of the bet: the owner can always change it.
 
 ### Copy, leave, delete
 
-- **Copy** (`may.copy`): a new private claim with text, details, outcomes and expected day, for whoever has a bet that
+- **Copy** (`may.copy`): a new private claim with text, details, outcomes and expected day, for whoever has a wager that
   has started, as long as there is no result. Else nothing would be left in the original, or the score would be
   gone until the copy has a result too. Two requests with the same key make one copy.
-  - The private entries of the user move there. The numbers of the bet are copied with note and both
-    times, and stay in the original as part of the bet.
+  - The private entries of the user move there. The numbers of the wager are copied with note and both
+    times, and stay in the original as part of the wager.
   - The log in the original is closed then (`log_moved_to`): it takes no private entry (`log_moved`), and has no score. The
     statistics have the payout of the original, and the score and all numbers of the copy, so nothing counts twice.
   - The round, payments, result and votes of the original go on as before, for the user too. Both claims get their results on
@@ -1094,17 +1094,17 @@ no part of the bet: the owner can always change it.
   - Entries of the same second keep their order on every way (`entered_as`), as the last one counts.
 - **Again**: a wager that has started, and a prediction with a result, also "no valid result", can start anew. That is an ordinary new claim: the server knows no
   tie between the two, and the first one does not change. `askAgain` in the claim has the participants to fill in, or null
-  for a prediction without a result. It has everybody in the bet, also if it is cancelled, except
+  for a prediction without a result. It has everybody in the wager, also if it is cancelled, except
   - whoever has left, as they do not want to be asked, and deleted accounts;
   - whom the user has blocked. Somebody who has blocked the user is in it: nothing may tell about that, and the invitation
     arrives nowhere, like any other;
   - the guests, unless the user is the owner, who speaks for them.
     Invitations are limited and checked when they are sent, as always.
-- **Leave** (`may.leave`): for whoever has a bet that has started, if somebody else has an account. Before that
+- **Leave** (`may.leave`): for whoever has a wager that has started, if somebody else has an account. Before that
   one leaves or withdraws the round, and alone one deletes the wager. A second time changes nothing.
   - The wager is only in the list "Left" then, and on the start page only if the user has not answered to a proposal.
     There is no mail when the expected day has come.
-  - The bet stays valid: the user still sees them, is asked and gets mails about results, cancelling
+  - The wager stays valid: the user still sees them, is asked and gets mails about results, cancelling
     and another text, can propose these, marks payments and makes private entries. The statistics count the wager.
   - The others see who has left (`leftAt`), in "Details".
   - The owner stays the owner. If the account of the owner is deleted, those who have not left come first.
@@ -1211,14 +1211,14 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   nothing changes on it. What arrives while a form is open is only shown after it. A question ("Start without Chau?") keeps the state that it was asked for: if that has changed, nothing
   happens, and the page shows the new state. The user decides again.
 - **A wager with others who have an account** has the same "Resolve", but it opens a form that asks the others. The form
-  shows for each choice what follows: who pays whom (`proposals.ts`, calculated as on the server), whether the bet started
+  shows for each choice what follows: who pays whom (`proposals.ts`, calculated as on the server), whether the wager started
   too late and so does not count, with the choice to count it, and what silence means.
 - **A proposed result** is on top of "Now": the same consequences, what each person has answered, until when
   silence counts, and "Withdraw the proposal" or a change of the own answer. "Agree" and "I do not agree" are at the bottom of
   the page. Each asks first; the question before a yes repeats the result and who pays whom. It keeps the proposal
   that it was asked for, and the vote names that one: if another one has taken its place, the page shows it, and
   nothing is sent again. "Correct the result" and "Propose something else" lead to the same form.
-- **Cancelling** starts from the bet, in "Log". The question says who has to agree, who bet how much, and after a result what each person loses or wins with it and who pays whom then. The proposal
+- **Cancelling** starts from the wager, in "Log". The question says who has to agree, who bet how much, and after a result what each person loses or wins with it and who pays whom then. The proposal
   is on top of "Now", like a result, with the same rules for votes. It needs a connection.
 - **Another text** is proposed with "Propose a change" in "Details": claim, details, and the names of the outcomes. Below
   the fields, "What changes" has "Now" and "Proposed" for each field that is different, and nothing for the others. The
@@ -1240,7 +1240,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   the one that still waits on the device, and the form starts from that. An answer that comes after the start is shown as
   not saved. The owner can add guests, or
   take them out. None of them is in it before the owner says so.
-- **"Log"** has the bet: the numbers and notes of each person, their amount if they were ready to
+- **"Log"** has the wager: the numbers and notes of each person, their amount if they were ready to
   bet more than counts, and after a result what they win or lose with their score; and the private entries.
 
 - **Start page**: first the invitations: who invites, until when, "Look at the invitation" and "Block".
@@ -1280,7 +1280,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 - **The actions of a claim** are at the bottom of its page. Only what one does next is a button of its own: "Resolve", votes, or
   new numbers for a prediction. A private entry, another result and copies are under "More" (`MoreActions.tsx`).
 - **Where you differ** (`Apart.tsx`): an open wager names the person who is furthest from the user, and asks what they know.
-- **Again**: under "More", an open wager has "Copy as a new wager", a finished one "Bet again", and a finished prediction
+- **Again**: under "More", an open wager has "Copy as a new wager", a finished one "Wager again", and a finished prediction
   "Predict again", also without a connection. All open `/new#again=<id>`: the form of "New" with the present text, details and outcomes, without day, numbers and note.
   Other outcomes and details are open if there are any, as they can be out of date. What the user changes there survives a
   reload and a login, like any other text in "New". A form that nobody has changed leaves no entry in "Not saved yet".
@@ -1399,11 +1399,11 @@ gives a claim only to those who take part, and all changes go through it; `look`
 | ---------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | Text, outcomes, day, result              | yes                                                                           | yes                                                            |
 | Private entries and notes                | of this log                                                                   | no, only of logs that are shared too                           |
-| A round that has started                 | the own numbers and note, as part of the log, without saying that it is a bet | all numbers, notes, max bets, scores, payouts                  |
+| A round that has started                 | the own numbers and note, as part of the log, without saying that it is a wager | all numbers, notes, max bets, scores, payouts                  |
 | A round that waits                       | nothing                                                                       | only that it waits, and whose log has hidden numbers (`waits`) |
 | Unit, settlements, who disputes a result | no                                                                            | yes                                                            |
 | Other proposals                          | no                                                                            | no: a text that is only proposed may never come                |
-| People                                   | only the owner of the log                                                     | those with a bet and the owner; guests with their names        |
+| People                                   | only the owner of the log                                                     | those with a wager and the owner; guests with their names        |
 | Who has left the wager                   | no                                                                            | they are there, but not that they have left                    |
 | Deleted accounts                         | their log is gone                                                             | "Deleted account" with the numbers of the bets                 |
 | Earlier texts                            | no                                                                            | those from after the sharing, which the group has seen         |
@@ -1457,7 +1457,7 @@ In the browser, for a log:
 - A member who takes no part gets a page of its own (`GroupClaim`): the same tabs, whose log it is and in which groups they
   see it (`logs[].groups`, only their own), and no action but "Predict this too", or "Predict again" once there is a result. Both fill
   "New" with the text, the details and the outcomes only.
-- Whoever takes part and sees the log of somebody else in a group finds it in the page of the wager, as "not part of the bet".
+- Whoever takes part and sees the log of somebody else in a group finds it in the page of the wager, as "not part of the wager".
 - The list of a group has no numbers. Below it are the lines about what was withdrawn.
 - A claim of a group that was opened can be read offline. The next visit with a connection loads it again, or deletes it if it is
   gone (see "Browser"). Until then the copy stays on the device, which the forms and /privacy say.
@@ -1465,7 +1465,7 @@ In the browser, for a log:
 In the browser, for a wager:
 
 - **The form for the round** has the groups of the user as boxes to tick, none at first, with what these will see. "Bet
-  again" ticks none either. A bet that waits on the device names its groups; if the user has
+  again" ticks none either. A wager that waits on the device names its groups; if the user has
   left one by the time it is sent, the server refuses it (`not_found`), and nothing is started.
 - **Before joining** (`/join`), people read the names and sizes of the groups, that these see everything after the start, and
   that taking part is the yes to it. If a group is new since then, the page says that the wager has changed (`terms`).
@@ -1475,7 +1475,7 @@ In the browser, for a wager:
 - **The open question** is a card in "Now" with the group, its size, whether the user is in it, what follows, and who has
   answered; the answers are at the bottom, also beside a round that waits. Lists show it as "Question about a group", or as "Your
   answer is missing". The start page has it under "Do you agree?" or "Waiting for others to agree". It needs a connection.
-- **A member who takes no part** sees the page of a wager (`GroupClaim`) with the bet, payments and a proposed result with its
+- **A member who takes no part** sees the page of a wager (`GroupClaim`) with the wager, payments and a proposed result with its
   votes, without any action except "Predict this too". Of a round that waits, they read only that. The list of the
   group has the people, "It waits for answers" and "Result disputed".
 - Forms for the round say that these groups will see the numbers, the amount and the note.

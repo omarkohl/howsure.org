@@ -109,7 +109,7 @@ func checkRound(r NewRound, outcomes int, username string) error {
 		people++
 	}
 	if people < minPeople || people > maxPeople {
-		return invalid("A wager is a bet with %d to %d people.", minPeople, maxPeople)
+		return invalid("A wager needs %d to %d people.", minPeople, maxPeople)
 	}
 	seen := map[string]bool{}
 	for i, g := range r.Guests {

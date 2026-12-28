@@ -192,7 +192,7 @@ describe('sharing a prediction', () => {
     expect(await screen.findByText(/It is not shared\./)).toBeVisible()
   })
 
-  it('tells of the numbers of a bet in a wager with guests', async () => {
+  it('tells of the numbers of a wager in a wager with guests', async () => {
     server[SNOW] = ok({
       ...WAGER,
       ...{ logs: [], may: { ...WAGER.may, shareLogAnywhere: true } },
@@ -206,7 +206,7 @@ describe('sharing a prediction', () => {
     await visit('/claims/SNOW#share')
     await screen.findByRole('radio')
     expect(page()).toHaveTextContent(
-      /numbers and notes of your bets.*has started, or has ended without a start.*nothing else of the wager/i
+      /numbers and notes of your wagers.*has started, or has ended without a start.*nothing else of the wager/i
     )
   })
 
@@ -322,7 +322,7 @@ describe('a prediction that is shared', () => {
     await click('button', 'More')
     await click('button', 'Add an entry')
     await heading('Add an entry')
-    expect(screen.getByText(/Only you and Choir see it: the bet stays/)).toBeVisible()
+    expect(screen.getByText(/Only you and Choir see it: the wager stays/)).toBeVisible()
   })
 })
 
@@ -415,9 +415,9 @@ describe('a wager in which somebody shares their numbers with a group of the use
     const list = within(screen.getByRole('region', { name: 'Log' })).getAllByRole('listitem')
     const card = list.find(item => item.textContent!.includes('changed my mind'))!
     expect(card).toHaveTextContent('Baani K.')
-    expect(card).toHaveTextContent('not part of the bet')
+    expect(card).toHaveTextContent('not part of the wager')
     expect(card).not.toHaveTextContent('only you')
-    expect(page()).toHaveTextContent(/Since .* Baani K\. says Yes 25%\. The bet stays as it is\./)
+    expect(page()).toHaveTextContent(/Since .* Baani K\. says Yes 25%\. The wager stays as it is\./)
     expect(page()).not.toHaveTextContent(/you say/)
   })
 })

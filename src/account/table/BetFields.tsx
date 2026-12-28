@@ -159,8 +159,8 @@ function GroupChoice({
         {outsiders.length > 0 &&
           plural(
             outsiders.length,
-            '{names} is not in your group, so no group is chosen. A bet does not add anybody to a group.',
-            '{names} are not in your group, so no group is chosen. A bet does not add anybody to a group.',
+            '{names} is not in your group, so no group is chosen. A wager does not add anybody to a group.',
+            '{names} are not in your group, so no group is chosen. A wager does not add anybody to a group.',
             { names: listOf(outsiders.map(p => p.name)) }
           )}
       </p>

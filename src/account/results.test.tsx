@@ -141,7 +141,7 @@ describe('a result of "How sure are you?" with an account', () => {
     await userEvent.click(button('Save or bet on this'))
     expect(await claim()).toHaveValue('The bridge opens')
     await userEvent.type(await claim(), ' soon')
-    await goByMenu('New bet')
+    await goByMenu('New wager')
     expect(await claim()).toHaveValue('Unfinished')
     expect(screen.queryByText(/^Filled in with your result/)).toBeNull()
     cleanup()
@@ -302,7 +302,7 @@ describe('the numbers of a result', () => {
   const sentFor = (wager: Parameters<typeof encodeWagerToHash>[0]) =>
     toNewClaim(draftOfResult(decodeWagerFromHash(encodeWagerToHash(wager))!)).probabilities
 
-  it('are the ones of the bet for yes and no', () => {
+  it('are the ones of the wager for yes and no', () => {
     for (const probability of [
       '0.001',
       '0.123449',
@@ -325,7 +325,7 @@ describe('the numbers of a result', () => {
     }
   })
 
-  it('are the ones of the bet for several outcomes', () => {
+  it('are the ones of the wager for several outcomes', () => {
     for (const percents of [
       ['33.33', '33.33', '33.34'],
       ['0.01', '99.98', '0.01'],

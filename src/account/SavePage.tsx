@@ -177,7 +177,7 @@ function SaveForm({
       {happened && (
         <p className="text-sm wrap-anywhere text-gray-700">
           The result <strong>{happened.label}</strong> is saved too, as known since today. It counts
-          for the bet, but not for your own score, as your numbers are saved only now.
+          for the wager, but not for your own score, as your numbers are saved only now.
         </p>
       )}
       {asked && !you && <ErrorText>Choose which one you are.</ErrorText>}

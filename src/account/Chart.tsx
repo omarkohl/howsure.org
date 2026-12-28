@@ -44,8 +44,8 @@ export default function Chart({ claim }: { claim: Claim }) {
     .sort((a, b) => countsFrom(a) - countsFrom(b))
   const lateBet = claim.entries.some(e => e.round !== null && !countsFor(claim, e)) && (
     <p className="text-sm text-gray-700">
-      The numbers of the bet are not here, as the result was known before it. The bet counts all the
-      same.
+      The numbers of the wager are not here, as the result was known before it. The wager counts all
+      the same.
     </p>
   )
   if (entries.length === 0) {

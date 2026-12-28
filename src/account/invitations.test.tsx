@@ -268,7 +268,7 @@ describe('a wager that waits for people', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Log' }))
     const card = screen.getByRole('main')
-    expect(card).toHaveTextContent('Bet · waiting')
+    expect(card).toHaveTextContent('Wager · waiting')
     expect(card).toHaveTextContent('You Yes 80%')
     expect(card).toHaveTextContent('Devi Yes 40%')
   })

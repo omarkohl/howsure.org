@@ -18,13 +18,13 @@ const confirm = (page: Page, name: string) =>
 
 async function proposeToCancel(page: Page): Promise<void> {
   await openPart(page, 'Log')
-  await button(page, 'Cancel the bet').click()
+  await button(page, 'Cancel the wager').click()
   await confirm(page, 'Propose it')
-  await expect(page.getByText(/^You propose to cancel the bet\./)).toBeVisible()
+  await expect(page.getByText(/^You propose to cancel the wager\./)).toBeVisible()
   await expect(title(page)).toBeFocused()
 }
 
-test('both agree to cancel a bet, and it is still there afterwards', async ({
+test('both agree to cancel a wager, and it is still there afterwards', async ({
   page,
   address,
   openDevice,
@@ -33,7 +33,7 @@ test('both agree to cancel a bet, and it is still there afterwards', async ({
   await other.setViewportSize(PHONE)
   const { omar, bob } = await commonWager(page, other, address, 'It snows')
   await openPart(page, 'Log')
-  await button(page, 'Cancel the bet').click()
+  await button(page, 'Cancel the wager').click()
   await expect(dialog(page)).toContainText(`needs a yes of ${bob} within 7 days`)
   await confirm(page, 'Back')
   await proposeToCancel(page)
@@ -43,17 +43,17 @@ test('both agree to cancel a bet, and it is still there afterwards', async ({
   await other.goto('/')
   await expect(card(other, 'Do you agree?')).toContainText('Your answer is missing')
   await card(other, 'Do you agree?').getByRole('link').click()
-  await expect(card(other, `${omar} proposes to cancel the bet`)).toContainText(
+  await expect(card(other, `${omar} proposes to cancel the wager`)).toContainText(
     'it is cancelled at once'
   )
   await answer(other, 'Agree')
-  await expect(other.getByText('The bet is cancelled.')).toBeVisible()
+  await expect(other.getByText('The wager is cancelled.')).toBeVisible()
   await expect(title(other)).toBeFocused()
 
   await card(page, 'Waiting for others to agree').getByRole('link').click()
   await expect(page.getByText(/Nobody pays anything for it/)).toBeVisible()
   await openPart(page, 'Log')
-  await expect(page.getByRole('heading', { name: /^Bet.*cancelled$/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Wager.*cancelled$/ })).toBeVisible()
   await expect(page.getByRole('main').getByText('Yes 23%').first()).toBeVisible()
 
   // Its result pays nothing
@@ -62,14 +62,14 @@ test('both agree to cancel a bet, and it is still there afterwards', async ({
   await expect(card(page, 'What follows')).toContainText('Nobody has to pay.')
 })
 
-test('one no keeps the bet, also after the result', async ({ page, address, openDevice }) => {
+test('one no keeps the wager, also after the result', async ({ page, address, openDevice }) => {
   const other = await openDevice()
   await other.setViewportSize(PHONE)
   const { omar, bob } = await commonWager(page, other, address, 'The bridge opens in May')
   await proposeToCancel(page)
   await other.reload()
   await answer(other, 'I do not agree')
-  await expect(other.getByText('The bet is not cancelled: the proposal is over.')).toBeVisible()
+  await expect(other.getByText('The wager is not cancelled: the proposal is over.')).toBeVisible()
 
   await button(other, 'Resolve').click()
   await button(other, 'Yes').click()
@@ -80,7 +80,7 @@ test('one no keeps the bet, also after the result', async ({ page, address, open
 
   await proposeToCancel(page)
   await other.reload()
-  const proposal = card(other, `${omar} proposes to cancel the bet`)
+  const proposal = card(other, `${omar} proposes to cancel the wager`)
   await expect(proposal.getByRole('list', { name: 'What goes' })).toContainText('You lose 5.09 $')
   await expect(proposal).toContainText('Nobody has to pay.')
   await answer(other, 'Agree')
@@ -107,11 +107,11 @@ test('nobody can agree to what is withdrawn, or without a connection', async ({
   await button(other, 'Agree').click()
   await button(page, 'Withdraw the proposal').click()
   await confirm(page, 'Withdraw')
-  await expect(page.getByText(/The bet is not cancelled/)).toBeVisible()
+  await expect(page.getByText(/The wager is not cancelled/)).toBeVisible()
   await confirm(other, 'Agree')
   await expect(other.getByRole('alert')).toContainText('This is how it is now: decide again.')
   await openPart(other, 'Log')
-  await expect(button(other, 'Cancel the bet')).toBeVisible()
+  await expect(button(other, 'Cancel the wager')).toBeVisible()
 })
 
 test.describe('Accessibility', () => {
@@ -130,7 +130,7 @@ test.describe('Accessibility', () => {
     await commonWager(page, other, address, 'Donaudampfschiff'.repeat(9))
     await openPart(page, 'Log')
     await check(page)
-    await button(page, 'Cancel the bet').click()
+    await button(page, 'Cancel the wager').click()
     await expect(button(page, 'Propose it')).toBeVisible()
     await check(page)
     await confirm(page, 'Back')
@@ -147,7 +147,7 @@ test.describe('Accessibility', () => {
     await expect(dialog(other).getByRole('button', { name: 'Back', exact: true })).toBeVisible()
     await check(other)
     await confirm(other, 'Agree')
-    await expect(other.getByText('The bet is cancelled.')).toBeVisible()
+    await expect(other.getByText('The wager is cancelled.')).toBeVisible()
     await check(other)
     await openPart(other, 'Log')
     await check(other)

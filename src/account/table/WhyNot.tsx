@@ -6,9 +6,9 @@ export default function WhyNot({ plan, people }: { plan: Plan; people: Friend[] 
   const names = people.filter(p => !isGuest(p)).map(p => p.name)
   const text =
     plan === 'nobody'
-      ? t('Nobody is chosen. Tap yourself for a prediction, and others too for a bet.')
+      ? t('Nobody is chosen. Tap yourself for a prediction, and others too for a wager.')
       : plan === 'one'
-        ? t('A bet needs two people. Tap yourself or somebody else.')
+        ? t('A wager needs two people. Tap yourself or somebody else.')
         : plan === 'accounts'
           ? plural(
               names.length,

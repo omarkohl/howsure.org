@@ -246,7 +246,7 @@ func TestWagersThatAreRefused(t *testing.T) {
 	}
 	for message, body := range map[string]string{
 		"2 to 8 people":                with(own, ""),
-		"bet with 2 to 8 people":       with(own, strings.Join(many, ",")),
+		"needs 2 to 8 people":       with(own, strings.Join(many, ",")),
 		"needs a name":                 with(own, guest(" "+unseen)),
 		"Somebody else has":            with(own, guest("Baani")+","+guest("baani ")),
 		"has the name Jo Ann.":         with(own, guest("Jo Ann")+","+guest("Jo"+unseen+" \u00a0Ann")),

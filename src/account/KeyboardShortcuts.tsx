@@ -30,7 +30,7 @@ export default function KeyboardShortcuts() {
   const [shown, setShown] = useState<Shortcut[] | null>(null)
   useShortcuts(
     [
-      { keys: 'n', label: 'New bet or prediction', run: () => goTo('new') },
+      { keys: 'n', label: 'New wager or prediction', run: () => goTo('new') },
       { keys: 'g h', label: 'Go to Home', run: () => goTo('landing') },
       { keys: 'g t', label: 'Go to the table with everything', run: () => goTo('claims') },
       { keys: 'g g', label: 'Go to my groups', run: () => goTo('groups') },

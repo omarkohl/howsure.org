@@ -23,12 +23,12 @@ export default function CancelProposal({
   return (
     <section aria-labelledby={titleId} className={`${CARD} space-y-1 text-sm text-gray-700`}>
       <h2 id={titleId} className="font-semibold wrap-anywhere text-gray-900">
-        {whoProposes(claim, proposal)} to cancel the bet
+        {whoProposes(claim, proposal)} to cancel the wager
       </h2>
       <WhatIsCancelled claim={claim} round={claim.rounds.find(r => r.number === proposal.round)!} />
       <Voters claim={claim} proposal={proposal} />
       <p className="pt-2">
-        All in the bet have to agree until {formatTime(proposal.endsAt)}. Silence does not count,
+        All in the wager have to agree until {formatTime(proposal.endsAt)}. Silence does not count,
         and one no ends the proposal, as does a proposed result.
       </p>
       <p>Proposed: {inTimes(proposal.createdAt, proposal.madeAt)}</p>

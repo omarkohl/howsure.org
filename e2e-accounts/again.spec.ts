@@ -39,7 +39,7 @@ test('a finished wager starts once more with the same people', async ({
   await finish(page, other)
 
   await button(page, 'More').click()
-  await button(page, 'Bet again').click()
+  await button(page, 'Wager again').click()
   await expect(field(page, 'Claim')).toHaveValue('Snow in May')
   await expect(field(page, 'Claim')).toBeFocused()
   for (const name of ['Baani guest', bob]) {
@@ -70,7 +70,7 @@ test('a finished wager starts once more with the same people', async ({
   await expect(other.getByText(/^Finished wager/)).toBeVisible()
   await expect(other.getByRole('region', { name: 'Result', exact: true })).toContainText('Yes')
   await button(other, 'More').click()
-  await button(other, 'Bet again').click()
+  await button(other, 'Wager again').click()
   await expect(button(other, omar)).toHaveAttribute('aria-pressed', 'true')
   await expect(other.getByText('Not filled in: Baani.')).toBeVisible()
 })
@@ -113,7 +113,7 @@ test.describe('Accessibility', () => {
     await finish(page, other)
     await check()
     await button(page, 'More').click()
-    await button(page, 'Bet again').click()
+    await button(page, 'Wager again').click()
     await expect(field(page, 'Claim')).toBeVisible()
     await check()
     await button(page, /^Invite/).click()

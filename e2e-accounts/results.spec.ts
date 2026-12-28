@@ -32,7 +32,7 @@ async function answerAll(page: Page, text: string): Promise<void> {
 test.describe('"How sure are you?" and the account', () => {
   test('a result becomes a prediction and then a wager', async ({ page, address }) => {
     await signUp(page, address)
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     await claim(page).fill('Still writing this')
     await goByMenu(page, 'How sure are you?')
     await answerAll(page, 'The bridge opens on time')
@@ -58,7 +58,7 @@ test.describe('"How sure are you?" and the account', () => {
     await openPart(page, 'Details')
     await expect(page.getByText('Open by noon')).toBeVisible()
 
-    await goByMenu(page, 'New bet')
+    await goByMenu(page, 'New wager')
     await expect(claim(page)).toHaveValue('Still writing this')
 
     // Nothing of it is left for the next person at this browser

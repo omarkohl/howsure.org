@@ -114,7 +114,7 @@ test('a dispute ends with another proposal, and the confirmed result can be corr
   await expect(card(page, 'Result')).toContainText(`${bob} pays you 5.09 $`)
 })
 
-test('a bet that started after the result was known does not count', async ({
+test('a wager that started after the result was known does not count', async ({
   page,
   address,
   openDevice,

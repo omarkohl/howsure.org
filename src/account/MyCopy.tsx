@@ -23,7 +23,7 @@ export function WhereTheLogIs({ claim: { logMovedTo, copyOf } }: { claim: Claim 
     return (
       <p className="mt-2 text-sm text-gray-900">
         You have made a copy of this. Your private numbers are there, and only the copy counts for
-        your score. The bet stays here.{' '}
+        your score. The wager stays here.{' '}
         <Link to="claims" suffix={`/${logMovedTo}`}>
           Open my copy
         </Link>
@@ -75,7 +75,7 @@ export function CopyButton({
         onConfirm={() => void copy()}
         isHarmless
         title="Make your own copy?"
-        message={`You get a new prediction with the same text. Only ${youSeeIt(claim)}. You can set its result alone, or bet on it with other people. Your numbers and notes go along, and count for your score only there. The bet stays here as it is${hasOthers(claim) ? ', and the others do not notice anything' : ''}.`}
+        message={`You get a new prediction with the same text. Only ${youSeeIt(claim)}. You can set its result alone, or bet on it with other people. Your numbers and notes go along, and count for your score only there. The wager stays here as it is${hasOthers(claim) ? ', and the others do not notice anything' : ''}.`}
         confirmLabel="Make a copy"
       />
     </>

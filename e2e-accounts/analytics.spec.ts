@@ -28,7 +28,7 @@ test('analytics never get the login link or an id', async ({ page, address, anal
 
 test('analytics never get a claim', async ({ page, address, analytics }) => {
   await signUp(page, address)
-  await goByMenu(page, 'New bet')
+  await goByMenu(page, 'New wager')
   await page.getByRole('textbox', { name: 'Claim' }).fill('Our secret')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page).toHaveTitle(/^Our secret/)
