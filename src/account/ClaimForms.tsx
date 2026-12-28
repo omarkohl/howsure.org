@@ -9,7 +9,6 @@ import {
   basisOfEdit,
   draftName,
   draftOf,
-  fitsQuickForm,
   hasOtherOutcomes,
   isWager,
   asOutcomes,
@@ -19,7 +18,7 @@ import {
   type Claim,
   type ClaimDraft,
 } from './claims'
-import { ExpectedField, MoreFields, NumbersField } from './fields'
+import { ExpectedField, FoldedFields, NumbersField } from './fields'
 import { focusOnMount } from './focusOnMount'
 import { OfflineNote } from './notes'
 import type { ClaimChange } from './outbox'
@@ -90,30 +89,23 @@ export function EditForm(props: FormProps) {
       {claim.may.changeText ? (
         <>
           <ClaimInput value={draft.text} onChange={text => change({ text })} />
-          <details open={!fitsQuickForm({ ...draft, key: '', note: '' })}>
-            <summary className="min-h-11 py-2 text-sm font-medium text-blue-700">
-              {t('Other outcomes, details')}
-            </summary>
-            <div className="mt-2 space-y-6">
-              <MoreFields
-                draft={draft}
-                onChange={change}
-                outcomesFixedBy={
-                  claim.may.changeOutcomes
-                    ? undefined
-                    : claim.result
-                      ? t('There is a result, so you can rename them, but not add or remove any.')
-                      : isWager(claim)
-                        ? t(
-                            'People have bet on them, so you can rename them, but not add or remove any.'
-                          )
-                        : t(
-                            'There are older numbers for them, so you can rename them, but not add or remove any.'
-                          )
-                }
-              />
-            </div>
-          </details>
+          <FoldedFields
+            draft={draft}
+            onChange={change}
+            outcomesFixedBy={
+              claim.may.changeOutcomes
+                ? undefined
+                : claim.result
+                  ? t('There is a result, so you can rename them, but not add or remove any.')
+                  : isWager(claim)
+                    ? t(
+                        'People have bet on them, so you can rename them, but not add or remove any.'
+                      )
+                    : t(
+                        'There are older numbers for them, so you can rename them, but not add or remove any.'
+                      )
+            }
+          />
         </>
       ) : (
         <p className="text-sm text-gray-700">

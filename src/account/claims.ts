@@ -220,7 +220,12 @@ export function isEmpty(draft: NewDraft): boolean {
 }
 
 /** Whether the short form above the table has a field for everything that is written. */
-export const fitsQuickForm = ({ outcomes, details, note, bet }: NewDraft): boolean =>
+export const fitsQuickForm = ({
+  outcomes,
+  details,
+  note,
+  bet,
+}: Pick<NewDraft, 'outcomes' | 'details' | 'note' | 'bet'>): boolean =>
   !details &&
   !note &&
   !bet?.isOfOthers &&

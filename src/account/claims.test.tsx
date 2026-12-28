@@ -262,6 +262,16 @@ describe('a new prediction', () => {
     })
   })
 
+  it('keeps the details open while their text is replaced', async () => {
+    await visit('/new')
+    await userEvent.click(await screen.findByText('Other outcomes, details'))
+    const details = field('Details (optional)')
+    await userEvent.type(details, 'ab{Backspace}{Backspace}')
+    expect(details).toBeVisible()
+    await userEvent.type(details, 'c', { skipClick: true })
+    expect(details).toHaveValue('c')
+  })
+
   it('is created once, however often one clicks', async () => {
     saveNewClaims()
     await visit('/new')

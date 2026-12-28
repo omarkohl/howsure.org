@@ -1,4 +1,5 @@
 import Decimal from 'decimal.js'
+import { useState, type ComponentProps } from 'react'
 import NumberInput from '../components/NumberInput'
 import OutcomesList from '../components/OutcomesList'
 import ProbabilityRows from '../components/ProbabilityRows'
@@ -7,7 +8,7 @@ import { roundToHundredths } from '../domain/predictions'
 import { getStakeName } from '../domain/stakes'
 import type { Outcome, Prediction } from '../domain/wager'
 import { saveStakes } from '../storage/stakesPreference'
-import type { ClaimDraft } from './claims'
+import { fitsQuickForm, type ClaimDraft } from './claims'
 import { ME, numbersFor, setFirstOfTwo } from './ownNumbers'
 import { TextArea, TextField } from '../ui'
 import Pills from '../ui/Pills'
@@ -221,6 +222,24 @@ export function MoreFields({
         onChange={details => onChange({ details })}
       />
     </>
+  )
+}
+
+/** Out of the way for most claims. Once open, it stays so: also while somebody empties a field to write something else. */
+export function FoldedFields(props: ComponentProps<typeof MoreFields>) {
+  const { outcomes, details } = props.draft
+  const isNeeded = !fitsQuickForm({ outcomes, details, note: '' })
+  const [isOpen, setIsOpen] = useState(isNeeded)
+  if (isNeeded && !isOpen) setIsOpen(true)
+  return (
+    <details open={isOpen}>
+      <summary className="min-h-11 py-2 text-sm font-medium text-blue-700">
+        {t('Other outcomes, details')}
+      </summary>
+      <div className="mt-2 space-y-6">
+        <MoreFields {...props} />
+      </div>
+    </details>
   )
 }
 

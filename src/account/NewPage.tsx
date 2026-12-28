@@ -12,7 +12,6 @@ import {
   draftInHash,
   draftOfAgain,
   draftOfResult,
-  fitsQuickForm,
   newBet,
   newDraft,
   type Claim,
@@ -20,7 +19,7 @@ import {
   type NewDraft,
 } from './claims'
 import { openKept, readDraft, writeDraft } from './drafts'
-import { ExpectedField, MoreFields, NumbersField } from './fields'
+import { ExpectedField, FoldedFields, NumbersField } from './fields'
 import Why from '../learn/Why'
 import { OfflineNote } from './notes'
 import { findWaiting } from './outbox'
@@ -307,14 +306,7 @@ function NewForm({
             onChange={text => change({ text })}
           />
           <Why lesson="question" text="What is a good question?" />
-          <details open={!fitsQuickForm({ ...draft, note: '', bet: undefined })}>
-            <summary className="min-h-11 py-2 text-sm font-medium text-blue-700">
-              {t('Other outcomes, details')}
-            </summary>
-            <div className="mt-2 space-y-6">
-              <MoreFields draft={draft} onChange={change} />
-            </div>
-          </details>
+          <FoldedFields draft={draft} onChange={change} />
         </div>
         {!bet.isOfOthers && (
           <div>
