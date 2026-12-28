@@ -2,6 +2,7 @@ import { t } from '../i18n'
 import { formatDay, resultInWords, type Claim } from './claims'
 import { inMembers } from './groups'
 import type { Proposal, ProposalToShare } from './proposals'
+import MoreAbout from '../ui/MoreAbout'
 import WhatChanges from './WhatChanges'
 import WhatFollows from './WhatFollows'
 import WhatIsCancelled from './WhatIsCancelled'
@@ -33,23 +34,36 @@ function WhatIsShared({ share }: { share: ProposalToShare['share'] }) {
   const { name, members, member, withdraw } = share
   const values = { group: name, members: inMembers(members) }
   return (
-    <div className="space-y-2 text-sm wrap-anywhere text-gray-700">
-      <p>
-        {member
-          ? t('{group} has {members}. You are in it.', values)
-          : t('{group} has {members}. You are not in it.', values)}
-      </p>
+    <div className="space-y-2 wrap-anywhere">
       {withdraw ? (
-        <p>
-          {t(
-            'If all agree, the group does not see the wager any more. It also stops seeing the numbers that people in this wager share with it themselves, and sees that each of them has withdrawn a prediction.'
-          )}
+        <p className="text-base text-gray-900">
+          {t('{group} then does not see this wager any more.', { group: name })}
         </p>
       ) : (
         <>
-          <p>{t('If all agree, the group sees:')}</p>
-          <WhatTheGroupSees />
+          <p>
+            {member
+              ? t('{group} has {members}. You are in it.', values)
+              : t('{group} has {members}. You are not in it.', values)}
+          </p>
+          <p className="text-base text-gray-900">
+            {t(
+              'The group then sees everything in this wager: numbers, notes, result and payments.'
+            )}
+          </p>
+          <MoreAbout>
+            <WhatTheGroupSees />
+          </MoreAbout>
         </>
+      )}
+      {withdraw && (
+        <MoreAbout>
+          <p>
+            {t(
+              'It also stops seeing the numbers that people in this wager share with it themselves, and sees that each of them has withdrawn a prediction.'
+            )}
+          </p>
+        </MoreAbout>
       )}
     </div>
   )

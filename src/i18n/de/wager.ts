@@ -90,13 +90,8 @@ const wager = {
   'Known since {day}': 'Bekannt seit {day}',
   '{group} has {members}. You are in it.': '{group} hat {members}. Du bist dabei.',
   '{group} has {members}. You are not in it.': '{group} hat {members}. Du bist nicht dabei.',
-  'If all agree, the group does not see the wager any more. It also stops seeing the numbers that people in this wager share with it themselves, and sees that each of them has withdrawn a prediction.':
-    'Wenn alle zustimmen, sieht die Gruppe die Wette nicht mehr. Sie sieht dann auch die Zahlen nicht mehr, die Beteiligte selbst mit ihr teilen, und sieht, dass sie alle eine Vorhersage zurückgezogen haben.',
-  'If all agree, the group sees:': 'Wenn alle zustimmen, sieht die Gruppe:',
   'The whole wager, once it has started: the numbers, notes and amounts of everybody, the result, who does not agree to it, and who has paid. Before the start, they see what it is about and who has made it, but no numbers.':
     'Die ganze Wette, sobald sie begonnen hat: die Zahlen, Notizen und Beträge von allen, das Ergebnis, wer ihm nicht zustimmt und wer bezahlt hat. Vor dem Beginn sieht sie, worum es geht und wer die Wette angelegt hat, aber keine Zahlen.',
-  'Everybody in these groups can read it, also people who join later.':
-    'Alle in diesen Gruppen können sie lesen, auch wer später dazukommt.',
   'Everybody in the group can read it, also people who join later.':
     'Alle in der Gruppe können es lesen, auch wer später dazukommt.',
   'What somebody has opened can stay on their device, even if the group does not see it any more.':
@@ -662,6 +657,21 @@ const wager = {
   'No more invitations by mail': 'Keine Einladungen mehr per Mail',
   'Nobody can have an invitation sent to your address from here any more.':
     'Niemand kann mehr von hier aus eine Einladung an deine Adresse schicken lassen.',
+  'Who enters it?': 'Wer gibt es ein?',
+  'I do': 'Ich',
+  '{name}, with a link': '{name}, mit einem Link',
+  '{name} logs in with the link and answers alone. The wager waits until then. You get the link to copy when it is saved.':
+    '{name} meldet sich mit dem Link an und antwortet allein. Bis dahin wartet die Wette. Den Link zum Kopieren bekommst du, sobald sie gespeichert ist.',
+  'We send the link there. You can also send it yourself.':
+    'Wir schicken den Link dorthin. Du kannst ihn auch selbst schicken.',
+  'A link is on its way to {emails}.': 'Ein Link ist unterwegs an {emails}.',
+  'More about this': 'Mehr dazu',
+  'What happens then?': 'Was passiert dann?',
+  'The group then sees everything in this wager: numbers, notes, result and payments.':
+    'Die Gruppe sieht dann alles in dieser Wette: Zahlen, Notizen, Ergebnis und Zahlungen.',
+  '{group} then does not see this wager any more.': '{group} sieht diese Wette dann nicht mehr.',
+  'It also stops seeing the numbers that people in this wager share with it themselves, and sees that each of them has withdrawn a prediction.':
+    'Sie sieht dann auch die Zahlen nicht mehr, die Beteiligte selbst mit ihr teilen, und sieht, dass sie alle eine Vorhersage zurückgezogen haben.',
 } as const
 
 export default wager

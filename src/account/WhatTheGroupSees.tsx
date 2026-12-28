@@ -1,6 +1,7 @@
 import { t } from '../i18n'
-/** Of a wager, for whoever decides about it */
-export default function WhatTheGroupSees({ isSeveral = false }: { isSeveral?: boolean }) {
+
+/** Of a wager, in detail, for whoever asks */
+export default function WhatTheGroupSees() {
   return (
     <ul className="list-disc space-y-1 pl-5 text-sm text-gray-700">
       <li>
@@ -9,9 +10,7 @@ export default function WhatTheGroupSees({ isSeveral = false }: { isSeveral?: bo
         )}
       </li>
       <li>
-        {isSeveral
-          ? t('Everybody in these groups can read it, also people who join later.')
-          : t('Everybody in the group can read it, also people who join later.')}{' '}
+        {t('Everybody in the group can read it, also people who join later.')}{' '}
         {t(
           'What somebody has opened can stay on their device, even if the group does not see it any more.'
         )}

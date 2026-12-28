@@ -325,7 +325,7 @@ describe('showing a wager to a group later', () => {
       })
     ).toBeVisible()
     expect(sent(PROPOSALS)[0]).toMatchObject({ share: { group: 'CHOIR', withdraw: true } })
-    expect(await screen.findByText(/each of them has withdrawn a prediction/)).toBeVisible()
+    expect(await screen.findByText(/^Quiz then does not see this wager any more/)).toBeVisible()
   })
 
   it('needs a connection', async () => {
