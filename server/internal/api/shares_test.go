@@ -1094,3 +1094,32 @@ func TestASharedLogDoesNotTellThatARoundWaits(t *testing.T) {
 		t.Errorf("%+v", logs)
 	}
 }
+
+// A group must not show somebody what they have to wait for as a participant.
+func TestWhoeverWaitsForTheStartSeesNoLogs(t *testing.T) {
+	s := newSite(t)
+	omar, devi, chau := s.user("omar"), s.user("devi"), s.user("chau")
+	g := s.groupOf(omar, devi)
+	c := omar.create(rain)
+	omar.share(c, g).claim(t)
+	omar.say(c, 5555).claim(t)
+	omar.say(c, 6666).claim(t)
+	omar.send("DELETE", fmt.Sprintf("/api/claims/%s/entries/%d", c.ID, omar.get(c).Entries[2].ID), "").claim(t)
+	want(t, "devi before", yesOf(devi.get(c)), "7000 5555")
+	c = omar.offer(c, roundWith("", byLink("Devi"), byLink("Chau")))
+	devi.join(token(c, 0), devisBet).claim(t)
+
+	seen := devi.get(c)
+	want(t, "devi while it waits", yesOf(seen), "3456")
+	if len(seen.Logs) != 0 || len(seen.DeletedEntries) != 0 {
+		t.Errorf("devi sees %+v %+v", seen.Logs, seen.DeletedEntries)
+	}
+	if all := devi.seenIn(g, c); strings.Contains(all, "5555") || strings.Contains(all, "55.55") {
+		t.Errorf("a private number: %s", all)
+	}
+
+	chau.join(token(c, 1), chausBet).claim(t)
+	if after := devi.get(c); len(after.Logs) != 1 || !strings.Contains(yesOf(after), "5555") {
+		t.Errorf("devi after the start: %s, %+v", yesOf(after), after.Logs)
+	}
+}

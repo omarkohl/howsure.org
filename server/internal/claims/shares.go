@@ -71,9 +71,12 @@ func (c claim) seesWager(viewer int64) bool { return c.takesPart(viewer) || len(
 // seesRounds is about those that have started.
 func (c claim) seesRounds(viewer int64) bool { return c.seesWager(viewer) }
 
-// seesLog is about the log of somebody else. To take part comes first: a group must not show what somebody who is new in
-// the wager has to wait for.
+// seesLog is about the log of somebody else. To take part comes first: a group must not show what somebody in a round
+// that waits has to wait for.
 func (c claim) seesLog(viewer, participant int64) bool {
+	if c.waiting() != nil && c.takesPart(viewer) {
+		return false
+	}
 	return len(c.sharesSeen(participant)) > 0
 }
 
