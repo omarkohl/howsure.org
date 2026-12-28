@@ -1,6 +1,6 @@
 import { goByMenu, openMenu } from './test/fakeServer'
 import { describe, it, expect, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Site from './Site'
 import { encodeWagerToHash } from './storage/urlHash'
@@ -104,9 +104,11 @@ describe('Site routing', () => {
     })
 
     it('keeps the wager when the current page is clicked in the menu', async () => {
-      const hash = encodeWagerToHash({ ...createDefaultWager(), claim: 'Keep me' })
-      visit(`/wager${hash}`)
+      visit(`/wager${encodeWagerToHash({ ...createDefaultWager(), claim: 'Keep me' })}`)
       render(<Site />)
+      // The page soon writes the address in full. On a slow machine, that could be during the click
+      await waitFor(() => expect(window.location.hash).toContain('&pp='), { timeout: 5000 })
+      const { hash } = window.location
       const entries = window.history.length
       await goByMenu('Wager Calculator')
       expect(window.location.pathname).toBe('/wager')
