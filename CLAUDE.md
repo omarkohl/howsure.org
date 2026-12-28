@@ -8,6 +8,7 @@ Brier scoring calculator for friendly wagers. PWA with React + TypeScript + Tail
 - **Version control**: Use `jj` (jujutsu), not git. Exception: cloud sessions
   (`CLAUDE_CODE_REMOTE=true`) have no jj; use git there
 - **Commits**: Conventional commits (`feat:`, `fix:`, `refactor:`), semantic units
+- **Commit messages**: subject at most 72 characters, body wrapped at 80
 - **Package manager**: Use `bun` (not npm/yarn)
 - **Pre-commit**: Run `make precommit` before committing (autonomous runs: see below)
 - **Common tasks**: See `make help` (the Makefile wraps the bun scripts)
