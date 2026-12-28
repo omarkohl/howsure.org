@@ -11,8 +11,8 @@ make test        # Run unit and integration tests
 make build       # Production build
 make lint        # Lint the code
 make format      # Format the code
-make test-e2e    # Run end to end browser UI tests
-make precommit   # Everything the CI checks, before you push
+make test-e2e    # Run end to end browser UI tests in Firefox (BROWSER=chromium, webkit or all)
+make precommit   # What the CI checks, before you push; the browser tests as above
 ```
 
 Every target installs dependencies first, so there is no separate setup step.

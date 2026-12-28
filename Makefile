@@ -20,10 +20,10 @@ help:
 	@printf "  %-28s %s\n" "make test-watch"         "Run tests in watch mode"
 	@printf "  %-28s %s\n" "make test-ui"            "Open the Vitest UI"
 	@printf "  %-28s %s\n" "make test-coverage"      "Run tests with coverage"
-	@printf "  %-28s %s\n" "make test-e2e"           "Run E2E tests (headless)"
+	@printf "  %-28s %s\n" "make test-e2e"           "Run E2E tests in Firefox (BROWSER=chromium, webkit or all)"
 	@printf "  %-28s %s\n" "make test-e2e-headed"    "Run E2E tests (headed, for local dev)"
 	@printf "  %-28s %s\n" "make test-e2e-ui"        "Open the Playwright UI"
-	@printf "  %-28s %s\n" "make test-e2e-accounts"  "Run E2E tests of the accounts, with the Go server"
+	@printf "  %-28s %s\n" "make test-e2e-accounts"  "Run E2E tests of the accounts, with the Go server (BROWSER too)"
 	@printf "\nGo server (server/):\n"
 	@printf "  %-28s %s\n" "make dev-server"         "Run only the Go server, data in tmp/dev"
 	@printf "  %-28s %s\n" "make server-test"        "Run the Go tests"
@@ -54,8 +54,15 @@ node_modules/.install-stamp: package.json bun.lock
 	bun install --frozen-lockfile
 	touch $@
 
+# The browser of the E2E tests: only one, to save time. The CI runs the others. Another one, several or all:
+# `make test-e2e BROWSER=chromium`, BROWSER="chromium webkit", BROWSER=all. Not with ?=, as desktops set a variable
+# of this name in the environment.
+BROWSER = firefox
+BROWSERS = $(if $(filter all,$(BROWSER)),chromium firefox webkit,$(BROWSER))
+PROJECTS = $(BROWSERS:%=--project=%)
+
 install-playwright: install
-	bun x playwright install
+	bun x playwright install $(BROWSERS)
 
 dev: install
 	bun x vite
@@ -138,17 +145,17 @@ test-coverage: install
 # Playwright builds and serves the app itself (see webServer in
 # playwright.config.ts), so these need no separate build step.
 test-e2e: install-playwright
-	bun x playwright test
+	bun x playwright test $(PROJECTS)
 
 test-e2e-headed: install-playwright
-	bun x playwright test --headed
+	bun x playwright test --headed $(PROJECTS)
 
 test-e2e-ui: install-playwright
-	bun x playwright test --ui
+	bun x playwright test --ui $(PROJECTS)
 
-# The same, with the build with accounts and the Go server
+# The same, with the build with accounts and the Go server. There, e2e/ runs only in Chromium
 test-e2e-accounts: install-playwright
-	bun run test:e2e:accounts
+	bun run test:e2e:accounts $(PROJECTS) $(if $(filter chromium,$(BROWSERS)),--project=calculator)
 
 format: install
 	bun x prettier --write .

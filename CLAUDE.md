@@ -65,7 +65,7 @@ A run follows `.claude/run/PLAN.md` (steps, settled decisions) and records itsel
    (only what the diff does not show: decisions, deviations, open problems). A step too
    big for one commit is split into lettered sub-steps in PLAN.md first.
 3. Checks per step: `make format lint typecheck test`, plus
-   `bun x playwright test --project=chromium <specs>` for the E2E specs the step adds or
+   `bun x playwright test --project=firefox <specs>` (`chromium` in the cloud) for the E2E specs the step adds or
    touches. If browsers cannot be installed, say so in PROGRESS.md; CI runs Chromium
    on every PR and the other browsers each night. A full `make precommit` where PLAN.md says so.
 4. **Decisions**: one that PLAN.md, the requirements and the code do not settle → take

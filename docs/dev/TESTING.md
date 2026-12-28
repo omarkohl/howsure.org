@@ -14,6 +14,8 @@ make server-test      # Go tests of server/, with the race detector
 ### E2E Tests
 
 ```bash
+make test-e2e                            # Firefox only, to save time
+make test-e2e BROWSER=chromium           # Or webkit, "chromium webkit", all
 bun x playwright test                    # Run all browsers
 bun x playwright test --project=chromium # Chromium only
 bun x playwright test --project=firefox  # Firefox only
@@ -28,7 +30,8 @@ the run (needs Docker; it is not the one of `make mailpit`). Both configurations
 time.
 
 ```bash
-make test-e2e-accounts                                    # e2e-accounts/ in all browsers, e2e/ in Chromium
+make test-e2e-accounts                                    # e2e-accounts/ in Firefox
+make test-e2e-accounts BROWSER=all                        # In all browsers, and e2e/ in Chromium
 bun run test:e2e:accounts --project=chromium              # Only e2e-accounts/ in Chromium
 bun x playwright show-report playwright-report-accounts   # View HTML report
 ```
@@ -106,7 +109,7 @@ Playwright tests run on:
 - **WebKit** (Safari)
 
 ```bash
-bun x playwright test --project=chromium,firefox,webkit
+make test-e2e BROWSER=all
 ```
 
 ### Manual Browser Testing Checklist
