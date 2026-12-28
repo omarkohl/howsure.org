@@ -122,8 +122,10 @@ How to run it is in [SELF-HOSTING.md](../SELF-HOSTING.md). To publish a version:
 3. Make a second commit right after it, `chore: start the next version`. It adds an empty section `## [Unreleased]`
    above the new one, and the link
    `[Unreleased]: https://github.com/omarkohl/howsure.org/compare/v1.2.3...HEAD`.
-4. When both are on `main` and the CI is green, also in Firefox and WebKit (`gh workflow run e2e-nightly.yml`, or the
-   run of last night), push a tag. It belongs on the **release commit**, not on `main`, which has the second one too:
+4. Push `main` with the **release commit** as its last one, not yet with the second one: GitHub tests only the last
+   commit of a push.
+5. When its CI is green, also in Firefox and WebKit (`gh workflow run e2e-nightly.yml`, or the run of last night), push
+   a tag on this commit:
 
    ```bash
    jj tag set v1.2.3 -r <release commit>
@@ -131,8 +133,11 @@ How to run it is in [SELF-HOSTING.md](../SELF-HOSTING.md). To publish a version:
    git push origin v1.2.3
    ```
 
-`release.yml` then runs the checks, tests the image, pushes it to `ghcr.io`, and publishes a release on GitHub with
-the section of the changelog. Without a section for the version it stops at once. A tag such as `v1.2.3-beta.1`
+6. Push the second commit.
+
+`release.yml` then tests the image, pushes it to `ghcr.io`, and publishes a release on GitHub with the section of the
+changelog. If `CI` and `E2E` are not both green for a push of this very commit to `main`, it runs the checks first, which
+takes a quarter of an hour. Without a section for the version it stops at once. A tag such as `v1.2.3-beta.1`
 makes a prerelease, which needs a section of its own.
 
 A new number at the end only for fixes, one in the middle for new features and changes of the database. After the
