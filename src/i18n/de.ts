@@ -488,6 +488,16 @@ const de = {
   'Everyone chooses an amount. The lowest one counts for everybody.':
     'Alle wählen einen Betrag. Der niedrigste gilt für alle.',
   'Save wager': 'Wette speichern',
+  'All time': 'Gesamte Zeit',
+  'Last 12 months': 'Letzte 12 Monate',
+  'Last 3 months': 'Letzte 3 Monate',
+  'See these in the table': 'Diese in der Tabelle ansehen',
+  'Statistics about these': 'Statistik zu diesen',
+  '{n} results': { one: '{n} Ergebnis', other: '{n} Ergebnisse' },
+  '{found} of {n} results': {
+    one: '{found} von {n} Ergebnis',
+    other: '{found} von {n} Ergebnissen',
+  },
   // Why all this?
   'We are often more sure than we should be. Wagers with friends show that in a friendly way, and with practice one gets better. Here is how.':
     'Wir sind uns oft sicherer, als wir sein sollten. Wetten mit Freunden zeigen das auf nette Art, und mit Übung wird man besser. So geht es.',

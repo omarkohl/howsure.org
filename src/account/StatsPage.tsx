@@ -1,14 +1,12 @@
-import { useState, type ReactNode } from 'react'
-import { t } from '../i18n'
+import { useRef, useState, type ReactNode } from 'react'
+import { plural, t } from '../i18n'
 import Link from '../Link'
 import { amountInWords } from './bets'
 import Calibration from './Calibration'
-import { formatDay } from './claims'
-import { monthsAgo } from './days'
-import KindBadge from './KindBadge'
+import { choose, EVERYTHING, formatQuery, type Query } from './claimQuery'
+import Filters from './Filters'
 import { CARD } from './looks'
 import { CopyNote } from './notes'
-import Pills from '../ui/Pills'
 import { comparedToGuess, formatScore } from './score'
 import ScoreChart, { LEAST_DOTS } from './ScoreChart'
 import { account, guest } from './table/people'
@@ -18,39 +16,18 @@ import {
   calibration,
   extremes,
   filtered,
-  KINDS,
   summary,
   type Balance,
   type Finished,
   rivals,
-  type Kind,
   type Rival,
   type Scored,
 } from './stats'
 import { Button, ErrorText, Page } from '../ui'
-import { useHashView } from './useHashView'
 import Face from '../ui/Face'
-import { hashOfQuery } from './useQuery'
+import { hashOfQuery, useQuery } from './useQuery'
+import { useRows } from './useRows'
 import { useLoad } from './useLoad'
-
-const KIND_NAMES: Record<Kind, string> = {
-  all: 'All',
-  predictions: 'Predictions',
-  wagers: 'Wagers',
-}
-
-const PERIODS = ['ever', 'year', 'quarter'] as const
-type Period = (typeof PERIODS)[number]
-const PERIOD_NAMES: Record<Period, string> = {
-  ever: 'All time',
-  year: 'Last 12 months',
-  quarter: 'Last 3 months',
-}
-const MONTHS = { ever: null, year: 12, quarter: 3 }
-
-/** Both filters are in the address, for coming back from a claim. */
-type View = `${Kind}-${Period}`
-const VIEWS = KINDS.flatMap(kind => PERIODS.map((period): View => `${kind}-${period}`))
 
 /** With fewer results, a score says more about luck. */
 const ENOUGH = 10
@@ -88,45 +65,51 @@ export default function StatsPage() {
 }
 
 function Statistics({ all }: { all: Finished[] }) {
-  const { view, show } = useHashView(VIEWS)
-  const [kind, period] = view.split('-') as [Kind, Period]
-  const showKind = (next: Kind) => show(`${next}-${period}`)
+  const { text, query, type, choose: show } = useQuery('')
+  const { rows, groups } = useRows()
+  const searchRef = useRef<HTMLInputElement>(null)
+  const change = (what: Partial<Query>) => show(choose(query, what))
   useShortcuts([
-    { keys: 'a', label: 'All', run: () => showKind('all') },
-    { keys: 'p', label: 'Only predictions', run: () => showKind('predictions') },
-    { keys: 'w', label: 'Only wagers', run: () => showKind('wagers') },
+    {
+      keys: '/',
+      label: 'Search',
+      run: () => {
+        searchRef.current?.focus()
+        searchRef.current?.select()
+      },
+    },
+    { keys: 'a', label: 'All', run: () => show(EVERYTHING) },
+    { keys: 'p', label: 'Only predictions', run: () => change({ kind: 'prediction' }) },
+    { keys: 'w', label: 'Only wagers', run: () => change({ kind: 'wager' }) },
   ])
-  const months = MONTHS[period]
-  const claims = filtered(all, kind, months === null ? null : monthsAgo(months))
+  const claims = filtered(all, rows, query)
+  const isOfAll = new Set(all.map(c => c.id))
   const found = summary(claims)
   const money = balances(claims)
   return (
     <>
-      <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
-        <Pills
-          label="Result known"
-          options={PERIODS.map(value => ({ value, name: PERIOD_NAMES[value] }))}
-          value={period}
-          onChange={next => show(`${kind}-${next}`)}
-        />
-        <Pills
-          label="Show"
-          options={KINDS.map(value => ({ value, name: KIND_NAMES[value] }))}
-          value={kind}
-          onChange={next => showKind(next === kind ? 'all' : next)}
-        />
-      </div>
+      <Filters
+        {...{ text, query, groups, searchRef }}
+        rows={rows.filter(row => isOfAll.has(row.id))}
+        isFinished
+        onType={type}
+        onChange={change}
+      />
       {/* Always there, so that screen readers notice when the number changes */}
       <p role="status" className="mt-4 text-sm text-gray-600">
-        {claims.length === 1 ? '1 result' : `${claims.length} results`}
+        {claims.length === all.length
+          ? plural(all.length, '{n} result', '{n} results')
+          : plural(all.length, '{found} of {n} result', '{found} of {n} results', {
+              found: claims.length,
+            })}
         {claims.length > 0 &&
           claims.length < ENOUGH &&
           `. With fewer than ${ENOUGH}, the numbers still say more about luck than about you.`}
       </p>
       {claims.length === 0 && (
         <div className="mt-4 space-y-3 text-gray-700">
-          <p>Nothing was finished here in this time.</p>
-          <Button onClick={() => show(VIEWS[0])}>Show all</Button>
+          <p>{t('Nothing matches this search.')}</p>
+          <Button onClick={() => show(EVERYTHING)}>{t('Show everything')}</Button>
         </div>
       )}
       <div className="space-y-10">
@@ -152,7 +135,14 @@ function Statistics({ all }: { all: Finished[] }) {
           )
         )}
         {money.length > 0 && <Money balances={money} />}
-        {claims.length > 0 && <Results claims={claims} />}
+        {claims.length > 0 && (
+          <Link
+            to="claims"
+            suffix={hashOfQuery(formatQuery(choose(query, { state: 'finished', whose: 'mine' })))}
+          >
+            {t('See these in the table')}
+          </Link>
+        )}
       </div>
     </>
   )
@@ -371,30 +361,5 @@ function Money({ balances }: { balances: Balance[] }) {
         </tbody>
       </table>
     </section>
-  )
-}
-
-function Results({ claims }: { claims: Finished[] }) {
-  return (
-    <details className="text-sm text-gray-900">
-      <summary className="min-h-11 cursor-pointer py-2 font-medium text-blue-700">
-        All results as a table
-      </summary>
-      <table className="w-full">
-        <caption className="sr-only">All results, the last one first</caption>
-        <Head names={['Claim', 'Known since', 'Score']} />
-        <tbody>
-          {[...claims].reverse().map(claim => (
-            <tr key={claim.id} className="border-b border-gray-200">
-              <th scope="row" className="py-1.5 text-left font-normal wrap-anywhere">
-                <ToClaim claim={claim} /> {claim.stakes !== null && <KindBadge isWager />}
-              </th>
-              <td className={`${CELL} whitespace-nowrap`}>{formatDay(claim.knownOn)}</td>
-              <td className={CELL}>{claim.score === null ? '–' : formatScore(claim.score)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </details>
   )
 }

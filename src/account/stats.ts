@@ -1,5 +1,6 @@
 import { isDiscreteStake } from '../domain/stakes'
 import type { components } from './api-types'
+import { matchesQuery, type Query, type Row } from './claimQuery'
 import { blindGuess } from './score'
 
 /** What the finished claims say about the user. All probabilities are in hundredths of a percent. */
@@ -7,16 +8,23 @@ import { blindGuess } from './score'
 export type Finished = components['schemas']['FinishedClaim']
 export type Scored = Finished & { score: number }
 
-export const KINDS = ['all', 'predictions', 'wagers'] as const
-export type Kind = (typeof KINDS)[number]
-
-/** `since` is a day such as 2026-12-31: the result was known then or later. */
-export const filtered = (claims: Finished[], kind: Kind, since: string | null): Finished[] =>
-  claims.filter(
-    c =>
-      (kind === 'all' || (c.stakes !== null) === (kind === 'wagers')) &&
-      (since === null || c.knownOn >= since)
+/** Those that a search finds. `rows` know more about each claim, such as the groups that see it. */
+export function filtered(claims: Finished[], rows: Row[], query: Query): Finished[] {
+  const byId = new Map(rows.map(row => [row.id, row]))
+  // Also what the user has left counts
+  return claims.filter(claim =>
+    matchesQuery({ ...(byId.get(claim.id) ?? rowOf(claim)), left: false }, query)
   )
+}
+
+/** As long as the list is not there */
+const rowOf = ({ id, text, stakes, knownOn, knownAt, payout, score, duels }: Finished): Row => ({
+  ...{ id, text, stakes, payout, score, isWager: stakes !== null, isMine: true },
+  people: duels.map(({ name, username }) => ({ name, username })),
+  ...{ outcomes: [], numbers: [], expectedOn: null, groups: [], state: null },
+  result: { outcome: null, knownOn, knownAt },
+  ...{ waiting: false, left: false, isDue: false },
+})
 
 const hasScore = (claim: Finished): claim is Scored => claim.score !== null
 

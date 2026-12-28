@@ -1,27 +1,27 @@
 import { useEffect, useState } from 'react'
 import { formatQuery, parseQuery, type Query } from './claimQuery'
 
-/** What the page shows without anything in the address */
+/** What the table shows without anything in the address */
 const START = 'is:open'
 const ALL = 'all'
 
 /** For a link to the table: the address has the search behind the #, which no server and no visit counter gets. */
-export function hashOfQuery(query: string): string {
+export function hashOfQuery(query: string, start = START): string {
   const text = query.trim()
-  if (text === START) return ''
+  if (text === start) return ''
   return `#${encodeURIComponent(text || ALL)
     .replace(/%20/g, '+')
     .replace(/%3A/g, ':')}`
 }
 
-function textInHash(): string {
+function textInHash(start: string): string {
   const hash = window.location.hash.slice(1)
-  if (!hash) return START
+  if (!hash) return start
   if (hash === ALL) return ''
   try {
     return decodeURIComponent(hash.replace(/\+/g, ' '))
   } catch {
-    return START // broken off somewhere
+    return start // broken off somewhere
   }
 }
 
@@ -31,13 +31,13 @@ const toGoOn = (text: string) => (text && !text.endsWith(' ') ? `${text} ` : tex
 /** Safari refuses more than 100 changes of the address in 30 seconds. Then one follows a bit later. */
 const PATIENCE = 1000
 
-/** The search of the table: the text that one can type, and what it means. */
-export function useQuery() {
-  const [text, setText] = useState(() => toGoOn(textInHash()))
+/** The search of a page: the text that one can type, and what it means. `start`: without anything in the address */
+export function useQuery(start = START) {
+  const [text, setText] = useState(() => toGoOn(textInHash(start)))
   useEffect(() => {
     const write = () => {
       const { pathname, search } = window.location
-      const next = pathname + search + hashOfQuery(text)
+      const next = pathname + search + hashOfQuery(text, start)
       if (next !== pathname + search + window.location.hash) {
         window.history.replaceState(window.history.state, '', next)
       }
@@ -53,7 +53,7 @@ export function useQuery() {
     }
     tryToWrite()
     return () => clearTimeout(timer)
-  }, [text])
+  }, [text, start])
   return {
     text,
     query: parseQuery(text),

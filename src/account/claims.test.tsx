@@ -924,7 +924,7 @@ describe('the statistics', () => {
   })
   const tile = (name: string) => screen.getByText(name).closest('div')
   const pick = (name: string) => userEvent.click(screen.getByRole('button', { name }))
-  const amount = () => screen.getByText(/^\d+ results?/)
+  const amount = () => screen.getByText(/^\d+ of \d+ results?/)
 
   beforeEach(() => {
     count = 0
@@ -967,11 +967,10 @@ describe('the statistics', () => {
       '12',
     ])
 
-    await userEvent.click(screen.getByText('All results as a table'))
-    const all = within(screen.getByRole('table', { name: /^All results/ })).getAllByRole('row')
-    expect(all).toHaveLength(13)
-    expect(all[1]).toHaveTextContent('Claim 12 1 Dec 20260.98')
-    expect(within(all[1]).getByRole('link')).toHaveAttribute('href', '/claims/C12')
+    expect(screen.getByRole('link', { name: 'See these in the table' })).toHaveAttribute(
+      'href',
+      '/claims#is:finished+is:mine'
+    )
   })
 
   it('can be filtered by kind and time, also with keys, and remember it', async () => {
@@ -988,19 +987,36 @@ describe('the statistics', () => {
     const money = () => screen.getByRole('table', { name: /^Wins, losses/ })
     expect(money()).toHaveTextContent('+3.50 €11')
     await pick('Last 12 months')
-    expect(amount()).toHaveTextContent('2 results')
+    expect(amount()).toHaveTextContent('2 of 3 results')
     await userEvent.keyboard('p')
-    expect(amount()).toHaveTextContent('0 results')
-    await pick('Show all')
+    expect(amount()).toHaveTextContent('0 of 3 results')
+    await pick('Show everything')
     await pick('Wagers')
     await pick('Last 3 months')
-    expect(amount()).toHaveTextContent('1 result')
+    expect(amount()).toHaveTextContent('1 of 3 results')
     expect(screen.getByText(/^There is no score/)).toBeVisible()
     expect(money()).toHaveTextContent('−1.50 €01')
     cleanup()
     await visit(window.location.pathname + window.location.hash)
-    expect(await screen.findByText(/^1 result\./)).toBeVisible()
+    expect(await screen.findByText(/^1 of 3 results\./)).toBeVisible()
     expect(screen.getByRole('button', { name: 'Wagers', pressed: true })).toBeVisible()
+  })
+
+  it('can be searched like the table, for a person too', async () => {
+    const bob = { name: 'Bob', username: 'bob', lead: 0.1 }
+    server[STATS] = ok({
+      claims: [finished({ stakes: 'eur', payout: 100, duels: [bob] }), finished({ text: 'Snow' })],
+    })
+    await visit('/stats')
+    await screen.findByText(/^2 results/)
+    const search = screen.getByRole('searchbox', { name: 'Search' })
+    await userEvent.type(search, 'with:bob')
+    expect(amount()).toHaveTextContent('1 of 2 results')
+    await userEvent.clear(search)
+    await userEvent.type(search, 'snow')
+    expect(amount()).toHaveTextContent('1 of 2 results')
+    expect(window.location.hash).toBe('#snow')
+    expect(screen.queryByRole('group', { name: 'State' })).toBeNull()
   })
 
   it('say when the numbers are too different for a chart', async () => {

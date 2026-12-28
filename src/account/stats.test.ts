@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { parseQuery, type Row } from './claimQuery'
 import { balances, calibration, extremes, filtered, rivals, summary, type Finished } from './stats'
 
 let count = 0
@@ -151,14 +152,27 @@ describe('the summary', () => {
   })
 })
 
-it('filters by kind and by when the result was known', () => {
-  const old = said(70, 0, { knownOn: '2025-01-01' })
+const ROW: Row = {
+  ...{ id: '', text: '', isWager: false, isMine: true, people: [], outcomes: [], numbers: [] },
+  ...{ expectedOn: null, waiting: false, left: false, state: null, isDue: false },
+  ...{ payout: null, stakes: null, score: null, groups: [] },
+  result: { outcome: null, knownOn: '2026-12-01' },
+}
+
+it('filters like the table', () => {
+  const old = said(70, 0, { id: 'OLD', knownOn: '2025-01-01' })
   const wager = said(70, 0, { stakes: 'eur', payout: 0 })
-  expect(filtered([old, wager], 'all', null)).toEqual([old, wager])
-  expect(filtered([old, wager], 'predictions', null)).toEqual([old])
-  expect(filtered([old, wager], 'wagers', null)).toEqual([wager])
-  expect(filtered([old, wager], 'all', '2026-12-01')).toEqual([wager])
-  expect(filtered([old, wager], 'all', '2026-12-02')).toEqual([])
+  const find = (search: string, rows: Row[] = []) =>
+    filtered([old, wager], rows, parseQuery(search))
+  expect(find('')).toEqual([old, wager])
+  expect(find('is:prediction')).toEqual([old])
+  expect(find('is:wager')).toEqual([wager])
+  expect(find('after:2026-12-01')).toEqual([wager])
+  expect(find('after:2026-12-02')).toEqual([])
+  // The list knows more, and what the user has left counts too
+  const group = { id: 'CHOIR', name: 'Choir' }
+  const row = { ...ROW, id: old.id, groups: [group], left: true }
+  expect(find('group:choir', [row])).toEqual([old])
 })
 
 it('names the best and the worst, none of them twice', () => {

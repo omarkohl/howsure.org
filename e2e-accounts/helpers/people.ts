@@ -23,7 +23,7 @@ export async function passDevice(
   amount: string,
   guests: Record<string, Record<string, string>>
 ): Promise<void> {
-  await button(page, /^(Bet with|Invite) /).click()
+  await button(page, /^(Wager with|Invite) /).click()
   const names = Object.keys(guests)
   for (const [i, name] of names.entries()) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`What does ${name} say?`)

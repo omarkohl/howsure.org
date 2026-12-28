@@ -396,6 +396,8 @@ It is computed when read, as a deleted entry changes it.
 
 ### Statistics page
 
+It has the search and the filters of the table (`Filters.tsx`), also in the address, and a link to the same rows in the table.
+
 It starts with one sentence: how sure the user is on average, and how often they are right. Then "You and your friends"
 counts for each person whose numbers of the wager had the better Brier score (`duels`, from the server). The rest is for digging deeper.
 
