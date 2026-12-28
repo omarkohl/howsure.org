@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useEffect, useId, useRef } from 'react'
 import {
   spotCheckProblems,
@@ -49,8 +50,8 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
   /** Always a way out: back to the list, or to the beginning. */
   const exits = (
     <div className="flex flex-wrap gap-3">
-      <Button onClick={changeOutcomes}>Change the outcomes</Button>
-      <Button onClick={onStartAgain}>Start again</Button>
+      <Button onClick={changeOutcomes}>{t('Change the outcomes')}</Button>
+      <Button onClick={onStartAgain}>{t('Start again')}</Button>
     </div>
   )
 
@@ -78,22 +79,25 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
           tabIndex={-1}
           className="text-xl font-semibold text-gray-900 focus:outline-none"
         >
-          This list has a problem
+          {t('This list has a problem')}
         </h2>
         <ul className="list-disc space-y-1 pl-5 text-gray-800">
           {problems.map((p, i) => (
             <li key={i}>
               {p.type === 'overlap'
-                ? `“${labelOf(p.first)}” and “${labelOf(p.second)}” can both happen.`
-                : 'It could turn out to be none of these.'}
+                ? t('“{labelOf}” and “{labelOf2}” can both happen.', {
+                    labelOf: labelOf(p.first),
+                    labelOf2: labelOf(p.second),
+                  })
+                : t('It could turn out to be none of these.')}
               <ListFixes run={run} problem={p} onChange={onChange} />
             </li>
           ))}
         </ul>
         <p className="text-gray-700">
-          This is the wrong tool for outcomes that overlap or leave something out: their
-          probabilities cannot add up to 100%. Fix the list, and the numbers will mean something. If
-          you keep it as it is, the numbers carry a notice that they mean nothing.
+          {t(
+            'This is the wrong tool for outcomes that overlap or leave something out: their probabilities cannot add up to 100%. Fix the list, and the numbers will mean something. If you keep it as it is, the numbers carry a notice that they mean nothing.'
+          )}
         </p>
         <div className="flex flex-wrap gap-3">
           <Button
@@ -109,7 +113,7 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
               })
             }
           >
-            Change the outcomes
+            {t('Change the outcomes')}
           </Button>
           <Button
             onClick={() => {
@@ -117,9 +121,9 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
               onChange({ ...run, phase: 'sketch', kept: true })
             }}
           >
-            Keep them as they are
+            {t('Keep them as they are')}
           </Button>
-          <Button onClick={onStartAgain}>Start again</Button>
+          <Button onClick={onStartAgain}>{t('Start again')}</Button>
         </div>
       </div>
     )
@@ -128,8 +132,10 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
   return (
     <div className="mt-4 max-w-2xl space-y-4" aria-labelledby={headingId} role="group">
       <p id={introId} className="text-sm text-gray-600">
-        Check {run.checks.length + 1} of {asked.length}. The outcomes must not overlap, and together
-        they must cover everything that could happen.
+        {t(
+          'Check {value} of {length}. The outcomes must not overlap, and together they must cover everything that could happen.',
+          { value: run.checks.length + 1, length: asked.length }
+        )}
       </p>
       <h2
         id={headingId}
@@ -139,8 +145,11 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
         className="text-xl font-semibold text-gray-900 focus:outline-none"
       >
         {current.type === 'pair'
-          ? `Can “${labelOf(current.first)}” and “${labelOf(current.second)}” both happen?`
-          : 'Could it turn out to be none of these?'}
+          ? t('Can “{labelOf}” and “{labelOf2}” both happen?', {
+              labelOf: labelOf(current.first),
+              labelOf2: labelOf(current.second),
+            })
+          : t('Could it turn out to be none of these?')}
       </h2>
       <div className="flex flex-wrap gap-3">
         {current.type === 'pair' ? (
@@ -155,7 +164,7 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
                 })
               }
             >
-              No, only one can happen
+              {t('No, only one can happen')}
             </Button>
             <Button
               onClick={() =>
@@ -167,16 +176,16 @@ export default function SpotChecks({ run, focusOnShow, onChange, onStartAgain }:
                 })
               }
             >
-              Yes, both can happen
+              {t('Yes, both can happen')}
             </Button>
           </>
         ) : (
           <>
             <Button onClick={() => answer({ type: 'completeness', couldBeNone: false })}>
-              No, one of these will happen
+              {t('No, one of these will happen')}
             </Button>
             <Button onClick={() => answer({ type: 'completeness', couldBeNone: true })}>
-              Yes, it could
+              {t('Yes, it could')}
             </Button>
           </>
         )}

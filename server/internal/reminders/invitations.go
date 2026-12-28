@@ -59,15 +59,23 @@ func (q *Queue) takeInvitation(ctx context.Context, without []int64) (next outgo
 // message has nothing in it that the sender could use to write something to a stranger: a username has only a
 // few letters, but a claim or a display name can say anything.
 func (q *Queue) invitationMessage(m store.InvitationMail, token string) mail.Message {
+	language := mail.Language(m.Language)
+	until := m.ExpiresAt.UTC()
 	return mail.Message{
 		To:      m.Email,
-		Subject: fmt.Sprintf("%s invites you to a wager", m.Sender),
-		Body: fmt.Sprintf("The user %s invites you to a wager on HowSure.\n\n"+
-			"See what it is about, and join or decline:\n%s/join#%s\n\n"+
-			"This link works until %s UTC.\n\n"+
-			"If you do not know %[1]s, ignore this mail. You can block people in your account.\n\n"+
-			"To get no more mails about invitations, open this link:\n%[2]s/invitations#%[5]s\n",
-			m.Sender, q.baseURL, m.Token, m.ExpiresAt.UTC().Format("2 January 2006, 15:04"), token),
+		Subject: m.Sender + language.Of(" invites you to a wager", " lädt dich zu einer Wette ein"),
+		Body: fmt.Sprintf(language.Of(
+			"The user %s invites you to a wager on HowSure.\n\n"+
+				"See what it is about, and join or decline:\n%s/join#%s\n\n"+
+				"This link works until %s UTC.\n\n"+
+				"If you do not know %[1]s, ignore this mail. You can block people in your account.\n\n"+
+				"To get no more mails about invitations, open this link:\n%[2]s/invitations#%[5]s\n",
+			"%s lädt dich auf HowSure zu einer Wette ein.\n\n"+
+				"Sieh nach, worum es geht, und mach mit oder lehne ab:\n%s/join#%s\n\n"+
+				"Dieser Link funktioniert bis %s UTC.\n\n"+
+				"Wenn du %[1]s nicht kennst, ignoriere diese Mail. In deinem Konto kannst du Leute blockieren.\n\n"+
+				"Um keine Mails über Einladungen mehr zu bekommen, öffne diesen Link:\n%[2]s/invitations#%[5]s\n"),
+			m.Sender, q.baseURL, m.Token, language.Day(until)+until.Format(", 15:04"), token),
 	}
 }
 

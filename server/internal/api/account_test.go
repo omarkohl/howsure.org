@@ -101,7 +101,7 @@ func TestChangeTheAddress(t *testing.T) {
 	}
 	key := b.key()
 	b.confirm("email", id, s.codeFor("new@example.org")).want(t, 200, fmt.Sprintf(
-		`{"key":%q,"username":"omar","displayName":null,"email":"new@example.org","remindResult":true,"mailInvitation":true,"mailResult":true}`, key))
+		`{"key":%q,"username":"omar","displayName":null,"email":"new@example.org","remindResult":true,"mailInvitation":true,"mailResult":true,"language":null,"stakes":null}`, key))
 	b.confirm("email", id, s.codeFor("new@example.org")).wantError(t, 410, "confirmation_over")
 	if notice := s.lastText("omar@example.org"); !strings.Contains(notice, "was changed") ||
 		strings.Contains(notice, "new@") {
@@ -654,6 +654,8 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"users.key":                         exported,
 		"users.mail_invitation":             exported,
 		"users.mail_result":                 exported,
+		"users.language":                    exported,
+		"users.preferred_stakes":            exported,
 		"users.remind_result":               exported,
 		"users.username":                    exported,
 		"withdrawals.group_id":              number,

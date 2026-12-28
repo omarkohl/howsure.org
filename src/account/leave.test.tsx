@@ -115,6 +115,26 @@ describe('leaving a wager', () => {
     expect(button('Leave the wager')).toBeVisible()
   })
 
+  it('still lets the user answer a question, from the whole wager', async () => {
+    const VOTE = 'PUT /api/claims/RAIN/proposals/1/vote'
+    const proposal: Claim['proposals'][number] = {
+      ...{ id: 1, kind: 'result', proposer: 7, createdAt: STARTED, madeAt: null },
+      ...{ round: null, change: null, share: null, endsAt: null },
+      voters: [
+        { participant: 5, agrees: null, silentUntil: null },
+        { participant: 7, agrees: true, silentUntil: null },
+      ],
+      result: { outcome: 1, knownOn: '2026-12-01', knownAt: STARTED, allRounds: false },
+    }
+    server[CLAIM] = ok({ ...LEFT, proposals: [proposal] })
+    server[VOTE] = ok({ ...LEFT, version: 6 })
+    await visit('/claims/RAIN')
+    expect(await screen.findByText(/You have left this wager/)).toBeVisible()
+    await click('Answer the question')
+    await click('Agree')
+    expect(sent(VOTE)).toHaveLength(1)
+  })
+
   it('tells the others', async () => {
     server[CLAIM] = ok(WITHOUT_CHAU)
     await visit('/claims/RAIN#details')

@@ -60,7 +60,7 @@ export function PercentInput({ name, value, onChange }: PercentProps) {
  * else it is given.
  */
 export function AmountField({
-  label = 'Everyone bets at most',
+  label = t('Everyone bets at most'),
   maxBet,
   stakes,
   isUnitFixed = false,
@@ -145,7 +145,7 @@ export function QuickPercent({
 
 /** The numbers of the user, or of somebody else. With two outcomes one slider is enough. */
 export function NumbersField({
-  whose = 'Your',
+  whose = t('Your'),
   outcomes,
   numbers,
   onChange,
@@ -169,7 +169,7 @@ export function NumbersField({
     )
   }
   const [first, second] = outcomes
-  const name = `${whose} probability for ${first.label}`
+  const name = t('{whose} probability for {label}', { whose, label: first.label })
   const set = (value: Decimal) => onChange(setFirstOfTwo(numbers, value))
   return (
     <div>
@@ -204,7 +204,7 @@ export function MoreFields({
   return (
     <>
       <fieldset>
-        <legend className="mb-1 text-sm font-medium text-gray-900">Outcomes</legend>
+        <legend className="mb-1 text-sm font-medium text-gray-900">{t('Outcomes')}</legend>
         <OutcomesList
           outcomes={draft.outcomes}
           predictions={numbers}
@@ -212,14 +212,10 @@ export function MoreFields({
           defaultLabels={[]}
           fixed={outcomesFixedBy !== undefined}
         />
-        {outcomesFixedBy && (
-          <p className="mt-2 text-sm text-gray-600">
-            You can rename them, but not add or remove any: {outcomesFixedBy}.
-          </p>
-        )}
+        {outcomesFixedBy && <p className="mt-2 text-sm text-gray-600">{outcomesFixedBy}</p>}
       </fieldset>
       <TextArea
-        label="Details"
+        label={t('Details')}
         optional
         value={draft.details}
         onChange={details => onChange({ details })}

@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import Decimal from 'decimal.js'
 import { computeBand, isHardContradiction, type Choice, type WedgeAnswer } from './bandRule'
 import { lotteryNoun } from './lottery'
@@ -121,47 +122,97 @@ export interface RunTrace {
 const pct = (p: Decimal.Value) => formatPercent(p)
 const complement = (p: Decimal.Value) => new Decimal(1).minus(p)
 
+/** A lottery with its chance, such as "the 40% spinner" */
+export function theLottery(wedge: Decimal.Value): string {
+  const percent = pct(wedge)
+  return lotteryNoun(wedge) === 'spinner'
+    ? t('the {percent} spinner', { percent })
+    : t('the {percent} ball draw', { percent })
+}
+
+/** What a question is about: "the claim" */
+export const subjectOf = (frame: Frame) =>
+  frame === 'claim' ? t('the claim') : t('the claim being false')
+
+const capitalized = (text: string) => text[0].toUpperCase() + text.slice(1)
+
 function describe(
   a: Recorded,
   frame: Frame,
   other: boolean
 ): Pick<TraceStep, 'question' | 'answer' | 'implication'> {
-  const w = pct(a.wedge)
-  const noun = lotteryNoun(a.wedge)
-  const c = pct(complement(a.wedge))
-  const subject = frame === 'claim' ? 'the claim' : 'the claim being false'
-  const question = `${subject} or a ${noun} that wins ${w} of the time`
-  const believe = other ? 'The claim was judged' : 'You think the claim is'
+  const percent = pct(a.wedge)
+  const rest = pct(complement(a.wedge))
+  const isSpinner = lotteryNoun(a.wedge) === 'spinner'
+  const what = subjectOf(frame)
+  const question = isSpinner
+    ? t('{what} or a spinner that wins {percent} of the time', { what, percent })
+    : t('{what} or a ball draw that wins {percent} of the time', { what, percent })
+  const values = { percent, rest }
   switch (a.choice) {
     case 'claim':
       return {
         question,
-        answer: `Preferred ${subject}`,
+        answer: t('Preferred {what}', { what }),
         implication:
           frame === 'claim'
-            ? `${believe} more likely than ${w}.`
-            : `${other ? 'The claim was judged false' : 'You think the claim is false'} with more than ${w}, so true with less than ${c}.`,
+            ? other
+              ? t('The claim was judged more likely than {percent}.', values)
+              : t('You think the claim is more likely than {percent}.', values)
+            : other
+              ? t(
+                  'The claim was judged false with more than {percent}, so true with less than {rest}.',
+                  values
+                )
+              : t(
+                  'You think the claim is false with more than {percent}, so true with less than {rest}.',
+                  values
+                ),
       }
     case 'wedge':
       return {
         question,
-        answer: `Preferred the ${w} ${noun}`,
+        answer: t('Preferred {what}', { what: theLottery(a.wedge) }),
         implication:
           frame === 'claim'
-            ? `${believe} less likely than ${w}.`
-            : `${other ? 'The claim was judged false' : 'You think the claim is false'} with less than ${w}, so true with more than ${c}.`,
+            ? other
+              ? t('The claim was judged less likely than {percent}.', values)
+              : t('You think the claim is less likely than {percent}.', values)
+            : other
+              ? t(
+                  'The claim was judged false with less than {percent}, so true with more than {rest}.',
+                  values
+                )
+              : t(
+                  'You think the claim is false with less than {percent}, so true with more than {rest}.',
+                  values
+                ),
       }
-    default: {
-      const what = frame === 'claim' ? 'the claim' : 'the claim being false'
+    default:
       return {
         question,
-        answer: 'Could not separate them',
+        answer: t('Could not separate them'),
         implication: other
-          ? `${what[0].toUpperCase()}${what.slice(1)} and a ${w} ${noun} could not be told apart.`
-          : `You could not tell ${what} and a ${w} ${noun} apart.`,
+          ? isSpinner
+            ? t('{what} and a {percent} spinner could not be told apart.', {
+                what: capitalized(what),
+                percent,
+              })
+            : t('{what} and a {percent} ball draw could not be told apart.', {
+                what: capitalized(what),
+                percent,
+              })
+          : notApart(what, a.wedge),
       }
-    }
   }
+}
+
+/** The user could not say which of the two they prefer. */
+export function notApart(what: string, wedge: Decimal.Value): string {
+  const values = { what, percent: pct(wedge) }
+  return lotteryNoun(wedge) === 'spinner'
+    ? t('You could not tell {what} and a {percent} spinner apart.', values)
+    : t('You could not tell {what} and a {percent} ball draw apart.', values)
 }
 
 function frameOf(a: Recorded): Frame {

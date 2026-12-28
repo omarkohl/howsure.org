@@ -10,7 +10,7 @@ import {
   groupPath,
   inMembers,
   messageOnArrival,
-  WHAT_FOR,
+  whatFor,
   type Arrival,
 } from './groups'
 import { ROW } from './looks'
@@ -35,19 +35,19 @@ export default function GroupsPage() {
       <div role="status" className="text-sm text-gray-900">
         {message && <p className="mt-2">{message}</p>}
       </div>
-      {data?.groups.length === 0 && <p className="mt-2 text-gray-700">{WHAT_FOR}</p>}
-      <CopyNote {...loaded}>You cannot make a group without it.</CopyNote>
+      {data?.groups.length === 0 && <p className="mt-2 text-gray-700">{whatFor()}</p>}
+      <CopyNote {...loaded}>{t('You cannot make a group without it.')}</CopyNote>
       {error ? (
         <div className="mt-6 space-y-3">
           <ErrorText>{error}</ErrorText>
-          <Button onClick={retry}>Try again</Button>
+          <Button onClick={retry}>{t('Try again')}</Button>
         </div>
       ) : !data ? (
-        <p className="mt-6 text-gray-600">Loading…</p>
+        <p className="mt-6 text-gray-600">{t('Loading…')}</p>
       ) : data.groups.length === 0 ? (
-        <p className="mt-6 text-gray-900">You are in no group yet.</p>
+        <p className="mt-6 text-gray-900">{t('You are in no group yet.')}</p>
       ) : (
-        <ul aria-label="Groups" className="-mx-3 mt-4 grid gap-x-8 gap-y-1 lg:grid-cols-2">
+        <ul aria-label={t('Groups')} className="-mx-3 mt-4 grid gap-x-8 gap-y-1 lg:grid-cols-2">
           {data.groups.map(({ id, name, members, usernames, admin }) => (
             <li key={id}>
               <Link to="groups" suffix={`/${id}`} className={`${ROW} py-3.5 hover:bg-gray-50`}>
@@ -56,7 +56,7 @@ export default function GroupsPage() {
                   <span className="block text-lg font-semibold text-gray-900">{name}</span>
                   <span className="block text-sm text-gray-700">
                     {inMembers(members)}
-                    {admin && '. You are an admin.'}
+                    {admin && ` · ${t('You are an admin.')}`}
                   </span>
                 </span>
                 <ChevronRightIcon
@@ -70,7 +70,7 @@ export default function GroupsPage() {
       )}
       {data && data.groups.length > 0 && !isAdding && (
         <div className="mt-6">
-          <Button onClick={() => setIsAdding(true)}>New group</Button>
+          <Button onClick={() => setIsAdding(true)}>{t('New group')}</Button>
         </div>
       )}
       {(error || data?.groups.length === 0 || isAdding) && (
@@ -97,15 +97,17 @@ function NewGroup({ onSilence, hasFocus }: { onSilence: () => void; hasFocus: bo
       if (isOpen()) navigate(`${groupPath(id)}#members`, { arrived: 'created' } satisfies Arrival)
     })
   return (
-    <Section title="New group">
+    <Section title={t('New group')}>
       <p className="text-sm text-gray-700">
-        Others get in with a link that you send them. To join one of their groups, ask them for it.
+        {t(
+          'Others get in with a link that you send them. To join one of their groups, ask them for it.'
+        )}
       </p>
       <Form onSubmit={() => void create()}>
         <GroupNameField value={name} onChange={setName} autoFocus={hasFocus} />
         {error && <ErrorText>{error}</ErrorText>}
         <Button submit look="primary">
-          {busy ? 'Saving…' : 'Create group'}
+          {busy ? t('Saving…') : t('Create group')}
         </Button>
       </Form>
     </Section>

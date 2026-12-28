@@ -1,11 +1,13 @@
+import { t } from '../i18n'
 import type { Outcome } from '../domain/wager'
-import { asOutcomes, peopleOf, type Claim } from './claims'
+import { asOutcomes, type Claim } from './claims'
 import { FormPage } from './ClaimForms'
 import type { FormProps } from './useSaving'
 import { MoreFields } from './fields'
 import { invalid } from './invalid'
 import { differencesOf, proposeToChange, type Text } from './proposals'
-import { listed, orPresentState } from './roundActions'
+import { orPresentState } from './roundActions'
+import { whoHasToAgree } from './sharing'
 import ClaimInput from './ClaimInput'
 import { useDraft } from './useDraft'
 import { useIsOpen } from './useIsOpen'
@@ -70,9 +72,9 @@ export default function ChangeForm({
   const proposed = textOf(claim, draft)
   const isDifferent = differencesOf(claim, proposed).length > 0
   const send = async () => {
-    if (!proposed.text) throw invalid('Write down the claim.')
-    if (proposed.outcomes.some(o => !o.label)) throw invalid('Each outcome needs a name.')
-    if (!isDifferent) throw invalid('Nothing is different yet.')
+    if (!proposed.text) throw invalid(t('Write down the claim.'))
+    if (proposed.outcomes.some(o => !o.label)) throw invalid(t('Each outcome needs a name.'))
+    if (!isDifferent) throw invalid(t('Nothing is different yet.'))
     const saved = await orPresentState(
       claim,
       withKey([claim.version, proposed], key => proposeToChange(claim, proposed, key)),
@@ -85,15 +87,12 @@ export default function ChangeForm({
     if (isOpen()) clear()
     onSaved(saved, isOpen())
   }
-  const others = peopleOf(claim).filter(({ id }) =>
-    claim.participants.some(p => p.id === id && p.kind === 'account')
-  )
   return (
     <FormPage
-      title="Propose a change"
-      submitLabel="Propose"
+      title={t('Propose a change')}
+      submitLabel={t('Propose')}
       claim={claim}
-      withoutConnection="You can only propose something with one."
+      withoutConnection={t('You can only propose something with one.')}
       busy={busy}
       error={error}
       onSubmit={() => void run(send)}
@@ -103,9 +102,8 @@ export default function ChangeForm({
       }}
     >
       <p className="text-sm wrap-anywhere text-gray-700">
-        All have bet on the present text. So {listed(others.map(p => p.name))}{' '}
-        {others.length === 1 ? 'is' : 'are'} asked. Whoever does not answer for 7 days agrees too,
-        and one no ends the proposal. Until it is decided, the present text counts.
+        {t('All have bet on the present text.')} {whoHasToAgree({ ...claim, waiting: null })}{' '}
+        {t('Until it is decided, the present text counts.')}
       </p>
       <ClaimInput value={draft.text} onChange={text => change({ text })} />
       <MoreFields
@@ -113,14 +111,16 @@ export default function ChangeForm({
         onChange={({ outcomes, details }) =>
           change({ ...(outcomes && { outcomes }), ...(details !== undefined && { details }) })
         }
-        outcomesFixedBy="people have bet on them"
+        outcomesFixedBy={t(
+          'People have bet on them, so you can rename them, but not add or remove any.'
+        )}
       />
       {isDifferent && (
         <section
-          aria-label="What changes"
+          aria-label={t('What changes')}
           className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3"
         >
-          <p className="text-sm font-semibold text-gray-900">If all agree</p>
+          <p className="text-sm font-semibold text-gray-900">{t('If all agree')}</p>
           <WhatChanges claim={claim} change={proposed} />
         </section>
       )}

@@ -12,9 +12,6 @@ test.use({ viewport: PHONE })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const card = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
-const dialog = (page: Page) => page.getByRole('dialog')
-const confirm = (page: Page, name: string) =>
-  dialog(page).getByRole('button', { name, exact: true }).click()
 const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true })
 
 async function proposeText(page: Page, text: string): Promise<void> {
@@ -43,7 +40,7 @@ test('both agree to another text, and the old one is still there', async ({
 
   await openPart(page, 'Details')
   await button(page, 'Propose a change').click()
-  await expect(page.getByText(`So ${bob} is asked.`)).toBeVisible()
+  await expect(page.getByText(`${bob} is asked.`, { exact: false })).toBeVisible()
   await field(page, 'Claim').fill('It snows in Berlin')
   await field(page, 'Details (optional)').fill('At least 1 cm')
   await expect(card(page, 'What changes')).toContainText(
@@ -61,7 +58,7 @@ test('both agree to another text, and the old one is still there', async ({
   const proposal = card(other, `${omar} proposes to change the text`)
   await expect(proposal).toContainText('Now: NoneProposed: At least 1 cm')
   await expect(proposal).toContainText('Proposed: It snows in Berlin')
-  await expect(proposal).toContainText('with your yes, it counts at once')
+  await expect(proposal).toContainText('With your yes, it counts at once')
   await answer(other, 'Agree')
   await expect(other.getByText('The text is changed.')).toBeVisible()
   await expect(title(other)).toHaveText('It snows in Berlin')
@@ -169,10 +166,8 @@ test.describe('Accessibility', () => {
     await expect(button(other, 'Agree')).toBeVisible()
     await check(other)
     await button(other, 'See the whole wager').click()
-    await button(other, 'Agree').click()
-    await expect(dialog(other).getByRole('button', { name: 'Agree' })).toBeVisible()
     await check(other)
-    await confirm(other, 'Agree')
+    await answer(other, 'Agree')
     await expect(other.getByText('The text is changed.')).toBeVisible()
     await openPart(other, 'Details')
     await expect(other.getByRole('list', { name: 'Earlier texts' })).toBeVisible()

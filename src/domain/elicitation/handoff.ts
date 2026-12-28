@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import Decimal from 'decimal.js'
 import { createDefaultWager, DEFAULT_STAKES } from '../defaults'
 import { CURRENCY_OPTIONS } from '../stakes'
@@ -64,8 +65,10 @@ export function buildMultiHandoff(params: {
     wager,
     provenance:
       ranges.length > 0
-        ? `your own numbers from elicitation; the ranges your answers gave: ${ranges.join('; ')}`
-        : 'your own numbers from elicitation',
+        ? t('your own numbers from elicitation; the ranges your answers gave: {ranges}', {
+            ranges: ranges.join('; '),
+          })
+        : t('your own numbers from elicitation'),
   }
 }
 
@@ -98,5 +101,5 @@ export function buildHandoff(params: {
     touched: true,
   }))
 
-  return { wager, provenance: `${describeBand(band)} from elicitation` }
+  return { wager, provenance: t('{band} from elicitation', { band: describeBand(band) }) }
 }

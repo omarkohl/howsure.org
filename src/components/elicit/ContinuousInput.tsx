@@ -1,3 +1,4 @@
+import { t, type Text } from '../../i18n'
 import Decimal from 'decimal.js'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { MAX_OUTCOMES } from '../../domain/elicitation/constants'
@@ -37,11 +38,27 @@ interface ContinuousInputProps {
 
 const FIELD = `block w-full ${PLAIN_FIELD}`
 
+const NUMBER_PROBLEMS = {
+  min: {
+    ambiguous:
+      'Write the plausible minimum without a thousands separator (1000, not 1,000); use a dot for decimals.',
+    other: 'Enter the plausible minimum as a number.',
+  },
+  max: {
+    ambiguous:
+      'Write the plausible maximum without a thousands separator (1000, not 1,000); use a dot for decimals.',
+    other: 'Enter the plausible maximum as a number.',
+  },
+  threshold: {
+    ambiguous:
+      'Write the threshold without a thousands separator (1000, not 1,000); use a dot for decimals.',
+    other: 'Enter the threshold as a number.',
+  },
+} as const satisfies Record<string, { ambiguous: Text; other: Text }>
+
 /** Why a typed number was refused: ambiguous commas get their own word. */
-const numberMessage = (text: string, what: string) =>
-  isAmbiguousNumber(text)
-    ? `Write ${what} without a thousands separator (1000, not 1,000); use a dot for decimals.`
-    : `Enter ${what} as a number.`
+const numberMessage = (text: string, field: keyof typeof NUMBER_PROBLEMS) =>
+  t(NUMBER_PROBLEMS[field][isAmbiguousNumber(text) ? 'ambiguous' : 'other'])
 
 type Target = 'min' | 'max' | 'threshold' | 'bars' | 'claim'
 
@@ -100,7 +117,7 @@ export default function ContinuousInput({
   const claimField = (
     <div>
       <label htmlFor={ids.claim} className="mb-1 block text-sm font-medium text-gray-700">
-        Claim
+        {t('Claim')}
       </label>
       <textarea
         id={ids.claim}
@@ -116,7 +133,7 @@ export default function ContinuousInput({
       />
       {claimMissing && (
         <p id={ids.claimError} role="alert" className="mt-1 text-sm text-red-700">
-          Write the claim this number belongs to.
+          {t('Write the claim this number belongs to.')}
         </p>
       )}
     </div>
@@ -163,25 +180,26 @@ export default function ContinuousInput({
           tabIndex={-1}
           className="text-xl font-semibold text-gray-900 focus:outline-none"
         >
-          Draw your distribution
+          {t('Draw your distribution')}
         </h2>
         {run.view === 'curve' ? (
           <p className="text-gray-700">
-            Draw how likely each value is, relative to the others. The chance for each range follows
-            from the curve. Questions can refine it from here.
+            {t(
+              'Draw how likely each value is, relative to the others. The chance for each range follows from the curve. Questions can refine it from here.'
+            )}
           </p>
         ) : (
           <p className="text-gray-700">
-            Give each range the chance that the number lands in it. Anything goes while you work;
-            the total says how far you are from 100%, and Normalize scales the bars to 100% if you
-            want that. Questions can refine it from here.
+            {t(
+              'Give each range the chance that the number lands in it. Anything goes while you work; the total says how far you are from 100%, and Normalize scales the bars to 100% if you want that. Questions can refine it from here.'
+            )}
           </p>
         )}
         {run.view === 'curve' ? (
           <CurveInput run={run} onChange={onChange} />
         ) : (
           <PercentList
-            listLabel="Bars"
+            listLabel={t('Bars')}
             rows={rows}
             values={run.percents}
             onChange={percents => onChange({ ...run, percents })}
@@ -190,7 +208,7 @@ export default function ContinuousInput({
         )}
         <div className="flex flex-wrap gap-3">
           <Button look="primary" disabled={frozen === null} onClick={startQuestions}>
-            Start the questions
+            {t('Start the questions')}
           </Button>
           {!run.locked && (
             <>
@@ -200,7 +218,7 @@ export default function ContinuousInput({
                   onChange({ ...run, view: run.view === 'curve' ? 'bars' : 'curve' })
                 }}
               >
-                {run.view === 'curve' ? 'Use bars instead' : 'Draw a curve instead'}
+                {run.view === 'curve' ? t('Use bars instead') : t('Draw a curve instead')}
               </Button>
               <Button
                 onClick={() => {
@@ -209,11 +227,11 @@ export default function ContinuousInput({
                   onChange({ ...run, phase: 'range' })
                 }}
               >
-                Change the range
+                {t('Change the range')}
               </Button>
             </>
           )}
-          <Button onClick={onStartAgain}>Start again</Button>
+          <Button onClick={onStartAgain}>{t('Start again')}</Button>
         </div>
       </div>
     )
@@ -241,13 +259,14 @@ export default function ContinuousInput({
   const addThreshold = (event: FormEvent) => {
     event.preventDefault()
     const value = parseNumber(threshold)
-    if (value === null) return fail('threshold', numberMessage(threshold, 'the threshold'))
-    if (run.thresholds.includes(value)) return fail('threshold', 'That threshold is already there.')
+    if (value === null) return fail('threshold', numberMessage(threshold, 'threshold'))
+    if (run.thresholds.includes(value))
+      return fail('threshold', t('That threshold is already there.'))
     if (!insideRange(value)) {
-      return fail('threshold', 'A threshold has to lie between the minimum and the maximum.')
+      return fail('threshold', t('A threshold has to lie between the minimum and the maximum.'))
     }
     if (run.thresholds.length >= MAX_OUTCOMES - 1) {
-      return fail('threshold', `At most ${MAX_OUTCOMES - 1} thresholds fit.`)
+      return fail('threshold', t('At most {value} thresholds fit.', { value: MAX_OUTCOMES - 1 }))
     }
     setError(null)
     setThreshold('')
@@ -266,11 +285,14 @@ export default function ContinuousInput({
       return
     }
     const problem = rangeProblem(run)
-    if (problem === 'min') return fail('min', numberMessage(run.min, 'the plausible minimum'))
-    if (problem === 'max') return fail('max', numberMessage(run.max, 'the plausible maximum'))
-    if (problem === 'order') return fail('max', 'The maximum has to be above the minimum.')
+    if (problem === 'min') return fail('min', numberMessage(run.min, 'min'))
+    if (problem === 'max') return fail('max', numberMessage(run.max, 'max'))
+    if (problem === 'order') return fail('max', t('The maximum has to be above the minimum.'))
     if (!run.thresholds.every(insideRange)) {
-      return fail('threshold', 'A threshold lies outside the range: remove it or widen the range.')
+      return fail(
+        'threshold',
+        t('A threshold lies outside the range: remove it or widen the range.')
+      )
     }
     setError(null)
     focusRequest.current = 'bars'
@@ -285,11 +307,13 @@ export default function ContinuousInput({
   return (
     <form onSubmit={draw} noValidate className="mt-4 max-w-2xl space-y-6">
       {claimField}
-      <h2 className="text-xl font-semibold text-gray-900">What range could the number take?</h2>
+      <h2 className="text-xl font-semibold text-gray-900">
+        {t('What range could the number take?')}
+      </h2>
       <div className="flex flex-wrap gap-4">
         <div className="w-40">
           <label htmlFor={ids.min} className="mb-1 block text-sm font-medium text-gray-700">
-            Plausible minimum
+            {t('Plausible minimum')}
           </label>
           <input
             id={ids.min}
@@ -309,7 +333,7 @@ export default function ContinuousInput({
         </div>
         <div className="w-40">
           <label htmlFor={ids.max} className="mb-1 block text-sm font-medium text-gray-700">
-            Plausible maximum
+            {t('Plausible maximum')}
           </label>
           <input
             id={ids.max}
@@ -329,7 +353,7 @@ export default function ContinuousInput({
         </div>
         <div className="w-32">
           <label htmlFor={ids.unit} className="mb-1 block text-sm font-medium text-gray-700">
-            Unit (optional)
+            {t('Unit (optional)')}
           </label>
           <input
             id={ids.unit}
@@ -344,29 +368,30 @@ export default function ContinuousInput({
       </div>
 
       <fieldset className="space-y-3">
-        <legend className="text-sm font-medium text-gray-700">Thresholds that matter</legend>
+        <legend className="text-sm font-medium text-gray-700">{t('Thresholds that matter')}</legend>
         <p className="text-sm text-gray-600">
-          Values where the answer changes something for you (frost at 0, a missed connection at 8).
-          The ranges always break there.
+          {t(
+            'Values where the answer changes something for you (frost at 0, a missed connection at 8). The ranges always break there.'
+          )}
         </p>
         {run.thresholds.length > 0 && (
-          <ul aria-label="Thresholds" className="flex flex-wrap gap-2">
-            {run.thresholds.map(t => (
+          <ul aria-label={t('Thresholds')} className="flex flex-wrap gap-2">
+            {run.thresholds.map(value => (
               <li
-                key={t}
+                key={value}
                 className="flex items-center gap-2 rounded-md border border-gray-200 px-3 py-1"
               >
-                {t}
+                {value}
                 {run.unit ? ` ${run.unit}` : ''}
                 <Button
-                  name={`Remove threshold ${t}`}
+                  name={t('Remove threshold {value}', { value })}
                   onClick={() => {
                     focusRequest.current = 'threshold'
-                    onChange({ ...run, thresholds: run.thresholds.filter(x => x !== t) })
+                    onChange({ ...run, thresholds: run.thresholds.filter(x => x !== value) })
                   }}
                   look="quiet"
                 >
-                  Remove
+                  {t('Remove')}
                 </Button>
               </li>
             ))}
@@ -375,7 +400,7 @@ export default function ContinuousInput({
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-40">
             <label htmlFor={ids.threshold} className="mb-1 block text-sm font-medium text-gray-700">
-              Threshold
+              {t('Threshold')}
             </label>
             <input
               id={ids.threshold}
@@ -397,7 +422,7 @@ export default function ContinuousInput({
               className={FIELD}
             />
           </div>
-          <Button onClick={addThreshold}>Add threshold</Button>
+          <Button onClick={addThreshold}>{t('Add threshold')}</Button>
         </div>
       </fieldset>
 
@@ -408,9 +433,9 @@ export default function ContinuousInput({
       )}
       <div className="flex flex-wrap gap-3">
         <Button submit look="primary">
-          Draw the distribution
+          {t('Draw the distribution')}
         </Button>
-        <Button onClick={onStartAgain}>Start again</Button>
+        <Button onClick={onStartAgain}>{t('Start again')}</Button>
       </div>
     </form>
   )

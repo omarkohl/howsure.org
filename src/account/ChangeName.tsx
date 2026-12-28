@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import { checkMe } from './account'
 import { call } from './api'
@@ -9,8 +10,8 @@ import { useIsOpen } from './useIsOpen'
 import { useRequest } from './useRequest'
 
 const KINDS = {
-  username: { title: 'Change username', Field: UsernameField },
-  displayName: { title: 'Change name', Field: DisplayNameField },
+  username: { title: 'Change username' as const, Field: UsernameField },
+  displayName: { title: 'Change name' as const, Field: DisplayNameField },
 }
 
 export default function ChangeName({
@@ -37,17 +38,17 @@ export default function ChangeName({
       if (isOpen()) onChanged(me[kind] ?? '')
     })
   return (
-    <Page title={title}>
-      <OfflineNote checksFirst>You cannot change the name without it.</OfflineNote>
+    <Page title={t(title)}>
+      <OfflineNote checksFirst>{t('You cannot change the name without it.')}</OfflineNote>
       <Form onSubmit={save}>
         <Field value={name} onChange={setName} replaces={present} />
         {error && <ErrorText>{error}</ErrorText>}
         <FormButtons>
           <Button submit look="primary">
-            {busy ? 'Saving…' : 'Save'}
+            {busy ? t('Saving…') : t('Save')}
           </Button>
           <Button look="quiet" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </Button>
         </FormButtons>
       </Form>

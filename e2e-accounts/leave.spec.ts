@@ -43,7 +43,9 @@ test('somebody leaves a wager, and can come back', async ({ page, address, openD
   await other.goto('/')
   await expect(other.getByRole('region', { name: 'Do you agree?' })).toBeVisible()
   await other.getByRole('link', { name: 'It snows' }).click()
+  await button(other, 'Answer the question').click()
   await expect(button(other, 'Agree')).toBeVisible()
+  await button(other, 'See the whole wager').click()
 
   await button(other, 'Come back').click()
   await expect(other.getByText('You are back in the wager.')).toBeVisible()

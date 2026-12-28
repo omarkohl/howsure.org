@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+import { onChoice } from '../storage/choices'
 import {
   checkMe,
   confirmSession,
@@ -11,6 +13,7 @@ import {
 } from './account'
 import { ApiError, call, type Me } from './api'
 import { noteAnswer, noteSilence, PATIENCE } from './connection'
+import { countOfSent, sendChoices, syncPreferences } from './preferences'
 import { readPendingCode } from './pendingCode'
 import { readPendingLogin } from './pendingLogin'
 
@@ -26,6 +29,7 @@ let missed = 0
 export function startSession(me: Me): void {
   found = ++sent // newer than all that is still open
   setMe(me)
+  void syncPreferences(me)
 }
 
 /** Returns whether that ends the session. */
@@ -56,10 +60,10 @@ export async function asUser<T>(request: Promise<T>): Promise<T> {
     throw error
   }
   if (!isSame()) {
-    throw new ApiError('other_account', 'The account has changed in the meantime.')
+    throw new ApiError('other_account', t('The account has changed in the meantime.'))
   }
   if (found < missed && number < missed) {
-    throw new ApiError('not_logged_in', 'You are not logged in.')
+    throw new ApiError('not_logged_in', t('You are not logged in.'))
   }
   found = Math.max(found, number)
   confirmSession()
@@ -70,12 +74,14 @@ export async function asUser<T>(request: Promise<T>): Promise<T> {
 export async function refreshAccount(): Promise<void> {
   const number = ++sent
   const owner = getOwner()
+  const asked = countOfSent()
   try {
     const me = await call('get', '/me')
     // Somebody may have logged in or out in the meantime
     if (getOwner() !== owner || (found < missed && number < missed)) return
     found = Math.max(found, number)
     checkMe(me)
+    void syncPreferences(me, asked)
   } catch (error) {
     if (!(error instanceof ApiError && error.code === 'not_logged_in')) throw error
     if (getOwner() === owner) noteNoSession(number)
@@ -94,6 +100,9 @@ export function watchAccount(): () => void {
   const check = () => {
     if (hasAccount(getAccount())) refreshAccount().catch(trustSession)
   }
+  const stopChoices = onChoice(() => {
+    if (getAccount().kind === 'in') void sendChoices()
+  })
   const onOnline = () => {
     noteAnswer() // as far as one can tell; a request will show
     check()
@@ -104,6 +113,7 @@ export function watchAccount(): () => void {
   const timer = setTimeout(trustSession, PATIENCE)
   return () => {
     clearTimeout(timer)
+    stopChoices()
     window.removeEventListener('online', onOnline)
     window.removeEventListener('offline', noteSilence)
     window.removeEventListener('storage', followOtherTabs)

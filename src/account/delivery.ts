@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useSyncExternalStore } from 'react'
 import { getAccount, getOwner, subscribeToAccount } from './account'
 import { addressOf, ApiError, call } from './api'
@@ -53,12 +54,14 @@ const stampOf = ({ key, madeAt }: Waiting) => {
 }
 
 const roundIsOver = () =>
-  new ApiError('round_over', 'The round has started or ended in the meantime.')
+  new ApiError('round_over', t('The wager has started or ended in the meantime.'))
 
 const groupIsGone = () =>
   new ApiError(
     'not_found',
-    'The wager has not started: you are not in one of its groups any more, or the prediction is gone.'
+    t(
+      'The wager has not started: you are not in one of its groups any more, or the prediction is gone.'
+    )
   )
 
 function request(stamp: ReturnType<typeof stampOf>, change: ClaimChange): Promise<Claim> {

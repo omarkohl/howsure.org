@@ -62,24 +62,30 @@ func (r *Reminders) take(ctx context.Context, without []int64) (next outgoing, e
 
 // message does not say what the claim is: a phone shows mails also while it is locked.
 func (r *Reminders) message(due store.Reminder, token string) mail.Message {
-	kind := "prediction"
+	language := mail.Language(due.Language)
+	kind, subject := language.Of("prediction", "Vorhersage"), language.Of("Do you know the result of your prediction?", "Kennst du das Ergebnis deiner Vorhersage?")
 	if due.IsWager {
-		kind = "wager"
+		kind, subject = language.Of("wager", "Wette"), language.Of("Do you know the result of your wager?", "Kennst du das Ergebnis deiner Wette?")
 	}
-	what := "Say what happened, or choose a later day if it is not known yet"
+	what := language.Of("Say what happened, or choose a later day if it is not known yet",
+		"Sag, was passiert ist, oder wähle einen späteren Tag, wenn es noch nicht bekannt ist")
 	if due.IsShared { // the day is not everybody's to choose
-		what = "If you know what happened, say so"
+		what = language.Of("If you know what happened, say so", "Wenn du weißt, was passiert ist, sag es")
 	}
 	day := due.ExpectedOn
 	if date, err := time.Parse(time.DateOnly, day); err == nil {
-		day = date.Format("2 January 2006")
+		day = language.Day(date)
 	}
 	return mail.Message{
 		To:      due.Email,
-		Subject: fmt.Sprintf("Do you know the result of your %s?", kind),
-		Body: fmt.Sprintf("You have a %s whose result you expected on %s.\n\n"+
-			"%s:\n%s/claims/%s\n\n"+
-			"To get no more mails like this one, open this link:\n%s/reminders#%s\n",
+		Subject: subject,
+		Body: fmt.Sprintf(language.Of(
+			"You have a %s whose result you expected on %s.\n\n"+
+				"%s:\n%s/claims/%s\n\n"+
+				"To get no more mails like this one, open this link:\n%s/reminders#%s\n",
+			"Du hast eine %s, deren Ergebnis du am %s erwartet hast.\n\n"+
+				"%s:\n%s/claims/%s\n\n"+
+				"Um keine solchen Mails mehr zu bekommen, öffne diesen Link:\n%s/reminders#%s\n"),
 			kind, day, what, r.baseURL, due.ClaimID, r.baseURL, token),
 	}
 }

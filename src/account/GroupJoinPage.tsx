@@ -1,10 +1,12 @@
+import Trans from '../i18n/Trans'
+import { t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { redirect } from '../navigation'
 import { hasAccount, nameOf, useAccount } from './account'
 import { ApiError, call, type ResultOf } from './api'
 import { fullName } from './claims'
 import { focusOnMount } from './focusOnMount'
-import { groupPath, WHAT_FOR, type Arrival } from './groups'
+import { groupPath, whatFor, type Arrival } from './groups'
 import LoadFailed from './LoadFailed'
 import LogInFirst from './LogInFirst'
 import { CARD } from './looks'
@@ -30,7 +32,7 @@ export default function GroupJoinPage({ onLoaded }: { onLoaded: () => void }) {
   // After a logout, the page still belongs to whoever has left it open
   if (hasAccount(account) || ownerOfAddress() !== null) {
     return (
-      <MembersOnly title="Invitation">
+      <MembersOnly title={t('Invitation')}>
         <ForMember token={token} onLoaded={onLoaded} />
       </MembersOnly>
     )
@@ -41,17 +43,22 @@ export default function GroupJoinPage({ onLoaded }: { onLoaded: () => void }) {
 function Failed({ failure, onRetry }: { failure: ApiError; onRetry: () => void }) {
   if (!isOver(failure)) {
     return (
-      <LoadFailed title="This invitation could not be loaded" failure={failure} onRetry={onRetry} />
+      <LoadFailed
+        title={t('This invitation could not be loaded')}
+        failure={failure}
+        onRetry={onRetry}
+      />
     )
   }
   return (
-    <Page title="This link does not work any more" headingRef={focusOnMount}>
+    <Page title={t('This link does not work any more')} headingRef={focusOnMount}>
       <div className="mt-2 space-y-4 text-gray-700">
         <p>
-          The link of a group works for 7 days. This one is too old, or an admin has ended it, or a
-          part of it is missing.
+          {t(
+            'The link of a group works for 7 days. This one is too old, or an admin has ended it, or a part of it is missing.'
+          )}
         </p>
-        <p>Ask an admin of the group for a new one if you want to join.</p>
+        <p>{t('Ask an admin of the group for a new one if you want to join.')}</p>
       </div>
     </Page>
   )
@@ -69,16 +76,17 @@ function ForVisitor({
   const { offer, failure, look } = useLookup(() => lookUp(token))
   useArrival(offer !== null || failure !== null, onLoaded)
   if (failure) return <Failed failure={failure} onRetry={() => void look()} />
-  if (!offer) return <Page title="Loading…">{null}</Page>
+  if (!offer) return <Page title={t('Loading…')}>{null}</Page>
   return (
-    <Page title="You are invited to a group">
+    <Page title={t('You are invited to a group')}>
       <div className="mt-2 space-y-4 text-gray-700">
         <p>
-          On this site, people write down how likely they think something is, and bet on it with
-          their friends.
+          {t(
+            'On this site, people write down how likely they think something is, and bet on it with their friends.'
+          )}
         </p>
         <LogInFirst isNew={isNew}>
-          You see which group it is, and who is in it, after you have logged in.
+          {t('You see which group it is, and who is in it, after you have logged in.')}
         </LogInFirst>
       </div>
     </Page>
@@ -102,7 +110,7 @@ function Invitation({ token, onLoaded }: { token: string; onLoaded: () => void }
   }, [joined])
   useArrival((offer !== null && !joined) || failure !== null, onLoaded)
   if (failure) return <Failed failure={failure} onRetry={() => void look()} />
-  if (!offer?.group || joined) return <Page title="Loading…">{null}</Page>
+  if (!offer?.group || joined) return <Page title={t('Loading…')}>{null}</Page>
   return <JoinForm token={token} group={offer.group} onOver={end} />
 }
 
@@ -129,32 +137,38 @@ function JoinForm({
       }
     })
   return (
-    <Page title={`You are invited to the group “${group.name}”`}>
-      <OfflineNote>You can only join with one.</OfflineNote>
+    <Page title={t('You are invited to the group “{name}”', { name: group.name })}>
+      <OfflineNote>{t('You can only join with one.')}</OfflineNote>
       <div className="mt-4 space-y-4 text-gray-700">
         <div>
           <h2 id="members" className="font-semibold text-gray-900">
-            Who is in it
+            {t('Who is in it')}
           </h2>
-          <ul aria-label="Members" className={`${CARD} mt-2 space-y-1 wrap-anywhere text-gray-900`}>
+          <ul
+            aria-label={t('Members')}
+            className={`${CARD} mt-2 space-y-1 wrap-anywhere text-gray-900`}
+          >
             {group.members.map((member, i) => (
               <li key={i}>{fullName(member)}</li>
             ))}
           </ul>
         </div>
-        <p>{WHAT_FOR}</p>
+        <p>{whatFor()}</p>
         {hasAccount(account) && (
           <p className="wrap-anywhere">
-            Everybody in the group, now and later, can see your name and username:{' '}
-            <strong>{fullName({ name: nameOf(account), username: account.username })}</strong>. You
-            can leave at any time.
+            <Trans
+              text="Everybody in the group, now and later, can see your name and username: {name}. You can leave at any time."
+              name={
+                <strong>{fullName({ name: nameOf(account), username: account.username })}</strong>
+              }
+            />
           </p>
         )}
         {error && <ErrorText>{error}</ErrorText>}
         <Button look="primary" onClick={() => void join()}>
-          {busy ? 'Joining…' : 'Join the group'}
+          {busy ? t('Joining…') : t('Join the group')}
         </Button>
-        <p className="text-sm">If you do not want to join, there is nothing to do.</p>
+        <p className="text-sm">{t('If you do not want to join, there is nothing to do.')}</p>
       </div>
     </Page>
   )

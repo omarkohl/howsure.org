@@ -1,9 +1,12 @@
+import { t } from '../../i18n'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Decimal from 'decimal.js'
 import { bucketLabels } from '../../domain/elicitation/bucketing'
 import { CURRENCY_OPTIONS } from '../../domain/stakes'
 import { Button } from '../../ui'
 import { PLAIN_FIELD } from '../../ui/looks'
+import { localCurrency } from '../../domain/localCurrency'
+import { preferredStakes } from '../../storage/stakesPreference'
 import {
   getSavedElicitStake,
   type Invite,
@@ -36,7 +39,11 @@ interface SetupGateProps {
   focusClaim?: boolean
 }
 
-const DEFAULT_STAKE: ElicitStake = { amount: '', currency: 'usd' }
+/** The last one, if it was money */
+function defaultCurrency(): string {
+  const stakes = preferredStakes()
+  return CURRENCY_OPTIONS.some(c => c.id === stakes) ? stakes : localCurrency()
+}
 
 const FIELD = `block w-full ${PLAIN_FIELD}`
 
@@ -48,8 +55,8 @@ const FIELD = `block w-full ${PLAIN_FIELD}`
 export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: SetupGateProps) {
   const [saved] = useState(getSavedElicitStake)
   const [claim, setClaim] = useState(invite?.claim ?? '')
-  const [amount, setAmount] = useState(saved?.amount ?? DEFAULT_STAKE.amount)
-  const [currency, setCurrency] = useState(saved?.currency ?? DEFAULT_STAKE.currency)
+  const [amount, setAmount] = useState(saved?.amount ?? '')
+  const [currency, setCurrency] = useState(() => saved?.currency ?? defaultCurrency())
   const [mode, setMode] = useState<Mode>('quick')
   const [kind, setKind] = useState<Kind>('yes-no')
   const [showErrors, setShowErrors] = useState(false)
@@ -70,13 +77,13 @@ export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: 
 
   const claimError =
     claim.trim() === ''
-      ? 'Write the claim you want to put a number on.'
+      ? t('Write the claim you want to put a number on.')
       : claim.trim().length > MAX_TEXT_LENGTH
-        ? `Shorten the claim to ${MAX_TEXT_LENGTH} characters or fewer.`
+        ? t('Shorten the claim to {most} characters or fewer.', { most: MAX_TEXT_LENGTH })
         : null
   const amountError = isValidElicitStake({ amount: amount.trim(), currency })
     ? null
-    : 'Enter an amount above zero, with at most two decimals.'
+    : t('Enter an amount above zero, with at most two decimals.')
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -101,15 +108,15 @@ export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: 
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
       {invite && (
         <p role="note" className="rounded-lg bg-blue-50 p-3 text-sm text-gray-800">
-          You were invited to put your own number on this claim. Your answers stay with you.
+          {t('You were invited to put your own number on this claim. Your answers stay with you.')}
           {replacesRun && (
             <span className="mt-1 block">
-              You have a run in progress in this tab; starting here replaces it.
+              {t('You have a run in progress in this tab; starting here replaces it.')}
             </span>
           )}
           {invite.criteria && (
             <span className="mt-1 block">
-              <span className="font-medium">Resolution criteria from the invite:</span>{' '}
+              <span className="font-medium">{t('Resolution criteria from the invite:')}</span>{' '}
               {invite.criteria}
             </span>
           )}
@@ -120,7 +127,7 @@ export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: 
 
       <div>
         <label htmlFor={ids.claim} className="mb-1 block text-sm font-medium text-gray-700">
-          Claim
+          {t('Claim')}
         </label>
         <textarea
           id={ids.claim}
@@ -132,10 +139,10 @@ export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: 
           onChange={e => setClaim(e.target.value)}
           placeholder={
             kind === 'yes-no'
-              ? 'Something that will turn out true or false'
+              ? t('Something that will turn out true or false')
               : kind === 'categorical'
-                ? 'A question with several possible answers'
-                : 'Something that will turn out to be a number'
+                ? t('A question with several possible answers')
+                : t('Something that will turn out to be a number')
           }
           aria-invalid={showErrors && claimError ? true : undefined}
           aria-describedby={showErrors && claimError ? ids.claimError : undefined}
@@ -150,21 +157,23 @@ export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: 
 
       {!invite && (
         <fieldset>
-          <legend className="mb-1 text-sm font-medium text-gray-700">What kind of claim?</legend>
+          <legend className="mb-1 text-sm font-medium text-gray-700">
+            {t('What kind of claim?')}
+          </legend>
           <div className="space-y-2">
             {(
               [
-                ['yes-no', 'Yes or no', 'It will turn out true or false.', false],
+                ['yes-no', t('Yes or no'), t('It will turn out true or false.'), false],
                 [
                   'categorical',
-                  'One of several outcomes',
-                  'Exactly one of a list will happen.',
+                  t('One of several outcomes'),
+                  t('Exactly one of a list will happen.'),
                   false,
                 ],
                 [
                   'continuous',
-                  'A number',
-                  'Something measured, such as a temperature or a time.',
+                  t('A number'),
+                  t('Something measured, such as a temperature or a time.'),
                   false,
                 ],
               ] as const
@@ -193,14 +202,14 @@ export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: 
       )}
 
       <fieldset>
-        <legend className="mb-1 text-sm font-medium text-gray-700">Stake</legend>
+        <legend className="mb-1 text-sm font-medium text-gray-700">{t('Stake')}</legend>
         <p id={ids.stakeHint} className="mb-2 text-sm text-gray-600">
-          Pick an amount big enough that you would genuinely think before answering.
+          {t('Pick an amount big enough that you would genuinely think before answering.')}
         </p>
         <div className="flex flex-wrap gap-3">
           <div className="w-40">
             <label htmlFor={ids.amount} className="mb-1 block text-sm text-gray-700">
-              Amount
+              {t('Amount')}
             </label>
             <input
               id={ids.amount}
@@ -220,7 +229,7 @@ export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: 
           </div>
           <div className="w-56">
             <label htmlFor={ids.currency} className="mb-1 block text-sm text-gray-700">
-              Currency
+              {t('Currency')}
             </label>
             <select
               id={ids.currency}
@@ -245,12 +254,12 @@ export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: 
 
       {((invite && !invite.shape) || (!invite && kind === 'yes-no')) && (
         <fieldset>
-          <legend className="mb-1 text-sm font-medium text-gray-700">How thorough?</legend>
+          <legend className="mb-1 text-sm font-medium text-gray-700">{t('How thorough?')}</legend>
           <div className="space-y-2">
             {(
               [
-                ['quick', 'Quick', 'About 6 questions, a coarse range.'],
-                ['thorough', 'Thorough', 'About 14 to 18 questions, a tighter range.'],
+                ['quick', t('Quick'), t('About 6 questions, a coarse range.')],
+                ['thorough', t('Thorough'), t('About 14 to 18 questions, a tighter range.')],
               ] as const
             ).map(([value, label, description]) => (
               <label key={value} className="flex cursor-pointer items-start gap-3">
@@ -273,7 +282,7 @@ export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: 
       )}
 
       <Button submit look="primary">
-        Start
+        {t('Start')}
       </Button>
     </form>
   )
@@ -296,16 +305,23 @@ function InviteShapeSummary({ shape }: { shape: InviteShape }) {
   return (
     <div
       role="group"
-      aria-label="Fixed by the invite"
+      aria-label={t('Fixed by the invite')}
       className="rounded-lg border border-gray-200 p-3"
     >
       <p className="text-sm font-medium text-gray-900">
         {shape.kind === 'categorical'
-          ? 'The invite fixes these outcomes, so your answer can be compared with the sender’s:'
-          : `The invite fixes the range${shape.unit ? ` (in ${shape.unit})` : ''} and its parts, so your answer can be compared with the sender’s:`}
+          ? t('The invite fixes these outcomes, so your answer can be compared with the sender’s:')
+          : shape.unit
+            ? t(
+                'The invite fixes the range (in {unit}) and its parts, so your answer can be compared with the sender’s:',
+                { unit: shape.unit }
+              )
+            : t(
+                'The invite fixes the range and its parts, so your answer can be compared with the sender’s:'
+              )}
       </p>
       <ul
-        aria-label="Outcomes from the invite"
+        aria-label={t('Outcomes from the invite')}
         className="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-800"
       >
         {labels.map(label => (

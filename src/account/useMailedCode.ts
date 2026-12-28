@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import { getOwner } from './account'
 import { ApiError } from './api'
@@ -11,7 +12,7 @@ const isOver = (error: unknown) =>
 
 /** A wrong code costs one of a few tries. One that is not complete must not. */
 export function requireCode(code: string): void {
-  if (code.length !== 6) throw new ApiError('wrong_code', 'Enter the 6 digits from the mail.')
+  if (code.length !== 6) throw new ApiError('wrong_code', t('Enter the 6 digits from the mail.'))
 }
 
 /** For something in the account that needs a code from a mail: ask for the mail, then send the code. */

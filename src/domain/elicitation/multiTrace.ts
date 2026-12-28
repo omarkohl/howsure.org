@@ -1,3 +1,5 @@
+import { t } from '../../i18n'
+import { notApart, theLottery } from './trace'
 import Decimal from 'decimal.js'
 import { adjustmentGap, describeBand, describeGap, parseAdjusted } from './format'
 import { formatPercent } from './logOdds'
@@ -22,41 +24,66 @@ export interface MultiTraceStep {
 }
 
 function describeStep(run: MultiRun, answer: MultiAnswer, index: number): MultiTraceStep {
-  const label = (id: string) => `“${run.outcomes.find(o => o.id === id)?.label ?? id}”`
+  const label = (id: string) =>
+    t('“{text}”', { text: run.outcomes.find(o => o.id === id)?.label ?? id })
   if (answer.kind === 'compare') {
     const a = label(answer.first)
     const b = label(answer.second)
-    const base = { index, question: `Which is more likely: ${a} or ${b}?`, rangeAfter: null }
+    const base = {
+      index,
+      question: t('Which is more likely: {a} or {b}?', { a, b }),
+      rangeAfter: null,
+    }
     if (answer.pick === 'first') {
-      return { ...base, answer: a, implication: `You think ${a} is more likely than ${b}.` }
+      return {
+        ...base,
+        answer: a,
+        implication: t('You think {a} is more likely than {b}.', { a, b }),
+      }
     }
     if (answer.pick === 'second') {
-      return { ...base, answer: b, implication: `You think ${b} is more likely than ${a}.` }
+      return {
+        ...base,
+        answer: b,
+        implication: t('You think {a} is more likely than {b}.', { a: b, b: a }),
+      }
     }
     return {
       ...base,
-      answer: 'About equally likely',
-      implication: `You put neither above the other, so no order between ${a} and ${b} was recorded.`,
+      answer: t('About equally likely'),
+      implication: t(
+        'You put neither above the other, so no order between {a} and {b} was recorded.',
+        { a, b }
+      ),
     }
   }
   const names = answer.targets.map(label)
   // A group reads as on the question screen: "one of: “Cloud”, “Snow”"
-  const what = names.length === 1 ? names[0] : `the result being one of ${names.join(', ')}`
+  const what =
+    names.length === 1
+      ? names[0]
+      : t('the result being one of {names}', { names: names.join(', ') })
   const w = formatPercent(answer.wedge)
-  const noun = lotteryNoun(answer.wedge)
-  const question = `${what} or a ${noun} that wins ${w} of the time?`
+
+  const isSpinner = lotteryNoun(answer.wedge) === 'spinner'
+  const question = isSpinner
+    ? t('{what} or a spinner that wins {percent} of the time?', { what, percent: w })
+    : t('{what} or a ball draw that wins {percent} of the time?', { what, percent: w })
   const upTo = run.answers.slice(0, index + 1)
   const band = targetBand({ ...run, answers: upTo }, answer.targets)
   // the raw range these answers give on this target alone: the headline is made coherent with the rest
   const rangeAfter = band
-    ? `The range your answers on ${what} alone give: ${describeBand(band.band)}.`
+    ? t('The range your answers on {what} alone give: {band}.', {
+        what,
+        band: describeBand(band.band),
+      })
     : null
   if (answer.choice === 'claim') {
     return {
       index,
       question,
-      answer: `Preferred ${what}`,
-      implication: `You think ${what} is more likely than ${w}.`,
+      answer: t('Preferred {what}', { what }),
+      implication: t('You think {what} is more likely than {percent}.', { what, percent: w }),
       rangeAfter,
     }
   }
@@ -64,16 +91,16 @@ function describeStep(run: MultiRun, answer: MultiAnswer, index: number): MultiT
     return {
       index,
       question,
-      answer: `Preferred the ${w} ${noun}`,
-      implication: `You think ${what} is less likely than ${w}.`,
+      answer: t('Preferred {what}', { what: theLottery(answer.wedge) }),
+      implication: t('You think {what} is less likely than {percent}.', { what, percent: w }),
       rangeAfter,
     }
   }
   return {
     index,
     question,
-    answer: 'Could not separate them',
-    implication: `You could not tell ${what} and a ${w} ${noun} apart.`,
+    answer: t('Could not separate them'),
+    implication: notApart(what, answer.wedge),
     rangeAfter,
   }
 }

@@ -13,6 +13,7 @@ const DayBegun = 12 * time.Hour
 type Reminder struct {
 	UserID     int64
 	Email      string
+	Language   string
 	ClaimID    string
 	ExpectedOn string // YYYY-MM-DD
 	IsWager    bool
@@ -33,7 +34,7 @@ func (t *Tx) NextReminder(r ReminderRules) (due Reminder, err error) {
 	if err != nil {
 		return due, err
 	}
-	err = t.one(`SELECT users.id, users.email, claims.id, claims.expected_on,
+	err = t.one(`SELECT users.id, users.email, ifnull(users.language, ''), claims.id, claims.expected_on,
 			EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id),
 			EXISTS (SELECT 1 FROM participants AS others WHERE claim_id = claims.id AND others.user_id <> users.id)
 		FROM claims
@@ -50,7 +51,7 @@ func (t *Tx) NextReminder(r ReminderRules) (due Reminder, err error) {
 			AND users.id NOT IN (SELECT value FROM json_each(?))
 		ORDER BY random() LIMIT 1`,
 		[]any{r.First, r.Last, int64(DayBegun.Seconds()), r.After.Unix(), r.Until.Unix(), r.PerUser, string(without)},
-		&due.UserID, &due.Email, &due.ClaimID, &due.ExpectedOn, &due.IsWager, &due.IsShared)
+		&due.UserID, &due.Email, &due.Language, &due.ClaimID, &due.ExpectedOn, &due.IsWager, &due.IsShared)
 	return due, err
 }
 

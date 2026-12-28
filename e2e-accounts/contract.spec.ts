@@ -381,6 +381,7 @@ test('the server answers every request as in openapi.yaml', async ({
   }
 
   await send('PATCH', '/me', { remindResult: false, mailInvitation: false, mailResult: false })
+  await send('PATCH', '/me', { language: 'de', stakes: 'chf' })
   await send('PATCH', '/me', { displayName: 'Bob' })
   await send('GET', '/me/export')
   const next = `new.${address}`

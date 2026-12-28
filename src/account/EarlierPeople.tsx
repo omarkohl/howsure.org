@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { fullName } from './claims'
 import { Button } from '../ui'
 import { useLoad } from './useLoad'
@@ -26,7 +27,7 @@ export default function EarlierPeople({
     .slice(0, MOST)
   if (found.length === 0) return null
   return (
-    <div role="group" aria-label="People of earlier wagers" className="flex flex-wrap gap-2">
+    <div role="group" aria-label={t('People of earlier wagers')} className="flex flex-wrap gap-2">
       {found.map(person => (
         <Button key={person.username} onClick={() => onPick(person.username!)}>
           {fullName(person)}

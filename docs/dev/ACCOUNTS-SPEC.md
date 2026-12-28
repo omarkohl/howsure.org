@@ -689,7 +689,11 @@ groups.
 that fits. The start page offers one after the other, until the user has read or passed over all.
 
 **Languages**: English and German. The English text is the key, so the type checker finds a missing translation
-(`src/i18n/`). The user chooses in the menu, visitors below the page; until all pages are translated, English is the default for all browsers.
+(`src/i18n/`). The user chooses in the menu, visitors below the page. Until then it is the first language of the browser that
+the site has, and the currency is that of the country (`domain/localCurrency.ts`). The last choice of language and stakes is in the
+profile and counts on all devices (`account/preferences.ts`): a choice that the server has not got yet is newer than the profile.
+The server speaks English; the browser translates its refusals (`i18n/de/server.ts`). Mails are in the language of whoever gets them,
+those with a code in the language of the page (`Accept-Language`).
 
 ## Tests
 
@@ -1237,16 +1241,18 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 - **A wager with others who have an account** has the same "Resolve", but it opens a form that asks the others. The form
   shows for each choice what follows: who pays whom (`proposals.ts`, calculated as on the server), whether the wager started
   too late and so does not count, with the choice to count it, and what silence means.
-- **A proposed result** is on top of "Now": the same consequences, what each person has answered, until when
-  silence counts, and "Withdraw the proposal" or a change of the own answer. "Agree" and "I do not agree" are at the bottom of
-  the page. Each asks first; the question before a yes repeats the result and who pays whom. It keeps the proposal
-  that it was asked for, and the vote names that one: if another one has taken its place, the page shows it, and
-  nothing is sent again. "Correct the result" and "Propose something else" lead to the same form.
-- **Cancelling** starts from the wager, in "Log". The question says who has to agree, who bet how much, and after a result what each person loses or wins with it and who pays whom then. The proposal
-  is on top of "Now", like a result, with the same rules for votes. It needs a connection.
+- **Every question to all** (a result, another text, cancelling, sharing with a group) works the same way. Whoever has not
+  answered sees it instead of the wager when they arrive: only what changes or what follows (`WhatIsProposed.tsx`), what
+  silence means, "Agree", "I do not agree", and a link to the whole wager. An answer counts at once, without another
+  question. On the whole wager, a card on top (`ProposalCard.tsx`) has the same with the answers of all, "Answer the
+  question" or "Change my answer", and "Withdraw the proposal". Whoever has left the wager sees the whole wager first.
+  The vote names the proposal that it was given for: if another one has taken its place, the page shows it, and nothing
+  is sent again. "Correct the result" and "Propose something else" are on the whole wager and lead to the same form.
+- **Cancelling** starts from the wager, in "Log". The question says who has to agree, who bet how much, and after a result what each person loses or wins with it and who pays whom then. All
+  have to agree, and silence does not count. It needs a connection.
 - **Another text** is proposed with "Propose a change" in "Details": claim, details, and the names of the outcomes. Below
   the fields, "What changes" has "Now" and "Proposed" for each field that is different, and nothing for the others. The
-  same is on top of "Now" as long as it is open, and in the question before a yes. "Details" lists "Earlier texts", the
+  same is in the question. "Details" lists "Earlier texts", the
   newest first, with the time until when each was valid. For each outcome with another name it says which own numbers, and
   which result, have that name then, and warns if it is the present name of another outcome. Drafts with numbers or a chosen
   outcome do not come back under other names. "Edit" of the owner only has the day then, and says so.

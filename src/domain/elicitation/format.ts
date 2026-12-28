@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import Decimal from 'decimal.js'
 import { type Band, formatPercent } from './logOdds'
 
@@ -10,11 +11,13 @@ export function describeBand(band: Band): string {
   if (lo && hi) {
     const low = formatPercent(lo)
     const high = formatPercent(hi)
-    return low === high ? `about ${high}` : `${low.replace('%', '')}–${high}`
+    return low === high
+      ? t('about {percent}', { percent: high })
+      : `${low.replace('%', '')}–${high}`
   }
-  if (lo) return `above ${formatPercent(lo)}`
-  if (hi) return `below ${formatPercent(hi)}`
-  return 'no range yet'
+  if (lo) return t('above {x}', { x: formatPercent(lo) })
+  if (hi) return t('below {x}', { x: formatPercent(hi) })
+  return t('no range yet')
 }
 
 /** Where the user's own value sits against what the answers imply. */
@@ -33,15 +36,19 @@ export function adjustmentGap(adjusted: Decimal.Value, band: Band): AdjustmentGa
 
 /** The gap in neutral words: it describes, it does not judge. `other`: someone else's value. */
 export function describeGap(gap: AdjustmentGap, other = false): string {
-  const who = other ? 'This was set' : 'You set this'
-  const what = other ? 'the answers implied' : 'your answers implied'
   switch (gap) {
     case 'above':
-      return `${who} above what ${what}.`
+      return other
+        ? t('This was set above what the answers implied.')
+        : t('You set this above what your answers implied.')
     case 'below':
-      return `${who} below what ${what}.`
+      return other
+        ? t('This was set below what the answers implied.')
+        : t('You set this below what your answers implied.')
     default:
-      return `${who} within what ${what}.`
+      return other
+        ? t('This was set within what the answers implied.')
+        : t('You set this within what your answers implied.')
   }
 }
 

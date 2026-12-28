@@ -56,7 +56,12 @@ var (
 	ErrUsernameTaken      = errors.New("username taken")
 	ErrTooManyNames       = errors.New("too many usernames")
 	ErrInvalidDisplayName = errors.New("invalid display name")
+	ErrInvalidLanguage    = errors.New("unknown language")
+	ErrInvalidStakes      = errors.New("invalid stakes")
 )
+
+// stakesID is as for wagers: the server does not know the list of units.
+var stakesID = regexp.MustCompile(`^[a-z-]{1,20}$`)
 
 // WrongCodeError says how many tries are left.
 type WrongCodeError struct{ Left int }
@@ -90,8 +95,8 @@ func New(s *store.Store, sender mail.Sender, baseURL string, now func() time.Tim
 // computer that asks, for the limit.
 //
 // It does not look for an account, so neither the answer nor its duration can tell whether there is
-// one: the account is created with the first login.
-func (a *Auth) StartLogin(ctx context.Context, address, client string) (id string, err error) {
+// one: the account is created with the first login. So the mail has the language of the page that asked.
+func (a *Auth) StartLogin(ctx context.Context, address, client string, language mail.Language) (id string, err error) {
 	address, ok := NormalizeAddress(address)
 	if !ok {
 		return "", ErrInvalidAddress
@@ -99,7 +104,7 @@ func (a *Auth) StartLogin(ctx context.Context, address, client string) (id strin
 	token := rand.Text()
 	c := store.Confirmation{Purpose: purposeLogin, Email: address, TokenHash: hash(token)}
 	return a.sendCode(ctx, client, c, func(code string) mail.Message {
-		return loginMail(address, code, a.baseURL+"/login#"+token)
+		return loginMail(address, code, a.baseURL+"/login#"+token, language)
 	})
 }
 
@@ -147,15 +152,25 @@ func (a *Auth) sendCode(ctx context.Context, client string, c store.Confirmation
 	return c.ID, nil
 }
 
-func loginMail(address, code, link string) mail.Message {
+func loginMail(address, code, link string, language mail.Language) mail.Message {
 	return mail.Message{
 		To:      address,
-		Subject: code + " is your code for HowSure",
-		Body: "Your code to log in to HowSure: " + code + "\n\n" +
-			"Or open this link, on any device:\n" + link + "\n\n" +
-			"Use one of them within 15 minutes. It works once.\n\n" +
-			"If you did not ask for this mail, ignore it. Nobody can log in without it.\n",
+		Subject: codeSubject(code, language),
+		Body: language.Of(
+			"Your code to log in to HowSure: "+code+"\n\n"+
+				"Or open this link, on any device:\n"+link+"\n\n"+
+				"Use one of them within 15 minutes. It works once.\n\n"+
+				"If you did not ask for this mail, ignore it. Nobody can log in without it.\n",
+			"Dein Code, um dich bei HowSure anzumelden: "+code+"\n\n"+
+				"Oder öffne diesen Link, auf einem beliebigen Gerät:\n"+link+"\n\n"+
+				"Verwende eines davon innerhalb von 15 Minuten. Es funktioniert einmal.\n\n"+
+				"Wenn du diese Mail nicht angefordert hast, ignoriere sie. Ohne sie kann sich niemand anmelden.\n",
+		),
 	}
+}
+
+func codeSubject(code string, language mail.Language) string {
+	return code + language.Of(" is your code for HowSure", " ist dein Code für HowSure")
 }
 
 // LoginWithCode ends the confirmation with the code from the mail and starts a session.

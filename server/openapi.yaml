@@ -158,6 +158,8 @@ paths:
                 remindResult: { type: boolean }
                 mailInvitation: { type: boolean }
                 mailResult: { type: boolean }
+                language: { enum: [en, de] }
+                stakes: { type: string, pattern: '^[a-z-]{1,20}$' }
       responses:
         '200':
           description: The changed account
@@ -1615,7 +1617,18 @@ components:
 
     Me:
       type: object
-      required: [key, username, displayName, email, remindResult, mailInvitation, mailResult]
+      required:
+        [
+          key,
+          username,
+          displayName,
+          email,
+          remindResult,
+          mailInvitation,
+          mailResult,
+          language,
+          stakes,
+        ]
       additionalProperties: false
       properties:
         key:
@@ -1638,6 +1651,17 @@ components:
         mailResult:
           type: boolean
           description: Wants a mail when somebody proposes a result, and the reminder of it
+        language: { $ref: '#/components/schemas/LanguageOrNull' }
+        stakes: { $ref: '#/components/schemas/StakesOrNull' }
+
+    LanguageOrNull:
+      description: Chosen last on any device, and used for mails. Null until then.
+      enum: [en, de, null]
+
+    StakesOrNull:
+      description: The unit that was chosen last on any device. Null until then.
+      type: [string, 'null']
+      pattern: ^[a-z-]{1,20}$
 
     Moment: { type: string, format: date-time }
 
@@ -1661,6 +1685,8 @@ components:
             - remindResult
             - mailInvitation
             - mailResult
+            - language
+            - stakes
             - createdAt
             - sessions
             - mails
@@ -1679,6 +1705,8 @@ components:
             remindResult: { type: boolean }
             mailInvitation: { type: boolean }
             mailResult: { type: boolean }
+            language: { $ref: '#/components/schemas/LanguageOrNull' }
+            stakes: { $ref: '#/components/schemas/StakesOrNull' }
             createdAt: { $ref: '#/components/schemas/Moment' }
             sessions:
               description: One for each device that is logged in

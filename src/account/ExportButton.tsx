@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { getAccount, hasAccount } from './account'
 import { call } from './api'
 import { today } from './days'
@@ -17,7 +18,7 @@ export default function ExportButton() {
     })
   return (
     <div className="space-y-2">
-      <Button onClick={download}>{busy ? 'Preparing…' : 'Download everything'}</Button>
+      <Button onClick={download}>{busy ? t('Preparing…') : t('Download everything')}</Button>
       {error && <ErrorText>{error}</ErrorText>}
     </div>
   )

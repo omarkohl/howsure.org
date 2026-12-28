@@ -348,7 +348,7 @@ describe('showing a wager to a group later', () => {
 })
 
 describe('the question who sees a wager', () => {
-  it('says who and what is missing, and takes a yes after another look', async () => {
+  it('says who and what is missing, and takes a yes', async () => {
     setWidth(1200)
     server[SNOW] = ok(proposed())
     server[VOTE] = ok({ ...SEEN, groups: [{ ...QUIZ, member: false }] })
@@ -359,17 +359,15 @@ describe('the question who sees a wager', () => {
     })
     expect(card).toHaveTextContent('Quiz has 2 members. You are not in it.')
     expect(card).toHaveTextContent('You: no answer yet')
-    expect(card).toHaveTextContent(
-      /If you do not answer, that counts as a yes.*One no ends the proposal/
-    )
+    expect(card).toHaveTextContent('If you do not answer, that counts as a yes')
     expect(page()).toHaveTextContent('Your answer is missing')
     await click('button', 'Details')
     expect(page()).toHaveTextContent(/First all have to decide who sees the wager.*change the text/)
     expect(page()).toHaveTextContent(/who sees the wager.*you can propose another group/)
+    await click('button', 'Answer the question')
+    await screen.findByRole('button', { name: 'Agree' })
+    expect(page()).toHaveTextContent(/amounts of everybody.*counts at once/)
     await click('button', 'Agree')
-    expect(await dialog()).toHaveTextContent('Show this wager to Quiz?')
-    expect(await dialog()).toHaveTextContent(/counts at once.*amounts of everybody/)
-    await confirm('Agree')
     expect(await screen.findByText('Quiz sees this wager now.')).toBeVisible()
     expect(sent(VOTE)).toEqual([expect.objectContaining({ agree: true })])
   })
@@ -399,7 +397,7 @@ describe('the question who sees a wager', () => {
     await visit('/claims/SNOW')
     await click('button', 'See the whole wager')
     await heading('It snows')
-    expect(button('Agree')).toBeVisible()
+    expect(button('Answer the question')).toBeVisible()
     await click('button', 'Change my numbers')
     await heading('Change my numbers')
   })

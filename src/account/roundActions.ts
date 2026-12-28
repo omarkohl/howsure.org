@@ -1,3 +1,4 @@
+import { t, listOf } from '../i18n'
 import { ApiError, call, type ErrorCode } from './api'
 import { MAX_OTHERS } from './bets'
 import { peopleOf, type Claim, type Person } from './claims'
@@ -15,7 +16,7 @@ export interface Joined {
   joined?: 'now' | 'earlier'
 }
 
-export const HAS_CHANGED = 'The wager has changed in the meantime.'
+export const hasChangedText = () => t('The wager has changed in the meantime.')
 
 /** What tells that the user has not seen the present state */
 const OUT_OF_DATE: (ErrorCode | 'offline')[] = [
@@ -39,7 +40,7 @@ export const loadClaim = ({ id }: Claim) => asUser(call('get', '/claims/{id}', {
 
 /** It does not say that nothing was done: the answer to an earlier try can have been lost. */
 export const hasChanged = (code: ApiError['code']) =>
-  new ApiError(code, `${HAS_CHANGED} This is how it is now: decide again.`)
+  new ApiError(code, `${hasChangedText()} ${t('This is how it is now: decide again.')}`)
 
 /**
  * If the claim has changed, shows how it is now. The request is not sent again: what others have done can
@@ -106,8 +107,8 @@ export const comeBack = ({ id }: Claim) =>
 /** Who takes part, for the forms: what the user decides there depends on it. */
 export function statesInWords(claim: Claim): string {
   return [
-    ...readyOf(claim).map(p => (p.isYou ? 'you' : `${p.name} (ready)`)),
-    ...missingOf(claim).map(name => `${name} (no numbers yet)`),
+    ...readyOf(claim).map(p => (p.isYou ? t('you') : t('{name} (ready)', { name: p.name }))),
+    ...missingOf(claim).map(name => t('{name} (no numbers yet)', { name })),
   ].join(', ')
 }
 
@@ -134,20 +135,15 @@ export function withoutOne(claim: Claim): 'waits' | 'starts' | 'ends' {
 
 export const withoutOneInWords = (claim: Claim) =>
   ({
-    waits: 'The wager goes on waiting for the others.',
-    starts:
-      'Nobody else is missing then, so the wager starts at once, and everybody who takes part sees all numbers.',
-    ends: 'Nobody else is left then, so it becomes a prediction again.',
+    waits: t('The wager goes on waiting for the others.'),
+    starts: t(
+      'Nobody else is missing then, so the wager starts at once, and everybody who takes part sees all numbers.'
+    ),
+    ends: t('Nobody else is left then, so it becomes a prediction again.'),
   })[withoutOne(claim)]
 
-/** "Bob, Chau and Devi" */
-export const listed = (names: string[]) =>
-  names.length < 2
-    ? names.join('')
-    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-
 /** For the own numbers in a round that waits */
-export const ANSWER = 'Change my numbers'
+export const answerName = () => t('Change my numbers')
 
 /** Whether the user has left the wager */
 export const hasLeft = (claim: Claim) =>
@@ -155,7 +151,7 @@ export const hasLeft = (claim: Claim) =>
 
 /** The names of the others who have left */
 export const whoHasLeft = (claim: Claim) =>
-  listed(
+  listOf(
     peopleOf(claim)
       .filter(({ id, isYou }) => !isYou && claim.participants.find(p => p.id === id)!.leftAt)
       .map(p => p.name)

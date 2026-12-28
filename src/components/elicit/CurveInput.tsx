@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import Decimal from 'decimal.js'
 import { useId, useRef } from 'react'
 import { formatEdge, placesFor } from '../../domain/elicitation/bucketing'
@@ -95,7 +96,7 @@ export default function CurveInput({ run, onChange }: CurveInputProps) {
           onPointerCancel={() => (dragging.current = null)}
         >
           <text x="2" y={TOP - 4} className="fill-gray-500" fontSize="9">
-            relative likelihood
+            {t('relative likelihood')}
           </text>
           <line
             x1={PAD}
@@ -152,13 +153,13 @@ export default function CurveInput({ run, onChange }: CurveInputProps) {
           ))}
         </svg>
         <figcaption className="text-sm text-gray-600">
-          Drag a point up or down, or type a height for each point below. The height is a relative
-          likelihood, on a scale of 0 to 100 that has no unit: only the shape counts, so it is not a
-          percentage. Dashed lines mark where the ranges break.
+          {t(
+            'Drag a point up or down, or type a height for each point below. The height is a relative likelihood, on a scale of 0 to 100 that has no unit: only the shape counts, so it is not a percentage. Dashed lines mark where the ranges break.'
+          )}
         </figcaption>
       </figure>
 
-      <ul aria-label="Curve points" className="flex flex-wrap gap-3">
+      <ul aria-label={t('Curve points')} className="flex flex-wrap gap-3">
         {xs.map((x, i) => {
           const bad = parsed[i] === null
           return (
@@ -167,8 +168,7 @@ export default function CurveInput({ run, onChange }: CurveInputProps) {
                 htmlFor={`${base}-${i}`}
                 className="mb-1 block text-xs font-medium text-gray-700"
               >
-                Relative likelihood at {formatEdge(x, places)}
-                {unit}
+                {t('Relative likelihood at {value}{unit}', { value: formatEdge(x, places), unit })}
               </label>
               <input
                 id={`${base}-${i}`}
@@ -186,12 +186,12 @@ export default function CurveInput({ run, onChange }: CurveInputProps) {
         })}
       </ul>
       <p id={`${base}-help`} className="text-sm text-gray-600">
-        A height is a plain number from 0 to 100, not a percentage; blank counts as 0.
+        {t('A height is a plain number from 0 to 100, not a percentage; blank counts as 0.')}
       </p>
 
       <div>
         {buckets ? (
-          <ul aria-label="Chance per range" className="space-y-1">
+          <ul aria-label={t('Chance per range')} className="space-y-1">
             {buckets.map(b => (
               <li key={b.label} className="flex justify-between rounded-md bg-gray-50 px-3 py-1">
                 <span className="text-gray-900">{b.label}</span>

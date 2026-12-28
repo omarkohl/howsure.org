@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 /** Brier scores for people who have never heard of them. */
 
 export const formatScore = (score: number) => score.toFixed(2)
@@ -12,8 +13,8 @@ export const againstGuess = (score: number, blind: number) =>
 export function comparedToGuess(score: number, blind: number): string {
   const guess = formatScore(blind)
   const difference = againstGuess(score, blind)
-  if (difference === 0) return `The same as a blind guess.`
+  if (difference === 0) return t('The same as a blind guess.')
   return difference < 0
-    ? `Better than a blind guess, which gets ${guess}.`
-    : `Worse than a blind guess, which gets ${guess}.`
+    ? t('Better than a blind guess, which gets {guess}.', { guess })
+    : t('Worse than a blind guess, which gets {guess}.', { guess })
 }

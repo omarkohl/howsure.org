@@ -1,12 +1,10 @@
 import { createDefaultWager } from '../domain/defaults'
 import type { Wager } from '../domain/wager'
-import { getSavedStakes } from './stakesPreference'
+import { preferredStakes } from './stakesPreference'
 
 /**
- * A blank wager that remembers the stakes the user picked last time
+ * A blank wager with the stakes that the user picked last time, or else with the currency of their country
  */
 export function freshWager(): Wager {
-  const wager = createDefaultWager()
-  const savedStakes = getSavedStakes()
-  return savedStakes ? { ...wager, stakes: savedStakes } : wager
+  return { ...createDefaultWager(), stakes: preferredStakes() }
 }

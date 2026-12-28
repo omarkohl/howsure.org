@@ -182,7 +182,7 @@ func TestNothingThatIsOverOrNotWanted(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.change(omar, open, claims.Change{Details: &known.Text})
-	if _, err := auth.New(s.store, s, baseURL, s.time).SetMails(t.Context(), baani, new(false), nil, nil); err != nil {
+	if _, err := auth.New(s.store, s, baseURL, s.time).SetSettings(t.Context(), baani, auth.Settings{RemindResult: new(false)}); err != nil {
 		t.Fatal(err)
 	}
 	s.at("2027-03-05 13:00:00")
@@ -559,10 +559,10 @@ func TestRemindersLeaveMailsForLogins(t *testing.T) {
 	}
 	logins(199)
 	service := auth.New(s.store, s, baseURL, s.time)
-	if _, err := service.StartLogin(t.Context(), "omar@example.org", "browser"); err != nil {
+	if _, err := service.StartLogin(t.Context(), "omar@example.org", "browser", "en"); err != nil {
 		t.Errorf("login after the reminders: %v", err)
 	}
-	if _, err := service.StartLogin(t.Context(), "omar@example.org", "browser"); !errors.Is(err, auth.ErrTooManyToday) {
+	if _, err := service.StartLogin(t.Context(), "omar@example.org", "browser", "en"); !errors.Is(err, auth.ErrTooManyToday) {
 		t.Errorf("%v: reminders do not count for the limit of the mail account", err)
 	}
 	s.sent()

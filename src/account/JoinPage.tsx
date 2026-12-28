@@ -1,3 +1,4 @@
+import Trans from '../i18n/Trans'
 import Decimal from 'decimal.js'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -36,7 +37,7 @@ import { preload } from './preload'
 import { ownerOfAddress } from './returnAddress'
 import type { Joined } from './roundActions'
 import { asUser } from './session'
-import { WHEN_IT_STARTS } from './startRule'
+import { whenItStarts } from './startRule'
 import { MembersOnly } from './shell'
 import { toNextOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, Page, TextArea } from '../ui'
@@ -70,7 +71,7 @@ export default function JoinPage({ onLoaded }: { onLoaded: () => void }) {
   // After a logout, the page still belongs to whoever has left it open
   if (hasAccount(account) || ownerOfAddress() !== null || needsLogin(link)) {
     return (
-      <MembersOnly title="Invitation">
+      <MembersOnly title={t('Invitation')}>
         <ForMember link={link} onLoaded={onLoaded} />
       </MembersOnly>
     )
@@ -93,28 +94,33 @@ function Failed({
 }) {
   if (isOver(failure)) return <Over link={link} />
   return (
-    <LoadFailed title="This invitation could not be loaded" failure={failure} onRetry={onRetry} />
+    <LoadFailed
+      title={t('This invitation could not be loaded')}
+      failure={failure}
+      onRetry={onRetry}
+    />
   )
 }
 
 function Over({ link }: { link?: string }) {
   return (
-    <Page title="This invitation does not work any more" headingRef={focusOnMount}>
+    <Page title={t('This invitation does not work any more')} headingRef={focusOnMount}>
       <div className="mt-2 space-y-4 text-gray-700">
         {link && needsLogin(link) ? (
           <p>
-            You have answered it, or it was withdrawn or is older than 7 days, or you have blocked
-            whoever has sent it. Perhaps the wager has started already.
+            {t(
+              'You have answered it, or it was withdrawn or is older than 7 days, or you have blocked whoever has sent it. Perhaps the wager has started already.'
+            )}
           </p>
         ) : (
           <p>
-            Each link is for one person, works once and for 7 days. This one was used, is too old,
-            or was withdrawn. Perhaps the wager has started already, or a part of the link is
-            missing.
+            {t(
+              'Each link is for one person, works once and for 7 days. This one was used, is too old, or was withdrawn. Perhaps the wager has started already, or a part of the link is missing.'
+            )}
           </p>
         )}
-        <p>Ask for a new link if you want to take part.</p>
-        {link && <Typed link={link}>Your numbers are not saved. You had typed:</Typed>}
+        <p>{t('Ask for a new link if you want to take part.')}</p>
+        {link && <Typed link={link}>{t('Your numbers are not saved. You had typed:')}</Typed>}
       </div>
     </Page>
   )
@@ -164,7 +170,7 @@ function ForVisitor({
   useArrival(offer !== null || failure !== null, onLoaded)
   if (hasDeclined) return <Declined />
   if (failure) return <Failed failure={failure} onRetry={() => void look()} />
-  if (!offer) return <Page title="Loading…">{null}</Page>
+  if (!offer) return <Page title={t('Loading…')}>{null}</Page>
   return (
     <Split table={<AtTable offer={offer} />}>
       <h1
@@ -257,9 +263,12 @@ function Decline({
 
 function Declined() {
   return (
-    <Page title="You do not take part" headingRef={focusOnMount}>
+    <Page title={t('You do not take part')} headingRef={focusOnMount}>
       <p className="mt-2 text-gray-700">
-        If you change your mind, ask for a new link. <Link to="landing">Go to the home page</Link>
+        <Trans
+          text="If you change your mind, ask for a new link. {link}"
+          link={<Link to="landing">{t('Go to the home page')}</Link>}
+        />
       </p>
     </Page>
   )
@@ -267,11 +276,14 @@ function Declined() {
 
 function Blocked({ username }: { username: string }) {
   return (
-    <Page title={`${username} is blocked`} headingRef={focusOnMount}>
+    <Page title={t('{username} is blocked', { username })} headingRef={focusOnMount}>
       <p className="mt-2 text-gray-700">
-        You do not take part. {username} does not notice that you have blocked them. You can undo it
-        on your <Link to="account">account page</Link>.{' '}
-        <Link to="landing">Go to the home page</Link>
+        <Trans
+          text="You do not take part. {username} does not notice that you have blocked them. You can undo it on your {link}. {link2}"
+          username={username}
+          link={<Link to="account">{t('account page')}</Link>}
+          link2={<Link to="landing">{t('Go to the home page')}</Link>}
+        />
       </p>
     </Page>
   )
@@ -292,25 +304,27 @@ function Invitation({ link, onLoaded }: { link: string; onLoaded: () => void }) 
   if (hasDeclined) return <Declined />
   if (blocked) return <Blocked username={blocked} />
   if (failure) return <Failed failure={failure} link={link} onRetry={() => void look()} />
-  if (!offer?.claim) return <Page title="Loading…">{null}</Page>
+  if (!offer?.claim) return <Page title={t('Loading…')}>{null}</Page>
   if (offer.joined) {
     const isOwn = hasAccount(account) && offer.inviter.username === account.username
     return (
       <Page
-        title={isOwn ? 'This link is for somebody else' : 'You take part already'}
+        title={isOwn ? t('This link is for somebody else') : t('You take part already')}
         headingRef={focusOnMount}
       >
         <p className="mt-2 text-gray-700">
           {isOwn
-            ? 'You have made this invitation. Send the link to the person whom you want to invite. '
-            : 'Each person needs a link of their own. '}
+            ? t(
+                'You have made this invitation. Send the link to the person whom you want to invite.'
+              )
+            : t('Each person needs a link of their own.')}{' '}
           <Link to="claims" suffix={`/${offer.joined}`}>
-            Open the wager
+            {t('Open the wager')}
           </Link>
         </p>
         <div className="mt-4 space-y-4 text-gray-700">
           <Typed link={link}>
-            This is what you typed here last. Compare it with your numbers in the wager:
+            {t('This is what you typed here last. Compare it with your numbers in the wager:')}
           </Typed>
         </div>
       </Page>
@@ -337,7 +351,7 @@ function typedText({ numbers, note, maxBet, about: { outcomes, stakes } }: Draft
       outcomes.map((label, id) => ({ id, label })),
       probabilities
     ),
-    `Up to ${amountInWords(toAmount(maxBet), stakes)}`,
+    t('Up to {amount}', { amount: amountInWords(toAmount(maxBet), stakes) }),
     note.trim(),
   ]
     .filter(Boolean)
@@ -531,7 +545,7 @@ function JoinForm({
               {t('When does it start?')}
             </summary>
             <p>
-              {t(WHEN_IT_STARTS)}{' '}
+              {whenItStarts()}{' '}
               {claim.groups.length > 0
                 ? t('After that, all who take part and the groups see them, and the wager counts.')
                 : t('After that, all who take part see them, and the wager counts.')}

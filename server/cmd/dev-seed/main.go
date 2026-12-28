@@ -541,7 +541,7 @@ func hundredths(n float64) int64 { return int64(math.Round(n * 100)) }
 func (s *seeder) link(ctx context.Context, email string) (string, error) {
 	s.clock = s.today.Add(linkLife)
 	var inbox mailbox
-	if _, err := auth.New(s.Store, &inbox, s.cfg.baseURL, s.now).StartLogin(ctx, email, "dev-seed"); err != nil {
+	if _, err := auth.New(s.Store, &inbox, s.cfg.baseURL, s.now).StartLogin(ctx, email, "dev-seed", "en"); err != nil {
 		return "", err
 	}
 	for line := range strings.Lines(inbox.body) {

@@ -78,33 +78,41 @@ func (q *Queue) takeResult(ctx context.Context, without []int64) (next outgoing,
 
 // resultMessage has only the username of the sender, as with invitations: a claim or an outcome can say anything.
 func (q *Queue) resultMessage(m store.ProposalMail, token string) mail.Message {
-	sender := "Somebody"
+	language := mail.Language(m.Language)
+	sender := language.Of("Somebody", "Jemand")
 	if m.Sender != "" {
-		sender = "The user " + m.Sender
+		sender = language.Of("The user ", "") + m.Sender
 	}
-	question, about := "do you agree with the result of your wager?", "has said on HowSure what happened in a wager with you"
+	subject := language.Of("Do you agree with the result of your wager?", "Stimmst du dem Ergebnis deiner Wette zu?")
+	about := language.Of("has said on HowSure what happened in a wager with you", "hat auf HowSure gesagt, wie eine Wette mit dir ausgegangen ist")
 	switch m.Kind {
 	case store.ChangeProposal:
-		question, about = "do you agree with another text for your wager?", "wants to change the text of a wager with you on HowSure"
+		subject = language.Of("Do you agree with another text for your wager?", "Stimmst du einem anderen Text für deine Wette zu?")
+		about = language.Of("wants to change the text of a wager with you on HowSure", "will auf HowSure den Text einer Wette mit dir ändern")
 	case store.ShareProposal:
-		question, about = "do you agree with who sees your wager?", "wants to change on HowSure which group sees a wager with you"
+		subject = language.Of("Do you agree with who sees your wager?", "Stimmst du zu, wer deine Wette sieht?")
+		about = language.Of("wants to change on HowSure which group sees a wager with you", "will auf HowSure ändern, welche Gruppe eine Wette mit dir sieht")
 	}
-	subject := "D" + question[1:]
-	deadline := "within 7 days"
+	days := 7
 	if m.IsReminder {
-		subject = "Reminder: " + question
-		deadline = "within 2 days"
+		subject = language.Of("Reminder: d"+subject[1:], "Erinnerung: "+subject)
+		days = 2
 	}
-	silence := "Nothing is decided without your answer."
+	silence := language.Of("Nothing is decided without your answer.", "Ohne deine Antwort wird nichts entschieden.")
 	if m.SilenceCounts {
-		silence = fmt.Sprintf("If you do not answer %s, that counts as a yes.", deadline)
+		silence = fmt.Sprintf(language.Of("If you do not answer within %d days, that counts as a yes.",
+			"Wenn du nicht innerhalb von %d Tagen antwortest, zählt das als Ja."), days)
 	}
 	return mail.Message{
 		To:      m.Email,
 		Subject: subject,
-		Body: fmt.Sprintf("%s %s.\n\n"+
-			"See it, and say whether you agree:\n%s/claims/%s\n\n%s\n\n"+
-			"To get no more mails about results and other questions, open this link:\n%[3]s/results#%[6]s\n",
+		Body: fmt.Sprintf(language.Of(
+			"%s %s.\n\n"+
+				"See it, and say whether you agree:\n%s/claims/%s\n\n%s\n\n"+
+				"To get no more mails about results and other questions, open this link:\n%[3]s/results#%[6]s\n",
+			"%s %s.\n\n"+
+				"Sieh es dir an, und sag, ob du zustimmst:\n%s/claims/%s\n\n%s\n\n"+
+				"Um keine Mails über Ergebnisse und andere Fragen mehr zu bekommen, öffne diesen Link:\n%[3]s/results#%[6]s\n"),
 			sender, about, q.baseURL, m.ClaimID, silence, token),
 	}
 }

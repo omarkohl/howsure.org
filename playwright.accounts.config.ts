@@ -53,6 +53,9 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [['html', { outputFolder: './playwright-report-accounts' }]],
   use: {
+    // Language and currency come from the browser
+    locale: 'en-US',
+    timezoneId: 'UTC',
     baseURL: urlFor('chromium'),
     trace: 'on-first-retry',
   },

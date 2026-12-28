@@ -132,7 +132,7 @@ describe('answered without a connection', () => {
     await first.arrive()
     const refusal = await screen.findByRole('region', { name: 'Not saved' })
     expect(refusal).toHaveTextContent('Yes 10%')
-    expect(refusal).toHaveTextContent('The round has started or ended')
+    expect(refusal).toHaveTextContent('The wager has started or ended')
     expect(sent(ANSWER)).toHaveLength(1)
   })
 

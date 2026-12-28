@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { chooseLanguage, listOf, plural, preferredLanguage, setLanguage, t } from '.'
+import { chooseLanguage, listOf, plural, preferredLanguage, setLanguage, t, translated } from '.'
 import Trans from './Trans'
 import de from './de'
 
@@ -13,8 +13,10 @@ afterEach(async () => {
 const speaks = (...tags: string[]) => vi.spyOn(navigator, 'languages', 'get').mockReturnValue(tags)
 
 describe('the language', () => {
-  it('is English until the user chooses another one, as not all pages have another one', () => {
-    speaks('de-CH', 'en')
+  it('is the first one of the browser that the site has', () => {
+    speaks('fr-CH', 'de-CH', 'en')
+    expect(preferredLanguage()).toBe('de')
+    speaks('fr')
     expect(preferredLanguage()).toBe('en')
   })
 
@@ -23,6 +25,34 @@ describe('the language', () => {
     expect(preferredLanguage()).toBe('de')
     expect(document.documentElement.lang).toBe('de')
     expect(t('Language')).toBe('Sprache')
+  })
+})
+
+describe('what the server says', () => {
+  it('has a translation, also with values in it', async () => {
+    await setLanguage('de')
+    expect(translated('This name is taken.')).toBe('Dieser Name ist vergeben.')
+    expect(translated('A claim has 2 to 20 outcomes.')).toBe('Eine Aussage hat 2 bis 20 Antworten.')
+    expect(translated('Something new.')).toBe('Something new.')
+  })
+
+  it('is all translated', async () => {
+    await setLanguage('de')
+    const files = import.meta.glob<string>(
+      [
+        '../../server/internal/{api,claims,groups,auth}/*.go',
+        '!../../server/internal/**/*_test.go',
+        '!../../server/internal/auth/a*.go', // mails
+      ],
+      { query: '?raw', import: 'default', eager: true }
+    )
+    const texts = Object.values(files).flatMap(code =>
+      [...code.matchAll(/"([A-Z][^"\n]{10,}[.?])"/g)].map(([, text]) =>
+        text.replace(/%[ds]/g, '7').replace(/%%/g, '%')
+      )
+    )
+    expect(texts.length).toBeGreaterThan(50)
+    expect(texts.filter(text => translated(text) === text)).toEqual([])
   })
 })
 

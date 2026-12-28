@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { getAccount, hasAccount } from './account'
 import type { NewInvitation } from './bets'
 import { toNewClaim, type Claim } from './claims'
@@ -45,17 +46,22 @@ export function problemOf(change: Change): string | null {
 export function problemOfInvitation({ kind, text }: NewInvitation): string | null {
   const account = getAccount()
   const typed = text.trim().toLowerCase()
-  if (!typed) return 'Say whom you want to invite.'
+  if (!typed) return t('Say whom you want to invite.')
   switch (kind) {
     case 'username':
-      if (hasAccount(account) && typed === account.username) return 'You cannot invite yourself.'
+      if (hasAccount(account) && typed === account.username) return t('You cannot invite yourself.')
       return /^[a-z0-9_-]{3,20}$/.test(typed)
         ? null
-        : `${typed} is not a username. If you do not know it, use the email address, or add them as a guest.`
+        : t(
+            '{typed} is not a username. If you do not know it, use the email address, or add them as a guest.',
+            { typed }
+          )
     case 'email':
-      return /^[^\s@]+@[^\s@]+$/.test(typed) ? null : `${typed} is not an email address.`
+      return /^[^\s@]+@[^\s@]+$/.test(typed)
+        ? null
+        : t('{typed} is not an email address.', { typed })
     case 'link':
-      return length(typed) > 50 ? 'A name is longer than 50 characters.' : null
+      return length(typed) > 50 ? t('A name is longer than 50 characters.') : null
   }
 }
 
@@ -66,7 +72,7 @@ export function problemOfOwn(own: {
   note: string
 }): string | null {
   if (own.maxBet < 1 || own.maxBet > MOST) {
-    return 'The amount must be between 0.01 and 99,999,999.99.'
+    return t('The amount must be between 0.01 and 99,999,999.99.')
   }
   return problemOfNumbers(own)
 }
@@ -100,23 +106,23 @@ function problemOfBet({
 }): string | null {
   const names = guests.flatMap(g => (g.name === undefined ? [] : [g.name.toLowerCase()]))
   const nobody =
-    names.length === 1 ? 'The other person needs a name.' : 'Each of the others needs a name.'
+    names.length === 1 ? t('The other person needs a name.') : t('Each of the others needs a name.')
   if (names.includes('')) return nobody
   const isTaken = (name: string) => taken.some(other => other?.toLowerCase() === name)
   if (names.some((name, i) => names.indexOf(name) < i || isTaken(name))) {
-    return 'Two people have the same name. Nobody could tell who has to pay.'
+    return t('Two people have the same name. Nobody could tell who has to pay.')
   }
-  if (names.some(name => length(name) > 50)) return 'A name is longer than 50 characters.'
+  if (names.some(name => length(name) > 50)) return t('A name is longer than 50 characters.')
   const account = getAccount()
   const username = hasAccount(account) ? account.username.toLowerCase() : ''
   if (names.some(name => name === 'you' || name === username)) {
-    return 'Another person cannot have your name.'
+    return t('Another person cannot have your name.')
   }
   const invited = invitations.map(i => i.text.toLowerCase())
   return (
     invitations.map(problemOfInvitation).find(Boolean) ??
     (invited.some((name, i) => names.includes(name) || invited.indexOf(name) < i)
-      ? 'You have the same person twice.'
+      ? t('You have the same person twice.')
       : null) ??
     (own ? problemOfOwn(own) : null) ??
     problemOfAll(guests)
@@ -127,25 +133,25 @@ const MOST = 99_999_999_99
 const length = (text: string) => [...text].length
 
 function problemOfText({ text, details = '' }: { text: string; details?: string }): string | null {
-  if (!text.trim()) return 'The claim is empty.'
-  if (length(text) > 500) return 'The claim is longer than 500 characters.'
-  if (length(details) > 5000) return 'The details are longer than 5000 characters.'
+  if (!text.trim()) return t('The claim is empty.')
+  if (length(text) > 500) return t('The claim is longer than 500 characters.')
+  if (length(details) > 5000) return t('The details are longer than 5000 characters.')
   return null
 }
 
 function problemOfLabels(labels: string[]): string | null {
-  if (labels.includes('')) return 'An outcome has no name.'
+  if (labels.includes('')) return t('An outcome has no name.')
   if (labels.some(label => length(label) > 100)) {
-    return 'The name of an outcome is longer than 100 characters.'
+    return t('The name of an outcome is longer than 100 characters.')
   }
-  if (new Set(labels).size < labels.length) return 'Two outcomes have the same name.'
+  if (new Set(labels).size < labels.length) return t('Two outcomes have the same name.')
   return null
 }
 
 function problemOfNumbers({ probabilities, note }: { probabilities: number[]; note: string }) {
   if (probabilities.reduce((sum, p) => sum + p, 0) !== 10_000) {
-    return 'The numbers must add up to 100%.'
+    return t('The numbers must add up to 100%.')
   }
-  if (length(note) > 2000) return 'The note is longer than 2000 characters.'
+  if (length(note) > 2000) return t('The note is longer than 2000 characters.')
   return null
 }

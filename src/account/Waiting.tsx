@@ -1,3 +1,5 @@
+import Trans from '../i18n/Trans'
+import { t } from '../i18n'
 import { useRef, useState, type ReactNode } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
@@ -39,21 +41,22 @@ export default function Waiting({
           key={item.key}
           item={item}
           onDone={() => {
-            drop(item, 'This is the version of the server.')
+            drop(item, t('This is the version of the server.'))
             noteDelivery()
           }}
         />
       ))}
       {waiting.length > 0 && (
         <section
-          aria-label="Waiting to be sent"
+          aria-label={t('Waiting to be sent')}
           className="mt-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3"
         >
-          <h2 className="font-semibold">Waiting to be sent</h2>
+          <h2 className="font-semibold">{t('Waiting to be sent')}</h2>
           <p>
-            Saved on this device. It is sent on its own when there is a connection and this app is
-            open. The time at which you saved it counts, but the time at which the server gets it is
-            shown too. {children}
+            <Trans
+              text="Saved on this device. It is sent on its own when there is a connection and this app is open. The time at which you saved it counts, but the time at which the server gets it is shown too. {children}"
+              children={children}
+            />
           </p>
           <ul>
             {waiting.map(item => (
@@ -66,10 +69,13 @@ export default function Waiting({
                 <div className="shrink-0">
                   <Button
                     look="quiet"
-                    name={`Discard “${linesOf(item.change)[0].join(': ')}” for “${titleOf(item.change)}”`}
+                    name={t('Discard “{value}” for “{titleOf}”', {
+                      value: linesOf(item.change)[0].join(': '),
+                      titleOf: titleOf(item.change),
+                    })}
                     onClick={() => setAsked(item)}
                   >
-                    Discard
+                    {t('Discard')}
                   </Button>
                 </div>
               </li>
@@ -81,14 +87,17 @@ export default function Waiting({
       <ConfirmDialog
         isOpen={asked !== null}
         onClose={() => setAsked(null)}
-        onConfirm={() => asked && drop(asked, 'It is discarded.')}
-        title="Discard this change?"
+        onConfirm={() => asked && drop(asked, t('It is discarded.'))}
+        title={t('Discard this change?')}
         message={
           asked
-            ? `“${linesOf(asked.change)[0].join(': ')}” for “${titleOf(asked.change)}” is only on this device. You cannot undo this.`
+            ? t('“{value}” for “{titleOf}” is only on this device. You cannot undo this.', {
+                value: linesOf(asked.change)[0].join(': '),
+                titleOf: titleOf(asked.change),
+              })
             : ''
         }
-        confirmLabel="Discard"
+        confirmLabel={t('Discard')}
       />
     </div>
   )
@@ -124,29 +133,36 @@ function Refused({ item, onDone }: { item: Item; onDone: () => void }) {
   }
   return (
     <section
-      aria-label="Not saved"
+      aria-label={t('Not saved')}
       className="mt-6 space-y-2 rounded-lg border border-red-300 bg-red-50 px-4 py-3"
     >
       <h2 className="font-semibold">
-        {isConflict ? 'Changed on the server in the meantime' : 'The server did not take this'}
+        {isConflict
+          ? t('Changed on the server in the meantime')
+          : t('The server did not take this')}
       </h2>
       <p role="alert">
         {isConflict
-          ? 'Somewhere else, for example on another device, the same was changed. So this was not saved. Copy what you still need, then load the version of the server.'
-          : `${item.problem!.message} Copy what you still need.`}
+          ? t(
+              'Somewhere else, for example on another device, the same was changed. So this was not saved. Copy what you still need, then load the version of the server.'
+            )
+          : t('{message} Copy what you still need.', { message: item.problem!.message })}
       </p>
       <p className="rounded-md border border-gray-300 bg-white p-3 wrap-anywhere whitespace-pre-wrap">
         {text}
       </p>
-      <p className="text-gray-700">You saved this on {formatTime(item.madeAt / 1000)}.</p>
+      <p className="text-gray-700">
+        {t('You saved this on {time}.', { time: formatTime(item.madeAt / 1000) })}
+      </p>
       <div className="flex flex-wrap gap-3">
-        <Button onClick={() => void copy()}>Copy</Button>
+        <Button onClick={() => void copy()}>{t('Copy')}</Button>
         <Button look="primary" onClick={onDone}>
-          {isConflict ? 'Load the version of the server' : 'Remove it here'}
+          {isConflict ? t('Load the version of the server') : t('Remove it here')}
         </Button>
       </div>
       <p role="status">
-        {copied !== null && (copied ? 'Copied.' : 'Could not copy it. Select the text above.')}
+        {copied !== null &&
+          (copied ? t('Copied.') : t('Could not copy it. Select the text above.'))}
       </p>
     </section>
   )

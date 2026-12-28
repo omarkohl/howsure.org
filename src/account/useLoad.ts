@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { getOwner } from './account'
 import { addressOf, ApiError, call, type InputOf, type Readable, type ResultOf } from './api'
@@ -51,7 +52,10 @@ function explained(error: ApiError): ApiError {
   if (error.code !== 'offline') return error
   return new ApiError(
     'offline',
-    `${error.message} This is not on this device yet: without a connection you can read what is open, and what you have opened before.`
+    t(
+      '{message} This is not on this device yet: without a connection you can read what is open, and what you have opened before.',
+      { message: error.message }
+    )
   )
 }
 

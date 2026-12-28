@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { call } from './api'
@@ -22,7 +23,7 @@ import { isUnsent } from './outbox'
 import { formatScore } from './score'
 import { cancelOf, isInRound, proposalOf, whatIsAsked, type Round } from './proposals'
 import { asUser } from './session'
-import { groupsSee, isOwn, whoSees } from './sharing'
+import { groupsSeeDeletion, isOwn, whoSees } from './sharing'
 import { Button, ErrorText } from '../ui'
 import { useRequest } from './useRequest'
 
@@ -49,7 +50,7 @@ export default function ClaimLog({
   const moments = claim.entries.filter(
     (e, i) => e.round === null || claim.entries.findIndex(other => other.round === e.round) === i
   )
-  const see = groupsSee(claim, 'still ')
+
   const items = [
     ...moments.map(entry => ({ entry, createdAt: entry.createdAt })),
     ...claim.deletedEntries.map(deleted => ({ ...deleted, entry: null })),
@@ -64,7 +65,7 @@ export default function ClaimLog({
           if (!entry) {
             return (
               <li key={`deleted ${i}`} className="px-3 text-sm wrap-anywhere text-gray-700">
-                Entry of {formatTime(countsFrom(item))} deleted
+                {t('Entry of {time} deleted', { time: formatTime(countsFrom(item)) })}
                 {isWager(claim) && !isOwn(claim, item) && `, ${nameIn(claim, item.participant)}`}
               </li>
             )
@@ -87,13 +88,22 @@ export default function ClaimLog({
         isOpen={asked !== null}
         onClose={() => setAsked(null)}
         onConfirm={() => asked && remove(asked)}
-        title="Delete this entry?"
+        title={t('Delete this entry?')}
         message={
           asked
-            ? `“${inWords(claim.outcomes, asked.probabilities)}” of ${formatTime(countsFrom(asked))} will be gone. You cannot undo this.${see ? ` ${see} that there was an entry, and when.` : ''}${claim.score !== null && countsFor(claim, asked) ? ' Your score changes with it.' : ''}`
+            ? [
+                t('“{numbers}” of {time} will be gone. You cannot undo this.', {
+                  numbers: inWords(claim.outcomes, asked.probabilities),
+                  time: formatTime(countsFrom(asked)),
+                }),
+                groupsSeeDeletion(claim),
+                claim.score !== null && countsFor(claim, asked) && t('Your score changes with it.'),
+              ]
+                .filter(Boolean)
+                .join(' ')
             : ''
         }
-        confirmLabel="Delete"
+        confirmLabel={t('Delete')}
       />
     </>
   )
@@ -115,15 +125,15 @@ function EntryCard({
         <p className="text-xs wrap-anywhere text-gray-600">
           <Times receivedAt={entry.createdAt} madeAt={entry.madeAt} />
           {who && ` · ${who}`}
-          {isUnsent(entry) && ' · waiting to be sent'}
+          {isUnsent(entry) && ` · ${t('waiting to be sent')}`}
         </p>
         {entry.mayDelete && (
           <Button
             look="quiet"
-            name={`Delete the entry of ${formatTime(countsFrom(entry))}`}
+            name={t('Delete the entry of {time}', { time: formatTime(countsFrom(entry)) })}
             onClick={onDelete}
           >
-            Delete
+            {t('Delete')}
           </Button>
         )}
       </div>
@@ -149,9 +159,11 @@ function WaitingCard({ claim, round }: { claim: Claim; round: number }) {
   return (
     <>
       <p className="text-xs text-gray-600">
-        {formatTime(claim.waiting!.createdAt)} · only you see these numbers
+        {t('{time} · only you see these numbers', { time: formatTime(claim.waiting!.createdAt) })}
       </p>
-      <h2 className="mt-1 text-sm font-semibold text-gray-900">Wager · waiting for answers</h2>
+      <h2 className="mt-1 text-sm font-semibold text-gray-900">
+        {t('Wager · waiting for answers')}
+      </h2>
       <ul className="mt-2 space-y-2 text-sm text-gray-900">
         {claim.entries
           .filter(entry => entry.round === round)
@@ -215,13 +227,14 @@ function RoundCard({
   const betOf = ({ maxBet, payout, brier }: Bet, isYou: boolean): string | undefined => {
     if (payout !== null && brier !== null) {
       const amount = amountInWords(Math.abs(payout), stakes)
-      const verb = payout > 0 ? 'win' : 'lose'
-      const won = payout === 0 ? 'nothing to pay' : `${verb}${isYou ? '' : 's'} ${amount}`
-      return `${won}, Brier score ${formatScore(brier)}`
+      const won = payout === 0 ? t('nothing to pay') : payoutInWords(payout > 0, isYou, amount)
+      return t('{won}, Brier score {value}', { won, value: formatScore(brier) })
     }
     // The lowest amount counts for all, and the heading says it
     return maxBet > most
-      ? `${isYou ? 'were' : 'was'} ready to bet ${amountInWords(maxBet, stakes)}`
+      ? isYou
+        ? t('were ready to bet {amount}', { amount: amountInWords(maxBet, stakes) })
+        : t('was ready to bet {amount}', { amount: amountInWords(maxBet, stakes) })
       : undefined
   }
   const said = (
@@ -249,28 +262,28 @@ function RoundCard({
             madeAt={entryIn(claim, round, round.participants[0].participant).madeAt}
           />
         ) : (
-          `Started ${formatTime(round.revealedAt)}`
+          t('Started {time}', { time: formatTime(round.revealedAt) })
         )}
       </p>
       <h2 className="mt-1 text-sm font-semibold text-gray-900">
-        Wager · up to {amountInWords(most, stakes)} each
-        {round.cancelledAt !== null && ' · cancelled'}
+        {t('Wager · up to {amount} each', { amount: amountInWords(most, stakes) })}
+        {round.cancelledAt !== null && ` · ${t('cancelled')}`}
       </h2>
       {round.cancelledAt !== null ? (
         <p className="text-sm text-gray-700">
-          Since {formatTime(round.cancelledAt)}. Nobody pays anything for it.
+          {t('Since {time}. Nobody pays anything for it.', { time: formatTime(round.cancelledAt) })}
         </p>
       ) : (
         !round.counts && (
           <p className="text-sm text-gray-700">
-            It does not count: when it started, the result was known already.
+            {t('It does not count: when it started, the result was known already.')}
           </p>
         )
       )}
       {said}
       {round.mayCancel ? (
         <Button look="quiet" onClick={onCancel}>
-          Cancel the wager
+          {t('Cancel the wager')}
         </Button>
       ) : (
         <WhyNotCancel claim={claim} round={round} />
@@ -286,10 +299,20 @@ function WhyNotCancel({ claim, round }: { claim: Claim; round: Round }) {
   const asked = whatIsAsked(claim)
   const why =
     open?.round === round.number
-      ? 'It is proposed to cancel the bet: see above.'
+      ? t('It is proposed to cancel the wager: see above.')
       : asked
-        ? `First all have to decide ${asked}: see above. After that, you can propose to cancel the wager.`
+        ? t(
+            'First all have to decide {asked}: see above. After that, you can propose to cancel the wager.',
+            { asked }
+          )
         : proposalOf(claim) &&
-          'While a result is proposed, nobody can cancel the wager. If you want that, do not agree, or withdraw the proposal.'
+          t(
+            'While a result is proposed, nobody can cancel the wager. If you want that, do not agree, or withdraw the proposal.'
+          )
   return why && <p className="mt-2 text-sm text-gray-700">{why}</p>
+}
+
+function payoutInWords(isWon: boolean, isYou: boolean, amount: string): string {
+  if (isYou) return isWon ? t('win {amount}', { amount }) : t('lose {amount}', { amount })
+  return isWon ? t('wins {amount}', { amount }) : t('loses {amount}', { amount })
 }

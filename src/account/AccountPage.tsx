@@ -1,3 +1,4 @@
+import { t, type Text } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import Link from '../Link'
 import BlockedPeople from './BlockedPeople'
@@ -60,7 +61,9 @@ export default function AccountPage() {
         present={account.displayName ?? ''}
         onChanged={name => {
           setMessage(
-            name ? `Your name is ${name} now.` : 'You have no name now, only your username.'
+            name
+              ? t('Your name is {name} now.', { name })
+              : t('You have no name now, only your username.')
           )
           close()
         }}
@@ -74,7 +77,7 @@ export default function AccountPage() {
         kind="username"
         present={account.username}
         onChanged={username => {
-          setMessage(`Your username is ${username} now.`)
+          setMessage(t('Your username is {username} now.', { username }))
           close()
         }}
         onCancel={close}
@@ -86,7 +89,10 @@ export default function AccountPage() {
       <ChangeAddress
         onChanged={address => {
           setMessage(
-            `Your address is changed. From now on, the mails to log in go to ${address}. Devices that are logged in stay so.`
+            t(
+              'Your address is changed. From now on, the mails to log in go to {address}. Devices that are logged in stay so.',
+              { address }
+            )
           )
           close()
         }}
@@ -97,68 +103,76 @@ export default function AccountPage() {
   if (view === 'delete') {
     if (email) return <DeleteAccount email={email} onCancel={close} />
     return (
-      <Page title="Delete account">
-        <OfflineNote>You cannot delete the account without it.</OfflineNote>
-        <p className="mt-4 text-gray-600">Loading…</p>
+      <Page title={t('Delete account')}>
+        <OfflineNote>{t('You cannot delete the account without it.')}</OfflineNote>
+        <p className="mt-4 text-gray-600">{t('Loading…')}</p>
       </Page>
     )
   }
   return (
-    <Page title="Account" headingRef={headingRef}>
+    <Page title={t('Account')} headingRef={headingRef}>
       <div role="status" className="text-sm wrap-anywhere text-gray-900">
         {message && <p className="mt-2">{message}</p>}
       </div>
-      <OfflineNote>You cannot change something here, or log out, without it.</OfflineNote>
+      <OfflineNote>{t('You cannot change something here, or log out, without it.')}</OfflineNote>
       {hasAccount(account) && <OwnPicture username={account.username} />}
       <dl className="mt-4 space-y-3">
         {hasAccount(account) && (
           <div>
-            <dt className="text-sm text-gray-600">Name, shown instead of your username</dt>
+            <dt className="text-sm text-gray-600">{t('Name, shown instead of your username')}</dt>
             <dd className="flex flex-wrap items-center gap-x-4 text-gray-900">
-              <span className="wrap-anywhere">{account.displayName ?? 'None yet'}</span>
+              <span className="wrap-anywhere">{account.displayName ?? t('None yet')}</span>
               {account.displayName ? (
-                <Button look="quiet" name="Change name" onClick={() => openForm('name')}>
-                  Change
+                <Button look="quiet" name={t('Change name')} onClick={() => openForm('name')}>
+                  {t('Change')}
                 </Button>
               ) : (
-                <Button look="quiet" name="Add name" onClick={() => openForm('name')}>
-                  Add
+                <Button look="quiet" name={t('Add name')} onClick={() => openForm('name')}>
+                  {t('Add')}
                 </Button>
               )}
             </dd>
           </div>
         )}
         <div>
-          <dt className="text-sm text-gray-600">Username, nobody else has the same one</dt>
+          <dt className="text-sm text-gray-600">{t('Username, nobody else has the same one')}</dt>
           <dd className="flex flex-wrap items-center gap-x-4 text-gray-900">
             {hasAccount(account) ? (
               <>
                 <span className="break-all">{account.username}</span>
-                <Button look="quiet" name="Change username" onClick={() => openForm('username')}>
-                  Change
+                <Button
+                  look="quiet"
+                  name={t('Change username')}
+                  onClick={() => openForm('username')}
+                >
+                  {t('Change')}
                 </Button>
               </>
             ) : (
               <>
-                <span>None yet.</span> <Link to="login">Choose one</Link>
+                <span>{t('None yet.')}</span> <Link to="login">{t('Choose one')}</Link>
               </>
             )}
           </dd>
         </div>
         {email && (
           <div>
-            <dt className="text-sm text-gray-600">Email address, only you see it</dt>
+            <dt className="text-sm text-gray-600">{t('Email address, only you see it')}</dt>
             <dd className="flex flex-wrap items-center gap-x-4 text-gray-900">
               <span className="break-all">{email}</span>
-              <Button look="quiet" name="Change email address" onClick={() => openForm('email')}>
-                Change
+              <Button
+                look="quiet"
+                name={t('Change email address')}
+                onClick={() => openForm('email')}
+              >
+                {t('Change')}
               </Button>
             </dd>
           </div>
         )}
       </dl>
       {account.kind === 'in' && account.remindResult !== undefined && (
-        <Section title="Mails">
+        <Section title={t('Mails')}>
           <MailSetting kind="remindResult" isOn={account.remindResult} onMessage={setMessage} />
           <MailSetting
             kind="mailInvitation"
@@ -170,23 +184,26 @@ export default function AccountPage() {
       )}
       <DeviceSection />
       {account.kind === 'in' && <BlockedPeople />}
-      <Section title="Log out">
-        <Waiting>Logging out deletes this.</Waiting>
-        <Unsaved>Logging out deletes this.</Unsaved>
+      <Section title={t('Log out')}>
+        <Waiting>{t('Logging out deletes this.')}</Waiting>
+        <Unsaved>{t('Logging out deletes this.')}</Unsaved>
         <LogOut />
       </Section>
-      <Section title="Your data">
+      <Section title={t('Your data')}>
         <p className="text-sm text-gray-700">
-          One file with everything that this site has stored about you.
+          {t('One file with everything that this site has stored about you.')}
         </p>
         <ExportButton />
-        {email && <Button onClick={() => openForm('delete')}>Delete account</Button>}
+        {email && <Button onClick={() => openForm('delete')}>{t('Delete account')}</Button>}
       </Section>
     </Page>
   )
 }
 
-const MAILS = {
+const MAILS: Record<
+  'remindResult' | 'mailInvitation' | 'mailResult',
+  { label: Text; on: Text; off: Text }
+> = {
   remindResult: {
     label:
       'Send me a mail when the day has come on which I expect a result, one for each prediction or wager',
@@ -228,7 +245,7 @@ function MailSetting({
       } finally {
         setChosen(null)
       }
-      onMessage(isOn ? off : on)
+      onMessage(t(isOn ? off : on))
     })
   return (
     <>
@@ -239,7 +256,7 @@ function MailSetting({
           onChange={change}
           className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
         />
-        <span>{label}</span>
+        <span>{t(label)}</span>
       </label>
       {error && <ErrorText>{error}</ErrorText>}
     </>

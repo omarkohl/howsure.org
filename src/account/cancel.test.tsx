@@ -112,7 +112,7 @@ describe('proposing to cancel a round', () => {
     expect(await screen.findByText(/^You propose to cancel the wager\./)).toBeVisible()
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
     expect(sent(PROPOSE)).toMatchObject([{ kind: 'cancel', round: 1, version: 3 }])
-    expect(await screen.findByText(/It is proposed to cancel the bet: see/)).toBeVisible()
+    expect(await screen.findByText(/It is proposed to cancel the wager: see/)).toBeVisible()
   })
 
   it('happens at once if nobody else in the round has an account', async () => {
@@ -203,11 +203,11 @@ describe('a round that somebody wants to cancel', () => {
   it('stays after one no', async () => {
     server[CLAIM] = ok(toCancel(null))
     await visit('/claims/RAIN')
-    await click('See the whole wager')
-    await click('I do not agree')
-    expect(await dialog()).toHaveTextContent('Your no ends the proposal, and the wager counts')
+    expect(await card('Chau proposes to cancel the wager')).toHaveTextContent(
+      'If you do not agree, everything stays as it is.'
+    )
     server[VOTE] = ok({ ...WAGER, version: 5 })
-    await confirm('I do not agree')
+    await click('I do not agree')
     expect(
       await screen.findByText('The wager is not cancelled: the proposal is over.')
     ).toBeVisible()
@@ -217,6 +217,7 @@ describe('a round that somebody wants to cancel', () => {
   it('counts if somebody proposes a result, which the form says', async () => {
     server[CLAIM] = ok(toCancel(null))
     await visit('/claims/RAIN')
+    await click('See the whole wager')
     await click('Resolve')
     expect(await screen.findByText(/That ends with your proposal: the wager counts/)).toBeVisible()
   })

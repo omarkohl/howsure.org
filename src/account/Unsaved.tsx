@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useRef, useState, type ReactNode } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
@@ -32,7 +33,7 @@ export default function Unsaved({
           className="mt-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3"
         >
           <h2 id="unsaved" className="font-semibold">
-            Not saved yet
+            {t('Not saved yet')}
           </h2>
           <p>{children}</p>
           <ul>
@@ -47,10 +48,10 @@ export default function Unsaved({
                 <div className="shrink-0">
                   <Button
                     look="quiet"
-                    name={`Discard “${titleOf(draft)}”`}
+                    name={t('Discard “{titleOf}”', { titleOf: titleOf(draft) })}
                     onClick={() => setAsked(draft)}
                   >
-                    Discard
+                    {t('Discard')}
                   </Button>
                 </div>
               </li>
@@ -58,17 +59,21 @@ export default function Unsaved({
           </ul>
         </section>
       )}
-      <p role="status">{isDiscarded && 'It is discarded.'}</p>
+      <p role="status">{isDiscarded && t('It is discarded.')}</p>
       <ConfirmDialog
         isOpen={asked !== null}
         onClose={() => setAsked(null)}
         onConfirm={() => asked && discard(asked)}
-        title="Discard this prediction?"
-        message={asked ? `“${titleOf(asked)}” was never saved. You cannot undo this.` : ''}
-        confirmLabel="Discard"
+        title={t('Discard this prediction?')}
+        message={
+          asked
+            ? t('“{titleOf}” was never saved. You cannot undo this.', { titleOf: titleOf(asked) })
+            : ''
+        }
+        confirmLabel={t('Discard')}
       />
     </div>
   )
 }
 
-const titleOf = ({ text }: UnsavedDraft) => text.trim() || 'A prediction without a text'
+const titleOf = ({ text }: UnsavedDraft) => text.trim() || t('A prediction without a text')

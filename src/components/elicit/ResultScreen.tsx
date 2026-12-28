@@ -1,3 +1,5 @@
+import Trans from '../../i18n/Trans'
+import { t } from '../../i18n'
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import Decimal from 'decimal.js'
 import { describeBand, describeGap } from '../../domain/elicitation/format'
@@ -6,7 +8,12 @@ import { lotteryNoun } from '../../domain/elicitation/lottery'
 import { formatPercent, type Band } from '../../domain/elicitation/logOdds'
 import AdjustBelief from './AdjustBelief'
 import ShareLinks from './ShareLinks'
-import { buildTrace, type RunTrace, type TraceStep } from '../../domain/elicitation/trace'
+import {
+  buildTrace,
+  subjectOf,
+  type RunTrace,
+  type TraceStep,
+} from '../../domain/elicitation/trace'
 import { MAX_TEXT_LENGTH, type RunData } from '../../storage/elicitation'
 import { ResultTargets, type ResultTarget } from './resultTargets'
 import { Button } from '../../ui'
@@ -52,19 +59,26 @@ function buildTraceFor(run: RunData, other: boolean): RunTrace {
       })
 }
 
-/** "a 40% spinner", "an 18% spinner", "a 3% ball draw", "an 8% ball draw". */
+/** "a 40% spinner", as a phrase in a sentence */
 function spinnerOf(wedge: TraceStep['wedge']): string {
   const percent = formatPercent(wedge)
-  const article = /^(8|11(?!\d)|18(?!\d))/.test(percent) ? 'an' : 'a'
-  return `${article} ${percent} ${lotteryNoun(wedge)}`
+  const isAn = /^(8|11(?!\d)|18(?!\d))/.test(percent)
+  if (lotteryNoun(wedge) === 'spinner')
+    return isAn ? t('an {percent} spinner', { percent }) : t('a {percent} spinner', { percent })
+  return isAn ? t('an {percent} ball draw', { percent }) : t('a {percent} ball draw', { percent })
 }
 
+/** The answer with its chance. A spinner answer already names it. */
+const answerAt = (step: TraceStep) =>
+  step.choice === 'wedge'
+    ? step.answer
+    : t('{answer} at {percent}', { answer: step.answer, percent: formatPercent(step.wedge) })
+
+const inSentence = (text: string) => text[0].toLowerCase() + text.slice(1)
+
 /** A short reference to an answer for buttons and sentences ("answer 3 (preferred the claim at 40%)"). */
-function refer(step: TraceStep): string {
-  // A spinner answer already names its percentage
-  const where = step.choice === 'wedge' ? '' : ` at ${formatPercent(step.wedge)}`
-  return `answer ${step.index + 1} (${step.answer.toLowerCase()}${where})`
-}
+const refer = (step: TraceStep) =>
+  t('answer {n} ({answer})', { n: step.index + 1, answer: inSentence(answerAt(step)) })
 
 /** The range of wedges the user could not separate from the claim, from kept answers. */
 function indifferenceSpan(
@@ -139,11 +153,12 @@ export default function ResultScreen({
   const criteriaField = onCriteria && (
     <div>
       <label htmlFor={criteriaId} className="mb-1 block text-sm font-medium text-gray-700">
-        Resolution criteria (optional)
+        {t('Resolution criteria (optional)')}
       </label>
       <p className="mb-1 text-sm text-gray-600">
-        What would have to happen for the claim to count as true? Writing it down makes the claim
-        sharper, for you and for anyone you share it with.
+        {t(
+          'What would have to happen for the claim to count as true? Writing it down makes the claim sharper, for you and for anyone you share it with.'
+        )}
       </p>
       <textarea
         id={criteriaId}
@@ -163,20 +178,26 @@ export default function ResultScreen({
     <section aria-labelledby={headingId} className="mt-6 space-y-6">
       {onElicitOwn && (
         <div role="note" className="rounded-lg bg-blue-50 p-4 text-gray-800">
-          <p>This is a shared result: someone else's answers about this claim.</p>
+          <p>{t("This is a shared result: someone else's answers about this claim.")}</p>
           <div className="mt-3">
             <Button onClick={onElicitOwn} look="primary">
-              Elicit your own belief on this claim
+              {t('Elicit your own belief on this claim')}
             </Button>
           </div>
         </div>
       )}
       <p className="text-gray-800">
-        The claim: <span className="font-semibold">&ldquo;{run.claim}&rdquo;</span>
+        <Trans
+          text="The claim: {span}"
+          span={<span className="font-semibold">{t('“{text}”', { text: run.claim })}</span>}
+        />
       </p>
       {readOnlyCriteria && (
         <p className="text-gray-800">
-          Resolution criteria: <span className="font-semibold">{run.criteria}</span>
+          <Trans
+            text="Resolution criteria: {span}"
+            span={<span className="font-semibold">{run.criteria}</span>}
+          />
         </p>
       )}
 
@@ -187,18 +208,22 @@ export default function ResultScreen({
             tabIndex={-1}
             className="text-lg font-semibold text-gray-900 focus:outline-none"
           >
-            {say('Your answers don’t hang together', 'These answers don’t hang together')}
+            {say(t('Your answers don’t hang together'), t('These answers don’t hang together'))}
           </h2>
           <p className="mt-1 text-gray-800">
             {other
-              ? 'The usual cause is that the claim can mean more than one thing. The number below is still what the answers say.'
-              : 'The usual cause is that the claim can mean more than one thing. Say what would settle it below, then run it again with that in mind. The number below is still what your answers say.'}
+              ? t(
+                  'The usual cause is that the claim can mean more than one thing. The number below is still what the answers say.'
+                )
+              : t(
+                  'The usual cause is that the claim can mean more than one thing. Say what would settle it below, then run it again with that in mind. The number below is still what your answers say.'
+                )}
           </p>
           <div className="mt-3">{criteriaField}</div>
           {onRerun && (
             <div className="mt-3">
               <Button onClick={onRerun} look="primary">
-                Run it again
+                {t('Run it again')}
               </Button>
             </div>
           )}
@@ -210,7 +235,7 @@ export default function ResultScreen({
           {result ? (
             <>
               <span className="block text-sm font-medium text-gray-600">
-                {say('Your answers say the chance is', 'The answers say the chance is')}
+                {say(t('Your answers say the chance is'), t('The answers say the chance is'))}
               </span>{' '}
               <span className="mt-1 block text-5xl font-bold text-gray-900">
                 {describeBand(result.band)}
@@ -220,22 +245,27 @@ export default function ResultScreen({
             <>
               <span className="block text-sm font-medium text-gray-600">
                 {say(
-                  'You could not tell the claim from the lotteries',
-                  'The answers did not separate the claim from the lotteries'
+                  t('You could not tell the claim from the lotteries'),
+                  t('The answers did not separate the claim from the lotteries')
                 )}
               </span>{' '}
               <span className="mt-1 block text-4xl font-bold text-gray-900">
                 {span.lo.eq(span.hi)
-                  ? `at ${formatPercent(span.lo)}`
-                  : `between ${formatPercent(span.lo)} and ${formatPercent(span.hi)}`}
+                  ? t('at {percent}', { percent: formatPercent(span.lo) })
+                  : t('between {low} and {high}', {
+                      low: formatPercent(span.lo),
+                      high: formatPercent(span.hi),
+                    })}
               </span>
             </>
           ) : (
             <>
               <span className="block text-sm font-medium text-gray-600">
-                {say('Your answers say', 'The answers say')}
+                {say(t('Your answers say'), t('The answers say'))}
               </span>{' '}
-              <span className="mt-1 block text-xl font-semibold text-gray-900">No range yet</span>
+              <span className="mt-1 block text-xl font-semibold text-gray-900">
+                {t('No range yet')}
+              </span>
             </>
           )}
         </h2>
@@ -243,13 +273,13 @@ export default function ResultScreen({
           <>
             {result.pointEstimate ? (
               <p className="mt-2 text-base text-gray-700">
-                Best single guess: {formatPercent(result.pointEstimate)}
+                {t('Best single guess: {value}', { value: formatPercent(result.pointEstimate) })}
               </p>
             ) : (
               <p className="mt-2 text-base text-gray-700">
                 {say(
-                  'No single best guess: your answers only bound one side.',
-                  'No single best guess: the answers only bound one side.'
+                  t('No single best guess: your answers only bound one side.'),
+                  t('No single best guess: the answers only bound one side.')
                 )}
               </p>
             )}
@@ -257,17 +287,17 @@ export default function ResultScreen({
               <p className="mt-2 text-sm text-gray-600">
                 {oneSided
                   ? say(
-                      'This is coarse: your answers only bound one side of your belief.',
-                      'This is coarse: the answers only bound one side of the belief.'
+                      t('This is coarse: your answers only bound one side of your belief.'),
+                      t('This is coarse: the answers only bound one side of the belief.')
                     )
                   : run.stopped
                     ? say(
-                        'This is coarse: you stopped before the search was finished.',
-                        'This is coarse: the search was stopped before it was finished.'
+                        t('This is coarse: you stopped before the search was finished.'),
+                        t('This is coarse: the search was stopped before it was finished.')
                       )
                     : say(
-                        'This is coarse: answers you dropped leave the search unfinished.',
-                        'This is coarse: answers that were dropped leave the search unfinished.'
+                        t('This is coarse: answers you dropped leave the search unfinished.'),
+                        t('This is coarse: answers that were dropped leave the search unfinished.')
                       )}
               </p>
             )}
@@ -275,16 +305,24 @@ export default function ResultScreen({
         ) : span ? (
           <p className="mt-2 text-base text-gray-700">
             {say(
-              'No single best guess: you never preferred either side, which is an honest answer when you don’t know.',
-              'No single best guess: neither side was ever preferred, which is an honest answer when someone does not know.'
+              t(
+                'No single best guess: you never preferred either side, which is an honest answer when you don’t know.'
+              ),
+              t(
+                'No single best guess: neither side was ever preferred, which is an honest answer when someone does not know.'
+              )
             )}
           </p>
         ) : (
           <>
             <p className="mt-2 text-base text-gray-700">
               {say(
-                'The answers you kept don’t say which side of any of the chances offered you prefer, so there is nothing to report.',
-                'The answers that were kept don’t say which side of any of the chances offered was preferred, so there is nothing to report.'
+                t(
+                  'The answers you kept don’t say which side of any of the chances offered you prefer, so there is nothing to report.'
+                ),
+                t(
+                  'The answers that were kept don’t say which side of any of the chances offered was preferred, so there is nothing to report.'
+                )
               )}
             </p>
           </>
@@ -310,14 +348,25 @@ export default function ResultScreen({
 
       {result?.subadditivity && (
         <div role="note" className="rounded-lg bg-blue-50 p-4 text-gray-800">
-          <h3 className="font-semibold">Something to ponder</h3>
+          <h3 className="font-semibold">{t('Something to ponder')}</h3>
           <p className="mt-1">
-            {say(
-              'What you said about the claim and what you said about its being false add up to',
-              'What was said about the claim and what was said about its being false add up to'
-            )}{' '}
-            {result.subadditivity.kind === 'sub' ? 'more than 100%.' : 'less than 100%.'} The range
-            above is wider because of it.
+            {result.subadditivity.kind === 'sub'
+              ? say(
+                  t(
+                    'What you said about the claim and what you said about its being false add up to more than 100%. The range above is wider because of it.'
+                  ),
+                  t(
+                    'What was said about the claim and what was said about its being false add up to more than 100%. The range above is wider because of it.'
+                  )
+                )
+              : say(
+                  t(
+                    'What you said about the claim and what you said about its being false add up to less than 100%. The range above is wider because of it.'
+                  ),
+                  t(
+                    'What was said about the claim and what was said about its being false add up to less than 100%. The range above is wider because of it.'
+                  )
+                )}
           </p>
         </div>
       )}
@@ -325,7 +374,7 @@ export default function ResultScreen({
       {(trace.contradictions.length > 0 || trace.repeatDisagreements.length > 0) && (
         <div>
           <h3 className="text-base font-semibold text-gray-900">
-            Answers that contradict each other
+            {t('Answers that contradict each other')}
           </h3>
           <ul className="mt-2 space-y-3">
             {trace.contradictions.map(pair => {
@@ -334,7 +383,16 @@ export default function ResultScreen({
               return (
                 <ContradictionItem
                   key={`c-${pair.claimIndex}-${pair.wedgeIndex}`}
-                  text={`${say('You preferred', 'Preferred:')} ${pair.frame === 'claim' ? 'the claim' : 'the claim being false'} to ${spinnerOf(claimStep.wedge)}, but ${spinnerOf(wedgeStep.wedge)} to it.`}
+                  text={t(
+                    other
+                      ? 'Preferred: {what} to {a}, but {b} to it.'
+                      : 'You preferred {what} to {a}, but {b} to it.',
+                    {
+                      what: subjectOf(pair.frame),
+                      a: spinnerOf(claimStep.wedge),
+                      b: spinnerOf(wedgeStep.wedge),
+                    }
+                  )}
                   steps={[claimStep, wedgeStep]}
                   onDrop={onDrop}
                 />
@@ -346,7 +404,16 @@ export default function ResultScreen({
               return (
                 <ContradictionItem
                   key={`r-${pair.originalIndex}-${pair.repeatIndex}`}
-                  text={`${say('You answered', 'Answered:')} the comparison with ${spinnerOf(original.wedge)} differently when it came back: first “${original.answer.toLowerCase()}”, then “${repeat.answer.toLowerCase()}”.`}
+                  text={t(
+                    other
+                      ? 'Answered: the comparison with {lottery} differently when it came back: first “{first}”, then “{second}”.'
+                      : 'You answered the comparison with {lottery} differently when it came back: first “{first}”, then “{second}”.',
+                    {
+                      lottery: spinnerOf(original.wedge),
+                      first: inSentence(original.answer),
+                      second: inSentence(repeat.answer),
+                    }
+                  )}
                   steps={[original, repeat]}
                   onDrop={onDrop}
                 />
@@ -363,7 +430,7 @@ export default function ResultScreen({
           <div className="flex flex-wrap gap-3">
             {targets.map((target, i) => (
               <Button
-                key={target.label}
+                key={t(target.label)}
 
                 onClick={() => {
                   if (!textValid) {
@@ -390,14 +457,18 @@ export default function ResultScreen({
           </div>
           {blocked?.why === 'one-sided' && (
             <p id={adjustedHintId} role="alert" className="mt-2 text-sm text-gray-800">
-              Your answers only bound one side, so there is no single number yet. Set your own
-              belief above, then {blocked.then === 'bet' ? 'bet on it' : blocked.then}.
+              {t(
+                'Your answers only bound one side, so there is no single number yet. Set your own belief above, then {then}.',
+                { then: blocked.then === 'bet' ? t('bet on it') : t(blocked.then) }
+              )}
             </p>
           )}
           {blocked?.why === 'invalid' && (
             // the field announces its own error; this says why the button did nothing
             <p id={adjustedHintId} className="mt-2 text-sm text-gray-800">
-              The adjusted belief above is not a percentage yet. Fix it, then {blocked.then}.
+              {t('The adjusted belief above is not a percentage yet. Fix it, then {then}.', {
+                then: t(blocked.then),
+              })}
             </p>
           )}
         </div>
@@ -407,26 +478,28 @@ export default function ResultScreen({
 
       <details className="rounded-lg border border-gray-200 p-3">
         <summary className="cursor-pointer text-sm font-medium text-gray-800">
-          {say('Show the full trace of your answers', 'Show the full trace of the answers')}
+          {say(t('Show the full trace of your answers'), t('Show the full trace of the answers'))}
         </summary>
         <ol className="mt-3 space-y-3">
           {trace.steps.map(step => (
             <li key={step.index} className={step.dropped ? 'text-gray-500' : 'text-gray-800'}>
               <p className={step.dropped ? 'line-through' : ''}>
-                <span className="font-medium">Answer {step.index + 1}.</span> {step.question}?{' '}
-                {step.answer}.
+                <span className="font-medium">
+                  {t('Answer {value}.', { value: step.index + 1 })}
+                </span>{' '}
+                {step.question}? {step.answer}.
               </p>
               <p className="text-sm">{step.implication}</p>
               {step.dropped && (
                 <p className="text-sm">
-                  Dropped as a misclick.{' '}
+                  {t('Dropped as a misclick.')}{' '}
                   {onRestore && (
                     <Button
                       onClick={() => onRestore(step.index)}
-                      name={`Bring back ${refer(step)}`}
+                      name={t('Bring back {answer}', { answer: refer(step) })}
                       look="quiet"
                     >
-                      Bring it back
+                      {t('Bring it back')}
                     </Button>
                   )}
                 </p>
@@ -434,14 +507,16 @@ export default function ResultScreen({
               {step.outsideRange && !step.dropped && (
                 <p className="text-sm text-gray-600">
                   {say(
-                    'This one sits outside the range your other answers point to.',
-                    'This one sits outside the range the other answers point to.'
+                    t('This one sits outside the range your other answers point to.'),
+                    t('This one sits outside the range the other answers point to.')
                   )}
                 </p>
               )}
               {!step.dropped && step.bandAfter && (
                 <p className="text-sm text-gray-600">
-                  After this, the range was {describeBand(step.bandAfter)}.
+                  {t('After this, the range was {describeBand}.', {
+                    describeBand: describeBand(step.bandAfter),
+                  })}
                 </p>
               )}
             </li>
@@ -449,9 +524,9 @@ export default function ResultScreen({
         </ol>
         {trace.adjustment && (
           <p className="mt-3 border-t border-gray-200 pt-3 text-gray-800">
-            {say('Your answers implied', 'The answers implied')}{' '}
+            {say(t('Your answers implied'), t('The answers implied'))}{' '}
             {describeBand(trace.adjustment.implied)}.{' '}
-            {say('You then set your belief to', 'The belief was then set to')}{' '}
+            {say(t('You then set your belief to'), t('The belief was then set to'))}{' '}
             {trace.adjustment.adjusted.times(100).toString()}%.{' '}
             {describeGap(trace.adjustment.gap, other)}
           </p>
@@ -460,9 +535,9 @@ export default function ResultScreen({
 
       {onStartAgain && (
         <div className="border-t border-gray-200 pt-5">
-          <p className="mb-2 text-gray-700">Done with this claim?</p>
+          <p className="mb-2 text-gray-700">{t('Done with this claim?')}</p>
           <Button onClick={onStartAgain} look="primary">
-            Start a new claim
+            {t('Start a new claim')}
           </Button>
         </div>
       )}
@@ -491,14 +566,21 @@ function ContradictionItem({
 
               onClick={() => onDrop(step.index)}
             >
-              That was a misclick, drop it{' '}
-              <span className="sr-only">
-                — {refer(step)}, which disagrees with {refer(steps[1 - k])}
-              </span>
-              <span className="block text-xs font-normal text-gray-600">
-                {step.answer}
-                {step.choice === 'wedge' ? '' : ` at ${formatPercent(step.wedge)}`}
-              </span>
+              <Trans
+                text="That was a misclick, drop it {reference}{answer}"
+                reference={
+                  <span className="sr-only">
+                    {' '}
+                    {t('— {answer}, which disagrees with {other}', {
+                      answer: refer(step),
+                      other: refer(steps[1 - k]),
+                    })}{' '}
+                  </span>
+                }
+                answer={
+                  <span className="block text-xs font-normal text-gray-600">{answerAt(step)}</span>
+                }
+              />
             </Button>
           ))}
         </div>

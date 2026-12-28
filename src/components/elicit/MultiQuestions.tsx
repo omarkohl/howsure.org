@@ -1,3 +1,5 @@
+import Trans from '../../i18n/Trans'
+import { t } from '../../i18n'
 import { useEffect, useRef } from 'react'
 import type { Choice } from '../../domain/elicitation/bandRule'
 import type { Pick } from '../../domain/elicitation/comparisons'
@@ -107,7 +109,7 @@ export default function MultiQuestions({
   // No count of questions left: there is no real estimate for several outcomes
   const footer = (
     <div className="mt-8 flex justify-end border-t border-gray-200 pt-4">
-      <Button onClick={stop}>Stop here</Button>
+      <Button onClick={stop}>{t('Stop here')}</Button>
     </div>
   )
 
@@ -122,9 +124,9 @@ export default function MultiQuestions({
           tabIndex={-1}
           className="mb-4 text-xl font-semibold text-gray-900 focus:outline-none"
         >
-          Which is more likely?
+          {t('Which is more likely?')}
         </h2>
-        <p className="mb-4 text-gray-700">“{claim}”</p>
+        <p className="mb-4 text-gray-700">{t('“{text}”', { text: claim })}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <button type="button" onClick={() => pick('first')} className={ARM}>
             {labelOf(question.first)}
@@ -134,7 +136,7 @@ export default function MultiQuestions({
           </button>
         </div>
         <div className="mt-4 flex justify-center">
-          <Button onClick={() => pick('equal')}>About equally likely</Button>
+          <Button onClick={() => pick('equal')}>{t('About equally likely')}</Button>
         </div>
         {footer}
       </section>
@@ -143,7 +145,7 @@ export default function MultiQuestions({
 
   const answer = (choice: Choice) =>
     record({ kind: 'lottery', targets: question.targets, wedge: question.wedge, choice })
-  const names = question.targets.map(labelOf).map(n => `“${n}”`)
+  const names = question.targets.map(labelOf).map(n => t('“{text}”', { text: n }))
   return (
     <QuestionScreen
       key={base.answers.length}
@@ -163,15 +165,20 @@ export default function MultiQuestions({
         arm:
           names.length === 1 ? (
             <>
-              the result is: <span className="mt-1 block font-semibold">{names[0]}</span>
+              <Trans
+                text="the result is: {span}"
+                span={<span className="mt-1 block font-semibold">{names[0]}</span>}
+              />
             </>
           ) : (
             <>
-              the result is one of:{' '}
-              <span className="mt-1 block font-semibold">{names.join(', ')}</span>
+              <Trans
+                text="the result is one of: {span}"
+                span={<span className="mt-1 block font-semibold">{names.join(', ')}</span>}
+              />
             </>
           ),
-        lead: <p>“{claim}”</p>,
+        lead: <p>{t('“{text}”', { text: claim })}</p>,
       }}
     />
   )

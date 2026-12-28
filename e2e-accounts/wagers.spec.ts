@@ -150,7 +150,7 @@ test.describe('Wagers with people who are here', () => {
       'Wager · up to 5 cookies each'
     )
     await expect(button(page, 'Make it a wager')).toHaveCount(0)
-    await expect(page.getByText('only you see it', { exact: true })).toBeVisible()
+    await expect(page.getByText('Only you see it', { exact: true }).last()).toBeVisible()
 
     await goByMenu(page, 'Wagers and predictions')
     await page

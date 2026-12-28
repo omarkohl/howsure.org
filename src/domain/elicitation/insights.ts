@@ -1,3 +1,4 @@
+import { listOf, t, type Text } from '../../i18n'
 import Decimal from 'decimal.js'
 import { MERGE_BELOW, MIN_OUTCOMES, TINY_BELOW, TOP_K } from './constants'
 import { formatPercent } from './logOdds'
@@ -43,12 +44,7 @@ export function topCoverage(buckets: readonly ResultBucket[], k: number = TOP_K)
   }
 }
 
-const NUMBER_WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven']
-
-function joinLabels(labels: readonly string[]): string {
-  if (labels.length <= 1) return labels.join('')
-  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
-}
+const NUMBER_WORDS: Record<number, Text> = { 2: 'two', 3: 'three', 4: 'four', 5: 'five' }
 
 // ------------------------------------------------------------------------ 1-in-N
 
@@ -114,11 +110,15 @@ export function buildInsights(input: {
 
   const top = topCoverage(buckets)
   if (top) {
-    const count = NUMBER_WORDS[top.k] || String(top.k)
+    const word = NUMBER_WORDS[top.k]
     insights.push({
       kind: 'coverage',
       ids: top.ids,
-      text: `Your top ${count} outcomes (${joinLabels(top.ids.map(label))}) cover ${formatPercent(top.coverage)}.`,
+      text: t('Your top {count} outcomes ({labels}) cover {percent}.', {
+        count: word ? t(word) : top.k,
+        labels: listOf(top.ids.map(label)),
+        percent: formatPercent(top.coverage),
+      }),
     })
   }
   for (const b of buckets) {
@@ -127,7 +127,10 @@ export function buildInsights(input: {
       insights.push({
         kind: 'tiny',
         ids: [b.id],
-        text: `You gave ${b.label} almost nothing: that's a 1-in-${n} claim.`,
+        text: t('You gave {label} almost nothing: that is a 1-in-{odds} claim.', {
+          label: b.label,
+          odds: n,
+        }),
       })
     }
   }
@@ -135,7 +138,10 @@ export function buildInsights(input: {
     insights.push({
       kind: 'disagreement',
       ids: [d.moreLikely, d.lessLikely],
-      text: `You picked ${label(d.moreLikely)} over ${label(d.lessLikely)} but sketched ${label(d.lessLikely)} higher.`,
+      text: t('You picked {more} over {less} but sketched {less} higher.', {
+        more: label(d.moreLikely),
+        less: label(d.lessLikely),
+      }),
     })
   }
   return insights
@@ -187,8 +193,11 @@ export function describeTotal(state: TotalState): string | null {
   const rounded = state.points.toDecimalPlaces(2)
   // under a hundredth of a point it is still not 100: say so without a misleading "0"
   const amount = rounded.isZero() ? '<0.01' : rounded.toString()
-  const noun = rounded.eq(1) ? 'point' : 'points'
-  return state.kind === 'over' ? `${amount} ${noun} too many` : `${amount} ${noun} not yet placed`
+  if (rounded.eq(1))
+    return state.kind === 'over' ? t('1 point too many') : t('1 point not yet placed')
+  return state.kind === 'over'
+    ? t('{amount} points too many', { amount })
+    : t('{amount} points not yet placed', { amount })
 }
 
 /** "Bet on this" is available only once the adjusted values are percentages that sum to exactly 100%. */

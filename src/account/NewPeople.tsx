@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useRef } from 'react'
 import type { Outcome } from '../domain/wager'
 import { newGuest, type GuestDraft } from './bets'
@@ -31,12 +32,12 @@ export default function NewPeople({
       <div
         ref={listRef}
         role="group"
-        aria-label="New people"
+        aria-label={t('New people')}
         tabIndex={-1}
         className="space-y-6 empty:hidden focus:outline-none"
       >
         {guests.map((guest, i) => {
-          const name = guest.name.trim() || `Person ${i + 1}`
+          const name = guest.name.trim() || t('Person {value}', { value: i + 1 })
           return (
             <div
               key={guest.id}
@@ -47,7 +48,7 @@ export default function NewPeople({
               <div className="flex items-end gap-4">
                 <div className="min-w-0 flex-1">
                   <TextField
-                    label="Name of the new person"
+                    label={t('Name of the new person')}
                     autoFocus={!guest.name}
                     autoComplete="off"
                     enterKeyHint="next"
@@ -55,15 +56,19 @@ export default function NewPeople({
                     onChange={name => changeGuest(guest.id, { name })}
                   />
                 </div>
-                <Button look="quiet" name={`Remove ${name}`} onClick={() => remove(guest.id)}>
-                  Remove
+                <Button
+                  look="quiet"
+                  name={t('Remove {name}', { name })}
+                  onClick={() => remove(guest.id)}
+                >
+                  {t('Remove')}
                 </Button>
               </div>
               <p className="text-sm font-medium wrap-anywhere text-gray-900">
-                {guest.name.trim() ? `How sure is ${name}?` : 'How sure are they?'}
+                {guest.name.trim() ? t('How sure is {name}?', { name }) : t('How sure are they?')}
               </p>
               <NumbersField
-                whose={`${name}’s`}
+                whose={t('{name}’s', { name })}
                 outcomes={outcomes}
                 numbers={numbersFor(outcomes, guest.numbers)}
                 onChange={numbers => changeGuest(guest.id, { numbers })}
@@ -74,7 +79,7 @@ export default function NewPeople({
       </div>
       {room > 0 && (
         <Button wide onClick={() => onChange([...guests, newGuest(nextId)])}>
-          + Another person
+          {t('+ Another person')}
         </Button>
       )}
     </>

@@ -1,3 +1,4 @@
+import { getLanguage, t, translated } from '../i18n'
 import { getOwner } from './account'
 import { API_VERSION, type components, type paths } from './api-types'
 import { noteAnswer, noteDelay, noteOutdated, noteSilence, PATIENCE } from './connection'
@@ -70,6 +71,8 @@ export async function call<P extends keyof paths, M extends Method & keyof paths
         ...(owner && { 'X-Account': owner }),
         // The page may be older than the server
         'X-Api-Version': API_VERSION,
+        // For the mails that the user asks for here
+        'Accept-Language': getLanguage(),
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
       },
       body: JSON.stringify(body),
@@ -80,7 +83,7 @@ export async function call<P extends keyof paths, M extends Method & keyof paths
   } catch {
     // Also an answer that is not from our server, such as the login page of a hotel
     noteSilence()
-    throw new ApiError('offline', 'The server cannot be reached. Check your connection.')
+    throw new ApiError('offline', t('The server cannot be reached. Check your connection.'))
   } finally {
     clearTimeout(timer)
   }
@@ -88,5 +91,5 @@ export async function call<P extends keyof paths, M extends Method & keyof paths
   if (status >= 200 && status < 300) return answer as ResultOf<P, M>
   const { error } = answer as components['schemas']['Error']
   if (error.code === 'outdated_page') noteOutdated()
-  throw new ApiError(error.code, error.message)
+  throw new ApiError(error.code, translated(error.message))
 }

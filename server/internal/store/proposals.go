@@ -131,6 +131,7 @@ type ProposalMail struct {
 	Sender   string // the username
 	UserID   int64
 	Email    string
+	Language string
 	// IsReminder: the first one was not answered
 	IsReminder bool
 	// SilenceCounts: without an answer, the person agrees
@@ -150,7 +151,7 @@ func (t *Tx) NextProposalMail(without []int64) (m ProposalMail, err error) {
 		return m, err
 	}
 	var last sql.NullInt64
-	err = t.one(`SELECT proposal_mails.id, proposals.kind, proposals.claim_id, ifnull(sender.id, 0), ifnull(sender.username, ''), users.id, users.email,
+	err = t.one(`SELECT proposal_mails.id, proposals.kind, proposals.claim_id, ifnull(sender.id, 0), ifnull(sender.username, ''), users.id, users.email, ifnull(users.language, ''),
 			is_reminder, NOT explicit AND NOT (participants.has_disputed AND proposals.kind = 'result'),
 			users.mail_result
 				AND NOT EXISTS (SELECT 1 FROM votes WHERE proposal_id = proposals.id AND votes.participant_id = participants.id)
@@ -164,7 +165,7 @@ func (t *Tx) NextProposalMail(without []int64) (m ProposalMail, err error) {
 		LEFT JOIN users AS sender ON sender.id = proposer.user_id
 		WHERE done_at IS NULL AND proposal_mails.id NOT IN (SELECT value FROM json_each(?))
 		ORDER BY random() LIMIT 1`, []any{string(not)},
-		&m.ID, &m.Kind, &m.ClaimID, &m.SenderID, &m.Sender, &m.UserID, &m.Email, &m.IsReminder, &m.SilenceCounts, &m.Wanted,
+		&m.ID, &m.Kind, &m.ClaimID, &m.SenderID, &m.Sender, &m.UserID, &m.Email, &m.Language, &m.IsReminder, &m.SilenceCounts, &m.Wanted,
 		&last, &m.ParticipantID)
 	m.LastAt = timeOrZero(last)
 	return m, err

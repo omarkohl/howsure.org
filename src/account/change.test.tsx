@@ -107,9 +107,6 @@ const VOTE = 'PUT /api/claims/RAIN/proposals/1/vote'
 
 const click = async (name: string | RegExp) =>
   userEvent.click(await screen.findByRole('button', { name }))
-const dialog = () => screen.findByRole('dialog')
-const confirm = async (name: string) =>
-  userEvent.click(within(await dialog()).getByRole('button', { name }))
 const card = (name: string) => screen.findByRole('region', { name })
 const openTab = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
 const comeBack = () => act(() => void document.dispatchEvent(new Event('visibilitychange')))
@@ -243,17 +240,18 @@ describe('a change that somebody proposes', () => {
   it('leaves the text after one no', async () => {
     server[CLAIM] = ok(toChange(null))
     await visit('/claims/RAIN')
-    await click('See the whole wager')
-    await click('I do not agree')
-    expect(await dialog()).toHaveTextContent('Your no ends the proposal, and the text stays')
+    expect(await card('Chau proposes to change the text')).toHaveTextContent(
+      'If you do not agree, everything stays as it is.'
+    )
     server[VOTE] = ok({ ...WAGER, version: 5 })
-    await confirm('I do not agree')
+    await click('I do not agree')
     expect(await screen.findByText('The text stays as it is: the proposal is over.')).toBeVisible()
   })
 
   it('says what a result does to it', async () => {
     server[CLAIM] = ok(toChange(null))
     await visit('/claims/RAIN')
+    await click('See the whole wager')
     await click('Resolve')
     expect(await screen.findByText(/That ends with your proposal: the present text/)).toBeVisible()
   })
@@ -297,7 +295,7 @@ describe('a new name for an outcome', () => {
     expect(proposal).not.toHaveTextContent('%')
   })
 
-  it('warns if two of them swap, also before a yes', async () => {
+  it('warns if two of them swap, also beside the whole wager', async () => {
     const paid = WAGER.rounds[0].participants.map(p => ({ ...p, brier: 800, payout: 0 }))
     const first = { ...WAGER.rounds[0], participants: paid }
     server[CLAIM] = ok({
@@ -317,8 +315,7 @@ describe('a new name for an outcome', () => {
     }
     warns(await card('Chau proposes to change the text'))
     await click('See the whole wager')
-    await click('Agree')
-    warns(await dialog())
+    warns(await card('Chau proposes to change the text'))
   })
 
   it('does not leave a chosen result under the other name', async () => {

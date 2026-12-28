@@ -40,12 +40,12 @@ func TestTheNoticeGoesOutWithoutTheBrowser(t *testing.T) {
 		return ctx.Err()
 	}), "https://example.org", time.Now)
 
-	id, err := a.StartEmailChange(ctx, user, "new@example.org", "client")
+	id, err := a.StartEmailChange(ctx, user, "new@example.org", "client", "en")
 	if err != nil {
 		t.Fatal(err)
 	}
 	code := regexp.MustCompile(`\d{6}`).FindString(sent["new@example.org"])
-	if _, err := a.ConfirmEmailChange(ctx, user, id, code); err != nil {
+	if _, err := a.ConfirmEmailChange(ctx, user, id, code, "en"); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(sent["old@example.org"], "was changed") {

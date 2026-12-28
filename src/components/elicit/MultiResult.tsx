@@ -1,3 +1,4 @@
+import { plural, t } from '../../i18n'
 import { useContext, useEffect, useId, useRef, useState, type RefObject } from 'react'
 import Decimal from 'decimal.js'
 import {
@@ -122,14 +123,21 @@ export default function MultiResult({
     const say = (text: string) => setHint({ text, key: ownKey })
     const parsed = rows.map(r => parsePercent(own[r.id]))
     if (parsed.some(p => p === null)) {
-      say(`Some of your numbers are not percentages yet. Fix them, then ${target.then}.`)
+      say(
+        t('Some of your numbers are not percentages yet. Fix them, then {then}.', {
+          then: t(target.then),
+        })
+      )
       return
     }
     const values = parsed.map(p => new Decimal(p!))
     if (!canBet(values)) {
       const gap = describeTotal(totalState(values))
       say(
-        `Your numbers are not at 100% yet (${gap}). Press Normalize, or fix them, then ${target.then}.`
+        t('Your numbers are not at 100% yet ({gap}). Press Normalize, or fix them, then {then}.', {
+          gap: gap ?? '',
+          then: t(target.then),
+        })
       )
       normalizeRef.current?.focus()
       return
@@ -152,23 +160,26 @@ export default function MultiResult({
         tabIndex={-1}
         className="text-xl font-semibold text-gray-900 focus:outline-none"
       >
-        {other ? 'Their result' : 'Your result'}
+        {other ? t('Their result') : t('Your result')}
       </h2>
       {other && (
         <p role="note" className="rounded-lg bg-blue-50 p-3 text-sm text-gray-800">
-          This is someone else’s result, opened from a link. Where it says “you”, it means the
-          person who shared it. Nothing here can be changed.
+          {t(
+            'This is someone else’s result, opened from a link. Where it says “you”, it means the person who shared it. Nothing here can be changed.'
+          )}
         </p>
       )}
-      <p className="text-gray-700">“{claim}”</p>
+      <p className="text-gray-700">{t('“{text}”', { text: claim })}</p>
       {kept && <KeptNotice />}
       {stopped && (
         <p className="text-gray-700">
-          {other ? 'Stopped' : 'You stopped'} early, so some outcomes are still rough guesses.
+          {other
+            ? t('Stopped early, so some outcomes are still rough guesses.')
+            : t('You stopped early, so some outcomes are still rough guesses.')}
         </p>
       )}
 
-      <ul aria-label="Result per outcome" className="space-y-2">
+      <ul aria-label={t('Result per outcome')} className="space-y-2">
         {rows.map(r => (
           <li key={r.id} className="rounded-md bg-gray-50 px-3 py-2">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -179,21 +190,23 @@ export default function MultiResult({
                   hi: r.hi.gte(1) ? null : r.hi,
                 })}
                 {r.widened && (
-                  <span className="ml-2 text-sm font-normal text-gray-600">(range widened)</span>
+                  <span className="ml-2 text-sm font-normal text-gray-600">
+                    {t('(range widened)')}
+                  </span>
                 )}
               </span>
             </div>
             <div className="text-sm text-gray-700">
               {r.estimate
-                ? `Best single number: about ${formatPercent(r.estimate)}`
-                : 'No single number yet: the range has no upper or lower end.'}
+                ? t('Best single number: about {value}', { value: formatPercent(r.estimate) })
+                : t('No single number yet: the range has no upper or lower end.')}
             </div>
             <div className="text-sm text-gray-600">
               {r.provenance.source === 'first-guess'
                 ? other
-                  ? 'From the first guess'
-                  : 'From your first guess'
-                : `From ${r.provenance.count} ${r.provenance.count === 1 ? 'answer' : 'answers'}`}
+                  ? t('From the first guess')
+                  : t('From your first guess')
+                : plural(r.provenance.count, 'From 1 answer', 'From {n} answers')}
             </div>
           </li>
         ))}
@@ -202,19 +215,21 @@ export default function MultiResult({
       {flags.length > 0 && (
         <div role="note" className="rounded-lg bg-amber-50 p-3 text-sm text-gray-900">
           <p className="font-medium">
-            Some of {other ? 'the' : 'your'} answers do not fit together
+            {other
+              ? t('Some of the answers do not fit together')
+              : t('Some of your answers do not fit together')}
           </p>
           <ul className="mt-1 list-disc space-y-1 pl-5">
             {flags.map(f => (
               <li key={f}>{f}</li>
             ))}
           </ul>
-          <p className="mt-1">Nothing was rescaled: the ranges just got wider.</p>
+          <p className="mt-1">{t('Nothing was rescaled: the ranges just got wider.')}</p>
         </div>
       )}
 
       {insights.length > 0 && (
-        <ul aria-label="Insights" className="list-disc space-y-1 pl-5 text-gray-800">
+        <ul aria-label={t('Insights')} className="list-disc space-y-1 pl-5 text-gray-800">
           {insights.map(i => (
             <li key={i.text}>{i.text}</li>
           ))}
@@ -226,13 +241,14 @@ export default function MultiResult({
           ref={offerRef}
           tabIndex={-1}
           role="group"
-          aria-label="Merge rare outcomes"
+          aria-label={t('Merge rare outcomes')}
           className="rounded-lg bg-blue-50 p-3 focus:outline-none"
         >
           <p className="text-sm text-gray-800">
-            {offer.ids.map(label).join(', ')} are each very unlikely (together about{' '}
-            {formatPercent(offer.combined)}). You can merge them into “Everything else”; nothing is
-            merged unless you choose to. Merging, and undoing it, resets your own numbers below.
+            {t(
+              '{value} are each very unlikely (together about {value2}). You can merge them into “Everything else”; nothing is merged unless you choose to. Merging, and undoing it, resets your own numbers below.',
+              { value: offer.ids.map(label).join(', '), value2: formatPercent(offer.combined) }
+            )}
           </p>
           <div className="mt-2">
             <Button
@@ -241,14 +257,14 @@ export default function MultiResult({
                 onMerged(offer.ids)
               }}
             >
-              Merge them into “Everything else”
+              {t('Merge them into “Everything else”')}
             </Button>
           </div>
         </div>
       )}
       {merged.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 text-sm text-gray-800">
-          <span>Some outcomes are merged into “Everything else”.</span>
+          <span>{t('Some outcomes are merged into “Everything else”.')}</span>
           {onMerged && (
             <Button
               ref={undoRef}
@@ -258,7 +274,7 @@ export default function MultiResult({
                 onMerged([])
               }}
             >
-              Undo the merge
+              {t('Undo the merge')}
             </Button>
           )}
         </div>
@@ -269,14 +285,15 @@ export default function MultiResult({
       ) : (
         <section aria-labelledby="own-heading" className="space-y-3">
           <h3 id="own-heading" className="text-lg font-semibold text-gray-900">
-            Your own numbers
+            {t('Your own numbers')}
           </h3>
           <p className="text-sm text-gray-700">
-            They start at the best single number. Change any you know better; they should add up to
-            100%, and Normalize scales them if you want that.
+            {t(
+              'They start at the best single number. Change any you know better; they should add up to 100%, and Normalize scales them if you want that.'
+            )}
           </p>
           <PercentList
-            listLabel="Your own numbers"
+            listLabel={t('Your own numbers')}
             rows={rows.map(r => ({ id: r.id, label: r.label }))}
             values={own}
             onChange={onAdjusted}
@@ -288,7 +305,7 @@ export default function MultiResult({
               <div className="flex flex-wrap gap-3">
                 {targets.map((target, i) => (
                   <Button
-                    key={target.label}
+                    key={t(target.label)}
 
                     look={i === 0 ? 'primary' : 'secondary'}
                     onClick={() => bet(target)}
@@ -312,21 +329,29 @@ export default function MultiResult({
 
       <details className="rounded-lg border border-gray-200 p-3">
         <summary className="cursor-pointer text-sm font-medium text-gray-800">
-          Show the full trace of {other ? 'the' : 'your'} answers
+          {other
+            ? t('Show the full trace of the answers')
+            : t('Show the full trace of your answers')}
         </summary>
         <p className="mt-3 text-sm text-gray-800">
-          {other ? 'Started' : 'You started'} from {other ? 'the' : 'your'} first guess:{' '}
-          {trace.start.map(s => `${s.label} ${s.chance}`).join(', ')}.
+          {t(
+            other
+              ? 'Started from the first guess: {numbers}.'
+              : 'You started from your first guess: {numbers}.',
+            { numbers: trace.start.map(s => `${s.label} ${s.chance}`).join(', ') }
+          )}
         </p>
         {trace.steps.length === 0 ? (
-          <p className="mt-3 text-sm text-gray-700">No question was answered.</p>
+          <p className="mt-3 text-sm text-gray-700">{t('No question was answered.')}</p>
         ) : (
-          <ol aria-label="Answers" className="mt-3 space-y-3">
+          <ol aria-label={t('Answers')} className="mt-3 space-y-3">
             {trace.steps.map(step => (
               <li key={step.index} className="text-gray-800">
                 <p>
-                  <span className="font-medium">Answer {step.index + 1}.</span> {step.question}{' '}
-                  {step.answer}.
+                  <span className="font-medium">
+                    {t('Answer {value}.', { value: step.index + 1 })}
+                  </span>{' '}
+                  {step.question} {step.answer}.
                 </p>
                 <p className="text-sm">{step.implication}</p>
                 {step.rangeAfter && <p className="text-sm text-gray-600">{step.rangeAfter}</p>}
@@ -336,13 +361,18 @@ export default function MultiResult({
         )}
         {trace.adjustments.length > 0 && (
           <ul
-            aria-label="Your own numbers against the answers"
+            aria-label={t('Your own numbers against the answers')}
             className="mt-3 space-y-2 border-t border-gray-200 pt-3 text-gray-800"
           >
             {trace.adjustments.map(a => (
               <li key={a.label}>
-                {a.label}: {other ? 'the' : 'your'} answers implied {a.implied}.{' '}
-                {other ? 'They then set it to' : 'You then set it to'} {a.adjusted}%. {a.gap}
+                {t(
+                  other
+                    ? '{label}: the answers implied {implied}. They then set it to {adjusted}%.'
+                    : '{label}: your answers implied {implied}. You then set it to {adjusted}%.',
+                  { label: a.label, implied: a.implied, adjusted: a.adjusted }
+                )}{' '}
+                {a.gap}
               </li>
             ))}
           </ul>
@@ -353,15 +383,15 @@ export default function MultiResult({
         <div className="border-t border-gray-200 pt-5">
           <Button look="primary" onClick={sharedBy.onElicitOwn}>
             {sharedBy.kind === 'continuous'
-              ? 'Rate the same ranges yourself'
-              : 'Rate the same outcomes yourself'}
+              ? t('Rate the same ranges yourself')
+              : t('Rate the same outcomes yourself')}
           </Button>
         </div>
       ) : (
         <div className="border-t border-gray-200 pt-5">
-          <p className="mb-2 text-gray-700">Done with this claim?</p>
+          <p className="mb-2 text-gray-700">{t('Done with this claim?')}</p>
           <Button look="primary" onClick={onStartAgain}>
-            Start a new claim
+            {t('Start a new claim')}
           </Button>
         </div>
       )}
@@ -382,9 +412,9 @@ function SharedOwnNumbers({
   return (
     <section aria-labelledby="their-own-heading" className="space-y-2">
       <h3 id="their-own-heading" className="text-lg font-semibold text-gray-900">
-        Their own numbers
+        {t('Their own numbers')}
       </h3>
-      <ul aria-label="Their own numbers" className="space-y-1 text-gray-800">
+      <ul aria-label={t('Their own numbers')} className="space-y-1 text-gray-800">
         {set.map(r => (
           <li key={r.id}>
             {r.label}: {adjusted[r.id]}%

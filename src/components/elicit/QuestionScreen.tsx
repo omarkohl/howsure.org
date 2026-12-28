@@ -1,3 +1,5 @@
+import Trans from '../../i18n/Trans'
+import { plural, t } from '../../i18n'
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { Choice } from '../../domain/elicitation/bandRule'
 import { ARM } from './questionStyles'
@@ -43,7 +45,7 @@ export default function QuestionScreen({
   statement,
 }: QuestionScreenProps) {
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const prize = stake ? `Win ${stake}` : 'Win the prize'
+  const prize = stake ? t('Win {stake}', { stake }) : t('Win the prize')
 
   // One key per question shown, so the effect runs when the question changes, not on every render
   const questionKey = `${question.wedge.toString()}:${question.frame}:${question.armOrder}`
@@ -55,12 +57,18 @@ export default function QuestionScreen({
     <button key="statement" type="button" onClick={() => onAnswer('claim')} className={ARM}>
       {statement ? (
         <span>
-          {prize} if {statement.arm}
+          <Trans text="{prize} if {arm}" prize={prize} arm={statement.arm} />
         </span>
       ) : (
         <span>
-          {prize} if this is <strong>{question.frame === 'claim' ? 'true' : 'false'}</strong>:{' '}
-          <span className="mt-1 block font-semibold">&ldquo;{claim}&rdquo;</span>
+          <Trans
+            text="{prize} if this is {strong}: {span}"
+            prize={prize}
+            strong={<strong>{question.frame === 'claim' ? t('true') : t('false')}</strong>}
+            span={
+              <span className="mt-1 block font-semibold">{t('“{text}”', { text: claim })}</span>
+            }
+          />
         </span>
       )}
     </button>
@@ -68,7 +76,10 @@ export default function QuestionScreen({
   const spinnerArm = (
     <button key="spinner" type="button" onClick={() => onAnswer('wedge')} className={ARM}>
       <span>
-        {prize} if {describeLotteryWin(question.wedge)}
+        {t('{prize} if {describeLotteryWin}', {
+          prize,
+          describeLotteryWin: describeLotteryWin(question.wedge),
+        })}
       </span>
       <ReferenceLottery probability={question.wedge} />
     </button>
@@ -82,7 +93,7 @@ export default function QuestionScreen({
         tabIndex={-1}
         className="mb-4 text-xl font-semibold text-gray-900 focus:outline-none"
       >
-        Which would you rather have?
+        {t('Which would you rather have?')}
       </h2>
 
       {statement && <div className="mb-4 text-gray-700">{statement.lead}</div>}
@@ -93,24 +104,23 @@ export default function QuestionScreen({
       </div>
 
       <div className="mt-4 flex justify-center">
-        <Button onClick={() => onAnswer('cant-separate')}>I can&rsquo;t separate these</Button>
+        <Button onClick={() => onAnswer('cant-separate')}>{t('I can’t separate these')}</Button>
       </div>
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4">
         {questionsLeft !== null ? (
           <p className="text-sm text-gray-600">
-            Approx. {questionsLeft.count} {questionsLeft.count === 1 ? 'question' : 'questions'}{' '}
-            left
+            {plural(questionsLeft.count, 'Approx. 1 question left', 'Approx. {n} questions left')}
             {questionsLeft.longer && (
               <span className="block">
-                More than before: your last answer pushed the search further out.
+                {t('More than before: your last answer pushed the search further out.')}
               </span>
             )}
           </p>
         ) : (
           <span />
         )}
-        <Button onClick={onStop}>Stop here</Button>
+        <Button onClick={onStop}>{t('Stop here')}</Button>
       </div>
     </section>
   )

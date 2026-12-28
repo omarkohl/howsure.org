@@ -1,5 +1,4 @@
-import { DEFAULT_STAKES } from '../domain/defaults'
-import { getSavedStakes } from '../storage/stakesPreference'
+import { preferredStakes } from '../storage/stakesPreference'
 import type { NewBet } from './claims'
 import { fittingGroups, groupAtFirst, isGuest, planFor } from './table/people'
 import { useKnown } from './table/useKnown'
@@ -19,7 +18,7 @@ export function useBet(bet: NewBet) {
     : first
       ? [first]
       : []
-  const stakes = bet.stakes ?? getSavedStakes() ?? DEFAULT_STAKES
+  const stakes = bet.stakes ?? preferredStakes()
   return {
     ...{ people, guests, plan, stakes, groups, known, fitting, seenBy, retryGroups },
     /** With the groups as the user has seen them */

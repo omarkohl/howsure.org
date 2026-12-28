@@ -1,4 +1,4 @@
-import { locale } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { useId } from 'react'
 import { Button } from '../../ui'
 
@@ -36,19 +36,22 @@ export default function StaleRunPrompt({
       className="mt-6 max-w-2xl space-y-4 rounded-lg border-2 border-amber-400 bg-amber-50 p-5"
     >
       <h2 id={headingId} className="text-xl font-semibold text-gray-900">
-        You have {finished ? 'a finished' : 'an unfinished'} estimate from {date}
+        {finished
+          ? t('You have a finished estimate from {date}', { date })
+          : t('You have an unfinished estimate from {date}', { date })}
       </h2>
-      <p className="text-gray-800">“{claim}”</p>
+      <p className="text-gray-800">{t('“{text}”', { text: claim })}</p>
       <p className="text-gray-700">
-        It is still saved in this browser tab. Pick up where you left off, or start on a new claim;
-        nothing is deleted until you choose to start a new one.
+        {t(
+          'It is still saved in this browser tab. Pick up where you left off, or start on a new claim; nothing is deleted until you choose to start a new one.'
+        )}
       </p>
       <div className="flex flex-wrap gap-3">
         <Button look="primary" onClick={onContinue}>
-          Continue
+          {t('Continue')}
         </Button>
         <Button look="primary" onClick={onStartNew}>
-          Start a new claim
+          {t('Start a new claim')}
         </Button>
       </div>
     </section>

@@ -101,7 +101,7 @@ describe('the list of groups', () => {
       .getAllByRole('listitem')
       .map(item => item.textContent)
     expect(texts).toEqual([
-      expect.stringMatching(/Choir3 members\. You are an admin\.$/),
+      expect.stringMatching(/Choir3 members · You are an admin\.$/),
       expect.stringMatching(/Quiz1 member$/),
     ])
     await click('link', /Choir/)

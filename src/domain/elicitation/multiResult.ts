@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import Decimal from 'decimal.js'
 import { orderAnswers } from './comparisons'
 import { buildInsights, type Insight } from './insights'
@@ -49,13 +50,19 @@ export function estimateOf(lo: Decimal, hi: Decimal): Decimal | null {
 /** "n points", with one decimal at most and the true amount (not capped). */
 function points(amount: Decimal): string {
   const x = amount.times(100).toDecimalPlaces(1)
-  return `${x.toString()} ${x.eq(1) ? 'point' : 'points'}`
+  return x.eq(1) ? t('1 point') : t('{amount} points', { amount: x.toString() })
 }
 
 function incoherenceText(kind: 'lowers-exceed' | 'uppers-short', amount: Decimal): string {
   return kind === 'lowers-exceed'
-    ? `The lowest chances you allowed add up to ${points(amount)} more than 100%, so the ranges were widened to fit.`
-    : `The highest chances you allowed fall ${points(amount)} short of 100%, so the ranges were widened to fit.`
+    ? t(
+        'The lowest chances you allowed add up to {points} more than 100%, so the ranges were widened to fit.',
+        { points: points(amount) }
+      )
+    : t(
+        'The highest chances you allowed fall {points} short of 100%, so the ranges were widened to fit.',
+        { points: points(amount) }
+      )
 }
 
 /** The id the merged "Everything else" gets when there was none before. */
@@ -102,7 +109,7 @@ export function mergeRows(
       )
   const merged: ResultRow = {
     id: existing?.id ?? MERGED_ID,
-    label: EVERYTHING_ELSE_LABEL,
+    label: t(EVERYTHING_ELSE_LABEL),
     lo,
     hi,
     estimate: estimateOf(lo, hi),
@@ -134,7 +141,7 @@ export function multiResult(run: MultiRun, merged: readonly string[] = []): Mult
   const group = new Set(merging ? [...merged, ...(everythingElse ? [everythingElse.id] : [])] : [])
   const groupId = everythingElse?.id ?? MERGED_ID
   const nameOf = (id: string) => run.outcomes.find(o => o.id === id)?.label ?? id
-  const label = (id: string) => (group.has(id) ? EVERYTHING_ELSE_LABEL : nameOf(id))
+  const label = (id: string) => (group.has(id) ? t(EVERYTHING_ELSE_LABEL) : nameOf(id))
 
   const unmerged: ResultRow[] = run.outcomes.map(o => {
     const band = analysis.coherent.bands.find(b => b.id === o.id)!
@@ -162,20 +169,33 @@ export function multiResult(run: MultiRun, merged: readonly string[] = []): Mult
   const { incoherence, droppedOrders } = analysis.coherent
   if (incoherence) flags.push(incoherenceText(incoherence.kind, incoherence.amount))
   for (const g of analysis.groupIncoherences) {
-    const group = [...new Set(g.members.map(label))].join(' or ')
+    const group = [...new Set(g.members.map(label))].reduce((a, b) => t('{a} or {b}', { a, b }))
     flags.push(
-      `Your answer about “${group}” together (${describeBand({
-        lo: g.lo.lte(0) ? null : g.lo,
-        hi: g.hi.gte(1) ? null : g.hi,
-      })}) does not fit your answers about the outcomes on their own, so the ranges were widened.`
+      t(
+        'Your answer about “{group}” together ({band}) does not fit your answers about the outcomes on their own, so the ranges were widened.',
+        {
+          group,
+          band: describeBand({
+            lo: g.lo.lte(0) ? null : g.lo,
+            hi: g.hi.gte(1) ? null : g.hi,
+          }),
+        }
+      )
     )
   }
   for (const d of droppedOrders) {
     if (group.has(d.moreLikely) && group.has(d.lessLikely)) continue
+    const names = { more: label(d.moreLikely), less: label(d.lessLikely) }
     flags.push(
       d.reason === 'cycle'
-        ? `Your comparisons of ${label(d.moreLikely)} and ${label(d.lessLikely)} contradict each other, so this one was left out.`
-        : `You picked ${label(d.moreLikely)} over ${label(d.lessLikely)}, which does not fit your other answers, so it was left out.`
+        ? t(
+            'Your comparisons of {more} and {less} contradict each other, so this one was left out.',
+            names
+          )
+        : t(
+            'You picked {more} over {less}, which does not fit your other answers, so it was left out.',
+            names
+          )
     )
   }
 

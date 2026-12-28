@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useEffect } from 'react'
 import type { Wager } from '../domain/wager'
 import Link from '../Link'
@@ -17,7 +18,7 @@ export default function SaveBar({ wager }: { wager: Wager }) {
   }, [wager])
   return (
     <div className="my-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-700">
-      <p>Not saved, only in this link</p>
+      <p>{t('Not saved, only in this link')}</p>
       {/* Always there: if it came with the first input, the page would jump under the finger */}
       {canSave ? (
         <Link
@@ -26,11 +27,11 @@ export default function SaveBar({ wager }: { wager: Wager }) {
           state={correctCalculatorAddress}
           className={LOOK}
         >
-          Save to my account
+          {t('Save to my account')}
         </Link>
       ) : (
         <Link to="login" state={fromCalculator} className={LOOK}>
-          Log in to save it
+          {t('Log in to save it')}
         </Link>
       )}
     </div>

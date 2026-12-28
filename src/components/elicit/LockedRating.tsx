@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useEffect, useRef } from 'react'
 import { parsePercent } from '../../domain/elicitation/format'
 import { TIERS, type Tier } from '../../domain/elicitation/model'
@@ -45,24 +46,24 @@ export default function LockedRating({ run, focusOnShow, onChange, onDone }: Loc
 
   return (
     <div className="mt-4 max-w-2xl space-y-6">
-      <p className="text-gray-700">“{run.claim}”</p>
+      <p className="text-gray-700">{t('“{text}”', { text: run.claim })}</p>
       <h2
         ref={headingRef}
         tabIndex={-1}
         className="text-xl font-semibold text-gray-900 focus:outline-none"
       >
-        How likely is each outcome?
+        {t('How likely is each outcome?')}
       </h2>
       <p className="text-sm text-gray-700">
-        The outcomes come from the invite and cannot be changed. Rate each one.
+        {t('The outcomes come from the invite and cannot be changed. Rate each one.')}
       </p>
       <Button look="quiet" onClick={switchView}>
-        {numbers ? 'Use tiers instead of numbers' : 'Use numbers instead of tiers'}
+        {numbers ? t('Use tiers instead of numbers') : t('Use numbers instead of tiers')}
       </Button>
 
       {numbers ? (
         <PercentList
-          listLabel="Your numbers"
+          listLabel={t('Your numbers')}
           rows={items}
           values={run.percents}
           onChange={percents => onChange({ ...run, percents })}
@@ -74,17 +75,17 @@ export default function LockedRating({ run, focusOnShow, onChange, onDone }: Loc
             <fieldset key={o.id}>
               <legend className="mb-1 text-sm font-medium text-gray-900">{o.label}</legend>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
-                {TIERS.map(t => (
-                  <label key={t} className="flex cursor-pointer items-center gap-2 text-sm">
+                {TIERS.map(option => (
+                  <label key={option} className="flex cursor-pointer items-center gap-2 text-sm">
                     <input
                       type="radio"
                       name={`tier-${o.id}`}
-                      value={t}
-                      checked={o.tier === t}
-                      onChange={() => rate(o.id, t)}
+                      value={option}
+                      checked={o.tier === option}
+                      onChange={() => rate(o.id, option)}
                       className="h-4 w-4"
                     />
-                    {t}
+                    {t(option)}
                   </label>
                 ))}
               </div>
@@ -95,9 +96,11 @@ export default function LockedRating({ run, focusOnShow, onChange, onDone }: Loc
 
       <div className="flex flex-wrap items-center gap-3">
         <Button look="primary" disabled={!complete} onClick={onDone}>
-          That is all rated
+          {t('That is all rated')}
         </Button>
-        {!complete && <span className="text-sm text-gray-600">Rate every outcome first.</span>}
+        {!complete && (
+          <span className="text-sm text-gray-600">{t('Rate every outcome first.')}</span>
+        )}
       </div>
     </div>
   )

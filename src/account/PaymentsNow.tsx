@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { amountInWords } from './bets'
 import { formatTime, peopleOf, type Claim } from './claims'
 import { markName, paysInWords, transferInWords } from './payments'
@@ -34,22 +35,26 @@ export default function PaymentsNow({
           </p>
           {isDone && (
             <p>
-              {markName(from)} on {formatTime(s.receivedAt!)}
+              {from.isYou
+                ? t('Paid on {time}', { time: formatTime(s.receivedAt!) })
+                : t('Received on {time}', { time: formatTime(s.receivedAt!) })}
             </p>
           )}
           {isForOther && (
             <p className="wrap-anywhere">
-              {isGuest ? 'Whoever has made the wager' : to.name} says when it has arrived.
+              {isGuest
+                ? t('Whoever has made the wager says when it has arrived.')
+                : t('{name} says when it has arrived.', { name: to.name })}
             </p>
           )}
         </div>
         {s.mayMark && onMark && (
           <Button
             look={isDone ? 'quiet' : 'secondary'}
-            name={`${isDone ? `Not ${markName(from).toLowerCase()}` : markName(from)}: ${what}`}
+            name={`${markName(from, isDone)}: ${what}`}
             onClick={() => onMark(s, !isDone)}
           >
-            {isDone ? `Not ${markName(from).toLowerCase()}` : markName(from)}
+            {markName(from, isDone)}
           </Button>
         )}
       </li>
@@ -58,21 +63,21 @@ export default function PaymentsNow({
   return (
     <div className="space-y-1 pt-2">
       {received.length > 0 && (
-        <ul aria-label="What is paid" className="space-y-1">
+        <ul aria-label={t('What is paid')} className="space-y-1">
           {received.map(line)}
         </ul>
       )}
       {received.length > 0 && open.length > 0 && (
-        <p className="pt-1">What is received counts already. This is still to pay:</p>
+        <p className="pt-1">{t('What is received counts already. This is still to pay:')}</p>
       )}
       {open.length > 0 ? (
-        <ul aria-label="Who pays" className="space-y-1">
+        <ul aria-label={t('Who pays')} className="space-y-1">
           {open.map(line)}
         </ul>
       ) : (
         claim.result && (
           <p className="text-base text-gray-900">
-            {received.length > 0 ? 'Nothing is left to pay.' : 'Nobody has to pay.'}
+            {received.length > 0 ? t('Nothing is left to pay.') : t('Nobody has to pay.')}
           </p>
         )
       )}

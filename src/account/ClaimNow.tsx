@@ -1,3 +1,4 @@
+import Trans from '../i18n/Trans'
 import type { ReactNode } from 'react'
 import { listOf, t } from '../i18n'
 import PayoutAmount from '../components/PayoutAmount'
@@ -28,7 +29,7 @@ import Face from '../ui/Face'
 import { CARD } from './looks'
 import { isInRound } from './proposals'
 import PaymentsNow, { type OnMark } from './PaymentsNow'
-import { logsSeen, youSeeIt } from './sharing'
+import { logsSeen, onlyYouSeeIt } from './sharing'
 import { blindGuess, comparedToGuess, formatScore } from './score'
 import { closestTo, faceOf, shownNumbers } from './shownNumbers'
 import Spread from './Spread'
@@ -50,10 +51,10 @@ export default function ClaimNow({
       {children}
       {claim.result && <ResultCard claim={claim} result={claim.result} onMark={onMark} />}
       {!claim.result && claim.settlements.length > 0 && (
-        <section aria-label="Payments" className={`${CARD} space-y-1 text-sm text-gray-700`}>
-          <p>Payments</p>
+        <section aria-label={t('Payments')} className={`${CARD} space-y-1 text-sm text-gray-700`}>
+          <p>{t('Payments')}</p>
           <PaymentsNow claim={claim} onMark={onMark} />
-          <p>The result is cleared. What is received counts for the next result.</p>
+          <p>{t('The result is cleared. What is received counts for the next result.')}</p>
         </section>
       )}
       {round && <MadeOffline claim={claim} round={round} />}
@@ -66,7 +67,7 @@ export default function ClaimNow({
       {round && <Bets claim={claim} round={round} />}
       {claim.waiting && !claim.takesPart && (
         <p className="text-sm text-gray-700">
-          The wager waits for answers. You see its numbers once it has started.
+          {t('The wager waits for answers. You see its numbers once it has started.')}
         </p>
       )}
     </>
@@ -135,8 +136,8 @@ function ResultCard({
   onMark: OnMark | null
 }) {
   return (
-    <section aria-label="Result" className={`${CARD} space-y-1 text-sm text-gray-700`}>
-      <p>Result</p>
+    <section aria-label={t('Result')} className={`${CARD} space-y-1 text-sm text-gray-700`}>
+      <p>{t('Result')}</p>
       <p className="text-2xl font-semibold wrap-anywhere text-gray-900 first-letter:uppercase">
         {resultInWords(claim.outcomes, result)}
       </p>
@@ -155,11 +156,14 @@ function ResultCard({
         <p key={person.id} className="pt-2 wrap-anywhere text-gray-900">
           {person.name}:{' '}
           {score === null ? (
-            'no score'
+            t('no score')
           ) : (
             <>
-              score <strong>{formatScore(score)}</strong>.{' '}
-              {comparedToGuess(score, blindGuess(claim.outcomes.length))}
+              <Trans
+                text="score {number}. {comparison}"
+                number={<strong>{formatScore(score)}</strong>}
+                comparison={comparedToGuess(score, blindGuess(claim.outcomes.length))}
+              />
             </>
           )}
         </p>
@@ -167,36 +171,50 @@ function ResultCard({
       {!claim.takesPart ? (
         claim.logs.length > 0 && (
           <p>
-            0 is perfect, 2 is the worst. Each number counts for as long as it was the last one.
+            {t(
+              '0 is perfect, 2 is the worst. Each number counts for as long as it was the last one.'
+            )}
           </p>
         )
       ) : claim.score !== null ? (
         <>
           <p className="pt-2 text-gray-900">
-            Your score: <strong>{formatScore(claim.score)}</strong>.{' '}
-            {comparedToGuess(claim.score, blindGuess(claim.outcomes.length))}
+            <Trans
+              text="Your score: {number}. {comparison}"
+              number={<strong>{formatScore(claim.score)}</strong>}
+              comparison={comparedToGuess(claim.score, blindGuess(claim.outcomes.length))}
+            />
           </p>
           <details>
             <summary className="min-h-8 cursor-pointer content-center text-blue-700">
               {t('What does the score mean?')}
             </summary>
             <p>
-              0 is perfect, 2 is the worst. Each of your numbers counts for as long as you kept it
-              {isWager(claim) && ', also those outside of the wager'}.{' '}
-              <Link to="stats">My statistics</Link>
+              {isWager(claim)
+                ? t(
+                    '0 is perfect, 2 is the worst. Each of your numbers counts for as long as you kept it, also those outside of the wager.'
+                  )
+                : t(
+                    '0 is perfect, 2 is the worst. Each of your numbers counts for as long as you kept it.'
+                  )}{' '}
+              <Link to="stats">{t('My statistics')}</Link>
             </p>
           </details>
         </>
       ) : (
         <p className="pt-2">
           {result.outcome === null
-            ? 'Without a valid result there is no score.'
+            ? t('Without a valid result there is no score.')
             : claim.logMovedTo !== null
-              ? 'Your score is in your own copy, once that has a result.'
-              : `${isWager(claim) ? 'You have no score of your own' : 'There is no score'}: the result was known before your first number.`}
+              ? t('Your score is in your own copy, once that has a result.')
+              : isWager(claim)
+                ? t('You have no score of your own: the result was known before your first number.')
+                : t('There is no score: the result was known before your first number.')}
         </p>
       )}
-      <p className="pt-1 text-xs text-gray-600">Known since {formatDay(result.knownOn)}</p>
+      <p className="pt-1 text-xs text-gray-600">
+        {t('Known since {day}', { day: formatDay(result.knownOn) })}
+      </p>
     </section>
   )
 }
@@ -209,24 +227,29 @@ function MadeOffline({ claim, round }: { claim: Claim; round: Claim['rounds'][nu
   if (!isLate || round.cancelledAt !== null || claim.result?.outcome === null) return null
   return (
     <section
-      aria-label="Made without a connection"
+      aria-label={t('Made without a connection')}
       className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-gray-900"
     >
       {hasOthers(claim) || madeAt === null ? (
         <p>
-          Some numbers of the wager were made without a connection, and the server got them later.
-          “Log” shows when.
+          {t(
+            'Some numbers of the wager were made without a connection, and the server got them later. “Log” shows when.'
+          )}
         </p>
       ) : (
         <p>
-          This wager was made on {formatTime(madeAt)} without a connection. The server got it on{' '}
-          {formatTime(round.createdAt)}.
+          {t('This wager was made on {time} without a connection. The server got it on {time2}.', {
+            time: formatTime(madeAt),
+            time2: formatTime(round.createdAt),
+          })}
         </p>
       )}
       {claim.takesPart && (
         <p className="mt-2">
-          The first time counts. It comes from the device, so it could be faked. If you do not trust
-          it, you can cancel the wager under “Log”{hasOthers(claim) && ', if all in it agree'}.
+          {t('The first time counts. It comes from the device, so it could be faked.')}{' '}
+          {hasOthers(claim)
+            ? t('If you do not trust it, you can cancel the wager under “Log”, if all in it agree.')
+            : t('If you do not trust it, you can cancel the wager under “Log”.')}
         </p>
       )}
     </section>
@@ -240,8 +263,11 @@ function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }
   if (round.cancelledAt !== null) {
     return (
       <p className="text-sm text-gray-700">
-        <strong>Cancelled:</strong> the wager for up to {amountInWords(stakeOf(round), stakes)}{' '}
-        each. Nobody pays anything for it.
+        <Trans
+          text="{cancelled} the wager for up to {amount} each. Nobody pays anything for it."
+          cancelled={<strong>{t('Cancelled:')}</strong>}
+          amount={amountInWords(stakeOf(round), stakes)}
+        />
       </p>
     )
   }
@@ -249,8 +275,14 @@ function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }
     return (
       <div className="space-y-2">
         <p className="text-gray-900">
-          {isInRound(claim, round) ? 'You risk' : 'Each of them risks'} at most{' '}
-          <strong>{amountInWords(stakeOf(round), stakes)}</strong>.
+          <Trans
+            text={
+              isInRound(claim, round)
+                ? 'You risk at most {amount}.'
+                : 'Each of them risks at most {amount}.'
+            }
+            amount={<strong>{amountInWords(stakeOf(round), stakes)}</strong>}
+          />{' '}
           {rounding(round.participants.length, stakes)}
         </p>
         <PayoutPreview
@@ -267,26 +299,28 @@ function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }
   if (!round.counts) {
     return (
       <p className="text-sm text-gray-700">
-        The wager for up to {amountInWords(stakeOf(round), stakes)} each does not count: it started
-        on {formatTime(round.revealedAt)}, when the result was known already.
+        {t(
+          'The wager for up to {amount} each does not count: it started on {time}, when the result was known already.',
+          { amount: amountInWords(stakeOf(round), stakes), time: formatTime(round.revealedAt) }
+        )}
       </p>
     )
   }
   return (
     <table className="w-full text-sm text-gray-900">
       <caption className="pb-1 text-left text-gray-700">
-        The wager for up to {amountInWords(stakeOf(round), stakes)} each
+        {t('The wager for up to {amount} each', { amount: amountInWords(stakeOf(round), stakes) })}
       </caption>
       <thead>
         <tr className="border-b border-gray-300 text-gray-600">
           <th scope="col" className="py-1 text-left font-normal">
-            Who
+            {t('Who')}
           </th>
           <th scope="col" className="py-1 pl-3 text-right font-normal">
-            Brier score
+            {t('Brier score')}
           </th>
           <th scope="col" className="py-1 pl-3 text-right font-normal">
-            Wins or loses
+            {t('Wins or loses')}
           </th>
         </tr>
       </thead>
@@ -330,12 +364,18 @@ function Reasons({ claim }: { claim: Claim }) {
               {late}
               {newer && (
                 <p className="text-sm wrap-anywhere">
-                  Since {formatTime(countsFrom(newer))}{' '}
-                  {person.isYou ? 'you say' : `${person.name} says`}{' '}
-                  <strong>{inWords(claim.outcomes, newer.probabilities)}</strong>.{' '}
-                  {person.isYou
-                    ? `Only ${youSeeIt(claim)}: the wager stays as it is.`
-                    : 'The wager stays as it is.'}
+                  <Trans
+                    text={
+                      person.isYou
+                        ? 'Since {time} you say {numbers}.'
+                        : 'Since {time} {name} says {numbers}.'
+                    }
+                    time={formatTime(countsFrom(newer))}
+                    name={person.name}
+                    numbers={<strong>{inWords(claim.outcomes, newer.probabilities)}</strong>}
+                  />{' '}
+                  {person.isYou && `${onlyYouSeeIt(claim)}. `}
+                  {t('The wager stays as it is.')}
                 </p>
               )}
             </div>

@@ -17,6 +17,7 @@ type InvitationMail struct {
 	ExpiresAt    time.Time
 	UserID       int64 // 0 if nobody with an account is invited
 	Email        string
+	Language     string
 	// Wanted: the person can still join, wants such mails and has not blocked the sender, who still has an account
 	Wanted bool
 }
@@ -30,7 +31,7 @@ func (t *Tx) NextInvitationMail(without []int64, now time.Time) (m InvitationMai
 	}
 	var expires int64
 	err = t.one(`SELECT invitations.id, token, ifnull(sender.id, 0), ifnull(sender.username, ''), expires_at,
-			ifnull(users.id, 0), ifnull(users.email, ''),
+			ifnull(users.id, 0), ifnull(users.email, ''), ifnull(users.language, ''),
 			ifnull(sender.id AND users.mail_invitation AND declined_at IS NULL AND participant_id IS NULL AND expires_at > ?
 				AND revealed_at IS NULL
 				AND NOT EXISTS (SELECT 1 FROM participants WHERE claim_id = claims.id AND user_id = users.id)
@@ -42,7 +43,7 @@ func (t *Tx) NextInvitationMail(without []int64, now time.Time) (m InvitationMai
 		LEFT JOIN users ON users.id = invitations.user_id
 		WHERE mail_waits AND invitations.id NOT IN (SELECT value FROM json_each(?))
 		ORDER BY random() LIMIT 1`, []any{now.Unix(), string(not)},
-		&m.InvitationID, &m.Token, &m.SenderID, &m.Sender, &expires, &m.UserID, &m.Email, &m.Wanted)
+		&m.InvitationID, &m.Token, &m.SenderID, &m.Sender, &expires, &m.UserID, &m.Email, &m.Language, &m.Wanted)
 	m.ExpiresAt = time.Unix(expires, 0)
 	return m, err
 }

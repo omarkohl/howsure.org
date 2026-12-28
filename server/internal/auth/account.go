@@ -11,7 +11,7 @@ import (
 
 // StartEmailChange sends a code to a new address and returns the id that the code belongs to. The answer
 // does not tell whether the address has an account: only its owner learns that, from the mail.
-func (a *Auth) StartEmailChange(ctx context.Context, user store.User, address, client string) (id string, err error) {
+func (a *Auth) StartEmailChange(ctx context.Context, user store.User, address, client string, language mail.Language) (id string, err error) {
 	address, ok := NormalizeAddress(address)
 	if !ok {
 		return "", ErrInvalidAddress
@@ -30,36 +30,48 @@ func (a *Auth) StartEmailChange(ctx context.Context, user store.User, address, c
 	c := store.Confirmation{Purpose: purposeEmail, Email: address, UserID: user.ID}
 	return a.sendCode(ctx, client, c, func(code string) mail.Message {
 		if taken {
-			return takenMail(address, a.baseURL)
+			return takenMail(address, a.baseURL, language)
 		}
-		return newAddressMail(address, code)
+		return newAddressMail(address, code, language)
 	})
 }
 
-func newAddressMail(address, code string) mail.Message {
+func newAddressMail(address, code string, language mail.Language) mail.Message {
 	return mail.Message{
 		To:      address,
-		Subject: code + " is your code for HowSure",
-		Body: "Your code to use this address for your HowSure account: " + code + "\n\n" +
-			"Enter it where you asked for it, within 15 minutes. It works once.\n\n" +
-			"If you did not ask for this mail, ignore it. Nothing changes without the code.\n",
+		Subject: codeSubject(code, language),
+		Body: language.Of(
+			"Your code to use this address for your HowSure account: "+code+"\n\n"+
+				"Enter it where you asked for it, within 15 minutes. It works once.\n\n"+
+				"If you did not ask for this mail, ignore it. Nothing changes without the code.\n",
+			"Dein Code, um diese Adresse für dein Konto bei HowSure zu verwenden: "+code+"\n\n"+
+				"Gib ihn innerhalb von 15 Minuten dort ein, wo du ihn angefordert hast. Er funktioniert einmal.\n\n"+
+				"Wenn du diese Mail nicht angefordert hast, ignoriere sie. Ohne den Code ändert sich nichts.\n",
+		),
 	}
 }
 
-func takenMail(address, baseURL string) mail.Message {
+func takenMail(address, baseURL string, language mail.Language) mail.Message {
 	return mail.Message{
 		To:      address,
-		Subject: "This address has a HowSure account already",
-		Body: "Somebody, probably you, wants to use this address for another HowSure account. That is not " +
-			"possible, as it has an account already.\n\n" +
-			"To use the address there, log in with it here first, and delete this account or give it another " +
-			"address:\n" + baseURL + "/account\n\n" +
-			"If that was not you, ignore this mail. Nothing has changed.\n",
+		Subject: language.Of("This address has a HowSure account already", "Diese Adresse hat schon ein Konto bei HowSure"),
+		Body: language.Of(
+			"Somebody, probably you, wants to use this address for another HowSure account. That is not "+
+				"possible, as it has an account already.\n\n"+
+				"To use the address there, log in with it here first, and delete this account or give it another "+
+				"address:\n"+baseURL+"/account\n\n"+
+				"If that was not you, ignore this mail. Nothing has changed.\n",
+			"Jemand, wahrscheinlich du, will diese Adresse für ein anderes Konto bei HowSure verwenden. Das geht "+
+				"nicht, weil sie schon ein Konto hat.\n\n"+
+				"Um die Adresse dort zu verwenden, melde dich zuerst hier mit ihr an, und lösche dieses Konto oder "+
+				"gib ihm eine andere Adresse:\n"+baseURL+"/account\n\n"+
+				"Wenn du das nicht warst, ignoriere diese Mail. Es hat sich nichts geändert.\n",
+		),
 	}
 }
 
 // ConfirmEmailChange takes the code from the mail and tells the old address.
-func (a *Auth) ConfirmEmailChange(ctx context.Context, user store.User, id, code string) (updated store.User, err error) {
+func (a *Auth) ConfirmEmailChange(ctx context.Context, user store.User, id, code string, language mail.Language) (updated store.User, err error) {
 	var old string
 	err = a.withCode(ctx, purposeEmail, user.ID, id, code, func(tx *store.Tx, c store.Confirmation) error {
 		if taken, err := tx.EmailTaken(c.Email); err != nil {
@@ -88,43 +100,58 @@ func (a *Auth) ConfirmEmailChange(ctx context.Context, user store.User, id, code
 		return updated, err
 	}
 	// The change stands without it: the old mailbox may be gone, which is a good reason for a change
-	if err := a.mail.Send(context.WithoutCancel(ctx), changedMail(old, a.baseURL)); err != nil {
+	if err := a.mail.Send(context.WithoutCancel(ctx), changedMail(old, a.baseURL, language)); err != nil {
 		slog.Error("notice of a changed address not sent", "error", err)
 	}
 	return updated, nil
 }
 
 // changedMail does not name the new address: somebody else may read the old mailbox by now.
-func changedMail(address, baseURL string) mail.Message {
+func changedMail(address, baseURL string, language mail.Language) mail.Message {
 	return mail.Message{
 		To:      address,
-		Subject: "The address of your HowSure account was changed",
-		Body: "The email address of your account at " + baseURL + " was changed. This address does not log " +
-			"in to it any more.\n\n" +
-			"If you did not do this, somebody has used a device on which you are logged in. On a device that " +
-			"is still logged in, first change the address back, and only then log out on all devices:\n" +
-			baseURL + "/account\n\n" +
-			"If you have no such device, ask whoever runs the site for help.\n",
+		Subject: language.Of("The address of your HowSure account was changed", "Die Adresse deines Kontos bei HowSure wurde geändert"),
+		Body: language.Of(
+			"The email address of your account at "+baseURL+" was changed. This address does not log "+
+				"in to it any more.\n\n"+
+				"If you did not do this, somebody has used a device on which you are logged in. On a device that "+
+				"is still logged in, first change the address back, and only then log out on all devices:\n"+
+				baseURL+"/account\n\n"+
+				"If you have no such device, ask whoever runs the site for help.\n",
+			"Die E-Mail-Adresse deines Kontos bei "+baseURL+" wurde geändert. Mit dieser Adresse kannst du dich "+
+				"dort nicht mehr anmelden.\n\n"+
+				"Wenn du das nicht warst, hat jemand ein Gerät benutzt, auf dem du angemeldet bist. Ändere auf einem "+
+				"Gerät, das noch angemeldet ist, zuerst die Adresse zurück, und melde dich erst dann auf allen "+
+				"Geräten ab:\n"+baseURL+"/account\n\n"+
+				"Wenn du kein solches Gerät hast, bitte die Person um Hilfe, die diese Seite betreibt.\n",
+		),
 	}
 }
 
 // StartDeletion sends the code to delete an account and returns the id that the code belongs to.
-func (a *Auth) StartDeletion(ctx context.Context, user store.User, client string) (id string, err error) {
+func (a *Auth) StartDeletion(ctx context.Context, user store.User, client string, language mail.Language) (id string, err error) {
 	c := store.Confirmation{Purpose: purposeDelete, Email: user.Email, UserID: user.ID}
 	return a.sendCode(ctx, client, c, func(code string) mail.Message {
-		return deletionMail(user.Email, code, a.baseURL)
+		return deletionMail(user.Email, code, a.baseURL, language)
 	})
 }
 
-func deletionMail(address, code, baseURL string) mail.Message {
+func deletionMail(address, code, baseURL string, language mail.Language) mail.Message {
 	return mail.Message{
 		To:      address,
-		Subject: code + " is your code to delete your HowSure account",
-		Body: "Your code to delete your HowSure account: " + code + "\n\n" +
-			"Enter it where you asked for it, within 15 minutes. Everything in the account is deleted at " +
-			"once, and nobody can bring it back.\n\n" +
-			"If you did not ask for this mail, somebody is using a device on which you are logged in. Log " +
-			"out on all devices:\n" + baseURL + "/account\n",
+		Subject: code + language.Of(" is your code to delete your HowSure account", " ist dein Code, um dein Konto bei HowSure zu löschen"),
+		Body: language.Of(
+			"Your code to delete your HowSure account: "+code+"\n\n"+
+				"Enter it where you asked for it, within 15 minutes. Everything in the account is deleted at "+
+				"once, and nobody can bring it back.\n\n"+
+				"If you did not ask for this mail, somebody is using a device on which you are logged in. Log "+
+				"out on all devices:\n"+baseURL+"/account\n",
+			"Dein Code, um dein Konto bei HowSure zu löschen: "+code+"\n\n"+
+				"Gib ihn innerhalb von 15 Minuten dort ein, wo du ihn angefordert hast. Alles im Konto wird sofort "+
+				"gelöscht, und niemand kann es zurückholen.\n\n"+
+				"Wenn du diese Mail nicht angefordert hast, benutzt jemand ein Gerät, auf dem du angemeldet bist. "+
+				"Melde dich auf allen Geräten ab:\n"+baseURL+"/account\n",
+		),
 	}
 }
 
@@ -151,23 +178,29 @@ func (a *Auth) Delete(ctx context.Context, user store.User, id, code string, lea
 	return nil
 }
 
-// SetMails turns the mails about expected results and about invitations on or off. Nil changes nothing.
-func (a *Auth) SetMails(ctx context.Context, user store.User, remindResult, mailInvitation, mailResult *bool) (updated store.User, err error) {
+// Settings are what a user can change besides the names. Nil changes nothing.
+type Settings struct {
+	RemindResult, MailInvitation, MailResult *bool
+	// Language and Stakes are what they have chosen last, for all their devices.
+	Language, Stakes *string
+}
+
+func (a *Auth) SetSettings(ctx context.Context, user store.User, s Settings) (updated store.User, err error) {
+	if s.Language != nil && !mail.Language(*s.Language).Known() {
+		return updated, ErrInvalidLanguage
+	}
+	if s.Stakes != nil && !stakesID.MatchString(*s.Stakes) {
+		return updated, ErrInvalidStakes
+	}
 	err = a.store.Write(ctx, func(tx *store.Tx) error {
-		if remindResult != nil {
-			if err := tx.SetRemindResult(user.ID, *remindResult); err != nil {
-				return err
-			}
-		}
-		if mailInvitation != nil {
-			if err := tx.SetMailInvitation(user.ID, *mailInvitation); err != nil {
-				return err
-			}
-		}
-		if mailResult != nil {
-			if err := tx.SetMailResult(user.ID, *mailResult); err != nil {
-				return err
-			}
+		if err := errors.Join(
+			set(tx.SetRemindResult, user.ID, s.RemindResult),
+			set(tx.SetMailInvitation, user.ID, s.MailInvitation),
+			set(tx.SetMailResult, user.ID, s.MailResult),
+			set(tx.SetLanguage, user.ID, s.Language),
+			set(tx.SetUserStakes, user.ID, s.Stakes),
+		); err != nil {
+			return err
 		}
 		updated, err = tx.User(user.ID)
 		return err
@@ -176,6 +209,13 @@ func (a *Auth) SetMails(ctx context.Context, user store.User, remindResult, mail
 		err = ErrNoSession // the account was deleted in the meantime
 	}
 	return updated, err
+}
+
+func set[T any](fn func(int64, T) error, user int64, value *T) error {
+	if value == nil {
+		return nil
+	}
+	return fn(user, *value)
 }
 
 // Records returns what is written down about a user besides the claims.

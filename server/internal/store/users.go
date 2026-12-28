@@ -21,13 +21,16 @@ type User struct {
 	MailInvitation bool
 	// MailResult: wants a mail when somebody proposes a result
 	MailResult bool
+	// Language and Stakes are what the user has chosen last. Empty until then.
+	Language, Stakes string
 }
 
 const userColumns = `users.id, users.key, users.email, ifnull(users.username, ''), ifnull(users.display_name, ''),
-	users.remind_result, users.mail_invitation, users.mail_result`
+	users.remind_result, users.mail_invitation, users.mail_result, ifnull(users.language, ''), ifnull(users.preferred_stakes, '')`
 
 func (u *User) fields() []any {
-	return []any{&u.ID, &u.Key, &u.Email, &u.Username, &u.DisplayName, &u.RemindResult, &u.MailInvitation, &u.MailResult}
+	return []any{&u.ID, &u.Key, &u.Email, &u.Username, &u.DisplayName, &u.RemindResult, &u.MailInvitation, &u.MailResult,
+		&u.Language, &u.Stakes}
 }
 
 // EnsureUser returns the account of an address, and creates it first if there is none.
@@ -101,6 +104,14 @@ func (t *Tx) SetMailInvitation(user int64, on bool) error {
 
 func (t *Tx) SetMailResult(user int64, on bool) error {
 	return t.exec(`UPDATE users SET mail_result = ? WHERE id = ?`, on, user)
+}
+
+func (t *Tx) SetLanguage(user int64, language string) error {
+	return t.exec(`UPDATE users SET language = ? WHERE id = ?`, language, user)
+}
+
+func (t *Tx) SetUserStakes(user int64, stakes string) error {
+	return t.exec(`UPDATE users SET preferred_stakes = ? WHERE id = ?`, stakes, user)
 }
 
 // DeleteUser also deletes the sessions, all mails to the address, and the claims that the user owns. Those

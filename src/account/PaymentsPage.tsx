@@ -48,16 +48,30 @@ function afterError(
     : all.slice(done + (isGone(error) ? 1 : 0))
   if (payments.length === 0) return null
   if (isUnknown && all.length === 1)
-    return { text: `It may ${isReceived ? '' : 'still '}be marked as received.`, payments }
+    return {
+      text: isReceived
+        ? t('It may be marked as received.')
+        : t('It may still be marked as received.'),
+      payments,
+    }
   if (isUnknown && isReceived && done === 0)
-    return { text: `1 of ${all.length} payments may be marked as received.`, payments }
+    return {
+      text: t('1 of {length} payments may be marked as received.', { length: all.length }),
+      payments,
+    }
   if (!isReceived && !isUnknown && payments.length === all.length) return before
-  const count = `${isReceived ? done : payments.length} of ${all.length} payments.`
-  const about = isReceived ? 'at least' : 'at most'
-  return {
-    text: `${isReceived ? 'Marked' : 'Still marked'}: ${isUnknown ? `${about} ` : ''}${count}`,
-    payments,
-  }
+  const values = { done: isReceived ? done : payments.length, all: all.length }
+  return { text: countInWords(isReceived, isUnknown, values), payments }
+}
+
+function countInWords(isReceived: boolean, isUnknown: boolean, values: Record<string, number>) {
+  if (isReceived)
+    return isUnknown
+      ? t('Marked: at least {done} of {all} payments.', values)
+      : t('Marked: {done} of {all} payments.', values)
+  return isUnknown
+    ? t('Still marked: at most {done} of {all} payments.', values)
+    : t('Still marked: {done} of {all} payments.', values)
 }
 
 /** Who still has to pay whom, over all wagers of the user. */
@@ -103,9 +117,9 @@ export default function PaymentsPage() {
   return (
     <Page title={t('Open payments')} wide>
       <p className="mt-1 text-sm text-gray-700">
-        What wagers with a result have left to pay. You pay each other outside of this site.
+        {t('What wagers with a result have left to pay. You pay each other outside of this site.')}
       </p>
-      <CopyNote {...loaded}>You need a connection to mark a payment.</CopyNote>
+      <CopyNote {...loaded}>{t('You need a connection to mark a payment.')}</CopyNote>
       <div ref={messageRef} tabIndex={-1} className="focus:outline-none">
         <div role="status">
           {marked && (
@@ -115,10 +129,14 @@ export default function PaymentsPage() {
                 <Button
                   look="quiet"
                   onClick={() =>
-                    void change(marked.payments, false, 'Undone: not marked as received any more.')
+                    void change(
+                      marked.payments,
+                      false,
+                      t('Undone: not marked as received any more.')
+                    )
                   }
                 >
-                  Undo
+                  {t('Undo')}
                 </Button>
               )}
             </div>
@@ -133,31 +151,39 @@ export default function PaymentsPage() {
       {error ? (
         <div className="mt-6 space-y-3">
           <ErrorText>{error}</ErrorText>
-          <Button onClick={retry}>Try again</Button>
+          <Button onClick={retry}>{t('Try again')}</Button>
         </div>
       ) : !data ? (
-        <p className="mt-6 text-gray-600">Loading…</p>
+        <p className="mt-6 text-gray-600">{t('Loading…')}</p>
       ) : groups.length + between.length === 0 ? (
         <p className="mt-6 text-gray-700">
-          No payment is open. After the result of a wager, you see here who pays whom.
+          {t('No payment is open. After the result of a wager, you see here who pays whom.')}
         </p>
       ) : (
         <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
           <Side
-            title="You owe"
-            hint={`Have you paid? Then you are done: whoever gets it confirms it here.${hasGuest ? ' For somebody without an account, whoever has made the wager does it.' : ''}`}
+            title={t('You owe')}
+            hint={
+              hasGuest
+                ? t(
+                    'Have you paid? Then you are done: whoever gets it confirms it here. For somebody without an account, whoever has made the wager does it.'
+                  )
+                : t('Have you paid? Then you are done: whoever gets it confirms it here.')
+            }
             groups={owed}
             onMark={canMark ? change : null}
           />
           <Side
-            title="You get"
-            hint="Mark what you have received. The others see that they have paid."
+            title={t('You get')}
+            hint={t('Mark what you have received. The others see that they have paid.')}
             groups={groups.filter(g => g.toGet)}
             onMark={canMark ? change : null}
           />
           <Side
-            title="Between others"
-            hint="Whoever gets these has no account. You have made the wager, so you mark what has arrived."
+            title={t('Between others')}
+            hint={t(
+              'Whoever gets these has no account. You have made the wager, so you mark what has arrived.'
+            )}
             groups={between}
             onMark={canMark ? change : null}
           />
@@ -232,7 +258,14 @@ function PersonAndUnit({ group, onMark }: { group: Group; onMark: OnMark }) {
                 <Button
                   name={`${markName(from)}: ${transferInWords(amount, from, to)}, ${p.text}`}
                   onClick={() =>
-                    onMark([p], true, `Marked: ${paysInWords(from, to, true)} ${amount}.`)
+                    onMark(
+                      [p],
+                      true,
+                      t('Marked: {paysInWords} {amount}.', {
+                        paysInWords: paysInWords(from, to, true),
+                        amount,
+                      })
+                    )
                   }
                 >
                   {markName(from)}
@@ -244,12 +277,22 @@ function PersonAndUnit({ group, onMark }: { group: Group; onMark: OnMark }) {
       </ul>
       {markable.length > 1 && markable.length === payments.length && onMark && (
         <Button
-          name={`All ${markName(group.from).toLowerCase()}: ${transferInWords(total, group.from, group.to)}`}
+          name={t('All {value}: {transferInWords}', {
+            value: markName(group.from).toLowerCase(),
+            transferInWords: transferInWords(total, group.from, group.to),
+          })}
           onClick={() =>
-            onMark(payments, true, `Marked: ${paysInWords(group.from, group.to, true)} ${total}.`)
+            onMark(
+              payments,
+              true,
+              t('Marked: {paysInWords} {total}.', {
+                paysInWords: paysInWords(group.from, group.to, true),
+                total,
+              })
+            )
           }
         >
-          All {markName(group.from).toLowerCase()}
+          {t('All {value}', { value: markName(group.from).toLowerCase() })}
         </Button>
       )}
     </>

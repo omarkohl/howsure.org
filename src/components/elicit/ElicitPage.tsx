@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { CURRENCY_OPTIONS } from '../../domain/stakes'
 import { buildHandoff, buildMultiHandoff } from '../../domain/elicitation/handoff'
@@ -67,10 +68,10 @@ function NoResult({
   return (
     <div className="mt-4">
       <p ref={ref} tabIndex={-1} className="text-gray-700 focus:outline-none">
-        You stopped before answering, so there is no result.
+        {t('You stopped before answering, so there is no result.')}
       </p>
       <Button onClick={onStartAgain} look="primary">
-        Start a new claim
+        {t('Start a new claim')}
       </Button>
     </div>
   )
@@ -351,7 +352,7 @@ export default function ElicitPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-2xl font-bold text-gray-900">How sure are you?</h1>
+        <h1 className="text-2xl font-bold text-gray-900">{t('How sure are you?')}</h1>
         {/* Not during the questions: explaining the method mid-run would colour the answers */}
         {!asking && (
           <Button
@@ -360,7 +361,7 @@ export default function ElicitPage() {
               setFaqOpen(true)
             }}
           >
-            How does this work?
+            {t('How does this work?')}
           </Button>
         )}
       </div>
@@ -389,8 +390,9 @@ export default function ElicitPage() {
       ) : shared?.type === 'invite' || (run === null && multi === null && cont === null) ? (
         <div className="max-w-2xl">
           <p className="mt-2 mb-6 text-gray-700">
-            Put a number on how likely you think something is, by comparing it with a spinner or a
-            draw of balls.
+            {t(
+              'Put a number on how likely you think something is, by comparing it with a spinner or a draw of balls.'
+            )}
           </p>
           <SetupGate
             onStart={start}

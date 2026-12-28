@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import Decimal from 'decimal.js'
 import { calculateResults, calculateSettlements } from '../domain/brier'
 import { asUser } from './session'
@@ -47,9 +48,9 @@ export const shareOf = ({ proposals }: Claim) =>
 /** What all have to decide before there can be another question, or null */
 export function whatIsAsked(claim: Claim): string | null {
   const toCancel = cancelOf(claim)
-  if (toCancel) return 'whether to cancel the wager'
-  if (changeOf(claim)) return 'whether to change the text'
-  return shareOf(claim) ? 'who sees the wager' : null
+  if (toCancel) return t('whether to cancel the wager')
+  if (changeOf(claim)) return t('whether to change the text')
+  return shareOf(claim) ? t('who sees the wager') : null
 }
 
 export const isInRound = (claim: Claim, round: Round) =>
@@ -135,13 +136,23 @@ function settle(claim: Claim, payouts: Payout[]): Transfer[] {
 const nameOf = (claim: Claim, participant: number | null) =>
   peopleOf(claim).find(p => p.id === participant)
 
-/** "Bob proposes", "You propose", "Somebody who has left proposes" */
-export function whoProposes(claim: Claim, { proposer, kind }: Proposal): string {
+/** Who proposes: a name, or for the user null, as their sentences are different ones */
+function proposerOf(claim: Claim, { proposer, kind }: Proposal): string | null {
   const person = nameOf(claim, proposer)
+  if (person) return person.isYou ? null : person.name
   // Only these kinds are also for those who can leave: they are in no round that has started
-  if (!person && (kind === 'change' || kind === 'share')) return 'Somebody who has left proposes'
-  if (!person) return 'Somebody with a deleted account proposes'
-  return person.isYou ? 'You propose' : `${person.name} proposes`
+  return kind === 'change' || kind === 'share'
+    ? t('Somebody who has left')
+    : t('Somebody with a deleted account')
+}
+
+/** "Bob proposes “No”" */
+export function proposesResult(claim: Claim, proposal: ProposalOfResult): string {
+  const name = proposerOf(claim, proposal)
+  const result = resultInWords(claim.outcomes, proposal.result)
+  return name === null
+    ? t('You propose “{result}”.', { result })
+    : t('{name} proposes “{result}”.', { name, result })
 }
 
 /** What others or the user have done about a proposal, between two states of the page. */
@@ -155,73 +166,84 @@ function newsOfCancelling(before: Claim, now: Claim): string | null {
   const isNew = ({ number, cancelledAt }: Round) =>
     cancelledAt !== null && before.rounds.some(r => r.number === number && r.cancelledAt === null)
   const cancelled = now.rounds.find(isNew)
-  if (cancelled) return 'The wager is cancelled.'
+  if (cancelled) return t('The wager is cancelled.')
   const old = cancelOf(before)
   const open = cancelOf(now)
   if (open && open.id !== old?.id) {
-    return `${whoProposes(now, open)} to cancel the wager.${
-      isOwn(now, open) ? ' It is cancelled when all in it have agreed.' : ''
-    }`
+    return newQuestion(now, open, t('It is cancelled when all in it have agreed.'))
   }
   if (open) return newVotes(now, old!, open)
-  return old ? 'The wager is not cancelled: the proposal is over.' : null
+  return old ? t('The wager is not cancelled: the proposal is over.') : null
 }
 
 function newsOfChange(before: Claim, now: Claim): string | null {
-  if (now.versions.length > before.versions.length) return 'The text is changed.'
+  if (now.versions.length > before.versions.length) return t('The text is changed.')
   const old = changeOf(before)
   const open = changeOf(now)
   if (open && open.id !== old?.id) {
-    return `${whoProposes(now, open)} to change the text.${
-      isOwn(now, open) ? ' It changes when all have agreed.' : ''
-    }`
+    return newQuestion(now, open, t('It changes when all have agreed.'))
   }
   if (open) return newVotes(now, old!, open)
-  return old ? 'The text stays as it is: the proposal is over.' : null
+  return old ? t('The text stays as it is: the proposal is over.') : null
 }
 
 function newsOfSharing(before: Claim, now: Claim): string | null {
   const without = (a: Claim, b: Claim) =>
     a.groups.find(g => !b.groups.some(({ id }) => id === g.id))
   const added = without(now, before)
-  if (added && isWager(before)) return `${added.name} sees this wager now.`
+  if (added && isWager(before)) return t('{name} sees this wager now.', { name: added.name })
   const removed = without(before, now)
-  if (removed && isWager(now)) return `${removed.name} does not see this wager any more.`
+  if (removed && isWager(now))
+    return t('{name} does not see this wager any more.', { name: removed.name })
   const old = shareOf(before)
   const open = shareOf(now)
   if (open && open.id !== old?.id) {
-    return `${whatIsProposed(now, open)}.${isOwn(now, open) ? ' It counts when all have agreed.' : ''}`
+    return newQuestion(now, open, t('It counts when all have agreed.'))
   }
   if (open) return newVotes(now, old!, open)
-  return old ? 'Nothing changes about who sees the wager: the proposal is over.' : null
+  return old ? t('Nothing changes about who sees the wager: the proposal is over.') : null
 }
 
-/** "Bob proposes to show this wager to Choir" */
-export const whatIsProposed = (claim: Claim, proposal: ProposalToShare) =>
-  `${whoProposes(claim, proposal)} ${proposal.share.withdraw ? 'that this wager is not shown any more to' : 'to show this wager to'} ${proposal.share.name}`
-
-/** What the user is asked, in one line */
+/** What the user is asked, in one line, such as "Bob proposes to change the text" */
 export function questionOf(claim: Claim, proposal: Proposal): string {
-  const who = whoProposes(claim, proposal)
-  switch (proposal.kind) {
-    case 'result':
-      return `${who} ${claim.result ? 'another result' : 'a result'}`
-    case 'cancel':
-      return `${who} to cancel the wager`
-    case 'change':
-      return `${who} to change the text`
-    case 'share':
-      return whatIsProposed(claim, proposal as ProposalToShare)
+  const name = proposerOf(claim, proposal)
+  const { kind, share } = proposal
+  if (kind === 'result') {
+    if (claim.result)
+      return name === null
+        ? t('You propose another result')
+        : t('{name} proposes another result', { name })
+    return name === null ? t('You propose a result') : t('{name} proposes a result', { name })
   }
+  if (kind === 'cancel')
+    return name === null
+      ? t('You propose to cancel the wager')
+      : t('{name} proposes to cancel the wager', { name })
+  if (kind === 'change')
+    return name === null
+      ? t('You propose to change the text')
+      : t('{name} proposes to change the text', { name })
+  const group = share!.name
+  if (share!.withdraw)
+    return name === null
+      ? t('You propose that this wager is not shown any more to {group}', { group })
+      : t('{name} proposes that this wager is not shown any more to {group}', { name, group })
+  return name === null
+    ? t('You propose to show this wager to {group}', { group })
+    : t('{name} proposes to show this wager to {group}', { name, group })
 }
+
+/** The same as news. Whoever proposes also reads what has to follow */
+const newQuestion = (claim: Claim, proposal: Proposal, whatFollows: string) =>
+  `${questionOf(claim, proposal)}.${isOwn(claim, proposal) ? ` ${whatFollows}` : ''}`
 
 function newVotes(now: Claim, old: Proposal, open: Proposal): string | null {
   const news = open.voters.flatMap(({ participant, agrees }) => {
     const was = old.voters.find(v => v.participant === participant)
     if (agrees === null || agrees === was?.agrees) return []
     const { name, isYou } = nameOf(now, participant)!
-    if (isYou) return agrees ? 'You agree.' : 'You do not agree.'
-    return agrees ? `${name} agrees.` : `${name} does not agree.`
+    if (isYou) return agrees ? t('You agree.') : t('You do not agree.')
+    return agrees ? t('{name} agrees.', { name }) : t('{name} does not agree.', { name })
   })
   return news.join(' ') || null
 }
@@ -230,19 +252,18 @@ function newsOfResult(before: Claim, now: Claim): string | null {
   const old = proposalOf(before)
   const open = proposalOf(now)
   if (open && open.id !== old?.id) {
-    const result = resultInWords(now.outcomes, open.result)
-    return `${whoProposes(now, open)} the result “${result}”.${
-      isOwn(now, open) ? ' It counts when all have agreed.' : ''
-    }`
+    return `${proposesResult(now, open)}${isOwn(now, open) ? ` ${t('It counts when all have agreed.')}` : ''}`
   }
   if (open) {
     return newVotes(now, old!, open)
   }
   const isNew = now.result !== null && JSON.stringify(now.result) !== JSON.stringify(before.result)
   if (isNew && (old || hasOthers(now))) {
-    return `The result counts now: ${resultInWords(now.outcomes, now.result!)}.`
+    return t('The result counts now: {resultInWords}.', {
+      resultInWords: resultInWords(now.outcomes, now.result!),
+    })
   }
-  return old ? 'The proposal is withdrawn.' : null
+  return old ? t('The proposal is withdrawn.') : null
 }
 
 export interface Difference {
@@ -287,10 +308,10 @@ export const proposeToShare = (
 /** What another text would change, by the names of the fields */
 export const differencesOf = (claim: Claim, { text, details, outcomes }: Text): Difference[] =>
   [
-    { name: 'Claim', now: claim.text, proposed: text },
-    { name: 'Details', now: orNone(claim.details), proposed: orNone(details) },
+    { name: t('Claim'), now: claim.text, proposed: text },
+    { name: t('Details'), now: orNone(claim.details), proposed: orNone(details) },
     ...claim.outcomes.map(({ label }, i) => ({
-      name: `Outcome ${i + 1}`,
+      name: t('Outcome {value}', { value: i + 1 }),
       now: label,
       proposed: outcomes[i].label,
     })),
@@ -349,8 +370,8 @@ export function hasOtherVote(now: Claim, { id }: Proposal, action: VoteAction): 
 }
 
 export function proposeName(claim: Claim): string {
-  if (proposalOf(claim)) return 'Propose something else'
-  return claim.result ? 'Correct the result' : 'Resolve'
+  if (proposalOf(claim)) return t('Propose something else')
+  return claim.result ? t('Correct the result') : t('Resolve')
 }
 
 /** How far a proposal is, for the page of a claim and for the lists */

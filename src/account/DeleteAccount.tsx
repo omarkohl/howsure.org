@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { redirect } from '../navigation'
 import { pathFor } from '../routes'
@@ -48,52 +49,54 @@ export default function DeleteAccount({
     onCancel()
   }
   return (
-    <Page title="Delete account" headingRef={headingRef}>
-      <OfflineNote checksFirst>You cannot delete the account without it.</OfflineNote>
+    <Page title={t('Delete account')} headingRef={headingRef}>
+      <OfflineNote checksFirst>{t('You cannot delete the account without it.')}</OfflineNote>
       <div className="mt-2 space-y-3 text-gray-700">
         <p>
-          This deletes your username, your email address, and all your predictions and wagers, also
-          those with guests. It happens at once, and nobody can bring them back. A wager that others
-          with an account take part in stays for them, without your name and notes. Your numbers
-          stay in it if it has started. Backups of this site can hold them for some time longer. So
-          can your other devices, until you log out there.
+          {t(
+            'This deletes your username, your email address, and all your predictions and wagers, also those with guests. It happens at once, and nobody can bring them back. A wager that others with an account take part in stays for them, without your name and notes. Your numbers stay in it if it has started. Backups of this site can hold them for some time longer. So can your other devices, until you log out there.'
+          )}
         </p>
         <p>
-          Your groups go on without you. If you are the only admin of one, whoever has been in it
-          for the longest time becomes admin. A group with nobody else is deleted.
+          {t(
+            'Your groups go on without you. If you are the only admin of one, whoever has been in it for the longest time becomes admin. A group with nobody else is deleted.'
+          )}
         </p>
         <p>
-          You can make a new account with the same address. But nobody can take your username again,
-          not even you, so that nobody is mistaken for you.
+          {t(
+            'You can make a new account with the same address. But nobody can take your username again, not even you, so that nobody is mistaken for you.'
+          )}
         </p>
-        <Unsaved>This goes too.</Unsaved>
-        <p>Do you want to keep a copy? Download it first.</p>
+        <Unsaved>{t('This goes too.')}</Unsaved>
+        <p>{t('Do you want to keep a copy? Download it first.')}</p>
         <ExportButton />
       </div>
       <Form onSubmit={sentTo ? confirm : ask}>
         {sentTo ? (
           <CodeField email={sentTo} value={mail.code} onChange={mail.setCode} />
         ) : (
-          <p className="text-gray-700">To go on, you need a code that we send to your address.</p>
+          <p className="text-gray-700">
+            {t('To go on, you need a code that we send to your address.')}
+          </p>
         )}
         {problem && <ErrorText>{problem}</ErrorText>}
         <FormButtons>
           {sentTo ? (
             <>
               <Button submit look="danger">
-                {busy ? 'Deleting…' : 'Delete my account'}
+                {busy ? t('Deleting…') : t('Delete my account')}
               </Button>
               <Button look="quiet" onClick={mail.forget}>
-                Send again
+                {t('Send again')}
               </Button>
             </>
           ) : (
             <Button submit look="primary">
-              {busy ? 'Sending…' : 'Send me a code'}
+              {busy ? t('Sending…') : t('Send me a code')}
             </Button>
           )}
           <Button look="quiet" onClick={cancel}>
-            Cancel
+            {t('Cancel')}
           </Button>
         </FormButtons>
       </Form>

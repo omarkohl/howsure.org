@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { formatPayout } from '../domain/stakes'
 import { call, type ResultOf } from './api'
 import { amountInWords } from './bets'
@@ -11,20 +12,30 @@ type Pays = { name: string; isYou: boolean }
 
 /** "You pay Bob", "Bob has paid you" */
 export function paysInWords(from: Pays, to: Pays, isDone: boolean): string {
-  const does = isDone ? (from.isYou ? 'have paid' : 'has paid') : from.isYou ? 'pay' : 'pays'
-  return `${from.name} ${does} ${to.isYou ? 'you' : to.name}`
+  if (from.isYou)
+    return isDone
+      ? t('You have paid {name}', { name: to.name })
+      : t('You pay {name}', { name: to.name })
+  const { name } = from
+  if (to.isYou) return isDone ? t('{name} has paid you', { name }) : t('{name} pays you', { name })
+  return isDone
+    ? t('{name} has paid {to}', { name, to: to.name })
+    : t('{name} pays {to}', { name, to: to.name })
 }
 
 /** "4.50 € from Bob", as the user sees it */
 export const transferInWords = (amount: string, from: Pays, to: Pays) =>
   to.isYou
-    ? `${amount} from ${from.name}`
+    ? t('{amount} from {name}', { amount, name: from.name })
     : from.isYou
-      ? `${amount} to ${to.name}`
-      : `${amount} from ${from.name} to ${to.name}`
+      ? t('{amount} to {name}', { amount, name: to.name })
+      : t('{amount} from {name} to {name2}', { amount, name: from.name, name2: to.name })
 
 /** Whoever marks what they pay to a guest cannot say that it was received. */
-export const markName = (from: Pays) => (from.isYou ? 'Paid' : 'Received')
+export const markName = (from: Pays, isOff = false) => {
+  if (isOff) return from.isYou ? t('Not paid') : t('Not received')
+  return from.isYou ? t('Paid') : t('Received')
+}
 
 /** Marks a payment as received, or as not received after all. Both can be sent twice. */
 export function mark(claim: string, settlement: number, isReceived: boolean) {
@@ -52,10 +63,10 @@ export interface Group {
 
 type Party = PaymentOfOthers['from']
 
-const YOU: Pays = { name: 'You', isYou: true }
-const short = (p: Party): Pays => ({ name: p.name ?? DELETED, isYou: false })
+const you = (): Pays => ({ name: t('You'), isYou: true })
+const short = (p: Party): Pays => ({ name: p.name ?? t(DELETED), isYou: false })
 const full = (p: Party): Pays => ({
-  name: p.kind === 'guest' ? `${p.name} (without an account)` : fullName(p),
+  name: p.kind === 'guest' ? t('{name} (without an account)', { name: p.name ?? '' }) : fullName(p),
   isYou: false,
 })
 
@@ -64,7 +75,7 @@ export const groupsOf = (payments: Payment[]): (Group & { toGet: boolean })[] =>
   grouped(payments, p => [p.toGet, ...keyOf(p, p.id)]).map(({ key, payments }) => {
     const [first] = payments
     const sides = (other: Pays) =>
-      first.toGet ? { from: other, to: YOU } : { from: YOU, to: other }
+      first.toGet ? { from: other, to: you() } : { from: you(), to: other }
     return {
       ...{ key, toGet: first.toGet, name: full(first).name, total: totalOf(payments) },
       ...sides(full(first)),

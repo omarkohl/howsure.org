@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/store"
@@ -19,6 +20,8 @@ type me struct {
 	RemindResult   bool    `json:"remindResult"`
 	MailInvitation bool    `json:"mailInvitation"`
 	MailResult     bool    `json:"mailResult"`
+	Language       *string `json:"language"`
+	Stakes         *string `json:"stakes"`
 }
 
 func meOf(user store.User) me {
@@ -26,13 +29,16 @@ func meOf(user store.User) me {
 		Key: user.Key, Email: user.Email,
 		RemindResult: user.RemindResult, MailInvitation: user.MailInvitation, MailResult: user.MailResult,
 	}
-	if user.Username != "" {
-		m.Username = &user.Username
-	}
-	if user.DisplayName != "" {
-		m.DisplayName = &user.DisplayName
-	}
+	m.Username, m.DisplayName = orNil(user.Username), orNil(user.DisplayName)
+	m.Language, m.Stakes = orNil(user.Language), orNil(user.Stakes)
 	return m
+}
+
+func orNil(text string) *string {
+	if text == "" {
+		return nil
+	}
+	return &text
 }
 
 func (a *API) getMe(w http.ResponseWriter, _ *http.Request, user store.User) {
@@ -46,13 +52,19 @@ func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 		RemindResult   *bool   `json:"remindResult"`
 		MailInvitation *bool   `json:"mailInvitation"`
 		MailResult     *bool   `json:"mailResult"`
+		Language       *string `json:"language"`
+		Stakes         *string `json:"stakes"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
 	hasNames := body.Username != nil || body.DisplayName != nil
-	hasMails := body.RemindResult != nil || body.MailInvitation != nil || body.MailResult != nil
-	if !hasNames && !hasMails {
+	settings := auth.Settings{
+		RemindResult: body.RemindResult, MailInvitation: body.MailInvitation, MailResult: body.MailResult,
+		Language: body.Language, Stakes: body.Stakes,
+	}
+	hasSettings := settings != auth.Settings{}
+	if !hasNames && !hasSettings {
 		writeInvalidBody(w)
 		return
 	}
@@ -60,8 +72,8 @@ func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 	if hasNames {
 		user, err = a.Auth.SetNames(r.Context(), user, body.Username, body.DisplayName)
 	}
-	if err == nil && hasMails {
-		user, err = a.Auth.SetMails(r.Context(), user, body.RemindResult, body.MailInvitation, body.MailResult)
+	if err == nil && hasSettings {
+		user, err = a.Auth.SetSettings(r.Context(), user, settings)
 	}
 	if err != nil {
 		fail(w, r, err)
@@ -100,7 +112,7 @@ func (a *API) startEmailChange(w http.ResponseWriter, r *http.Request, user stor
 	if !readJSON(w, r, &body) {
 		return
 	}
-	id, err := a.Auth.StartEmailChange(r.Context(), user, body.Email, a.client(r))
+	id, err := a.Auth.StartEmailChange(r.Context(), user, body.Email, a.client(r), languageOf(r))
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -118,7 +130,7 @@ func (a *API) confirmEmailChange(w http.ResponseWriter, r *http.Request, user st
 	if !readJSON(w, r, &body) {
 		return
 	}
-	user, err := a.Auth.ConfirmEmailChange(r.Context(), user, body.Confirmation, body.Code)
+	user, err := a.Auth.ConfirmEmailChange(r.Context(), user, body.Confirmation, body.Code, languageOf(r))
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -127,7 +139,7 @@ func (a *API) confirmEmailChange(w http.ResponseWriter, r *http.Request, user st
 }
 
 func (a *API) startDeletion(w http.ResponseWriter, r *http.Request, user store.User) {
-	id, err := a.Auth.StartDeletion(r.Context(), user, a.client(r))
+	id, err := a.Auth.StartDeletion(r.Context(), user, a.client(r), languageOf(r))
 	if err != nil {
 		fail(w, r, err)
 		return

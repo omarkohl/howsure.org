@@ -1,3 +1,5 @@
+import Trans from '../i18n/Trans'
+import { t } from '../i18n'
 import { useState, type ReactNode } from 'react'
 import type { ResultOf } from './api'
 import { fullName } from './claims'
@@ -19,39 +21,48 @@ export default function Rankings({ group }: { group: string }) {
   const [period, setPeriod] = useState<Period>('thisYear')
   useWhenVisible(look) // others may have a result in the meantime
   if (code === 'offline') {
-    return <p className="text-gray-900">The rankings need a connection.</p>
+    return <p className="text-gray-900">{t('The rankings need a connection.')}</p>
   }
   if (error) {
     return (
       <div className="space-y-3">
         <ErrorText>{error}</ErrorText>
-        <Button onClick={retry}>Try again</Button>
+        <Button onClick={retry}>{t('Try again')}</Button>
       </div>
     )
   }
-  if (!data) return <p className="text-gray-600">Loading…</p>
+  if (!data) return <p className="text-gray-600">{t('Loading…')}</p>
   const { wagers, predictions } = data[period]
   return (
     <>
       <Pills
-        label="Result known"
+        label={t('Result known')}
         options={[
-          { value: 'thisYear', name: `This year (${data.year})` },
-          { value: 'allTime', name: 'All time' },
+          { value: 'thisYear', name: t('This year ({year})', { year: data.year }) },
+          { value: 'allTime', name: t('All time') },
         ]}
         value={period}
         onChange={setPeriod}
       />
-      <Table title="Wagers" things="wagers" ranking={wagers} format={withSign}>
-        How much better somebody’s Brier score is than the average of the others in the same wager.
-        More is better, and 0 is as good as the others. Guests do not count.
+      <Table title={t('Wagers')} things={t('wagers')} ranking={wagers} format={withSign}>
+        {t(
+          'How much better somebody’s Brier score is than the average of the others in the same wager. More is better, and 0 is as good as the others. Guests do not count.'
+        )}
       </Table>
-      <Table title="Predictions" things="predictions" ranking={predictions} format={formatScore}>
-        The average Brier score: 0 is perfect, 2 is the worst, so less is better. People set most of
-        these results alone. Numbers that somebody shares from a wager count too.
+      <Table
+        title={t('Predictions')}
+        things={t('predictions')}
+        ranking={predictions}
+        format={formatScore}
+      >
+        {t(
+          'The average Brier score: 0 is perfect, 2 is the worst, so less is better. People set most of these results alone. Numbers that somebody shares from a wager count too.'
+        )}
       </Table>
       <p className="text-sm text-gray-700">
-        A wager or prediction counts if it was shared with the group before its result was known.
+        {t(
+          'A wager or prediction counts if it was shared with the group before its result was known.'
+        )}
       </p>
     </>
   )
@@ -80,20 +91,25 @@ function Table({
   return (
     <Section title={title}>
       <p className="text-sm text-gray-700">
-        {children} A place needs at least {minimum} {things}, as fewer say more about luck.
+        <Trans
+          text="{children} A place needs at least {minimum} {things}, as fewer say more about luck."
+          children={children}
+          minimum={minimum}
+          things={things}
+        />
       </p>
       <table className="w-full max-w-lg text-sm text-gray-900">
         <caption className="sr-only">{title}</caption>
         <thead>
           <tr className="border-b border-gray-300 text-gray-600">
             <th scope="col" className="py-1 pl-1 text-left font-normal">
-              Place
+              {t('Place')}
             </th>
             <th scope="col" className="py-1 pl-3 text-left font-normal">
-              Name
+              {t('Name')}
             </th>
             <th scope="col" className={HEAD}>
-              Score
+              {t('Score')}
             </th>
             <th scope="col" className={HEAD}>
               {title}
@@ -117,13 +133,15 @@ function Table({
                   <>
                     {' '}
                     <span className="rounded-full bg-white px-2 py-0.5 text-xs font-normal text-gray-700">
-                      You
+                      {t('You')}
                     </span>
                   </>
                 )}
               </th>
               <td className={CELL}>{score === null ? '–' : format(score)}</td>
-              <td className={CELL}>{rank === null ? `${count} of ${minimum}` : count}</td>
+              <td className={CELL}>
+                {rank === null ? t('{count} of {minimum}', { count, minimum }) : count}
+              </td>
             </tr>
           ))}
         </tbody>

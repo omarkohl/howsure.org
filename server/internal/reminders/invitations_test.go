@@ -327,11 +327,11 @@ func TestANewAddressEndsTheLinkThatTurnsInvitationsOff(t *testing.T) {
 	}
 	_, link, _ := strings.Cut(s.mails[0].Body, baseURL+"/invitations#")
 	logins := auth.New(s.store, s, baseURL, s.time)
-	id, err := logins.StartEmailChange(t.Context(), devi, "new@example.org", "browser")
+	id, err := logins.StartEmailChange(t.Context(), devi, "new@example.org", "browser", "en")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := logins.ConfirmEmailChange(t.Context(), devi, id, s.mails[1].Subject[:6]); err != nil {
+	if _, err := logins.ConfirmEmailChange(t.Context(), devi, id, s.mails[1].Subject[:6], "en"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.invitations().TurnOff(t.Context(), strings.TrimSpace(link)); !errors.Is(err, ErrOver) {

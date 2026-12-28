@@ -28,6 +28,8 @@ export interface ElicitOutcome {
 
 /** The catch-all bucket the tool offers; it counts as an outcome like any other. */
 export const EVERYTHING_ELSE_LABEL = 'Everything else'
+/** In every language: a link can come from somebody who uses another one. */
+const EVERYTHING_ELSE = ['everything else', 'alles andere']
 
 // ----------------------------------------------------------------- the outcome list
 
@@ -47,7 +49,7 @@ const normalise = (label: string) => tidy(label).toLowerCase()
 
 /** Whether a label is the "Everything else" bucket, whatever its case, spacing or Unicode form. */
 export function isEverythingElse(label: string): boolean {
-  return normalise(label) === normalise(EVERYTHING_ELSE_LABEL)
+  return EVERYTHING_ELSE.includes(normalise(label))
 }
 
 /**

@@ -1,3 +1,5 @@
+import Trans from '../i18n/Trans'
+import { t } from '../i18n'
 import { useState } from 'react'
 import Link from '../Link'
 import { ApiError, call } from './api'
@@ -54,10 +56,10 @@ export default function ShareForm({
   if (!chosen && groups.length === 1) setChosen(groups[0])
   const group = groups.find(g => g.id === chosen?.id)
   const title = isOfWager
-    ? 'Show the wager to a group'
+    ? t('Show the wager to a group')
     : isWager(claim)
-      ? 'Share my numbers with a group'
-      : 'Share with a group'
+      ? t('Share my numbers with a group')
+      : t('Share with a group')
 
   if (groups.length === 0) {
     return (
@@ -67,20 +69,22 @@ export default function ShareForm({
           {loadError ? (
             <>
               <ErrorText>{loadError}</ErrorText>
-              <Button onClick={retry}>Try again</Button>
+              <Button onClick={retry}>{t('Try again')}</Button>
             </>
           ) : !own ? (
-            <p>Loading…</p>
+            <p>{t('Loading…')}</p>
           ) : possible.length > 0 ? (
-            <p>All your groups see it already.</p>
+            <p>{t('All your groups see it already.')}</p>
           ) : (
             <p>
-              You are in no group yet. Make one, also if you want to share with one person only:{' '}
-              <Link to="groups">My groups</Link>
+              <Trans
+                text="You are in no group yet. Make one, also if you want to share with one person only: {link}"
+                link={<Link to="groups">{t('My groups')}</Link>}
+              />
             </p>
           )}
           <Button look="quiet" onClick={onCancel}>
-            Back
+            {t('Back')}
           </Button>
         </div>
       </Page>
@@ -95,21 +99,28 @@ export default function ShareForm({
       : asUser(call('put', '/claims/{id}/shares/{group}', { path: { id: claim.id, group } }))
   const share = () =>
     run(async () => {
-      if (!group) throw invalid('Choose a group.')
+      if (!group) throw invalid(t('Choose a group.'))
       const sent = request(group.id).catch(error => {
         if (!(error instanceof ApiError && error.code === 'not_found')) throw error
         retry()
-        const what = isWager(claim) ? 'wager' : 'prediction'
-        throw new ApiError('not_found', `It is not shared: the group or the ${what} is gone.`)
+
+        throw new ApiError(
+          'not_found',
+          isWager(claim)
+            ? t('It is not shared: the group or the wager is gone.')
+            : t('It is not shared: the group or the prediction is gone.')
+        )
       })
       onShared(await orPresentState(claim, sent, onReload), group.name, isOpen())
     })
   return (
     <FormPage
       title={title}
-      submitLabel={asks ? 'Propose' : 'Share'}
+      submitLabel={asks ? t('Propose') : t('Share')}
       claim={claim}
-      withoutConnection={`You can only ${asks ? 'propose something' : 'share it'} with one.`}
+      withoutConnection={
+        asks ? t('You can only propose something with one.') : t('You can only share it with one.')
+      }
       busy={busy}
       error={error}
       onSubmit={() => void share()}
@@ -117,7 +128,7 @@ export default function ShareForm({
     >
       {asks && <p className="text-sm wrap-anywhere text-gray-700">{whoHasToAgree(claim)}</p>}
       <fieldset className="space-y-2">
-        <legend className="mb-2 font-semibold text-gray-900">Which group?</legend>
+        <legend className="mb-2 font-semibold text-gray-900">{t('Which group?')}</legend>
         {groups.map(({ id, name, members }) => (
           <label
             key={id}
@@ -142,12 +153,16 @@ export default function ShareForm({
       <div className="text-sm text-gray-700">
         <p>
           {isOfWager
-            ? 'All in the group see the numbers, notes and amounts of everybody, but only after the start.'
-            : 'All in the group see your numbers and notes for this, also those that you add later.'}
+            ? t(
+                'All in the group see the numbers, notes and amounts of everybody, but only after the start.'
+              )
+            : t(
+                'All in the group see your numbers and notes for this, also those that you add later.'
+              )}
         </p>
         <details>
           <summary className="min-h-11 py-2 font-medium text-blue-700">
-            What exactly does the group see?
+            {t('What exactly does the group see?')}
           </summary>
           {isOfWager ? <WhatTheGroupSees /> : <OfTheLog claim={claim} />}
         </details>
@@ -161,21 +176,24 @@ function OfTheLog({ claim }: { claim: Claim }) {
   return (
     <ul className="list-disc space-y-1 pl-5">
       <li>
-        All your numbers and notes for this, with their times: the earlier ones, and those that you
-        add later. Also the text, the details, the result and your score.
+        {t(
+          'All your numbers and notes for this, with their times: the earlier ones, and those that you add later. Also the text, the details, the result and your score.'
+        )}
       </li>
       {isWager(claim) && (
         <li>
-          Your numbers and notes of your wagers too, once the wager has started, or has ended
-          without a start.
-          {!seesWager && ' But nothing else of the wager, and not that there is one.'}
+          {' '}
+          {t(
+            'Your numbers and notes of your wagers too, once the wager has started, or has ended without a start.'
+          )}{' '}
+          {!seesWager && t('But nothing else of the wager, and not that there is one.')}
         </li>
       )}
-      <li>Everybody in the group can read it, also people who join later.</li>
+      <li>{t('Everybody in the group can read it, also people who join later.')}</li>
       <li>
-        If you delete a number later, they see that there was one, and when. If you stop sharing,
-        they see that you have withdrawn a prediction, but not which one. What somebody has opened
-        can stay on their device until they use this app there again with a connection.
+        {t(
+          'If you delete a number later, they see that there was one, and when. If you stop sharing, they see that you have withdrawn a prediction, but not which one. What somebody has opened can stay on their device until they use this app there again with a connection.'
+        )}
       </li>
     </ul>
   )

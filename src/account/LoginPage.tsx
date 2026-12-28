@@ -1,3 +1,5 @@
+import Trans from '../i18n/Trans'
+import { t, type Text } from '../i18n'
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import Link from '../Link'
 import { redirect } from '../navigation'
@@ -146,7 +148,7 @@ export default function LoginPage() {
       />
     )
   }
-  if (isIn) return <Page title="Loading…">{null}</Page>
+  if (isIn) return <Page title={t('Loading…')}>{null}</Page>
   if (account.kind === 'new') return <UsernameStep email={account.email} />
   if (pending && !sendAgain) {
     const { confirmation } = pending
@@ -192,7 +194,7 @@ function Step({
 }) {
   return (
     <Page title={title}>
-      <OfflineNote>You cannot log in without it.</OfflineNote>
+      <OfflineNote>{t('You cannot log in without it.')}</OfflineNote>
       <Form onSubmit={onSubmit}>{children}</Form>
     </Page>
   )
@@ -220,13 +222,15 @@ function AddressStep({
     })
   const problem = error ?? failure
   return (
-    <Step title="Log in" onSubmit={send}>
+    <Step title={t('Log in')} onSubmit={send}>
       <p className="text-gray-700">
-        We send you a mail with a code. You need no password. If you have no account yet, this
-        creates one: see what it stores and <Link to="privacy">who can read it</Link>.
+        <Trans
+          text="We send you a mail with a code. You need no password. If you have no account yet, this creates one: see what it stores and {link}."
+          link={<Link to="privacy">{t('who can read it')}</Link>}
+        />
       </p>
       <TextField
-        label="Email address"
+        label={t('Email address')}
         type="email"
         autoComplete="email"
         autoFocus
@@ -236,16 +240,23 @@ function AddressStep({
       {problem && <ErrorText>{problem}</ErrorText>}
       <FormButtons>
         <Button submit look="primary">
-          {busy ? 'Sending…' : 'Send mail'}
+          {busy ? t('Sending…') : t('Send mail')}
         </Button>
         {onBack && (
           <Button look="quiet" onClick={onBack}>
-            Enter the code of the last mail
+            {t('Enter the code of the last mail')}
           </Button>
         )}
       </FormButtons>
     </Step>
   )
+}
+
+const ONLY_HERE: Record<'wager' | 'result' | 'prediction', Text> = {
+  wager: 'Your wager is only in this browser: to save it, log in here, not on another device.',
+  result: 'Your result is only in this browser: to save it, log in here, not on another device.',
+  prediction:
+    'Your prediction is only in this browser: to save it, log in here, not on another device.',
 }
 
 function CodeStep({
@@ -266,22 +277,17 @@ function CodeStep({
   const { busy, error, run } = useRequest()
   const problem = error ?? failure
   return (
-    <Step title="Look into your mail" onSubmit={() => run(async () => onConfirm(code))}>
+    <Step title={t('Look into your mail')} onSubmit={() => run(async () => onConfirm(code))}>
       <CodeField email={email} orLink value={code} onChange={setCode}>
-        {toSave && (
-          <>
-            {' '}
-            Your {toSave} is only in this browser: to save it, log in here, not on another device.
-          </>
-        )}
+        {toSave && <>{t(ONLY_HERE[toSave])}</>}
       </CodeField>
       {problem && <ErrorText>{problem}</ErrorText>}
       <FormButtons>
         <Button submit look="primary">
-          {busy ? 'Checking…' : 'Log in'}
+          {busy ? t('Checking…') : t('Log in')}
         </Button>
         <Button look="quiet" onClick={onSendAgain}>
-          Send again or change the address
+          {t('Send again or change the address')}
         </Button>
       </FormButtons>
     </Step>
@@ -325,25 +331,28 @@ function LinkStep({
   }, [attempt])
 
   return (
-    <Step title="Log in" onSubmit={() => run(onConfirm)}>
-      <p className="text-gray-700">You opened the link from your mail.</p>
-      {!email && !error && <p className="text-gray-700">Checking the link…</p>}
+    <Step title={t('Log in')} onSubmit={() => run(onConfirm)}>
+      <p className="text-gray-700">{t('You opened the link from your mail.')}</p>
+      {!email && !error && <p className="text-gray-700">{t('Checking the link…')}</p>}
       {email && loggedInAs && loggedInAs.email !== email && (
         <p className="text-gray-900">
-          You are logged in as <strong>{loggedInAs.name}</strong> now.
+          <Trans
+            text="You are logged in as {username} now."
+            username={<strong>{loggedInAs.name}</strong>}
+          />
         </p>
       )}
       {error && <ErrorText>{error}</ErrorText>}
       <FormButtons>
         {email ? (
           <Button submit look="primary">
-            {busy ? 'Checking…' : `Log in as ${email}`}
+            {busy ? t('Checking…') : t('Log in as {email}', { email })}
           </Button>
         ) : (
-          error && <Button onClick={() => setAttempt(n => n + 1)}>Try again</Button>
+          error && <Button onClick={() => setAttempt(n => n + 1)}>{t('Try again')}</Button>
         )}
         <Button look="quiet" onClick={onCancel}>
-          Cancel
+          {t('Cancel')}
         </Button>
       </FormButtons>
     </Step>
@@ -358,16 +367,19 @@ function UsernameStep({ email }: { email: string }) {
   const save = () =>
     run(async () => setMe(await asUser(call('patch', '/me', { body: { username, displayName } }))))
   return (
-    <Step title="Choose a username" onSubmit={save}>
+    <Step title={t('Choose a username')} onSubmit={save}>
       <p className="break-words text-gray-700">
-        You are logged in as {email}. You do not want an account?{' '}
-        <Link to="account">Log out or delete the account</Link>
+        <Trans
+          text="You are logged in as {email}. You do not want an account? {link}"
+          email={email}
+          link={<Link to="account">{t('Log out or delete the account')}</Link>}
+        />
       </p>
       <UsernameField value={username} onChange={setUsername} />
       <DisplayNameField value={name} onChange={setName} autoFocus={false} />
       {error && <ErrorText>{error}</ErrorText>}
       <Button submit look="primary">
-        {busy ? 'Saving…' : 'Save'}
+        {busy ? t('Saving…') : t('Save')}
       </Button>
     </Step>
   )

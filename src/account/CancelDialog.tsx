@@ -1,8 +1,8 @@
+import { t, listOf } from '../i18n'
 import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import type { Claim } from './claims'
 import { othersIn, type Round } from './proposals'
-import { listed } from './roundActions'
 import WhatIsCancelled from './WhatIsCancelled'
 
 /** The claim as the user has seen it, with its bet */
@@ -29,14 +29,17 @@ export default function CancelDialog({
       isOpen={asked !== null}
       onClose={onClose}
       onConfirm={() => asked && onConfirm(asked)}
-      title="Cancel the wager?"
+      title={t('Cancel the wager?')}
       message={
         others.length === 0
-          ? 'It is cancelled at once, as nobody else in it has an account. You cannot undo this.'
-          : `This needs a yes of ${listed(others)} within 7 days. One no, or a proposed result, ends the proposal. As long as it is open, nobody can propose to change the text.`
+          ? t('It is cancelled at once, as nobody else in it has an account. You cannot undo this.')
+          : t(
+              'This needs a yes of {names} within 7 days. One no, or a proposed result, ends the proposal. As long as it is open, nobody can propose to change the text.',
+              { names: listOf(others) }
+            )
       }
-      confirmLabel={others.length === 0 ? 'Cancel it for good' : 'Propose it'}
-      cancelLabel="Back"
+      confirmLabel={others.length === 0 ? t('Cancel it for good') : t('Propose it')}
+      cancelLabel={t('Back')}
     >
       {last && <WhatIsCancelled {...last} />}
     </ConfirmDialog>

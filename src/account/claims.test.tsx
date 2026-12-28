@@ -586,7 +586,7 @@ describe('the page of a claim', () => {
       server['GET /api/claims/RAIN'] = ok({ ...RAIN, entries: [...RAIN.entries, newer] })
       server['PATCH /api/claims/RAIN'] = ok(RAIN)
       await visit('/claims/RAIN#edit')
-      expect(await screen.findByText(/not add or remove any: there are older/)).toBeVisible()
+      expect(await screen.findByText(/older numbers for them.*not add or remove any/)).toBeVisible()
       expect(labels().map(l => (l as HTMLInputElement).value)).toEqual(['Rain', 'No'])
       expect(screen.queryByRole('spinbutton')).toBeNull()
       await userEvent.click(button('Save'))
@@ -845,7 +845,7 @@ describe('the page of a claim', () => {
 
       await userEvent.click(screen.getByRole('button', { name: 'Details' }))
       await userEvent.click(button('Edit'))
-      expect(screen.getByText(/not add or remove any: there is a result\./)).toBeVisible()
+      expect(screen.getByText(/There is a result.*not add or remove any/)).toBeVisible()
     })
 
     it('warns that the score changes if a number is deleted', async () => {
@@ -952,7 +952,7 @@ describe('the statistics', () => {
     )
     expect(tile('Lead over a blind guess')).toHaveTextContent('+24%')
     expect(tile('Your favorite happened')).toHaveTextContent(
-      '75%9 of 12 times. You gave it 70% on average, which fits well.'
+      '75%9 of 12 times. You gave it 70% on average. That fits well.'
     )
     expect(tile('Changing your mind')).toHaveTextContent('–')
     expect(screen.getByRole('img', { name: /^Your scores, one result after/ })).toBeVisible()

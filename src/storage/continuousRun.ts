@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import Decimal from 'decimal.js'
 import {
   barBuckets,
@@ -265,10 +266,10 @@ export function curveBucketsOf(
     return h.trim() === '' ? '0' : parseHeight(h)
   })
   if (heights.some(h => h === null)) {
-    return { result: null, problem: 'Some heights are not usable yet.', heights, xs }
+    return { result: null, problem: t('Some heights are not usable yet.'), heights, xs }
   }
   if (heights.every(h => h === '0')) {
-    return { result: null, problem: 'Raise at least one point to draw a curve.', heights, xs }
+    return { result: null, problem: t('Raise at least one point to draw a curve.'), heights, xs }
   }
   try {
     const result = bucketCurve(
@@ -284,7 +285,7 @@ export function curveBucketsOf(
   } catch {
     return {
       result: null,
-      problem: 'This curve cannot be cut into ranges: change a point.',
+      problem: t('This curve cannot be cut into ranges: change a point.'),
       heights,
       xs,
     }

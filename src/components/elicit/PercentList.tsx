@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { Button } from '../../ui'
 import Decimal from 'decimal.js'
 import { useEffect, useId, useRef, type Ref } from 'react'
@@ -92,7 +93,7 @@ export default function PercentList({
           return (
             <li key={row.id}>
               <label htmlFor={inputId} className="mb-1 block text-sm font-medium text-gray-700">
-                {row.label}, percent
+                {t('{label}, percent', { label: row.label })}
               </label>
               <div className="flex items-center gap-3">
                 <input
@@ -124,7 +125,7 @@ export default function PercentList({
               )}
               {bad && (
                 <p id={`${inputId}-error`} className="mt-1 text-sm text-red-700">
-                  {bars ? PROBLEM_BARS : PROBLEM_STRICT}
+                  {t(bars ? PROBLEM_BARS : PROBLEM_STRICT)}
                 </p>
               )}
             </li>
@@ -138,13 +139,13 @@ export default function PercentList({
         className="mt-3 font-medium text-gray-900 focus:outline-none"
       >
         {anyInvalid
-          ? 'Some numbers are not usable yet.'
-          : (describeTotal(state) ?? 'The numbers add up to 100%.')}
+          ? t('Some numbers are not usable yet.')
+          : (describeTotal(state) ?? t('The numbers add up to 100%.'))}
       </p>
       {!anyInvalid && state.kind !== 'ok' && total.gt(0) && (
         <div className="mt-3">
           <Button ref={normalizeRef} look="primary" onClick={normalize}>
-            Normalize
+            {t('Normalize')}
           </Button>
         </div>
       )}

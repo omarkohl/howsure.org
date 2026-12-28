@@ -8,6 +8,9 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
   use: {
+    // Language and currency come from the browser
+    locale: 'en-US',
+    timezoneId: 'UTC',
     baseURL: 'http://localhost:4173',
     trace: 'on-first-retry',
   },

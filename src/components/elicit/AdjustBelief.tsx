@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useId, useState, type Ref } from 'react'
 import Decimal from 'decimal.js'
 import {
@@ -87,12 +88,12 @@ export default function AdjustBelief({
       className="rounded-lg border border-gray-200 p-4"
     >
       <h3 id={`${fieldId}-heading`} className="sr-only">
-        {onChange ? 'Adjust your belief' : other ? 'The adjusted belief' : 'Your belief'}
+        {onChange ? t('Adjust your belief') : other ? t('The adjusted belief') : t('Your belief')}
       </h3>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <p className="text-sm font-medium text-gray-600">
-            {other ? 'The answers imply' : 'Your answers imply'}
+            {other ? t('The answers imply') : t('Your answers imply')}
           </p>
           <p className="mt-1 text-2xl font-bold text-gray-900">{describeBand(band)}</p>
         </div>
@@ -100,7 +101,7 @@ export default function AdjustBelief({
           {onChange ? (
             <>
               <label htmlFor={fieldId} className="text-sm font-medium text-gray-600">
-                Your adjusted belief (%)
+                {t('Your adjusted belief (%)')}
               </label>
               <input
                 id={fieldId}
@@ -117,14 +118,14 @@ export default function AdjustBelief({
               />
               {invalid && (
                 <p id={errorId} role="alert" className="mt-1 text-sm text-red-700">
-                  Enter a percentage above 0 and below 100, with at most two decimals.
+                  {t('Enter a percentage above 0 and below 100, with at most two decimals.')}
                 </p>
               )}
             </>
           ) : (
             <>
               <p className="text-sm font-medium text-gray-600">
-                {other ? 'The adjusted belief' : 'Your adjusted belief'}
+                {other ? t('The adjusted belief') : t('Your adjusted belief')}
               </p>
               <p className="mt-1 text-2xl font-bold text-gray-900">{adjusted}%</p>
             </>
@@ -134,7 +135,7 @@ export default function AdjustBelief({
       {gap && <p className="mt-3 text-sm text-gray-700">{describeGap(gap, other)}</p>}
       {showHint && (
         <p id={hintId} className="mt-3 text-sm text-gray-600">
-          Your answers only bound one side, so there is no starting value: set your own.
+          {t('Your answers only bound one side, so there is no starting value: set your own.')}
         </p>
       )}
     </section>

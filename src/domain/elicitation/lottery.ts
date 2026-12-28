@@ -1,3 +1,4 @@
+import { listOf, plural, t } from '../../i18n'
 import Decimal from 'decimal.js'
 import { formatPercent, snapToGrid } from './logOdds'
 
@@ -35,7 +36,9 @@ export function shownChance(probability: Decimal.Value): string {
 }
 
 const balls = (n: number, kind: 'winning' | 'losing') =>
-  `${n} ${kind} ${n === 1 ? 'ball' : 'balls'}`
+  kind === 'winning'
+    ? plural(n, '1 winning ball', '{n} winning balls')
+    : plural(n, '1 losing ball', '{n} losing balls')
 
 /**
  * The counts as words. Past the middle the losing balls are named too, so a count of
@@ -44,9 +47,9 @@ const balls = (n: number, kind: 'winning' | 'losing') =>
 export function describeCount(form: Extract<LotteryForm, { kind: 'count' }>): string {
   const counts =
     form.winning > form.total / 2
-      ? `${balls(form.winning, 'winning')} and ${balls(form.losing, 'losing')}`
+      ? listOf([balls(form.winning, 'winning'), balls(form.losing, 'losing')])
       : balls(form.winning, 'winning')
-  return `${counts} out of ${form.total}`
+  return t('{counts} out of {total}', { counts, total: form.total })
 }
 
 /** What the lottery is called: a spinner (an area), or a ball draw (a count, in the tails). */
@@ -60,14 +63,18 @@ export function lotteryNoun(probability: Decimal.Value): 'spinner' | 'ball draw'
  */
 export function describeLotteryWin(probability: Decimal.Value): string {
   return lotteryForm(probability).kind === 'wedge'
-    ? 'the spinner lands in the shaded part'
-    : 'a ball drawn at random is a winning ball'
+    ? t('the spinner lands in the shaded part')
+    : t('a ball drawn at random is a winning ball')
 }
 
 /** The lottery in words, for its accessible name: always carries the probability. */
 export function describeLottery(probability: Decimal.Value): string {
   const form = lotteryForm(probability)
   const chance = shownChance(probability)
-  if (form.kind === 'wedge') return `A spinner with a shaded wedge that wins ${chance} of the time`
-  return `One ball is drawn at random from ${describeCount(form)}: it wins ${chance} of the time`
+  if (form.kind === 'wedge')
+    return t('A spinner with a shaded wedge that wins {chance} of the time', { chance })
+  return t('One ball is drawn at random from {count}: it wins {chance} of the time', {
+    count: describeCount(form),
+    chance,
+  })
 }

@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useId, useState } from 'react'
 import { Button } from '../../ui'
 
@@ -43,10 +44,12 @@ export default function ShareLinks({ invite, result }: ShareLinksProps) {
   const status = !copied
     ? ''
     : copied.url !== current
-      ? 'The result changed since you copied this link. Copy it again.'
+      ? t('The result changed since you copied this link. Copy it again.')
       : copied.ok
-        ? `${copied.kind === 'invite' ? 'Invite' : 'Result'} link copied`
-        : 'Could not copy automatically. Copy the link below.'
+        ? copied.kind === 'invite'
+          ? t('Invite link copied')
+          : t('Result link copied')
+        : t('Could not copy automatically. Copy the link below.')
 
   return (
     <section
@@ -54,17 +57,17 @@ export default function ShareLinks({ invite, result }: ShareLinksProps) {
       className="rounded-lg border border-gray-200 p-4"
     >
       <h3 id={`${fieldId}-heading`} className="text-base font-semibold text-gray-900">
-        Share
+        {t('Share')}
       </h3>
       <p className="mt-1 text-sm text-gray-600">
-        An invite lets a friend put their own number on the same claim, without seeing yours.{' '}
+        {t('An invite lets a friend put their own number on the same claim, without seeing yours.')}{' '}
         {result
-          ? 'The result link also carries your answers. Both links contain the claim itself.'
-          : 'The link contains the claim and the outcomes, not your answers.'}
+          ? t('The result link also carries your answers. Both links contain the claim itself.')
+          : t('The link contains the claim and the outcomes, not your answers.')}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button onClick={() => share('invite')}>Copy invite link</Button>
-        {result && <Button onClick={() => share('result')}>Copy result link</Button>}
+        <Button onClick={() => share('invite')}>{t('Copy invite link')}</Button>
+        {result && <Button onClick={() => share('result')}>{t('Copy result link')}</Button>}
       </div>
       <div role="status" className="mt-2 text-sm text-gray-700">
         {status}
@@ -72,7 +75,7 @@ export default function ShareLinks({ invite, result }: ShareLinksProps) {
       {shown && current && (
         <div className="mt-2">
           <label htmlFor={fieldId} className="text-sm font-medium text-gray-600">
-            {shown === 'invite' ? 'Invite link' : 'Result link'}
+            {shown === 'invite' ? t('Invite link') : t('Result link')}
           </label>
           <input
             id={fieldId}

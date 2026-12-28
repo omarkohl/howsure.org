@@ -1,11 +1,21 @@
+import account from './de/account'
 import calculator from './de/calculator'
+import elicit from './de/elicit'
+import privacy from './de/privacy'
+import server from './de/server'
+import wager from './de/wager'
 
 /**
  * One entry for each English text. Where the number matters, there is one text for each form of the language, as
  * `Intl.PluralRules` names them.
  */
 const de = {
+  ...account,
   ...calculator,
+  ...elicit,
+  ...privacy,
+  ...server,
+  ...wager,
   Language: 'Sprache',
 
   // Used in many places
@@ -268,7 +278,6 @@ const de = {
     'Deine Zahlen, Ergebnisse und Zahlungen darin werden Teil deines Kontos. Die Leute in diesen Wetten sehen deinen Namen. Das lässt sich nicht rückgängig machen.',
   'Yes, these are mine': 'Ja, das sind meine',
   'If this is not you, there is nothing to do.': 'Wenn du das nicht bist, musst du nichts tun.',
-  'Some pages are still in English.': 'Einige Seiten sind noch auf Englisch.',
 
   // Settings
   'On this device': 'Auf diesem Gerät',

@@ -3,12 +3,12 @@ import { amountInWords, guestsOf } from './bets'
 import { Name, Numbers } from './claimParts'
 import { formatTime, peopleOf, type Claim } from './claims'
 import InviteLink from './InviteLink'
-import { t } from '../i18n'
+import { t, listOf } from '../i18n'
 import GuestLink from './table/GuestLink'
 import { useKnown } from './table/useKnown'
 import { CARD, NOTE } from './looks'
-import { listed, missingOf, roomIn, type RoundAction } from './roundActions'
-import { WHEN_IT_STARTS } from './startRule'
+import { missingOf, roomIn, type RoundAction } from './roundActions'
+import { whenItStarts } from './startRule'
 import { Button } from '../ui'
 
 type Round = NonNullable<Claim['waiting']>
@@ -53,28 +53,34 @@ export default function WaitingRound({
   return (
     <section aria-labelledby={titleId} className="space-y-3">
       <h2 id={titleId} className="font-semibold wrap-anywhere text-gray-900">
-        {missing.length > 0 ? `Waiting for ${listed(missing)}` : 'Nobody is missing'}
+        {missing.length > 0
+          ? t('Waiting for {names}', { names: listOf(missing) })
+          : t('Nobody is missing')}
       </h2>
-      <p className="text-sm text-gray-700">All numbers stay hidden until everybody is ready.</p>
+      <p className="text-sm text-gray-700">
+        {t('All numbers stay hidden until everybody is ready.')}
+      </p>
       <details className="text-sm text-gray-700">
         <summary className="min-h-8 cursor-pointer content-center text-blue-700">
-          When does it start?
+          {t('When does it start?')}
         </summary>
         <div className="space-y-2">
           <p>
-            Nobody sees the numbers, amounts and notes of the others before the start.{' '}
-            {WHEN_IT_STARTS}
+            {t('Nobody sees the numbers, amounts and notes of the others before the start.')}{' '}
+            {whenItStarts()}
           </p>
           <p>
-            You can change your own numbers until then. New private numbers are possible again after
-            the start, so that nobody takes them for the answer.
+            {t(
+              'You can change your own numbers until then. New private numbers are possible again after the start, so that nobody takes them for the answer.'
+            )}
           </p>
         </div>
       </details>
       {may.manageRound && hasUnsent && (
         <p className="text-sm text-gray-900">
-          Your last numbers are not sent yet. Until they are, you cannot start the wager or withdraw
-          an invitation, as it would start with the old ones.
+          {t(
+            'Your last numbers are not sent yet. Until they are, you cannot start the wager or withdraw an invitation, as it would start with the old ones.'
+          )}
         </p>
       )}
       {may.manageRound && open.length > 0 && (
@@ -106,12 +112,16 @@ export default function WaitingRound({
         {invitations.filter(i => i.state !== 'waiting').map(cardOf)}
       </ul>
       <div className="flex flex-wrap gap-3">
-        {may.manageRound && room > 0 && <Button onClick={onInvite}>Invite someone else</Button>}
+        {may.manageRound && room > 0 && (
+          <Button onClick={onInvite}>{t('Invite someone else')}</Button>
+        )}
         {may.manageRound && (
-          <Button onClick={() => onAction({ kind: 'withdraw' })}>Withdraw the wager</Button>
+          <Button onClick={() => onAction({ kind: 'withdraw' })}>{t('Withdraw the wager')}</Button>
         )}
         {may.leaveRound && (
-          <Button onClick={() => onAction({ kind: 'leave' })}>Do not take part any more</Button>
+          <Button onClick={() => onAction({ kind: 'leave' })}>
+            {t('Do not take part any more')}
+          </Button>
         )}
       </div>
     </section>
@@ -131,18 +141,20 @@ function Answer({
     e => e.round === claim.waiting!.number && e.participant === participant
   )
   if (!entry || answer.maxBet === null) {
-    return <p className="text-sm text-gray-900">Ready, numbers hidden</p>
+    return <p className="text-sm text-gray-900">{t('Ready, numbers hidden')}</p>
   }
   const { color, isYou } = peopleOf(claim).find(p => p.id === participant)!
   return (
     <>
       <Numbers claim={claim} probabilities={entry.probabilities} color={color} />
       <p className="text-sm text-gray-700">
-        Bets up to {amountInWords(answer.maxBet, claim.stakes!)}
+        {t('Bets up to {amount}', { amount: amountInWords(answer.maxBet, claim.stakes!) })}
       </p>
       {entry.note && <p className={NOTE}>{entry.note}</p>}
       <p className="mt-1 text-sm text-gray-700">
-        {isYou ? 'Ready. Only you see this.' : 'Ready. Only you see this, as you have typed it.'}
+        {isYou
+          ? t('Ready. Only you see this.')
+          : t('Ready. Only you see this, as you have typed it.')}
       </p>
     </>
   )
@@ -183,35 +195,35 @@ function Invited({
   const isOpen = state === 'waiting'
   return (
     <div className="space-y-2 text-sm text-gray-700">
-      <p className="text-gray-900">{isOpen ? 'No numbers yet' : 'Not taking part'}</p>
+      <p className="text-gray-900">{isOpen ? t('No numbers yet') : t('Not taking part')}</p>
       {hasAccount && isOpen && (
         <p>{t('{name} sees the invitation in the app.', { name: label })}</p>
       )}
       {isInviter && isOpen && token && (
         <MaybeFolded isFolded={hasAccount}>
           <InviteLink label={label} token={token} />
-          <p>The link works until {formatTime(expiresAt!)}.</p>
+          <p>{t('The link works until {time}.', { time: formatTime(expiresAt!) })}</p>
         </MaybeFolded>
       )}
-      {isInviter && isOpen && !token && <p>You see the link when there is a connection.</p>}
+      {isInviter && isOpen && !token && <p>{t('You see the link when there is a connection.')}</p>}
       {canAct && (
         <div className="flex flex-wrap gap-x-6">
           {(isOpen || hasRoom) && (
             <Button
               look="quiet"
-              name={`New link for ${label}`}
+              name={t('New link for {label}', { label })}
               onClick={() => onAction({ kind: 'renew', invitation })}
             >
-              New link
+              {t('New link')}
             </Button>
           )}
           {isOpen && canWithdraw && (
             <Button
               look="quiet"
-              name={`Withdraw the invitation of ${label}`}
+              name={t('Withdraw the invitation of {label}', { label })}
               onClick={() => onAction({ kind: 'uninvite', invitation })}
             >
-              Withdraw
+              {t('Withdraw')}
             </Button>
           )}
         </div>

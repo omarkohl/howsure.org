@@ -1,3 +1,5 @@
+import Trans from '../i18n/Trans'
+import { t, listOf } from '../i18n'
 import { useId, useState, type FormEvent } from 'react'
 import { formatPayout } from '../domain/stakes'
 import type { Participant, Wager } from '../domain/wager'
@@ -38,7 +40,10 @@ export default function SavePage() {
     return (
       <Page title={TITLE}>
         <p className="mt-2 text-gray-700">
-          There is no wager in this link. <Link to="new">Start a new one</Link>
+          <Trans
+            text="There is no wager in this link. {link}"
+            link={<Link to="new">{t('Start a new one')}</Link>}
+          />
         </p>
       </Page>
     )
@@ -49,8 +54,9 @@ export default function SavePage() {
     <Page title={TITLE}>
       {wager.claim.trim() && <p className="mt-1 wrap-anywhere text-gray-700">{wager.claim}</p>}
       <OfflineNote checksFirst>
-        Nothing can be saved now. The address of this page holds the whole wager: you can come back
-        later.
+        {t(
+          'Nothing can be saved now. The address of this page holds the whole wager: you can come back later.'
+        )}
       </OfflineNote>
       {problems.length > 0 ? (
         <div className="mt-6">
@@ -67,7 +73,7 @@ function Problems({ problems, hash }: { problems: string[]; hash: string }) {
   return (
     <div className="space-y-3 text-sm text-gray-900">
       <div role="alert">
-        <p>This wager cannot be saved yet:</p>
+        <p>{t('This wager cannot be saved yet:')}</p>
         <ul className="mt-1 list-disc space-y-1 pl-5 wrap-anywhere">
           {problems.map(problem => (
             <li key={problem}>{problem}</li>
@@ -76,7 +82,7 @@ function Problems({ problems, hash }: { problems: string[]; hash: string }) {
       </div>
       <p>
         <Link to="wager" suffix={hash}>
-          Change it in the calculator
+          {t('Change it in the calculator')}
         </Link>
       </p>
     </div>
@@ -137,10 +143,11 @@ function SaveForm({
   return (
     <form noValidate onSubmit={save} className="mt-6 space-y-6">
       <fieldset aria-describedby={`${questionId}-hint`}>
-        <legend className="text-sm font-medium text-gray-900">Which one are you?</legend>
+        <legend className="text-sm font-medium text-gray-900">{t('Which one are you?')}</legend>
         <p id={`${questionId}-hint`} className="text-sm text-gray-600">
-          The others become guests: they need no account, and you say what happened. You can only
-          save a wager in which you take part.
+          {t(
+            'The others become guests: they need no account, and you say what happened. You can only save a wager in which you take part.'
+          )}
         </p>
         <div className="mt-2 space-y-2">
           {wager.participants.map((person, i) => (
@@ -156,7 +163,9 @@ function SaveForm({
                 className="mt-1 h-4 w-4 shrink-0"
               />
               <span className="min-w-0 wrap-anywhere">
-                <span className="text-gray-900">{person.name.trim() || `Person ${i + 1}`}</span>
+                <span className="text-gray-900">
+                  {person.name.trim() || t('Person {value}', { value: i + 1 })}
+                </span>
                 <span className="block text-sm text-gray-700">{betInWords(wager, person)}</span>
               </span>
             </label>
@@ -164,34 +173,41 @@ function SaveForm({
         </div>
       </fieldset>
       {changes && (
-        <section aria-label="Rounding" className="space-y-1 text-sm text-gray-700">
+        <section aria-label={t('Rounding')} className="space-y-1 text-sm text-gray-700">
           <p>
-            Your account keeps two decimals. This is rounded for{' '}
-            {changes.people.map(p => p.name.trim()).join(', ')}, as you see above.{' '}
+            {t('Your account keeps two decimals. This is rounded for {names}, as you see above.', {
+              names: listOf(changes.people.map(p => p.name.trim())),
+            })}{' '}
             {changes.mostMoney.isZero()
-              ? 'It changes no payout.'
-              : `It changes payouts by up to ${formatPayout(changes.mostMoney.toNumber(), wager.stakes).verbose.slice(1)}.`}
+              ? t('It changes no payout.')
+              : t('It changes payouts by up to {value}.', {
+                  value: formatPayout(changes.mostMoney.toNumber(), wager.stakes).verbose.slice(1),
+                })}
           </p>
         </section>
       )}
       {happened && (
         <p className="text-sm wrap-anywhere text-gray-700">
-          The result <strong>{happened.label}</strong> is saved too, as known since today. It counts
-          for the wager, but not for your own score, as your numbers are saved only now.
+          <Trans
+            text="The result {name} is saved too, as known since today. It counts for the wager, but not for your own score, as your numbers are saved only now."
+            name={<strong>{happened.label}</strong>}
+          />
         </p>
       )}
-      {asked && !you && <ErrorText>Choose which one you are.</ErrorText>}
+      {asked && !you && <ErrorText>{t('Choose which one you are.')}</ErrorText>}
       {problems.length > 0 && <Problems problems={problems} hash={hash} />}
       {error && <ErrorText>{error}</ErrorText>}
       {earlier && (
-        <SavedBefore id={earlier}>Your first try was saved, without your last changes.</SavedBefore>
+        <SavedBefore id={earlier}>
+          {t('Your first try was saved, without your last changes.')}
+        </SavedBefore>
       )}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <Button submit look="primary">
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? t('Saving…') : t('Save')}
         </Button>
         <Link to="wager" suffix={hash} className="text-sm font-medium text-blue-700 underline">
-          Back to the calculator
+          {t('Back to the calculator')}
         </Link>
       </div>
     </form>
@@ -201,5 +217,8 @@ function SaveForm({
 function betInWords(wager: Wager, person: Participant): string {
   const outcomes = wager.outcomes.map((o, id) => ({ id, label: o.label.trim() }))
   const amount = amountInWords(person.maxBet.times(100).toNumber(), wager.stakes)
-  return `${inWords(outcomes, numbersOf(wager, person))} · up to ${amount}`
+  return t('{inWords} · up to {amount}', {
+    inWords: inWords(outcomes, numbersOf(wager, person)),
+    amount,
+  })
 }

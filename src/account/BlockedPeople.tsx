@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useRef, useState } from 'react'
 import { call } from './api'
 import { fullName } from './claims'
@@ -21,25 +22,26 @@ export default function BlockedPeople() {
     run(async () => {
       setMessage('')
       const username = typed.trim().toLowerCase()
-      if (!username) throw invalid('Say whom you want to block.')
+      if (!username) throw invalid(t('Say whom you want to block.'))
       setData(await asUser(call('put', '/blocks/{username}', { path: { username } })))
       setTyped('')
-      setMessage(`${username} is blocked.`)
+      setMessage(t('{username} is blocked.', { username }))
       void preload() // the invitations are gone
     })
   const unblock = (username: string) =>
     run(async () => {
       setMessage('')
       setData(await asUser(call('delete', '/blocks/{username}', { path: { username } })))
-      setMessage(`${username} is not blocked any more.`)
+      setMessage(t('{username} is not blocked any more.', { username }))
       headingRef.current?.focus() // the button is gone
       void preload()
     })
   return (
-    <Section title="Blocked people" headingRef={headingRef}>
+    <Section title={t('Blocked people')} headingRef={headingRef}>
       <p className="text-sm text-gray-700">
-        Their invitations do not appear on your start page, and you get no mails about them. They do
-        not notice. Wagers that you have together go on, and a link that they send you still works.
+        {t(
+          'Their invitations do not appear on your start page, and you get no mails about them. They do not notice. Wagers that you have together go on, and a link that they send you still works.'
+        )}
       </p>
       <p role="status" className="text-sm wrap-anywhere text-gray-900">
         {message}
@@ -47,23 +49,23 @@ export default function BlockedPeople() {
       {loadError && (
         <>
           <ErrorText>{loadError}</ErrorText>
-          <Button onClick={retry}>Try again</Button>
+          <Button onClick={retry}>{t('Try again')}</Button>
         </>
       )}
       {data && data.people.length === 0 && (
-        <p className="text-sm text-gray-700">You have blocked nobody.</p>
+        <p className="text-sm text-gray-700">{t('You have blocked nobody.')}</p>
       )}
       {data && data.people.length > 0 && (
-        <ul aria-label="Blocked" className="space-y-1 text-gray-900">
+        <ul aria-label={t('Blocked')} className="space-y-1 text-gray-900">
           {data.people.map(person => (
             <li key={person.username} className="flex flex-wrap items-center gap-x-4">
               <span className="min-w-0 wrap-anywhere">{fullName(person)}</span>
               <Button
                 look="quiet"
-                name={`Unblock ${person.username}`}
+                name={t('Unblock {username}', { username: person.username ?? '' })}
                 onClick={() => void unblock(person.username!)}
               >
-                Unblock
+                {t('Unblock')}
               </Button>
             </li>
           ))}
@@ -71,7 +73,7 @@ export default function BlockedPeople() {
       )}
       <Form onSubmit={() => void block()}>
         <TextField
-          label="Username to block"
+          label={t('Username to block')}
           value={typed}
           onChange={setTyped}
           autoComplete="off"
@@ -79,7 +81,7 @@ export default function BlockedPeople() {
           spellCheck={false}
         />
         {error && <ErrorText>{error}</ErrorText>}
-        <Button submit>{busy ? 'Saving…' : 'Block'}</Button>
+        <Button submit>{busy ? t('Saving…') : t('Block')}</Button>
       </Form>
     </Section>
   )

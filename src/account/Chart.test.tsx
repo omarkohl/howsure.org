@@ -276,7 +276,7 @@ describe('Chart', () => {
       p.getAttribute('fill')
     )
     expect(fills).toEqual(['#257de0', '#ffffff', '#f47230'])
-    expect(screen.getByText('only you see it')).toBeVisible()
+    expect(screen.getByText('Only you see it')).toBeVisible()
   })
 
   it('brings one of many lines to the front, first that of the user', async () => {

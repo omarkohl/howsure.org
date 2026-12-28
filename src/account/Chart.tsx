@@ -1,4 +1,4 @@
-import { locale } from '../i18n'
+import { locale, t } from '../i18n'
 import { useState } from 'react'
 import { Mark, Name } from './claimParts'
 import {
@@ -44,14 +44,17 @@ export default function Chart({ claim }: { claim: Claim }) {
     .sort((a, b) => countsFrom(a) - countsFrom(b))
   const lateBet = claim.entries.some(e => e.round !== null && !countsFor(claim, e)) && (
     <p className="text-sm text-gray-700">
-      The numbers of the wager are not here, as the result was known before it. The wager counts all
-      the same.
+      {t(
+        'The numbers of the wager are not here, as the result was known before it. The wager counts all the same.'
+      )}
     </p>
   )
   if (entries.length === 0) {
     return (
       lateBet || (
-        <p className="text-sm text-gray-700">The result was known before the first number.</p>
+        <p className="text-sm text-gray-700">
+          {t('The result was known before the first number.')}
+        </p>
       )
     )
   }
@@ -76,7 +79,7 @@ export default function Chart({ claim }: { claim: Claim }) {
   return (
     <>
       {claim.outcomes.length > 2 && (
-        <div role="group" aria-label="Outcome" className="flex gap-2 overflow-x-auto p-1">
+        <div role="group" aria-label={t('Outcome')} className="flex gap-2 overflow-x-auto p-1">
           {claim.outcomes.map((o, i) => (
             <button
               key={o.id}
@@ -96,13 +99,16 @@ export default function Chart({ claim }: { claim: Claim }) {
       )}
       <figure className="max-w-lg">
         <figcaption className="mb-1 text-xs wrap-anywhere text-gray-600">
-          Probability of “{label}”
+          {t('Probability of “{label}”', { label })}
         </figcaption>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="w-full touch-pan-y"
           role="img"
-          aria-label={`Probability of “${label}” over time. The table below has the same numbers.`}
+          aria-label={t(
+            'Probability of “{label}” over time. The table below has the same numbers.',
+            { label }
+          )}
           onPointerDown={event => setActive(nearest(event.clientX, event.currentTarget))}
           onPointerMove={event => setActive(nearest(event.clientX, event.currentTarget))}
           // A finger leaves when it lifts: then the user starts to read
@@ -203,28 +209,28 @@ export default function Chart({ claim }: { claim: Claim }) {
           )}
         </div>
         {hasSeveral && (
-          <p className="text-xs text-gray-600">Choose a name to see that line better.</p>
+          <p className="text-xs text-gray-600">{t('Choose a name to see that line better.')}</p>
         )}
       </figure>
       {lateBet}
       <details className="text-sm text-gray-900">
         <summary className="min-h-11 cursor-pointer py-2 font-medium text-blue-700">
-          The numbers as a table
+          {t('The numbers as a table')}
         </summary>
         <table className="w-full">
-          <caption className="sr-only">Probability of “{label}”</caption>
+          <caption className="sr-only">{t('Probability of “{label}”', { label })}</caption>
           <thead>
             <tr className="border-b border-gray-300 text-left text-gray-600">
               <th scope="col" className="py-1 font-normal">
-                When
+                {t('When')}
               </th>
               {people.length > 1 && (
                 <th scope="col" className="py-1 font-normal">
-                  Who
+                  {t('Who')}
                 </th>
               )}
               <th scope="col" className="py-1 text-right font-normal">
-                Probability
+                {t('Probability')}
               </th>
             </tr>
           </thead>

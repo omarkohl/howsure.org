@@ -1,3 +1,5 @@
+import Trans from '../i18n/Trans'
+import { t, type Text } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import Link from '../Link'
 import { call } from './api'
@@ -6,7 +8,7 @@ import { useRequest } from './useRequest'
 
 const TEXTS = {
   reminders: {
-    path: '/reminders/off',
+    path: '/reminders/off' as const,
     question: 'Turn off reminders?',
     about:
       'You get a mail when the day has come on which you expect a result. Without these mails, your start page still shows what waits for you.',
@@ -14,7 +16,7 @@ const TEXTS = {
     after: 'You get no more mails about expected results.',
   },
   invitations: {
-    path: '/invitations/off',
+    path: '/invitations/off' as const,
     question: 'Turn off mails about invitations?',
     about:
       'You get a mail when somebody invites you to a wager. Without these mails, your start page still shows them.',
@@ -22,7 +24,7 @@ const TEXTS = {
     after: 'You get no more mails about invitations. Your start page still shows them.',
   },
   results: {
-    path: '/results/off',
+    path: '/results/off' as const,
     question: 'Turn off mails about results and other questions?',
     about:
       'You get a mail when somebody proposes the result of a wager in which you take part, another text for it or who sees it, and a reminder if you do not answer. Without these mails, your start page still shows them. If you do not answer for 7 days, that can count as a yes.',
@@ -30,7 +32,7 @@ const TEXTS = {
     after:
       'You get no more mails about results and other questions. Look at your start page from time to time: if you do not answer for 7 days, that can count as a yes.',
   },
-} as const
+} satisfies Record<string, { path: string; question: Text; about: Text; done: Text; after: Text }>
 
 /**
  * For the link in a mail that turns such mails off. It works without a login, as the mail may be read on another device. The
@@ -51,30 +53,37 @@ export default function MailsOffPage({ mails }: { mails: keyof typeof TEXTS }) {
       await call('post', path, { body: { token } })
       setIsOff(true)
     })
-  const accountPage = <Link to="account">account page</Link>
+  const accountPage = <Link to="account">{t('account page')}</Link>
   if (isOff) {
     return (
-      <Page title={done} headingRef={headingRef}>
+      <Page title={t(done)} headingRef={headingRef}>
         <p className="mt-2 text-gray-700">
-          {after} You can turn the mails on again on your {accountPage}.
+          {t(after)}{' '}
+          <Trans
+            text="You can turn the mails on again on your {accountPage}."
+            accountPage={accountPage}
+          />
         </p>
       </Page>
     )
   }
   return (
-    <Page title={question}>
+    <Page title={t(question)}>
       <div className="mt-2 space-y-4 text-gray-700">
-        <p>{about}</p>
+        <p>{t(about)}</p>
         {error && <ErrorText>{error}</ErrorText>}
         {token && (
           <Button look="primary" onClick={turnOff}>
-            {busy ? 'Turning off…' : 'Turn off'}
+            {busy ? t('Turning off…') : t('Turn off')}
           </Button>
         )}
         {(error || !token) && (
           <p>
-            {!token && 'A part of the link is missing. '}You can also turn them off on your{' '}
-            {accountPage}.
+            {!token && `${t('A part of the link is missing.')} `}
+            <Trans
+              text="You can also turn them off on your {accountPage}."
+              accountPage={accountPage}
+            />
           </p>
         )}
       </div>

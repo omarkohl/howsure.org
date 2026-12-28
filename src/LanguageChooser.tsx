@@ -28,7 +28,6 @@ export default function LanguageChooser() {
           )
         )}
       </div>
-      {present !== 'en' && <p className="text-xs">{t('Some pages are still in English.')}</p>}
     </div>
   )
 }

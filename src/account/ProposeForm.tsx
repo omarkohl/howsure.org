@@ -1,3 +1,5 @@
+import Trans from '../i18n/Trans'
+import { t } from '../i18n'
 import { call } from './api'
 import { labelsOf, resultInWords, type Claim } from './claims'
 import { FormPage } from './ClaimForms'
@@ -12,7 +14,7 @@ import {
   proposalOf,
   proposeName,
   shareOf,
-  whoProposes,
+  proposesResult,
 } from './proposals'
 import { orPresentState } from './roundActions'
 import { asUser } from './session'
@@ -75,8 +77,8 @@ export default function ProposeForm({
     allRounds: isLate && draft.outcome !== INVALID && draft.allRounds,
   }
   const send = async () => {
-    if (!draft.outcome) throw invalid('Choose what happened.')
-    if (known.knownOn > today()) throw invalid('The day must not be in the future.')
+    if (!draft.outcome) throw invalid(t('Choose what happened.'))
+    if (known.knownOn > today()) throw invalid(t('The day must not be in the future.'))
     const { id, version } = claim
     const body = { version, kind: 'result' as const, result }
     const saved = await orPresentState(
@@ -97,9 +99,9 @@ export default function ProposeForm({
   return (
     <FormPage
       title={proposeName(claim)}
-      submitLabel="Propose"
+      submitLabel={t('Propose')}
       claim={claim}
-      withoutConnection="You can only propose something with one."
+      withoutConnection={t('You can only propose something with one.')}
       busy={busy}
       error={error}
       onSubmit={() => void run(send)}
@@ -111,34 +113,42 @@ export default function ProposeForm({
       {(present || claim.result) && (
         <p className="text-sm wrap-anywhere text-gray-700">
           {present &&
-            `${whoProposes(claim, present)} “${resultInWords(claim.outcomes, present.result)}”, and not all agree. Your proposal takes the place of that one, and all answer again. `}
+            `${proposesResult(claim, present)} ${t('Not all agree. Your proposal takes the place of that one, and all answer again.')} `}
           {claim.result &&
-            `The present result is “${resultInWords(claim.outcomes, claim.result)}”. It goes on counting until all agree to another one.`}
+            t(
+              'The present result is “{result}”. It goes on counting until all agree to another one.',
+              { result: resultInWords(claim.outcomes, claim.result) }
+            )}
         </p>
       )}
       {toCancel && (
         <p className="text-sm text-gray-700">
-          It is proposed to cancel the wager. That ends with your proposal: the wager counts then.
+          {t(
+            'It is proposed to cancel the wager. That ends with your proposal: the wager counts then.'
+          )}
         </p>
       )}
       {changeOf(claim) && (
         <p className="text-sm text-gray-700">
-          It is proposed to change the text. That ends with your proposal: the present text counts.
+          {t(
+            'It is proposed to change the text. That ends with your proposal: the present text counts.'
+          )}
         </p>
       )}
       {shareOf(claim) && (
         <p className="text-sm text-gray-700">
-          It is proposed to change which group sees the wager. That ends with your proposal: nothing
-          changes about it.
+          {t(
+            'It is proposed to change which group sees the wager. That ends with your proposal: nothing changes about it.'
+          )}
         </p>
       )}
       <div className="space-y-2">
-        <p className="text-sm font-medium text-gray-900">What happened?</p>
+        <p className="text-sm font-medium text-gray-900">{t('What happened?')}</p>
         <Pills
-          label="What happened?"
+          label={t('What happened?')}
           options={[
             ...claim.outcomes.map(o => ({ value: String(o.id), name: o.label })),
-            { value: INVALID, name: 'No valid result' },
+            { value: INVALID, name: t('No valid result') },
           ]}
           value={draft.outcome}
           onChange={outcome => change({ outcome })}
@@ -146,15 +156,21 @@ export default function ProposeForm({
       </div>
       {draft.day === null ? (
         <p className="text-sm text-gray-700">
-          Known since today.{' '}
-          <Button look="quiet" onClick={() => change({ day: today() })}>
-            Another day
-          </Button>
+          <Trans
+            text="Known since today. {button}"
+            button={
+              <Button look="quiet" onClick={() => change({ day: today() })}>
+                {t('Another day')}
+              </Button>
+            }
+          />
         </p>
       ) : (
         <TextField
-          label="Known since"
-          hint="For the own scores, the numbers count until the end of this day. A wager that started later does not count, unless all agree to it."
+          label={t('Known since')}
+          hint={t(
+            'For the own scores, the numbers count until the end of this day. A wager that started later does not count, unless all agree to it.'
+          )}
           type="date"
           max={today()}
           value={draft.day}
@@ -163,17 +179,17 @@ export default function ProposeForm({
       )}
       {draft.outcome && (
         <section
-          aria-label="What follows"
+          aria-label={t('What follows')}
           className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm wrap-anywhere text-gray-700"
         >
-          <p className="font-semibold text-gray-900">If all agree</p>
+          <p className="font-semibold text-gray-900">{t('If all agree')}</p>
           <WhatFollows claim={claim} result={result} />
           {isLate && result.outcome !== null && (
             <Pills
-              label="Should the wager count that started later?"
+              label={t('Should the wager count that started later?')}
               options={[
-                { value: 'no', name: 'Do not count it' },
-                { value: 'yes', name: 'Count it all the same' },
+                { value: 'no', name: t('Do not count it') },
+                { value: 'yes', name: t('Count it all the same') },
               ]}
               value={result.allRounds ? 'yes' : 'no'}
               onChange={value => change({ allRounds: value === 'yes' })}
@@ -182,14 +198,18 @@ export default function ProposeForm({
         </section>
       )}
       <p className="text-sm text-gray-700">
-        All others with an account have to agree.{' '}
-        {claim.result || result.allRounds
-          ? `Everybody has to answer: silence does not count, as ${
-              claim.result
-                ? 'this changes a result that all have agreed to'
-                : 'the wager would count that started when the result was known already'
-            }.`
-          : 'Whoever does not answer for 7 days agrees too, except for those who have disagreed with a result of this wager before.'}
+        {t('All others with an account have to agree.')}{' '}
+        {claim.result
+          ? t(
+              'Everybody has to answer: silence does not count, as this changes a result that all have agreed to.'
+            )
+          : result.allRounds
+            ? t(
+                'Everybody has to answer: silence does not count, as the wager would count that started when the result was known already.'
+              )
+            : t(
+                'Whoever does not answer for 7 days agrees too, except for those who have disagreed with a result of this wager before.'
+              )}
       </p>
     </FormPage>
   )

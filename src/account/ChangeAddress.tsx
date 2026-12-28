@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import { checkMe, getAccount } from './account'
 import { ApiError, call } from './api'
@@ -44,31 +45,33 @@ export default function ChangeAddress({
     onCancel()
   }
   return (
-    <Page title="Change email address">
-      <OfflineNote checksFirst>You cannot change the address without it.</OfflineNote>
+    <Page title={t('Change email address')}>
+      <OfflineNote checksFirst>{t('You cannot change the address without it.')}</OfflineNote>
       {sentTo ? (
         <Form onSubmit={confirm}>
           <CodeField email={sentTo} value={mail.code} onChange={mail.setCode} />
           {problem && <ErrorText>{problem}</ErrorText>}
           <FormButtons>
             <Button submit look="primary">
-              {busy ? 'Checking…' : 'Change address'}
+              {busy ? t('Checking…') : t('Change address')}
             </Button>
             <Button look="quiet" onClick={mail.forget}>
-              Send again or change the address
+              {t('Send again or change the address')}
             </Button>
             <Button look="quiet" onClick={cancel}>
-              Cancel
+              {t('Cancel')}
             </Button>
           </FormButtons>
         </Form>
       ) : (
         <Form onSubmit={ask}>
           <p className="text-gray-700">
-            We send a code to the new address. Nothing changes until you have entered it here.
+            {t(
+              'We send a code to the new address. Nothing changes until you have entered it here.'
+            )}
           </p>
           <TextField
-            label="New email address"
+            label={t('New email address')}
             type="email"
             autoComplete="email"
             autoFocus
@@ -78,10 +81,10 @@ export default function ChangeAddress({
           {problem && <ErrorText>{problem}</ErrorText>}
           <FormButtons>
             <Button submit look="primary">
-              {busy ? 'Sending…' : 'Send code'}
+              {busy ? t('Sending…') : t('Send code')}
             </Button>
             <Button look="quiet" onClick={cancel}>
-              Cancel
+              {t('Cancel')}
             </Button>
           </FormButtons>
         </Form>

@@ -15,7 +15,7 @@ type Result = components['schemas']['Result']
 export const claimPath = (id: string) => `${pathFor('claims', import.meta.env.BASE_URL)}/${id}`
 
 /** Details, which can be empty */
-export const orNone = (details: string) => details || 'None'
+export const orNone = (details: string) => details || t('None')
 
 /** To compare: outcomes can get other names, even those of each other */
 export const labelsOf = ({ outcomes }: Claim) => JSON.stringify(outcomes.map(o => o.label))
@@ -43,6 +43,12 @@ export const isWager = (claim: Claim) => claim.rounds.length > 0 || claim.waitin
 /** In a wager, what only the user sees: an entry outside of its rounds, or in the one that waits. */
 export const isPrivate = (claim: Claim, entry: Entry) =>
   isWager(claim) && (entry.round === null || entry.round === claim.waiting?.number)
+
+/** "Open wager" */
+export function kindInWords(claim: Claim): string {
+  if (isWager(claim)) return claim.result ? t('Finished wager') : t('Open wager')
+  return claim.result ? t('Finished prediction') : t('Open prediction')
+}
 
 /** Whether somebody besides the user can speak for themselves. */
 export const hasOthers = (claim: Claim) => claim.participants.some(p => p.kind === 'account')
@@ -120,7 +126,10 @@ export const withoutLinks = (claim: Claim): Claim =>
 export const inTimes = (receivedAt: number, madeAt: number | null) =>
   madeAt === null
     ? formatTime(receivedAt)
-    : `Made ${formatTime(madeAt)} without a connection, received ${formatTime(receivedAt)}`
+    : t('Made {time} without a connection, received {time2}', {
+        time: formatTime(madeAt),
+        time2: formatTime(receivedAt),
+      })
 
 /** What the forms for a new and for an existing claim hold. */
 export interface ClaimDraft {
@@ -285,7 +294,7 @@ export const peopleOf = (claim: Claim): Person[] =>
     id: p.id,
     name:
       p.kind === 'you'
-        ? 'You'
+        ? t('You')
         : claim.participants.some(other => other !== p && other.name === p.name)
           ? fullName(p)
           : (p.name ?? t(DELETED)),

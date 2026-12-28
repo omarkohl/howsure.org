@@ -26,18 +26,18 @@ export default function ClaimsPage() {
   useShortcuts([
     {
       keys: '/',
-      label: 'Search',
+      label: t('Search'),
       run: () => {
         searchRef.current?.focus()
         searchRef.current?.select()
       },
     },
-    { keys: 'a', label: 'All', run: () => change({ state: null, kind: null, whose: null }) },
-    { keys: 'o', label: 'Open ones', run: () => change({ state: 'open' }) },
-    { keys: 'd', label: 'Those whose result is due', run: () => change({ state: 'due' }) },
-    { keys: 'f', label: 'Finished ones', run: () => change({ state: 'finished' }) },
-    { keys: 'p', label: 'Only predictions', run: () => change({ kind: 'prediction' }) },
-    { keys: 'w', label: 'Only wagers', run: () => change({ kind: 'wager' }) },
+    { keys: 'a', label: t('All'), run: () => change({ state: null, kind: null, whose: null }) },
+    { keys: 'o', label: t('Open ones'), run: () => change({ state: 'open' }) },
+    { keys: 'd', label: t('Those whose result is due'), run: () => change({ state: 'due' }) },
+    { keys: 'f', label: t('Finished ones'), run: () => change({ state: 'finished' }) },
+    { keys: 'p', label: t('Only predictions'), run: () => change({ kind: 'prediction' }) },
+    { keys: 'w', label: t('Only wagers'), run: () => change({ kind: 'wager' }) },
   ])
   const failed = mine.find(({ error }) => error)
   const isLoading = mine.some(({ data, error }) => !data && !error)

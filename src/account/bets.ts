@@ -1,9 +1,8 @@
 import { t } from '../i18n'
 import Decimal from 'decimal.js'
-import { DEFAULT_STAKES } from '../domain/defaults'
 import { formatPayout, isDiscreteStake } from '../domain/stakes'
 import type { Outcome, Participant, Prediction } from '../domain/wager'
-import { getSavedStakes } from '../storage/stakesPreference'
+import { preferredStakes } from '../storage/stakesPreference'
 import { getOwner } from './account'
 import type { components } from './api-types'
 import {
@@ -103,7 +102,7 @@ export function completed(claim: Claim, draft: BetDraft, start = lastNumbers(cla
     outcomes,
     own: numbersFor(outcomes, draft.own ?? start),
     guests: draft.guests.map(g => ({ ...g, numbers: numbersFor(outcomes, g.numbers) })),
-    stakes: draft.stakes ?? getSavedStakes() ?? DEFAULT_STAKES,
+    stakes: draft.stakes ?? preferredStakes(),
   }
 }
 
@@ -306,7 +305,7 @@ export const stakeOf = (round: Round) => Math.min(...round.participants.map(p =>
 export function rounding(people: number, stakes: string): string {
   const cents = Math.floor((people - 1) / 2)
   if (cents === 0 || isDiscreteStake(stakes)) return ''
-  return ` Rounding can add up to ${amountInWords(cents, stakes)}.`
+  return ` ${t('Rounding can add up to {amount}.', { amount: amountInWords(cents, stakes) })}`
 }
 
 /** What the user has won or lost, as a sentence. */

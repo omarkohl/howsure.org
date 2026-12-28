@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+import Trans from '../i18n/Trans'
 import type { ReactNode } from 'react'
 import Link from '../Link'
 
@@ -5,11 +7,15 @@ import Link from '../Link'
 export default function SavedBefore({ id, children }: { id: string; children: ReactNode }) {
   return (
     <p role="alert" className="text-sm wrap-anywhere text-gray-900">
-      {children}{' '}
-      <Link to="claims" suffix={`/${id}`}>
-        Open it
-      </Link>
-      , or save again to have both.
+      <Trans
+        text="{children} {link}, or save again to have both."
+        children={children}
+        link={
+          <Link to="claims" suffix={`/${id}`}>
+            {t('Open it')}
+          </Link>
+        }
+      />
     </p>
   )
 }

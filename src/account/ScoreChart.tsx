@@ -1,3 +1,5 @@
+import Trans from '../i18n/Trans'
+import { t } from '../i18n'
 import { useState, type ReactNode } from 'react'
 import { formatDay } from './claims'
 import { formatScore } from './score'
@@ -45,16 +47,20 @@ export default function ScoreChart({
   const shown = active === null || active > last ? null : active
   return (
     <section className="min-w-0 space-y-3">
-      <h2 className="text-lg font-semibold text-gray-900">Do you get better?</h2>
+      <h2 className="text-lg font-semibold text-gray-900">{t('Do you get better?')}</h2>
       <p className="text-sm text-gray-700">
-        The higher, the better: 0 is perfect. The results are in the order in which they were known.
+        {t(
+          'The higher, the better: 0 is perfect. The results are in the order in which they were known.'
+        )}
       </p>
       <figure className="max-w-lg">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="w-full touch-pan-y"
           role="img"
-          aria-label="Your scores, one result after the other. The table at the end of the page has the same numbers."
+          aria-label={t(
+            'Your scores, one result after the other. The table at the end of the page has the same numbers.'
+          )}
           onPointerDown={event => setActive(nearest(event.clientX, event.currentTarget))}
           onPointerMove={event => setActive(nearest(event.clientX, event.currentTarget))}
           onPointerLeave={event => event.pointerType === 'mouse' && setActive(null)}
@@ -109,16 +115,26 @@ export default function ScoreChart({
         <figcaption className="min-h-10 text-xs text-gray-700">
           {shown !== null ? (
             <>
-              <strong className="line-clamp-1 wrap-anywhere text-gray-900">
-                {formatScore(scored[shown].score)} · {scored[shown].text}
-              </strong>
-              {formatDay(scored[shown].knownOn)} · average {formatScore(averages[shown])}
+              <Trans
+                text="{claim}{day} · average {value}"
+                claim={
+                  <strong className="line-clamp-1 wrap-anywhere text-gray-900">
+                    {formatScore(scored[shown].score)} · {scored[shown].text}
+                  </strong>
+                }
+                day={formatDay(scored[shown].knownOn)}
+                value={formatScore(averages[shown])}
+              />
             </>
           ) : (
             <span className="flex flex-wrap gap-x-4">
-              <Key mark={<circle cx="8" cy="6" r="4" fill={DOT} />}>one result</Key>
-              <Key mark={<Stroke color={LINE} />}>average of the last {WINDOW}</Key>
-              <Key mark={<Stroke color={TEXT} dashed />}>blind guess: {formatScore(guess)}</Key>
+              <Key mark={<circle cx="8" cy="6" r="4" fill={DOT} />}>{t('one result')}</Key>
+              <Key mark={<Stroke color={LINE} />}>
+                {t('average of the last {WINDOW}', { WINDOW })}
+              </Key>
+              <Key mark={<Stroke color={TEXT} dashed />}>
+                {t('blind guess: {value}', { value: formatScore(guess) })}
+              </Key>
             </span>
           )}
         </figcaption>

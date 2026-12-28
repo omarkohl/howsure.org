@@ -18,10 +18,10 @@ const isMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent)
 
 /** Works without a setting, as no text is made of these keys. */
 const inForms = () => [
-  { keys: 'Enter', label: 'Next field' },
-  { keys: `${isMac() ? '⌘' : 'Ctrl'} Enter`, label: 'Save, from any field' },
-  { keys: '↑ ↓', label: 'Change the number' },
-  { keys: 'Esc', label: 'Leave the field, for the other shortcuts' },
+  { keys: 'Enter', label: t('Next field') },
+  { keys: `${isMac() ? '⌘' : t('Ctrl')} Enter`, label: t('Save, from any field') },
+  { keys: '↑ ↓', label: t('Change the number') },
+  { keys: t('Esc'), label: t('Leave the field, for the other shortcuts') },
 ]
 
 /** Listens to the keys on every page of somebody with an account. The menu opens the help too. */
@@ -30,14 +30,14 @@ export default function KeyboardShortcuts() {
   const [shown, setShown] = useState<Shortcut[] | null>(null)
   useShortcuts(
     [
-      { keys: 'n', label: 'New wager or prediction', run: () => goTo('new') },
-      { keys: 'g h', label: 'Go to Home', run: () => goTo('landing') },
-      { keys: 'g t', label: 'Go to the table with everything', run: () => goTo('claims') },
-      { keys: 'g g', label: 'Go to my groups', run: () => goTo('groups') },
-      { keys: 'g s', label: 'Go to my statistics', run: () => goTo('stats') },
-      { keys: 'g o', label: 'Go to open payments', run: () => goTo('payments') },
-      { keys: 'g a', label: 'Go to my account', run: () => goTo('account') },
-      { keys: '?', label: 'Show this help', run: () => setShown(activeShortcuts()) },
+      { keys: 'n', label: t('New wager or prediction'), run: () => goTo('new') },
+      { keys: 'g h', label: t('Go to Home'), run: () => goTo('landing') },
+      { keys: 'g t', label: t('Go to the table with everything'), run: () => goTo('claims') },
+      { keys: 'g g', label: t('Go to my groups'), run: () => goTo('groups') },
+      { keys: 'g s', label: t('Go to my statistics'), run: () => goTo('stats') },
+      { keys: 'g o', label: t('Go to open payments'), run: () => goTo('payments') },
+      { keys: 'g a', label: t('Go to my account'), run: () => goTo('account') },
+      { keys: '?', label: t('Show this help'), run: () => setShown(activeShortcuts()) },
     ].map(shortcut => ({ ...shortcut, everywhere: true }))
   )
   useEffect(() => {
@@ -58,18 +58,18 @@ export default function KeyboardShortcuts() {
           </DialogTitle>
           <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
             <div className="space-y-6">
-              {here.length > 0 && <Keys title="On this page" shortcuts={here} />}
-              <Keys title="In forms" shortcuts={inForms()} />
+              {here.length > 0 && <Keys title={t('On this page')} shortcuts={here} />}
+              <Keys title={t('In forms')} shortcuts={inForms()} />
             </div>
-            <Keys title="Everywhere" shortcuts={everywhere} />
+            <Keys title={t('Everywhere')} shortcuts={everywhere} />
           </div>
           <p className="text-sm text-gray-600">
-            Single keys do nothing while you type in a field.{' '}
+            {t('Single keys do nothing while you type in a field.')}{' '}
             {isTurnedOn('shortcuts')
-              ? 'You can turn them off under “Account”.'
-              : 'They are off: turn them on under “Account”.'}
+              ? t('You can turn them off under “Account”.')
+              : t('They are off: turn them on under “Account”.')}
           </p>
-          <Button onClick={close}>Close</Button>
+          <Button onClick={close}>{t('Close')}</Button>
         </DialogPanel>
       </div>
     </Dialog>

@@ -1,8 +1,9 @@
+import Trans from '../i18n/Trans'
+import { t, listOf } from '../i18n'
 import { amountInWords } from './bets'
 import { formatTime, peopleOf, type Claim } from './claims'
 import { paysInWords } from './payments'
 import { lateRounds, settlementsOf, type Proposed, type Transfer } from './proposals'
-import { listed } from './roundActions'
 
 /** Who would have to pay whom, in words. */
 export function Payments({
@@ -23,14 +24,14 @@ export function Payments({
     )
   const counted = paid.length > 0 && (
     <p className="pt-1 text-sm wrap-anywhere text-gray-700">
-      This counts what is received already: {listed(paid)}.
+      {t('This counts what is received already: {names}.', { names: listOf(paid) })}
     </p>
   )
   if (settlements.length === 0) {
     return (
       <>
         <p className="pt-2 text-base text-gray-900">
-          {counted ? 'Nothing is left to pay.' : 'Nobody has to pay.'}
+          {counted ? t('Nothing is left to pay.') : t('Nobody has to pay.')}
         </p>
         {counted}
       </>
@@ -61,12 +62,14 @@ export default function WhatFollows({ claim, result }: { claim: Claim; result: P
     return (
       <>
         <p className="pt-2 text-base text-gray-900">
-          Without a valid result, nothing counts, and there are no scores. What was paid goes back:
+          {t(
+            'Without a valid result, nothing counts, and there are no scores. What was paid goes back:'
+          )}
         </p>
         <Payments
           claim={claim}
           settlements={settlementsOf(claim, result)}
-          label="Who would have to pay"
+          label={t('Who would have to pay')}
         />
       </>
     )
@@ -74,7 +77,7 @@ export default function WhatFollows({ claim, result }: { claim: Claim; result: P
   if (result.outcome === null) {
     return (
       <p className="pt-2 text-base text-gray-900">
-        Nobody has to pay, and there are no scores: without a valid result, nothing counts.
+        {t('Nobody has to pay, and there are no scores: without a valid result, nothing counts.')}
       </p>
     )
   }
@@ -83,14 +86,19 @@ export default function WhatFollows({ claim, result }: { claim: Claim; result: P
       <Payments
         claim={claim}
         settlements={settlementsOf(claim, result)}
-        label="Who would have to pay"
+        label={t('Who would have to pay')}
       />
       {lateRounds(claim, result.knownAt).map(round => (
         <p key={round.number}>
-          The wager started on {formatTime(round.revealedAt)}, when the result was known already.{' '}
-          <strong className="font-semibold text-gray-900">
-            {result.allRounds ? 'It would count all the same.' : 'So it would not count.'}
-          </strong>
+          <Trans
+            text="The wager started on {time}, when the result was known already. {strong}"
+            time={formatTime(round.revealedAt)}
+            strong={
+              <strong className="font-semibold text-gray-900">
+                {result.allRounds ? t('It would count all the same.') : t('So it would not count.')}
+              </strong>
+            }
+          />
         </p>
       ))}
     </>

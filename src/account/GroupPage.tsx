@@ -1,3 +1,4 @@
+import Trans from '../i18n/Trans'
 import { useEffect, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
@@ -53,7 +54,7 @@ export default function GroupPage({
     path: { id },
   })
   const isGone = code === 'not_found'
-  usePageTitle(data?.name ?? (isGone && 'Page not found'))
+  usePageTitle(data?.name ?? (isGone && t('Page not found')))
   useEffect(() => {
     if (isGone) void forgetGroup(id)
   }, [isGone, id])
@@ -66,9 +67,12 @@ export default function GroupPage({
   }
   if (isGone) {
     return (
-      <Page title="Page not found">
+      <Page title={t('Page not found')}>
         <p className="mt-2 text-gray-700">
-          There is no such group, or you are not in it. <Link to="groups">Go to your groups</Link>.
+          <Trans
+            text="There is no such group, or you are not in it. {link}."
+            link={<Link to="groups">{t('Go to your groups')}</Link>}
+          />
         </p>
       </Page>
     )
@@ -76,13 +80,13 @@ export default function GroupPage({
   if (error) {
     return (
       <LoadFailed
-        title="This page could not be loaded"
+        title={t('This page could not be loaded')}
         failure={{ message: error }}
         onRetry={retry}
       />
     )
   }
-  return <Page title="Loading…">{null}</Page>
+  return <Page title={t('Loading…')}>{null}</Page>
 }
 
 interface Changes {
@@ -131,7 +135,7 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
       <Rename
         {...changes}
         onDone={() => {
-          setMessage('The group has a new name.')
+          setMessage(t('The group has a new name.'))
           close()
         }}
         onCancel={close}
@@ -157,20 +161,20 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
       <div role="status" className="text-sm text-gray-900">
         {message && <p className="mt-2">{message}</p>}
       </div>
-      <CopyNote {...copy}>You cannot change the group without it.</CopyNote>
+      <CopyNote {...copy}>{t('You cannot change the group without it.')}</CopyNote>
       <Tabs
-        label="Parts of the group"
+        label={t('Parts of the group')}
         selected={view}
         onSelect={next => {
           setMessage('')
           show(next)
         }}
         tabs={[
-          { id: 'shared', name: 'Shared', content: <SharedClaims group={group} /> },
-          { id: 'rankings', name: 'Rankings', content: <Rankings group={group.id} /> },
+          { id: 'shared', name: t('Shared'), content: <SharedClaims group={group} /> },
+          { id: 'rankings', name: t('Rankings'), content: <Rankings group={group.id} /> },
           {
             id: 'members',
-            name: 'Members',
+            name: t('Members'),
             content: (
               <>
                 {canManage && <Invite {...changes} />}
@@ -182,12 +186,12 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
                       open('rename')
                     }}
                   >
-                    Rename the group
+                    {t('Rename the group')}
                   </Button>
                 )}
                 {canChange && !group.admin && (
                   <p className="text-sm text-gray-700">
-                    Only an admin can invite people, with a link to this group.
+                    {t('Only an admin can invite people, with a link to this group.')}
                   </p>
                 )}
                 {canChange && <Leave {...changes} />}
@@ -243,17 +247,17 @@ function Rename({
       }
     )
   return (
-    <Page title="Rename the group">
-      <OfflineNote checksFirst>You cannot change the name without it.</OfflineNote>
+    <Page title={t('Rename the group')}>
+      <OfflineNote checksFirst>{t('You cannot change the name without it.')}</OfflineNote>
       <Form onSubmit={() => void save()}>
         <GroupNameField value={name} onChange={setName} />
         {error && <ErrorText>{error}</ErrorText>}
         <FormButtons>
           <Button submit look="primary">
-            {busy ? 'Saving…' : 'Save'}
+            {busy ? t('Saving…') : t('Save')}
           </Button>
           <Button look="quiet" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </Button>
         </FormButtons>
       </Form>
@@ -275,21 +279,22 @@ function Invite(changes: Changes) {
     void change(
       () => call('post', '/groups/{id}/link', { path: { id: group.id } }),
       () => {
-        setMessage('There is a new link. Send it to the people whom you want in the group.')
+        setMessage(t('There is a new link. Send it to the people whom you want in the group.'))
         headingRef.current?.focus() // another button is there
       }
     )
   }
   return (
-    <Section title="Invite people" headingRef={headingRef}>
+    <Section title={t('Invite people')} headingRef={headingRef}>
       <p role="status" className="text-sm text-gray-900">
         {works(group.link) && message}
       </p>
       {works(group.link) ? (
         <>
           <p className="text-sm text-gray-700">
-            The link works for several people until {formatTime(group.link!.expiresAt)}. Whoever has
-            it can join.
+            {t('The link works for several people until {time}. Whoever has it can join.', {
+              time: formatTime(group.link!.expiresAt),
+            })}
           </p>
           <InviteLink
             key={group.link!.token}
@@ -298,15 +303,15 @@ function Invite(changes: Changes) {
             token={group.link!.token}
           />
           <Button look="quiet" onClick={() => setIsAsked(true)}>
-            {busy ? 'Replacing…' : 'Replace the link'}
+            {busy ? t('Replacing…') : t('Replace the link')}
           </Button>
         </>
       ) : (
         <>
           <p className="text-sm text-gray-700">
-            Everybody with the link can join, for 7 days. There is none at the moment.
+            {t('Everybody with the link can join, for 7 days. There is none at the moment.')}
           </p>
-          <Button onClick={renew}>{busy ? 'Saving…' : 'Make a link'}</Button>
+          <Button onClick={renew}>{busy ? t('Saving…') : t('Make a link')}</Button>
         </>
       )}
       {error && <ErrorText>{error}</ErrorText>}
@@ -314,9 +319,9 @@ function Invite(changes: Changes) {
         isOpen={isAsked}
         onClose={() => setIsAsked(false)}
         onConfirm={renew}
-        title="Replace the link?"
-        message="You get a new one for 7 days. The present link does not work any more."
-        confirmLabel="Replace"
+        title={t('Replace the link?')}
+        message={t('You get a new one for 7 days. The present link does not work any more.')}
+        confirmLabel={t('Replace')}
         isHarmless
       />
     </Section>
@@ -350,47 +355,47 @@ function Members({ canManage, ...changes }: Changes & { canManage: boolean }) {
       () => {
         setMessage(
           action === 'appoint'
-            ? `${fullName(member)} is an admin now.`
-            : `${fullName(member)} is not in the group any more.`
+            ? t('{fullName} is an admin now.', { fullName: fullName(member) })
+            : t('{fullName} is not in the group any more.', { fullName: fullName(member) })
         )
         headingRef.current?.focus() // the button is gone
       }
     )
   }
   return (
-    <Section title="Members" headingRef={headingRef}>
+    <Section title={t('Members')} headingRef={headingRef}>
       <p role="status" className="text-sm wrap-anywhere text-gray-900">
-        {busy ? 'Saving…' : message}
+        {busy ? t('Saving…') : message}
       </p>
       {error && <ErrorText>{error}</ErrorText>}
-      <ul aria-label="Members" className="space-y-1">
+      <ul aria-label={t('Members')} className="space-y-1">
         {group.members.map(member => (
           <li key={member.id} className="flex items-center gap-3 py-1.5 text-gray-900">
             <Face person={member.you ? null : personOf(member)} className="size-10 text-sm" />
             <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
               <span className="min-w-0 wrap-anywhere">{fullName(member)}</span>
-              {member.you && <Tag>You</Tag>}
-              {member.admin && <Tag>Admin</Tag>}
+              {member.you && <Tag>{t('You')}</Tag>}
+              {member.admin && <Tag>{t('Admin')}</Tag>}
             </span>
             {canManage && !member.you && (
               <span className="flex flex-wrap gap-x-6">
                 {!member.admin && (
                   <Button
                     look="quiet"
-                    name={`Make ${fullName(member)} an admin`}
+                    name={t('Make {fullName} an admin', { fullName: fullName(member) })}
                     isBlocked={busy}
                     onClick={() => ask({ member, action: 'appoint' })}
                   >
-                    Make admin
+                    {t('Make admin')}
                   </Button>
                 )}
                 <Button
                   look="quiet"
-                  name={`Remove ${fullName(member)}`}
+                  name={t('Remove {fullName}', { fullName: fullName(member) })}
                   isBlocked={busy}
                   onClick={() => ask({ member, action: 'remove' })}
                 >
-                  Remove
+                  {t('Remove')}
                 </Button>
               </span>
             )}
@@ -414,16 +419,25 @@ function questionFor({ member, action }: Asked, group: Group) {
   const name = fullName(member)
   if (action === 'appoint') {
     return {
-      title: `Make ${name} an admin?`,
-      message:
-        'Admins rename the group, invite and remove people, also you, and make others admin. You cannot take this back, only remove the person.',
-      confirmLabel: 'Make admin',
+      title: t('Make {name} an admin?', { name }),
+      message: t(
+        'Admins rename the group, invite and remove people, also you, and make others admin. You cannot take this back, only remove the person.'
+      ),
+      confirmLabel: t('Make admin'),
     }
   }
   return {
-    title: `Remove ${name}?`,
-    message: `They do not see the group any more, and find out when they look for it. The group does not see any more what they have shared.${works(group.link) ? ' The link ends too, or they could come back with it. For others, make a new one.' : ''}`,
-    confirmLabel: 'Remove',
+    title: t('Remove {name}?', { name }),
+    message: [
+      t(
+        'They do not see the group any more, and find out when they look for it. The group does not see any more what they have shared.'
+      ),
+      works(group.link) &&
+        t('The link ends too, or they could come back with it. For others, make a new one.'),
+    ]
+      .filter(Boolean)
+      .join(' '),
+    confirmLabel: t('Remove'),
   }
 }
 
@@ -458,16 +472,16 @@ function Leave({ group, onLook }: Changes) {
           setIsAsked(true)
         }}
       >
-        {busy ? 'Leaving…' : 'Leave the group'}
+        {busy ? t('Leaving…') : t('Leave the group')}
       </Button>
       {error && <ErrorText>{error}</ErrorText>}
       <ConfirmDialog
         isOpen={isAsked}
         onClose={() => setIsAsked(false)}
         onConfirm={() => void leave()}
-        title={`Leave ${group.name}?`}
+        title={t('Leave {name}?', { name: group.name })}
         message={message}
-        confirmLabel={isEnd ? 'Leave and delete' : 'Leave'}
+        confirmLabel={isEnd ? t('Leave and delete') : t('Leave')}
       />
     </div>
   )

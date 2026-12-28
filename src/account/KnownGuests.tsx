@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { Outcome } from '../domain/wager'
 import { guestsOf, knownGuest, type AnswerDraft } from './bets'
 import type { Claim } from './claims'
@@ -30,19 +31,25 @@ export default function KnownGuests({
       >
         <div className="flex items-center justify-between gap-4 text-sm">
           <p className="min-w-0 font-medium wrap-anywhere text-gray-900">
-            {guest ? `How sure is ${name}?` : `${name} does not take part.`}
+            {guest
+              ? t('How sure is {name}?', { name: name ?? '' })
+              : t('{name} does not take part.', { name: name ?? '' })}
           </p>
           <Button
             look="quiet"
-            name={guest ? `${name}: does not take part` : `${name}: takes part`}
+            name={
+              guest
+                ? t('{name}: does not take part', { name: name ?? '' })
+                : t('{name}: takes part', { name: name ?? '' })
+            }
             onClick={() => onChange(guest ? others : [...guests, knownGuest(claim, id)])}
           >
-            {guest ? 'Does not take part' : 'Takes part'}
+            {guest ? t('Does not take part') : t('Takes part')}
           </Button>
         </div>
         {guest && (
           <NumbersField
-            whose={`${name}’s`}
+            whose={t('{name}’s', { name: name ?? '' })}
             outcomes={outcomes}
             numbers={guest.numbers}
             onChange={numbers => onChange(guests.map(g => (g.id === id ? { ...g, numbers } : g)))}
@@ -50,7 +57,7 @@ export default function KnownGuests({
         )}
         {guest?.maxBet && (
           <AmountField
-            label={`${name} bets at most`}
+            label={t('{name} bets at most', { name: name ?? '' })}
             maxBet={guest.maxBet}
             stakes={claim.stakes!}
             isUnitFixed

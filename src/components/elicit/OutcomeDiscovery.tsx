@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import {
   addOutcome,
@@ -112,7 +113,7 @@ export default function OutcomeDiscovery({
   const claimField = (
     <div>
       <label htmlFor={ids.claim} className="mb-1 block text-sm font-medium text-gray-700">
-        Claim
+        {t('Claim')}
       </label>
       <textarea
         id={ids.claim}
@@ -128,14 +129,14 @@ export default function OutcomeDiscovery({
       />
       {claimMissing && (
         <p id={ids.claimError} role="alert" className="mt-1 text-sm text-red-700">
-          Write the claim these outcomes belong to.
+          {t('Write the claim these outcomes belong to.')}
         </p>
       )}
     </div>
   )
 
   const list = items.length > 0 && (
-    <ul aria-label="Outcomes so far" className="space-y-2">
+    <ul aria-label={t('Outcomes so far')} className="space-y-2">
       {items.map(o => (
         <li
           key={o.id}
@@ -149,12 +150,12 @@ export default function OutcomeDiscovery({
               {run.view === 'numbers'
                 ? percentOf(run, o.id)
                   ? `${percentOf(run, o.id)}%`
-                  : 'no usable number'
-                : o.tier}
+                  : t('no usable number')
+                : o.tier && t(o.tier)}
             </span>
           </span>
           <Button
-            name={`Remove ${o.label}`}
+            name={t('Remove {fullName}', { fullName: o.label })}
             onClick={() => {
               focusRequest.current = 'label'
               onChange({
@@ -167,7 +168,7 @@ export default function OutcomeDiscovery({
             }}
             look="quiet"
           >
-            Remove
+            {t('Remove')}
           </Button>
         </li>
       ))}
@@ -241,22 +242,23 @@ export default function OutcomeDiscovery({
           tabIndex={-1}
           className="text-xl font-semibold text-gray-900 focus:outline-none"
         >
-          Your numbers
+          {t('Your numbers')}
         </h2>
         {run.kept && <KeptNotice />}
         <p className="text-gray-700">
-          Your own percentages, taken as typed. They should add up to 100%; Normalize scales them if
-          you want that. They have not been checked yet. More questions to refine them are coming.
+          {t(
+            'Your own percentages, taken as typed. They should add up to 100%; Normalize scales them if you want that. They have not been checked yet. More questions to refine them are coming.'
+          )}
         </p>
         <PercentList
-          listLabel="Your numbers"
+          listLabel={t('Your numbers')}
           rows={items}
           values={run.percents}
           onChange={percents => onChange({ ...run, percents })}
         />
         <div className="flex flex-wrap gap-3">
           <Button look="primary" disabled={!numbersUsable} onClick={startQuestions}>
-            Start the questions
+            {t('Start the questions')}
           </Button>
           <Button
             onClick={() => {
@@ -265,9 +267,9 @@ export default function OutcomeDiscovery({
               onChange({ ...run, phase: 'discover', checks: [], kept: false })
             }}
           >
-            {run.locked ? 'Change my ratings' : 'Change the outcomes'}
+            {run.locked ? t('Change my ratings') : t('Change the outcomes')}
           </Button>
-          <Button onClick={onStartAgain}>Start again</Button>
+          <Button onClick={onStartAgain}>{t('Start again')}</Button>
         </div>
       </div>
     )
@@ -283,14 +285,15 @@ export default function OutcomeDiscovery({
           tabIndex={-1}
           className="text-xl font-semibold text-gray-900 focus:outline-none"
         >
-          First sketch
+          {t('First sketch')}
         </h2>
         {run.kept && <KeptNotice />}
         <p className="text-gray-700">
-          A rough guess from the tiers you chose, scaled to add up to 100%. It has not been checked
-          yet. More questions to refine this are coming.
+          {t(
+            'A rough guess from the tiers you chose, scaled to add up to 100%. It has not been checked yet. More questions to refine this are coming.'
+          )}
         </p>
-        <ul aria-label="First sketch" className="space-y-2">
+        <ul aria-label={t('First sketch')} className="space-y-2">
           {items.map(o => (
             <li key={o.id} className="flex justify-between rounded-md bg-gray-50 px-3 py-2">
               <span className="font-medium text-gray-900">{o.label}</span>
@@ -300,7 +303,7 @@ export default function OutcomeDiscovery({
         </ul>
         <div className="flex flex-wrap gap-3">
           <Button look="primary" onClick={startQuestions}>
-            Start the questions
+            {t('Start the questions')}
           </Button>
           <Button
             onClick={() => {
@@ -309,9 +312,9 @@ export default function OutcomeDiscovery({
               onChange({ ...run, phase: 'discover', checks: [], kept: false })
             }}
           >
-            {run.locked ? 'Change my ratings' : 'Change the outcomes'}
+            {run.locked ? t('Change my ratings') : t('Change the outcomes')}
           </Button>
-          <Button onClick={onStartAgain}>Start again</Button>
+          <Button onClick={onStartAgain}>{t('Start again')}</Button>
         </div>
       </div>
     )
@@ -341,17 +344,17 @@ export default function OutcomeDiscovery({
     const problem = labelProblem(items, label)
     const message =
       problem === 'empty'
-        ? 'Name the outcome first.'
+        ? t('Name the outcome first.')
         : problem === 'duplicate'
-          ? 'That outcome is already in the list.'
+          ? t('That outcome is already in the list.')
           : label.trim().length > MAX_TEXT_LENGTH
-            ? `Shorten the outcome to ${MAX_TEXT_LENGTH} characters or fewer.`
+            ? t('Shorten the outcome to {most} characters or fewer.', { most: MAX_TEXT_LENGTH })
             : numbersView
               ? parsedPercent === null
-                ? PERCENT_PROBLEM
+                ? t(PERCENT_PROBLEM)
                 : null
               : tier === null
-                ? 'Say how likely it is: pick a tier.'
+                ? t('Say how likely it is: pick a tier.')
                 : null
     if (message || (numbersView ? parsedPercent === null : tier === null)) {
       const aboutPercent = problem === null && numbersView
@@ -376,27 +379,32 @@ export default function OutcomeDiscovery({
       {claimField}
       {run.reviewing && (
         <p id={ids.review} role="note" className="rounded-lg bg-blue-50 p-3 text-sm text-gray-800">
-          You are changing a list the checks found a problem with. Read the whole list again: the
-          same problem may be somewhere else in it.
-          {run.replaced !== null && ` Add the narrower outcomes that replace “${run.replaced}”.`}
+          {t(
+            'You are changing a list the checks found a problem with. Read the whole list again: the same problem may be somewhere else in it.'
+          )}
+          {run.replaced !== null &&
+            ` ${t('Add the narrower outcomes that replace “{replaced}”.', { replaced: run.replaced })}`}
         </p>
       )}
       {/* The offer appears while focus stays in the form: say so */}
       <div role="status" className="sr-only">
         {offerElse
-          ? 'The last outcomes were all very unlikely. Should “Everything else” be an outcome too?'
+          ? t(
+              'The last outcomes were all very unlikely. Should “Everything else” be an outcome too?'
+            )
           : ''}
       </div>
       {list}
       {offerElse && (
-        <div role="group" aria-label="Everything else" className="rounded-lg bg-blue-50 p-3">
+        <div role="group" aria-label={t('Everything else')} className="rounded-lg bg-blue-50 p-3">
           <p className="text-sm text-gray-800">
-            The last outcomes were all very unlikely, so something else may be what happens. Should
-            “{EVERYTHING_ELSE_LABEL}” be an outcome too?
+            {t(
+              'The last outcomes were all very unlikely, so something else may be what happens. Should “Everything else” be an outcome too?'
+            )}
           </p>
           <div className="mt-2 flex flex-wrap gap-3">
-            <Button look="primary" onClick={() => add(EVERYTHING_ELSE_LABEL, 'unlikely')}>
-              Add “{EVERYTHING_ELSE_LABEL}”
+            <Button look="primary" onClick={() => add(t(EVERYTHING_ELSE_LABEL), 'unlikely')}>
+              {t('Add “Everything else”')}
             </Button>
             <Button
               onClick={() => {
@@ -404,28 +412,30 @@ export default function OutcomeDiscovery({
                 onChange({ ...run, declinedElse: true })
               }}
             >
-              No, there is nothing else
+              {t('No, there is nothing else')}
             </Button>
           </div>
         </div>
       )}
       {atCap ? (
         <p ref={capRef} tabIndex={-1} className="text-gray-700 focus:outline-none">
-          That is the most outcomes the tool handles ({MAX_OUTCOMES}). Remove one to add another.
+          {t('That is the most outcomes the tool handles ({most}). Remove one to add another.', {
+            most: MAX_OUTCOMES,
+          })}
         </p>
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <h2 className="text-xl font-semibold text-gray-900">
-            {items.length === 0 ? 'What is the first outcome?' : 'Is there another outcome?'}
+            {items.length === 0 ? t('What is the first outcome?') : t('Is there another outcome?')}
           </h2>
           {items.length === 0 && (
             <Button look="quiet" onClick={() => switchView(numbersView ? 'tiers' : 'numbers')}>
-              {numbersView ? 'Use tiers instead of numbers' : 'Use numbers instead of tiers'}
+              {numbersView ? t('Use tiers instead of numbers') : t('Use numbers instead of tiers')}
             </Button>
           )}
           <div>
             <label htmlFor={ids.label} className="mb-1 block text-sm font-medium text-gray-700">
-              Outcome
+              {t('Outcome')}
             </label>
             <input
               id={ids.label}
@@ -452,7 +462,7 @@ export default function OutcomeDiscovery({
           {numbersView ? (
             <div>
               <label htmlFor={ids.percent} className="mb-1 block text-sm font-medium text-gray-700">
-                Percent
+                {t('Percent')}
               </label>
               <input
                 id={ids.percent}
@@ -472,22 +482,24 @@ export default function OutcomeDiscovery({
             </div>
           ) : (
             <fieldset>
-              <legend className="mb-1 text-sm font-medium text-gray-700">How likely is it?</legend>
+              <legend className="mb-1 text-sm font-medium text-gray-700">
+                {t('How likely is it?')}
+              </legend>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
-                {TIERS.map(t => (
-                  <label key={t} className="flex cursor-pointer items-center gap-2 text-sm">
+                {TIERS.map(option => (
+                  <label key={option} className="flex cursor-pointer items-center gap-2 text-sm">
                     <input
                       type="radio"
                       name="tier"
-                      value={t}
-                      checked={tier === t}
+                      value={option}
+                      checked={tier === option}
                       onChange={() => {
-                        setTier(t)
+                        setTier(option)
                         setError(null)
                       }}
                       className="h-4 w-4"
                     />
-                    {t}
+                    {t(option)}
                   </label>
                 ))}
               </div>
@@ -499,7 +511,7 @@ export default function OutcomeDiscovery({
             </p>
           )}
           <Button submit look="primary">
-            Add outcome
+            {t('Add outcome')}
           </Button>
         </form>
       )}
@@ -524,7 +536,7 @@ export default function OutcomeDiscovery({
               onChange({ ...run, ...reset, phase: 'check' })
             }}
           >
-            That is all the outcomes
+            {t('That is all the outcomes')}
           </Button>
         </div>
       )}

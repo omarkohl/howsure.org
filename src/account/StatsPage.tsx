@@ -40,22 +40,23 @@ export default function StatsPage() {
   const loaded = useLoad('/me/stats', undefined)
   const { data, error, retry } = loaded
   return (
-    <Page title="My statistics" wide>
+    <Page title={t('My statistics')} wide>
       <CopyNote {...loaded} />
       {error ? (
         <div className="mt-6 space-y-3">
           <ErrorText>{error}</ErrorText>
-          <Button onClick={retry}>Try again</Button>
+          <Button onClick={retry}>{t('Try again')}</Button>
         </div>
       ) : !data ? (
-        <p className="mt-6 text-gray-600">Loading…</p>
+        <p className="mt-6 text-gray-600">{t('Loading…')}</p>
       ) : data.claims.length === 0 ? (
         <div className="mt-6 max-w-2xl space-y-4 text-gray-700">
           <p>
-            Nothing is finished yet. As soon as one of your predictions has a result, you see here
-            how good it was.
+            {t(
+              'Nothing is finished yet. As soon as one of your predictions has a result, you see here how good it was.'
+            )}
           </p>
-          <Link to="claims">Go to your predictions</Link>
+          <Link to="claims">{t('Go to your predictions')}</Link>
         </div>
       ) : (
         <Statistics all={data.claims} />
@@ -72,15 +73,15 @@ function Statistics({ all }: { all: Finished[] }) {
   useShortcuts([
     {
       keys: '/',
-      label: 'Search',
+      label: t('Search'),
       run: () => {
         searchRef.current?.focus()
         searchRef.current?.select()
       },
     },
-    { keys: 'a', label: 'All', run: () => show(EVERYTHING) },
-    { keys: 'p', label: 'Only predictions', run: () => change({ kind: 'prediction' }) },
-    { keys: 'w', label: 'Only wagers', run: () => change({ kind: 'wager' }) },
+    { keys: 'a', label: t('All'), run: () => show(EVERYTHING) },
+    { keys: 'p', label: t('Only predictions'), run: () => change({ kind: 'prediction' }) },
+    { keys: 'w', label: t('Only wagers'), run: () => change({ kind: 'wager' }) },
   ])
   const claims = filtered(all, rows, query)
   const isOfAll = new Set(all.map(c => c.id))
@@ -104,7 +105,7 @@ function Statistics({ all }: { all: Finished[] }) {
             })}
         {claims.length > 0 &&
           claims.length < ENOUGH &&
-          `. With fewer than ${ENOUGH}, the numbers still say more about luck than about you.`}
+          `. ${t('With fewer than {n}, the numbers still say more about luck than about you.', { n: ENOUGH })}`}
       </p>
       {claims.length === 0 && (
         <div className="mt-4 space-y-3 text-gray-700">
@@ -129,8 +130,9 @@ function Statistics({ all }: { all: Finished[] }) {
         ) : (
           claims.length > 0 && (
             <p className="mt-4 text-gray-700">
-              There is no score: these results were known before your first number, or your numbers
-              count in your own copy.
+              {t(
+                'There is no score: these results were known before your first number, or your numbers count in your own copy.'
+              )}
             </p>
           )
         )}
@@ -235,35 +237,47 @@ function Tiles({ found }: { found: NonNullable<ReturnType<typeof summary>> }) {
   return (
     <div>
       <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile name="Average score" value={formatScore(score)}>
+        <Tile name={t('Average score')} value={formatScore(score)}>
           {comparedToGuess(score, guess)}
         </Tile>
         <Tile
-          name="Lead over a blind guess"
+          name={t('Lead over a blind guess')}
           value={signed(inPercent(Math.abs(lead)), Math.round(lead * 100))}
         >
-          100% is perfect, 0% is as good as guessing.
+          {t('100% is perfect, 0% is as good as guessing.')}
         </Tile>
         <Tile
-          name="Your favorite happened"
+          name={t('Your favorite happened')}
           value={favorites ? inPercent(favorites.right / favorites.claims) : '–'}
         >
           {favorites
-            ? `${favorites.right} of ${favorites.claims} times. You gave it ${inPercent(favorites.said / 10_000)} on average${verdict(favorites)}.`
-            : 'You never had one: your most likely outcomes were equally likely.'}
+            ? [
+                t('{right} of {claims} times. You gave it {percent} on average.', {
+                  right: favorites.right,
+                  claims: favorites.claims,
+                  percent: inPercent(favorites.said / 10_000),
+                }),
+                verdict(favorites),
+              ]
+                .filter(Boolean)
+                .join(' ')
+            : t('You never had one: your most likely outcomes were equally likely.')}
         </Tile>
         <Tile
-          name="Changing your mind"
+          name={t('Changing your mind')}
           value={updates ? `${formatScore(updates.first)} → ${formatScore(updates.last)}` : '–'}
         >
           {updates
-            ? `The scores of your first and of your last numbers, for the ${updates.claims === 1 ? 'one claim' : `${updates.claims} claims`} that you updated. ${helped(updates)}`
-            : 'Update your numbers when you learn something new. Then you see here whether that helps.'}
+            ? `${plural(updates.claims, 'The scores of your first and of your last numbers, for the one claim that you updated.', 'The scores of your first and of your last numbers, for the {n} claims that you updated.')} ${helped(updates)}`
+            : t(
+                'Update your numbers when you learn something new. Then you see here whether that helps.'
+              )}
         </Tile>
       </dl>
       <p className="mt-3 max-w-3xl text-sm text-gray-600">
-        Your score is the Brier score: 0 is perfect, 2 is the worst. In each claim, a number counts
-        for as long as you kept it. A blind guess gives every outcome the same probability.
+        {t(
+          'Your score is the Brier score: 0 is perfect, 2 is the worst. In each claim, a number counts for as long as you kept it. A blind guess gives every outcome the same probability.'
+        )}
       </p>
     </div>
   )
@@ -272,13 +286,13 @@ function Tiles({ found }: { found: NonNullable<ReturnType<typeof summary>> }) {
 function verdict({ said, right, claims }: { said: number; right: number; claims: number }) {
   if (claims < ENOUGH) return ''
   const difference = Math.round(said / 100) - Math.round((right / claims) * 100) // as shown
-  if (difference > MARGIN) return ': you are a bit too sure'
-  return difference < -MARGIN ? ': you could be more sure' : ', which fits well'
+  if (difference > MARGIN) return t('You are a bit too sure.')
+  return difference < -MARGIN ? t('You could be more sure.') : t('That fits well.')
 }
 
 function helped({ first, last }: { first: number; last: number }) {
-  if (formatScore(first) === formatScore(last)) return 'It made no difference.'
-  return last < first ? 'It helped.' : 'It did not help.'
+  if (formatScore(first) === formatScore(last)) return t('It made no difference.')
+  return last < first ? t('It helped.') : t('It did not help.')
 }
 
 const Tile = ({ name, value, children }: { name: string; value: string; children: ReactNode }) => (
@@ -296,8 +310,8 @@ function Extremes({ scored }: { scored: Scored[] }) {
   if (best.length === 0) return null
   return (
     <div className="space-y-8">
-      <Few title="Your best calls" claims={best} />
-      <Few title="Your biggest surprises" claims={worst} />
+      <Few title={t('Your best calls')} claims={best} />
+      <Few title={t('Your biggest surprises')} claims={worst} />
     </div>
   )
 }
@@ -344,10 +358,10 @@ function Head({ names }: { names: string[] }) {
 function Money({ balances }: { balances: Balance[] }) {
   return (
     <section>
-      <h2 className="text-lg font-semibold text-gray-900">What your wagers brought</h2>
+      <h2 className="text-lg font-semibold text-gray-900">{t('What your wagers brought')}</h2>
       <table className="mt-1 w-full max-w-lg text-sm text-gray-900">
-        <caption className="sr-only">Wins, losses and the balance</caption>
-        <Head names={['Balance', 'Won', 'Lost']} />
+        <caption className="sr-only">{t('Wins, losses and the balance')}</caption>
+        <Head names={[t('Balance'), t('Won'), t('Lost')]} />
         <tbody>
           {balances.map(({ stakes, total, won, lost }) => (
             <tr key={stakes} className="border-b border-gray-200">

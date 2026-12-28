@@ -25,7 +25,7 @@ import { OfflineNote } from './notes'
 import type { ClaimChange } from './outbox'
 import { numbersFor } from './ownNumbers'
 import GroupsSeeIt from './GroupsSeeIt'
-import { groupsSee, updateName, youSeeIt } from './sharing'
+import { groupsSeeDeletion, onlyYouSeeIt, updateName } from './sharing'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, TextArea } from '../ui'
 import { useDraft } from './useDraft'
@@ -52,7 +52,7 @@ export function UpdateForm(props: FormProps) {
     >
       {isWager(claim) && (
         <p className="text-sm wrap-anywhere text-gray-700">
-          What do you think now? Only {youSeeIt(claim)}: the wager stays as it is.
+          {t('What do you think now?')} {onlyYouSeeIt(claim)}. {t('The wager stays as it is.')}
         </p>
       )}
       <NumbersField
@@ -62,7 +62,7 @@ export function UpdateForm(props: FormProps) {
       />
       <Certainty numbers={numbers.map(n => n.probability.toNumber())} />
       <TextArea
-        label="What has changed?"
+        label={t('What has changed?')}
         optional
         value={draft.note}
         onChange={note => change({ note })}
@@ -78,7 +78,7 @@ export function EditForm(props: FormProps) {
   const edit = useDraft(`edit.${claim.id}`, () => draftOf(claim), basisOfEdit)
   const draft = upToDate(claim, edit.draft)
   const change = (what: Partial<ClaimDraft>) => edit.change({ ...draft, ...what })
-  const see = groupsSee(claim, 'still ')
+  const see = groupsSeeDeletion(claim)
   return (
     <ClaimForm
       title={t('Edit')}
@@ -102,10 +102,14 @@ export function EditForm(props: FormProps) {
                   claim.may.changeOutcomes
                     ? undefined
                     : claim.result
-                      ? 'there is a result'
+                      ? t('There is a result, so you can rename them, but not add or remove any.')
                       : isWager(claim)
-                        ? 'people have bet on them'
-                        : 'there are older numbers for them'
+                        ? t(
+                            'People have bet on them, so you can rename them, but not add or remove any.'
+                          )
+                        : t(
+                            'There are older numbers for them, so you can rename them, but not add or remove any.'
+                          )
                 }
               />
             </div>
@@ -113,28 +117,32 @@ export function EditForm(props: FormProps) {
         </>
       ) : (
         <p className="text-sm text-gray-700">
-          Others have agreed to the text and the outcomes, so only the day can change here. For the
-          rest, choose “Propose a change” in “Details”: all have to agree.
+          {t(
+            'Others have agreed to the text and the outcomes, so only the day can change here. For the rest, choose “Propose a change” in “Details”: all have to agree.'
+          )}
         </p>
       )}
       <ExpectedField draft={draft} onChange={change} />
       {hasOtherOutcomes(claim, draft) && (
-        <section aria-label="Your numbers for the new outcomes" className="space-y-6">
+        <section aria-label={t('Your numbers for the new outcomes')} className="space-y-6">
           <p className="text-sm text-gray-900">
-            Other outcomes need other numbers. These replace your entry and count from now on.
+            {t(
+              'Other outcomes need other numbers. These replace your entry and count from now on.'
+            )}
           </p>
           <NumbersField
             outcomes={draft.outcomes}
             numbers={draft.numbers}
             onChange={numbers => change({ numbers })}
           />
-          <TextArea label="Why?" optional value={draft.note} onChange={note => change({ note })} />
+          <TextArea
+            label={t('Why?')}
+            optional
+            value={draft.note}
+            onChange={note => change({ note })}
+          />
           <GroupsSeeIt claim={claim} />
-          {see && (
-            <p className="text-sm wrap-anywhere text-gray-700">
-              {see} that there was an entry, and when.
-            </p>
-          )}
+          {see && <p className="text-sm wrap-anywhere text-gray-700">{see}</p>}
         </section>
       )}
     </ClaimForm>

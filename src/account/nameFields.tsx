@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { TextField } from '../ui'
 
 interface Props {
@@ -11,18 +12,21 @@ interface Props {
 export function UsernameField({ value, onChange, autoFocus = true, replaces }: Props) {
   return (
     <TextField
-      label="Username"
+      label={t('Username')}
       hint={
         <>
-          3 to 20 characters: a-z, 0-9, - and _. Nobody else has the same one. Other people never
-          see your email address.{' '}
+          {t(
+            '3 to 20 characters: a-z, 0-9, - and _. Nobody else has the same one. Other people never see your email address.'
+          )}{' '}
           {replaces ? (
             <strong>
-              Nobody can take “{replaces}” again after a change, not even you. So nobody is mistaken
-              for you.
+              {t(
+                'Nobody can take “{replaces}” again after a change, not even you. So nobody is mistaken for you.',
+                { replaces }
+              )}
             </strong>
           ) : (
-            'You can change it later.'
+            t('You can change it later.')
           )}
         </>
       }
@@ -39,9 +43,11 @@ export function UsernameField({ value, onChange, autoFocus = true, replaces }: P
 export function DisplayNameField({ value, onChange, autoFocus = true }: Props) {
   return (
     <TextField
-      label="Your name"
+      label={t('Your name')}
       optional
-      hint="What your friends call you, such as Bob. It shows instead of your username, and others can have the same one."
+      hint={t(
+        'What your friends call you, such as Bob. It shows instead of your username, and others can have the same one.'
+      )}
       autoComplete="nickname"
       autoFocus={autoFocus}
       value={value}

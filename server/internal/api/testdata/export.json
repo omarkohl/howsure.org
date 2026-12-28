@@ -7,6 +7,8 @@
     "remindResult": true,
     "mailInvitation": true,
     "mailResult": true,
+    "language": null,
+    "stakes": null,
     "createdAt": "2027-01-15T08:00:00Z",
     "sessions": [
       {

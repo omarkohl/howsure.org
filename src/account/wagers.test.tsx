@@ -313,7 +313,7 @@ describe('the page of a wager', () => {
     await visit('/claims/RAIN')
     await userEvent.click(await screen.findByRole('button', { name: 'More' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Add a private entry' }))
-    expect(screen.getByText(/Only you see it: the wager stays as it is/)).toBeVisible()
+    expect(screen.getByText(/Only you see it.*The wager stays as it is/)).toBeVisible()
     await enter(number('Your'), '5')
     await userEvent.click(button('Save'))
     expect(await screen.findByText(/^Since /)).toHaveTextContent(/you say Yes 5%\. Only you see/)
@@ -323,14 +323,14 @@ describe('the page of a wager', () => {
     const items = within(screen.getByRole('region', { name: 'Log' })).getAllByRole('list')[0]
       .children
     expect([...items].map(li => li.textContent!.replace(/^.*?, \d\d:\d\d/, ''))).toEqual([
-      ' · only you see itDeleteYes 5%Clouds',
+      ' · Only you see itDeleteYes 5%Clouds',
       'Wager · up to 10.00 € eachYou Yes 80%Baani Yes 40%Chau Yes 10%Look at the sky',
-      ' · only you see itDeleteYes 70%Clouds',
+      ' · Only you see itDeleteYes 70%Clouds',
     ])
     expect(screen.getAllByRole('button', { name: /^Delete the entry/ })).toHaveLength(2)
 
     fireEvent.click(screen.getByText('The numbers as a table'))
-    expect(screen.getAllByRole('cell', { name: 'You (only you see it)' })).toHaveLength(2)
+    expect(screen.getAllByRole('cell', { name: 'You (Only you see it)' })).toHaveLength(2)
     expect(screen.getAllByRole('cell', { name: 'You' })).toHaveLength(1)
   })
 
@@ -400,7 +400,7 @@ describe('the page of a wager', () => {
     server['GET /api/claims?kind=wagers'] = ok({ claims: [] })
     await visit('/claims/RAIN#edit')
     await userEvent.click(await screen.findByText('Other outcomes, details'))
-    expect(screen.getByText(/people have bet on them/)).toBeVisible()
+    expect(screen.getByText(/People have bet on them/)).toBeVisible()
     await userEvent.click(button('Cancel'))
     await userEvent.click(screen.getByRole('button', { name: 'Details' }))
     await userEvent.click(button('Delete wager'))

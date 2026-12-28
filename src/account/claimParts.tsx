@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { countsFor, inTimes, percent, type Claim, type Entry, type Person } from './claims'
 
 /** Circle, square, triangle and diamond, all around 0,0 and about as large as a circle of radius 1. */
@@ -92,7 +93,7 @@ export function Times({ receivedAt, madeAt }: { receivedAt: number; madeAt: numb
     <>
       {inTimes(receivedAt, madeAt)}
       {madeAt !== null &&
-        '. The first time counts. It comes from the device, so it could be faked.'}
+        `. ${t('The first time counts. It comes from the device, so it could be faked.')}`}
     </>
   )
 }
@@ -105,8 +106,8 @@ export function TooLate({ claim, entry }: { claim: Claim; entry: Entry }) {
   return (
     <p className="mt-1 text-sm text-gray-700">
       {entry.round === null
-        ? 'Does not count: the result was known already.'
-        : 'Counts for the wager, but not for your own score: the result was known already.'}
+        ? t('Does not count: the result was known already.')
+        : t('Counts for the wager, but not for your own score: the result was known already.')}
     </p>
   )
 }

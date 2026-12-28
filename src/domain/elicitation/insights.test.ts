@@ -119,7 +119,7 @@ describe('buildInsights', () => {
     })
     expect(insights.map(i => i.kind)).toEqual(['coverage', 'tiny', 'disagreement'])
     expect(insights[0].text).toBe('Your top two outcomes (Rain and Cloudy) cover 80%.')
-    expect(insights[1].text).toBe("You gave Snow almost nothing: that's a 1-in-50 claim.")
+    expect(insights[1].text).toBe('You gave Snow almost nothing: that is a 1-in-50 claim.')
     expect(insights[2].text).toBe('You picked Fog over Cloudy but sketched Cloudy higher.')
   })
 

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
+	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
@@ -21,12 +22,19 @@ func (a *API) startLogin(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &body) {
 		return
 	}
-	id, err := a.Auth.StartLogin(r.Context(), body.Email, a.client(r))
+	id, err := a.Auth.StartLogin(r.Context(), body.Email, a.client(r), languageOf(r))
 	if err != nil {
 		fail(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, mailSent{id})
+}
+
+// languageOf is the language of the page, for a mail that the user asks for there.
+func languageOf(r *http.Request) mail.Language {
+	first, _, _ := strings.Cut(r.Header.Get("Accept-Language"), ",")
+	primary, _, _ := strings.Cut(first, "-")
+	return mail.Language(strings.ToLower(strings.TrimSpace(primary)))
 }
 
 type loginLink struct {

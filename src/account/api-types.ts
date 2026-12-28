@@ -286,6 +286,9 @@ export interface paths {
             remindResult?: boolean
             mailInvitation?: boolean
             mailResult?: boolean
+            /** @enum {unknown} */
+            language?: 'en' | 'de'
+            stakes?: string
           }
         }
       }
@@ -3186,7 +3189,16 @@ export interface components {
       mailInvitation: boolean
       /** @description Wants a mail when somebody proposes a result, and the reminder of it */
       mailResult: boolean
+      language: components['schemas']['LanguageOrNull']
+      stakes: components['schemas']['StakesOrNull']
     }
+    /**
+     * @description Chosen last on any device, and used for mails. Null until then.
+     * @enum {unknown}
+     */
+    LanguageOrNull: 'en' | 'de' | null
+    /** @description The unit that was chosen last on any device. Null until then. */
+    StakesOrNull: string | null
     /** Format: date-time */
     Moment: string
     /** Format: date-time */
@@ -3206,6 +3218,8 @@ export interface components {
         remindResult: boolean
         mailInvitation: boolean
         mailResult: boolean
+        language: components['schemas']['LanguageOrNull']
+        stakes: components['schemas']['StakesOrNull']
         createdAt: components['schemas']['Moment']
         /** @description One for each device that is logged in */
         sessions: {

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { ChevronDownIcon } from '@heroicons/react/20/solid'
 import { useId, useState, type ReactNode } from 'react'
 import { useShortcuts } from './shortcuts'
@@ -29,7 +30,7 @@ export default function FormCard({ title, children }: { title: string; children:
     remember(!isOpen)
     setIsOpen(!isOpen)
   }
-  useShortcuts([{ keys: 'c', label: 'Open or close the form', run: toggle }])
+  useShortcuts([{ keys: 'c', label: t('Open or close the form'), run: toggle }])
   return (
     <div className="mt-6 rounded-2xl border border-gray-200 bg-white">
       <h2>

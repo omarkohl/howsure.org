@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import Decimal from 'decimal.js'
 import { BUCKET_MERGE_BELOW, MAX_OUTCOMES, MIN_OUTCOMES } from './constants'
 
@@ -198,10 +199,10 @@ export function formatEdge(x: Decimal, places = 6): string {
 export function labelBuckets(edges: readonly Decimal[], unit = '', places = 6): string[] {
   const u = unit ? ` ${unit}` : ''
   const f = (x: Decimal) => `${formatEdge(x, places)}${u}`
-  const labels: string[] = [`below ${f(edges[0])}`]
+  const labels: string[] = [t('below {x}', { x: f(edges[0]) })]
   for (let i = 1; i < edges.length; i++)
-    labels.push(`${formatEdge(edges[i - 1], places)} to ${f(edges[i])}`)
-  labels.push(`${f(edges[edges.length - 1])} or more`)
+    labels.push(t('{from} to {to}', { from: formatEdge(edges[i - 1], places), to: f(edges[i]) }))
+  labels.push(t('{x} or more', { x: f(edges[edges.length - 1]) }))
   return labels
 }
 

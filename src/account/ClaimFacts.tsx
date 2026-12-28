@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useId } from 'react'
 import { formatDay, formatTime, inTimes, orNone, type Claim } from './claims'
 import { whoHasLeft } from './roundActions'
@@ -10,14 +11,14 @@ export default function ClaimFacts({ claim }: { claim: Claim }) {
     <>
       <Rows
         rows={[
-          ['Details', orNone(claim.details)],
-          ['Outcomes', claim.outcomes.map(o => o.label).join(', ')],
-          ['Result expected on', claim.expectedOn ? formatDay(claim.expectedOn) : 'Not set'],
+          [t('Details'), orNone(claim.details)],
+          [t('Outcomes'), claim.outcomes.map(o => o.label).join(', ')],
+          [t('Result expected on'), claim.expectedOn ? formatDay(claim.expectedOn) : t('Not set')],
           ...(claim.createdAt === null
             ? []
             : [
                 [
-                  'Created',
+                  t('Created'),
                   inTimes(
                     claim.createdAt,
                     first?.createdAt === claim.createdAt ? first.madeAt : null
@@ -26,8 +27,8 @@ export default function ClaimFacts({ claim }: { claim: Claim }) {
               ]),
           ...(claim.editedAt === null
             ? []
-            : [['Last edited', inTimes(claim.editedAt, claim.editedMadeAt)]]),
-          ...(left ? [['Has left the wager', left]] : []),
+            : [[t('Last edited'), inTimes(claim.editedAt, claim.editedMadeAt)]]),
+          ...(left ? [[t('Has left the wager'), left]] : []),
         ]}
       />
       <EarlierTexts {...claim} />
@@ -41,17 +42,17 @@ function EarlierTexts({ versions }: Claim) {
   return (
     <section aria-labelledby={titleId} className="space-y-3 text-sm text-gray-900">
       <h2 id={titleId} className="font-semibold">
-        Earlier texts
+        {t('Earlier texts')}
       </h2>
       <ol reversed aria-labelledby={titleId} className="space-y-3">
         {[...versions].reverse().map(({ text, details, outcomes, replacedAt }, i) => (
           <li key={i} className="border-l-4 border-gray-300 pl-3">
-            <p className="text-gray-600">Until {formatTime(replacedAt)}</p>
+            <p className="text-gray-600">{t('Until {time}', { time: formatTime(replacedAt) })}</p>
             <Rows
               rows={[
-                ['Claim', text],
-                ['Details', orNone(details)],
-                ['Outcomes', outcomes.join(', ')],
+                [t('Claim'), text],
+                [t('Details'), orNone(details)],
+                [t('Outcomes'), outcomes.join(', ')],
               ]}
             />
           </li>

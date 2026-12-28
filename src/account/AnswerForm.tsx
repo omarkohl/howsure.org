@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { answerOf, draftOfAnswer, toAnswer } from './bets'
 import { ClaimForm } from './ClaimForms'
 import type { FormProps } from './useSaving'
@@ -8,7 +9,7 @@ import KnownGuests from './KnownGuests'
 import NewPeople from './NewPeople'
 import { dropWaiting, isAnswerTo, type Change } from './outbox'
 import { linesOf } from './inWords'
-import { ANSWER, HAS_CHANGED, loadClaim, roomIn, statesInWords } from './roundActions'
+import { answerName, hasChangedText, loadClaim, roomIn, statesInWords } from './roundActions'
 import { invalid } from './invalid'
 import GroupsSeeIt from './GroupsSeeIt'
 import { TextArea } from '../ui'
@@ -48,24 +49,29 @@ export default function AnswerForm({
     // Saving again must not replace something that the user has not seen here
     throw invalid(
       isOther
-        ? `You have saved other numbers in the meantime, perhaps on another device: ${inOneLine({ kind: 'answer', claim: now, body: theirs })}. Those in this form are not saved. “Save” replaces the others with them, “Cancel” keeps the others.`
-        : `${HAS_CHANGED} Your numbers are not saved. See above who takes part now, then save again.`
+        ? t(
+            'You have saved other numbers in the meantime, perhaps on another device: {numbers}. Those in this form are not saved. “Save” replaces the others with them, “Cancel” keeps the others.',
+            { numbers: inOneLine({ kind: 'answer', claim: now, body: theirs }) }
+          )
+        : `${hasChangedText()} ${t('Your numbers are not saved. See above who takes part now, then save again.')}`
     )
   }
 
   return (
     <ClaimForm
-      title={ANSWER}
+      title={answerName()}
       change={{ kind: 'answer', claim, body: toAnswer(claim, draft) }}
       clear={clear}
       onConflict={onConflict}
       {...props}
     >
       <p className="text-sm wrap-anywhere text-gray-700">
-        Who takes part: {statesInWords(claim)}. Nobody notices that you change something.
+        {t('Who takes part: {statesInWords}. Nobody notices that you change something.', {
+          statesInWords: statesInWords(claim),
+        })}
       </p>
       <NumbersField outcomes={outcomes} numbers={draft.own} onChange={own => change({ own })} />
-      <TextArea label="Why?" optional value={draft.note} onChange={note => change({ note })} />
+      <TextArea label={t('Why?')} optional value={draft.note} onChange={note => change({ note })} />
       <GroupsSeeIt claim={claim} inRound />
       {claim.may.addGuests && (
         <>
@@ -84,7 +90,7 @@ export default function AnswerForm({
         </>
       )}
       <AmountField
-        label={hasGuests ? 'You and your guests bet at most' : 'You bet at most'}
+        label={hasGuests ? t('You and your guests bet at most') : t('You bet at most')}
         maxBet={draft.maxBet}
         stakes={claim.stakes!}
         isUnitFixed

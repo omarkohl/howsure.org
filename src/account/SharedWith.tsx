@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useId, useState, type ReactNode } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
@@ -18,8 +19,10 @@ interface Props {
   onStop: (part: Part, group: SharedGroup) => void
 }
 
-const STAYS =
-  'What somebody has opened can stay on their device until they use this app there again with a connection.'
+const stays = () =>
+  t(
+    'What somebody has opened can stay on their device until they use this app there again with a connection.'
+  )
 
 /** The groups that see the wager, and those that see the log of the user, for the page of the claim */
 export default function SharedWith(props: Props) {
@@ -36,31 +39,39 @@ function OfWager({ claim, isCopy, onShare, onStop }: Props) {
   const asks = hasOthers(claim)
   const asked = whatIsAsked(claim)
   const why = asked
-    ? `First all have to decide ${asked}: see above. After that, you can propose another group.`
+    ? t('First all have to decide {asked}: see above. After that, you can propose another group.', {
+        asked,
+      })
     : proposalOf(claim)
-      ? 'While a result is proposed, nobody can change who sees the wager.'
+      ? t('While a result is proposed, nobody can change who sees the wager.')
       : ''
   return (
     <Groups
-      title="Groups that see this wager"
-      none="None. Only those who take part see it."
+      title={t('Groups that see this wager')}
+      none={t('None. Only those who take part see it.')}
       groups={groups}
       stop={
         !isCopy && may.proposeShare
-          ? { label: 'Do not show it any more', name: g => `Do not show it to ${g} any more` }
+          ? {
+              label: t('Do not show it any more'),
+              name: g => t('Do not show it to {g} any more', { g }),
+            }
           : null
       }
       question={({ name }) => ({
-        title: `Do not show this wager to ${name} any more?`,
+        title: t('Do not show this wager to {name} any more?', { name }),
         message: asks
-          ? `This is a proposal: ${whoHasToAgree(claim)} If all agree, ${name} does not see the wager any more, nor the numbers that people in it share with ${name} themselves. For each of these people, it sees that they have withdrawn a prediction. ${STAYS}`
-          : `${name} does not see it any more. ${STAYS}`,
-        confirmLabel: asks ? 'Propose' : 'Do not show it',
+          ? t(
+              'This is a proposal: {whoHasToAgree} If all agree, {name} does not see the wager any more, nor the numbers that people in it share with {name} themselves. For each of these people, it sees that they have withdrawn a prediction. {stays}',
+              { whoHasToAgree: whoHasToAgree(claim), name, stays: stays() }
+            )
+          : t('{name} does not see it any more. {stays}', { name, stays: stays() }),
+        confirmLabel: asks ? t('Propose') : t('Do not show it'),
       })}
       onStop={group => onStop('wager', group)}
     >
       {may.proposeShare ? (
-        <Button onClick={() => onShare('wager')}>Show the wager to a group</Button>
+        <Button onClick={() => onShare('wager')}>{t('Show the wager to a group')}</Button>
       ) : (
         asks && !isCopy && why && <p className="text-gray-700">{why}</p>
       )}
@@ -74,38 +85,52 @@ function OfLog({ claim, isCopy, onShare, onStop }: Props) {
   const wager = isWager(claim)
   return (
     <Groups
-      title={wager ? 'Groups that see all my numbers' : 'Shared with'}
+      title={wager ? t('Groups that see all my numbers') : t('Shared with')}
       none={
-        wager ? 'None. Your numbers outside of the wagers are only for you.' : 'No group sees this.'
+        wager
+          ? t('None. Your numbers outside of the wagers are only for you.')
+          : t('No group sees this.')
       }
       groups={logGroups}
-      stop={isCopy ? null : { label: 'Stop sharing', name: g => `Stop sharing with ${g}` }}
+      stop={
+        isCopy ? null : { label: t('Stop sharing'), name: g => t('Stop sharing with {g}', { g }) }
+      }
       question={({ id, name }) => {
         const mayReturn = may.shareLogAnywhere || groups.some(g => g.id === id && g.member)
         return {
-          title: `Stop sharing with ${name}?`,
-          message: `The group does not see your numbers and notes any more${
-            groups.some(g => g.id === id) ? ', except for those of the wagers' : ''
-          }. ${STAYS} The group sees that you have withdrawn a prediction, and when, but not which one.${
-            mayReturn
-              ? ''
-              : ` Others take part in this wager, so you cannot share it with ${name} again, unless all show the wager to it.`
-          }`,
-          confirmLabel: 'Stop sharing',
+          title: t('Stop sharing with {name}?', { name }),
+          message: [
+            groups.some(g => g.id === id)
+              ? t(
+                  'The group does not see your numbers and notes any more, except for those of the wagers.'
+                )
+              : t('The group does not see your numbers and notes any more.'),
+            stays(),
+            t('The group sees that you have withdrawn a prediction, and when, but not which one.'),
+            !mayReturn &&
+              t(
+                'Others take part in this wager, so you cannot share it with {name} again, unless all show the wager to it.',
+                { name }
+              ),
+          ]
+            .filter(Boolean)
+            .join(' '),
+          confirmLabel: t('Stop sharing'),
         }
       }}
       onStop={group => onStop('log', group)}
     >
       {canShare(claim) ? (
         <Button onClick={() => onShare('log')}>
-          {wager ? 'Share my numbers with a group' : 'Share with a group'}
+          {wager ? t('Share my numbers with a group') : t('Share with a group')}
         </Button>
       ) : (
         may.shareLog && (
           <p className="text-gray-700">
-            Others take part in this wager, so you can only share all your numbers with a group that
-            sees the wager.
-            {may.copy && ' For another group, make your own copy, and share that.'}
+            {t(
+              'Others take part in this wager, so you can only share all your numbers with a group that sees the wager.'
+            )}{' '}
+            {may.copy && t('For another group, make your own copy, and share that.')}
           </p>
         )
       )}
@@ -155,7 +180,9 @@ function Groups({
                 ) : (
                   group.name
                 )}{' '}
-                <span className="text-gray-600">since {formatTime(group.sharedAt)}</span>
+                <span className="text-gray-600">
+                  {t('since {time}', { time: formatTime(group.sharedAt) })}
+                </span>
               </span>
               {stop && (
                 <Button look="quiet" name={stop.name(group.name)} onClick={() => setAsked(group)}>

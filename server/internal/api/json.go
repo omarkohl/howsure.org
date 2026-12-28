@@ -104,6 +104,8 @@ var answers = map[error]answer{
 		"Use 3 to 20 characters: a-z, 0-9, - and _."},
 	auth.ErrInvalidDisplayName: {http.StatusBadRequest, "invalid_display_name",
 		"The name must have 1 to 50 visible characters."},
+	auth.ErrInvalidLanguage: {http.StatusBadRequest, "invalid_input", "There is no such language."},
+	auth.ErrInvalidStakes:   {http.StatusBadRequest, "invalid_input", "There is no such unit."},
 	auth.ErrUsernameTaken: {http.StatusConflict, "username_taken",
 		"This name is taken."},
 	auth.ErrTooManyNames: {http.StatusTooManyRequests, "too_many_names",

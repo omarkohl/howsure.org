@@ -1,3 +1,5 @@
+import Trans from '../i18n/Trans'
+import { t } from '../i18n'
 import type { ReactNode } from 'react'
 import { TextField } from '../ui'
 
@@ -19,11 +21,15 @@ export default function CodeField({
 }) {
   return (
     <TextField
-      label="Code"
+      label={t('Code')}
       hint={
         <>
-          We sent a mail to <strong className="break-all">{email}</strong>. Enter the 6 digits
-          {orLink && ', or open the link in it'}. It can take a minute; look in the spam folder too.
+          <Trans
+            text="We sent a mail to {address}."
+            address={<strong className="break-all">{email}</strong>}
+          />{' '}
+          {orLink ? t('Enter the 6 digits, or open the link in it.') : t('Enter the 6 digits.')}{' '}
+          {t('It can take a minute; look in the spam folder too.')}
           {children}
         </>
       }

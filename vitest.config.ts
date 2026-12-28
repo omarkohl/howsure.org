@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     globals: true,
+    env: { TZ: 'UTC' }, // the default currency depends on the place
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     exclude: ['node_modules/', 'e2e/**', 'e2e-accounts/**', '.jj/**'],

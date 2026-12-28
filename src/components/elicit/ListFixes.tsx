@@ -1,3 +1,5 @@
+import Trans from '../../i18n/Trans'
+import { t } from '../../i18n'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import {
   LabelError,
@@ -76,10 +78,10 @@ export default function ListFixes({ run, problem, onChange }: ListFixesProps) {
   const fail = (e: unknown) =>
     setError(
       e instanceof LabelError && e.kind === 'duplicate'
-        ? 'Another outcome already has that name.'
+        ? t('Another outcome already has that name.')
         : e instanceof LabelError && e.kind === 'empty'
-          ? 'Give it a name first.'
-          : `Shorten the outcome to ${MAX_TEXT_LENGTH} characters or fewer.`
+          ? t('Give it a name first.')
+          : t('Shorten the outcome to {most} characters or fewer.', { most: MAX_TEXT_LENGTH })
     )
 
   // ----------------------------------------------------------------- overlap
@@ -107,7 +109,7 @@ export default function ListFixes({ run, problem, onChange }: ListFixesProps) {
   const hasElse = items.some(o => isEverythingElse(o.label))
   const full = isAtCap(items)
   const addElse = (percent?: string) => {
-    const outcomes = addOutcome(run.outcomes, EVERYTHING_ELSE_LABEL, numbers ? null : 'unlikely')
+    const outcomes = addOutcome(run.outcomes, t(EVERYTHING_ELSE_LABEL), numbers ? null : 'unlikely')
     const added = outcomes.items[outcomes.items.length - 1]
     done(outcomes, numbers ? { ...run.percents, [added.id]: percent ?? '' } : run.percents)
   }
@@ -115,7 +117,7 @@ export default function ListFixes({ run, problem, onChange }: ListFixesProps) {
     event.preventDefault()
     const percent = parsePercent(String(new FormData(event.currentTarget).get('percent') ?? ''))
     if (percent === null) {
-      setError('Enter a percentage above 0 and below 100, with at most two decimals.')
+      setError(t('Enter a percentage above 0 and below 100, with at most two decimals.'))
       return
     }
     addElse(percent)
@@ -128,32 +130,39 @@ export default function ListFixes({ run, problem, onChange }: ListFixesProps) {
             id={`${ids.error}-else`}
             onClick={e => (numbers ? open('else', e.currentTarget) : addElse())}
           >
-            Add “{EVERYTHING_ELSE_LABEL}”
+            {t('Add “Everything else”')}
           </Button>
         )}
         <Button disabled={full} onClick={() => done(run.outcomes)}>
-          Add another outcome
+          {t('Add another outcome')}
         </Button>
       </div>
       {full && (
         <p className="text-sm text-gray-700">
-          The list is full. Use “Change the outcomes” to merge or remove some, then check it again.
+          {t(
+            'The list is full. Use “Change the outcomes” to merge or remove some, then check it again.'
+          )}
         </p>
       )}
       {form === 'else' && (
         <form onSubmit={submitElse} noValidate className="space-y-3">
           <label className="block text-sm font-medium text-gray-700">
-            Percent for “{EVERYTHING_ELSE_LABEL}”
-            <input
-              name="percent"
-              autoFocus
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? ids.error : undefined}
-              onChange={() => setError(null)}
-              className={`${FIELD} mt-1 w-32`}
+            <Trans
+              text="Percent for “Everything else”{input}"
+
+              input={
+                <input
+                  name="percent"
+                  autoFocus
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? ids.error : undefined}
+                  onChange={() => setError(null)}
+                  className={`${FIELD} mt-1 w-32`}
+                />
+              }
             />
           </label>
           {error && (
@@ -163,9 +172,9 @@ export default function ListFixes({ run, problem, onChange }: ListFixesProps) {
           )}
           <div className="flex gap-3">
             <Button submit look="primary">
-              Add it
+              {t('Add it')}
             </Button>
-            <Button onClick={cancel}>Cancel</Button>
+            <Button onClick={cancel}>{t('Cancel')}</Button>
           </div>
         </form>
       )}
@@ -194,7 +203,7 @@ function OverlapFixes(p: OverlapProps) {
   const b = p.label(second)
   const [nameA, setNameA] = useState(a)
   const [nameB, setNameB] = useState(b)
-  const [merged, setMerged] = useState(`${a} or ${b}`)
+  const [merged, setMerged] = useState(t('{a} or {b}', { a, b }))
   const fieldA = useId()
   const fieldB = useId()
   const fieldM = useId()
@@ -242,19 +251,23 @@ function OverlapFixes(p: OverlapProps) {
     <div className="mt-2 space-y-3">
       <div className="flex flex-wrap gap-3">
         <Button id={`${errorId}-rename`} onClick={e => p.open('rename', e.currentTarget)}>
-          Rename “{a}” and “{b}”
+          {t('Rename “{a}” and “{b}”', { a, b })}
         </Button>
         <Button id={`${errorId}-merge`} onClick={e => p.open('merge', e.currentTarget)}>
-          Merge “{a}” and “{b}”
+          {t('Merge “{a}” and “{b}”', { a, b })}
         </Button>
-        <Button onClick={() => replace(first)}>Replace “{a}” with narrower outcomes</Button>
-        <Button onClick={() => replace(second)}>Replace “{b}” with narrower outcomes</Button>
+        <Button onClick={() => replace(first)}>
+          {t('Replace “{a}” with narrower outcomes', { a })}
+        </Button>
+        <Button onClick={() => replace(second)}>
+          {t('Replace “{a}” with narrower outcomes', { a: b })}
+        </Button>
       </div>
       {form === 'rename' && (
         <form onSubmit={rename} noValidate className="space-y-3">
           <div>
             <label htmlFor={fieldA} className="mb-1 block text-sm font-medium text-gray-700">
-              New name for “{a}”
+              {t('New name for “{a}”', { a })}
             </label>
             <input
               id={fieldA}
@@ -269,7 +282,7 @@ function OverlapFixes(p: OverlapProps) {
           </div>
           <div>
             <label htmlFor={fieldB} className="mb-1 block text-sm font-medium text-gray-700">
-              New name for “{b}”
+              {t('New name for “{a}”', { a: b })}
             </label>
             <input
               id={fieldB}
@@ -281,14 +294,14 @@ function OverlapFixes(p: OverlapProps) {
               className={FIELD}
             />
           </div>
-          <FormEnd error={error} errorId={errorId} submit="Save names" cancel={p.cancel} />
+          <FormEnd error={error} errorId={errorId} submit={t('Save names')} cancel={p.cancel} />
         </form>
       )}
       {form === 'merge' && (
         <form onSubmit={merge} noValidate className="space-y-3">
           <div>
             <label htmlFor={fieldM} className="mb-1 block text-sm font-medium text-gray-700">
-              Name of the merged outcome
+              {t('Name of the merged outcome')}
             </label>
             <input
               id={fieldM}
@@ -301,7 +314,7 @@ function OverlapFixes(p: OverlapProps) {
               className={FIELD}
             />
           </div>
-          <FormEnd error={error} errorId={errorId} submit="Merge them" cancel={p.cancel} />
+          <FormEnd error={error} errorId={errorId} submit={t('Merge them')} cancel={p.cancel} />
         </form>
       )}
     </div>
@@ -325,7 +338,7 @@ function FormEnd(props: {
         <Button submit look="primary">
           {props.submit}
         </Button>
-        <Button onClick={props.cancel}>Cancel</Button>
+        <Button onClick={props.cancel}>{t('Cancel')}</Button>
       </div>
     </>
   )

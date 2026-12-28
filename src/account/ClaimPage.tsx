@@ -1,6 +1,7 @@
+import Trans from '../i18n/Trans'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
-import { t } from '../i18n'
+import { t, listOf } from '../i18n'
 import Link from '../Link'
 import { navigate, redirect } from '../navigation'
 import { pathFor } from '../routes'
@@ -13,9 +14,7 @@ import AnswerForm from './AnswerForm'
 import { BetForm } from './BetForm'
 import CancelDialog, { type AskedCancel } from './CancelDialog'
 import { amountInWords } from './bets'
-import CancelProposal from './CancelProposal'
 import ChangeForm from './ChangeForm'
-import ChangeProposal from './ChangeProposal'
 import type { Resolving } from './ClaimKeys'
 import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
@@ -28,6 +27,7 @@ import {
   hasOthers,
   hashOfAgain,
   isWager,
+  kindInWords,
   peopleOf,
   resultInWords,
   withoutServer,
@@ -41,14 +41,14 @@ import MoreActions, { type Action } from './MoreActions'
 import { LeaveButton, YouHaveLeft } from './Leaving'
 import InviteForm from './InviteForm'
 import KindBadge from './KindBadge'
-import { mark, markName, paysInWords, transferInWords } from './payments'
+import { mark, paysInWords, transferInWords } from './payments'
 import { CopyButton, WhereTheLogIs, type Copied } from './MyCopy'
 import type { OnMark } from './PaymentsNow'
 import { preload } from './preload'
 import ProposalBadge from './ProposalBadge'
+import ProposalCard from './ProposalCard'
 import ProposeForm from './ProposeForm'
 import {
-  cancelOf,
   changeOf,
   hasOtherVote,
   newsOf,
@@ -58,21 +58,19 @@ import {
   proposeToCancel,
   proposeToShare,
   questionOf,
-  shareOf,
   stateOf,
   vote,
   whatIsAsked,
+  type Proposal,
   type VoteAction,
 } from './proposals'
 import ResultPanel from './ResultPanel'
-import ResultProposal from './ResultProposal'
 import {
-  ANSWER,
+  answerName,
   comeBack,
   hasChanged,
   leave,
   hasLeft,
-  listed,
   missingOf,
   orPresentState,
   request,
@@ -81,9 +79,15 @@ import {
 } from './roundActions'
 import GroupClaim from './GroupClaim'
 import ShareForm, { type Part } from './ShareForm'
-import ShareProposal from './ShareProposal'
 import SharedWith, { type SharedGroup } from './SharedWith'
-import { canShare, groupsSee, logsSeen, updateName, whoSeesClaim, youSeeIt } from './sharing'
+import {
+  canShare,
+  groupsSeeWithdrawal,
+  logsSeen,
+  updateName,
+  whoSeesClaim,
+  onlyYouSeeIt,
+} from './sharing'
 import RoundDialog, { type AskedAction } from './RoundDialog'
 import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from '../ui'
@@ -100,7 +104,6 @@ import WaitingRound from './WaitingRound'
 import { usePageTitle } from './usePageTitle'
 import { useRequest } from './useRequest'
 import { useTryKey } from './useTryKey'
-import VoteDialog, { type AskedVote } from './VoteDialog'
 
 /** The page of an invitation, or of the claim that this is a copy of, has led here. A reload does not say it again. */
 function messageOnArrival(claim: Claim): string {
@@ -109,11 +112,16 @@ function messageOnArrival(claim: Claim): string {
     NotStarted
   if (!joined && !copied && !notStarted) return ''
   window.history.replaceState(null, '', window.location.href)
-  if (notStarted) return `The prediction is saved, but the wager has not started. ${notStarted}`
-  if (copied) return `This is your own copy. Only ${youSeeIt(claim)}.`
+  if (notStarted)
+    return t('The prediction is saved, but the wager has not started. {notStarted}', { notStarted })
+  if (copied) return `${t('This is your own copy.')} ${onlyYouSeeIt(claim)}.`
   return joined === 'earlier'
-    ? 'You take part already, with the numbers of your first try. What you have typed since is in this form: “Save” replaces the first numbers.'
-    : `You take part.${claim.waiting ? '' : ' Everybody has answered, so the wager has started.'}`
+    ? t(
+        'You take part already, with the numbers of your first try. What you have typed since is in this form: “Save” replaces the first numbers.'
+      )
+    : claim.waiting
+      ? t('You take part.')
+      : t('You take part. Everybody has answered, so the wager has started.')
 }
 
 /** Whether to ask for the result at once: a key in a list has led here. If the others have to agree, that is a form. */
@@ -159,17 +167,17 @@ function possible(view: View, claim: Claim): boolean {
 /** What has become of the round that waited, between two states of the page */
 function newsOfRound(before: Claim, now: Claim): string | null {
   if ((before.waiting === null) === (now.waiting === null)) return null
-  if (now.waiting) return 'The invitations are made. Below is a link for each person.'
+  if (now.waiting) return t('The invitations are made. Below is a link for each person.')
   return now.rounds.length > before.rounds.length
-    ? 'The wager has started.'
-    : 'The wager has not started. It is a prediction again.'
+    ? t('The wager has started.')
+    : t('The wager has not started. It is a prediction again.')
 }
 
 /** How often a page that waits for others looks for their answers, in ms */
 const LOOK_AGAIN = 20_000
 
 /** Until it is sent */
-const WAITS = 'Saved on this device. It is sent when there is a connection.'
+const waitsText = () => t('Saved on this device. It is sent when there is a connection.')
 
 export default function ClaimPage({
   id,
@@ -186,7 +194,7 @@ export default function ClaimPage({
     { path: { id } },
     !isWriting
   )
-  const title = data?.text ?? (code === 'not_found' && 'Page not found')
+  const title = data?.text ?? (code === 'not_found' && t('Page not found'))
   usePageTitle(title)
 
   useEffect(() => {
@@ -210,20 +218,22 @@ export default function ClaimPage({
   }
   if (code === 'not_found') {
     return (
-      <Page title="Page not found">
+      <Page title={t('Page not found')}>
         <p className="mt-2 text-gray-700">
-          This page does not exist, or it is not shared with you. A wager that has not started can
-          be withdrawn by whoever has made it. <Link to="claims">Go to your predictions</Link>.
+          <Trans
+            text="This page does not exist, or it is not shared with you. A wager that has not started can be withdrawn by whoever has made it. {link}."
+            link={<Link to="claims">{t('Go to your predictions')}</Link>}
+          />
         </p>
       </Page>
     )
   }
   return (
-    <Page title={error ? 'This page could not be loaded' : 'Loading…'}>
+    <Page title={error ? t('This page could not be loaded') : t('Loading…')}>
       {error && (
         <div className="mt-6 space-y-3">
           <ErrorText>{error}</ErrorText>
-          <Button onClick={retry}>Try again</Button>
+          <Button onClick={retry}>{t('Try again')}</Button>
         </div>
       )}
     </Page>
@@ -271,11 +281,7 @@ function ClaimView({
   }, [inTabs])
 
   // Others can start or end the wager, or be the last ones to answer, while the page is open
-  const ofResult = proposalOf(loaded)
-  const toCancel = cancelOf(loaded)
-  const toChange = changeOf(loaded)
-  const toShare = shareOf(loaded)
-  const proposal = ofResult ?? toCancel ?? toChange ?? toShare // never more than one
+  const proposal = loaded.proposals[0] as Proposal | undefined // never more than one
   const waitsForOthers = loaded.waiting !== null || proposal !== undefined
   useWhenVisible(
     () => {
@@ -306,29 +312,31 @@ function ClaimView({
       }
       onChange(next)
       void preload()
-      if (action.kind === 'renew') setMessage(`${action.invitation.label} has a new link.`)
-      if (action.kind === 'uninvite') setMessage('The invitation is withdrawn.')
+      if (action.kind === 'renew')
+        setMessage(t('{label} has a new link.', { label: action.invitation.label }))
+      if (action.kind === 'uninvite') setMessage(t('The invitation is withdrawn.'))
       headingRef.current?.focus() // the button is gone
     })
-  const [askedVote, setAskedVote] = useState<AskedVote | null>(null)
+  const [question, setQuestion] = useState(() =>
+    // Whoever has left first sees that, and can come back
+    proposal && !hasLeft(loaded) && ownVote(loaded, proposal)?.agrees === null ? proposal.id : null
+  )
+  const [askedWithdrawal, setAskedWithdrawal] = useState<Proposal | null>(null)
   const withKey = useTryKey()
   const canVote = proposal !== undefined && !isCopy
-  const decideVote = ({ claim: seen, proposal, action }: AskedVote) =>
+  const decideVote = (seen: Claim, proposal: Proposal, action: VoteAction) =>
     run(async () => {
+      setMessage('')
       const sent = withKey([proposal.id, action, seen.version], key =>
         vote(seen, proposal, action, key)
       )
       const next = await orPresentState(seen, sent, onChange)
       onChange(next)
+      setQuestion(null)
       if (hasOtherVote(next, proposal, action)) throw hasChanged('conflict')
       void preload()
       headingRef.current?.focus() // the button is gone
     })
-  const askVote = (action: VoteAction) => {
-    if (!proposal) return
-    setMessage('')
-    setAskedVote({ claim: loaded, proposal, action })
-  }
   const [askedCancel, setAskedCancel] = useState<AskedCancel | null>(null)
   const withCancelKey = useTryKey()
   const cancelRound = ({ claim: seen, round }: AskedCancel) =>
@@ -354,8 +362,10 @@ function ClaimView({
       const amount = amountInWords(settlement.amount, loaded.stakes!)
       setMessage(
         isReceived
-          ? `Marked: ${paysInWords(from, to, true)} ${amount}.`
-          : `Not ${markName(from).toLowerCase()} yet: ${transferInWords(amount, from, to)}.`
+          ? t('Marked: {what} {amount}.', { what: paysInWords(from, to, true), amount })
+          : from.isYou
+            ? t('Not paid yet: {what}.', { what: transferInWords(amount, from, to) })
+            : t('Not received yet: {what}.', { what: transferInWords(amount, from, to) })
       )
       void preload()
       headingRef.current?.focus() // the button is gone
@@ -375,14 +385,14 @@ function ClaimView({
       }
       const path = { id: claim.id, group }
       onChange(await asUser(call('delete', '/claims/{id}/shares/{group}', { path })))
-      setMessage(`${name} does not see this any more.`)
+      setMessage(t('{name} does not see this any more.', { name }))
       headingRef.current?.focus() // the button is gone
     })
   const setLeft = (leaves: boolean) =>
     void run(async () => {
       setMessage('')
       onChange(await orPresentState(claim, leaves ? leave(claim) : comeBack(claim), onChange))
-      setMessage(leaves ? 'You have left the wager.' : 'You are back in the wager.')
+      setMessage(leaves ? t('You have left the wager.') : t('You are back in the wager.'))
       void preload()
       headingRef.current?.focus() // the button is gone
     })
@@ -400,20 +410,20 @@ function ClaimView({
   }
   const onSaved = (saved: Claim, formIsOpen: boolean) => {
     onChange(saved)
-    if (view === 'invite') setMessage('The invitation is made. The link is below.')
-    else if (view !== 'bet') setMessage('Saved.')
-    else if (!saved.waiting) setMessage('The wager has started.')
+    if (view === 'invite') setMessage(t('The invitation is made. The link is below.'))
+    else if (view !== 'bet') setMessage(t('Saved.'))
+    else if (!saved.waiting) setMessage(t('The wager has started.'))
     if (formIsOpen) close()
   }
 
   /** A conflict has its own place on the page */
-  const textFor = (why: 'waiting' | 'conflict') => (why === 'waiting' ? WAITS : '')
+  const textFor = (why: 'waiting' | 'conflict') => (why === 'waiting' ? waitsText() : '')
   const onNotSaved = (why: 'waiting' | 'conflict', formIsOpen: boolean) => {
     setMessage(textFor(why))
     if (formIsOpen) close()
   }
-  const isSent = message === WAITS && !waiting.some(w => !w.problem)
-  const shownMessage = [!isSent ? message : waiting.length > 0 ? '' : 'Saved.', refusal]
+  const isSent = message === waitsText() && !waiting.some(w => !w.problem)
+  const shownMessage = [!isSent ? message : waiting.length > 0 ? '' : t('Saved.'), refusal]
     .filter(Boolean)
     .join(' ')
 
@@ -432,41 +442,51 @@ function ClaimView({
   const again = () => navigate(pathFor('new', import.meta.env.BASE_URL) + hashOfAgain(claim))
 
   const mustVote = canVote && ownVote(claim, proposal)?.agrees === null
-  // On arrival, only the question, until the user wants to see more. A later one must not take the place of what
-  // they are just reading or about to press: it has a dialog.
-  const [question, setQuestion] = useState(proposal?.id ?? null)
+  // The question has a page of its own: on arrival, and when the user opens it. A new one does not open by itself, as
+  // it must not take the place of what they are just reading or about to press.
   const decides =
-    mustVote && !hasLeft(claim) && view === 'now' && !asksResult && question === proposal.id
+    canVote &&
+    ownVote(claim, proposal) !== undefined &&
+    view === 'now' &&
+    !asksResult &&
+    question === proposal.id
+  const openQuestion = () => {
+    if (!proposal) return
+    setMessage('')
+    show('now')
+    setQuestion(proposal.id)
+    headingRef.current?.focus()
+  }
   const canAct = inTabs && !asksResult
   useShortcuts([
     ...(canAct && may.addEntry && !claim.waiting
       ? [{ keys: 'u', label: updateName(claim), run: () => openForm('update') }]
       : []),
-    ...(canAct && may.answer ? [{ keys: 'u', label: ANSWER, run: () => openForm('answer') }] : []),
+    ...(canAct && may.answer
+      ? [{ keys: 'u', label: answerName(), run: () => openForm('answer') }]
+      : []),
     ...(canAct && may.setResult ? [{ keys: 'r', label: resultName(claim), run: askResult }] : []),
     ...(canAct && may.proposeResult
       ? [{ keys: 'r', label: proposeName(claim), run: () => openForm('propose') }]
       : []),
-    ...(canAct && may.addRound ? [{ keys: 'w', label: TO_WAGER, run: () => openForm('bet') }] : []),
+    ...(canAct && may.addRound
+      ? [{ keys: 'w', label: toWagerName(), run: () => openForm('bet') }]
+      : []),
     ...(canAct && claim.askAgain ? [{ keys: 'a', label: againName(claim), run: again }] : []),
-    ...(canAct && may.edit ? [{ keys: 'e', label: 'Edit', run: () => openForm('edit') }] : []),
+    ...(canAct && may.edit ? [{ keys: 'e', label: t('Edit'), run: () => openForm('edit') }] : []),
   ])
 
   const shown = withNumbers(claim, waiting)
   const content = {
     now: (
       <ClaimNow claim={shown} onMark={isCopy ? null : markPayment}>
-        {ofResult && (
-          <ResultProposal claim={shown} proposal={ofResult} canAct={canVote} onAsk={askVote} />
-        )}
-        {toCancel && (
-          <CancelProposal claim={shown} proposal={toCancel} canAct={canVote} onAsk={askVote} />
-        )}
-        {toChange && (
-          <ChangeProposal claim={shown} proposal={toChange} canAct={canVote} onAsk={askVote} />
-        )}
-        {toShare && (
-          <ShareProposal claim={shown} proposal={toShare} canAct={canVote} onAsk={askVote} />
+        {proposal && (
+          <ProposalCard
+            claim={shown}
+            proposal={proposal}
+            onAnswer={canVote ? openQuestion : undefined}
+            onWithdraw={canVote ? () => setAskedWithdrawal(proposal) : undefined}
+          />
         )}
         {shown.waiting && (
           <WaitingRound
@@ -484,7 +504,7 @@ function ClaimView({
         claim={shown}
         onDeleted={next => {
           onChange(next)
-          setMessage('The entry is deleted.')
+          setMessage(t('The entry is deleted.'))
           headingRef.current?.focus() // the button is gone
         }}
         onCancel={round => {
@@ -508,13 +528,14 @@ function ClaimView({
   }
 
   const form = { claim, onSaved, onNotSaved, onCancel: close }
-  const withoutConnection = `What you change is sent when there is a connection.${
+  const withoutConnection = [
+    t('What you change is sent when there is a connection.'),
     claim.waiting
-      ? ' But you need one to invite somebody, or to start, withdraw or leave the wager.'
-      : hasOthers(claim)
-        ? ' But you need one to propose something or to answer to a proposal.'
-        : ''
-  }`
+      ? t('But you need one to invite somebody, or to start, withdraw or leave the wager.')
+      : hasOthers(claim) && t('But you need one to propose something or to answer to a proposal.'),
+  ]
+    .filter(Boolean)
+    .join(' ')
   if (!inTabs) {
     return (
       <FormMessage value={shownMessage}>
@@ -535,7 +556,7 @@ function ClaimView({
               onChange(now)
               // This closes the form, which could have said it
               if (!now.may.proposeResult)
-                setRefusal('What you have chosen in the form is not sent.')
+                setRefusal(t('What you have chosen in the form is not sent.'))
             }}
           />
         ) : view === 'share' || view === 'show' ? (
@@ -549,15 +570,15 @@ function ClaimView({
               if (view === 'share') {
                 setMessage(
                   isWager(shared)
-                    ? `${group} sees all your numbers now.`
-                    : `${group} sees this now.`
+                    ? t('{group} sees all your numbers now.', { group })
+                    : t('{group} sees this now.', { group })
                 )
               } else void preload()
               if (formIsOpen) close()
             }}
             onReload={now => {
               onChange(now)
-              if (!possible(view, now)) setRefusal('It is not shared.')
+              if (!possible(view, now)) setRefusal(t('It is not shared.'))
             }}
             onCancel={close}
           />
@@ -566,7 +587,7 @@ function ClaimView({
             {...form}
             onReload={now => {
               onChange(now)
-              if (!now.may.proposeChange) setRefusal('Your change is not sent.')
+              if (!now.may.proposeChange) setRefusal(t('Your change is not sent.'))
             }}
           />
         ) : null}
@@ -588,12 +609,7 @@ function ClaimView({
           hasFoot && (
             <>
               {decides ? (
-                <Votes
-                  onVote={action => {
-                    setMessage('')
-                    void decideVote({ claim: loaded, proposal, action })
-                  }}
-                />
+                <Votes onVote={action => void decideVote(loaded, proposal, action)} />
               ) : asksResult ? (
                 <ResultPanel
                   claim={claim}
@@ -611,7 +627,7 @@ function ClaimView({
                   onResult={askResult}
                   onStart={() => ask({ kind: 'start' })}
                   onAgain={again}
-                  onVote={mustVote ? askVote : undefined}
+                  onAnswer={mustVote ? openQuestion : undefined}
                 />
               )}
               {roundError && <ErrorText>{roundError}</ErrorText>}
@@ -634,7 +650,7 @@ function ClaimView({
           <>
             <p className="mt-1 text-xs text-gray-600">
               <KindBadge isWager={isWager(claim)}>
-                {claim.result ? 'Finished' : 'Open'} {isWager(claim) ? 'wager' : 'prediction'}
+                {kindInWords(claim)}
                 {claim.result && `: ${resultInWords(claim.outcomes, claim.result)}`}
               </KindBadge>{' '}
               {proposal && (
@@ -643,13 +659,18 @@ function ClaimView({
                 </>
               )}
               {whoSeesClaim(claim, hasOthers(claim) || claim.waiting !== null)}
-              {!claim.result && claim.expectedOn && ` · Known by ${formatDay(claim.expectedOn)}`}
+              {!claim.result &&
+                claim.expectedOn &&
+                ` · ${t('Known by {day}', { day: formatDay(claim.expectedOn) })}`}
             </p>
             <YouHaveLeft claim={claim} onComeBack={isCopy ? undefined : () => setLeft(false)} />
             <WhereTheLogIs claim={claim} />
             {logsSeen(claim).map(({ person, groups }) => (
               <p key={person.id} className="mt-2 text-sm wrap-anywhere text-gray-900">
-                You see all numbers of {person.name} in {listed(groups.map(g => g.name))}.
+                {t('You see all numbers of {name} in {names}.', {
+                  name: person.name,
+                  names: listOf(groups.map(g => g.name)),
+                })}
               </p>
             ))}
           </>
@@ -668,7 +689,6 @@ function ClaimView({
               setQuestion(null)
               headingRef.current?.focus()
             }}
-            onPropose={may.proposeResult ? () => openForm('propose') : undefined}
           />
         )}
         {!decides && (
@@ -683,7 +703,16 @@ function ClaimView({
         )}
       </Split>
       <RoundDialog asked={asked} onClose={() => setAsked(null)} onConfirm={decide} />
-      <VoteDialog asked={askedVote} onClose={() => setAskedVote(null)} onConfirm={decideVote} />
+      <ConfirmDialog
+        isOpen={askedWithdrawal !== null}
+        onClose={() => setAskedWithdrawal(null)}
+        onConfirm={() => askedWithdrawal && void decideVote(loaded, askedWithdrawal, 'withdraw')}
+        title={t('Withdraw the proposal?')}
+        message={t(
+          'All answers to it are gone, and everything stays as it is. It can be proposed again.'
+        )}
+        confirmLabel={t('Withdraw')}
+      />
       <CancelDialog
         asked={askedCancel}
         onClose={() => setAskedCancel(null)}
@@ -693,10 +722,10 @@ function ClaimView({
   )
 }
 
-const resultName = (claim: Claim) => (claim.result ? 'Change result' : 'Resolve')
+const resultName = (claim: Claim) => (claim.result ? t('Change result') : t('Resolve'))
 const againName = (claim: Claim) =>
-  !isWager(claim) ? 'Predict again' : claim.result ? 'Wager again' : 'Copy as a new wager'
-const TO_WAGER = 'Make it a wager'
+  !isWager(claim) ? t('Predict again') : claim.result ? t('Wager again') : t('Copy as a new wager')
+const toWagerName = () => t('Make it a wager')
 
 const Votes = ({ onVote }: { onVote: (action: VoteAction) => void }) => (
   <div className="flex gap-2">
@@ -716,7 +745,7 @@ function Actions({
   onResult,
   onStart,
   onAgain,
-  onVote,
+  onAnswer,
 }: {
   claim: Claim
   onOpen: (form: 'update' | 'bet' | 'answer' | 'propose') => void
@@ -724,8 +753,8 @@ function Actions({
   onStart: () => void
   /** A new claim with the text of this one */
   onAgain: () => void
-  /** Only if the user has not voted yet */
-  onVote?: (action: VoteAction) => void
+  /** Opens the question that the user has not answered yet */
+  onAnswer?: () => void
 }) {
   const { may, result } = claim
   const wager = isWager(claim)
@@ -738,29 +767,35 @@ function Actions({
   const setResult = change && !result && (
     <Button
       wide
-      look={wager && !onVote && !claim.waiting ? 'primary' : 'secondary'}
+      look={wager && !onAnswer && !claim.waiting ? 'primary' : 'secondary'}
       onClick={change.run}
     >
       {change.name}
     </Button>
   )
-  const votes = onVote && <Votes onVote={onVote} />
+  const answer = onAnswer && (
+    <Button wide look="primary" onClick={onAnswer}>
+      {t('Answer the question')}
+    </Button>
+  )
   const all = 'space-y-2 lg:flex lg:gap-2 lg:space-y-0 lg:[&_button]:w-auto'
   if (claim.waiting) {
     const missing = missingOf(claim)
     return (
       <div className={all}>
-        {votes}
+        {answer}
         {(may.answer || may.startRound) && (
           <div className="flex gap-2">
             {may.answer && (
               <Button wide onClick={() => onOpen('answer')}>
-                {ANSWER}
+                {answerName()}
               </Button>
             )}
             {may.startRound && (
               <Button wide onClick={onStart}>
-                Start without {missing.length === 1 ? missing[0] : 'them'}
+                {missing.length === 1
+                  ? t('Start without {names}', { names: missing[0] })
+                  : t('Start without them')}
               </Button>
             )}
           </div>
@@ -776,7 +811,7 @@ function Actions({
   ]
   return (
     <div className={all}>
-      {votes}
+      {answer}
       <div className="flex gap-2">
         {!wager && may.addEntry && (
           <Button wide look="primary" onClick={() => onOpen('update')}>
@@ -788,7 +823,7 @@ function Actions({
       </div>
       {may.addRound && (
         <Button wide onClick={() => onOpen('bet')}>
-          {TO_WAGER}
+          {toWagerName()}
         </Button>
       )}
     </div>
@@ -797,13 +832,17 @@ function Actions({
 
 /** For somebody who could propose a change at another time */
 function whyNoChange(claim: Claim): string {
-  if (changeOf(claim)) return 'It is proposed to change the text: see above.'
+  if (changeOf(claim)) return t('It is proposed to change the text: see above.')
   const asked = whatIsAsked(claim)
   if (asked)
-    return `First all have to decide ${asked}. After that, you can propose to change the text.`
+    return t('First all have to decide {asked}. After that, you can propose to change the text.', {
+      asked,
+    })
   return proposalOf(claim)
-    ? 'While a result is proposed, nobody can change the text. If you want that, do not agree, or withdraw the proposal.'
-    : 'At the moment, nobody can propose a change. Try again later.'
+    ? t(
+        'While a result is proposed, nobody can change the text. If you want that, do not agree, or withdraw the proposal.'
+      )
+    : t('At the moment, nobody can propose a change. Try again later.')
 }
 
 function Details({
@@ -827,9 +866,8 @@ function Details({
   onShare: (part: Part) => void
   onStopSharing: (part: Part, group: SharedGroup) => void
 }) {
-  const kind = isWager(claim) ? 'wager' : 'prediction'
   const [asked, setAsked] = useState(false)
-  const see = groupsSee(claim)
+
   const { error, run } = useRequest()
   const isOpen = useIsOpen()
   const remove = () =>
@@ -848,38 +886,50 @@ function Details({
   const why = hasOthers(claim) && !isCopy && !claim.may.proposeChange && whyNoChange(claim)
   return (
     <>
-      <p className="text-sm text-gray-700">Saved in your account</p>
+      <p className="text-sm text-gray-700">{t('Saved in your account')}</p>
       <ClaimFacts claim={claim} />
       <SharedWith claim={claim} isCopy={isCopy} onShare={onShare} onStop={onStopSharing} />
       {why && <p className="text-sm text-gray-700">{why}</p>}
       {error && <ErrorText>{error}</ErrorText>}
       <div className="flex flex-wrap gap-3">
-        {claim.may.edit && <Button onClick={onEdit}>Edit</Button>}
-        {claim.may.proposeChange && <Button onClick={onPropose}>Propose a change</Button>}
+        {claim.may.edit && <Button onClick={onEdit}>{t('Edit')}</Button>}
+        {claim.may.proposeChange && <Button onClick={onPropose}>{t('Propose a change')}</Button>}
         {claim.may.copy && <CopyButton claim={claim} run={run} onReload={onReload} />}
         {claim.may.leave && <LeaveButton onLeave={onLeave} />}
-        {claim.may.delete && <Button onClick={() => setAsked(true)}>Delete {kind}</Button>}
+        {claim.may.delete && (
+          <Button onClick={() => setAsked(true)}>
+            {isWager(claim) ? t('Delete wager') : t('Delete prediction')}
+          </Button>
+        )}
       </div>
       <ConfirmDialog
         isOpen={asked}
         onClose={() => setAsked(false)}
         onConfirm={() => void remove()}
-        title={`Delete this ${kind}?`}
+        title={isWager(claim) ? t('Delete this wager?') : t('Delete this prediction?')}
         message={[
           isWager(claim)
-            ? `The claim, the numbers of everybody and who pays whom will be gone${claim.waiting ? ', and all links stop working' : ''}.`
-            : `The claim and all your numbers and notes ${claim.copyOf === null ? 'for it' : 'that you entered here'} will be gone.`,
+            ? claim.waiting
+              ? t(
+                  'The claim, the numbers of everybody and who pays whom will be gone, and all links stop working.'
+                )
+              : t('The claim, the numbers of everybody and who pays whom will be gone.')
+            : claim.copyOf === null
+              ? t('The claim and all your numbers and notes for it will be gone.')
+              : t('The claim and all your numbers and notes that you entered here will be gone.'),
           // A copy goes on without the claim that it was made of
           claim.logMovedTo !== null
-            ? 'Your own numbers and notes stay in the copy that you have made of it.'
+            ? t('Your own numbers and notes stay in the copy that you have made of it.')
             : claim.copyOf !== null &&
-              'What you did not enter here goes back to the wager of which this is a copy, and counts for your score there.',
-          see && `${see} that you have withdrawn a prediction.`,
-          'You cannot undo this.',
+              t(
+                'What you did not enter here goes back to the wager of which this is a copy, and counts for your score there.'
+              ),
+          groupsSeeWithdrawal(claim),
+          t('You cannot undo this.'),
         ]
           .filter(Boolean)
           .join(' ')}
-        confirmLabel="Delete"
+        confirmLabel={t('Delete')}
       />
     </>
   )

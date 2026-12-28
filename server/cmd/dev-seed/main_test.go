@@ -445,7 +445,7 @@ func TestLinksLastForDaysWithoutLockingTheAddressOut(t *testing.T) {
 	}
 	_, logins, _ := d.open()
 	for range 2 {
-		if _, err := logins.StartLogin(t.Context(), "mia@demo.example", "browser"); err != nil {
+		if _, err := logins.StartLogin(t.Context(), "mia@demo.example", "browser", "en"); err != nil {
 			t.Errorf("no mail: %v", err)
 		}
 	}
@@ -453,7 +453,7 @@ func TestLinksLastForDaysWithoutLockingTheAddressOut(t *testing.T) {
 	if _, _, err := logins.LoginWithToken(t.Context(), tokens(output)[0]); err != nil {
 		t.Errorf("after six days: %v", err)
 	}
-	if _, err := logins.StartLogin(t.Context(), "mia@demo.example", "browser"); err != nil {
+	if _, err := logins.StartLogin(t.Context(), "mia@demo.example", "browser", "en"); err != nil {
 		t.Errorf("no mail with the used link: %v", err)
 	}
 }

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useRef, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { navigate } from '../navigation'
 import { useShortcuts } from './shortcuts'
@@ -30,9 +31,9 @@ export default function ClaimKeys({ children }: { children: ReactNode }) {
       navigate(link.pathname, { resolves: true } satisfies Resolving)
   }
   useShortcuts([
-    { keys: 'j', label: 'Next in the list', run: () => move(1), repeats: true },
-    { keys: 'k', label: 'Previous in the list', run: () => move(-1), repeats: true },
-    { keys: 'r', label: 'Resolve the chosen one', run: resolve },
+    { keys: 'j', label: t('Next in the list'), run: () => move(1), repeats: true },
+    { keys: 'k', label: t('Previous in the list'), run: () => move(-1), repeats: true },
+    { keys: 'r', label: t('Resolve the chosen one'), run: resolve },
   ])
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key] as 1 | -1 | undefined

@@ -22,7 +22,7 @@ import {
   type Answer,
 } from '../test/fakeServer'
 import { NO_ROUND_WAITS, NOT_SHARED } from '../test/noRound'
-import { WHEN_IT_STARTS } from './startRule'
+import { whenItStarts } from './startRule'
 
 const LATER = 4_000_000_000
 const entry = (id: number, participant: number, round: number | null, yes: number, note = '') => ({
@@ -1009,7 +1009,7 @@ describe('when a wager starts', () => {
     server[LOOKUP] = ok(OFFER)
     await visit(`/join#${TOKEN}`)
     const form = await screen.findByRole('form', { name: 'Your numbers' })
-    expect(form).toHaveTextContent(WHEN_IT_STARTS)
+    expect(form).toHaveTextContent(whenItStarts())
     expect(form).toHaveTextContent('After that, all who take part see them, and the wager counts.')
   })
 })

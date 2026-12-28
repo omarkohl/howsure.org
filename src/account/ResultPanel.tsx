@@ -1,3 +1,5 @@
+import Trans from '../i18n/Trans'
+import { t } from '../i18n'
 import { useState } from 'react'
 import { asUser } from './session'
 import { call } from './api'
@@ -28,12 +30,15 @@ export default function ResultPanel({
     run(async () => {
       const body = { outcome, ...whenKnown(day ?? today()) }
       const result = await saveChange({ kind: 'result', claim, body })
-      if (result.kind === 'saved') onSaved(result.claim, 'The result is saved.')
+      if (result.kind === 'saved') onSaved(result.claim, t('The result is saved.'))
       else onNotSaved(result.kind)
     })
   const clear = () =>
     run(async () => {
-      onSaved(await asUser(call('delete', '/claims/{id}/result', { path })), 'The result is gone.')
+      onSaved(
+        await asUser(call('delete', '/claims/{id}/result', { path })),
+        t('The result is gone.')
+      )
     })
   return (
     <section
@@ -49,7 +54,7 @@ export default function ResultPanel({
         tabIndex={-1}
         className="text-sm font-medium text-gray-900 focus:outline-none"
       >
-        What happened?
+        {t('What happened?')}
       </h2>
       <div className="flex flex-wrap gap-2">
         {claim.outcomes.map(o => (
@@ -57,22 +62,28 @@ export default function ResultPanel({
             {o.label}
           </Button>
         ))}
-        <Button onClick={() => save(null)}>No valid result</Button>
+        <Button onClick={() => save(null)}>{t('No valid result')}</Button>
       </div>
       {day === null ? (
         <p className="text-sm text-gray-700">
-          Known since today.{' '}
-          <Button look="quiet" onClick={() => setDay(today())}>
-            Another day
-          </Button>
+          <Trans
+            text="Known since today. {button}"
+            button={
+              <Button look="quiet" onClick={() => setDay(today())}>
+                {t('Another day')}
+              </Button>
+            }
+          />
         </p>
       ) : (
         <TextField
-          label="Known since"
+          label={t('Known since')}
           hint={
             isWager(claim)
-              ? 'For your own score, your numbers count until the end of this day. The wager counts in any case.'
-              : 'Your numbers count until the end of this day.'
+              ? t(
+                  'For your own score, your numbers count until the end of this day. The wager counts in any case.'
+                )
+              : t('Your numbers count until the end of this day.')
           }
           type="date"
           max={today()}
@@ -83,11 +94,11 @@ export default function ResultPanel({
       {error && <ErrorText>{error}</ErrorText>}
       <div className="flex flex-wrap gap-x-6">
         <Button look="quiet" onClick={onCancel}>
-          Cancel
+          {t('Cancel')}
         </Button>
         {claim.result && (
           <Button look="quiet" onClick={clear}>
-            Remove the result
+            {t('Remove the result')}
           </Button>
         )}
       </div>
