@@ -1,0 +1,61 @@
+# Screenshots
+
+All people in them are made up.
+
+## With an account
+
+### A finished wager
+
+Who was closest, and who pays whom.
+
+<img src="screenshots/result.png" width="80%" alt="A finished wager">
+
+### The start page
+
+Your friends at the table, and what waits for you.
+
+<img src="screenshots/start.png" width="80%" alt="The start page">
+
+### A new wager
+
+Choose who takes part, say what you think will happen, and how likely it is.
+
+<img src="screenshots/new.png" width="80%" alt="A new wager">
+
+### Rankings of a group
+
+Who is better than the others in the same wagers.
+
+<img src="screenshots/rankings.png" width="80%" alt="Rankings of a group">
+
+### All wagers and predictions
+
+Search, filters and more columns, for people who like to dig.
+
+<img src="screenshots/list.png" width="80%" alt="All wagers and predictions">
+
+### Statistics
+
+Do your numbers mean what they say?
+
+<img src="screenshots/stats.png" width="80%" alt="Statistics">
+
+### On a phone
+
+The same wager.
+
+<img src="screenshots/phone.png" width="40%" alt="On a phone">
+
+## Without an account
+
+### Wager calculator
+
+Everything is in the link.
+
+<img src="screenshots/calculator.png" width="60%" alt="Wager calculator">
+
+### How sure are you?
+
+Find your number by choosing between prizes.
+
+<img src="screenshots/elicit.png" width="80%" alt="How sure are you?">
