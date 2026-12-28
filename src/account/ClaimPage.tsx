@@ -274,8 +274,11 @@ function ClaimView({
   const [message, setMessageOnly] = useState(() => messageOnArrival(loaded))
   /** Why a form has closed that is not sent */
   const [refusal, setRefusal] = useState('')
+  /** Not in `message`: news of the round, found in the same rendering, would take its place */
+  const [aboutMails, setAboutMails] = useState('')
   const setMessage = (text: string) => {
     setMessageOnly(text)
+    setAboutMails('')
     setRefusal('')
   }
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -430,8 +433,7 @@ function ClaimView({
   /** The links of new people are on their way, or not */
   const onTold = (told: Told) => {
     setNewGuests(told.newGuests)
-    const aboutMails = mailsInWords(told)
-    if (aboutMails) setMessage(aboutMails)
+    setAboutMails(mailsInWords(told))
   }
 
   /** A conflict has its own place on the page */
@@ -441,7 +443,11 @@ function ClaimView({
     if (formIsOpen) close()
   }
   const isSent = message === waitsText() && !waiting.some(w => !w.problem)
-  const shownMessage = [!isSent ? message : waiting.length > 0 ? '' : t('Saved.'), refusal]
+  const shownMessage = [
+    !isSent ? message : waiting.length > 0 ? '' : t('Saved.'),
+    aboutMails,
+    refusal,
+  ]
     .filter(Boolean)
     .join(' ')
 

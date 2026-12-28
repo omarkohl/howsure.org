@@ -226,6 +226,22 @@ describe('inviting', () => {
     expect(await stored()).not.toContain('Example.org')
   })
 
+  // The page can get this at the same time as the news that the wager waits
+  it('says that the link is on its way by mail', async () => {
+    const invited = structuredClone(WAITING)
+    invited.waiting!.invitations = [
+      { id: 1, label: 'Invited by email', state: 'waiting', token: 'Z', expiresAt: LATER },
+    ]
+    server[ROUNDS] = ok(invited)
+    server['POST /api/links/mail'] = { status: 204 }
+    await visit('/wagers/RAIN')
+    await click('Make it a wager')
+    await inviteByMail('zoe@example.org')
+    await click('10')
+    await click('Create wager')
+    expect(await screen.findByText(/A link is on its way to zoe@example.org\.$/)).toBeVisible()
+  })
+
   it('has room for eight people', async () => {
     await visit('/wagers/RAIN#bet')
     await heading('What do the others think?')
@@ -464,7 +480,7 @@ describe('a wager that waits for people', () => {
     await click('Invite someone else')
     await choose('zoe@example.org', /by mail$/)
     await click('Invite')
-    expect(await screen.findByText('This person wants no mails.')).toBeVisible()
+    expect(await screen.findByText('Saved. This person wants no mails.')).toBeVisible()
     expect(sent('POST /api/links/mail')).toEqual([{ token: 'Z', email: 'zoe@example.org' }])
   })
 
