@@ -7,6 +7,7 @@ import { activeShortcuts, handleKey, SHORTCUTS_OFF, useShortcuts, type Shortcut 
 import ShortcutsOff from './ShortcutsOff'
 import { isTurnedOn, turn } from './userSettings'
 import { Button } from '../ui'
+import { DIALOG_PLACE } from '../ui/looks'
 
 const goTo = (page: PageId, suffix = '') => {
   const url = pathFor(page, import.meta.env.BASE_URL) + suffix
@@ -73,7 +74,7 @@ export default function KeyboardShortcuts() {
       </div>
       <Dialog open={shown !== null} onClose={close} className="relative z-50">
         <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-        <div className="fixed inset-0 flex items-center justify-center p-4">
+        <div className={DIALOG_PLACE}>
           <DialogPanel className="max-h-full w-full max-w-2xl space-y-6 overflow-y-auto rounded-lg bg-white p-6 text-left shadow-xl">
             <DialogTitle className="text-lg font-semibold text-gray-900">
               {t('Keyboard shortcuts')}

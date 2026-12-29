@@ -2,8 +2,9 @@ import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
 import type { ReactNode } from 'react'
 import { t } from '../i18n'
 import { Button } from '.'
+import { DIALOG_PLACE } from './looks'
 
-/** Comes from below on a phone, and in the middle of a larger screen. */
+/** For something small beside the page, such as help or a choice. */
 export default function Sheet({
   title,
   isOpen,
@@ -20,8 +21,8 @@ export default function Sheet({
   return (
     <Dialog open={isOpen} onClose={onClose} className="relative z-50">
       <div className="fixed inset-0 bg-black/40" aria-hidden="true" />
-      <div className="fixed inset-0 flex items-end justify-center sm:items-center sm:p-6">
-        <DialogPanel className="flex max-h-[88dvh] w-full max-w-lg flex-col gap-3 rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl sm:p-7">
+      <div className={DIALOG_PLACE}>
+        <DialogPanel className="flex max-h-full w-full max-w-lg flex-col gap-3 rounded-3xl bg-white p-5 shadow-xl sm:p-7">
           <div className="flex items-start justify-between gap-4">
             <DialogTitle className="text-xl font-semibold wrap-anywhere text-gray-900">
               {title}

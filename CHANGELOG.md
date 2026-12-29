@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - When you invite somebody by email, you say what you call them. The others in the wager see that name, and no longer “Invited by email”
 - Whoever joins a wager with a link also takes over your wagers with a guest of the same name. They see them before
 - If nobody has the username that you type for an invitation, you hear it at once
+- Dialogs keep their top in the same place when their content changes, and no longer jump
 - “Back to overview” is the new name of “Clear” on the start page
 
 ### Fixed

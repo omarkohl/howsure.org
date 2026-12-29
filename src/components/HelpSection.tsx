@@ -10,6 +10,7 @@ import {
 } from '@headlessui/react'
 import { ChevronDownIcon, XMarkIcon, LinkIcon } from '@heroicons/react/24/outline'
 import { IconButton } from '../ui'
+import { DIALOG_PLACE } from '../ui/looks'
 import { FAQ_ENTRIES, type FaqEntry } from './faq'
 
 interface HelpModalProps {
@@ -62,8 +63,8 @@ export default function HelpModal({
   return (
     <Dialog open={isOpen} onClose={onClose} className="relative z-50">
       <div className="fixed inset-0 bg-black/40" aria-hidden="true" />
-      <div className="fixed inset-0 flex items-center justify-center p-4">
-        <DialogPanel className="mx-auto max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
+      <div className={DIALOG_PLACE}>
+        <DialogPanel className="mx-auto max-h-full w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-xl">
           <div className="mb-4 flex items-start justify-between">
             <DialogTitle className="text-2xl font-bold text-gray-900">
               {t('Frequently Asked Questions')}

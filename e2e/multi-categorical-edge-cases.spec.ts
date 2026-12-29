@@ -174,6 +174,25 @@ test.describe('Multi-categorical with Edge Cases', () => {
     await expect(dialog.getByRole('button', { name: 'Delete' })).toBeInViewport({ ratio: 1 })
   })
 
+  for (const width of [390, 1280]) {
+    test(`a dialog does not jump when its content changes, ${width} pixels wide`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/wager')
+      await page.getByRole('button', { name: 'Make ranges…' }).click()
+      const sheet = page.getByRole('dialog', { name: 'Make ranges' })
+      const heading = sheet.getByRole('heading', { name: 'Make ranges' })
+      const before = await heading.boundingBox()
+      await sheet.getByRole('textbox', { name: 'Boundaries' }).fill('0 5 10')
+      await expect(sheet.getByRole('listitem')).toHaveCount(4)
+      expect(await heading.boundingBox()).toEqual(before)
+      await sheet.getByRole('button', { name: 'Days', exact: true }).click()
+      await expect(sheet.getByLabel('Boundary 1')).toBeVisible()
+      expect(await heading.boundingBox()).toEqual(before)
+    })
+  }
+
   test('writes ranges as outcomes', async ({ page }) => {
     await page.goto('/wager')
     await page.getByRole('button', { name: 'Make ranges…' }).click()
