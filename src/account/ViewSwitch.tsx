@@ -7,7 +7,7 @@ import { useShortcuts } from './shortcuts'
 import { hashOfStats, hashOfTable } from './views'
 
 const VIEW =
-  'flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold text-gray-900 hover:bg-white/60 focus:ring-2 focus:ring-blue-500 focus:outline-none pointer-fine:min-h-9 aria-[current=page]:bg-white aria-[current=page]:shadow-sm'
+  'flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold text-gray-900 hover:bg-white/60 focus-visible:ring-2 focus-visible:ring-blue-500 focus:outline-none pointer-fine:min-h-9 aria-[current=page]:bg-white aria-[current=page]:shadow-sm'
 
 /** The same wagers and predictions as a table or as statistics: the search goes along. */
 export default function ViewSwitch({ view, query }: { view: 'claims' | 'stats'; query: Query }) {

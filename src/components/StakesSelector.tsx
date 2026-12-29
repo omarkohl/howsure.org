@@ -96,7 +96,7 @@ export default function StakesSelector({ value, onChange, asField = false }: Sta
 
           <ListboxButton
             ref={listboxButtonRef}
-            className={`relative w-full cursor-pointer appearance-none border bg-white px-3 py-2 pr-10 text-left focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none ${
+            className={`relative w-full cursor-pointer appearance-none border bg-white px-3 py-2 pr-10 text-left focus:outline-none focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500 ${
               asField
                 ? 'min-h-11 rounded-md border-gray-400 text-base text-gray-900'
                 : 'rounded-lg border-gray-300 sm:text-sm'
@@ -140,7 +140,7 @@ export default function StakesSelector({ value, onChange, asField = false }: Sta
                   })
                   document.activeElement?.dispatchEvent(escapeEvent)
                 }}
-                className="rounded-md p-1 text-gray-400 hover:text-gray-500 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                className="rounded-md p-1 text-gray-400 hover:text-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 aria-label={t('Close')}
               >
                 <XMarkIcon className="h-5 w-5" />

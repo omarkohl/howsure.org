@@ -88,7 +88,7 @@ export default function HelpModal({
                         ref={el => {
                           questionRefs.current[entry.id] = el
                         }}
-                        className="flex flex-1 items-center justify-between rounded-2xl px-4 py-3 hover:bg-blue-100 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
+                        className="flex flex-1 items-center justify-between rounded-2xl px-4 py-3 hover:bg-blue-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                       >
                         <span className="text-left">{t(entry.question)}</span>
                         <ChevronDownIcon
@@ -98,7 +98,7 @@ export default function HelpModal({
                       <button
                         type="button"
                         onClick={e => handleCopyLink(entry.id, e)}
-                        className="mr-2 rounded p-1 text-blue-700 transition-colors hover:bg-blue-200 hover:text-blue-600 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                        className="mr-2 rounded p-1 text-blue-700 transition-colors hover:bg-blue-200 hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                         aria-label={t('Copy link to this question')}
                         title={copiedFaqId === entry.id ? t('Copied!') : t('Copy link')}
                       >

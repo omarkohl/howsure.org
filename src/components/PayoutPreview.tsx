@@ -23,7 +23,7 @@ interface PayoutPreviewProps {
 }
 
 const toggleClass =
-  'text-sm text-blue-600 underline hover:text-blue-800 focus:ring-2 focus:ring-blue-500 focus:outline-none'
+  'text-sm text-blue-600 underline hover:text-blue-800 focus-visible:ring-2 focus-visible:ring-blue-500 focus:outline-none'
 
 /**
  * Collapsed by default: what every possible resolution would pay out, what
@@ -75,7 +75,7 @@ export default function PayoutPreview({
     <Disclosure>
       {({ open }) => (
         <div>
-          <DisclosureButton className="flex items-center gap-1 rounded text-sm text-gray-600 hover:text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          <DisclosureButton className="flex items-center gap-1 rounded text-sm text-gray-600 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
             <ChevronRightIcon
               className={`h-4 w-4 transition-transform ${open ? 'rotate-90' : ''}`}
               aria-hidden="true"

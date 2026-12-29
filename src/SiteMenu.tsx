@@ -7,7 +7,7 @@ import Link from './Link'
 import type { PageId, RouteId } from './routes'
 
 export const MENU_ITEM =
-  'flex min-h-11 w-full items-center rounded-xl px-3 text-left text-base text-gray-900 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset aria-[current=page]:bg-gray-100 aria-[current=page]:font-semibold'
+  'flex min-h-11 w-full items-center rounded-xl px-3 text-left text-base text-gray-900 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-blue-500 focus:outline-none focus-visible:ring-inset aria-[current=page]:bg-gray-100 aria-[current=page]:font-semibold'
 
 export interface MenuPage {
   to: PageId

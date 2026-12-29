@@ -86,7 +86,7 @@ export default function Chart({ claim }: { claim: Claim }) {
               type="button"
               aria-pressed={i === outcome}
               onClick={() => setOutcome(i)}
-              className={`min-h-9 max-w-60 shrink-0 truncate rounded-full border px-3 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none ${
+              className={`min-h-9 max-w-60 shrink-0 truncate rounded-full border px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                 i === outcome
                   ? 'border-gray-900 bg-gray-900 text-white'
                   : 'border-gray-400 bg-white text-gray-700'
@@ -183,7 +183,7 @@ export default function Chart({ claim }: { claim: Claim }) {
                   type="button"
                   aria-pressed={person.id === front}
                   onClick={() => setFront(person.id === front ? null : person.id)}
-                  className={`${look} min-h-8 cursor-pointer rounded border-b-2 focus:ring-2 focus:ring-blue-500 focus:outline-none ${person.id === front ? 'border-gray-900' : 'border-transparent'}`}
+                  className={`${look} min-h-8 cursor-pointer rounded border-b-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${person.id === front ? 'border-gray-900' : 'border-transparent'}`}
                 >
                   {content}
                 </button>

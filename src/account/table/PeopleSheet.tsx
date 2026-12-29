@@ -9,7 +9,7 @@ import Sheet from '../../ui/Sheet'
 import { hasKeyboard } from '../../ui/hasKeyboard'
 
 export const ROW =
-  'flex min-h-13 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-gray-100 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset aria-pressed:bg-gray-100'
+  'flex min-h-13 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus:outline-none focus-visible:ring-inset aria-pressed:bg-gray-100'
 
 /**
  * Everybody whom the user knows, to search. A name that nobody has can become a guest. It stays open until the user closes

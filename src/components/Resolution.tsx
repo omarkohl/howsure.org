@@ -300,7 +300,7 @@ function Resolution({
                         <button
                           type="button"
                           onClick={() => onOpenFaq('calculation')}
-                          className="text-blue-600 underline hover:text-blue-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                          className="text-blue-600 underline hover:text-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                         >
                           {t('how these numbers are calculated')}
                         </button>

@@ -19,7 +19,7 @@ export default function LogInFirst({ isNew, children }: { isNew: boolean; childr
         <Link
           to="login"
           state={fromHere}
-          className="inline-block rounded-full bg-blue-600 px-5 py-3 text-base font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
+          className="inline-block rounded-full bg-blue-600 px-5 py-3 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
         >
           {isNew ? t('Choose a username') : t('Log in or create an account')}
         </Link>

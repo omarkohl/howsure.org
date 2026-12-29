@@ -182,7 +182,7 @@ export default function ClaimTable({
           type="button"
           aria-label={whose ? `${t(name)}: ${whose}` : undefined}
           onClick={() => onQuery(nextSort(query, sort, of))}
-          className="flex min-h-10 w-full items-center gap-1 px-3 text-left font-semibold hover:bg-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset lg:px-4"
+          className="flex min-h-10 w-full items-center gap-1 px-3 text-left font-semibold hover:bg-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset lg:px-4"
         >
           {t(name)}
           {isSorted && <Icon aria-hidden="true" className="size-4" />}
@@ -242,7 +242,7 @@ export default function ClaimTable({
                 <Link
                   to="claims"
                   suffix={`/${row.id}`}
-                  className={`block min-w-40 px-3 py-3 wrap-anywhere text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none focus:ring-inset lg:px-4 ${isCompared ? 'max-w-96' : ''}`}
+                  className={`block min-w-40 px-3 py-3 wrap-anywhere text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset lg:px-4 ${isCompared ? 'max-w-96' : ''}`}
                 >
                   <span className="line-clamp-3">{row.text}</span>
                   {!row.isWager && <KindBadge isWager={false} />}

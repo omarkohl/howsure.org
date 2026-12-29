@@ -49,7 +49,7 @@ export default function TablePicker({
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="flex min-h-11 max-w-full items-center gap-1 rounded-xl bg-gray-900 pr-3 pl-4 text-sm font-medium text-white focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
+        className="flex min-h-11 max-w-full items-center gap-1 rounded-xl bg-gray-900 pr-3 pl-4 text-sm font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
       >
         <span className="sr-only">{t('Whose table?')} </span>
         <span className="truncate">{options.find(o => o.id === table)?.name}</span>

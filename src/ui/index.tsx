@@ -84,7 +84,7 @@ export function Button({
       onClick={isBlocked ? undefined : onClick}
       aria-disabled={isBlocked || undefined}
       aria-label={name}
-      className={`${wide ? 'w-full' : ''} min-h-11 rounded-2xl py-2 text-sm font-medium wrap-anywhere focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:text-gray-500 ${LOOKS[look]}`}
+      className={`${wide ? 'w-full' : ''} min-h-11 rounded-2xl py-2 text-sm font-medium wrap-anywhere focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:text-gray-500 ${LOOKS[look]}`}
     >
       {children}
     </button>
@@ -107,7 +107,7 @@ export function IconButton({
       {...rest}
       type="button"
       aria-label={name}
-      className={`flex size-11 shrink-0 items-center justify-center rounded-full focus:ring-2 focus:ring-blue-500 focus:outline-none enabled:hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 ${
+      className={`flex size-11 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 enabled:hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 ${
         isDanger ? 'text-red-700' : 'text-gray-700'
       }`}
     >

@@ -24,7 +24,7 @@ export default function Outsiders({
               type="button"
               aria-pressed
               onClick={() => onRemove(friend)}
-              className="flex min-h-11 items-center gap-2 rounded-xl font-semibold text-gray-900 focus:ring-2 focus:ring-blue-600 focus:outline-none"
+              className="flex min-h-11 items-center gap-2 rounded-xl font-semibold text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               <Face person={friend} isGuest={isGuest(friend)} />
               {friend.name}

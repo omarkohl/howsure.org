@@ -19,7 +19,7 @@ export default function ClaimInput({
       enterKeyHint="next"
       value={value}
       onChange={event => onChange(event.target.value)}
-      className="min-h-12 w-full border-b-3 border-gray-900 bg-transparent text-xl text-gray-900 placeholder:text-gray-500 focus:border-blue-600 focus:outline-none"
+      className="min-h-12 w-full border-b-3 border-gray-900 bg-transparent text-xl text-gray-900 placeholder:text-gray-500 focus:outline-none focus-visible:border-blue-600"
     />
   )
 }

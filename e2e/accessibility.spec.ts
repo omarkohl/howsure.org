@@ -36,6 +36,24 @@ test.describe('Accessibility', () => {
     await expect(claimInput).toBeFocused()
   })
 
+  test('the keyboard shows where it is, and a click leaves no frame', async ({ page }) => {
+    await page.goto('/wager')
+    const frame = () =>
+      page.evaluate(() =>
+        getComputedStyle(document.activeElement!).getPropertyValue('--tw-ring-shadow')
+      )
+    await page.getByRole('button', { name: 'Make ranges…' }).click()
+    const years = page.getByRole('button', { name: 'Years' })
+    await years.click()
+    await years.click()
+    await expect(years).toBeFocused()
+    expect(await frame()).toMatch(/^0 0 #0000$/)
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Shift+Tab')
+    await expect(years).toBeFocused()
+    expect(await frame()).toMatch(/2px/)
+  })
+
   test('should have proper ARIA labels and roles', async ({ page }) => {
     await page.goto('/wager')
 

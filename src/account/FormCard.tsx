@@ -39,7 +39,7 @@ export default function FormCard({ title, children }: { title: string; children:
           aria-expanded={isOpen}
           aria-controls={id}
           onClick={toggle}
-          className="flex min-h-11 w-full items-center justify-between rounded-lg px-4 text-sm font-semibold text-gray-900 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:outline-none pointer-fine:min-h-10"
+          className="flex min-h-11 w-full items-center justify-between rounded-lg px-4 text-sm font-semibold text-gray-900 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 pointer-fine:min-h-10"
         >
           {title}
           <ChevronDownIcon

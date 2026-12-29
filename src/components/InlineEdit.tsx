@@ -115,7 +115,7 @@ export default function InlineEdit({
       role="button"
       aria-label={isPlaceholder ? placeholder : undefined}
       title={t('Click to edit')}
-      className={`cursor-text rounded px-3 py-2 hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:outline-none ${displayClassName} ${
+      className={`cursor-text rounded px-3 py-2 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${displayClassName} ${
         isPlaceholder ? 'text-gray-500' : ''
       } ${multiline ? 'whitespace-pre-wrap' : ''}`}
     >

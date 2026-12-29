@@ -30,7 +30,7 @@ export default function ShortcutsOff({
       <button
         type="button"
         onClick={onTurnOn}
-        className="min-h-11 shrink-0 rounded-xl px-3 font-semibold underline hover:bg-white/10 focus:ring-2 focus:ring-white focus:outline-none"
+        className="min-h-11 shrink-0 rounded-xl px-3 font-semibold underline hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
       >
         {t('Turn on now')}
       </button>
