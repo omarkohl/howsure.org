@@ -39,6 +39,9 @@ export default function PeopleField({
   const [search, setSearch] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const [nameless, setNameless] = useState('')
+  // The list focuses its field a frame after a choice. A new field each time a name is asked for prevents that:
+  // the focus belongs to the name then.
+  const [timesAsked, setTimesAsked] = useState(0)
   const isOpen = useIsOpen()
   // The answer about a username can come after the next choice
   const present = useRef({ chosen, onChange })
@@ -76,7 +79,11 @@ export default function PeopleField({
     setProblem(null)
     if (!friend) return // the list says so too when it closes
     setNameless('')
-    if (friend.email && !friend.name) return setNameless(friend.email)
+    if (friend.email && !friend.name) {
+      setNameless(friend.email)
+      setTimesAsked(times => times + 1)
+      return
+    }
     // It is there at once, and goes again if nobody has the username
     onChange([...chosen, friend])
     if (!isNew(friend)) return
@@ -113,6 +120,7 @@ export default function PeopleField({
             }}
           >
             <Combobox
+              key={timesAsked}
               immediate
               value={null as Friend | null}
               onChange={friend => void add(friend)}
