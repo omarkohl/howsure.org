@@ -12,9 +12,10 @@ import Why from '../../learn/Why'
 import Pills from '../../ui/Pills'
 
 const QUICK_MONEY = [2, 5, 10, 20]
+/** 20 cookies are a lot */
 const QUICK_THINGS = [1, 2, 3, 5]
 
-/** How much is at stake: a few usual amounts, and a field for any other one */
+/** How much is at stake: a field, and a few usual amounts for it */
 export function StakeFields({
   bet,
   stakes,
@@ -63,13 +64,12 @@ export function AmountPicker({
   const usual = isDiscreteStake(amount.stakes) ? QUICK_THINGS : QUICK_MONEY
   return (
     <>
+      <AmountField label={label} isUnitFixed={isUnitFixed} withSteps {...amount} />
       <Pills
         label={t('Usual amounts')}
         options={usual.map(n => ({ value: String(n), name: String(n) }))}
-        value={amount.maxBet.toString()}
         onChange={n => amount.onChange({ maxBet: new Decimal(n) })}
       />
-      <AmountField label={label} isUnitFixed={isUnitFixed} {...amount} />
     </>
   )
 }

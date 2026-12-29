@@ -1,4 +1,4 @@
-/** A filter of which one option is chosen. */
+/** A filter of which one option is chosen. Without a value, these are only shortcuts that fill in a field. */
 export default function Pills<T extends string>({
   label,
   options,
@@ -8,7 +8,7 @@ export default function Pills<T extends string>({
 }: {
   label: string
   options: { value: T; name: string }[]
-  value: T
+  value?: T
   /** Also for the option that is chosen already */
   onChange: (value: T) => void
   /** On yellow, in one line at the top of a page */
@@ -24,7 +24,7 @@ export default function Pills<T extends string>({
         <button
           key={option.value}
           type="button"
-          aria-pressed={option.value === value}
+          aria-pressed={value === undefined ? undefined : option.value === value}
           onClick={() => onChange(option.value)}
           className={`min-h-11 rounded-xl px-3 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset ${onSun ? 'shrink-0 sm:text-base' : 'max-w-full wrap-anywhere pointer-fine:min-h-9'} ${
             option.value === value

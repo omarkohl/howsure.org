@@ -94,6 +94,7 @@ export default function AnswerForm({
         maxBet={draft.maxBet}
         stakes={claim.stakes!}
         isUnitFixed
+        withSteps
         onChange={({ maxBet }) => maxBet && change({ maxBet })}
       />
     </ClaimForm>

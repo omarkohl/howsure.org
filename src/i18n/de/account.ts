@@ -527,6 +527,10 @@ const account = {
   // What is not saved or sent yet, in words
   'Not saved yet': 'Noch nicht gespeichert',
   'Discard “{titleOf}”': '„{titleOf}“ verwerfen',
+  '5 less': '5 weniger',
+  '1 less': '1 weniger',
+  '1 more': '1 mehr',
+  '5 more': '5 mehr',
   'Clear form': 'Formular leeren',
   'Clear the form?': 'Formular leeren?',
   'Everything that you have entered here goes. You cannot undo this.':
