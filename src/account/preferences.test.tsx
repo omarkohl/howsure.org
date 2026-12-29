@@ -62,7 +62,7 @@ describe('language and stakes', () => {
   it('go to the account when somebody chooses them', async () => {
     await visit('/account')
     await openMenu()
-    await userEvent.click(screen.getByRole('button', { name: 'Deutsch' }))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'Deutsch')
     await waitFor(() => expect(sent(PATCH)).toEqual([{ language: 'de' }]))
     saveStakes('eur')
     await waitFor(() => expect(sent(PATCH)).toEqual([{ language: 'de' }, { stakes: 'eur' }]))

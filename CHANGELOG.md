@@ -37,6 +37,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - When you change your email address, your other devices are logged out
 - The command `group-admin` is gone. A site admin does that in the app now
 - The privacy page says more exactly what whoever runs the site, and the admins, can do and read
+- The language is a dropdown in the menu and at the end of the page, with an icon
 - “Back to overview” is the new name of “Clear” on the start page
 
 ### Fixed

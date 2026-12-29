@@ -13,10 +13,10 @@ it('speaks the language that the user chooses in the footer', async () => {
   window.history.replaceState(null, '', '/')
   render(<Site />)
   const footer = () => within(screen.getByRole('contentinfo'))
-  await userEvent.click(footer().getByRole('button', { name: 'Deutsch' }))
+  await userEvent.selectOptions(footer().getByRole('combobox', { name: 'Language' }), 'Deutsch')
   expect(await screen.findByRole('heading', { name: /^Wetten sind/ })).toBeVisible()
   expect(screen.getByRole('complementary', { name: 'Wozu das Ganze?' })).toBeVisible()
 
-  await userEvent.click(footer().getByRole('button', { name: 'English' }))
+  await userEvent.selectOptions(footer().getByRole('combobox', { name: 'Sprache' }), 'English')
   expect(await screen.findByRole('complementary', { name: 'Why all this?' })).toBeVisible()
 })
