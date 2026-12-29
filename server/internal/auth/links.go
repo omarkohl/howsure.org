@@ -43,6 +43,8 @@ type Link struct {
 	ExpiresAt time.Time
 	// IsGuest: they are in wagers of the user already, as a guest
 	IsGuest bool
+	// IsToGroup: it is for a group and not for a wager
+	IsToGroup bool
 	// HasMail: they have an account, and get a mail about it anyway
 	HasMail bool
 }
@@ -150,6 +152,12 @@ func linkMail(address, sender, baseURL, token string, l Link, language mail.Lang
 		what = language.Of(
 			"The user %s has written down a wager with you on HowSure, a site for friendly wagers.\n\nWith an account you see it, and how good your numbers were:",
 			"%s hat auf HowSure eine Wette mit dir aufgeschrieben. Das ist eine Seite für freundschaftliche Wetten.\n\nMit einem Konto siehst du sie, und wie gut deine Zahlen waren:")
+	}
+	if l.IsToGroup {
+		subject = sender + language.Of(" invites you to a group", " lädt dich in eine Gruppe ein")
+		what = language.Of(
+			"The user %s invites you to a group on HowSure, a site for friendly wagers.\n\nSee which one, and join or decline:",
+			"%s lädt dich auf HowSure in eine Gruppe ein. Das ist eine Seite für freundschaftliche Wetten.\n\nSieh nach, in welche, und tritt bei oder lehne ab:")
 	}
 	return mail.Message{
 		To:      address,

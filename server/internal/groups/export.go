@@ -73,7 +73,7 @@ func (g *Groups) Export(ctx context.Context, user int64) (list []Exported, recei
 					return err
 				}
 				for _, i := range invitations {
-					person, err := claims.PersonFor(tx, user, i.User)
+					person, err := invitedPerson(tx, user, i)
 					if err != nil {
 						return err
 					}

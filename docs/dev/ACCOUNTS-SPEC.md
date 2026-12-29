@@ -992,9 +992,11 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
   Only a username finds somebody new, so nobody can look for strangers by their name. The list has those with
   whom the user was in a wager that has started, the latest first, and nobody whom the user has blocked. It does not
   show who has blocked the user.
-- The answer is the same in all cases: "If they have an account they will see it. Otherwise send
-  them this link." The label is the username or name as typed; for an address it is "Invited by
-  email", as the address is not stored.
+- For a username that nobody has, the answer says so, also when it is typed (`POST /people/lookup`): two people who sit together
+  must notice a typing mistake. A former name is one that nobody has. After 20 wrong ones in a day (in memory, for each
+  account), the server only finds people with whom the user is connected, or one could try out many. It does not tell of a block.
+- For an address, the answer is the same whether or not it has an account. The label is the username or name as typed; for an
+  address it is "Invited by email", as the address is not stored.
 - An invitation by email address: the browser sends the link with `POST /links/mail` right after it, see
   [Links by mail](#links-by-mail). If the address has an account, that gets the usual mail instead, and only one.
 - Mails are sent after the answer, so its duration says nothing about the address. Each invitation waits in the
@@ -1331,6 +1333,7 @@ no part of the wager: the owner can always change it.
 | `GET /pictures`, `/pictures/{id}`                     | Pictures that the user can see                     |
 | `PUT`, `DELETE /me/picture`                           | The own one                                        |
 | `GET /people`                                         | People of earlier wagers                           |
+| `POST /people/lookup`                                 | Whether somebody has a username                    |
 | `GET /blocks`, `PUT`, `DELETE /blocks/{username}`     | Blocked users; each returns all of them            |
 
 Tokens travel in the body, never in a path, so they do not reach server logs.
@@ -1500,6 +1503,10 @@ CREATE TABLE group_invitations (                -- on the start page of one acco
 ) STRICT;
 CREATE INDEX group_invitations_user ON group_invitations (user_id);
 CREATE INDEX group_invitations_inviter ON group_invitations (inviter_id);
+
+-- 0026: user_id may be null, and CHECK (user_id IS NOT NULL OR token IS NOT NULL)
+--   name TEXT                                  for a link: how the inviter calls the person
+--   token TEXT UNIQUE                          for a link; after joining with it, user_id says who has
 ```
 
 ### Groups
@@ -1507,9 +1514,12 @@ CREATE INDEX group_invitations_inviter ON group_invitations (inviter_id);
 - The join link `/groups/join#<token>` works for several people, 7 days long. Any admin can make a
   new one, which ends the old one, and all admins see it. It shows the name of the group and who is in it only after
   logging in; before that, only that it works. A new group has no link.
-- **Invitation in the app**: an admin picks somebody with whom they are [connected](#who-sees-the-display-name-and-the-picture). The answer for others is the
-  same as for a name that nobody has; these need the link. It is on the start page of the person for 7 days, with who invites but
+- **Invitation in the app**: an admin types any username. It is on the start page of the person for 7 days, with who invites but
   not to which group. The id works only for the invited account (`/groups/join#invitation=<id>`), so there is no token.
+- **Link for one person**: with a name instead of a username, the invitation has a token (`/groups/join#<token>`, the same page). It
+  works once, for 7 days, and can go to an address with `POST /links/mail`; only the browser knows that the two belong together.
+  `forOne` in the answer of the lookup says that a no counts for something: that needs no account.
+- For both:
   - It counts for the 20 invitations of a day. The mail has the setting, the limits and the link to turn it off of the invitations
     to wagers, but a queue of its own (`NewGroupInvitations`).
   - Admins see who is invited, until when, and who has not joined, for 30 days after the end, and can withdraw it. A new one
@@ -1682,8 +1692,8 @@ a connection there are none, and no copy stays on the device: others can withdra
 | `GET /shared`                                   | What all own groups see         |
 | `POST /groups/{id}/link`                        | New join link                   |
 | `POST /groups/lookup`, `/groups/join`           | Token, or id of an invitation   |
-| `POST /groups/decline`                          | Id of an invitation             |
-| `POST /groups/{id}/invitations`                 | Username of somebody known      |
+| `POST /groups/decline`                          | The same; not the group's link  |
+| `POST /groups/{id}/invitations`                 | Username, or a name for a link  |
 | `DELETE /groups/{id}/invitations/{i}`           | Withdraw                        |
 | `PATCH`, `DELETE /groups/{id}/members/{member}` | Appoint; remove, or leave       |
 | `GET /groups/{id}/rankings`                     | Both rankings, both periods     |

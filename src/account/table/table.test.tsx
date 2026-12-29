@@ -5,6 +5,7 @@ import {
   heading,
   logIn,
   ok,
+  refused,
   sent,
   server,
   startFakeServer,
@@ -342,6 +343,37 @@ describe('a new wager', () => {
     expect(await button(/^Nora/)).toHaveAttribute('aria-pressed', 'true')
     await click('bob')
     expect(screen.queryByRole('button', { name: /^Remove bob/ })).toBeNull()
+  })
+
+  it('is with a user whom one has never met, from the start page', async () => {
+    const LOOKUP = 'POST /api/people/lookup'
+    server[LOOKUP] = refused(400, 'invalid_input', 'Nobody has the username tom32.')
+    await visit('/')
+    await button(/^bob/)
+    await click('Somebody else')
+    const dialog = within(await screen.findByRole('dialog', { name: 'Your friends' }))
+    const type = async (name: string) => {
+      await userEvent.clear(dialog.getByRole('textbox'))
+      await userEvent.type(dialog.getByRole('textbox'), name)
+    }
+    await type('Tom32')
+    await userEvent.click(dialog.getByRole('button', { name: 'Invite the user tom32' }))
+    expect(await dialog.findByText('Nobody has the username tom32.')).toBeVisible()
+    await type('tom23')
+    expect(dialog.queryByText(/^Nobody has/)).toBeNull()
+    server[LOOKUP] = { status: 204 }
+    await userEvent.click(dialog.getByRole('button', { name: 'Invite the user tom23' }))
+    expect(await dialog.findByRole('button', { name: /^tom23.*chosen/ })).toBeVisible()
+    // Nobody is offered twice
+    await type('bob')
+    expect(dialog.queryByRole('button', { name: 'Invite the user bob' })).toBeNull()
+    await type('zoe@example.org')
+    await userEvent.click(dialog.getByRole('button', { name: 'Invite zoe@example.org by mail' }))
+    await click('Done')
+    await click('Wager with tom23 and zoe@example.org')
+    await heading('What do you think will happen?')
+    expect(await button(/^tom23/)).toHaveAttribute('aria-pressed', 'true')
+    expect(await button(/^zoe@example.org/)).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('can be with somebody new', async () => {

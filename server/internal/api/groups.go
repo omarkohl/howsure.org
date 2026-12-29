@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 
+	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/store"
@@ -135,23 +136,35 @@ func (a *API) joinGroup(w http.ResponseWriter, r *http.Request, user store.User)
 }
 
 func (a *API) declineGroup(w http.ResponseWriter, r *http.Request, user store.User) {
-	var body struct {
-		Invitation int64 `json:"invitation"`
-	}
-	if !readJSON(w, r, &body) {
+	var which claims.Invited
+	if !readJSON(w, r, &which) {
 		return
 	}
-	answerDone(w, r, a.Groups.Decline(r.Context(), user.ID, body.Invitation))
+	if user.ID == 0 && which.Token == nil {
+		fail(w, r, auth.ErrNoSession)
+		return
+	}
+	answerDone(w, r, a.Groups.Decline(r.Context(), user.ID, which))
 }
 
 func (a *API) inviteToGroup(w http.ResponseWriter, r *http.Request, user store.User) {
 	var body struct {
-		Username string `json:"username"`
+		Username *string `json:"username"`
+		Name     string  `json:"name"` // for a link
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
-	group, err := a.Groups.Invite(r.Context(), user.ID, r.PathValue("id"), body.Username)
+	id := r.PathValue("id")
+	if body.Username == nil {
+		group, err := a.Groups.InviteByLink(r.Context(), user.ID, id, body.Name)
+		answerGroup(w, r, group, err)
+		return
+	}
+	if !a.usersExist(w, r, user, *body.Username) {
+		return
+	}
+	group, err := a.Groups.Invite(r.Context(), user.ID, id, *body.Username)
 	answerGroup(w, r, group, err)
 	a.GroupInvitationMails.Wake()
 }

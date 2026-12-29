@@ -91,6 +91,8 @@ type OwnLink struct {
 	ExpiresAt time.Time
 	// IsGuest: it is not an invitation, but for a guest who is in the wagers already
 	IsGuest bool
+	// IsToGroup: it is an invitation to a group
+	IsToGroup bool
 	// HasAccount: it is known who that is, and the server tells them itself
 	HasAccount bool
 }
@@ -104,6 +106,15 @@ func (c *Claims) LinkOf(ctx context.Context, owner int64, token string) (link Ow
 				return ErrInvitationOver
 			}
 			link = OwnLink{ExpiresAt: guest.ExpiresAt, IsGuest: true}
+			return nil
+		} else if !errors.Is(err, store.ErrNotFound) {
+			return err
+		}
+		if i, err := tx.GroupInvitationByToken(token); err == nil {
+			if i.InviterID != owner || i.UserID != 0 || !i.IsOpen(c.now()) {
+				return ErrInvitationOver
+			}
+			link = OwnLink{ExpiresAt: i.ExpiresAt, IsToGroup: true}
 			return nil
 		} else if !errors.Is(err, store.ErrNotFound) {
 			return err

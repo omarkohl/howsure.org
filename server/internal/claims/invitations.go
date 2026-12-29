@@ -74,8 +74,8 @@ func (c *Claims) Invite(ctx context.Context, viewer int64, id string, n NewPlace
 	})
 }
 
-// invite adds places to the waiting round of a claim. Neither its result nor its errors may tell whether
-// somebody has an account.
+// invite adds places to the waiting round of a claim. Neither its result nor its errors may tell whether an address has an
+// account.
 func (c *Claims) invite(tx *store.Tx, viewer int64, id string, list []NewInvitation) error {
 	me, err := tx.User(viewer)
 	if err != nil {
@@ -168,7 +168,9 @@ func lookUp(tx *store.Tx, me store.User, n NewInvitation) (label, typed string, 
 		case name == me.Username:
 			return "", "", 0, invalid("%s is you.", name)
 		}
-		user, err = tx.FindUser(name, "")
+		if user, err = tx.FindUser(name, ""); err == nil && user == 0 {
+			err = NoSuchUser(name)
+		}
 		return name, name, user, err
 	case "email":
 		address, ok := auth.NormalizeAddress(n.Text)
@@ -192,6 +194,9 @@ func lookUp(tx *store.Tx, me store.User, n NewInvitation) (label, typed string, 
 	}
 	return "", "", 0, invalid("It is not known how to invite this person.")
 }
+
+// NoSuchUser is for a name that nobody has.
+func NoSuchUser(name string) error { return invalid("Nobody has the username %s.", name) }
 
 // Renew gives an invitation a new link and a new week. The old link does not work any more.
 func (c *Claims) Renew(ctx context.Context, viewer int64, id string, invitation int64, s Stamp) (View, error) {

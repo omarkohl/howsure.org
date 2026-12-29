@@ -14,8 +14,8 @@ const privacy = {
   'What do the others in a wager see?': 'Was sehen die anderen in einer Wette?',
   'Somebody whose name you only type gets no mail and sees nothing.':
     'Wessen Namen du nur eintippst, bekommt keine Mail und sieht nichts.',
-  'Whoever opens the link of an invitation sees your name and username. After a login they see what the wager is about, who takes part and who else is invited, but no numbers and amounts.':
-    'Wer den Link einer Einladung öffnet, sieht deinen Namen und Benutzernamen. Nach dem Anmelden steht dort, worum es bei der Wette geht, wer mitmacht und wer noch eingeladen ist, aber keine Zahlen und Beträge.',
+  'Whoever opens the link of an invitation sees your username. After a login they see what the wager is about, who takes part and who else is invited, but no numbers and amounts.':
+    'Wer den Link einer Einladung öffnet, sieht deinen Benutzernamen. Nach dem Anmelden steht dort, worum es bei der Wette geht, wer mitmacht und wer noch eingeladen ist, aber keine Zahlen und Beträge.',
   'Whoever opens the link of a guest and logs in sees all wagers of yours with that guest: what they are about, when they were made, who takes part, and the numbers and amounts that you have typed for the guest.':
     'Wer den Link eines Gasts öffnet und sich anmeldet, sieht alle deine Wetten mit diesem Gast: worum es geht, wann sie abgeschlossen wurden, wer mitmacht, und die Zahlen und Beträge, die du für den Gast eingetippt hast.',
   'All who take part see whom you have invited, by the username or name that you have typed, and who does not want to take part.':
@@ -31,8 +31,8 @@ const privacy = {
   'Nobody sees your email address.': 'Niemand sieht deine E-Mail-Adresse.',
   'Your name and your picture are only for people who are in a group with you, or were in a wager with you that has started. Everybody else sees your username, for example in an invitation.':
     'Deinen Namen und dein Bild sehen nur Leute, die mit dir in einer Gruppe sind oder mit dir in einer Wette waren, die begonnen hat. Alle anderen sehen deinen Benutzernamen, zum Beispiel in einer Einladung.',
-  'If you invite somebody by email address or username, the site does not tell you whether they have an account. Nor does it tell people that you have blocked them.':
-    'Wenn du jemanden mit E-Mail-Adresse oder Benutzernamen einlädst, sagt dir die Website nicht, ob die Person ein Konto hat. Sie sagt auch niemandem, dass du ihn blockiert hast.',
+  'Whoever has an account can find out whether somebody has a username. If you invite somebody by email address, the site does not tell you whether they have an account. Nor does it tell people that you have blocked them.':
+    'Wer ein Konto hat, kann herausfinden, ob es einen Benutzernamen gibt. Wenn du jemanden mit E-Mail-Adresse einlädst, sagt dir die Website nicht, ob die Person ein Konto hat. Sie sagt auch niemandem, dass du ihn blockiert hast.',
   'What do the others in a group see?': 'Was sehen die anderen in einer Gruppe?',
   'Your name and username, whether you are an admin, and the order in which people have joined. Whoever has the link of the group, or is invited by an admin, sees its name and who is in it after a login. The admins see who is invited and has not joined. Nothing of your predictions and wagers, unless it is shared with the group. All who are in the group, now or later, see what is shared:':
     'Deinen Namen und Benutzernamen, ob du die Gruppe verwaltest und in welcher Reihenfolge alle beigetreten sind. Wer den Link der Gruppe hat oder eingeladen ist, sieht nach dem Anmelden ihren Namen und wer dabei ist. Wer die Gruppe verwaltet, sieht, wer eingeladen und nicht beigetreten ist. Von deinen Vorhersagen und Wetten nichts, außer es ist mit der Gruppe geteilt. Alle, die jetzt oder später in der Gruppe sind, sehen, was geteilt ist:',
@@ -63,8 +63,8 @@ const privacy = {
     'Wer nach einer Wette wem etwas zahlen muss und wann es als erhalten vermerkt wurde. Die anderen in der Wette sehen das. Die Website bewegt kein Geld und weiß nicht, wie ihr bezahlt.',
   'Whom you have blocked, until you undo it or one of the two accounts is deleted.':
     'Wen du blockiert hast, bis du es rückgängig machst oder eines der beiden Konten gelöscht wird.',
-  'Your groups: their names, who is in them and since when, who is an admin, the link to join, who is invited, what is shared with them since when, and when you have deleted or taken back something that was shared. When you leave, or an admin removes you, only wagers stay in which others of the group take part. With the last person the group is deleted.':
-    'Deine Gruppen: ihre Namen, wer seit wann dabei ist, wer sie verwaltet, den Link zum Beitreten, wer eingeladen ist, was seit wann mit ihnen geteilt ist, und wann du etwas Geteiltes gelöscht oder zurückgezogen hast. Wenn du gehst oder entfernt wirst, bleiben nur Wetten, an denen andere aus der Gruppe beteiligt sind. Mit der letzten Person wird die Gruppe gelöscht.',
+  'Your groups: their names, who is in them and since when, who is an admin, the link to join, who is invited, by the username or the name that an admin has typed, what is shared with them since when, and when you have deleted or taken back something that was shared. When you leave, or an admin removes you, only wagers stay in which others of the group take part. With the last person the group is deleted.':
+    'Deine Gruppen: ihre Namen, wer seit wann dabei ist, wer sie verwaltet, den Link zum Beitreten, wer eingeladen ist, mit dem Benutzernamen oder dem Namen, den jemand eingetippt hat, was seit wann mit ihnen geteilt ist, und wann du etwas Geteiltes gelöscht oder zurückgezogen hast. Wenn du gehst oder entfernt wirst, bleiben nur Wetten, an denen andere aus der Gruppe beteiligt sind. Mit der letzten Person wird die Gruppe gelöscht.',
   'When each device that is logged in was last here. After 90 days without a visit it is logged out, and this is deleted.':
     'Wann jedes angemeldete Gerät zuletzt hier war. Nach 90 Tagen ohne Besuch wird es abgemeldet und das gelöscht.',
   'That it sent you a mail, and when: for a day if the mail had a code, for 90 days if it was a reminder, about an invitation, a proposed result or another question. If that is not decided by then, until it is. Whose invitation or proposal it was, and how many people you have invited, for a day.':

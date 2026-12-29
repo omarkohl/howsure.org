@@ -82,6 +82,7 @@ type group struct {
 	members []string // the first has made it
 	admins  []string // besides that one
 	link    bool     // that works now
+	invited []string // names of those who have a link for themselves
 }
 
 type proposed struct {
@@ -245,10 +246,10 @@ var accounts = []account{
 }
 
 var groupsOfAll = []group{
-	{"Tuesday choir", 60, []string{"mia@demo.example", "ben@demo.example", "zoe@demo.example"}, nil, true},
-	{"Quiz night", 40, []string{"ben@demo.example", "mia@demo.example"}, []string{"mia@demo.example"}, false},
-	{matchDays, 70, []string{"ben@demo.example", "mia@demo.example", "zoe@demo.example"}, nil, false},
-	{"Family", 20, []string{"mia@demo.example"}, nil, false},
+	{"Tuesday choir", 60, []string{"mia@demo.example", "ben@demo.example", "zoe@demo.example"}, nil, true, []string{"Aunt Rosa"}},
+	{"Quiz night", 40, []string{"ben@demo.example", "mia@demo.example"}, []string{"mia@demo.example"}, false, nil},
+	{matchDays, 70, []string{"ben@demo.example", "mia@demo.example", "zoe@demo.example"}, nil, false, nil},
+	{"Family", 20, []string{"mia@demo.example"}, nil, false, nil},
 }
 
 // matchDays is a group with enough results for its rankings.

@@ -29,7 +29,10 @@ func (b *browser) invitationTo() string {
 func invitedTo(g groups.View) string {
 	var list []string
 	for _, i := range g.Invited {
-		name := *i.Username
+		name := *i.Name
+		if i.Username != nil {
+			name = *i.Username
+		}
 		if i.Open {
 			name += "?"
 		}
@@ -62,7 +65,7 @@ func TestAnInvitationToAGroup(t *testing.T) {
 	}
 	which := devi.invitationTo()
 	devi.send("POST", lookUpGroup, which).want(t, 200,
-		`{"joined":null,"group":{"name":"Friends","members":[{"name":"omar","username":"omar"}]}}`)
+		`{"joined":null,"group":{"name":"Friends","members":[{"name":"omar","username":"omar"}]},"forOne":true}`)
 
 	// The id is no secret, so it works for nobody else
 	for _, path := range []string{lookUpGroup, joinGroup, declineGroup} {
@@ -99,11 +102,9 @@ func TestWhoCanBeInvitedToAGroup(t *testing.T) {
 	s.user("eve")
 	s.wagerOf(omar, devi)
 	g := omar.newGroup("Friends")
-	// The answer is the same for a stranger and for a name that nobody has
-	stranger, nobody := omar.inviteTo(g, "eve"), omar.inviteTo(g, "nobody")
-	stranger.wantError(t, 400, "invalid_input")
-	if strings.ReplaceAll(stranger.body, "eve", "nobody") != nobody.body {
-		t.Errorf("tells who has an account: %s, %s", stranger.body, nobody.body)
+	omar.inviteTo(g, "nobody").wantInvalid(t, "Nobody has the username nobody.")
+	if got := omar.inviteTo(g, "eve").group(t); invitedTo(got) != "eve?" { // also a stranger
+		t.Errorf("invited %+v", got.Invited)
 	}
 	omar.inviteTo(g, "omar").wantError(t, 400, "invalid_input")
 	omar.inviteTo(g, "").wantError(t, 400, "invalid_input")
@@ -332,5 +333,85 @@ func TestAnInvitationToAGroupShowsNoPicture(t *testing.T) {
 	devi.removeMember(devi.getGroup(common), "devi").want(t, 204, "")
 	if _, sees := devi.pictures(t)["omar"]; sees {
 		t.Error("devi sees it")
+	}
+}
+
+// linkFor invites somebody by a name that only the user knows, and returns the body with the token.
+func (b *browser) linkFor(g groups.View, name string) (groups.View, string) {
+	b.t.Helper()
+	got := b.send("POST", "/api/groups/"+g.ID+"/invitations", fmt.Sprintf(`{"name":%q}`, name)).group(b.t)
+	return got, fmt.Sprintf(`{"token":%q}`, *got.Invited[len(got.Invited)-1].Token)
+}
+
+func TestALinkForOnePersonToAGroup(t *testing.T) {
+	s := newSite(t)
+	omar, devi, eve := s.user("omar"), s.user("devi"), s.user("eve")
+	g := omar.newGroup("Friends")
+	got, link := omar.linkFor(g, " Devi from work ")
+	if i := got.Invited[0]; *i.Name != "Devi from work" || i.Username != nil || !i.Open || got.Link != nil {
+		t.Errorf("invited %+v", i)
+	}
+	omar.send("POST", "/api/groups/"+g.ID+"/invitations", `{"name":"devi from work"}`).wantInvalid(t, "is invited already")
+	omar.send("POST", "/api/groups/"+g.ID+"/invitations", `{"name":" "}`).wantInvalid(t, "needs a name")
+
+	// By mail too, which does not say which group it is
+	omar.mail(link, "devi@example.net").want(t, 204, "")
+	s.auth.Wait()
+	mail := s.mails[len(s.mails)-1]
+	if mail.To != "devi@example.net" || mail.Subject != "omar invites you to a group" ||
+		!strings.Contains(mail.Body, "/groups/join#") || strings.Contains(mail.Body, "Friends") {
+		t.Errorf("mail %+v", mail)
+	}
+	eve.mail(link, "devi@example.net").wantError(t, 410, "invitation_over")
+
+	s.browser().send("POST", lookUpGroup, link).want(t, 200, `{"joined":null,"group":null,"forOne":true}`)
+	for range 2 { // the first answer can get lost
+		if after := devi.send("POST", joinGroup, link).group(t); membersOf(after) != "omar* devi" {
+			t.Errorf("joined %+v", after)
+		}
+	}
+	// It works once, and shows nobody who has used it
+	for _, path := range []string{lookUpGroup, joinGroup, declineGroup} {
+		eve.send("POST", path, link).wantError(t, 410, "invitation_over")
+	}
+	if after := omar.getGroup(g); len(after.Invited) != 0 {
+		t.Errorf("still invited: %+v", after.Invited)
+	}
+	omar.removeMember(omar.getGroup(g), "devi").group(t)
+	devi.send("POST", joinGroup, link).wantError(t, 410, "invitation_over")
+}
+
+func TestTheEndOfALinkForOnePerson(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	g := omar.newGroup("Friends")
+	_, link := omar.linkFor(g, "Devi")
+	s.browser().send("POST", declineGroup, link).want(t, 204, "") // without an account
+	devi.send("POST", joinGroup, link).wantError(t, 410, "invitation_over")
+	if got := omar.getGroup(g); invitedTo(got) != "Devi" || got.Invited[0].Token != nil {
+		t.Errorf("after a no %+v", got.Invited)
+	}
+	got, link := omar.linkFor(g, "Devi") // takes the place of the old one
+	if invitedTo(got) != "Devi?" {
+		t.Errorf("again %+v", got.Invited)
+	}
+	s.wait(7 * day)
+	devi.send("POST", joinGroup, link).wantError(t, 410, "invitation_over")
+	got, link = omar.linkFor(g, "Devi")
+	omar.send("DELETE", fmt.Sprintf("/api/groups/%s/invitations/%d", g.ID, got.Invited[0].ID), "").group(t)
+	devi.send("POST", joinGroup, link).wantError(t, 410, "invitation_over")
+
+	// The link of the group is for everybody, so nobody can say no for the others
+	all := omar.send("POST", "/api/groups/"+g.ID+"/link", "").group(t)
+	devi.send("POST", declineGroup, fmt.Sprintf(`{"token":%q}`, all.Link.Token)).wantError(t, 410, "invitation_over")
+
+	// An invitation in the app is used up too
+	omar.inviteTo(g, "devi").group(t)
+	_, link = omar.linkFor(g, "Devi again")
+	if after := devi.send("POST", joinGroup, link).group(t); membersOf(after) != "omar* devi" {
+		t.Errorf("joined %+v", after)
+	}
+	if after := omar.getGroup(g); len(after.Invited) != 0 {
+		t.Errorf("still invited: %+v", after.Invited)
 	}
 }

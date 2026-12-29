@@ -2,11 +2,14 @@ package groups
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/omarkohl/howsure.org/server/internal/claims"
+	"github.com/omarkohl/howsure.org/server/internal/names"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
@@ -14,13 +17,14 @@ import (
 type Invited struct {
 	ID int64 `json:"id"`
 	claims.Person
+	// Token is null for somebody who sees the invitation in the app, and if it does not work any more.
+	Token *string `json:"token"`
 	// Open is false after a no, and if there was no answer in time.
 	Open      bool  `json:"open"`
 	ExpiresAt int64 `json:"expiresAt"`
 }
 
-// Invite asks somebody whom the user knows, on their start page. There is one answer for strangers and for names that
-// nobody has. For them there is the link.
+// Invite asks somebody on their start page. Whether there is such a user, auth.FindUsername says before.
 func (g *Groups) Invite(ctx context.Context, user int64, id, username string) (View, error) {
 	return g.manage(ctx, user, id, func(tx *store.Tx, found group) error {
 		name := strings.ToLower(strings.TrimSpace(username))
@@ -28,35 +32,50 @@ func (g *Groups) Invite(ctx context.Context, user int64, id, username string) (V
 		if err != nil {
 			return err
 		}
+		if other == 0 {
+			return claims.NoSuchUser(name)
+		}
 		if found.member(other) != nil {
 			return claims.InvalidError{Message: fmt.Sprintf("%s is in the group already.", name)}
 		}
-		connected, err := tx.AreConnected(user, other)
-		switch {
-		case err != nil:
-			return err
-		case !connected:
-			return claims.InvalidError{Message: "Here you can only invite people with whom you share a wager or a group. Send others the link."}
-		case len(found.members) >= maxMembers:
-			return ErrFull
-		}
-		now := g.now()
-		earlier, err := tx.GroupInvitations(id)
-		if err != nil {
-			return err
-		}
-		for _, i := range earlier {
-			if i.UserID == other && i.IsOpen(now) {
-				return claims.InvalidError{Message: fmt.Sprintf("%s is invited already.", name)}
-			}
-		}
-		if err := g.claims.CountInvitation(tx, user); err != nil {
-			return err
-		}
-		return tx.AddGroupInvitation(store.GroupInvitation{
-			GroupID: id, UserID: other, InviterID: user, CreatedAt: now, ExpiresAt: now.Add(linkLife),
-		})
+		return g.invite(tx, found, store.GroupInvitation{UserID: other, InviterID: user}, name)
 	})
+}
+
+// InviteByLink is for somebody of whom the user knows only a name: the link is for this person, and works once.
+func (g *Groups) InviteByLink(ctx context.Context, user int64, id, name string) (View, error) {
+	name = names.Clean(name)
+	switch {
+	case name == "":
+		return View{}, claims.InvalidError{Message: "Each person needs a name."}
+	case utf8.RuneCountInString(name) > names.MaxLength:
+		return View{}, claims.InvalidError{Message: fmt.Sprintf("The name of a person is longer than %d characters.", names.MaxLength)}
+	}
+	return g.manage(ctx, user, id, func(tx *store.Tx, found group) error {
+		return g.invite(tx, found, store.GroupInvitation{Name: name, Token: rand.Text(), InviterID: user}, name)
+	})
+}
+
+// invite adds the invitation, unless there is one for the same person that works.
+func (g *Groups) invite(tx *store.Tx, found group, i store.GroupInvitation, name string) error {
+	if len(found.members) >= maxMembers {
+		return ErrFull
+	}
+	now := g.now()
+	earlier, err := tx.GroupInvitations(found.ID)
+	if err != nil {
+		return err
+	}
+	for _, e := range earlier {
+		if e.UserID == i.UserID && strings.EqualFold(e.Name, i.Name) && e.IsOpen(now) {
+			return claims.InvalidError{Message: fmt.Sprintf("%s is invited already.", name)}
+		}
+	}
+	if err := g.claims.CountInvitation(tx, i.InviterID); err != nil {
+		return err
+	}
+	i.GroupID, i.CreatedAt, i.ExpiresAt = found.ID, now, now.Add(linkLife)
+	return tx.AddGroupInvitation(i)
 }
 
 // Withdraw is no error if the invitation is gone already.
@@ -64,47 +83,73 @@ func (g *Groups) Withdraw(ctx context.Context, user int64, id string, invitation
 	return g.manage(ctx, user, id, func(tx *store.Tx, _ group) error { return tx.DeleteGroupInvitation(id, invitation) })
 }
 
-// Decline is only for an invitation. A link does not belong to anybody.
-func (g *Groups) Decline(ctx context.Context, user, invitation int64) error {
+// Decline is only for an invitation of one person. The link of the group does not belong to anybody. With the token of a
+// link it needs no login: nobody should have to make an account to say no.
+func (g *Groups) Decline(ctx context.Context, user int64, which claims.Invited) error {
 	return g.store.Write(ctx, func(tx *store.Tx) error {
-		found, err := g.byInvitation(tx, user, invitation)
+		found, i, err := g.find(tx, user, which)
 		switch {
 		case err != nil:
 			return err
-		case found.member(user) != nil:
+		case i == nil, i.UserID != 0 && i.UserID != user, found.member(user) != nil:
 			return ErrLinkOver // to leave the group is another request
 		}
-		return tx.DeclineGroupInvitation(invitation, g.now())
+		return tx.DeclineGroupInvitation(i.ID, g.now())
 	})
 }
 
-// find returns the group to which a link or an invitation leads. user is 0 without a login.
-func (g *Groups) find(tx *store.Tx, user int64, which claims.Invited) (group, error) {
+// find returns the group to which a link or an invitation leads, and the invitation if it is for one person. user is 0
+// without a login.
+func (g *Groups) find(tx *store.Tx, user int64, which claims.Invited) (group, *store.GroupInvitation, error) {
 	switch {
 	case which.Token != nil && which.Invitation == nil:
-		return g.byToken(tx, *which.Token)
+		i, err := tx.GroupInvitationByToken(*which.Token)
+		if errors.Is(err, store.ErrNotFound) {
+			found, err := g.byToken(tx, *which.Token)
+			return found, nil, err
+		} else if err != nil {
+			return group{}, nil, err
+		}
+		if i.UserID != 0 && i.UserID != user {
+			return group{}, nil, ErrLinkOver // it works once
+		}
+		return g.byInvitation(tx, user, i)
 	case which.Token == nil && which.Invitation != nil && user != 0:
-		return g.byInvitation(tx, user, *which.Invitation)
+		i, err := tx.GroupInvitation(*which.Invitation)
+		if errors.Is(err, store.ErrNotFound) || err == nil && i.UserID != user {
+			return group{}, nil, ErrLinkOver
+		} else if err != nil {
+			return group{}, nil, err
+		}
+		if found, _, err := g.byInvitation(tx, user, i); err != nil || found.member(user) != nil {
+			return found, &i, err
+		}
+		if blocked, err := tx.HasBlocked(user, i.InviterID); err != nil {
+			return group{}, nil, err
+		} else if blocked {
+			return group{}, nil, ErrLinkOver
+		}
+		return g.byInvitation(tx, user, i)
 	}
-	return group{}, ErrLinkOver
+	return group{}, nil, ErrLinkOver
 }
 
 // byInvitation also finds the group if the user has joined it since: the answer may have been lost.
-func (g *Groups) byInvitation(tx *store.Tx, user, id int64) (group, error) {
-	i, err := tx.GroupInvitation(id)
-	if errors.Is(err, store.ErrNotFound) || err == nil && i.UserID != user {
-		return group{}, ErrLinkOver
-	} else if err != nil {
-		return group{}, err
-	}
+func (g *Groups) byInvitation(tx *store.Tx, user int64, i store.GroupInvitation) (group, *store.GroupInvitation, error) {
 	found, err := read(tx, i.GroupID)
 	if err != nil || found.member(user) != nil {
-		return found, err
+		return found, &i, err
 	}
-	if blocked, err := tx.HasBlocked(user, i.InviterID); err != nil {
-		return group{}, err
-	} else if blocked || !i.IsOpen(g.now()) {
-		return group{}, ErrLinkOver
+	if !i.IsOpen(g.now()) {
+		return group{}, nil, ErrLinkOver
 	}
-	return found, nil
+	return found, &i, nil
+}
+
+// invitedPerson has only the name that somebody has typed if the invitation is a link.
+func invitedPerson(tx *store.Tx, viewer int64, i store.GroupInvitation) (claims.Person, error) {
+	if i.UserID == 0 {
+		return claims.Person{Name: &i.Name}, nil
+	}
+	return claims.PersonFor(tx, viewer, i.User)
 }

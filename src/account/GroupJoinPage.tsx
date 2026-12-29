@@ -84,7 +84,7 @@ function Failed({
       <div className="mt-2 space-y-4 text-gray-700">
         <p>
           {t(
-            'The link of a group works for 7 days. This one is too old, or an admin has ended it, or a part of it is missing.'
+            'The link of a group works for 7 days, and one that is for you alone works once. This one is too old or was used, or an admin has ended it, or a part of it is missing.'
           )}
         </p>
         <p>{t('Ask an admin of the group for a new one if you want to join.')}</p>
@@ -103,8 +103,10 @@ function ForVisitor({
   onLoaded: () => void
 }) {
   const { offer, failure, look } = useLookup(() => lookUp(link))
+  const [hasDeclined, setHasDeclined] = useState(false)
   useArrival(offer !== null || failure !== null, onLoaded)
   if (failure) return <Failed failure={failure} link={link} onRetry={() => void look()} />
+  if (hasDeclined) return <Declined />
   if (!offer) return <Page title={t('Loading…')}>{null}</Page>
   return (
     <Page title={t('You are invited to a group')}>
@@ -117,6 +119,9 @@ function ForVisitor({
         <LogInFirst isNew={isNew}>
           {t('You see which group it is, and who is in it, after you have logged in.')}
         </LogInFirst>
+        {offer.forOne && (
+          <Decline link={link} send={request => request} onDeclined={() => setHasDeclined(true)} />
+        )}
       </div>
     </Page>
   )
@@ -146,6 +151,7 @@ function Invitation({ link, onLoaded }: { link: string; onLoaded: () => void }) 
     <JoinForm
       link={link}
       group={offer.group}
+      isForOne={offer.forOne}
       onOver={end}
       onDeclined={() => setHasDeclined(true)}
     />
@@ -155,16 +161,18 @@ function Invitation({ link, onLoaded }: { link: string; onLoaded: () => void }) 
 function JoinForm({
   link,
   group,
+  isForOne,
   onOver,
   onDeclined,
 }: {
   link: string
   group: NonNullable<Offer['group']>
+  /** Then a no counts for something */
+  isForOne: boolean
   onOver: (why: ApiError) => void
   onDeclined: () => void
 }) {
   const account = useAccount()
-  const which = whichOf(link)
   const { busy, error, run } = useRequest()
   const isOpen = useIsOpen()
   const join = () =>
@@ -211,11 +219,9 @@ function JoinForm({
           <Button look="primary" onClick={() => void join()}>
             {busy ? t('Joining…') : t('Join the group')}
           </Button>
-          {'invitation' in which && (
-            <Decline invitation={which.invitation} onDeclined={onDeclined} />
-          )}
+          {isForOne && <Decline link={link} send={asUser} onDeclined={onDeclined} />}
         </div>
-        {'token' in which && (
+        {!isForOne && (
           <p className="text-sm">{t('If you do not want to join, there is nothing to do.')}</p>
         )}
       </div>
@@ -223,13 +229,21 @@ function JoinForm({
   )
 }
 
-function Decline({ invitation, onDeclined }: { invitation: number; onDeclined: () => void }) {
+function Decline({
+  link,
+  send,
+  onDeclined,
+}: {
+  link: string
+  send: (request: Promise<void>) => Promise<void>
+  onDeclined: () => void
+}) {
   const [isAsked, setIsAsked] = useState(false)
   const { error, run } = useRequest()
   const isOpen = useIsOpen()
   const decline = () =>
     run(async () => {
-      await asUser(call('post', '/groups/decline', { body: { invitation } }))
+      await send(call('post', '/groups/decline', { body: whichOf(link) }))
       void preload() // the start page must not show it any more
       if (isOpen()) onDeclined()
     })

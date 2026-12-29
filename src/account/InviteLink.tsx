@@ -4,15 +4,18 @@ import { pathFor, type PageId } from '../routes'
 import { Button, TextField } from '../ui'
 import MailLink from './MailLink'
 
-/** The link of an invitation, to be sent to that person, or of a group. */
+/** The link of an invitation, to be sent to that person, or the one of a group for everybody. */
 export default function InviteLink({
   label,
   token,
   to = 'join',
+  isForMany = false,
 }: {
   label: string
   token: string
   to?: PageId
+  /** Then it goes to a chat, and not to one address */
+  isForMany?: boolean
 }) {
   const [copied, setCopied] = useState<boolean | null>(null)
   const url = `${window.location.origin}${pathFor(to, import.meta.env.BASE_URL)}#${token}`
@@ -51,8 +54,7 @@ export default function InviteLink({
           wide
         />
       )}
-      {/* That of a group is for many people */}
-      {(to === 'join' || to === 'guest') && <MailLink label={label} token={token} />}
+      {!isForMany && <MailLink label={label} token={token} />}
     </>
   )
 }

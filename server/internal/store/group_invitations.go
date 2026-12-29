@@ -3,15 +3,18 @@ package store
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 )
 
-// GroupInvitation asks one user to join a group. It stays while they are in the group, as the answer to their request
+// GroupInvitation asks one person to join a group: a user, or whoever gets a link. It stays while they are in the group, as the answer to their request
 // can get lost, and goes when they leave.
 type GroupInvitation struct {
 	ID         int64
 	GroupID    string
-	UserID     int64 // who is invited
+	UserID     int64  // who is invited; for a link 0 until somebody joins with it
+	Name       string // for a link: how the inviter calls the person
+	Token      string // for a link
 	User       Known
 	InviterID  int64
 	Inviter    Known
@@ -25,13 +28,15 @@ func (i GroupInvitation) IsOpen(at time.Time) bool {
 	return i.DeclinedAt.IsZero() && at.Before(i.ExpiresAt)
 }
 
-// AddGroupInvitation takes the place of an earlier one of the same user.
+// AddGroupInvitation takes the place of an earlier one of the same person.
 func (t *Tx) AddGroupInvitation(i GroupInvitation) error {
-	if err := t.ForgetGroupInvitation(i.GroupID, i.UserID); err != nil {
+	if err := errors.Join(t.ForgetGroupInvitation(i.GroupID, i.UserID), t.exec(
+		`DELETE FROM group_invitations WHERE group_id = ? AND user_id IS NULL AND name = ?`, i.GroupID, i.Name)); err != nil {
 		return err
 	}
-	return t.exec(`INSERT INTO group_invitations (group_id, user_id, inviter_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)`,
-		i.GroupID, i.UserID, i.InviterID, i.CreatedAt.Unix(), i.ExpiresAt.Unix())
+	return t.exec(`INSERT INTO group_invitations (group_id, user_id, name, token, inviter_id, created_at, expires_at)
+		VALUES (?, nullif(?, 0), nullif(?, ''), nullif(?, ''), ?, ?, ?)`,
+		i.GroupID, i.UserID, i.Name, i.Token, i.InviterID, i.CreatedAt.Unix(), i.ExpiresAt.Unix())
 }
 
 const notInGroup = `NOT EXISTS (SELECT 1 FROM group_members AS m WHERE m.group_id = i.group_id AND m.user_id = i.user_id)`
@@ -49,7 +54,15 @@ func (t *Tx) GroupInvitationsTo(user int64) ([]GroupInvitation, error) {
 }
 
 func (t *Tx) GroupInvitation(id int64) (GroupInvitation, error) {
-	all, err := t.groupInvitations(`i.id = ?`, id)
+	return t.groupInvitation(`i.id = ?`, id)
+}
+
+func (t *Tx) GroupInvitationByToken(token string) (GroupInvitation, error) {
+	return t.groupInvitation(`i.token = ?`, token)
+}
+
+func (t *Tx) groupInvitation(where string, arg any) (GroupInvitation, error) {
+	all, err := t.groupInvitations(where, arg)
 	if err == nil && len(all) == 0 {
 		err = ErrNotFound
 	}
@@ -60,19 +73,25 @@ func (t *Tx) GroupInvitation(id int64) (GroupInvitation, error) {
 }
 
 func (t *Tx) groupInvitations(where string, arg any) ([]GroupInvitation, error) {
-	return many(t, `SELECT i.id, group_id, user_id, ifnull(users.username, ''), ifnull(users.display_name, ''),
+	return many(t, `SELECT i.id, group_id, ifnull(user_id, 0), ifnull(name, ''), ifnull(token, ''), ifnull(users.username, ''), ifnull(users.display_name, ''),
 			inviter_id, ifnull(inviter.username, ''), ifnull(inviter.display_name, ''), i.created_at, expires_at, declined_at
-		FROM group_invitations AS i JOIN users ON users.id = user_id JOIN users AS inviter ON inviter.id = inviter_id
+		FROM group_invitations AS i LEFT JOIN users ON users.id = user_id JOIN users AS inviter ON inviter.id = inviter_id
 		WHERE `+where+` ORDER BY i.id`, []any{arg},
 		func(rows *sql.Rows) (i GroupInvitation, err error) {
 			var created, expires int64
 			var declined sql.NullInt64
-			err = rows.Scan(&i.ID, &i.GroupID, &i.UserID, &i.User.Username, &i.User.DisplayName,
+			err = rows.Scan(&i.ID, &i.GroupID, &i.UserID, &i.Name, &i.Token, &i.User.Username, &i.User.DisplayName,
 				&i.InviterID, &i.Inviter.Username, &i.Inviter.DisplayName, &created, &expires, &declined)
 			i.User.UserID, i.Inviter.UserID = i.UserID, i.InviterID
 			i.CreatedAt, i.ExpiresAt, i.DeclinedAt = time.Unix(created, 0), time.Unix(expires, 0), timeOrZero(declined)
 			return i, err
 		})
+}
+
+// UseGroupInvitation notes who has joined with a link. It takes the place of an invitation that they had in the app.
+func (t *Tx) UseGroupInvitation(i GroupInvitation, user int64) error {
+	return errors.Join(t.ForgetGroupInvitation(i.GroupID, user),
+		t.exec(`UPDATE group_invitations SET user_id = ? WHERE id = ?`, user, i.ID))
 }
 
 func (t *Tx) DeclineGroupInvitation(id int64, now time.Time) error {

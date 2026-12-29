@@ -41,6 +41,13 @@ func (l *limiter) allow(key string, now time.Time) bool {
 	return true
 }
 
+// isFull says whether the next one would be refused, without counting anything.
+func (l *limiter) isFull(key string, now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return len(l.recent(key, now)) >= l.max
+}
+
 func (l *limiter) recent(key string, now time.Time) []time.Time {
 	events := l.events[key]
 	for len(events) > 0 && !events[0].After(now.Add(-l.window)) {

@@ -78,7 +78,7 @@ func (a *API) withdrawRound(w http.ResponseWriter, r *http.Request, user store.U
 
 func (a *API) invite(w http.ResponseWriter, r *http.Request, user store.User) {
 	var place claims.NewPlace
-	if !readJSON(w, r, &place) {
+	if !readJSON(w, r, &place) || !a.usersExist(w, r, user, usernamesIn(place.NewInvitation)...) {
 		return
 	}
 	claim, err := a.Claims.Invite(r.Context(), user.ID, r.PathValue("id"), place)

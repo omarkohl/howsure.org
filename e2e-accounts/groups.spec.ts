@@ -156,7 +156,7 @@ test.describe('Accessibility', () => {
     }
     const invite = async () => {
       await page.getByRole('combobox', { name: 'Whom do you want in the group?' }).fill(bob)
-      await page.getByRole('option', { name: bob }).click()
+      await page.getByRole('option', { name: bob, exact: true }).click()
       await button(page, 'Invite').click()
       await expect(page.getByText(`${bob} sees the invitation in the app.`)).toBeVisible()
     }
@@ -195,5 +195,39 @@ test.describe('Accessibility', () => {
     await page.reload()
     await expect(members(page)).toHaveCount(2)
     await expect(page.getByRole('list', { name: 'Invited' })).toHaveCount(0)
+  })
+  test('somebody new gets a link of their own, and can say no without an account', async ({
+    page,
+    address,
+    openDevice,
+  }) => {
+    await page.setViewportSize(PHONE)
+    await signUp(page, address)
+    await createGroup(page, 'Tuesday choir')
+    const field = page.getByRole('combobox', { name: 'Whom do you want in the group?' })
+    await field.fill('nobody-at-all')
+    await page.getByRole('option', { name: 'Invite the user nobody-at-all' }).click()
+    await expect(page.getByText('Nobody has the username nobody-at-all.')).toBeVisible()
+
+    const zoes = `zoe-${address}`
+    await field.fill(zoes)
+    await page.getByRole('option', { name: /by mail$/ }).click()
+    await page.getByRole('textbox', { name: 'What do you call this person?' }).fill('Zoe')
+    await button(page, 'Invite').click()
+    await expect(page.getByText(`It is on its way to ${zoes}.`)).toBeVisible()
+    const invited = page.getByRole('list', { name: 'Invited' })
+    await expect(invited).toContainText('ZoeInvited until')
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+
+    const { text } = await readMail(zoes)
+    expect(text).not.toContain('choir')
+    const other = await openDevice()
+    await other.goto(/\S+\/groups\/join#\S+/.exec(text)![0])
+    await expect(title(other)).toHaveText('You are invited to a group')
+    await button(other, 'Do not join').click()
+    await confirm(other, 'Do not join')
+    await expect(title(other)).toHaveText('You have not joined the group')
+    await page.reload()
+    await expect(invited).toContainText('ZoeHas not joined')
   })
 })

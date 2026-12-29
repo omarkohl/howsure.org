@@ -18,8 +18,8 @@ import {
   type Group,
   type Member,
 } from './groups'
-import InviteKnown from './InviteKnown'
 import InviteLink from './InviteLink'
+import InvitePeople from './InvitePeople'
 import { forgetGroup } from './keepCopy'
 import LoadFailed from './LoadFailed'
 import type { NewWith } from './NewPage'
@@ -160,7 +160,7 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
             name: t('Members'),
             content: (
               <>
-                {canManage && <InviteKnown {...changes} />}
+                {canManage && <InvitePeople {...changes} />}
                 {canManage && <Invite {...changes} />}
                 <Members {...changes} canManage={canManage} />
                 {canManage && (
@@ -283,6 +283,7 @@ function Invite(changes: Changes) {
           <InviteLink
             key={group.link!.token}
             to="groupJoin"
+            isForMany
             label={group.name}
             token={group.link!.token}
           />

@@ -1919,7 +1919,7 @@ export interface paths {
     put?: never
     /**
      * Send a link that the user has made to an email address
-     * @description The link is that of an invitation or of a guest. The address is not stored. `too_many_mails`: a user can send 10 a day,
+     * @description The link is that of an invitation to a wager or a group, or of a guest. The address is not stored. `too_many_mails`: a user can send 10 a day,
      *     an address gets 2 a day, and there is a limit for each connection. `mail_refused`: whoever has the address wants none.
      *     The answer does not tell whether the address has an account.
      */
@@ -2243,6 +2243,58 @@ export interface paths {
         default: components['responses']['Error']
       }
     }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/people/lookup': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Say whether somebody has a username
+     * @description If nobody has it, the answer is `invalid_input`, as for an invitation. After 20 of these in a day it is
+     *     `too_many_names`, unless the user is in a common wager or group with the person. It does not tell whether somebody has
+     *     blocked the user.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            username: string
+          }
+        }
+      }
+      responses: {
+        /** @description Somebody has it */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -2690,9 +2742,10 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Invite somebody on their start page, for 7 days
-     * @description Only for admins, and for somebody with whom the user is in a common claim or group. It counts for the 20 invitations
-     *     of a day (`too_many_invitations`). The user does not hear whether the person has blocked them.
+     * Invite one person for 7 days, on their start page or with a link
+     * @description Only for admins. With a name instead of a username, the invitation has a link for this one person, which works once.
+     *     It counts for the 20 invitations of a day (`too_many_invitations`). For a username that nobody has, see
+     *     `/people/lookup`. The user does not hear whether the person has blocked them.
      */
     post: {
       parameters: {
@@ -2708,9 +2761,14 @@ export interface paths {
       }
       requestBody: {
         content: {
-          'application/json': {
-            username: string
-          }
+          'application/json':
+            | {
+                username: string
+              }
+            | {
+                /** @description How the user calls the person */
+                name: string
+              }
         }
       }
       responses: {
@@ -2890,6 +2948,8 @@ export interface paths {
           }
           content: {
             'application/json': {
+              /** @description The link is for one person, who can also decline */
+              forOne: boolean
               /** @description The id of the group if the user is in it already */
               joined: string | null
               /** @description Null without a login, or before there is a username */
@@ -2962,7 +3022,8 @@ export interface paths {
     put?: never
     /**
      * Say no to an invitation
-     * @description A second request gets `invitation_over`.
+     * @description A second request gets `invitation_over`, and so does the link of the group, which is for everybody. The link for one
+     *     person works without a login too.
      */
     post: {
       parameters: {
@@ -2974,13 +3035,7 @@ export interface paths {
         path?: never
         cookie?: never
       }
-      requestBody: {
-        content: {
-          'application/json': {
-            invitation: components['schemas']['InvitationId']
-          }
-        }
-      }
+      requestBody: components['requestBodies']['InvitedToGroup']
       responses: {
         /** @description Done */
         204: {
@@ -4327,6 +4382,8 @@ export interface components {
       /** @description Who was invited and is not in the group, the oldest invitation first. Empty for whoever is no admin. */
       invited: {
         id: components['schemas']['InvitationId']
+        /** @description For the link `/groups/join#<token>`, if it is for one person of whom only a name is known, and still works */
+        token: string | null
         name: components['schemas']['PersonName']
         username: components['schemas']['PersonUsername']
         /** @description False after a no and after 7 days */

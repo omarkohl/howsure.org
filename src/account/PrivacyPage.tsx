@@ -37,7 +37,7 @@ export default function PrivacyPage() {
           <li>{t('Somebody whose name you only type gets no mail and sees nothing.')}</li>
           <li>
             {t(
-              'Whoever opens the link of an invitation sees your name and username. After a login they see what the wager is about, who takes part and who else is invited, but no numbers and amounts.'
+              'Whoever opens the link of an invitation sees your username. After a login they see what the wager is about, who takes part and who else is invited, but no numbers and amounts.'
             )}
           </li>
           <li>
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             {t(
-              'If you invite somebody by email address or username, the site does not tell you whether they have an account. Nor does it tell people that you have blocked them.'
+              'Whoever has an account can find out whether somebody has a username. If you invite somebody by email address, the site does not tell you whether they have an account. Nor does it tell people that you have blocked them.'
             )}
           </li>
         </ul>
@@ -159,7 +159,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             {t(
-              'Your groups: their names, who is in them and since when, who is an admin, the link to join, who is invited, what is shared with them since when, and when you have deleted or taken back something that was shared. When you leave, or an admin removes you, only wagers stay in which others of the group take part. With the last person the group is deleted.'
+              'Your groups: their names, who is in them and since when, who is an admin, the link to join, who is invited, by the username or the name that an admin has typed, what is shared with them since when, and when you have deleted or taken back something that was shared. When you leave, or an admin removes you, only wagers stay in which others of the group take part. With the last person the group is deleted.'
             )}
           </li>
           <li>

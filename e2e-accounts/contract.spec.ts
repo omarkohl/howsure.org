@@ -188,6 +188,8 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', '/me/export')
   await send('DELETE', '/me/picture')
   await send('GET', '/people')
+  await send('POST', '/people/lookup', { username })
+  await send('POST', '/people/lookup', { username: 'nobody' })
   await send('PUT', `/blocks/${username}`)
   await send('GET', '/blocks')
   await send('GET', '/me/export')
@@ -347,6 +349,10 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/groups/decline', toGroup, others)
   await send('POST', '/groups/join', await invite(), others)
   await send('DELETE', await member())
+  const withLink = await (await send('POST', `${inGroup}/invitations`, { name: 'Zoe' })).json()
+  const forOne = { token: withLink.invited.at(-1).token }
+  await send('POST', '/groups/lookup', forOne, others)
+  await send('POST', '/groups/decline', forOne, others)
   const toWithdraw = (await invite()).invitation
   await send('DELETE', `${inGroup}/invitations/${toWithdraw}`)
   await send('DELETE', `${inGroup}/invitations/1`, undefined, others)

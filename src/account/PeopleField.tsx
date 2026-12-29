@@ -1,11 +1,14 @@
 import { Combobox, ComboboxInput, ComboboxOption, ComboboxOptions } from '@headlessui/react'
 import { XMarkIcon } from '@heroicons/react/16/solid'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { t } from '../i18n'
+import { ErrorText } from '../ui'
 import Face from '../ui/Face'
 import { PLAIN_FIELD } from '../ui/looks'
+import { checkUsername } from './table/checkUsername'
 import { waysToInvite } from './table/invite'
 import { guest, isFound, isGuest, type Friend } from './table/people'
+import { useIsOpen } from './useIsOpen'
 
 /** So many names at once. Whoever looks for another one types a letter. */
 const MOST = 8
@@ -17,7 +20,6 @@ export default function PeopleField({
   chosen,
   isFull,
   mayAddGuests = true,
-  onlyKnown = false,
   placeholder = t('Nobody: a prediction'),
   autoFocus = false,
   onChange,
@@ -28,14 +30,19 @@ export default function PeopleField({
   isFull: boolean
   autoFocus?: boolean
   mayAddGuests?: boolean
-  /** Nobody new, also not with a link */
-  onlyKnown?: boolean
   /** While nobody is chosen */
   placeholder?: string
   onChange: (people: Friend[]) => void
 }) {
   const id = useId()
   const [search, setSearch] = useState('')
+  const [problem, setProblem] = useState<string | null>(null)
+  const isOpen = useIsOpen()
+  // The answer about a username can come after the next choice
+  const present = useRef({ chosen, onChange })
+  useEffect(() => {
+    present.current = { chosen, onChange }
+  })
   const typed = search.trim()
   const free = known.filter(f => !chosen.some(c => c.key === f.key))
   const found = free.filter(f => isFound(typed, f.name, f.username)).slice(0, MOST)
@@ -51,7 +58,7 @@ export default function PeopleField({
           ? friend.username
           : undefined,
     })),
-    ...(typed && mayAddGuests && !onlyKnown && !isKnown && !typed.includes('@')
+    ...(typed && mayAddGuests && !isKnown && !typed.includes('@')
       ? [
           {
             friend: guest(typed),
@@ -60,11 +67,19 @@ export default function PeopleField({
           },
         ]
       : []),
-    ...(typed && !onlyKnown ? waysToInvite(typed).filter(({ friend }) => isNew(friend)) : []),
+    ...(typed ? waysToInvite(typed).filter(({ friend }) => isNew(friend)) : []),
   ]
-  const add = (friend: Friend | null) => {
-    if (friend) onChange([...chosen, friend])
+  const add = async (friend: Friend | null) => {
     setSearch('')
+    setProblem(null)
+    if (!friend) return
+    // It is there at once, and goes again if nobody has the username
+    onChange([...chosen, friend])
+    if (!isNew(friend)) return
+    const problem = await checkUsername(friend)
+    if (!problem || !isOpen()) return
+    setProblem(problem)
+    present.current.onChange(present.current.chosen.filter(c => c.key !== friend.key))
   }
   return (
     <div>
@@ -93,7 +108,12 @@ export default function PeopleField({
               if (event.key === 'Enter' && typed) event.stopPropagation()
             }}
           >
-            <Combobox immediate value={null as Friend | null} onChange={add} by="key">
+            <Combobox
+              immediate
+              value={null as Friend | null}
+              onChange={friend => void add(friend)}
+              by="key"
+            >
               <ComboboxInput
                 id={id}
                 autoFocus={autoFocus}
@@ -126,6 +146,7 @@ export default function PeopleField({
           </div>
         )}
       </div>
+      {problem && <ErrorText>{problem}</ErrorText>}
     </div>
   )
 }

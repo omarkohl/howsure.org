@@ -29,10 +29,8 @@ func TestNobodyTakesTheNameOfADeletedAccount(t *testing.T) {
 	again.send("PATCH", "/api/me", `{"username":"devi-3"}`)
 
 	// Whoever still has the name in mind, or in a form that is open, reaches nobody else
-	invited := omar.offer(omar.create(rain), roundWith("", byName("devi"), byLink("Eve")))
-	if i := invited.Waiting.Invitations; len(i) != 2 || i[0].Label != "devi" {
-		t.Errorf("invitations %+v", i)
-	}
+	omar.send("POST", "/api/claims/"+omar.create(rain).ID+"/rounds", roundWith("", byName("devi"), byLink("Eve"))).
+		wantInvalid(t, "Nobody has the username devi.")
 	s.wantPosted()
 	if n := len(other.tasks().Invitations) + len(again.tasks().Invitations); n != 0 {
 		t.Errorf("%d invitations", n)

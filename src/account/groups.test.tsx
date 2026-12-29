@@ -410,7 +410,14 @@ describe('without a connection', () => {
 
 describe('an invitation in the app', () => {
   const INVITE = 'POST /api/groups/CHOIR/invitations'
-  const chau = { id: 5, name: 'Chau N.', username: 'chau', open: true, expiresAt: LATER }
+  const chau = {
+    id: 5,
+    name: 'Chau N.',
+    username: 'chau',
+    token: null,
+    open: true,
+    expiresAt: LATER,
+  }
   const listOfInvited = () => screen.queryByRole('list', { name: 'Invited' })
   const field = () => screen.findByRole('combobox', { name: 'Whom do you want in the group?' })
   beforeEach(() => {
@@ -430,9 +437,6 @@ describe('an invitation in the app', () => {
     expect((await screen.findAllByRole('option')).map(o => o.textContent)).toEqual([
       expect.stringContaining('Chau N.'),
     ])
-    await userEvent.type(await field(), 'stranger')
-    expect(screen.queryAllByRole('option')).toEqual([])
-    await userEvent.clear(await field())
     await click('button', 'Invite')
     expect(await screen.findByText('Say whom you invite.')).toBeVisible()
     expect(sent(INVITE)).toEqual([])
@@ -444,11 +448,83 @@ describe('an invitation in the app', () => {
     expect(sent(INVITE)).toEqual([{ username: 'chau' }])
     expect(listOfInvited()).toHaveTextContent(/Chau N\. \(chau\)Invited until 2 Oct 2096/)
     expect(screen.getByRole('heading', { name: 'Invite friends' })).toHaveFocus()
-    expect(screen.queryByRole('combobox')).toBeNull() // nobody is left
+    await userEvent.click(await field())
+    expect(screen.queryAllByRole('option')).toEqual([]) // nobody else is known
+  })
+
+  it('is for anybody with a username, and says if nobody has it', async () => {
+    server[GROUP] = ok(ALL)
+    server['POST /api/people/lookup'] = refused(
+      400,
+      'invalid_input',
+      'Nobody has the username eve.'
+    )
+    await visit('/groups/CHOIR#members')
+    await userEvent.type(await field(), 'Eve')
+    await userEvent.click(await screen.findByRole('option', { name: 'Invite the user eve' }))
+    expect(await screen.findByText('Nobody has the username eve.')).toBeVisible()
+    expect(button('Remove eve')).toBeNull()
+
+    server['POST /api/people/lookup'] = { status: 204 }
+    server[INVITE] = ok({ ...ALL, invited: [{ ...chau, name: 'eve', username: 'eve' }] })
+    await userEvent.type(await field(), 'eve')
+    await userEvent.click(await screen.findByRole('option', { name: 'Invite the user eve' }))
+    await click('button', 'Invite')
+    expect(await screen.findByText('eve sees the invitation in the app.')).toBeVisible()
+    expect(sent(INVITE)).toEqual([{ username: 'eve' }])
+  })
+
+  it('is a link for one person without an account', async () => {
+    const zoe = { ...chau, name: 'Zoe', username: null, token: 'ZOE' }
+    server[GROUP] = ok(ALL)
+    server[INVITE] = ok({ ...ALL, invited: [zoe] })
+    await visit('/groups/CHOIR#members')
+    await userEvent.type(await field(), 'Zoe')
+    await userEvent.click(await screen.findByRole('option', { name: 'Invite Zoe with a link' }))
+    await click('button', 'Invite')
+    expect(await screen.findByText(/^The link for Zoe is below/)).toBeVisible()
+    expect(sent(INVITE)).toEqual([{ name: 'Zoe' }])
+    expect(button('Copy link for Zoe')).toBeVisible()
+    expect(button('Send by email to Zoe')).toBeVisible()
+  })
+
+  it('goes to an address, which only this browser knows', async () => {
+    const zoe = { ...chau, name: 'Zoe', username: null, token: 'ZOE' }
+    const MAIL = 'POST /api/links/mail'
+    server[GROUP] = ok(ALL)
+    server[INVITE] = ok({ ...ALL, invited: [chau, { ...zoe, id: 9 }] })
+    server[MAIL] = { status: 204 }
+    await visit('/groups/CHOIR#members')
+    const invite = async () => {
+      await userEvent.type(await field(), 'zoe@example.org')
+      await userEvent.click(await screen.findByRole('option', { name: /by mail$/ }))
+    }
+    await invite()
+    await click('button', 'Invite')
+    expect(await screen.findByText('Say what you call this person.')).toBeVisible()
+    await userEvent.type(screen.getByRole('textbox', { name: /^What do you call/ }), 'Zoe')
+    await click('button', 'Invite')
+    expect(await screen.findByText('It is on its way to zoe@example.org.')).toBeVisible()
+    expect(sent(INVITE)).toEqual([{ name: 'Zoe' }])
+    expect(sent(MAIL)).toEqual([{ token: 'ZOE', email: 'zoe@example.org' }])
+
+    server[MAIL] = refused(409, 'mail_refused', 'This person wants no mails from here.')
+    await invite()
+    await userEvent.type(screen.getByRole('textbox', { name: /^What do you call/ }), 'Zoe')
+    await click('button', 'Invite')
+    expect(await screen.findByText('This person wants no mails from here.')).toBeVisible()
+    expect(button('Copy link for Zoe')).toBeVisible()
   })
 
   it('can be withdrawn, and shows who has not joined', async () => {
-    const tom = { id: 6, name: 'tina', username: 'tina', open: false, expiresAt: LATER }
+    const tom = {
+      id: 6,
+      name: 'tina',
+      username: 'tina',
+      token: null,
+      open: false,
+      expiresAt: LATER,
+    }
     server[GROUP] = ok({ ...ALL, invited: [chau, tom] })
     server['DELETE /api/groups/CHOIR/invitations/5'] = ok({ ...ALL, invited: [tom] })
     server['DELETE /api/groups/CHOIR/invitations/6'] = ok(ALL)
@@ -480,6 +556,7 @@ describe('an invitation in the app', () => {
 
   const OFFER = {
     joined: null,
+    forOne: true,
     group: { name: 'Choir', members: [{ name: 'Baani K.', username: 'baani' }] },
   }
 
@@ -525,6 +602,7 @@ describe('an invitation in the app', () => {
 describe('the link of a group', () => {
   const OFFER = {
     joined: null,
+    forOne: false,
     group: { name: 'Choir', members: [{ name: 'Baani K.', username: 'baani' }] },
   }
   const joined = group([
@@ -535,7 +613,7 @@ describe('the link of a group', () => {
   it('says before the login only that it works, and leads back after it', async () => {
     localStorage.clear()
     server['GET /api/me'] = NOT_LOGGED_IN
-    server[LOOKUP] = ok({ joined: null, group: null })
+    server[LOOKUP] = ok({ joined: null, group: null, forOne: false })
     await visit(`/groups/join#${TOKEN}`)
     await heading('You are invited to a group')
     expect(sent(LOOKUP)).toEqual([{ token: TOKEN }])
@@ -550,7 +628,7 @@ describe('the link of a group', () => {
     localStorage.clear()
     const NEW = { ...OMAR, username: null }
     server['GET /api/me'] = NOT_LOGGED_IN
-    server[LOOKUP] = ok({ joined: null, group: null })
+    server[LOOKUP] = ok({ joined: null, group: null, forOne: false })
     await visit(`/groups/join#${TOKEN}`)
     await click('link', 'Log in or create an account')
     server['GET /api/me'] = ok(NEW)
@@ -652,5 +730,20 @@ describe('the link of a group', () => {
     await heading(/“Choir”/)
     inAnotherTab(null)
     await waitFor(() => expect(screen.queryByText(/baani/)).toBeNull())
+  })
+})
+
+describe('a link to a group for one person', () => {
+  it('can be declined without an account', async () => {
+    localStorage.clear()
+    server['GET /api/me'] = NOT_LOGGED_IN
+    server[LOOKUP] = ok({ joined: null, group: null, forOne: true })
+    server['POST /api/groups/decline'] = { status: 204 }
+    await visit('/groups/join#ZOE')
+    await heading('You are invited to a group')
+    await click('button', 'Do not join')
+    await confirm('Do not join')
+    await heading('You have not joined the group')
+    expect(sent('POST /api/groups/decline')).toEqual([{ token: 'ZOE' }])
   })
 })

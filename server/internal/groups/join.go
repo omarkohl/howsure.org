@@ -13,6 +13,8 @@ type Offer struct {
 	// Joined is the id of the group if the user is in it already.
 	Joined *string  `json:"joined"`
 	Group  *Offered `json:"group"` // null without a login
+	// ForOne: only one person can use it, so this one can also say no
+	ForOne bool `json:"forOne"`
 }
 
 type Offered struct {
@@ -24,7 +26,8 @@ type Offered struct {
 // got into the hands of somebody else.
 func (g *Groups) LookUp(ctx context.Context, user int64, which claims.Invited) (offer Offer, err error) {
 	err = g.store.Read(ctx, func(tx *store.Tx) error {
-		found, err := g.find(tx, user, which)
+		found, invitation, err := g.find(tx, user, which)
+		offer.ForOne = invitation != nil
 		if err != nil || user == 0 {
 			return err
 		}
@@ -61,7 +64,7 @@ func (g *Groups) byToken(tx *store.Tx, token string) (group, error) {
 // Join does nothing for somebody who is in the group already: the answer to the first request may have been lost.
 func (g *Groups) Join(ctx context.Context, user int64, which claims.Invited) (v View, err error) {
 	err = g.store.Write(ctx, func(tx *store.Tx) error {
-		found, err := g.find(tx, user, which)
+		found, invitation, err := g.find(tx, user, which)
 		if err != nil {
 			return err
 		}
@@ -74,6 +77,11 @@ func (g *Groups) Join(ctx context.Context, user int64, which claims.Invited) (v 
 			}
 			if err := tx.AddMember(found.ID, user, false, g.now()); err != nil {
 				return err
+			}
+			if invitation != nil && invitation.UserID == 0 {
+				if err := tx.UseGroupInvitation(*invitation, user); err != nil {
+					return err
+				}
 			}
 		}
 		v, err = g.load(tx, user, found.ID)

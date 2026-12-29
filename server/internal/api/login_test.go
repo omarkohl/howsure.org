@@ -613,9 +613,8 @@ func TestNobodyTakesAChangedName(t *testing.T) {
 	}
 
 	// Whoever still has the old name in mind, or in a page that is open, reaches nobody
-	if i := omar.offer(omar.create(rain), roundWith("", byName("devi"), byLink("Eve"))).Waiting.Invitations; len(i) != 2 || i[0].Label != "devi" {
-		t.Errorf("invitations %+v", i)
-	}
+	omar.send("POST", "/api/claims/"+omar.create(rain).ID+"/rounds", roundWith("", byName("devi"), byLink("Eve"))).
+		wantInvalid(t, "Nobody has the username devi.")
 	if n := len(devi.tasks().Invitations) + len(bob.tasks().Invitations); n != 0 {
 		t.Errorf("%d invitations", n)
 	}

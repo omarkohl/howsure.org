@@ -294,8 +294,8 @@ const account = {
   'You are in this group already.': 'Du bist schon in dieser Gruppe.',
   'You have left the group.': 'Du hast die Gruppe verlassen.',
   'The group is deleted.': 'Die Gruppe ist gelöscht.',
-  'The link of a group works for 7 days. This one is too old, or an admin has ended it, or a part of it is missing.':
-    'Der Link einer Gruppe gilt 7 Tage. Dieser ist zu alt, wurde beendet, oder ein Teil davon fehlt.',
+  'The link of a group works for 7 days, and one that is for you alone works once. This one is too old or was used, or an admin has ended it, or a part of it is missing.':
+    'Der Link einer Gruppe gilt 7 Tage, und einer nur für dich gilt einmal. Dieser ist zu alt, wurde benutzt oder beendet, oder ein Teil davon fehlt.',
   'Ask an admin of the group for a new one if you want to join.':
     'Bitte jemanden, der die Gruppe verwaltet, um einen neuen, wenn du dabei sein möchtest.',
   'You are invited to a group': 'Du bist in eine Gruppe eingeladen',
@@ -330,9 +330,14 @@ const account = {
   'Invite with a link': 'Mit einem Link einladen',
   'Invite friends': 'Freunde einladen',
   'Whom do you want in the group?': 'Wen möchtest du in der Gruppe haben?',
-  'Name or username': 'Name oder Benutzername',
-  'These are the people from your wagers and groups. Send others the link.':
-    'Hier findest du die Leute aus deinen Wetten und Gruppen. Schick anderen den Link.',
+  'What do you call this person?': 'Wie nennst du diese Person?',
+  'Say what you call this person.': 'Sag, wie du diese Person nennst.',
+  'The admins of the group see this name, and not the address.':
+    'Wer die Gruppe verwaltet, sieht diesen Namen und nicht die Adresse.',
+  'With a username, they see the invitation in the app. For everybody else there is a link: it is for one person and works once.':
+    'Mit einem Benutzernamen sehen sie die Einladung in der App. Für alle anderen gibt es einen Link: Er ist für eine Person und funktioniert einmal.',
+  'The link for {name} is below. Send it to them.':
+    'Der Link für {name} steht unten. Schick ihn dieser Person.',
   '{name} is not invited any more.': '{name} ist nicht mehr eingeladen.',
   Invited: 'Eingeladen',
   'Invited until {time}': 'Eingeladen bis {time}',

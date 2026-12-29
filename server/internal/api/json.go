@@ -162,6 +162,8 @@ var answers = map[error]answer{
 		"This was decided, withdrawn or replaced in the meantime. Nothing was changed."},
 	claims.ErrPaymentOver: {http.StatusGone, "payment_over",
 		"The payments of this wager have changed in the meantime. This change was not saved."},
+	auth.ErrTooManyMisses: {http.StatusTooManyRequests, "too_many_names",
+		"You have typed 20 usernames today that nobody has. Try again tomorrow, or invite with a link."},
 	claims.ErrTooManyInvitations: {http.StatusTooManyRequests, "too_many_invitations",
 		"You can give 20 invitations a day, renewed ones included. Try again tomorrow."},
 	claims.ErrNobody: {http.StatusNotFound, "not_found",

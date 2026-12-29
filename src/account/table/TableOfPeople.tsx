@@ -3,10 +3,10 @@ import { listOf, t } from '../../i18n'
 import { QUESTION } from '../../ui/seats'
 import { MAX_OTHERS } from '../bets'
 import type { NewBet } from '../claims'
-import { waysToInvite } from './invite'
 import { seated, type Friend } from './people'
-import PeopleSheet, { ROW } from './PeopleSheet'
+import PeopleSheet from './PeopleSheet'
 import RoundTable, { PLACES } from './RoundTable'
+import Strangers from './Strangers'
 import type { useKnown } from './useKnown'
 
 /** The usual friends. A tap is enough to bet with somebody. */
@@ -66,30 +66,10 @@ export default function TableOfPeople({
         chosen={people}
         onToggle={toggle}
         onClose={() => setIsSearching(false)}
-        extra={(typed, add) => <Strangers typed={typed} onInvite={add} />}
+        extra={(typed, add) => (
+          <Strangers typed={typed} known={[...known, ...people]} onInvite={add} />
+        )}
       />
     </>
-  )
-}
-
-/** For somebody with whom the user has never bet */
-function Strangers({ typed, onInvite }: { typed: string; onInvite: (friend: Friend) => void }) {
-  if (!typed) {
-    return (
-      <p className="text-sm text-gray-700">
-        {t('For somebody new, type a name, a username or an email address.')}
-      </p>
-    )
-  }
-  return (
-    <ul aria-label={t('Invite')} className="-mx-2">
-      {waysToInvite(typed).map(({ friend, text }) => (
-        <li key={friend.key}>
-          <button type="button" onClick={() => onInvite(friend)} className={ROW}>
-            <span className="font-medium wrap-anywhere text-blue-700 underline">{text}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
   )
 }

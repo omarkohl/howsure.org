@@ -59,6 +59,7 @@ var (
 	ErrInvalidUsername    = errors.New("invalid username")
 	ErrUsernameTaken      = errors.New("username taken")
 	ErrTooManyNames       = errors.New("too many usernames")
+	ErrTooManyMisses      = errors.New("too many usernames that nobody has")
 	ErrInvalidDisplayName = errors.New("invalid display name")
 	ErrInvalidLanguage    = errors.New("unknown language")
 	ErrInvalidStakes      = errors.New("invalid stakes")
@@ -85,6 +86,8 @@ type Auth struct {
 	renames *limiter
 	// For each client that sends links to other people
 	links *limiter
+	// For each account that types usernames which nobody has
+	misses *limiter
 	// The mails that nobody waits for
 	sending sync.WaitGroup
 }
@@ -99,6 +102,7 @@ func New(s *store.Store, sender mail.Sender, baseURL string, now func() time.Tim
 		daily:   newLimiter(clientMailsADay, 24*time.Hour),
 		renames: newLimiter(namesPerAccount, 24*time.Hour),
 		links:   newLimiter(linksPerClient, 24*time.Hour),
+		misses:  newMisses(),
 	}
 }
 

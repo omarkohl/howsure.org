@@ -41,9 +41,11 @@ func (a *API) mailLink(w http.ResponseWriter, r *http.Request, user store.User) 
 		page := "/join#"
 		if link.IsGuest {
 			page = "/guest#"
+		} else if link.IsToGroup {
+			page = "/groups/join#"
 		}
 		err = a.Auth.SendLink(r.Context(), user, body.Email, a.client(r), auth.Link{
-			URL: a.BaseURL + page + body.Token, ExpiresAt: link.ExpiresAt, IsGuest: link.IsGuest, HasMail: link.HasAccount,
+			URL: a.BaseURL + page + body.Token, ExpiresAt: link.ExpiresAt, IsGuest: link.IsGuest, IsToGroup: link.IsToGroup, HasMail: link.HasAccount,
 		}, languageOf(r))
 	}
 	answerDone(w, r, err)

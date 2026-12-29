@@ -53,7 +53,7 @@ func TestInvitationMail(t *testing.T) {
 	s.user("chau")
 	omar.send("PATCH", "/api/me", `{"displayName":"Buy at evil.example"}`)
 	c := omar.offer(omar.create(with(rain, `"details":"Buy more"`)),
-		roundWith(baani, byName("devi"), byMail("Chau@example.org"), byMail("nobody@example.org"), byName("nobody"), byLink("devi 2")))
+		roundWith(baani, byName("devi"), byMail("Chau@example.org"), byMail("nobody@example.org"), byLink("devi 2")))
 	if len(s.mails) != 3 { // the logins
 		t.Error("the answer waited for a mail")
 	}
@@ -180,9 +180,8 @@ func TestTheInviterNoticesNothing(t *testing.T) {
 		see(c)
 		return strings.Join(told, "\n")
 	}
-	want := story(func(*site) {})
+	want := story(func(s *site) { s.user("chau") })
 	for name, prepare := range map[string]func(*site){
-		"an account": func(s *site) { s.user("chau") },
 		"blocked": func(s *site) {
 			s.user("chau").send("PUT", "/api/blocks/omar", "").want(t, 200, `{"people":[{"name":"omar","username":"omar"}]}`)
 		},
@@ -362,6 +361,7 @@ func TestPeopleOfEarlierWagers(t *testing.T) {
 func TestTwentyInvitationsADay(t *testing.T) {
 	s := newSite(t)
 	omar, devi := s.user("omar"), s.user("devi")
+	s.user("eve")
 	five := []string{byName("devi"), byLink("A"), byLink("B"), byLink("C"), byMail("a@b.org")}
 	first := omar.offer(omar.create(rain), roundWith("", five...))
 	second := omar.offer(omar.create(rain), roundWith("", five...))
@@ -388,7 +388,6 @@ func TestTwentyInvitationsADay(t *testing.T) {
 	for _, res := range []response{
 		omar.send("POST", renew, `{}`),
 		omar.send("POST", path+"/invitations", byName("eve")),
-		omar.send("POST", path+"/invitations", byName("nobody")),
 	} {
 		res.wantError(t, 429, "too_many_invitations")
 	}
@@ -460,4 +459,37 @@ func (s *site) fiftyMailsOf(user string) {
 		s.t.Fatal(err)
 	}
 	s.query(`UPDATE sent_mails SET user_id = NULL WHERE user_id = ` + user + ` RETURNING 1`)
+}
+
+func TestUsernamesThatNobodyHas(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	s.user("eve")
+	c := omar.create(rain)
+	lookUp := func(name string) response {
+		return omar.send("POST", "/api/people/lookup", fmt.Sprintf(`{"username":%q}`, name))
+	}
+	lookUp(" Devi ").want(t, 204, "")
+	lookUp("nobody").wantInvalid(t, "Nobody has the username nobody.")
+	omar.send("POST", "/api/claims/"+c.ID+"/rounds", roundWith(baani, byName("devi"), byName("nobody"))).wantInvalid(t, "Nobody has the username nobody.")
+	waits := omar.offer(c, roundWith(baani, byName("devi")))
+	omar.send("POST", "/api/claims/"+waits.ID+"/invitations", byName("nobody")).wantInvalid(t, "Nobody has the username nobody.")
+	// Nobody tells who has blocked whom, nor that there was such a name
+	devi.send("PUT", "/api/blocks/omar", "")
+	lookUp("devi").want(t, 204, "")
+	devi.send("PATCH", "/api/me", `{"username":"devi-2"}`)
+	lookUp("devi").wantInvalid(t, "Nobody has the username devi.")
+
+	s.wagerOf(omar, devi)
+	for range 16 {
+		lookUp("nobody").wantInvalid(t, "Nobody has")
+	}
+	// After that, also the answer for a name that somebody has would tell something, but not for a friend
+	for _, name := range []string{"nobody", "eve"} {
+		lookUp(name).wantError(t, 429, "too_many_names")
+	}
+	lookUp("devi-2").want(t, 204, "")
+	devi.send("POST", "/api/people/lookup", `{"username":"eve"}`).want(t, 204, "")
+	s.wait(24 * time.Hour)
+	lookUp("eve").want(t, 204, "")
 }

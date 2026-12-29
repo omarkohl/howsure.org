@@ -243,6 +243,11 @@ func (s *seeder) addGroup(ctx context.Context, circles *groups.Groups, users []s
 		s.clock = s.today.AddDate(0, 0, -2)
 		_, err = circles.NewLink(ctx, first, view.ID)
 	}
+	for _, name := range g.invited {
+		if _, more := circles.InviteByLink(ctx, first, view.ID, name); more != nil {
+			return more
+		}
+	}
 	return err
 }
 

@@ -195,15 +195,15 @@ func TestLookingUpAGroup(t *testing.T) {
 	const lookup = "/api/groups/lookup"
 	// Whoever has only found the link hears nothing but that it works
 	for _, b := range []*browser{nobody, nameless} {
-		b.send("POST", lookup, token).want(t, 200, `{"joined":null,"group":null}`)
+		b.send("POST", lookup, token).want(t, 200, `{"joined":null,"group":null,"forOne":false}`)
 	}
 	devi.send("POST", lookup, token).want(t, 200,
-		`{"joined":null,"group":{"name":"Friends","members":[{"name":"omar","username":"omar"}]}}`)
+		`{"joined":null,"group":{"name":"Friends","members":[{"name":"omar","username":"omar"}]},"forOne":false}`)
 	if len(devi.groups()) != 0 || membersOf(omar.getGroup(g)) != "omar*" {
 		t.Error("to look is not to join")
 	}
 	omar.send("POST", lookup, token).want(t, 200, fmt.Sprintf(
-		`{"joined":%q,"group":{"name":"Friends","members":[{"name":"omar","username":"omar"}]}}`, g.ID))
+		`{"joined":%q,"group":{"name":"Friends","members":[{"name":"omar","username":"omar"}]},"forOne":false}`, g.ID))
 	nameless.send("POST", "/api/groups/join", token).wantError(t, 409, "username_missing")
 	for _, body := range []string{`{"token":""}`, `{"token":"x"}`, `{"token":"` + g.ID + `"}`} {
 		for _, b := range []*browser{devi, nobody} {

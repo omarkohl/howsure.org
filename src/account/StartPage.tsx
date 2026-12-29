@@ -35,6 +35,7 @@ import { useKnown } from './table/useKnown'
 import { InTopBar } from '../TopBar'
 import { Button, ErrorText, Page } from '../ui'
 import Split from '../ui/Split'
+import Strangers from './table/Strangers'
 import WhyNot from './table/WhyNot'
 import Outsiders from './table/Outsiders'
 import Unsaved from './Unsaved'
@@ -104,6 +105,8 @@ function Home({ name }: { name: string }) {
   const start = () => {
     const state: NewWith = { with: chosen, isYouIn, table }
     navigate(pathFor('new', import.meta.env.BASE_URL), state)
+    // Each link is for one wager. Whoever got one sits at the table under the name after that
+    change({ chosen: chosen.filter(friend => !friend.invite) })
   }
 
   const problem = tasks.error && (
@@ -213,6 +216,9 @@ function Home({ name }: { name: string }) {
           describe={friend => t('{n} open', { n: openWith([friend]) })}
           onToggle={toggle}
           onClose={() => setIsSearching(false)}
+          extra={(typed, add) => (
+            <Strangers typed={typed} known={[...known, ...chosen]} onInvite={add} />
+          )}
         />
       </>
     )

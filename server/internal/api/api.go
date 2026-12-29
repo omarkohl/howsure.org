@@ -108,6 +108,7 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"POST /api/guests/lookup":                                   a.memberOrNobody(a.lookUpGuest),
 		"POST /api/guests/decline":                                  a.member(a.declineGuest),
 		"POST /api/guests/accept":                                   a.member(a.acceptGuest),
+		"POST /api/people/lookup":                                   a.member(a.findUsername),
 		"GET /api/people":                                           a.member(a.getPeople),
 		"GET /api/pictures":                                         a.member(a.listPictures),
 		"GET /api/pictures/{id}":                                    a.member(a.getPicture),
@@ -140,7 +141,7 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"DELETE /api/groups/{id}/members/{member}":                  a.member(a.removeMember),
 		"POST /api/groups/lookup":                                   a.memberOrNobody(a.lookUpGroup),
 		"POST /api/groups/join":                                     a.member(a.joinGroup),
-		"POST /api/groups/decline":                                  a.member(a.declineGroup),
+		"POST /api/groups/decline":                                  a.memberOrNobody(a.declineGroup),
 		"GET /api/me/stats":                                         a.member(a.getStats),
 	}
 }

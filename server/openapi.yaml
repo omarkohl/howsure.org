@@ -917,7 +917,7 @@ paths:
     post:
       summary: Send a link that the user has made to an email address
       description: |
-        The link is that of an invitation or of a guest. The address is not stored. `too_many_mails`: a user can send 10 a day,
+        The link is that of an invitation to a wager or a group, or of a guest. The address is not stored. `too_many_mails`: a user can send 10 a day,
         an address gets 2 a day, and there is a limit for each connection. `mail_refused`: whoever has the address wants none.
         The answer does not tell whether the address has an account.
       requestBody:
@@ -1051,6 +1051,29 @@ paths:
       summary: Show the initials again
       responses:
         '200': { $ref: '#/components/responses/Pictures' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /people/lookup:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Say whether somebody has a username
+      description: |
+        If nobody has it, the answer is `invalid_input`, as for an invitation. After 20 of these in a day it is
+        `too_many_names`, unless the user is in a common wager or group with the person. It does not tell whether somebody has
+        blocked the user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              additionalProperties: false
+              properties:
+                username: { type: string }
+      responses:
+        '204': { description: Somebody has it }
         default: { $ref: '#/components/responses/Error' }
 
   /blocks:
@@ -1222,20 +1245,27 @@ paths:
       - { $ref: '#/components/parameters/GroupId' }
       - { $ref: '#/components/parameters/Account' }
     post:
-      summary: Invite somebody on their start page, for 7 days
+      summary: Invite one person for 7 days, on their start page or with a link
       description: |
-        Only for admins, and for somebody with whom the user is in a common claim or group. It counts for the 20 invitations
-        of a day (`too_many_invitations`). The user does not hear whether the person has blocked them.
+        Only for admins. With a name instead of a username, the invitation has a link for this one person, which works once.
+        It counts for the 20 invitations of a day (`too_many_invitations`). For a username that nobody has, see
+        `/people/lookup`. The user does not hear whether the person has blocked them.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [username]
-              additionalProperties: false
-              properties:
-                username: { type: string }
+              oneOf:
+                - type: object
+                  required: [username]
+                  additionalProperties: false
+                  properties:
+                    username: { type: string }
+                - type: object
+                  required: [name]
+                  additionalProperties: false
+                  properties:
+                    name: { type: string, description: How the user calls the person }
       responses:
         '200': { $ref: '#/components/responses/Group' }
         default: { $ref: '#/components/responses/Error' }
@@ -1309,9 +1339,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [joined, group]
+                required: [joined, group, forOne]
                 additionalProperties: false
                 properties:
+                  forOne:
+                    {
+                      type: boolean,
+                      description: 'The link is for one person, who can also decline',
+                    }
                   joined:
                     type: [string, 'null']
                     description: The id of the group if the user is in it already
@@ -1347,17 +1382,10 @@ paths:
       - { $ref: '#/components/parameters/Account' }
     post:
       summary: Say no to an invitation
-      description: A second request gets `invitation_over`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [invitation]
-              additionalProperties: false
-              properties:
-                invitation: { $ref: '#/components/schemas/InvitationId' }
+      description: |
+        A second request gets `invitation_over`, and so does the link of the group, which is for everybody. The link for one
+        person works without a login too.
+      requestBody: { $ref: '#/components/requestBodies/InvitedToGroup' }
       responses:
         '204':
           description: Done
@@ -3107,10 +3135,13 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, username, open, expiresAt]
+            required: [id, name, username, token, open, expiresAt]
             additionalProperties: false
             properties:
               id: { $ref: '#/components/schemas/InvitationId' }
+              token:
+                description: For the link `/groups/join#<token>`, if it is for one person of whom only a name is known, and still works
+                type: [string, 'null']
               name: { $ref: '#/components/schemas/PersonName' }
               username: { $ref: '#/components/schemas/PersonUsername' }
               open: { type: boolean, description: False after a no and after 7 days }

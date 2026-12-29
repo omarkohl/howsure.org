@@ -627,6 +627,7 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"group_invitations.expires_at": exported, "group_invitations.group_id": "for the admins it is exported; the user has not joined",
 		"group_invitations.id": number, "group_invitations.inviter_id": exported,
 		"group_invitations.mail_waits": "says only what the server still has to do", "group_invitations.user_id": exported,
+		"group_invitations.name": exported, "group_invitations.token": "whoever has it can join",
 		"group_members.group_id":   number,
 		"group_members.id":         number,
 		"group_members.is_admin":   exported,

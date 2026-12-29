@@ -279,6 +279,7 @@ func TestPrivateNumbersStayPrivate(t *testing.T) {
 func TestStrangersGetTheAnswerForAClaimThatDoesNotExist(t *testing.T) {
 	s := newSite(t)
 	omar, eve := s.user("omar"), s.user("eve")
+	s.user("devi")
 	c := omar.offer(omar.create(rain), roundWith("", byName("devi")))
 	id, invitation := c.ID, c.Waiting.Invitations[0].ID
 	for _, r := range [][3]string{
@@ -494,6 +495,7 @@ func TestARoundStopsWaiting(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			s := newSite(t)
 			omar := s.user("omar")
+			s.user("devi")
 			enough := omar.offer(omar.create(rain), roundWith(baani, byName("devi")))
 			alone := omar.offer(omar.create(rain), roundWith("", byName("devi")))
 			waits := omar.offer(omar.create(rain), roundWith(baani, byName("devi")))
@@ -541,6 +543,7 @@ func TestARoundStopsWaiting(t *testing.T) {
 func TestAWrongClockDoesNotStartARound(t *testing.T) {
 	s := newSite(t)
 	omar := s.user("omar")
+	s.user("devi")
 	c := omar.offer(omar.create(rain), roundWith(baani, byName("devi")))
 	now := s.time()
 	if err := claims.New(s.store, s.time).ConcludeRounds(t.Context(), now, now.AddDate(1, 0, 0)); err != nil {
@@ -807,8 +810,8 @@ func TestWithdrawingARound(t *testing.T) {
 	}
 }
 
-// Nobody can find out with an invitation who has an account.
-func TestInvitingSaysNothingAboutAccounts(t *testing.T) {
+// Nobody can find out with an invitation whether an address has an account.
+func TestInvitingSaysNothingAboutAddresses(t *testing.T) {
 	s := newSite(t)
 	omar := s.user("omar")
 	s.user("devi")
@@ -826,9 +829,9 @@ func TestInvitingSaysNothingAboutAccounts(t *testing.T) {
 		}
 		return regexp.MustCompile(fmt.Sprintf(`"(participant|proposer)":%d\b`, created.Participants[0].ID)).ReplaceAllString(all, "YOU")
 	}
-	known, unknown := shape(byMail("Devi@example.org"), byName("devi")), shape(byMail("nobody@example.org"), byName("nobo"))
-	if want := strings.ReplaceAll(known, `"devi"`, `"nobo"`); want != unknown {
-		t.Errorf("with an account:\n%s\nwithout:\n%s", want, unknown)
+	known, unknown := shape(byMail("Devi@example.org"), byName("devi")), shape(byMail("nobody@example.org"), byName("devi"))
+	if known != unknown {
+		t.Errorf("with an account:\n%s\nwithout:\n%s", known, unknown)
 	}
 	// The same person twice, but that is nothing to tell either
 	omar.offer(omar.create(rain), roundWith("", byMail("devi@example.org"), byName("devi")))
@@ -920,6 +923,7 @@ func TestAtMostEightPeople(t *testing.T) {
 func TestInvitationsThatAreRefused(t *testing.T) {
 	s := newSite(t)
 	omar := s.user("omar")
+	s.user("baani")
 	c := omar.create(rain)
 	path := "/api/claims/" + c.ID
 	for message, body := range map[string]string{

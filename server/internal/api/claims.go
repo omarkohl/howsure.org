@@ -139,7 +139,7 @@ func (a *API) deleteEntry(w http.ResponseWriter, r *http.Request, user store.Use
 
 func (a *API) addRound(w http.ResponseWriter, r *http.Request, user store.User) {
 	var round claims.NewRound
-	if !readJSON(w, r, &round) {
+	if !readJSON(w, r, &round) || !a.usersExist(w, r, user, usernamesIn(round.Invitations...)...) {
 		return
 	}
 	claim, err := a.Claims.AddRound(r.Context(), user.ID, r.PathValue("id"), round)
