@@ -139,7 +139,6 @@ func (t *Tx) forgetDeletedEntries() error {
 // Withdrawal is what a group sees of a log that was withdrawn.
 type Withdrawal struct {
 	Known
-	UserID      int64
 	SharedAt    time.Time
 	WithdrawnAt time.Time
 }

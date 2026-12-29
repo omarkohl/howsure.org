@@ -322,19 +322,15 @@ func TestOldInvitationsToGroupsAreDeleted(t *testing.T) {
 	}
 }
 
-// Whoever is invited sees who it is, also if the two have nothing in common any more.
-func TestThePictureOfWhoeverInvitesToAGroup(t *testing.T) {
+// An invitation shows the username only, like every one from somebody with whom one has nothing in common.
+func TestAnInvitationToAGroupShowsNoPicture(t *testing.T) {
 	s := newSite(t)
 	omar, devi := s.user("omar"), s.user("devi")
 	common := s.groupOf(omar, devi)
 	omar.send("PUT", "/api/me/picture", jpegOf(t, 64, 64)).ok(t)
 	omar.inviteTo(omar.newGroup("Friends"), "devi").group(t)
 	devi.removeMember(devi.getGroup(common), "devi").want(t, 204, "")
-	if _, sees := devi.pictures(t)["omar"]; !sees {
-		t.Error("devi does not see it")
-	}
-	devi.send("POST", declineGroup, devi.invitationTo()).want(t, 204, "")
 	if _, sees := devi.pictures(t)["omar"]; sees {
-		t.Error("devi still sees it")
+		t.Error("devi sees it")
 	}
 }

@@ -188,7 +188,7 @@ func (c *Claims) Export(ctx context.Context, user int64) (all []Exported, receiv
 			return err
 		}
 		for _, i := range invitations {
-			inviter, err := inviterOf(tx, i)
+			inviter, err := inviterFor(tx, user, i)
 			if err != nil {
 				return err
 			}

@@ -33,7 +33,11 @@ func (g *Groups) LookUp(ctx context.Context, user int64, which claims.Invited) (
 		}
 		offer.Group = &Offered{Name: found.Name, Members: []claims.Person{}}
 		for _, m := range found.members {
-			offer.Group.Members = append(offer.Group.Members, claims.PersonOf(m.Known))
+			person, err := claims.PersonFor(tx, user, m.Known)
+			if err != nil {
+				return err
+			}
+			offer.Group.Members = append(offer.Group.Members, person)
 		}
 		return nil
 	})

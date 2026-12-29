@@ -118,7 +118,9 @@ func (c *Claims) LookUpGuest(ctx context.Context, user int64, token string) (off
 		if err != nil {
 			return err
 		}
-		offer.Inviter = PersonOf(store.Known{Username: owner.Username, DisplayName: owner.DisplayName})
+		if offer.Inviter, err = PersonFor(tx, user, knownOf(owner)); err != nil {
+			return err
+		}
 		if user == 0 {
 			return nil
 		}

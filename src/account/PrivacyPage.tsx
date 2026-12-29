@@ -68,7 +68,7 @@ export default function PrivacyPage() {
           <li>{t('Nobody sees your email address.')}</li>
           <li>
             {t(
-              'If you choose a picture, people in your groups and wagers see it, and those whom you invite by username. Everybody else sees nothing, not even that you have one.'
+              'Your name and your picture are only for people who are in a group with you, or were in a wager with you that has started. Everybody else sees your username, for example in an invitation.'
             )}
           </li>
           <li>

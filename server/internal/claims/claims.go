@@ -267,6 +267,9 @@ func (c *Claims) look(tx *store.Tx, viewer int64, id string) (found claim, may R
 	if found.groups, err = tx.GroupsOfClaim(id, viewer); err != nil {
 		return claim{}, Rights{}, err
 	}
+	if err := found.hideNames(tx, viewer); err != nil {
+		return claim{}, Rights{}, err
+	}
 	found.proposals = slices.DeleteFunc(found.proposals, func(p store.Proposal) bool { return isExpired(p, c.now()) })
 	may, visible := rightsOf(viewer, found, c.now())
 	if !visible {

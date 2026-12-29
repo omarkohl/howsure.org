@@ -620,7 +620,7 @@ func TestNobodyTakesAChangedName(t *testing.T) {
 		t.Errorf("%d invitations", n)
 	}
 	omar.send("PUT", "/api/blocks/devi", "").wantError(t, 404, "not_found")
-	blocked := `{"people":[{"name":"Devi","username":"devi-2"}]}`
+	blocked := `{"people":[{"name":"devi-2","username":"devi-2"}]}`
 	omar.send("PUT", "/api/blocks/devi-2", "").want(t, 200, blocked)
 	omar.send("DELETE", "/api/blocks/devi", "").want(t, 200, blocked)
 

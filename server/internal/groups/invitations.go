@@ -31,11 +31,11 @@ func (g *Groups) Invite(ctx context.Context, user int64, id, username string) (V
 		if found.member(other) != nil {
 			return claims.InvalidError{Message: fmt.Sprintf("%s is in the group already.", name)}
 		}
-		knows, err := tx.Knows(user, other)
+		connected, err := tx.AreConnected(user, other)
 		switch {
 		case err != nil:
 			return err
-		case !knows:
+		case !connected:
 			return claims.InvalidError{Message: "Here you can only invite people with whom you share a wager or a group. Send others the link."}
 		case len(found.members) >= maxMembers:
 			return ErrFull

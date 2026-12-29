@@ -326,7 +326,7 @@ func (c *Claims) openInvitationsTo(tx *store.Tx, user int64) ([]Received, error)
 		}
 		// "Somebody invites you" would say nothing. The link still works after the inviter has deleted the account
 		if i.InviterID != 0 && found.isOpen(i, c.now()) && found.participant(user) == 0 {
-			inviter, err := inviterOf(tx, i)
+			inviter, err := inviterFor(tx, user, i)
 			if err != nil {
 				return nil, err
 			}
@@ -340,21 +340,35 @@ func (c *Claims) openInvitationsTo(tx *store.Tx, user int64) ([]Received, error)
 func (c *Claims) openGroupInvitationsTo(tx *store.Tx, user int64) ([]Received, error) {
 	list := []Received{}
 	invitations, err := tx.GroupInvitationsTo(user)
+	if err != nil {
+		return nil, err
+	}
 	for _, i := range invitations {
 		if i.IsOpen(c.now()) {
-			list = append(list, Received{i.ID, PersonOf(i.Inviter), i.CreatedAt.Unix(), i.ExpiresAt.Unix()})
+			inviter, err := PersonFor(tx, user, i.Inviter)
+			if err != nil {
+				return nil, err
+			}
+			list = append(list, Received{i.ID, inviter, i.CreatedAt.Unix(), i.ExpiresAt.Unix()})
 		}
 	}
-	return list, err
+	return list, nil
 }
 
-// inviterOf is without names if the account is deleted.
-func inviterOf(tx *store.Tx, i store.Invitation) (Person, error) {
+// inviterFor is without names if the account is deleted.
+func inviterFor(tx *store.Tx, viewer int64, i store.Invitation) (Person, error) {
 	if i.InviterID == 0 {
 		return Person{}, nil
 	}
 	u, err := tx.User(i.InviterID)
-	return personOf(store.Participant{Username: u.Username, DisplayName: u.DisplayName}), err
+	if err != nil {
+		return Person{}, err
+	}
+	return PersonFor(tx, viewer, knownOf(u))
+}
+
+func knownOf(u store.User) store.Known {
+	return store.Known{UserID: u.ID, Username: u.Username, DisplayName: u.DisplayName}
 }
 
 // Offer is what an invitation is about.
@@ -399,7 +413,7 @@ func (c *Claims) LookUp(ctx context.Context, user int64, which Invited) (offer O
 		if err != nil {
 			return err
 		}
-		if offer.Inviter, err = inviterOf(tx, invitation); err != nil {
+		if offer.Inviter, err = inviterFor(tx, user, invitation); err != nil {
 			return err
 		}
 		if user == 0 {
@@ -410,6 +424,9 @@ func (c *Claims) LookUp(ctx context.Context, user int64, which Invited) (offer O
 		}
 		if found.participant(user) != 0 {
 			offer.Joined = &found.ID
+		}
+		if err := found.hideNames(tx, user); err != nil {
+			return err
 		}
 		offer.Claim = found.offered(user, invitation.ID, now)
 		return nil

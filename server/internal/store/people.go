@@ -176,34 +176,19 @@ func (t *Tx) HasBlocked(user, other int64) (blocked bool, err error) {
 
 // Known is somebody whom a user can choose from a list.
 type Known struct {
+	UserID                int64
 	Username, DisplayName string
 	Since                 time.Time // when the user has blocked them; zero in PartnersOf
 }
 
 // BlockedBy returns whom a user has blocked, by username.
 func (t *Tx) BlockedBy(user int64) ([]Known, error) {
-	return many(t, `SELECT ifnull(username, ''), ifnull(display_name, ''), blocks.created_at
+	return many(t, `SELECT users.id, ifnull(username, ''), ifnull(display_name, ''), blocks.created_at
 		FROM blocks JOIN users ON users.id = blocked_id WHERE user_id = ? ORDER BY username`, []any{user},
 		func(rows *sql.Rows) (k Known, err error) {
 			var since int64
-			err = rows.Scan(&k.Username, &k.DisplayName, &since)
+			err = rows.Scan(&k.UserID, &k.Username, &k.DisplayName, &since)
 			k.Since = time.Unix(since, 0)
 			return k, err
 		})
-}
-
-// PartnersOf returns with whom a user has been in a revealed round, the latest first, without those whom the
-// user has blocked.
-func (t *Tx) PartnersOf(user int64) ([]Known, error) {
-	return many(t, `SELECT username, ifnull(display_name, '')
-		FROM participants AS me
-		JOIN round_participants AS mine ON mine.participant_id = me.id
-		JOIN rounds ON rounds.id = mine.round_id AND revealed_at IS NOT NULL
-		JOIN round_participants AS theirs ON theirs.round_id = rounds.id
-		JOIN participants AS they ON they.id = theirs.participant_id
-		JOIN users ON users.id = they.user_id
-		WHERE me.user_id = ?1 AND users.id <> ?1
-			AND NOT EXISTS (SELECT 1 FROM blocks WHERE user_id = ?1 AND blocked_id = users.id)
-		GROUP BY users.id ORDER BY max(revealed_at) DESC, username`, []any{user},
-		func(rows *sql.Rows) (k Known, err error) { return k, rows.Scan(&k.Username, &k.DisplayName) })
 }

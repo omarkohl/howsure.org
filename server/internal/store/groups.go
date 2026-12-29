@@ -18,7 +18,6 @@ type Group struct {
 type Member struct {
 	Known
 	ID       int64 // stays while the person is in the group
-	UserID   int64
 	IsAdmin  bool
 	JoinedAt time.Time
 }

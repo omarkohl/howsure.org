@@ -27,8 +27,8 @@ const privacy = {
   'Nobody sees the numbers and notes that you saved for yourself, before or after it, unless you share them with a group. If you make your own copy of a wager, the others in it do not see that, or what is in it. Only the groups with which you share your numbers do, also what you add there. If you leave a wager, the others in it see that you have left.':
     'Niemand sieht die Zahlen und Notizen, die du davor oder danach für dich gespeichert hast, außer du teilst sie mit einer Gruppe. Wenn du eine eigene Kopie einer Wette machst, sehen die anderen darin weder das noch den Inhalt. Das sehen nur die Gruppen, mit denen du deine Zahlen teilst, auch was du dort hinzufügst. Wenn du eine Wette verlässt, sehen die anderen darin das.',
   'Nobody sees your email address.': 'Niemand sieht deine E-Mail-Adresse.',
-  'If you choose a picture, people in your groups and wagers see it, and those whom you invite by username. Everybody else sees nothing, not even that you have one.':
-    'Wenn du ein Bild auswählst, sehen es die Leute in deinen Gruppen und Wetten und alle, die du mit ihrem Benutzernamen einlädst. Alle anderen sehen nichts, nicht einmal, dass du eins hast.',
+  'Your name and your picture are only for people who are in a group with you, or were in a wager with you that has started. Everybody else sees your username, for example in an invitation.':
+    'Deinen Namen und dein Bild sehen nur Leute, die mit dir in einer Gruppe sind oder mit dir in einer Wette waren, die begonnen hat. Alle anderen sehen deinen Benutzernamen, zum Beispiel in einer Einladung.',
   'If you invite somebody by email address or username, the site does not tell you whether they have an account. Nor does it tell people that you have blocked them.':
     'Wenn du jemanden mit E-Mail-Adresse oder Benutzernamen einlädst, sagt dir die Website nicht, ob die Person ein Konto hat. Sie sagt auch niemandem, dass du ihn blockiert hast.',
   'What do the others in a group see?': 'Was sehen die anderen in einer Gruppe?',

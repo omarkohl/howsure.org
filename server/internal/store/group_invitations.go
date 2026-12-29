@@ -69,6 +69,7 @@ func (t *Tx) groupInvitations(where string, arg any) ([]GroupInvitation, error) 
 			var declined sql.NullInt64
 			err = rows.Scan(&i.ID, &i.GroupID, &i.UserID, &i.User.Username, &i.User.DisplayName,
 				&i.InviterID, &i.Inviter.Username, &i.Inviter.DisplayName, &created, &expires, &declined)
+			i.User.UserID, i.Inviter.UserID = i.UserID, i.InviterID
 			i.CreatedAt, i.ExpiresAt, i.DeclinedAt = time.Unix(created, 0), time.Unix(expires, 0), timeOrZero(declined)
 			return i, err
 		})
@@ -90,15 +91,6 @@ func (t *Tx) ForgetGroupInvitation(group string, user int64) error {
 // DeleteGroupInvitations deletes those that nobody could use any more at the given time.
 func (t *Tx) DeleteGroupInvitations(before time.Time) error {
 	return t.exec(`DELETE FROM group_invitations WHERE expires_at <= ?`, before.Unix())
-}
-
-// Knows says whether two users are in a common claim or group.
-func (t *Tx) Knows(user, other int64) (knows bool, err error) {
-	err = t.one(`SELECT EXISTS (SELECT 1 FROM participants AS mine JOIN participants AS theirs USING (claim_id)
-			WHERE mine.user_id = ?1 AND theirs.user_id = ?2)
-		OR EXISTS (SELECT 1 FROM group_members AS mine JOIN group_members AS theirs USING (group_id)
-			WHERE mine.user_id = ?1 AND theirs.user_id = ?2)`, []any{user, other}, &knows)
-	return knows, err
 }
 
 // NextGroupInvitationMail is like NextInvitationMail. There is no token: only the invited account can use the id.

@@ -73,8 +73,12 @@ func (g *Groups) Export(ctx context.Context, user int64) (list []Exported, recei
 					return err
 				}
 				for _, i := range invitations {
+					person, err := claims.PersonFor(tx, user, i.User)
+					if err != nil {
+						return err
+					}
 					e.Invited = append(e.Invited, ExportedInvited{
-						claims.PersonOf(i.User), i.CreatedAt.UTC(), i.ExpiresAt.UTC(), i.IsOpen(g.now()),
+						person, i.CreatedAt.UTC(), i.ExpiresAt.UTC(), i.IsOpen(g.now()),
 					})
 				}
 			}
@@ -85,7 +89,11 @@ func (g *Groups) Export(ctx context.Context, user int64) (list []Exported, recei
 			return err
 		}
 		for _, i := range invitations {
-			r := claims.ExportedReceived{Inviter: claims.PersonOf(i.Inviter), CreatedAt: i.CreatedAt.UTC(), ExpiresAt: i.ExpiresAt.UTC()}
+			inviter, err := claims.PersonFor(tx, user, i.Inviter)
+			if err != nil {
+				return err
+			}
+			r := claims.ExportedReceived{Inviter: inviter, CreatedAt: i.CreatedAt.UTC(), ExpiresAt: i.ExpiresAt.UTC()}
 			if !i.DeclinedAt.IsZero() {
 				at := i.DeclinedAt.UTC()
 				r.DeclinedAt = &at

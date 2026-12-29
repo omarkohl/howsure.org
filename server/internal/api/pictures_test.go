@@ -48,18 +48,9 @@ func TestWhoSeesAPicture(t *testing.T) {
 
 	devi.send("GET", "/api/pictures/"+own, "").wantError(t, http.StatusNotFound, "not_found")
 	omar.offer(omar.create(rain), roundWith(baani, byName("devi")))
-	if devi.pictures(t)["omar"] != own {
-		t.Error("whoever is invited does not see who it is")
-	}
-	devi.send("PUT", "/api/me/picture", jpegOf(t, 64, 64)).ok(t)
-	if _, sees := omar.pictures(t)["devi"]; sees {
-		t.Error("an invitation alone shows the picture of somebody who has not answered")
-	}
-	devi.send("PUT", "/api/blocks/omar", "").ok(t)
 	if _, sees := devi.pictures(t)["omar"]; sees {
-		t.Error("devi has blocked omar, and still hears of the invitation")
+		t.Error("anybody could show their picture with an invitation")
 	}
-	devi.send("DELETE", "/api/blocks/omar", "").ok(t)
 
 	g := omar.newGroup("Choir")
 	chau.send("POST", "/api/groups/join", omar.linkTo(g)).ok(t)

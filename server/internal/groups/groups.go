@@ -210,7 +210,11 @@ func (g *Groups) load(tx *store.Tx, user int64, id string) (View, error) {
 			return View{}, err
 		}
 		for _, i := range invitations {
-			v.Invited = append(v.Invited, Invited{i.ID, claims.PersonOf(i.User), i.IsOpen(now), i.ExpiresAt.Unix()})
+			person, err := claims.PersonFor(tx, user, i.User)
+			if err != nil {
+				return View{}, err
+			}
+			v.Invited = append(v.Invited, Invited{i.ID, person, i.IsOpen(now), i.ExpiresAt.Unix()})
 		}
 	}
 	if v.Shared, err = g.claims.SharedWith(tx, user, id); err != nil {

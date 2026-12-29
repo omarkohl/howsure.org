@@ -376,7 +376,8 @@ func (t *Tx) ClaimsOf(user int64, wagers bool, endAfter time.Time) ([]Summary, e
 			ifnull(stakes, ''), claims.created_at, result_outcome_id, known_on, known_at,
 			resolved_at, resolved_made_at, coalesce(entries.made_at, entries.created_at, claims.created_at), (
 				SELECT sum(payout) FROM round_participants WHERE participant_id = participants.id), (
-				SELECT json_group_array(coalesce(display_name, username, guest_name) ORDER BY others.id)
+				SELECT json_group_array(coalesce(iif(`+connected(`participants.user_id`, `others.user_id`)+`, display_name, NULL),
+					username, guest_name) ORDER BY others.id)
 				FROM participants AS others LEFT JOIN users ON users.id = others.user_id
 				WHERE others.claim_id = claims.id AND others.id <> participants.id), (
 				SELECT json_group_array(username ORDER BY others.id)

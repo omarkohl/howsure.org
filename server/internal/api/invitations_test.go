@@ -218,7 +218,7 @@ func TestAWaitingRound(t *testing.T) {
 		t.Errorf("devi sees %s\nwant %s", got, want)
 	}
 
-	if p := c.Participants[2]; p.Kind != "account" || *p.Name != "Devi K." || *p.Username != "devi" {
+	if p := c.Participants[2]; p.Kind != "account" || *p.Name != "devi" || *p.Username != "devi" {
 		t.Errorf("devi is %+v", p)
 	}
 	if len(c.Rounds) != 0 || *c.Stakes != "eur" {
@@ -232,7 +232,7 @@ func TestAWaitingRound(t *testing.T) {
 		t.Errorf("devi may %+v", may)
 	}
 	list := omar.list("wagers", "open")
-	if len(list) != 1 || !list[0].Waiting || list[0].Probabilities[0] != 8123 || *list[0].Others[1] != "Devi K." {
+	if len(list) != 1 || !list[0].Waiting || list[0].Probabilities[0] != 8123 || *list[0].Others[1] != "devi" {
 		t.Errorf("list %+v", list)
 	}
 	if list := devi.list("wagers", "open"); len(list) != 1 || !list[0].Waiting || list[0].Probabilities[0] != 3456 ||
@@ -329,7 +329,7 @@ func TestLookingAtAnInvitation(t *testing.T) {
 	c := omar.offer(omar.create(with(rain, `"details":"In Berlin","expectedOn":"2027-02-28"`)),
 		roundWith(baani, byLink("Devi"), byLink("My brother")))
 
-	const inviter = `{"inviter":{"name":"Omar K.","username":"omar"},"joined":null,"claim":`
+	const inviter = `{"inviter":{"name":"omar","username":"omar"},"joined":null,"claim":`
 	s.browser().send("POST", "/api/invitations/lookup", token(c, 0)).want(t, 200, inviter+`null}`)
 	unnamed := s.browser() // no username yet
 	unnamed.logIn("new@example.org")
@@ -338,7 +338,7 @@ func TestLookingAtAnInvitation(t *testing.T) {
 	offer := devi.offerOf(token(c, 0))
 	devi.send("POST", "/api/invitations/lookup", token(c, 0)).want(t, 200, inviter+fmt.Sprintf(
 		`{"text":"It rains tomorrow","details":"In Berlin","expectedOn":"2027-02-28","stakes":"eur","outcomes":["Yes","No"],`+
-			`"people":[{"kind":"account","name":"Omar K.","username":"omar"},{"kind":"guest","name":"Baani","username":null}],`+
+			`"people":[{"kind":"account","name":"omar","username":"omar"},{"kind":"guest","name":"Baani","username":null}],`+
 			`"invited":["My brother"],"groups":[],"terms":%q}}`, offer.Claim.Terms))
 	devi.send("POST", "/api/invitations/lookup", token(c, 0), "X-Account", omar.key()).wantError(t, 409, "other_account")
 

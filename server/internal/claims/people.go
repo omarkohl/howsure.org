@@ -11,7 +11,10 @@ import (
 func (c *Claims) People(ctx context.Context, user int64) (list []Person, err error) {
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
 		known, err := tx.PartnersOf(user)
-		list = personsOf(known)
+		if err != nil {
+			return err
+		}
+		list, err = personsFor(tx, user, known)
 		return err
 	})
 	return list, err
@@ -19,8 +22,7 @@ func (c *Claims) People(ctx context.Context, user int64) (list []Person, err err
 
 func (c *Claims) Blocked(ctx context.Context, user int64) (list []Person, err error) {
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
-		known, err := tx.BlockedBy(user)
-		list = personsOf(known)
+		list, err = blockedBy(tx, user)
 		return err
 	})
 	return list, err
@@ -55,22 +57,68 @@ func (c *Claims) setBlocked(ctx context.Context, user int64, username string, se
 		if err := set(tx, other); err != nil {
 			return err
 		}
-		known, err := tx.BlockedBy(user)
-		list = personsOf(known)
+		list, err = blockedBy(tx, user)
 		return err
 	})
 	return list, err
 }
 
-func personsOf(known []store.Known) []Person {
-	list := []Person{}
-	for _, k := range known {
-		list = append(list, PersonOf(k))
+func blockedBy(tx *store.Tx, user int64) ([]Person, error) {
+	known, err := tx.BlockedBy(user)
+	if err != nil {
+		return nil, err
 	}
-	return list
+	return personsFor(tx, user, known)
 }
 
-// PersonOf is somebody with an account.
+func personsFor(tx *store.Tx, viewer int64, known []store.Known) ([]Person, error) {
+	list := []Person{}
+	for _, k := range known {
+		person, err := PersonFor(tx, viewer, k)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, person)
+	}
+	return list, nil
+}
+
+// PersonFor is somebody with an account whom the viewer may not be connected with: then it has no display name. Without a
+// login, the viewer is 0.
+func PersonFor(tx *store.Tx, viewer int64, k store.Known) (Person, error) {
+	if k.DisplayName != "" && k.UserID != viewer {
+		connected, err := tx.AreConnected(viewer, k.UserID)
+		if err != nil {
+			return Person{}, err
+		}
+		if !connected {
+			k.DisplayName = ""
+		}
+	}
+	return PersonOf(k), nil
+}
+
+// hideNames is PersonFor for all people in the claim.
+func (c claim) hideNames(tx *store.Tx, viewer int64) error {
+	if c.hasStarted() && c.takesPart(viewer) {
+		return nil // all are connected
+	}
+	for i, p := range c.participants {
+		if p.DisplayName == "" || p.UserID == viewer {
+			continue
+		}
+		connected, err := tx.AreConnected(viewer, p.UserID)
+		if err != nil {
+			return err
+		}
+		if !connected {
+			c.participants[i].DisplayName = ""
+		}
+	}
+	return nil
+}
+
+// PersonOf is somebody with an account, for those who are connected with them. See PersonFor.
 func PersonOf(k store.Known) Person {
 	name := k.DisplayName
 	if name == "" {

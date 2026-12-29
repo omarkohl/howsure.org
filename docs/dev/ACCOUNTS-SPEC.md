@@ -968,7 +968,7 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
   username must be there too, wherever somebody chooses or accepts a person: a display name is not unique,
   so anybody can call themselves Bob. In a wager the display name is enough, unless two people have the same.
   Only a username finds somebody new, so nobody can look for strangers by their name. The list has those with
-  whom the user was in a revealed round, the latest first, and nobody whom the user has blocked. It does not
+  whom the user was in a wager that has started, the latest first, and nobody whom the user has blocked. It does not
   show who has blocked the user.
 - The answer is the same in all cases: "If they have an account they will see it. Otherwise send
   them this link." The label is the username or name as typed; for an address it is "Invited by
@@ -992,11 +992,20 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
   invitation to the same claim is refused.
 - Declining a link needs no login: nobody should have to create an account to say no.
 
+### Who sees the display name and the picture
+
+- Two users are **connected** if they share a group, or were both in a wager that has started. They see each other's
+  display name and picture. Everybody else sees the username, wherever there is a person: in invitations, behind links, in a
+  wager that a group sees, in the list of blocked people.
+- Open invitations and wagers that wait do not connect: anybody can make them, and a display name can say anything.
+- To leave the only common group disconnects, unless there was a wager. A block changes nothing.
+- The rule is `connected` in `internal/store/connections.go`, for all answers. `claims.PersonFor` and `hideNames` use it.
+
 ### Profile pictures
 
 - Without a picture, a face shows the initials. Guests have none.
-- Seen by: people in a common group or claim, and whoever has an open invitation from the user by username or email
-  address. For everybody else, `GET /pictures/{id}` answers "not found". The page of a link before the login shows initials.
+- Seen by whoever is [connected](#who-sees-the-display-name-and-the-picture) with the user. For everybody else,
+  `GET /pictures/{id}` answers "not found".
 - The browser cuts out the middle and makes it 256 x 256 pixels. The server takes only a small square JPEG and encodes
   it again, so nothing goes along that a camera has added, such as the place (`internal/pictures`).
 - Each picture has another id, so browsers keep it for a week. It is in the export, and goes with the account.
@@ -1469,7 +1478,7 @@ CREATE INDEX group_invitations_inviter ON group_invitations (inviter_id);
 - The join link `/groups/join#<token>` works for several people, 7 days long. Any admin can make a
   new one, which ends the old one, and all admins see it. It shows the name of the group and who is in it only after
   logging in; before that, only that it works. A new group has no link.
-- **Invitation in the app**: an admin picks somebody with whom they share a claim or a group (`Knows`). The answer for others is the
+- **Invitation in the app**: an admin picks somebody with whom they are [connected](#who-sees-the-display-name-and-the-picture). The answer for others is the
   same as for a name that nobody has; these need the link. It is on the start page of the person for 7 days, with who invites but
   not to which group. The id works only for the invited account (`/groups/join#invitation=<id>`), so there is no token.
   - It counts for the 20 invitations of a day. The mail has the setting, the limits and the link to turn it off of the invitations
