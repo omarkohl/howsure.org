@@ -63,14 +63,21 @@ func (r *Reminders) take(ctx context.Context, without []int64) (next outgoing, e
 // message does not say what the claim is: a phone shows mails also while it is locked.
 func (r *Reminders) message(due store.Reminder, token string) mail.Message {
 	language := mail.Language(due.Language)
-	kind, subject := language.Of("prediction", "Vorhersage"), language.Of("Do you know the result of your prediction?", "Kennst du das Ergebnis deiner Vorhersage?")
+	kind := language.Of("prediction", "Vorhersage", "predicción", "une prédiction")
+	subject := language.Of("Do you know the result of your prediction?", "Kennst du das Ergebnis deiner Vorhersage?",
+		"¿Conoces el resultado de tu predicción?", "Connais-tu le résultat de ta prédiction ?")
 	if due.IsWager {
-		kind, subject = language.Of("wager", "Wette"), language.Of("Do you know the result of your wager?", "Kennst du das Ergebnis deiner Wette?")
+		kind = language.Of("wager", "Wette", "apuesta", "un pari")
+		subject = language.Of("Do you know the result of your wager?", "Kennst du das Ergebnis deiner Wette?",
+			"¿Conoces el resultado de tu apuesta?", "Connais-tu le résultat de ton pari ?")
 	}
 	what := language.Of("Say what happened, or choose a later day if it is not known yet",
-		"Sag, was passiert ist, oder wähle einen späteren Tag, wenn es noch nicht bekannt ist")
+		"Sag, was passiert ist, oder wähle einen späteren Tag, wenn es noch nicht bekannt ist",
+		"Di qué pasó, o elige un día posterior si aún no se sabe",
+		"Dis ce qui s'est passé, ou choisis un jour plus tard si on ne le sait pas encore")
 	if due.IsShared { // the day is not everybody's to choose
-		what = language.Of("If you know what happened, say so", "Wenn du weißt, was passiert ist, sag es")
+		what = language.Of("If you know what happened, say so", "Wenn du weißt, was passiert ist, sag es",
+			"Si sabes qué pasó, dilo", "Si tu sais ce qui s'est passé, dis-le")
 	}
 	day := due.ExpectedOn
 	if date, err := time.Parse(time.DateOnly, day); err == nil {
@@ -83,9 +90,13 @@ func (r *Reminders) message(due store.Reminder, token string) mail.Message {
 			"You have a %s whose result you expected on %s.\n\n"+
 				"%s:\n%s/wagers/%s\n",
 			"Du hast eine %s, deren Ergebnis du am %s erwartet hast.\n\n"+
-				"%s:\n%s/wagers/%s\n"),
+				"%s:\n%s/wagers/%s\n",
+			"Tienes una %s cuyo resultado esperabas el %s.\n\n"+
+				"%s:\n%s/wagers/%s\n",
+			"Tu as %s dont tu attendais le résultat le %s.\n\n"+
+				"%s :\n%s/wagers/%s\n"),
 			kind, day, what, r.baseURL, due.ClaimID) + mail.Footer(language, r.baseURL, mail.HasAccount(language),
-			mail.TurnedOffWith(language, language.Of("mails like this one", "solchen Mails"), r.baseURL+"/reminders#"+token)),
+			mail.TurnedOffWith(language, language.Of("mails like this one", "solchen Mails", "correos como este", "d'e-mails comme celui-ci"), r.baseURL+"/reminders#"+token)),
 		Unsubscribe: UnsubscribeURL(r.baseURL, "reminders", token),
 	}
 }

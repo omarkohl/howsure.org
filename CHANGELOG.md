@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Spanish and French, for the app and the mails
 - Admins of a group invite anybody by username: they see the invitation on their start page and get a mail, as with wagers. For somebody without an account there is a link for one person, which can go by mail
 - “Enter their numbers myself”, for somebody who has the link to a wager but does not want an account now. The link goes on working: with it, they can take over the wager later
 - Every mail ends with what HowSure is, why you got it, how to turn such mails off, and links to the privacy page and the contact. Mail programs can offer their own button to unsubscribe

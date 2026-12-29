@@ -7,6 +7,7 @@ import {
   type Ref,
 } from 'react'
 import { FIELD, PAGE_WIDTH } from './looks'
+import { t } from '../i18n'
 
 export function Page({
   title,
@@ -135,7 +136,7 @@ function Label({ id, optional, children }: { id: string; optional: boolean; chil
       className={`block text-sm font-medium ${optional ? 'text-gray-600' : 'text-gray-900'}`}
     >
       {children}
-      {optional && ' (optional)'}
+      {optional && ` ${t('(optional)')}`}
     </label>
   )
 }

@@ -38,7 +38,7 @@ export const OMAR = {
   remindResult: true,
   mailInvitation: true,
   mailResult: true,
-  language: 'en' as 'en' | 'de' | null,
+  language: 'en' as 'en' | 'de' | 'es' | 'fr' | null,
   stakes: null as string | null,
   amount: null as number | null,
   shortcuts: false,

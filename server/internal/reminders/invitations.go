@@ -83,8 +83,9 @@ func (q *Queue) invitationMessage(m store.InvitationMail, token string) mail.Mes
 	language := mail.Language(m.Language)
 	until := m.ExpiresAt.UTC()
 	return mail.Message{
-		To:      m.Email,
-		Subject: m.Sender + language.Of(" invites you to a wager", " lädt dich zu einer Wette ein"),
+		To: m.Email,
+		Subject: m.Sender + language.Of(" invites you to a wager", " lädt dich zu einer Wette ein",
+			" te invita a una apuesta", " t'invite à un pari"),
 		Body: fmt.Sprintf(language.Of(
 			"The user %s invites you to a wager on HowSure.\n\n"+
 				"See what it is about, and join or decline:\n%s/join#%s\n\n"+
@@ -93,7 +94,15 @@ func (q *Queue) invitationMessage(m store.InvitationMail, token string) mail.Mes
 			"%s lädt dich auf HowSure zu einer Wette ein.\n\n"+
 				"Sieh nach, worum es geht, und mach mit oder lehne ab:\n%s/join#%s\n\n"+
 				"Dieser Link funktioniert bis %s UTC.\n\n"+
-				"Wenn du %[1]s nicht kennst, ignoriere diese Mail. In deinem Konto kannst du Leute blockieren.\n"),
+				"Wenn du %[1]s nicht kennst, ignoriere diese Mail. In deinem Konto kannst du Leute blockieren.\n",
+			"%s te invita a una apuesta en HowSure.\n\n"+
+				"Mira de qué trata, y participa o recházala:\n%s/join#%s\n\n"+
+				"Este enlace funciona hasta el %s UTC.\n\n"+
+				"Si no conoces a %[1]s, ignora este correo. En tu cuenta puedes bloquear a personas.\n",
+			"%s t'invite à un pari sur HowSure.\n\n"+
+				"Vois de quoi il s'agit, et participe ou refuse :\n%s/join#%s\n\n"+
+				"Ce lien fonctionne jusqu'au %s UTC.\n\n"+
+				"Si tu ne connais pas %[1]s, ignore cet e-mail. Tu peux bloquer des personnes dans ton compte.\n"),
 			m.Sender, q.baseURL, m.Token, language.Day(until)+until.Format(", 15:04")) + q.invitationFooter(language, token),
 		Unsubscribe: UnsubscribeURL(q.baseURL, "invitations", token),
 	}
@@ -104,8 +113,9 @@ func (q *Queue) groupInvitationMessage(m store.InvitationMail, token string) mai
 	language := mail.Language(m.Language)
 	until := m.ExpiresAt.UTC()
 	return mail.Message{
-		To:      m.Email,
-		Subject: m.Sender + language.Of(" invites you to a group", " lädt dich in eine Gruppe ein"),
+		To: m.Email,
+		Subject: m.Sender + language.Of(" invites you to a group", " lädt dich in eine Gruppe ein",
+			" te invita a un grupo", " t'invite dans un groupe"),
 		Body: fmt.Sprintf(language.Of(
 			"The user %s invites you to a group on HowSure.\n\n"+
 				"See which one, and join or decline:\n%s/groups/join#invitation=%d\n\n"+
@@ -114,7 +124,15 @@ func (q *Queue) groupInvitationMessage(m store.InvitationMail, token string) mai
 			"%s lädt dich auf HowSure in eine Gruppe ein.\n\n"+
 				"Sieh nach, in welche, und tritt bei oder lehne ab:\n%s/groups/join#invitation=%d\n\n"+
 				"Diese Einladung funktioniert bis %s UTC.\n\n"+
-				"Wenn du %[1]s nicht kennst, ignoriere diese Mail. In deinem Konto kannst du Leute blockieren.\n"),
+				"Wenn du %[1]s nicht kennst, ignoriere diese Mail. In deinem Konto kannst du Leute blockieren.\n",
+			"%s te invita a un grupo en HowSure.\n\n"+
+				"Mira cuál es, y únete o recházala:\n%s/groups/join#invitation=%d\n\n"+
+				"Esta invitación funciona hasta el %s UTC.\n\n"+
+				"Si no conoces a %[1]s, ignora este correo. En tu cuenta puedes bloquear a personas.\n",
+			"%s t'invite dans un groupe sur HowSure.\n\n"+
+				"Vois lequel, et rejoins-le ou refuse :\n%s/groups/join#invitation=%d\n\n"+
+				"Cette invitation fonctionne jusqu'au %s UTC.\n\n"+
+				"Si tu ne connais pas %[1]s, ignore cet e-mail. Tu peux bloquer des personnes dans ton compte.\n"),
 			m.Sender, q.baseURL, m.InvitationID, language.Day(until)+until.Format(", 15:04")) + q.invitationFooter(language, token),
 		Unsubscribe: UnsubscribeURL(q.baseURL, "invitations", token),
 	}
@@ -122,7 +140,8 @@ func (q *Queue) groupInvitationMessage(m store.InvitationMail, token string) mai
 
 func (q *Queue) invitationFooter(language mail.Language, token string) string {
 	return mail.Footer(language, q.baseURL, mail.HasAccount(language),
-		mail.TurnedOffWith(language, language.Of("mails about invitations", "Mails über Einladungen"), q.baseURL+"/invitations#"+token))
+		mail.TurnedOffWith(language, language.Of("mails about invitations", "Mails über Einladungen",
+			"correos sobre invitaciones", "d'e-mails sur les invitations"), q.baseURL+"/invitations#"+token))
 }
 
 // keepGroupInvitations is how long the admins see that somebody has not joined.

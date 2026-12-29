@@ -189,17 +189,26 @@ func loginMail(address, code, baseURL, token string, language mail.Language) mai
 				"Oder öffne diesen Link, auf einem beliebigen Gerät:\n"+link+"\n\n"+
 				"Verwende eines davon innerhalb von 15 Minuten. Es funktioniert einmal.\n\n"+
 				"Wenn du diese Mail nicht angefordert hast, ignoriere sie. Ohne sie kann sich niemand anmelden.\n",
+			"Tu código para iniciar sesión en HowSure: "+code+"\n\n"+
+				"O abre este enlace, en cualquier dispositivo:\n"+link+"\n\n"+
+				"Usa uno de los dos en menos de 15 minutos. Funciona una vez.\n\n"+
+				"Si no has pedido este correo, ignóralo. Sin él, nadie puede iniciar sesión.\n",
+			"Ton code pour te connecter à HowSure : "+code+"\n\n"+
+				"Ou ouvre ce lien, sur n'importe quel appareil :\n"+link+"\n\n"+
+				"Utilise l'un des deux dans les 15 minutes. Il fonctionne une fois.\n\n"+
+				"Si tu n'as pas demandé cet e-mail, ignore-le. Sans lui, personne ne peut se connecter.\n",
 		) + mail.Footer(language, baseURL, typedThere(language), mail.SafeToIgnore(language)),
 	}
 }
 
 // typedThere is why whoever has perhaps no account gets a code.
 func typedThere(language mail.Language) string {
-	return language.Of("somebody, probably you, has typed this address there", "jemand, wahrscheinlich du, diese Adresse dort eingetippt hat")
+	return language.Of("somebody, probably you, has typed this address there", "jemand, wahrscheinlich du, diese Adresse dort eingetippt hat",
+		"alguien, probablemente tú, ha escrito allí esta dirección", "quelqu'un, probablement toi, y a saisi cette adresse")
 }
 
 func codeSubject(code string, language mail.Language) string {
-	return code + language.Of(" is your code for HowSure", " ist dein Code für HowSure")
+	return code + language.Of(" is your code for HowSure", " ist dein Code für HowSure", " es tu código de HowSure", " est ton code pour HowSure")
 }
 
 // LoginWithCode ends the confirmation with the code from the mail and starts a session.

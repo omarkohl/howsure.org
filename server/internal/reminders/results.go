@@ -79,29 +79,38 @@ func (q *Queue) takeResult(ctx context.Context, without []int64) (next outgoing,
 // resultMessage has only the username of the sender, as with invitations: a claim or an outcome can say anything.
 func (q *Queue) resultMessage(m store.ProposalMail, token string) mail.Message {
 	language := mail.Language(m.Language)
-	sender := language.Of("Somebody", "Jemand")
+	sender := language.Of("Somebody", "Jemand", "Alguien", "Quelqu'un")
 	if m.Sender != "" {
-		sender = language.Of("The user ", "") + m.Sender
+		sender = language.Of("The user ", "", "", "") + m.Sender
 	}
-	subject := language.Of("Do you agree with the result of your wager?", "Stimmst du dem Ergebnis deiner Wette zu?")
-	about := language.Of("has said on HowSure what happened in a wager with you", "hat auf HowSure gesagt, wie eine Wette mit dir ausgegangen ist")
+	subject := language.Of("Do you agree with the result of your wager?", "Stimmst du dem Ergebnis deiner Wette zu?",
+		"¿Estás de acuerdo con el resultado de tu apuesta?", "Es-tu d'accord avec le résultat de ton pari ?")
+	about := language.Of("has said on HowSure what happened in a wager with you", "hat auf HowSure gesagt, wie eine Wette mit dir ausgegangen ist",
+		"ha dicho en HowSure qué pasó en una apuesta contigo", "a dit sur HowSure ce qui s'est passé dans un pari avec toi")
 	switch m.Kind {
 	case store.ChangeProposal:
-		subject = language.Of("Do you agree with another text for your wager?", "Stimmst du einem anderen Text für deine Wette zu?")
-		about = language.Of("wants to change the text of a wager with you on HowSure", "will auf HowSure den Text einer Wette mit dir ändern")
+		subject = language.Of("Do you agree with another text for your wager?", "Stimmst du einem anderen Text für deine Wette zu?",
+			"¿Estás de acuerdo con otro texto para tu apuesta?", "Es-tu d'accord avec un autre texte pour ton pari ?")
+		about = language.Of("wants to change the text of a wager with you on HowSure", "will auf HowSure den Text einer Wette mit dir ändern",
+			"quiere cambiar en HowSure el texto de una apuesta contigo", "veut changer sur HowSure le texte d'un pari avec toi")
 	case store.ShareProposal:
-		subject = language.Of("Do you agree with who sees your wager?", "Stimmst du zu, wer deine Wette sieht?")
-		about = language.Of("wants to change on HowSure which group sees a wager with you", "will auf HowSure ändern, welche Gruppe eine Wette mit dir sieht")
+		subject = language.Of("Do you agree with who sees your wager?", "Stimmst du zu, wer deine Wette sieht?",
+			"¿Estás de acuerdo con quién ve tu apuesta?", "Es-tu d'accord avec qui voit ton pari ?")
+		about = language.Of("wants to change on HowSure which group sees a wager with you", "will auf HowSure ändern, welche Gruppe eine Wette mit dir sieht",
+			"quiere cambiar en HowSure qué grupo ve una apuesta contigo", "veut changer sur HowSure quel groupe voit un pari avec toi")
 	}
 	days := 7
 	if m.IsReminder {
-		subject = language.Of("Reminder: d"+subject[1:], "Erinnerung: "+subject)
+		subject = language.Of("Reminder: d"+subject[1:], "Erinnerung: "+subject, "Recordatorio: "+subject, "Rappel : "+subject)
 		days = 2
 	}
-	silence := language.Of("Nothing is decided without your answer.", "Ohne deine Antwort wird nichts entschieden.")
+	silence := language.Of("Nothing is decided without your answer.", "Ohne deine Antwort wird nichts entschieden.",
+		"No se decide nada sin tu respuesta.", "Rien n'est décidé sans ta réponse.")
 	if m.SilenceCounts {
 		silence = fmt.Sprintf(language.Of("If you do not answer within %d days, that counts as a yes.",
-			"Wenn du nicht innerhalb von %d Tagen antwortest, zählt das als Ja."), days)
+			"Wenn du nicht innerhalb von %d Tagen antwortest, zählt das als Ja.",
+			"Si no respondes en %d días, cuenta como un sí.",
+			"Si tu ne réponds pas dans les %d jours, cela compte comme un oui."), days)
 	}
 	return mail.Message{
 		To:      m.Email,
@@ -110,9 +119,14 @@ func (q *Queue) resultMessage(m store.ProposalMail, token string) mail.Message {
 			"%s %s.\n\n"+
 				"See it, and say whether you agree:\n%s/wagers/%s\n\n%s\n",
 			"%s %s.\n\n"+
-				"Sieh es dir an, und sag, ob du zustimmst:\n%s/wagers/%s\n\n%s\n"),
+				"Sieh es dir an, und sag, ob du zustimmst:\n%s/wagers/%s\n\n%s\n",
+			"%s %s.\n\n"+
+				"Míralo, y di si estás de acuerdo:\n%s/wagers/%s\n\n%s\n",
+			"%s %s.\n\n"+
+				"Regarde, et dis si tu es d'accord :\n%s/wagers/%s\n\n%s\n"),
 			sender, about, q.baseURL, m.ClaimID, silence) + mail.Footer(language, q.baseURL, mail.HasAccount(language),
-			mail.TurnedOffWith(language, language.Of("mails about results and other questions", "Mails über Ergebnisse und andere Fragen"),
+			mail.TurnedOffWith(language, language.Of("mails about results and other questions", "Mails über Ergebnisse und andere Fragen",
+				"correos sobre resultados y otras preguntas", "d'e-mails sur les résultats et les autres questions"),
 				q.baseURL+"/results#"+token)),
 		Unsubscribe: UnsubscribeURL(q.baseURL, "results", token),
 	}

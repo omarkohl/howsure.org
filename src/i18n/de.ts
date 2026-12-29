@@ -21,6 +21,7 @@ const de = {
   Language: 'Sprache',
 
   // Used in many places
+  '(optional)': '(optional)',
   Back: 'Zurück',
   Claim: 'Aussage',
   'Back to overview': 'Zurück zur Übersicht',
@@ -825,5 +826,10 @@ const de = {
   },
 }
 
-export type Dictionary = typeof de
+/** What each language needs: the same texts, with the same ones depending on a number */
+export type Dictionary = {
+  [Key in keyof typeof de]: (typeof de)[Key] extends string
+    ? string
+    : { one: string; other: string }
+}
 export default de

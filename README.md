@@ -44,7 +44,7 @@ The calculator does this:
 - Fair payouts via Brier scoring (a proper scoring rule that rewards honest predictions)
 - Multiple stake types: money (USD, EUR, etc.) or fun stakes (cookies, hugs)
 
-The whole app is in English and German, and a PWA: installable, and the tools work offline.
+The whole app is in English, German, Spanish and French, and a PWA: installable, and the tools work offline.
 
 ## How sure are you?
 

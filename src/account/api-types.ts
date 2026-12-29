@@ -329,7 +329,7 @@ export interface paths {
             mailInvitation?: boolean
             mailResult?: boolean
             /** @enum {unknown} */
-            language?: 'en' | 'de'
+            language?: 'en' | 'de' | 'es' | 'fr'
             stakes?: string
             amount?: number
             shortcuts?: boolean
@@ -3949,7 +3949,7 @@ export interface components {
      * @description Chosen last on any device, and used for mails. Null until then.
      * @enum {unknown}
      */
-    LanguageOrNull: 'en' | 'de' | null
+    LanguageOrNull: 'en' | 'de' | 'es' | 'fr' | null
     /** @description The unit that was chosen last on any device. Null until then. */
     StakesOrNull: string | null
     /** Format: date-time */

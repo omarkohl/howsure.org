@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { chooseLanguage, listOf, plural, preferredLanguage, setLanguage, t, translated } from '.'
 import Trans from './Trans'
 import de from './de'
+import es from './es'
+import fr from './fr'
 
 afterEach(async () => {
   localStorage.clear()
@@ -14,9 +16,11 @@ const speaks = (...tags: string[]) => vi.spyOn(navigator, 'languages', 'get').mo
 
 describe('the language', () => {
   it('is the first one of the browser that the site has', () => {
-    speaks('fr-CH', 'de-CH', 'en')
+    speaks('it-CH', 'de-CH', 'en')
     expect(preferredLanguage()).toBe('de')
-    speaks('fr')
+    speaks('fr-CA', 'en')
+    expect(preferredLanguage()).toBe('fr')
+    speaks('it')
     expect(preferredLanguage()).toBe('en')
   })
 
@@ -36,8 +40,8 @@ describe('what the server says', () => {
     expect(translated('Something new.')).toBe('Something new.')
   })
 
-  it('is all translated', async () => {
-    await setLanguage('de')
+  it.each(['de', 'es', 'fr'] as const)('is all translated: %s', async language => {
+    await setLanguage(language)
     const files = import.meta.glob<string>(
       [
         '../../server/internal/{api,claims,groups,auth}/*.go',
@@ -71,6 +75,10 @@ describe('the texts', () => {
     expect([people(1), people(2)]).toEqual(['1 Mitglied', '2 Mitglieder'])
   })
 
+  it.each(Object.entries({ es, fr }))('are the same ones in every language: %s', (_, texts) => {
+    expect(Object.keys(texts).sort()).toEqual(Object.keys(de).sort())
+  })
+
   it('take elements', () => {
     const { container } = render(<Trans text="Wager with {names}" names={<b>Bob</b>} />)
     expect(container.innerHTML).toBe('Wager with <b>Bob</b>')
@@ -81,11 +89,14 @@ describe('the texts', () => {
     expect(listOf(['Bob', 'Lea', 'Tom'])).toBe('Bob, Lea und Tom')
   })
 
-  it('keep all values in every translation', () => {
-    const valuesIn = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(String).sort()
-    for (const [english, german] of Object.entries(de)) {
-      const forms = typeof german === 'string' ? [german] : [(german as { other: string }).other]
-      for (const form of forms) expect(valuesIn(form), english).toEqual(valuesIn(english))
+  it.each(Object.entries({ de, es, fr }))(
+    'keep all values in every translation: %s',
+    (_, texts) => {
+      const valuesIn = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(String).sort()
+      for (const [english, translation] of Object.entries(texts)) {
+        const forms = typeof translation === 'string' ? [translation] : [translation.other]
+        for (const form of forms) expect(valuesIn(form), english).toEqual(valuesIn(english))
+      }
     }
-  })
+  )
 })

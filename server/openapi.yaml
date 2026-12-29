@@ -180,7 +180,7 @@ paths:
                 remindResult: { type: boolean }
                 mailInvitation: { type: boolean }
                 mailResult: { type: boolean }
-                language: { enum: [en, de] }
+                language: { enum: [en, de, es, fr] }
                 stakes: { type: string, pattern: '^[a-z-]{1,20}$' }
                 amount: { type: integer, minimum: 1, maximum: 100000000000 }
                 shortcuts: { type: boolean }
@@ -2020,7 +2020,7 @@ components:
 
     LanguageOrNull:
       description: Chosen last on any device, and used for mails. Null until then.
-      enum: [en, de, null]
+      enum: [en, de, es, fr, null]
 
     StakesOrNull:
       description: The unit that was chosen last on any device. Null until then.

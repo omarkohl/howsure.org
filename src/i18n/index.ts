@@ -11,12 +11,16 @@ import type { Dictionary } from './de'
 export const LANGUAGES = {
   en: { name: 'English', locale: 'en-GB' },
   de: { name: 'Deutsch', locale: 'de-DE' },
+  es: { name: 'Español', locale: 'es-ES' },
+  fr: { name: 'Français', locale: 'fr-FR' },
 } as const
 export type Language = keyof typeof LANGUAGES
 
 /** English needs none. The others load only for whoever reads them. */
 const LOADERS: Record<Exclude<Language, 'en'>, () => Promise<Dictionary>> = {
   de: () => import('./de').then(module => module.default),
+  es: () => import('./es').then(module => module.default),
+  fr: () => import('./fr').then(module => module.default),
 }
 
 export type Text = keyof Dictionary
