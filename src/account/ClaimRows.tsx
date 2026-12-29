@@ -12,6 +12,7 @@ import { formatScore } from './score'
 import { friendsIn } from './table/people'
 import { Faces } from '../ui/Face'
 import { ROW } from './looks'
+import WithoutYou from './WithoutYou'
 
 /** Predictions and wagers with the faces of who takes part, each a link to its page. */
 export default function ClaimRows({
@@ -57,25 +58,30 @@ export function ClaimRow({
     >
       <Faces people={isOfOthers(claim) ? friendsIn(claim) : [null, ...friendsIn(claim)]} />
       <span className="min-w-0 flex-1">
+        {hasKind && isOfOthers(claim) && (
+          <span className="float-right ml-3">
+            <WithoutYou />
+          </span>
+        )}
         {hasKind && claim.stakes === null && (
           <span className="float-right ml-3">
             <KindBadge isWager={false} />
           </span>
         )}
-        <Row claim={claim} mixed={mixed} />
+        <Row claim={claim} mixed={mixed} hasKind={hasKind} />
       </span>
     </Link>
   )
 }
 
-function Row({ claim, mixed }: { claim: ClaimSummary; mixed: boolean }) {
+function Row({ claim, mixed, hasKind }: { claim: ClaimSummary; mixed: boolean; hasKind: boolean }) {
   const isWager = claim.stakes !== null
   const state = stateInList(claim)
   const numbers = inWords(claim.outcomes, claim.probabilities)
   return (
     <>
       <span className="line-clamp-3 leading-snug font-medium text-gray-900">{claim.text}</span>
-      {mixed && !isWager && <span className="sr-only">{t('Prediction')}</span>}
+      {mixed && !hasKind && !isWager && <span className="sr-only">{t('Prediction')}</span>}
       <span className="block text-sm text-gray-700">
         {[
           claim.others.length > 0 &&

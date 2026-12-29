@@ -334,7 +334,6 @@ it is an error (404).
   `localStorage` remembers it. With guests only and no group, claim and bet are one request (`POST /wagers`), so it can wait for a connection.
 - `GET /tasks` has the claims whose day has come and those that come next together, and the page decides with the clock of
   the user; so a copy that is read offline on the next day is right too. It loads again when somebody comes back to it.
-  The open predictions are in a list of their own as long as only the user is chosen.
 - Every hour the server also deletes confirmations after a day, sessions 90 days after the last visit and
   reminders after 90 days, and empties the write-ahead log of the database: it would still hold what
   was deleted.
@@ -696,10 +695,15 @@ wager most. The seat after them opens the list of all, with a search, and adds a
   chosen is below it, as "Not in this group": nobody should think that a choice adds somebody to a group. The table does not move.
 - **Who is chosen takes part**, with a ring and a tick. The user is chosen at first. Only the user: a prediction. With others: a
   bet. Without the user: a [bet between guests](#a-bet-between-guests). What cannot start says why (`WhyNot.tsx`).
-- **Only the user chosen**: what waits for the user, their open wagers, those between the others of the group, the last results, their open predictions.
+- **Three lists** (`startLists.ts`), the same ones whoever is chosen: "For you to do" (invitations, "Do you know the result?", "Do you
+  agree?", open payments), "Open" (the next result first) and "Results". Each claim is in one of them. Marks in the row say the
+  rest: a prediction, without the user, waits for answers, proposed, disputed. A result on which not all agree is still open.
   Each list shows 3 rows first.
-- **Somebody chosen**: all open and finished wagers with all of those people, also those between them which the group sees,
-  and how often the user was closer to the truth. "Wager with …" opens "New" with them.
+- **Somebody chosen**: only what is with all of those people, also what is between them and a group sees, and how often the user
+  was closer to the truth. "Wager with …" opens "New" with them. An invitation is with whoever sends it. The payments always count
+  all people, and say so.
+- **What is left out**: below each list stands how many entries are hidden, because of the people chosen or because of the
+  table of a group. The table of a group hides nothing that the user has to do.
 - **A guest chosen**: "Link … to an account" makes a [link for them](#guests-who-get-an-account).
 
 ### A wager between guests
@@ -1361,11 +1365,10 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   bet more than counts, and after a result what they win or lose with their score; and the private entries.
 
 - **Start page**: first the invitations: who invites, until when, "Look at the invitation" and "Block".
-  An invitation that has ended goes from the page also in a copy without a connection. "Waiting for others"
-  lists the rounds that wait for somebody else. Nobody takes part without numbers, so none waits for the user.
-  Below the invitations: "Do you agree?" (a vote is missing), "Disputed results", "Do you know the result?", "Waiting for
-  others to agree", then the rounds that wait. A claim is in one of them only: where the user can do something, or else
-  where it waits.
+  An invitation that has ended goes from the page also in a copy without a connection.
+  Below: "Do you know the result?" and "Do you agree?" (a vote is missing). Rounds that wait for somebody else are under
+  "Open": nobody takes part without numbers, so none waits for the user. So are disputed results and what others have to
+  agree to.
 - `/join#invitation=<id>` is where the start page leads. It has the same page as a link, but only for the invited
   account, so it always needs the login.
 - **Lists**: a waiting round says "Waiting for others to answer". It has "With" only if somebody has joined. It is not "Result
@@ -1615,7 +1618,7 @@ In the browser, for a wager:
   my numbers" is the part for the own log.
 - **The open question** is a card in "Now" with the group, its size, whether the user is in it, what follows, and who has
   answered; the answers are at the bottom, also beside a round that waits. Lists show it as "Question about a group", or as "Your
-  answer is missing". The start page has it under "Do you agree?" or "Waiting for others to agree". It needs a connection.
+  answer is missing". The start page has it under "Do you agree?" or "Open". It needs a connection.
 - **A member who takes no part** sees the page of a wager (`GroupClaim`) with the wager, payments and a proposed result with its
   votes, without any action except "Predict this too". Of a round that waits, they read only that. The list of the
   group has the people, "It waits for answers" and "Result disputed".

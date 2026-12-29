@@ -88,17 +88,24 @@ describe('the start page', () => {
     await click('bob')
     expect(table().getByText('2')).toBeVisible()
     expect(table().getByText('open with bob')).toBeVisible()
-    expect(rows('Open with you')).toEqual([
+    expect(rows('Open')).toEqual([
       expect.stringContaining('It rains'),
       expect.stringContaining('It snows'),
+      expect.stringMatching(/The bus is late.*Without you/),
     ])
-    expect(rows('Open between the others')).toEqual([expect.stringContaining('The bus is late')])
     expect(rows('Results')).toHaveLength(2)
     expect(screen.getByText(/closer to the truth in 1 of 2 wagers/)).toBeVisible()
+    // Nobody should think that this is all
+    expect(screen.getByRole('region', { name: 'Open' })).toHaveTextContent(
+      /1 more is hidden, as it is not with bob\./
+    )
 
     await click('tom')
     expect(await button('Wager with bob and tom')).toBeVisible()
-    expect(rows('Open with you')).toEqual([expect.stringContaining('It snows')])
+    expect(rows('Open')).toEqual([
+      expect.stringContaining('It snows'),
+      expect.stringContaining('The bus is late'),
+    ])
   })
 
   it('has only members at the table of a group, and guests at that of everyone', async () => {
@@ -108,7 +115,7 @@ describe('the start page', () => {
     await click('Everyone')
     await click('Guest 1 guest')
     expect(screen.getByText(/A guest has no account/)).toBeVisible()
-    expect(rows('Open with you')).toEqual([expect.stringContaining('It hails')])
+    expect(rows('Open')).toEqual([expect.stringContaining('It hails')])
   })
 
   it('does not make somebody from outside look like a member of the group', async () => {
@@ -182,7 +189,7 @@ describe('who is chosen', () => {
     await click('bob')
     await click('tom')
     expect(await screen.findByRole('heading', { level: 2, name: 'bob and tom' })).toBeVisible()
-    expect(rows('Open between the others')).toEqual([expect.stringContaining('The bus is late')])
+    expect(rows('Open')).toContainEqual(expect.stringContaining('The bus is late'))
     expect(screen.getByText(/^bob and tom have accounts/)).toBeVisible()
     expect(screen.queryByRole('button', { name: /^Wager/ })).toBeNull()
   })
@@ -228,10 +235,9 @@ describe('who is chosen', () => {
     await visit('/')
     await click('Everyone')
     await click('Guest 1 guest')
-    expect(rows('Open between the others')).toEqual([
-      expect.stringMatching(/It fogs.*Between Guest 1, Guest 2$/),
+    expect(rows('Open')).toEqual([
+      expect.stringMatching(/Without you.*It fogs.*Between Guest 1, Guest 2$/),
     ])
-    expect(screen.queryByRole('region', { name: 'Open with you' })).toBeNull()
   })
 })
 

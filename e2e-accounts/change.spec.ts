@@ -50,7 +50,7 @@ test('both agree to another text, and the old one is still there', async ({
   await expect(page.getByText(/^You propose to change the text\./)).toBeVisible()
   await expect(title(page)).toHaveText('It snows')
   await goByMenu(page, 'Home')
-  await expect(card(page, 'Waiting for others to agree')).toContainText('Change proposed')
+  await expect(card(page, 'Open')).toContainText('Change proposed')
 
   await other.goto('/')
   await expect(card(other, 'Do you agree?')).toContainText('Your answer is missing')
@@ -63,7 +63,7 @@ test('both agree to another text, and the old one is still there', async ({
   await expect(other.getByText('The text is changed.')).toBeVisible()
   await expect(title(other)).toHaveText('It snows in Berlin')
 
-  await card(page, 'Waiting for others to agree').getByRole('link').click()
+  await card(page, 'Open').getByRole('link').click()
   await expect(title(page)).toHaveText('It snows in Berlin')
   await openPart(page, 'Details')
   await expect(page.getByRole('list', { name: 'Earlier texts' })).toContainText('It snows')

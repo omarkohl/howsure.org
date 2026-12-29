@@ -56,18 +56,25 @@ const de = {
   'open with {names}': 'offen mit {names}',
   'questions wait for you': { one: 'Frage wartet auf dich', other: 'Fragen warten auf dich' },
   Open: 'Offen',
-  'Open between the others': 'Offen zwischen den anderen',
-  'Latest results': 'Letzte Ergebnisse',
+  'For you to do': 'Für dich zu tun',
+  'Without you': 'Ohne dich',
+  'This counts all people.': 'Das zählt alle Personen.',
+  '{n} more are hidden, as they are not with {names}.': {
+    one: '{n} weiterer Eintrag ist ausgeblendet, weil er nicht mit {names} ist.',
+    other: '{n} weitere Einträge sind ausgeblendet, weil sie nicht mit {names} sind.',
+  },
+  '{n} more are hidden, as they have nothing to do with this group.': {
+    one: '{n} weiterer Eintrag ist ausgeblendet, weil er nichts mit dieser Gruppe zu tun hat.',
+    other:
+      '{n} weitere Einträge sind ausgeblendet, weil sie nichts mit dieser Gruppe zu tun haben.',
+  },
   'All results, as a table': 'Alle Ergebnisse als Tabelle',
-  'Latest results of the others': 'Letzte Ergebnisse der anderen',
   'With {names}': 'Mit {names}',
   'You were closer to the truth in {won} of {all} wagers between the two of you.':
     'In {won} von {all} Wetten zwischen euch beiden warst du näher an der Wahrheit.',
   'A guest has no account: you type in their numbers.':
     'Ein Gast hat kein Konto: Du tippst die Zahlen ein.',
-  'Open with you': 'Offen mit dir',
   Results: 'Ergebnisse',
-  'Results of the others': 'Ergebnisse der anderen',
   'No wagers yet. What do you disagree on?': 'Noch keine Wetten. Worüber seid ihr euch uneinig?',
   'At the table of {groups}, you also see wagers without you.':
     'Am Tisch von {groups} siehst du auch Wetten ohne dich.',
@@ -88,11 +95,6 @@ const de = {
   'Do you agree?': 'Bist du einverstanden?',
   'Somebody says what happened, or wants to change something. Open it to see what follows.':
     'Jemand sagt, was passiert ist, oder will etwas ändern. Öffne es, um zu sehen, was daraus folgt.',
-  'Disputed results': 'Strittige Ergebnisse',
-  'Not all agree, so what is proposed does not count yet.':
-    'Nicht alle sind einverstanden, daher zählt der Vorschlag noch nicht.',
-  'Waiting for others to agree': 'Andere müssen noch zustimmen',
-  'Waiting for others': 'Andere sind noch dran',
   'Open payments': 'Offene Zahlungen',
   'You owe {n} payments.': {
     one: 'Du schuldest {n} Zahlung.',
@@ -774,8 +776,6 @@ const de = {
   'Say what the wager is about.': 'Sag, worum es bei der Wette geht.',
   'Wager between {names}': 'Wette zwischen {names}',
   'Tap a friend to bet with them': 'Tippe auf jemanden, um zu wetten',
-  'Open wagers': 'Offene Wetten',
-  'Open predictions': 'Offene Vorhersagen',
   'Begin with something whose result you will know soon. Then you see how good your prediction was. Nobody here to bet with? Start with a prediction of your own.':
     'Beginne mit etwas, dessen Ergebnis du bald kennst. Dann siehst du, wie gut deine Vorhersage war. Niemand zum Wetten da? Beginne mit einer eigenen Vorhersage.',
   'Each of them chooses an amount. The lowest one counts for everybody.':

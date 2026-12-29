@@ -37,9 +37,9 @@ test('friends at one table bet with one phone, and find their bets again', async
 
   await page.goto('/')
   await button(page, 'Nora guest').click()
-  await expect(page.getByRole('region', { name: 'Open with you' }).getByRole('link')).toContainText(
-    'It rains on Sunday'
-  )
+  await expect(
+    page.getByRole('region', { name: 'Open', exact: true }).getByRole('link')
+  ).toContainText('It rains on Sunday')
   await button(page, 'Wager with Nora').click()
   await expect(button(page, 'Nora guest')).toHaveAttribute('aria-pressed', 'true')
 })
@@ -141,9 +141,9 @@ test('a wager between two guests, whom the user has at the table', async ({ page
   await expect(page.getByText(/Tom pays Nora/)).toBeVisible()
   await page.getByRole('link', { name: 'Home' }).click()
   await button(page, 'Nora guest').click()
-  await expect(
-    page.getByRole('region', { name: 'Results of the others' }).getByRole('link')
-  ).toContainText('Between Nora, Tom')
+  await expect(page.getByRole('region', { name: 'Results' }).getByRole('link')).toContainText(
+    'Between Nora, Tom'
+  )
 })
 
 test('somebody new finds help where the question comes up, and all of it on one page', async ({

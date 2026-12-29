@@ -431,7 +431,7 @@ describe('the question who sees a wager', () => {
     await visit('/')
     const asked = await screen.findByRole('region', { name: 'Do you agree?' })
     expect(within(asked).getByRole('link')).toHaveTextContent(/ASKED.*Your answer is missing/)
-    const waiting = screen.getByRole('region', { name: 'Waiting for others to agree' })
+    const waiting = screen.getByRole('region', { name: 'Open' })
     expect(within(waiting).getByRole('link')).toHaveTextContent(/ANSWERED.*Question about a group/)
   })
 })

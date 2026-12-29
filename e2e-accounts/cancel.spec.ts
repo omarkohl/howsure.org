@@ -38,7 +38,7 @@ test('both agree to cancel a wager, and it is still there afterwards', async ({
   await confirm(page, 'Back')
   await proposeToCancel(page)
   await goByMenu(page, 'Home')
-  await expect(card(page, 'Waiting for others to agree')).toContainText('Cancelling proposed')
+  await expect(card(page, 'Open')).toContainText('Cancelling proposed')
 
   await other.goto('/')
   await expect(card(other, 'Do you agree?')).toContainText('Your answer is missing')
@@ -50,7 +50,7 @@ test('both agree to cancel a wager, and it is still there afterwards', async ({
   await expect(other.getByText('The wager is cancelled.')).toBeVisible()
   await expect(title(other)).toBeFocused()
 
-  await card(page, 'Waiting for others to agree').getByRole('link').click()
+  await card(page, 'Open').getByRole('link').click()
   await expect(page.getByText(/Nobody pays anything for it/)).toBeVisible()
   await openPart(page, 'Log')
   await expect(page.getByRole('heading', { name: /^Wager.*cancelled$/ })).toBeVisible()

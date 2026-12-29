@@ -180,7 +180,7 @@ test('without a connection nobody can vote, and nothing is sent later', async ({
   await expect(card(other, `${omar} proposes a result`)).toContainText('If you do not answer')
 })
 
-const region = (page: Page, name: string) => page.getByRole('region', { name })
+const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
 
 test('the start page and the list say what waits for whom', async ({
   page,
@@ -192,9 +192,7 @@ test('the start page and the list say what waits for whom', async ({
   const { bob } = await commonWager(page, other, address, 'It snows')
   await propose(page, 'Resolve', 'Yes')
   await goByMenu(page, 'Home')
-  await expect(region(page, 'Waiting for others to agree').getByRole('link')).toContainText(
-    'It snows'
-  )
+  await expect(region(page, 'Open').getByRole('link')).toContainText('It snows')
 
   await other.goto('/')
   await expect(region(other, 'Do you agree?')).toContainText('Your answer is missing')
@@ -207,11 +205,11 @@ test('the start page and the list say what waits for whom', async ({
   await answer(other, 'I do not agree')
   await expect(other.getByText('You do not agree.')).toBeVisible()
   await goByMenu(other, 'Home')
-  await expect(region(other, 'Disputed results').getByRole('link')).toContainText('It snows')
+  await expect(region(other, 'Open').getByRole('link')).toContainText('It snows')
   await expect(region(other, 'Do you agree?')).toHaveCount(0)
 
   await page.reload()
-  await region(page, 'Disputed results').getByRole('link').click()
+  await region(page, 'Open').getByRole('link').click()
   await expect(card(page, 'You propose a result')).toContainText(`${bob}: does not agree`)
   await goByMenu(page, 'Wagers and predictions')
   await expect(page.getByRole('link', { name: /It snows/ })).toContainText('Result disputed')

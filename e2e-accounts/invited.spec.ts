@@ -12,7 +12,7 @@ test.use({ viewport: PHONE })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const invitations = (page: Page) => page.getByRole('region', { name: 'Invitations' })
-const rounds = (page: Page) => page.getByRole('region', { name: 'Waiting for others' })
+const rounds = (page: Page) => page.getByRole('region', { name: 'Open', exact: true })
 const amount = (page: Page) => page.getByRole('spinbutton', { name: 'You bet at most' })
 const confirm = (page: Page, name: string) =>
   page.getByRole('dialog').getByRole('button', { name, exact: true }).click()

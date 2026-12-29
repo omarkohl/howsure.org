@@ -121,7 +121,7 @@ describe('the start page', () => {
       '2questions wait for you'
     )
     expect(due.getByRole('link', { name: /Long ago/ })).toHaveAttribute('href', '/wagers/Long ago')
-    const next = await section('Open predictions')
+    const next = await section('Open')
     expect(links(next)).toEqual([
       expect.stringContaining('Tomorrow'),
       expect.stringContaining('Next year'),
@@ -141,7 +141,7 @@ describe('the start page', () => {
     server[TASKS] = tasks(claim('Tomorrow', day(1)))
     await visit('/')
     expect(await screen.findByText('Nothing waits for you now.')).toBeVisible()
-    expect(links(await section('Open predictions'))).toEqual([expect.stringContaining('Tomorrow')])
+    expect(links(await section('Open'))).toEqual([expect.stringContaining('Tomorrow')])
     expect(screen.queryByRole('region', { name: 'Do you know the result?' })).toBeNull()
   })
 

@@ -402,7 +402,7 @@ describe('the start page', () => {
     const asked = await card('Do you agree?')
     expect(asked).toHaveTextContent('It rains')
     expect(asked).toHaveTextContent('Your answer is missing')
-    const waits = await card('Waiting for others to agree')
+    const waits = await card('Open')
     expect(waits).toHaveTextContent('It snows')
     expect(waits).toHaveTextContent('Change proposed')
   })

@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The start page has three lists: “For you to do”, “Open” and “Results”, the same ones when you choose people. A mark in the row says if a wager waits, is disputed or is without you. If some entries are left out, the list says how many
 - Your friends are in the order of how often and how recently you wager with them, no longer only by the last wager
 - “Back to overview” is the new name of “Clear” on the start page
 

@@ -215,9 +215,9 @@ describe('a round that waits', () => {
   it('is on the start page', async () => {
     server[TASKS] = tasks({ rounds: CLAIMS })
     await visit('/')
-    const rows = within(
-      await screen.findByRole('region', { name: 'Waiting for others' })
-    ).getAllByRole('listitem')
+    const rows = within(await screen.findByRole('region', { name: 'Open' })).getAllByRole(
+      'listitem'
+    )
     expect(rows[0]).toHaveTextContent('Waiting for others to answer')
     expect(rows[0]).not.toHaveTextContent('With')
     expect(rows[1]).toHaveTextContent('With Tom')
@@ -276,17 +276,21 @@ describe('a proposed result', () => {
     server[TASKS] = tasks({ proposals: [VOTED, DISPUTED, ASKED] })
     await visit('/')
     await screen.findByRole('region', { name: 'Do you agree?' })
-    const parts = screen.getAllByRole('region').filter(part => within(part).queryByRole('listitem'))
-    expect(parts.map(part => within(part).getByRole('heading').textContent)).toEqual([
-      'Do you agree?',
-      'Disputed results',
-      'Waiting for others to agree',
+    expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual([
+      'For you to do 1',
+      'Open 2',
     ])
-    expect(parts[0]).toHaveTextContent('It rains')
-    expect(parts[0]).toHaveTextContent('Your answer is missing')
-    expect(parts[1]).toHaveTextContent('It snows')
-    expect(parts[1]).toHaveTextContent('Result disputed')
-    expect(parts[2]).toHaveTextContent('It hails')
+    const rows = (name: string) =>
+      within(screen.getByRole('region', { name }))
+        .getAllByRole('listitem')
+        .map(row => row.textContent)
+    expect(rows('For you to do')).toEqual([
+      expect.stringMatching(/It rains.*Your answer is missing/),
+    ])
+    expect(rows('Open')).toEqual([
+      expect.stringMatching(/It hails.*Result proposed/),
+      expect.stringMatching(/It snows.*Result disputed/),
+    ])
     expect(screen.getAllByText(/^It (rains|snows|hails)$/)).toHaveLength(3)
     expect(screen.queryByText(/Nothing waits/)).toBeNull()
   })
@@ -415,5 +419,5 @@ it('shows the start page as it was without a connection', async () => {
   server[TASKS] = 'offline'
   await visit('/')
   expect(await invitations()).toHaveLength(1)
-  expect(region('Waiting for others')).toBeVisible()
+  expect(region('Open')).toBeVisible()
 })

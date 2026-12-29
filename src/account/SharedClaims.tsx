@@ -8,6 +8,7 @@ import { hashOfQuery } from './useQuery'
 import { Faces } from '../ui/Face'
 import KindBadge from './KindBadge'
 import ProposalBadge from './ProposalBadge'
+import WithoutYou from './WithoutYou'
 
 type Party = NonNullable<Group['shared'][number]['wager']>['people'][number]
 
@@ -69,8 +70,11 @@ export default function SharedClaims({ group: { name, shared, withdrawn } }: { g
 /** One of them, as a link to its page */
 export function SharedRow({
   claim: { id, text, logs, wager, outcomes, result, expectedOn, sharedAt },
+  isMixed = false,
 }: {
   claim: Group['shared'][number]
+  /** Beside wagers of the user */
+  isMixed?: boolean
 }) {
   return (
     <Link to="claims" suffix={`/${id}`} className={`${ROW} hover:bg-gray-50`}>
@@ -83,6 +87,7 @@ export function SharedRow({
               <KindBadge isWager={false} />
             </span>
           )}
+          {isMixed && <WithoutYou />}
         </span>
         <span className="mt-1 block text-sm text-gray-700">
           {t('{names}, since {time}', {

@@ -93,7 +93,7 @@ test.describe('Offline', () => {
     await setOffline(context, false)
     const later = await context.newPage()
     await later.goto('/')
-    await expect(later.getByRole('heading', { name: 'Open predictions' })).toBeVisible()
+    await expect(later.getByRole('region', { name: 'Open', exact: true })).toBeVisible()
     await expect(waiting(later)).toHaveCount(0)
     await later.getByRole('link', { name: /The train will be late/ }).click()
     await expect(later.getByRole('main')).toContainText('80% Yes')
@@ -339,7 +339,7 @@ test.describe('A lost answer', () => {
 
     const later = await context.newPage()
     await later.goto('/')
-    await expect(later.getByRole('heading', { name: 'Open predictions' })).toBeVisible()
+    await expect(later.getByRole('region', { name: 'Open', exact: true })).toBeVisible()
     await expect(waiting(later)).toHaveCount(0)
     await goByMenu(later, 'Wagers and predictions')
     await expect(later.getByRole('link', { name: /The train will be late/ })).toHaveCount(1)
