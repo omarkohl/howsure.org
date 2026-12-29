@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The usual amounts are below the field that they fill in, and do not look chosen after a click. The same goes for the usual days.
 - When you change your email address, your other devices are logged out
 - The command `group-admin` is gone. A site admin does that in the app now
+- The privacy page says more exactly what whoever runs the site, and the admins, can do and read
 - “Back to overview” is the new name of “Clear” on the start page
 
 ### Fixed

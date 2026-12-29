@@ -38,6 +38,17 @@ it('says that whoever runs the site can read everything', async () => {
   expect(screen.getByText(/whoever runs this site can read all of it/)).toBeInTheDocument()
 })
 
+it('says how an admin could read an account, and what the notice is worth', async () => {
+  await visit('/privacy')
+  await heading(TITLE)
+  const part = screen
+    .getByRole('heading', { name: 'What can whoever runs this site do?' })
+    .closest('section')!
+  expect(part).toHaveTextContent(/by changing the program/)
+  expect(part).toHaveTextContent(/the codes to log in, and so log in as you/)
+  expect(part).toHaveTextContent(/another email address.*a notice. But a mail can get lost/)
+})
+
 it('says what others in a wager see, and what stays of invitations and blocks', async () => {
   await visit('/privacy')
   await heading(TITLE)

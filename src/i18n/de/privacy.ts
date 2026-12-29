@@ -9,8 +9,19 @@ const privacy = {
   'What does it cost?': 'Was kostet es?',
   'Nothing. There are no ads either.': 'Nichts. Es gibt auch keine Werbung.',
   'Who can read what I save?': 'Wer kann lesen, was ich speichere?',
-  'Predictions: only you. Wagers with people who have an account: they too, as the next answer says. Being in a group with somebody shows them none of it, unless it is shared with the group. And whoever runs this site can read all of it. So do not write down what they must not know.':
-    'Vorhersagen: nur du. Wetten mit Leuten, die ein Konto haben: sie auch, wie die nächste Antwort sagt. Wer mit dir in einer Gruppe ist, sieht nichts davon, außer es ist mit der Gruppe geteilt. Und wer diese Website betreibt, kann alles lesen. Schreib also nichts auf, was dort niemand wissen darf.',
+  'Predictions: only you. Wagers with people who have an account: they too, as the next answer says. Being in a group with somebody shows them none of it, unless it is shared with the group. And whoever runs this site can read all of it, as the next answer says.':
+    'Vorhersagen: nur du. Wetten mit Leuten, die ein Konto haben: sie auch, wie die nächste Antwort sagt. Wer mit dir in einer Gruppe ist, sieht nichts davon, außer es ist mit der Gruppe geteilt. Und wer diese Website betreibt, kann alles lesen, wie die nächste Antwort sagt.',
+  'What can whoever runs this site do?': 'Was kann, wer diese Website betreibt?',
+  'They can read everything that the server stores, with the tools of the server, or by changing the program. That includes private predictions and email addresses. So do not write down what they must not know.':
+    'Alles lesen, was der Server speichert, mit den Werkzeugen des Servers oder indem das Programm geändert wird. Dazu gehören private Vorhersagen und E-Mail-Adressen. Schreib also nichts auf, was dort niemand wissen darf.',
+  'They can see the mails that the site sends, also the codes to log in, and so log in as you.':
+    'Die Mails sehen, die die Website verschickt, auch die Codes zum Anmelden, und sich so als du anmelden.',
+  'They can choose admins of the site. The app shows these only how many accounts, wagers and predictions there are, not what is in them or whose they are.':
+    'Admins der Website bestimmen. Ihnen zeigt die App nur, wie viele Konten, Wetten und Vorhersagen es gibt, nicht was darin steht oder wem sie gehören.',
+  'An admin can give your account another email address, for example if you have lost your mailbox. Whoever has that address can log in as you and read everything. You are logged out on all devices, and your old address gets a notice. But a mail can get lost. If you are suddenly logged out and cannot log in any more, ask what has happened.':
+    'Admins können deinem Konto eine andere E-Mail-Adresse geben, zum Beispiel wenn du dein Postfach verloren hast. Wer diese Adresse hat, kann sich als du anmelden und alles lesen. Du wirst auf allen Geräten abgemeldet, und deine alte Adresse bekommt eine Nachricht. Aber eine Mail kann verloren gehen. Wenn du plötzlich abgemeldet bist und dich nicht mehr anmelden kannst, frag nach, was passiert ist.',
+  'An admin can make a member of a group its admin. That does not show the group to them.':
+    'Admins der Website können ein Mitglied einer Gruppe zu deren Admin machen. Die Gruppe sehen sie dadurch nicht.',
   'What do the others in a wager see?': 'Was sehen die anderen in einer Wette?',
   'Somebody whose name you only type gets no mail and sees nothing.':
     'Wessen Namen du nur eintippst, bekommt keine Mail und sieht nichts.',
@@ -74,8 +85,8 @@ const privacy = {
   'To limit the number of mails, the server also counts by IP address, but never stores that. What else is logged about visits is up to whoever runs this site.':
     'Um die Zahl der Mails zu begrenzen, zählt der Server auch nach IP-Adresse, speichert sie aber nie. Was sonst über Besuche aufgezeichnet wird, entscheidet, wer diese Website betreibt.',
   'Which mails do I get?': 'Welche Mails bekomme ich?',
-  'A code when you log in, change your address or delete your account, and a notice to the old address after a change.':
-    'Einen Code, wenn du dich anmeldest, deine Adresse änderst oder dein Konto löschst, und nach einer Änderung einen Hinweis an die alte Adresse.',
+  'A code when you log in, change your address or delete your account, and a notice to the old address after a change, also if an admin has made it.':
+    'Einen Code, wenn du dich anmeldest, deine Adresse änderst oder dein Konto löschst, und nach einer Änderung einen Hinweis an die alte Adresse, auch wenn Admins sie gemacht haben.',
   'A reminder on the day on which you expect a result. It says the day, but not what you predicted.':
     'Eine Erinnerung an dem Tag, an dem du ein Ergebnis erwartest. Sie nennt den Tag, aber nicht, was du vorhergesagt hast.',
   'When somebody invites you to a wager or a group. It has their username, but not what it is about.':
@@ -95,8 +106,8 @@ const privacy = {
     '{logOut} macht hier dasselbe. Die anderen Geräte löschen ihre Kopien, sobald jemand die Website dort mit Verbindung öffnet. Deine Namen und was dort eingetippt, aber nicht beim Server angekommen ist, bleiben, der Text verborgen, bis du dich dort abmeldest.',
   'The only cookie keeps you logged in.': 'Das einzige Cookie hält dich angemeldet.',
   'What if I lose my mailbox?': 'Was, wenn ich mein Postfach verliere?',
-  'Change your address under “Account” before you lose it: that needs a code from the present mailbox and one from the new one, so that nobody can take over your account with a device of yours. Without the mailbox, only whoever runs this site can help.':
-    'Ändere deine Adresse unter „Konto“, bevor du es verlierst: Dafür brauchst du einen Code aus dem jetzigen Postfach und einen aus dem neuen, damit niemand mit einem deiner Geräte dein Konto übernehmen kann. Ohne das Postfach kann nur helfen, wer diese Website betreibt.',
+  'Change your address under “Account” before you lose it: that needs a code from the present mailbox and one from the new one, so that nobody can take over your account with a device of yours. Your other devices are logged out then. Without the mailbox, only an admin of this site can help.':
+    'Ändere deine Adresse unter „Konto“, bevor du es verlierst: Dafür brauchst du einen Code aus dem jetzigen Postfach und einen aus dem neuen, damit niemand mit einem deiner Geräte dein Konto übernehmen kann. Deine anderen Geräte werden dann abgemeldet. Ohne das Postfach können nur Admins dieser Website helfen.',
   'Can I take my data with me, or delete it?': 'Kann ich meine Daten mitnehmen oder löschen?',
   'Both, under “Account”. You can download one file with everything. If you delete the account, the server deletes everything in it at once, and nobody can bring it back. Only this stays for longer:':
     'Beides, unter „Konto“. Du kannst eine Datei mit allem herunterladen. Wenn du das Konto löschst, löscht der Server sofort alles darin, und niemand kann es zurückholen. Nur das bleibt länger:',

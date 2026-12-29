@@ -28,9 +28,38 @@ export default function PrivacyPage() {
       <Question title={t('Who can read what I save?')}>
         <p>
           {t(
-            'Predictions: only you. Wagers with people who have an account: they too, as the next answer says. Being in a group with somebody shows them none of it, unless it is shared with the group. And whoever runs this site can read all of it. So do not write down what they must not know.'
+            'Predictions: only you. Wagers with people who have an account: they too, as the next answer says. Being in a group with somebody shows them none of it, unless it is shared with the group. And whoever runs this site can read all of it, as the next answer says.'
           )}
         </p>
+      </Question>
+      <Question title={t('What can whoever runs this site do?')}>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            {t(
+              'They can read everything that the server stores, with the tools of the server, or by changing the program. That includes private predictions and email addresses. So do not write down what they must not know.'
+            )}
+          </li>
+          <li>
+            {t(
+              'They can see the mails that the site sends, also the codes to log in, and so log in as you.'
+            )}
+          </li>
+          <li>
+            {t(
+              'They can choose admins of the site. The app shows these only how many accounts, wagers and predictions there are, not what is in them or whose they are.'
+            )}
+          </li>
+          <li>
+            {t(
+              'An admin can give your account another email address, for example if you have lost your mailbox. Whoever has that address can log in as you and read everything. You are logged out on all devices, and your old address gets a notice. But a mail can get lost. If you are suddenly logged out and cannot log in any more, ask what has happened.'
+            )}
+          </li>
+          <li>
+            {t(
+              'An admin can make a member of a group its admin. That does not show the group to them.'
+            )}
+          </li>
+        </ul>
       </Question>
       <Question title={t('What do the others in a wager see?')}>
         <ul className="list-disc space-y-1 pl-5">
@@ -186,7 +215,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>
             {t(
-              'A code when you log in, change your address or delete your account, and a notice to the old address after a change.'
+              'A code when you log in, change your address or delete your account, and a notice to the old address after a change, also if an admin has made it.'
             )}
           </li>
           <li>
@@ -241,7 +270,7 @@ export default function PrivacyPage() {
       <Question title={t('What if I lose my mailbox?')}>
         <p>
           {t(
-            'Change your address under “Account” before you lose it: that needs a code from the present mailbox and one from the new one, so that nobody can take over your account with a device of yours. Without the mailbox, only whoever runs this site can help.'
+            'Change your address under “Account” before you lose it: that needs a code from the present mailbox and one from the new one, so that nobody can take over your account with a device of yours. Your other devices are logged out then. Without the mailbox, only an admin of this site can help.'
           )}
         </p>
         <p>
