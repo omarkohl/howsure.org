@@ -4,7 +4,7 @@ All notable changes for users and for whoever runs a server.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-29
 
 ### Added
 
@@ -35,6 +35,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A button has a coloured frame only while you use the keyboard, and no longer after a click
 - With more than two outcomes, Tab goes from number to number and leaves out the sliders
 - The usual amounts are below the field that they fill in, and do not look chosen after a click. The same goes for the usual days.
+- With `HOWSURE_CONTACT` set, the answer to a mail goes to that address
 - When you change your email address, your other devices are logged out
 - The command `group-admin` is gone. A site admin does that in the app now
 - The privacy page says more exactly what whoever runs the site, and the admins, can do and read
@@ -81,6 +82,6 @@ The first release with a number, and the first with accounts. The tools without 
 
 - The wager calculator and "How sure are you?" have the same new look. They still need no account, and old links go on working
 
-[Unreleased]: https://github.com/omarkohl/howsure.org/compare/v1.1.0...HEAD
+[1.2.0]: https://github.com/omarkohl/howsure.org/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/omarkohl/howsure.org/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/omarkohl/howsure.org/releases/tag/v1.0.0

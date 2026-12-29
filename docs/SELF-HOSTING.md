@@ -20,13 +20,13 @@ mkdir -m 700 data
 ```
 
 Save this as `compose.yaml`. The newest version is on the
-[releases page](https://github.com/omarkohl/howsure.org/releases); `1.1` gets the fixes of `1.1`, but no
+[releases page](https://github.com/omarkohl/howsure.org/releases); `1.2` gets the fixes of `1.2`, but no
 new features.
 
 ```yaml
 services:
   howsure:
-    image: ghcr.io/omarkohl/howsure.org:1.1
+    image: ghcr.io/omarkohl/howsure.org:1.2
     restart: unless-stopped
     # Whoever owns the folder data: the output of `id -u` and `id -g`
     user: '1000:1000'
@@ -249,7 +249,7 @@ network of your proxy, the copy would get some of your visitors.
 ```yaml
 services:
   howsure-test:
-    image: ghcr.io/omarkohl/howsure.org:1.1
+    image: ghcr.io/omarkohl/howsure.org:1.2
     user: '1000:1000'
     ports: ['127.0.0.1:8090:8080']
     volumes: ['./data:/data']
