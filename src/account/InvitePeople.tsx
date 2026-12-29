@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { t } from '../i18n'
-import { Button, ErrorText, Form, TextField } from '../ui'
+import { Button, ErrorText, Form } from '../ui'
 import Face from '../ui/Face'
 import { ApiError, call } from './api'
 import { cleanName } from './bets'
@@ -24,7 +24,6 @@ export default function InvitePeople(changes: Changes) {
   const { group } = changes
   const { known } = useKnown()
   const [person, setPerson] = useState<Friend | null>(null)
-  const [name, setName] = useState('')
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -40,24 +39,23 @@ export default function InvitePeople(changes: Changes) {
     void change(
       async () => {
         if (!person) throw invalid(t('Say whom you invite.'))
-        const called = person.invite === 'email' ? name : person.name
-        if (!called.trim()) throw invalid(t('Say what you call this person.'))
-        const body = person.username ? { username: person.username } : { name: called }
+        const { username, name, email } = person
+        const body = username ? { username } : { name: cleanName(name) }
         const after = await call('post', '/groups/{id}/invitations', {
           path: { id: group.id },
           body,
         })
-        if (person.username) {
-          told = t('{name} sees the invitation in the app.', { name: person.name })
+        if (username) {
+          told = t('{name} sees the invitation in the app.', { name })
           return after
         }
         const token = after.invited.reduce((a, b) => (b.id > a.id ? b : a)).token!
-        told = t('The link for {name} is below. Send it to them.', { name: cleanName(called) })
-        if (person.invite === 'email') {
+        told = t('The link for {name} is below. Send it to them.', { name })
+        if (email) {
           // The invitation is there already, so a mail that fails is only something to tell
           try {
-            await mailLink(token, person.name)
-            told = t('It is on its way to {email}.', { email: person.name })
+            await mailLink(token, email)
+            told = t('It is on its way to {email}.', { email })
           } catch (error) {
             if (!(error instanceof ApiError)) throw error
             failed = error.message
@@ -69,7 +67,6 @@ export default function InvitePeople(changes: Changes) {
         setMessage(told)
         setProblem(failed)
         setPerson(null)
-        setName('')
         headingRef.current?.focus()
       }
     )
@@ -102,15 +99,6 @@ export default function InvitePeople(changes: Changes) {
           mayAddGuests={false}
           onChange={people => setPerson(people[0] ?? null)}
         />
-        {person?.invite === 'email' && (
-          <TextField
-            label={t('What do you call this person?')}
-            hint={t('The admins of the group see this name, and not the address.')}
-            autoComplete="off"
-            value={name}
-            onChange={setName}
-          />
-        )}
         <p className="text-sm text-gray-700">
           {t(
             'With a username, they see the invitation in the app. For everybody else there is a link: it is for one person and works once.'

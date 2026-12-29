@@ -4,10 +4,14 @@ import { expect } from './test'
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' })
 
-async function add(page: Page, typed: string, way: RegExp): Promise<void> {
+async function add(page: Page, typed: string, way: RegExp, name = ''): Promise<void> {
   await button(page, /^(\+\d+ )?(Somebody else|More)$/).click()
   await page.getByRole('textbox', { name: /^Search/ }).fill(typed)
   await button(page, way).click()
+  if (name) {
+    await page.getByRole('textbox', { name: /^What do you call/ }).fill(name)
+    await button(page, 'Add').click()
+  }
   await button(page, 'Done').click()
 }
 
@@ -15,8 +19,8 @@ async function add(page: Page, typed: string, way: RegExp): Promise<void> {
 export const addGuest = (page: Page, name: string) => add(page, name, /^Add .* as a guest/)
 export const inviteUser = (page: Page, username: string) => add(page, username, /^Invite the user/)
 export const inviteByLink = (page: Page, name: string) => add(page, name, /^Invite .* with a link/)
-export const inviteByMail = (page: Page, address: string) =>
-  add(page, address, /^Invite .* by mail/)
+export const inviteByMail = (page: Page, address: string, name: string) =>
+  add(page, address, /^Invite .* by mail/, name)
 
 /** The device goes from hand to hand. `numbers` are those for some outcomes of each guest. */
 export async function passDevice(

@@ -1,17 +1,15 @@
 import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
-import { listOf, plural, t, translated } from '../i18n'
+import { t } from '../i18n'
 import Link from '../Link'
 import { Button, ErrorText, Page } from '../ui'
 import { hasAccount, useAccount } from './account'
 import { ApiError, call, type ResultOf } from './api'
-import { amountInWords } from './bets'
-import { DELETED, formatDay, fullName, inWords } from './claims'
-import { dayOf } from './days'
+import { fullName } from './claims'
 import { focusOnMount } from './focusOnMount'
+import GuestWagers from './GuestWagers'
 import LoadFailed from './LoadFailed'
 import LogInFirst from './LogInFirst'
-import { CARD } from './looks'
 import { OfflineNote } from './notes'
 import { ownerOfAddress } from './returnAddress'
 import { asUser } from './session'
@@ -152,34 +150,6 @@ function Declined({ inviter }: { inviter: string }) {
   )
 }
 
-/** Enough to tell whether it is one's own, before one takes it for good */
-function Wager({ wager }: { wager: NonNullable<Offer['guest']>['wagers'][number] }) {
-  const { text, createdAt, others, stakes, outcomes, probabilities, maxBet } = wager
-  const numbers = inWords(
-    outcomes.map((label, id) => ({ id, label })),
-    probabilities
-  )
-  return (
-    <div className="py-3">
-      <p className="font-medium text-gray-900">{text}</p>
-      <p className="text-sm">
-        {t('With {names}', {
-          names: listOf(
-            others.map(person => (person.name ? fullName(person) : translated(DELETED)))
-          ),
-        })}
-        {' · '}
-        {t('Since {day}', { day: formatDay(dayOf(createdAt)) })}
-      </p>
-      <p className="text-sm text-gray-900">
-        {t('You say {numbers}', { numbers })}
-        {' · '}
-        {t('Bets up to {amount}', { amount: amountInWords(maxBet, stakes) })}
-      </p>
-    </div>
-  )
-}
-
 function AcceptForm({
   token,
   inviter,
@@ -216,18 +186,7 @@ function AcceptForm({
       <div className="mt-2 space-y-4 text-gray-700">
         <p>{t('{name} has bet with you under this name, without an account.', { name })}</p>
         {count > 0 ? (
-          <div className={CARD}>
-            <h2 id="wagers" className="font-semibold text-gray-900">
-              {plural(count, '1 wager', '{n} wagers')}
-            </h2>
-            <ul aria-labelledby="wagers" className="mt-2 divide-y divide-gray-200 wrap-anywhere">
-              {guest.wagers.map((wager, i) => (
-                <li key={i}>
-                  <Wager wager={wager} />
-                </li>
-              ))}
-            </ul>
-          </div>
+          <GuestWagers wagers={guest.wagers} />
         ) : (
           <p>{t('You take part in all of these wagers already.')}</p>
         )}

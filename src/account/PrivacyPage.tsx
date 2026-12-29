@@ -42,7 +42,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             {t(
-              'Whoever opens the link of a guest and logs in sees all wagers of yours with that guest: what they are about, when they were made, who takes part, and the numbers and amounts that you have typed for the guest.'
+              'Whoever opens the link of a guest and logs in sees all wagers of yours with that guest: what they are about, when they were made, who takes part, and the numbers and amounts that you have typed for the guest. The link of an invitation shows them too, if you have invited the person under the same name.'
             )}
           </li>
           <li>

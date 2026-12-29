@@ -498,11 +498,9 @@ describe('an invitation in the app', () => {
     const invite = async () => {
       await userEvent.type(await field(), 'zoe@example.org')
       await userEvent.click(await screen.findByRole('option', { name: /by mail$/ }))
+      await userEvent.type(await screen.findByRole('textbox', { name: /^What do/ }), 'Zoe{Enter}')
     }
     await invite()
-    await click('button', 'Invite')
-    expect(await screen.findByText('Say what you call this person.')).toBeVisible()
-    await userEvent.type(screen.getByRole('textbox', { name: /^What do you call/ }), 'Zoe')
     await click('button', 'Invite')
     expect(await screen.findByText('It is on its way to zoe@example.org.')).toBeVisible()
     expect(sent(INVITE)).toEqual([{ name: 'Zoe' }])
@@ -510,7 +508,6 @@ describe('an invitation in the app', () => {
 
     server[MAIL] = refused(409, 'mail_refused', 'This person wants no mails from here.')
     await invite()
-    await userEvent.type(screen.getByRole('textbox', { name: /^What do you call/ }), 'Zoe')
     await click('button', 'Invite')
     expect(await screen.findByText('This person wants no mails from here.')).toBeVisible()
     expect(button('Copy link for Zoe')).toBeVisible()

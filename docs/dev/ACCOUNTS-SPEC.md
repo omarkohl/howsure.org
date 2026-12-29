@@ -995,8 +995,16 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
 - For a username that nobody has, the answer says so, also when it is typed (`POST /people/lookup`): two people who sit together
   must notice a typing mistake. A former name is one that nobody has. After 20 wrong ones in a day (in memory, for each
   account), the server only finds people with whom the user is connected, or one could try out many. It does not tell of a block.
-- For an address, the answer is the same whether or not it has an account. The label is the username or name as typed; for an
-  address it is "Invited by email", as the address is not stored.
+- For an address, the answer is the same whether or not it has an account. The label is the username or name as typed. For an
+  address, the user must type a name too, as it is not stored and the others must not see it. Old ones are "Invited by email".
+- **A link is for a person, not for a wager.** Whoever joins with the link for a name also takes over all wagers in which the
+  inviter has a guest of the same name (`guest` in the answer of the lookup), and sees them before. This is not so for a
+  username: that is no name of a guest.
+- **"Enter their numbers myself"**: in the request for the own answer (`PUT .../answer`), a guest can have the id of an
+  `invitation` instead of a name. In one step, the invitation goes, a guest with its label comes, and the round starts if
+  nobody else is missing. A link that worked becomes that of the guest, with the same token: the lookup of the invitation says
+  `answered` then, and the page `/join#<token>` shows that of a guest. An invitation by username cannot be answered so. For an
+  address it is the same whether or not it has an account; that account loses the invitation on its start page.
 - An invitation by email address: the browser sends the link with `POST /links/mail` right after it, see
   [Links by mail](#links-by-mail). If the address has an account, that gets the usual mail instead, and only one.
 - Mails are sent after the answer, so its duration says nothing about the address. Each invitation waits in the

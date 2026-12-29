@@ -46,7 +46,9 @@ const WAITS: Claim = {
       { participant: 7, maxBet: null },
       { participant: 8, maxBet: null },
     ],
-    invitations: [{ id: 1, label: 'Bo', state: 'waiting', token: null, expiresAt: null }],
+    invitations: [
+      { id: 1, label: 'Bo', state: 'waiting', byUsername: false, token: null, expiresAt: null },
+    ],
   },
   may: {
     ...{ ...NO_ROUND_WAITS, addEntry: true, addRound: false, edit: false, changeOutcomes: false },

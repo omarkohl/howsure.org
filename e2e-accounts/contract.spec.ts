@@ -156,7 +156,11 @@ test('the server answers every request as in openapi.yaml', async ({
   expect(invitation.subject).toMatch(/^api\d+ invites you to a wager$/)
   const off = /\/invitations#(\S+)/.exec(invitation.text)![1]
   await send('POST', '/invitations/off', { token: off })
-  await send('POST', `${wager}/invitations`, { kind: 'email', text: 'nobody@example.org' })
+  await send('POST', `${wager}/invitations`, {
+    kind: 'email',
+    text: 'nobody@example.org',
+    name: 'Nobody',
+  })
   const { waiting } = await (await send('GET', wager)).json()
   const [toFriend, toChau, toNobody] = waiting.invitations
   const renewed = await (await send('POST', `${wager}/invitations/${toChau.id}`, {})).json()

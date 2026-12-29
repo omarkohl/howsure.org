@@ -79,13 +79,15 @@ export function betDraftOf(
       })),
       maxBet: bet.guestBets[key]?.maxBet,
     })),
-    invited: bet.people
-      .filter(p => !isGuest(p))
-      .map(({ username, name, invite = 'username' as const }) => ({
-        kind: invite,
-        text: username ?? name,
-      })),
+    invited: bet.people.filter(p => !isGuest(p)).map(invitationOf),
   }
+}
+
+/** What the server gets for somebody who is no guest */
+export function invitationOf({ username, name, email }: Friend): NewInvitation {
+  if (username) return { kind: 'username', text: username }
+  const clean = cleanName(name)
+  return email ? { kind: 'email', text: email.trim(), name: clean } : { kind: 'link', text: clean }
 }
 
 /** So that the form for the bet starts with these people */
@@ -147,7 +149,7 @@ export function toRound({
       maxBet: g.maxBet ? toAmount(g.maxBet) : amount,
     })),
     ...(invited.length > 0 && {
-      invitations: invited.map(({ kind, text }) => ({ kind, text: cleanName(text) })),
+      invitations: invited,
     }),
     ...(groups.length > 0 && { groups: groups.map(g => g.id) }),
   }

@@ -3,7 +3,7 @@ import { t } from '../i18n'
 import { ErrorText } from '../ui'
 import { hasKeyboard } from '../ui/hasKeyboard'
 import { call } from './api'
-import { answerOf, newGuest, toAnswer, type NewInvitation } from './bets'
+import { answerOf, invitationOf, newGuest, toAnswer } from './bets'
 import { problemOf, problemOfInvitation } from './checks'
 import { asOutcomes, peopleOf, usernamesOf, type Claim, type GuestBet } from './claims'
 import { FormPage } from './ClaimForms'
@@ -14,6 +14,7 @@ import PeopleField from './PeopleField'
 import { orPresentState, statesInWords } from './roundActions'
 import { asUser } from './session'
 import PassDevice from './table/PassDevice'
+import { takesOver } from './table/takesOver'
 import { guest, isGuest, withLinks, type Friend } from './table/people'
 import { useKnown } from './table/useKnown'
 import { toNextOnEnter } from './toNumbersOnEnter'
@@ -23,6 +24,8 @@ import { useRequest } from './useRequest'
 import type { FormProps } from './useSaving'
 import { useTryKey } from './useTryKey'
 import { useWaiting } from './useWaiting'
+
+type Invitation = NonNullable<Claim['waiting']>['invitations'][number]
 
 interface InviteDraft {
   person: Friend | null
@@ -38,9 +41,12 @@ export default function InviteForm({
   onSaved,
   onCancel,
   onReload,
+  answering = null,
 }: Omit<FormProps, 'onNotSaved'> & {
   onTold: (what: Told) => void
   onReload: (claim: FormProps['claim']) => void
+  /** Somebody who was invited, but has told the user their numbers. */
+  answering?: Invitation | null
 }) {
   const { draft, change, clear } = useDraft<InviteDraft>(`inviting.${claim.id}`, () => ({
     person: null,
@@ -74,6 +80,38 @@ export default function InviteForm({
     })
   }
 
+  if (answering) {
+    const who = guest(answering.label)
+    const isLast = !claim.waiting!.invitations.some(
+      i => i.state === 'waiting' && i.id !== answering.id
+    )
+    return (
+      <PassDevice
+        text={claim.text}
+        outcomes={asOutcomes(claim)}
+        guests={[who]}
+        stakes={claim.stakes!}
+        isInvited
+        submitLabel={isLast ? t('Save and start') : t('Save')}
+        busy={busy}
+        error={error}
+        onDone={bets => {
+          const bet = bets[who.key]
+          void run(() => finish(who, addGuest(claim, who, bet, withKey, answering.id), bet))
+        }}
+        onCancel={onCancel}
+      >
+        <p className="mt-3 text-gray-700">
+          {t(
+            '{name} takes part as a guest then. The link goes on working: with it, they can take over the wager later.',
+            { name: who.name }
+          )}{' '}
+          {isLast &&
+            t('Nobody is missing any more, so the wager starts, and everybody sees all numbers.')}
+        </p>
+      </PassDevice>
+    )
+  }
   if (isPassing && person && isGuest(person)) {
     return (
       <PassDevice
@@ -143,16 +181,18 @@ function whatFollows(person: Friend): string {
       names: name,
     })
   }
-  if (person.invite === 'link') {
-    return t('You get a link for {name}. They log in with it, and enter their number themselves.', {
-      name,
-    })
-  }
-  if (person.invite === 'email') {
-    return t(
-      'We send a link to {name}. The mail says who you are, but not what the wager is about.',
-      { name }
-    )
+  if (person.invite) {
+    return [
+      person.email
+        ? t(
+            'We send a link to {name}. The mail says who you are, but not what the wager is about.',
+            { name: person.email }
+          )
+        : t('You get a link for {name}. They log in with it, and enter their number themselves.', {
+            name,
+          }),
+      takesOver(name),
+    ].join(' ')
   }
   return t('{name} sees the invitation in the app.', { name })
 }
@@ -160,10 +200,7 @@ function whatFollows(person: Friend): string {
 type WithKey = ReturnType<typeof useTryKey>
 
 async function invite(claim: Claim, person: Friend, withKey: WithKey): Promise<Claim> {
-  const body: NewInvitation = {
-    kind: person.invite ?? 'username',
-    text: person.username ?? person.name,
-  }
+  const body = invitationOf(person)
   const problem = problemOfInvitation(body)
   if (problem) throw invalid(problem)
   const { id, version } = claim
@@ -179,12 +216,18 @@ async function addGuest(
   claim: Claim,
   { name }: Friend,
   { numbers, maxBet }: GuestBet,
-  withKey: WithKey
+  withKey: WithKey,
+  /** Whose place they take */
+  invitation?: number
 ): Promise<Claim> {
   const newGuests = [{ ...newGuest(1), name, numbers, maxBet }]
-  const body = toAnswer(claim, { ...answerOf(claim), newGuests })
-  const problem = problemOf({ kind: 'answer', claim, body })
+  const answer = toAnswer(claim, { ...answerOf(claim), newGuests })
+  const problem = problemOf({ kind: 'answer', claim, body: answer })
   if (problem) throw invalid(problem)
+  const guests = answer.guests.map(({ name, ...bet }) =>
+    name === undefined ? bet : invitation ? { ...bet, invitation } : { ...bet, name }
+  )
+  const body = { ...answer, guests }
   const path = { id: claim.id, round: claim.waiting!.number }
   return withKey(body, key =>
     asUser(

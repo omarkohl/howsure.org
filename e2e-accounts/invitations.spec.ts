@@ -145,13 +145,13 @@ test('somebody without an account joins with a link, and the wager goes on witho
   await predict(page, 'It will rain', '64')
   await button(page, 'Make it a wager').click()
   await inviteByLink(page, 'Chau')
-  await inviteByMail(page, emil)
+  await inviteByMail(page, emil, 'Emil')
   await amount(page).fill('10')
   await button(page, 'Create wager').click()
-  await expect(waiting(page)).toHaveAccessibleName('Waiting for Chau and Invited by email')
+  await expect(waiting(page)).toHaveAccessibleName('Waiting for Chau and Emil')
   await expect(page.getByText(`A link is on its way to ${emil}.`)).toBeVisible()
   await page.reload() // the address is not kept
-  await expect(waiting(page)).toHaveAccessibleName('Waiting for Chau and Invited by email')
+  await expect(waiting(page)).toHaveAccessibleName('Waiting for Chau and Emil')
   await expect(page.getByText(emil)).toHaveCount(0)
   const link = await linkFor(page, 'Chau')
 
@@ -188,7 +188,7 @@ test('somebody without an account joins with a link, and the wager goes on witho
   await button(phone, 'Save').click()
   await expect(phone.getByText('Saved.')).toBeVisible()
 
-  await button(page, 'Start without Invited by email').click()
+  await button(page, 'Start without Emil').click()
   await confirm(page, 'Start')
   await expect(page.getByText('The wager has started.')).toBeVisible()
   await expect(page.getByRole('main')).toContainText('45%')
@@ -378,4 +378,29 @@ test.describe('Accessibility', () => {
     await expect(title(page)).toHaveText('This link is for somebody else')
     await check(page)
   })
+})
+
+test('somebody tells their numbers after all, and takes over the wagers later with the same link', async ({
+  page,
+  address,
+  openDevice,
+}) => {
+  await signUp(page, address)
+  await predict(page, 'It will thaw', '30')
+  const link = await sendLink(page, 'Zoe')
+  await button(page, 'Enter their numbers myself: Zoe').click()
+  await expect(title(page)).toHaveText('What does Zoe say?')
+  await expect(page.getByText(/Nobody is missing any more, so the wager starts/)).toBeVisible()
+  await number(page, 'Zoe’s').fill('80')
+  await amount(page).fill('5')
+  await button(page, 'Save and start').click()
+  await expect(page.getByRole('main')).toContainText('80%')
+
+  const other = await openDevice()
+  await signUp(other, `zoe-${address}`)
+  await other.goto(link)
+  await expect(title(other)).toHaveText('Are you Zoe?')
+  await expect(other.getByRole('main')).toContainText('It will thaw')
+  await button(other, 'Yes, these are mine').click()
+  await expect(title(other)).toHaveText('These wagers are yours now')
 })

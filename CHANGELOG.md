@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Admins of a group invite anybody by username: they see the invitation on their start page and get a mail, as with wagers. For somebody without an account there is a link for one person, which can go by mail
+- “Enter their numbers myself”, for somebody who has the link to a wager but does not want an account now. The link goes on working: with it, they can take over the wager later
 - “Your friends” on the start page also takes somebody new: with a username, an email address or a link
 - Under “Account”, choose how days are written, such as 31.12.2026. It counts in texts and fields, on all your devices
 - Buttons beside a day move it by 1 or 7 days
@@ -21,6 +22,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The start page has three lists: “For you to do”, “Open” and “Results”, the same ones when you choose people. A mark in the row says if a wager waits, is disputed or is without you. If some entries are left out, the list says how many
 - Your friends are in the order of how often and how recently you wager with them, no longer only by the last wager
+- When you invite somebody by email, you say what you call them. The others in the wager see that name, and no longer “Invited by email”
+- Whoever joins a wager with a link also takes over your wagers with a guest of the same name. They see them before
 - If nobody has the username that you type for an invitation, you hear it at once
 - “Back to overview” is the new name of “Clear” on the start page
 

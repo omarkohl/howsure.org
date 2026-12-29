@@ -35,7 +35,15 @@ func byLink(name string) string { return fmt.Sprintf(`{"kind":"link","text":%q}`
 
 func byName(name string) string { return fmt.Sprintf(`{"kind":"username","text":%q}`, name) }
 
-func byMail(address string) string { return fmt.Sprintf(`{"kind":"email","text":%q}`, address) }
+// byMail calls the person as they are called before the @, which is no secret in these tests.
+func byMail(address string) string {
+	name, _, _ := strings.Cut(address, "@")
+	return byMailAs(address, "mail of "+strings.ToLower(name))
+}
+
+func byMailAs(address, name string) string {
+	return fmt.Sprintf(`{"kind":"email","text":%q,"name":%q}`, address, name)
+}
 
 // roundWith is a bet of omar that waits for the invited people.
 func roundWith(guests string, invitations ...string) string {
@@ -205,15 +213,15 @@ func TestAWaitingRound(t *testing.T) {
 		return string(text)
 	}
 	if got, want := got(omar), waiting("4321", "1357", "null", fmt.Sprintf(
-		`{"id":%d,"label":"Invited by email","state":"waiting","token":%q,"expiresAt":%d},`+
-			`{"id":%d,"label":"My brother","state":"waiting","token":%q,"expiresAt":%[3]d}`,
+		`{"id":%d,"label":"mail of chau","state":"waiting","byUsername":false,"token":%q,"expiresAt":%d},`+
+			`{"id":%d,"label":"My brother","state":"waiting","byUsername":false,"token":%q,"expiresAt":%[3]d}`,
 		i.ID, *i.Token, expires, brother.ID, *brother.Token)); got != want {
 		t.Errorf("omar sees %s\nwant %s", got, want)
 	}
 	chau.send("POST", "/api/invitations/decline", fmt.Sprintf(`{"invitation":%d}`, i.ID)).want(t, 204, "")
 	if got, want := got(devi), waiting("null", "null", "2468", fmt.Sprintf(
-		`{"id":%d,"label":"Invited by email","state":"out","token":null,"expiresAt":null},`+
-			`{"id":%d,"label":"My brother","state":"waiting","token":null,"expiresAt":null}`,
+		`{"id":%d,"label":"mail of chau","state":"out","byUsername":false,"token":null,"expiresAt":null},`+
+			`{"id":%d,"label":"My brother","state":"waiting","byUsername":false,"token":null,"expiresAt":null}`,
 		i.ID, brother.ID)); got != want {
 		t.Errorf("devi sees %s\nwant %s", got, want)
 	}
@@ -331,16 +339,16 @@ func TestLookingAtAnInvitation(t *testing.T) {
 		roundWith(baani, byLink("Devi"), byLink("My brother")))
 
 	const inviter = `{"inviter":{"name":"omar","username":"omar"},"joined":null,"claim":`
-	s.browser().send("POST", "/api/invitations/lookup", token(c, 0)).want(t, 200, inviter+`null}`)
+	s.browser().send("POST", "/api/invitations/lookup", token(c, 0)).want(t, 200, inviter+`null,"guest":null,"answered":false}`)
 	unnamed := s.browser() // no username yet
 	unnamed.logIn("new@example.org")
-	unnamed.send("POST", "/api/invitations/lookup", token(c, 0)).want(t, 200, inviter+`null}`)
+	unnamed.send("POST", "/api/invitations/lookup", token(c, 0)).want(t, 200, inviter+`null,"guest":null,"answered":false}`)
 
 	offer := devi.offerOf(token(c, 0))
 	devi.send("POST", "/api/invitations/lookup", token(c, 0)).want(t, 200, inviter+fmt.Sprintf(
 		`{"text":"It rains tomorrow","details":"In Berlin","expectedOn":"2027-02-28","stakes":"eur","outcomes":["Yes","No"],`+
 			`"people":[{"kind":"account","name":"omar","username":"omar"},{"kind":"guest","name":"Baani","username":null}],`+
-			`"invited":["My brother"],"groups":[],"terms":%q}}`, offer.Claim.Terms))
+			`"invited":["My brother"],"groups":[],"terms":%q},"guest":null,"answered":false}`, offer.Claim.Terms))
 	devi.send("POST", "/api/invitations/lookup", token(c, 0), "X-Account", omar.key()).wantError(t, 409, "other_account")
 
 	devi.join(token(c, 0), devisBet).claim(t)
@@ -829,7 +837,7 @@ func TestInvitingSaysNothingAboutAddresses(t *testing.T) {
 		}
 		return regexp.MustCompile(fmt.Sprintf(`"(participant|proposer)":%d\b`, created.Participants[0].ID)).ReplaceAllString(all, "YOU")
 	}
-	known, unknown := shape(byMail("Devi@example.org"), byName("devi")), shape(byMail("nobody@example.org"), byName("devi"))
+	known, unknown := shape(byMail("Devi@example.org"), byName("devi")), shape(byMailAs("nobody@example.org", "mail of devi"), byName("devi"))
 	if known != unknown {
 		t.Errorf("with an account:\n%s\nwithout:\n%s", known, unknown)
 	}
@@ -1178,7 +1186,7 @@ func TestInvitationsOfADeletedAccount(t *testing.T) {
 		t.Errorf("chau hears of %+v", got)
 	}
 	const deleted = `"inviter":{"name":null,"username":null}`
-	s.browser().send("POST", "/api/invitations/lookup", token(c, 1)).want(t, 200, `{`+deleted+`,"joined":null,"claim":null}`)
+	s.browser().send("POST", "/api/invitations/lookup", token(c, 1)).want(t, 200, `{`+deleted+`,"joined":null,"claim":null,"guest":null,"answered":false}`)
 	if got := chau.send("GET", "/api/me/export", "").body; !strings.Contains(got, `"invitations":[{`+deleted) {
 		t.Errorf("export: %s", got)
 	}
@@ -1244,5 +1252,132 @@ func TestTokensAreNotInTheLog(t *testing.T) {
 	}
 	if strings.Contains(log.String(), *c.Waiting.Invitations[0].Token) || !strings.Contains(log.String(), "level=ERROR") {
 		t.Errorf("log: %s", &log)
+	}
+}
+
+// typed is what omar says for somebody who was invited.
+func typed(i claims.Invitation) string {
+	return fmt.Sprintf(`"guests":[{"invitation":%d,%s}]`, i.ID, devisBet)
+}
+
+func (b *browser) answerFor(c claims.View, i int) response {
+	b.t.Helper()
+	return b.answer(c, `{"own":{`+omarsBet+`},`+typed(c.Waiting.Invitations[i])+`}`)
+}
+
+func TestTheOwnerTypesTheNumbersOfSomebodyInvited(t *testing.T) {
+	// It must not make a difference for the owner whether the address has an account
+	for name, prepare := range map[string]func(*site){"no account": func(*site) {}, "an account": func(s *site) { s.user("zoe") }} {
+		t.Run(name, func(t *testing.T) {
+			s := newSite(t)
+			omar := s.user("omar")
+			prepare(s)
+			c := omar.offer(omar.create(rain), roundWith("", byMailAs("zoe@example.org", " Zoe  K. "), byLink("Bo")))
+			link := token(c, 0)
+			got := omar.answerFor(c, 0).claim(t)
+			if i := got.Waiting.Invitations; len(i) != 1 || i[0].Label != "Bo" || len(got.Participants) != 2 ||
+				*got.Participants[1].Name != "Zoe K." || got.Participants[1].Kind != "guest" || got.Version == c.Version {
+				t.Errorf("after the answer %+v %+v", got.Participants, i)
+			}
+			// The link works as before, but leads to the guest. It is the same that the owner can copy
+			if omar.guestLink("Zoe K.") != link {
+				t.Error("another link")
+			}
+			s.browser().send("POST", "/api/invitations/lookup", link).want(t, 200,
+				`{"inviter":{"name":"omar","username":"omar"},"joined":null,"claim":null,"guest":null,"answered":true}`)
+			eve := s.user("eve")
+			eve.send("POST", "/api/invitations/join", link).wantError(t, 410, "invitation_over")
+			eve.send("POST", "/api/guests/accept", link).want(t, 204, "")
+			if after := omar.get(got); after.Participants[1].Kind != "account" || len(after.Waiting.Invitations) != 1 {
+				t.Errorf("not taken over: %+v", after.Participants)
+			}
+		})
+	}
+}
+
+func TestTypingTheLastMissingNumbersStartsTheWager(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	c := omar.offer(omar.create(rain), roundWith("", byLink("Zoe")))
+	got := omar.answerFor(c, 0).claim(t)
+	if got.Waiting != nil || len(got.Rounds) != 1 || len(got.Rounds[0].Participants) != 2 {
+		t.Errorf("not started: %+v", got)
+	}
+	// No is still possible, and the bet stays
+	devi.send("POST", "/api/guests/decline", token(c, 0)).want(t, 204, "")
+	omar.wantNotices("not_mine Zoe")
+	if after := omar.get(got); len(after.Rounds) != 1 || *after.Participants[1].Name != "Zoe" {
+		t.Errorf("changed: %+v", after)
+	}
+}
+
+func TestWhoseNumbersTheOwnerCannotType(t *testing.T) {
+	s := newSite(t)
+	omar, devi, eve := s.user("omar"), s.user("devi"), s.user("eve")
+	c := omar.offer(omar.create(rain), roundWith("", byName("devi"), byLink("Eve"), byLink("Bo"), byLink("Chau")))
+	omar.answerFor(c, 0).wantInvalid(t, "This person answers for themselves.")
+	joined := eve.join(token(c, 1), devisBet).claim(t)
+	eve.answer(joined, `{"own":{`+devisBet+`},`+typed(c.Waiting.Invitations[2])+`}`).wantInvalid(t, "yourself and your guests")
+	c2 := omar.get(c)
+	omar.answer(c2, `{"own":{`+omarsBet+`},`+typed(c.Waiting.Invitations[1])+`}`).wantError(t, 410, "invitation_over") // eve is in it
+
+	// Whoever has said no can change their mind, but the old link does not come back
+	devi.send("POST", "/api/invitations/decline", token(c, 2)).want(t, 204, "")
+	c = omar.get(c)
+	at := slices.IndexFunc(c.Waiting.Invitations, func(i claims.Invitation) bool { return i.Label == "Bo" })
+	old := token(c2, slices.IndexFunc(c2.Waiting.Invitations, func(i claims.Invitation) bool { return i.Label == "Bo" }))
+	omar.answerFor(c, at).claim(t)
+	omar.wantNotices()
+	devi.send("POST", "/api/guests/lookup", old).wantError(t, 410, "invitation_over")
+}
+
+// The owner calls somebody the same wherever they are, so a link for them leads to all of it.
+func TestJoiningTakesOverTheGuest(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	const zoe = `{"name":"Zoe",` + devisBet + `}`
+	before := omar.offer(omar.create(with(rain, `"text":"It snowed"`)), roundWith(zoe))
+	c := omar.offer(omar.create(rain), roundWith("", byLink("zoe")))
+	byUsername := omar.offer(omar.create(rain), roundWith("", byName("devi")))
+	var offer claims.Offer
+	look := func(b *browser, link string) *claims.GuestWagers {
+		t.Helper()
+		offer = claims.Offer{}
+		if err := json.Unmarshal([]byte(b.send("POST", "/api/invitations/lookup", link).body), &offer); err != nil {
+			t.Fatal(err)
+		}
+		return offer.Guest
+	}
+	if g := look(devi, token(c, 0)); g == nil || len(g.Wagers) != 1 || g.Wagers[0].Text != "It snowed" || g.Name != "zoe" {
+		t.Errorf("offered %+v", g)
+	}
+	if look(s.browser(), token(c, 0)) != nil || look(devi, token(byUsername, 0)) != nil {
+		t.Error("shows the wagers of the guest")
+	}
+	devi.join(token(byUsername, 0), devisBet).claim(t)
+	if p := omar.get(before).Participants[1]; p.Kind != "guest" {
+		t.Errorf("a username is no name of a guest: %+v", p)
+	}
+	devi.join(token(c, 0), devisBet).claim(t)
+	if p := omar.get(before).Participants[1]; p.Kind != "account" || *p.Username != "devi" {
+		t.Errorf("not taken over: %+v", p)
+	}
+}
+
+func TestTwoLinksForTheSameGuest(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	omar.offer(omar.create(rain), roundWith(baani))
+	first := omar.guestLink("Baani")
+	c := omar.offer(omar.create(rain), roundWith("", byLink("Baani")))
+	second := token(c, 0)
+	omar.answerFor(c, 0).claim(t)
+	omar.guestLink("Baani") // must not end one of them
+	for _, link := range []string{first, second} {
+		devi.send("POST", "/api/guests/lookup", link).ok(t)
+	}
+	omar.send("POST", "/api/guests/link", `{"name":"Baani","fresh":true}`).ok(t)
+	for _, link := range []string{first, second} {
+		devi.send("POST", "/api/guests/lookup", link).wantError(t, 410, "invitation_over")
 	}
 }

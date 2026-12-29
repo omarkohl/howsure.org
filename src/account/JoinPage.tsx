@@ -20,6 +20,8 @@ import Certainty from './Certainty'
 import { NumbersField } from './fields'
 import { focusOnMount } from './focusOnMount'
 import { inMembers } from './groups'
+import GuestPage from './GuestPage'
+import GuestWagers from './GuestWagers'
 import { invalid } from './invalid'
 import { draftOf, needsLogin, whichOf } from './invitationLink'
 import { keepForAnswer } from './keepForAnswer'
@@ -169,8 +171,9 @@ function ForVisitor({
 }) {
   const { offer, failure, look } = useOffer(link, justAsk)
   const [hasDeclined, setHasDeclined] = useState(false)
-  useArrival(offer !== null || failure !== null, onLoaded)
+  useArrival((offer !== null && !offer.answered) || failure !== null, onLoaded)
   if (hasDeclined) return <Declined />
+  if (offer?.answered) return <GuestPage onLoaded={onLoaded} />
   if (failure) return <Failed failure={failure} onRetry={() => void look()} />
   if (!offer) return <Page title={t('Loading…')}>{null}</Page>
   return (
@@ -302,8 +305,9 @@ function Invitation({ link, onLoaded }: { link: string; onLoaded: () => void }) 
   const { offer, failure, look, end } = useOffer(link, asUser)
   const [hasDeclined, setHasDeclined] = useState(false)
   const [blocked, setBlocked] = useState<string | null>(null)
-  useArrival(offer !== null || failure !== null, onLoaded)
+  useArrival((offer !== null && !offer.answered) || failure !== null, onLoaded)
   if (hasDeclined) return <Declined />
+  if (offer?.answered) return <GuestPage onLoaded={onLoaded} />
   if (blocked) return <Blocked username={blocked} />
   if (failure) return <Failed failure={failure} link={link} onRetry={() => void look()} />
   if (!offer?.claim) return <Page title={t('Loading…')}>{null}</Page>
@@ -441,7 +445,12 @@ function JoinForm({
         // Never sent again by itself: the user has to see what is different
         const isChanged = error.code === 'conflict' || error.code === 'takes_part'
         const why = isChanged ? await onChanged() : error
-        if (why && isOver(why)) return onOver(why)
+        if (why && isOver(why)) {
+          // Perhaps the inviter has typed the numbers in the meantime: then the link leads to them
+          const present = await onChanged()
+          if (present) onOver(why)
+          return
+        }
         if (why) throw why
         headingRef.current?.focus()
       }
@@ -538,6 +547,7 @@ function JoinForm({
             {t('The others choose their own amounts. The lowest one counts for everybody.')}
           </p>
         </section>
+        {offer.guest && <TakenOver inviter={offer.inviter} guest={offer.guest} />}
         {claim.groups.length > 0 && <SeenBy groups={claim.groups} />}
         <div className="text-sm text-gray-700">
           <p>
@@ -583,6 +593,30 @@ function JoinForm({
 }
 
 const HEADING = 'font-semibold text-gray-900'
+
+/** The link is for a person, so it brings along all that the inviter has written down for them. */
+function TakenOver({
+  inviter,
+  guest: { name, wagers },
+}: {
+  inviter: Offer['inviter']
+  guest: NonNullable<Offer['guest']>
+}) {
+  return (
+    <section aria-labelledby="taken-over" className="space-y-3 text-sm text-gray-700">
+      <h3 id="taken-over" className={`text-base ${HEADING}`}>
+        {t('Are you {name}?', { name })}
+      </h3>
+      <p>
+        {t(
+          '{inviter} has bet with you under this name, without an account. If you take part, these wagers become yours too, and this cannot be undone. If they are not yours, do not take part: the link is for somebody else.',
+          { inviter: fullName(inviter) }
+        )}
+      </p>
+      <GuestWagers wagers={wagers} />
+    </section>
+  )
+}
 
 /** Whoever joins agrees that these see it too. */
 function SeenBy({ groups }: { groups: Offered['groups'] }) {

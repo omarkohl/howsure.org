@@ -69,6 +69,8 @@ type Bet struct {
 type Guest struct {
 	Participant int64  `json:"participant"`
 	Name        string `json:"name"`
+	// Invitation: somebody who was invited to a waiting round, has not joined, and lets the owner type their numbers
+	Invitation int64 `json:"invitation"`
 	Bet
 }
 
@@ -123,7 +125,7 @@ func (c *Claims) addRound(tx *store.Tx, viewer int64, found claim, r NewRound) e
 }
 
 // setGuests stores what the owner enters for guests in a waiting round, also for new ones.
-func (c *Claims) setGuests(tx *store.Tx, viewer int64, found claim, round store.Round, guests []Guest, w Waited) error {
+func (c *Claims) setGuests(tx *store.Tx, viewer int64, found claim, round store.Round, guests []Guest, w Waited) (err error) {
 	if len(guests) > 0 && viewer != found.OwnerID {
 		return notYourGuest
 	}
@@ -132,7 +134,11 @@ func (c *Claims) setGuests(tx *store.Tx, viewer int64, found claim, round store.
 	seen := map[int64]bool{}
 	for _, g := range guests {
 		id := g.Participant
-		if id == 0 {
+		if g.Invitation != 0 {
+			if id, g.Name, err = c.answerFor(tx, viewer, found, g.Invitation); err != nil {
+				return err
+			}
+		} else if id == 0 {
 			name, err := checkGuestName(g.Name, found.participantOf(viewer).Username, taken)
 			if err != nil {
 				return err
@@ -163,6 +169,35 @@ func (c *Claims) setGuests(tx *store.Tx, viewer int64, found claim, round store.
 		}
 	}
 	return nil
+}
+
+// answerFor makes a guest of somebody who was invited. Their link goes on working if it did: it is that of the guest then. For
+// somebody with an email address it is the same whether or not they have an account.
+func (c *Claims) answerFor(tx *store.Tx, viewer int64, found claim, invitation int64) (participant int64, name string, err error) {
+	i, err := found.invitation(invitation)
+	if err != nil {
+		return 0, "", err
+	}
+	link := guestOf(i)
+	if link.Name == "" {
+		return 0, "", invalid("This person answers for themselves.")
+	}
+	now := c.now()
+	isOpen := found.isOpen(i, now)
+	if !isOpen && found.people(now) >= maxPeople {
+		return 0, "", tooMany
+	}
+	if err := errors.Join(tx.DeleteInvitation(i.ID), tx.DeleteNoticesAbout(found.ID, i.Label)); err != nil {
+		return 0, "", err
+	}
+	if isOpen {
+		link.OwnerID, link.Token, link.ExpiresAt = viewer, i.Token, i.ExpiresAt
+		if err := tx.AddGuestLink(link); err != nil {
+			return 0, "", err
+		}
+	}
+	participant, err = tx.AddGuest(found.ID, i.Label)
+	return participant, i.Label, err
 }
 
 var notYourGuest = invalid("You can only enter numbers for yourself and your guests.")

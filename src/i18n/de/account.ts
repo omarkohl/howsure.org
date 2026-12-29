@@ -330,10 +330,6 @@ const account = {
   'Invite with a link': 'Mit einem Link einladen',
   'Invite friends': 'Freunde einladen',
   'Whom do you want in the group?': 'Wen möchtest du in der Gruppe haben?',
-  'What do you call this person?': 'Wie nennst du diese Person?',
-  'Say what you call this person.': 'Sag, wie du diese Person nennst.',
-  'The admins of the group see this name, and not the address.':
-    'Wer die Gruppe verwaltet, sieht diesen Namen und nicht die Adresse.',
   'With a username, they see the invitation in the app. For everybody else there is a link: it is for one person and works once.':
     'Mit einem Benutzernamen sehen sie die Einladung in der App. Für alle anderen gibt es einen Link: Er ist für eine Person und funktioniert einmal.',
   'The link for {name} is below. Send it to them.':

@@ -65,10 +65,14 @@ func (c *Claims) NewGuestLink(ctx context.Context, owner int64, name string, fre
 			return err
 		}
 		now := c.now()
-		token := rand.Text()
+		token, reused := rand.Text(), false
 		for _, l := range old {
-			if !fresh && l.UserID == 0 && sameName(l.Name, name) && now.Before(l.ExpiresAt) {
-				token = l.Token
+			works := l.UserID == 0 && now.Before(l.ExpiresAt)
+			if works && !fresh && sameName(l.Name, name) {
+				if reused {
+					continue // there can be another one, which was an invitation
+				}
+				reused, token = true, l.Token
 			}
 			if sameName(l.Name, name) || !now.Before(l.ExpiresAt) {
 				if err := tx.DeleteGuestLink(l.Token); err != nil {
@@ -135,36 +139,44 @@ func (c *Claims) LinkOf(ctx context.Context, owner int64, token string) (link Ow
 // LookUpGuest shows what a link is for. user is 0 without a login.
 func (c *Claims) LookUpGuest(ctx context.Context, user int64, token string) (offer GuestOffer, err error) {
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
-		link, err := c.guestLink(tx, user, token)
-		if err != nil {
-			return err
-		}
-		owner, err := tx.User(link.OwnerID)
-		if err != nil {
-			return err
-		}
-		if offer.Inviter, err = PersonFor(tx, user, knownOf(owner)); err != nil {
-			return err
-		}
-		if user == 0 {
-			return nil
-		}
-		offer.Accepted = link.UserID != 0
-		places, err := c.placesFor(tx, link, user)
-		if err != nil {
-			return err
-		}
-		offer.Guest = &GuestWagers{Name: link.Name, Wagers: []GuestWager{}}
-		for _, p := range places {
-			wager, err := guestWager(tx, user, p)
-			if err != nil {
-				return err
-			}
-			offer.Guest.Wagers = append(offer.Guest.Wagers, wager)
-		}
-		return nil
+		offer, err = c.lookUpGuest(tx, user, token)
+		return err
 	})
 	return offer, err
+}
+
+func (c *Claims) lookUpGuest(tx *store.Tx, user int64, token string) (offer GuestOffer, err error) {
+	link, err := c.guestLink(tx, user, token)
+	if err != nil {
+		return offer, err
+	}
+	owner, err := tx.User(link.OwnerID)
+	if err != nil {
+		return offer, err
+	}
+	if offer.Inviter, err = PersonFor(tx, user, knownOf(owner)); err != nil || user == 0 {
+		return offer, err
+	}
+	offer.Accepted = link.UserID != 0
+	offer.Guest, err = c.guestWagers(tx, user, link)
+	return offer, err
+}
+
+// guestWagers are those that the user gets from a guest.
+func (c *Claims) guestWagers(tx *store.Tx, user int64, link store.GuestLink) (*GuestWagers, error) {
+	places, err := c.placesFor(tx, link, user)
+	if err != nil {
+		return nil, err
+	}
+	all := &GuestWagers{Name: link.Name, Wagers: []GuestWager{}}
+	for _, p := range places {
+		wager, err := guestWager(tx, user, p)
+		if err != nil {
+			return nil, err
+		}
+		all.Wagers = append(all.Wagers, wager)
+	}
+	return all, nil
 }
 
 func guestWager(tx *store.Tx, viewer int64, place store.GuestPlace) (GuestWager, error) {
@@ -226,22 +238,26 @@ func (c *Claims) AcceptGuest(ctx context.Context, user int64, token string) erro
 		if link.OwnerID == user {
 			return ErrOwnGuest
 		}
-		places, err := c.placesFor(tx, link, user)
-		if err != nil {
+		return errors.Join(c.takeOver(tx, link, user), tx.UseGuestLink(token, user))
+	})
+}
+
+// takeOver gives the user the places of the guest in all wagers of the owner.
+func (c *Claims) takeOver(tx *store.Tx, link store.GuestLink, user int64) error {
+	places, err := c.placesFor(tx, link, user)
+	if err != nil {
+		return err
+	}
+	for _, p := range places {
+		if err := errors.Join(
+			tx.GiveGuestPlace(p.ParticipantID, user, mathrand.Int64N(1<<48)), // random as in join
+			tx.SkipRemindersOf(user, p.ClaimID, c.now()),
+			tx.RaiseVersion(p.ClaimID),
+		); err != nil {
 			return err
 		}
-		now := c.now()
-		for _, p := range places {
-			if err := errors.Join(
-				tx.GiveGuestPlace(p.ParticipantID, user, mathrand.Int64N(1<<48)), // random as in join
-				tx.SkipRemindersOf(user, p.ClaimID, now),
-				tx.RaiseVersion(p.ClaimID),
-			); err != nil {
-				return err
-			}
-		}
-		return tx.UseGuestLink(token, user)
-	})
+	}
+	return nil
 }
 
 // guestLink returns a link that works for the user.

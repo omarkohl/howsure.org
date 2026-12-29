@@ -140,6 +140,8 @@ function resolvesOnArrival({ may }: Claim): boolean {
   return may.setResult
 }
 
+type Invitation = NonNullable<Claim['waiting']>['invitations'][number]
+
 const FORMS = [
   'update',
   'edit',
@@ -419,6 +421,7 @@ function ClaimView({
     else setAsked({ claim, action })
   }
 
+  const [answering, setAnswering] = useState<Invitation | null>(null)
   const openForm = (form: (typeof FORMS)[number]) => {
     setMessage('')
     open(form)
@@ -523,7 +526,14 @@ function ClaimView({
             isCopy={isCopy}
             hasUnsent={waiting.some(w => w.change.kind === 'answer')}
             withLink={withLinks.map(g => g.name)}
-            onInvite={() => openForm('invite')}
+            onInvite={() => {
+              setAnswering(null)
+              openForm('invite')
+            }}
+            onAnswerFor={invitation => {
+              setAnswering(invitation)
+              openForm('invite')
+            }}
             onAction={ask}
           />
         )}
@@ -578,7 +588,7 @@ function ClaimView({
         ) : view === 'answer' ? (
           <AnswerForm {...form} onReload={onChange} />
         ) : view === 'invite' ? (
-          <InviteForm {...form} onReload={onChange} onTold={onTold} />
+          <InviteForm {...form} answering={answering} onReload={onChange} onTold={onTold} />
         ) : view === 'propose' ? (
           <ProposeForm
             {...form}

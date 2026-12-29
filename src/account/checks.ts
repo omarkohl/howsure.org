@@ -43,7 +43,7 @@ export function problemOf(change: Change): string | null {
 }
 
 /** Of somebody whom the user invites. */
-export function problemOfInvitation({ kind, text }: NewInvitation): string | null {
+export function problemOfInvitation({ kind, text, name }: NewInvitation): string | null {
   const account = getAccount()
   const typed = text.trim().toLowerCase()
   if (!typed) return t('Say whom you want to invite.')
@@ -57,12 +57,23 @@ export function problemOfInvitation({ kind, text }: NewInvitation): string | nul
             { typed }
           )
     case 'email':
-      return /^[^\s@]+@[^\s@]+$/.test(typed)
-        ? null
+      return isAddress(typed)
+        ? problemOfName(name ?? '')
         : t('{typed} is not an email address.', { typed })
     case 'link':
-      return length(typed) > 50 ? t('A name is longer than 50 characters.') : null
+      return problemOfName(text)
   }
+}
+
+const isAddress = (typed: string) => /^[^\s@]+@[^\s@]+$/.test(typed)
+
+/** All who take part see the name. */
+function problemOfName(name: string): string | null {
+  if (!name.trim()) return t('Say what you call this person.')
+  if (isAddress(name.trim())) {
+    return t('The others would see this address. Say what you call this person.')
+  }
+  return length(name.trim()) > 50 ? t('A name is longer than 50 characters.') : null
 }
 
 /** What the user says and risks themselves. */
@@ -118,10 +129,12 @@ function problemOfBet({
   if (names.some(name => name === 'you' || name === username)) {
     return t('Another person cannot have your name.')
   }
-  const invited = invitations.map(i => i.text.toLowerCase())
+  const invited = invitations.map(i => (i.name ?? i.text).toLowerCase())
+  const addresses = invitations.flatMap(i => (i.kind === 'email' ? [i.text.toLowerCase()] : []))
   return (
     invitations.map(problemOfInvitation).find(Boolean) ??
-    (invited.some((name, i) => names.includes(name) || invited.indexOf(name) < i)
+    (invited.some((name, i) => names.includes(name) || invited.indexOf(name) < i) ||
+    addresses.some((address, i) => addresses.indexOf(address) < i)
       ? t('You have the same person twice.')
       : null) ??
     (own ? problemOfOwn(own) : null) ??

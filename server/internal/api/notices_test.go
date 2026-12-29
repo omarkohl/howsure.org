@@ -44,13 +44,13 @@ func TestTheListSaysWhoIsInvited(t *testing.T) {
 	s.user("chau")
 	c := omar.offer(omar.create(rain), roundWith("", byName("devi"), byName("chau"), byLink("chau 2"), byMail("chau@example.org")))
 	// An address must not lead to the account, and a name in a link is no username
-	if got := fmt.Sprint(omar.invitedTo()); got != "[@devi @chau chau 2 Invited by email]" {
+	if got := fmt.Sprint(omar.invitedTo()); got != "[@devi @chau chau 2 mail of chau]" {
 		t.Errorf("invited: %s", got)
 	}
 	devi.join(token(c, 0), devisBet).claim(t)
 	s.browser().send("POST", "/api/invitations/decline", token(c, 2)).want(t, 204, "")
 	for _, b := range []*browser{omar, devi} {
-		if got := fmt.Sprint(b.invitedTo()); got != "[@chau Invited by email]" {
+		if got := fmt.Sprint(b.invitedTo()); got != "[@chau mail of chau]" {
 			t.Errorf("invited after two answers: %s", got)
 		}
 	}

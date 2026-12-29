@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { amountInWords, guestsOf } from './bets'
 import { Name, Numbers } from './claimParts'
 import { formatTime, peopleOf, type Claim } from './claims'
+import { BY_EMAIL } from './byEmail'
 import InviteLink from './InviteLink'
 import { t, listOf } from '../i18n'
 import GuestLink from './table/GuestLink'
@@ -20,6 +21,7 @@ export default function WaitingRound({
   hasUnsent,
   withLink,
   onInvite,
+  onAnswerFor,
   onAction,
 }: {
   claim: Claim
@@ -30,6 +32,8 @@ export default function WaitingRound({
   /** Guests whose link is on the page already */
   withLink: string[]
   onInvite: () => void
+  /** The user types the numbers of somebody who was invited */
+  onAnswerFor: (invitation: Round['invitations'][number]) => void
   onAction: (action: RoundAction) => void
 }) {
   const titleId = useId()
@@ -49,6 +53,7 @@ export default function WaitingRound({
         canAct={may.manageRound}
         canWithdraw={!hasUnsent}
         hasRoom={room > 0}
+        onAnswerFor={onAnswerFor}
         onAction={onAction}
       />
     </li>
@@ -89,7 +94,7 @@ export default function WaitingRound({
       {may.manageRound && open.length > 0 && (
         <p className="text-sm text-gray-700">
           {t(
-            'Whoever has an account sees the invitation in the app, so you need not send a link. For everybody else, there is one: it is for one person and works once.'
+            'Whoever has an account sees the invitation in the app, so you need not send a link. For everybody else, there is one: it is for one person and works once. With it, they also take over your wagers with a guest of the same name.'
           )}
         </p>
       )}
@@ -186,6 +191,7 @@ function Invited({
   canAct,
   canWithdraw,
   hasRoom,
+  onAnswerFor,
   onAction,
 }: {
   invitation: Round['invitations'][number]
@@ -195,9 +201,10 @@ function Invited({
   canAct: boolean
   canWithdraw: boolean
   hasRoom: boolean
+  onAnswerFor: (invitation: Round['invitations'][number]) => void
   onAction: (action: RoundAction) => void
 }) {
-  const { label, state, token, expiresAt } = invitation
+  const { label, byUsername, state, token, expiresAt } = invitation
   const isOpen = state === 'waiting'
   return (
     <div className="space-y-2 text-sm text-gray-700">
@@ -214,6 +221,15 @@ function Invited({
       {isInviter && isOpen && !token && <p>{t('You see the link when there is a connection.')}</p>}
       {canAct && (
         <div className="flex flex-wrap gap-x-6">
+          {!byUsername && label !== BY_EMAIL && (isOpen || hasRoom) && canWithdraw && (
+            <Button
+              look="quiet"
+              name={t('Enter their numbers myself: {label}', { label })}
+              onClick={() => onAnswerFor(invitation)}
+            >
+              {t('Enter their numbers myself')}
+            </Button>
+          )}
           {(isOpen || hasRoom) && (
             <Button
               look="quiet"

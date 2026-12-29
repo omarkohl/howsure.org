@@ -426,7 +426,9 @@ describe('the page of a wager', () => {
           { participant: 5, maxBet: 1000 },
           { participant: 7, maxBet: null },
         ],
-        invitations: [{ id: 1, label: 'Bo', state: 'waiting', token: null, expiresAt: null }],
+        invitations: [
+          { id: 1, label: 'Bo', state: 'waiting', byUsername: false, token: null, expiresAt: null },
+        ],
       },
       may: {
         ...{

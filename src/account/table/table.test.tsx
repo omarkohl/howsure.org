@@ -369,11 +369,13 @@ describe('a new wager', () => {
     expect(dialog.queryByRole('button', { name: 'Invite the user bob' })).toBeNull()
     await type('zoe@example.org')
     await userEvent.click(dialog.getByRole('button', { name: 'Invite zoe@example.org by mail' }))
+    await userEvent.type(dialog.getByRole('textbox', { name: /^What do you call zoe@/ }), 'Zoe')
+    await userEvent.click(dialog.getByRole('button', { name: 'Add' }))
     await click('Done')
-    await click('Wager with tom23 and zoe@example.org')
+    await click('Wager with tom23 and Zoe')
     await heading('What do you think will happen?')
     expect(await button(/^tom23/)).toHaveAttribute('aria-pressed', 'true')
-    expect(await button(/^zoe@example.org/)).toHaveAttribute('aria-pressed', 'true')
+    expect(await button(/^Zoe/)).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('can be with somebody new', async () => {

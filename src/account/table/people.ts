@@ -9,15 +9,15 @@ export interface Friend {
   name: string
   /** Null for a guest, and for whoever is invited in another way */
   username: string | null
-  /** With a link or an email address, which is the name then: nobody knows yet who that is */
-  invite?: 'link' | 'email'
-  /** Where the link goes, if the name is not the address */
+  /** With a link: nobody knows yet who that is */
+  invite?: 'link'
+  /** Where the link goes */
   email?: string
 }
 
 export const isGuest = ({ username, invite }: Friend) => username === null && !invite
 
-export const stranger = (invite: 'link' | 'email', name: string): Friend => ({
+export const stranger = (invite: 'link', name: string): Friend => ({
   key: `${invite} ${name.trim().toLowerCase()}`,
   name: name.trim(),
   username: null,

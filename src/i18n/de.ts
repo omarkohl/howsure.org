@@ -607,8 +607,25 @@ const de = {
   Username: 'Benutzername',
   'Email address': 'E-Mail-Adresse',
   Name: 'Name',
-  'Whoever has an account sees the invitation in the app, so you need not send a link. For everybody else, there is one: it is for one person and works once.':
-    'Wer ein Konto hat, sieht die Einladung in der App, du musst also keinen Link schicken. Für alle anderen gibt es einen: Er ist für eine Person und funktioniert einmal.',
+  'Whoever has an account sees the invitation in the app, so you need not send a link. For everybody else, there is one: it is for one person and works once. With it, they also take over your wagers with a guest of the same name.':
+    'Wer ein Konto hat, sieht die Einladung in der App, du musst also keinen Link schicken. Für alle anderen gibt es einen: Er ist für eine Person und funktioniert einmal. Damit übernehmen sie auch deine Wetten mit einem Gast, der gleich heißt.',
+  'With the link, {name} also takes over all your wagers with a guest of this name.':
+    'Mit dem Link übernimmt {name} auch alle deine Wetten mit einem Gast, der so heißt.',
+  'What do you call {email}?': 'Wie nennst du {email}?',
+  'The others see this name, and not the address.':
+    'Die anderen sehen diesen Namen und nicht die Adresse.',
+  'Say what you call this person.': 'Sag, wie du diese Person nennst.',
+  'The others would see this address. Say what you call this person.':
+    'Die anderen würden diese Adresse sehen. Sag, wie du diese Person nennst.',
+  'Enter their numbers myself': 'Die Zahlen selbst eintippen',
+  'Enter their numbers myself: {label}': 'Die Zahlen selbst eintippen: {label}',
+  'Save and start': 'Speichern und starten',
+  '{name} takes part as a guest then. The link goes on working: with it, they can take over the wager later.':
+    '{name} macht dann als Gast mit. Der Link funktioniert weiter: Damit lässt sich die Wette später übernehmen.',
+  'Nobody is missing any more, so the wager starts, and everybody sees all numbers.':
+    'Dann fehlt niemand mehr: Die Wette beginnt, und alle sehen alle Zahlen.',
+  '{inviter} has bet with you under this name, without an account. If you take part, these wagers become yours too, and this cannot be undone. If they are not yours, do not take part: the link is for somebody else.':
+    '{inviter} hat unter diesem Namen mit dir gewettet, ohne Konto. Wenn du mitmachst, gehören diese Wetten auch dir, und das lässt sich nicht rückgängig machen. Wenn es nicht deine sind, mach nicht mit: Der Link ist für jemand anderen.',
   '{name} sees the invitation in the app.': '{name} sieht die Einladung in der App.',
   'Send a link as well': 'Zusätzlich einen Link schicken',
   // The picture of the user

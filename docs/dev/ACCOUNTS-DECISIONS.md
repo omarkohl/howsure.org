@@ -188,7 +188,7 @@ may well see differently.
 - **Username, address and guest are separate choices.** "Only a link" was one of them before, but it was not clear that
   whoever opens it needs an account. Now the user says who types the numbers of a guest. In a single field, a typed first name
   could be the username of a stranger, who would then see the claim.
-- **An email invitation is listed as "Invited by email"**, never with the address, also not for
+- **An email invitation is listed with a name that the user types**, never with the address, also not for
   people with an account: the difference would tell who has one.
 - **One round at a time** can wait for answers.
 - **An invitation that nobody used in 7 days starts the round without that person** (or ends it, if fewer than

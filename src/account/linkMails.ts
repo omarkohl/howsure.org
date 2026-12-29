@@ -1,7 +1,6 @@
 import { listOf, t } from '../i18n'
 import { ApiError, call } from './api'
 import { cleanName } from './bets'
-import { BY_EMAIL } from './byEmail'
 import type { Claim, GuestBet } from './claims'
 import { asUser } from './session'
 import { isGuest, type Friend } from './table/people'
@@ -91,11 +90,7 @@ export async function tellPeople(
     .map(({ key, name }) => ({ key, name, email: guestBets[key]?.email }))
     .filter(({ key, email }) => email?.trim() || !known.some(k => k.key === key))
   const invited = people.flatMap(({ invite, name, email }) =>
-    invite === 'email'
-      ? [{ label: BY_EMAIL, email: name }]
-      : invite && email
-        ? [{ label: cleanName(name), email }]
-        : []
+    invite && email ? [{ label: cleanName(name), email }] : []
   )
   return { newGuests: await mailGuests(guests), ...(await mailInvited(claim, invited)) }
 }

@@ -122,6 +122,7 @@ const server = {
     'Die Zahlungen dieser Wette haben sich inzwischen geändert. Diese Änderung wurde nicht gespeichert.',
 
   // Invitations
+  'This person answers for themselves.': 'Diese Person antwortet selbst.',
   'It is not known how to invite this person.':
     'Es fehlt, wie diese Person eingeladen werden soll.',
   'It is not known what you expect.': 'Deine Zahlen fehlen.',

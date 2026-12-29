@@ -959,17 +959,7 @@ paths:
                   guest:
                     description: Null without a login, or before there is a username
                     oneOf:
-                      - type: object
-                        required: [name, wagers]
-                        additionalProperties: false
-                        properties:
-                          name: { type: string }
-                          wagers:
-                            description: |
-                              Those that the user gets, the latest first. Those in which they take part already are not
-                              there: the guest stays in them.
-                            type: array
-                            items: { $ref: '#/components/schemas/GuestWager' }
+                      - $ref: '#/components/schemas/GuestWagers'
                       - type: 'null'
         default: { $ref: '#/components/responses/Error' }
 
@@ -2519,12 +2509,15 @@ components:
         maxBet: { $ref: '#/components/schemas/MaxBet' }
 
     Guest:
-      description: Either a new one with a name, or one who is in the wager already
+      description: |
+        A new one with a name, one who is in the wager already, or somebody who was invited to a waiting round with a link or by
+        email, has not joined, and lets the owner type their numbers. Their link then leads to the wagers of the guest.
       type: object
       required: [probabilities, maxBet]
       additionalProperties: false
       properties:
         participant: { type: integer, description: The id of the guest who is in the wager already }
+        invitation: { $ref: '#/components/schemas/InvitationId' }
         name:
           type: string
           minLength: 1
@@ -2652,6 +2645,19 @@ components:
         hasClaims:
           type: boolean
           description: False for a new account
+
+    GuestWagers:
+      type: object
+      required: [name, wagers]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        wagers:
+          description: |
+            Those that the user gets, the latest first. Those in which they take part already are not there: the guest
+            stays in them.
+          type: array
+          items: { $ref: '#/components/schemas/GuestWager' }
 
     GuestWager:
       description: Enough to tell whether it is one's own. The numbers and the max bet are what was typed for the guest.
@@ -3279,14 +3285,17 @@ components:
 
     Invitation:
       type: object
-      required: [id, label, state, token, expiresAt]
+      required: [id, label, state, byUsername, token, expiresAt]
       additionalProperties: false
       properties:
         id: { $ref: '#/components/schemas/InvitationId' }
         label:
           type: string
-          description: The username or name as typed, or "Invited by email"
+          description: The username or name as typed, or "Invited by email" for an old one
         state: { $ref: '#/components/schemas/InvitationState' }
+        byUsername:
+          type: boolean
+          description: The label is a username. This person answers for themselves, for the others the owner can type the numbers
         token:
           description: |
             For the link `/join#<token>`. Only for whoever has invited, and only while it works
@@ -3309,6 +3318,9 @@ components:
       properties:
         kind: { $ref: '#/components/schemas/InvitationKind' }
         text: { type: string }
+        name:
+          type: string
+          description: Needed with an email address. All who take part see this name, and not the address
 
     InvitationId: { type: integer }
 
@@ -3332,9 +3344,19 @@ components:
 
     Offer:
       type: object
-      required: [inviter, joined, claim]
+      required: [inviter, joined, claim, guest, answered]
       additionalProperties: false
       properties:
+        guest:
+          description: |
+            The other wagers in which the inviter has typed numbers under the name of this invitation. The user takes them over
+            by joining. Null if there is none, and without a login.
+          oneOf: [{ $ref: '#/components/schemas/GuestWagers' }, { type: 'null' }]
+        answered:
+          type: boolean
+          description: |
+            The inviter has typed the numbers of this person. The token is that of a guest now: see `/guests/lookup`. All
+            other fields but the inviter are null.
         inviter: { $ref: '#/components/schemas/Person' }
         joined:
           description: The id of the claim if the user takes part already

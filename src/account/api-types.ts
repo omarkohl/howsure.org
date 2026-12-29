@@ -1998,14 +1998,7 @@ export interface paths {
               /** @description The user has accepted it already */
               accepted: boolean
               /** @description Null without a login, or before there is a username */
-              guest: {
-                name: string
-                /**
-                 * @description Those that the user gets, the latest first. Those in which they take part already are not
-                 *     there: the guest stays in them.
-                 */
-                wagers: components['schemas']['GuestWager'][]
-              } | null
+              guest: components['schemas']['GuestWagers'] | null
             }
           }
         }
@@ -4019,10 +4012,14 @@ export interface components {
       note?: components['schemas']['Note']
       maxBet: components['schemas']['MaxBet']
     }
-    /** @description Either a new one with a name, or one who is in the wager already */
+    /**
+     * @description A new one with a name, one who is in the wager already, or somebody who was invited to a waiting round with a link or by
+     *     email, has not joined, and lets the owner type their numbers. Their link then leads to the wagers of the guest.
+     */
     Guest: {
       /** @description The id of the guest who is in the wager already */
       participant?: number
+      invitation?: components['schemas']['InvitationId']
       /**
        * @description Of a new guest. Different from the others, and neither "you" nor the username. The server joins
        *     spaces and removes invisible characters.
@@ -4092,6 +4089,14 @@ export interface components {
       }
       /** @description False for a new account */
       hasClaims: boolean
+    }
+    GuestWagers: {
+      name: string
+      /**
+       * @description Those that the user gets, the latest first. Those in which they take part already are not there: the guest
+       *     stays in them.
+       */
+      wagers: components['schemas']['GuestWager'][]
     }
     /** @description Enough to tell whether it is one's own. The numbers and the max bet are what was typed for the guest. */
     GuestWager: {
@@ -4475,9 +4480,11 @@ export interface components {
     }
     Invitation: {
       id: components['schemas']['InvitationId']
-      /** @description The username or name as typed, or "Invited by email" */
+      /** @description The username or name as typed, or "Invited by email" for an old one */
       label: string
       state: components['schemas']['InvitationState']
+      /** @description The label is a username. This person answers for themselves, for the others the owner can type the numbers */
+      byUsername: boolean
       /** @description For the link `/join#<token>`. Only for whoever has invited, and only while it works */
       token: string | null
       /** @description Only for whoever has invited */
@@ -4492,6 +4499,8 @@ export interface components {
     NewInvitation: {
       kind: components['schemas']['InvitationKind']
       text: string
+      /** @description Needed with an email address. All who take part see this name, and not the address */
+      name?: string
     }
     InvitationId: number
     /** @description From the link. It works once, and never belongs into an address or a log. */
@@ -4505,6 +4514,16 @@ export interface components {
           invitation: components['schemas']['InvitationId']
         }
     Offer: {
+      /**
+       * @description The other wagers in which the inviter has typed numbers under the name of this invitation. The user takes them over
+       *     by joining. Null if there is none, and without a login.
+       */
+      guest: components['schemas']['GuestWagers'] | null
+      /**
+       * @description The inviter has typed the numbers of this person. The token is that of a guest now: see `/guests/lookup`. All
+       *     other fields but the inviter are null.
+       */
+      answered: boolean
       inviter: components['schemas']['Person']
       /** @description The id of the claim if the user takes part already */
       joined: string | null

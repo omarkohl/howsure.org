@@ -212,7 +212,8 @@ test.describe('Accessibility', () => {
     const zoes = `zoe-${address}`
     await field.fill(zoes)
     await page.getByRole('option', { name: /by mail$/ }).click()
-    await page.getByRole('textbox', { name: 'What do you call this person?' }).fill('Zoe')
+    await page.getByRole('textbox', { name: /^What do you call/ }).fill('Zoe')
+    await button(page, 'Add').click()
     await button(page, 'Invite').click()
     await expect(page.getByText(`It is on its way to ${zoes}.`)).toBeVisible()
     const invited = page.getByRole('list', { name: 'Invited' })

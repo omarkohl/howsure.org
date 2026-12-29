@@ -69,8 +69,15 @@ const WAITING: Claim = {
       { participant: 7, maxBet: null },
     ],
     invitations: [
-      { id: 1, label: 'Bo', state: 'waiting', token: 'TOKENOFBO', expiresAt: LATER },
-      { id: 2, label: 'emil', state: 'out', token: null, expiresAt: LATER },
+      {
+        id: 1,
+        label: 'Bo',
+        state: 'waiting',
+        byUsername: false,
+        token: 'TOKENOFBO',
+        expiresAt: LATER,
+      },
+      { id: 2, label: 'emil', state: 'out', byUsername: true, token: null, expiresAt: LATER },
     ],
   },
   may: {
@@ -129,6 +136,8 @@ const OFFER = {
     invited: ['Emil'],
     ...{ terms: 'TERMS1', groups: [] },
   },
+  guest: null as null | { name: string; wagers: unknown[] },
+  answered: false,
 }
 
 const TOKEN = 'QWERTZUIOPASDFGHJKLYXCVBNM'
@@ -201,7 +210,7 @@ describe('inviting', () => {
     })
     await visit('/wagers/RAIN#bet')
     await click('Bob')
-    await inviteByMail('Emil@Example.org')
+    await inviteByMail('Emil@Example.org', 'Emil')
     await inviteByLink('Aunt Zoe')
     // Whoever is invited chooses their own amount
     await enter(number('You bet at most'), '10')
@@ -218,7 +227,7 @@ describe('inviting', () => {
         guests: [],
         invitations: [
           { kind: 'username', text: 'bob778' },
-          { kind: 'email', text: 'Emil@Example.org' },
+          { kind: 'email', text: 'Emil@Example.org', name: 'Emil' },
           { kind: 'link', text: 'Aunt Zoe' },
         ],
       },
@@ -230,13 +239,20 @@ describe('inviting', () => {
   it('says that the link is on its way by mail', async () => {
     const invited = structuredClone(WAITING)
     invited.waiting!.invitations = [
-      { id: 1, label: 'Invited by email', state: 'waiting', token: 'Z', expiresAt: LATER },
+      {
+        id: 1,
+        label: 'Zoe',
+        state: 'waiting',
+        byUsername: false,
+        token: 'Z',
+        expiresAt: LATER,
+      },
     ]
     server[ROUNDS] = ok(invited)
     server['POST /api/links/mail'] = { status: 204 }
     await visit('/wagers/RAIN')
     await click('Make it a wager')
-    await inviteByMail('zoe@example.org')
+    await inviteByMail('zoe@example.org', 'Zoe')
     await click('10')
     await click('Create wager')
     expect(await screen.findByText(/A link is on its way to zoe@example.org\.$/)).toBeVisible()
@@ -351,7 +367,14 @@ describe('a wager that waits for people', () => {
   it('gives a new link', async () => {
     const renewed = structuredClone(WAITING)
     renewed.waiting!.invitations[1] = {
-      ...{ id: 2, label: 'emil', state: 'waiting', token: 'NEW', expiresAt: LATER },
+      ...{
+        id: 2,
+        label: 'emil',
+        state: 'waiting',
+        byUsername: true,
+        token: 'NEW',
+        expiresAt: LATER,
+      },
     }
     server['POST /api/claims/RAIN/invitations/2'] = ok(renewed)
     await visit('/wagers/RAIN')
@@ -449,7 +472,14 @@ describe('a wager that waits for people', () => {
   it('lets a guest answer alone after all, and sends them the link', async () => {
     const invited = structuredClone(WAITING)
     invited.waiting!.invitations.push({
-      ...{ id: 3, label: 'Gustav', state: 'waiting', token: 'G', expiresAt: LATER },
+      ...{
+        id: 3,
+        label: 'Gustav',
+        state: 'waiting',
+        byUsername: false,
+        token: 'G',
+        expiresAt: LATER,
+      },
     })
     server['POST /api/claims/RAIN/invitations'] = ok(invited)
     server['POST /api/links/mail'] = { status: 204 }
@@ -464,7 +494,7 @@ describe('a wager that waits for people', () => {
     expect(await screen.findByText(/on its way to gustav@example.org/)).toBeVisible()
     expect(await screen.findByRole('button', { name: 'Copy link for Gustav' })).toBeVisible()
     expect(sent('POST /api/claims/RAIN/invitations')[0]).toMatchObject({
-      ...{ kind: 'link', text: 'Gustav' },
+      ...{ kind: 'email', text: 'gustav@example.org', name: 'Gustav' },
     })
     expect(sent('POST /api/links/mail')).toEqual([{ token: 'G', email: 'gustav@example.org' }])
   })
@@ -472,13 +502,30 @@ describe('a wager that waits for people', () => {
   it('sends an invitation by mail, and says why if that is not possible', async () => {
     const invited = structuredClone(WAITING)
     invited.waiting!.invitations.push({
-      ...{ id: 3, label: 'Invited by email', state: 'waiting', token: 'Z', expiresAt: LATER },
+      ...{
+        id: 3,
+        label: 'Zoe',
+        state: 'waiting',
+        byUsername: false,
+        token: 'Z',
+        expiresAt: LATER,
+      },
     })
     server['POST /api/claims/RAIN/invitations'] = ok(invited)
     server['POST /api/links/mail'] = refused(409, 'mail_refused', 'This person wants no mails.')
     await visit('/wagers/RAIN')
     await click('Invite someone else')
     await choose('zoe@example.org', /by mail$/)
+    // The others must not see the address
+    await userEvent.type(
+      await screen.findByRole('textbox', { name: /^What do you call/ }),
+      '{Enter}'
+    )
+    expect(await screen.findByText('Say what you call this person.')).toBeVisible()
+    await userEvent.type(field(/^What do you call zoe@/), 'Zoe{Enter}')
+    expect(
+      await screen.findByText(/^We send a link to zoe@example.org\..*also takes over/)
+    ).toBeVisible()
     await click('Invite')
     expect(await screen.findByText('Saved. This person wants no mails.')).toBeVisible()
     expect(sent('POST /api/links/mail')).toEqual([{ token: 'Z', email: 'zoe@example.org' }])
@@ -496,6 +543,29 @@ describe('a wager that waits for people', () => {
     await userEvent.click(await screen.findByRole('combobox'))
     expect(await screen.findByRole('option', { name: /Zoe/ })).toBeVisible()
     expect(screen.queryByRole('option', { name: /Chau/ })).toBeNull()
+  })
+
+  it('takes the numbers of somebody who has a link but tells them to the user', async () => {
+    const answered = structuredClone(withGustav)
+    answered.participants[3].name = 'Bo'
+    answered.waiting!.invitations.shift()
+    server[ANSWER] = ok(answered)
+    await visit('/wagers/RAIN')
+    await now()
+    // Whoever has an account answers for themselves
+    expect(screen.queryByRole('button', { name: 'Enter their numbers myself: emil' })).toBeNull()
+    await click('Enter their numbers myself: Bo')
+    await heading('What does Bo say?')
+    expect(screen.queryByRole('textbox', { name: /^Email address/ })).toBeNull()
+    expect(screen.getByText(/Nobody is missing any more, so the wager starts/)).toBeVisible()
+    await click('5')
+    await click('Save and start')
+    await waitFor(() => expect(sent(ANSWER)).toHaveLength(1))
+    expect(sent(ANSWER)[0]).toMatchObject({
+      own: { probabilities: [8000, 2000], note: 'Dark clouds', maxBet: 1000 },
+      guests: [{ participant: 6 }, { invitation: 1, probabilities: [5000, 5000], maxBet: 500 }],
+    })
+    expect(await screen.findByRole('region', { name: 'Bo can join later' })).toBeVisible()
   })
 
   it('makes a link for a guest who answers themselves', async () => {
@@ -522,7 +592,7 @@ describe('a wager that waits for people', () => {
   it('does not start the wager by withdrawing an invitation if somebody has joined since', async () => {
     const two = structuredClone(WAITING)
     two.waiting!.invitations[1] = {
-      ...{ id: 2, label: 'emil', state: 'waiting', token: 'T', expiresAt: LATER },
+      ...{ id: 2, label: 'emil', state: 'waiting', byUsername: true, token: 'T', expiresAt: LATER },
     }
     server[CLAIM] = ok(two)
     const REMOVE = 'DELETE /api/claims/RAIN/invitations/1?version=4&then=waits'
@@ -545,10 +615,18 @@ describe('a wager that waits for people', () => {
     await visit('/wagers/RAIN')
     await click('Invite someone else')
     await choose('zoe@example.org', /by mail$/)
+    await userEvent.type(await screen.findByRole('textbox', { name: /^What do/ }), 'Zoe{Enter}')
     const changed = structuredClone(WAITING)
     changed.version = 5
     changed.waiting!.invitations.push({
-      ...{ id: 3, label: 'Invited by email', state: 'waiting', token: 'Z', expiresAt: LATER },
+      ...{
+        id: 3,
+        label: 'Invited by email',
+        state: 'waiting',
+        byUsername: false,
+        token: 'Z',
+        expiresAt: LATER,
+      },
     })
     server[CLAIM] = ok(changed)
     await click('Invite')
@@ -556,7 +634,7 @@ describe('a wager that waits for people', () => {
     expect(screen.getByText(/^Who takes part/)).toHaveTextContent(
       'Bo (no numbers yet), Invited by email (no numbers yet)'
     )
-    expect(button('Remove zoe@example.org')).toBeVisible()
+    expect(button('Remove Zoe')).toBeVisible()
   })
 
   it('cannot start with the old numbers while the new ones wait', async () => {
@@ -634,7 +712,7 @@ describe('a wager that waits for people', () => {
     joined.participants.push({ id: 8, kind: 'account', name: 'Bo', username: 'bo', leftAt: null })
     joined.waiting!.people.push({ participant: 8, maxBet: null })
     joined.waiting!.invitations = [
-      { id: 3, label: 'Zoe', state: 'waiting', token: 'Z', expiresAt: LATER },
+      { id: 3, label: 'Zoe', state: 'waiting', byUsername: false, token: 'Z', expiresAt: LATER },
     ]
     server[CLAIM] = ok(joined)
     await confirm('Start')
@@ -706,7 +784,7 @@ describe('a wager that waits for people', () => {
     const changed = structuredClone(WAITING)
     changed.version = 5
     changed.waiting!.invitations = [
-      { id: 3, label: 'Zoe', state: 'waiting', token: 'Z', expiresAt: LATER },
+      { id: 3, label: 'Zoe', state: 'waiting', byUsername: false, token: 'Z', expiresAt: LATER },
     ]
     const slow = delayed(changed)
     const loads = sent(CLAIM).length
@@ -802,7 +880,9 @@ describe('a wager that waits for people', () => {
           { participant: 5, maxBet: null },
           { participant: 7, maxBet: 500 },
         ],
-        invitations: [{ id: 1, label: 'Bo', state: 'waiting', token: null, expiresAt: null }],
+        invitations: [
+          { id: 1, label: 'Bo', state: 'waiting', byUsername: false, token: null, expiresAt: null },
+        ],
       },
       may: {
         ...WAITING.may,
@@ -1103,6 +1183,46 @@ describe('the link of an invitation', () => {
     await visit(`/join#${TOKEN}`, state)
     expect(await heading('Hello, baani')).toBeVisible()
     expect(sent(LOOKUP)).toHaveLength(lookups)
+  })
+})
+
+describe('the link of somebody who is a guest too', () => {
+  const guest = {
+    name: 'Zoe',
+    wagers: [
+      {
+        ...{ text: 'It snowed', createdAt: 1_800_000_000, stakes: 'eur', maxBet: 500 },
+        ...{ outcomes: ['Yes', 'No'], probabilities: [4000, 6000], others: [] },
+      },
+    ],
+  }
+
+  it('says which wagers come along', async () => {
+    server[LOOKUP] = ok({ ...OFFER, guest })
+    await visit(`/join#${TOKEN}`)
+    const part = await screen.findByRole('region', { name: 'Are you Zoe?' })
+    expect(part).toHaveTextContent(/If you take part, these wagers become yours too/)
+    expect(part).toHaveTextContent('It snowed')
+  })
+
+  it('leads to these wagers if the inviter has typed the numbers', async () => {
+    server[LOOKUP] = ok({ ...OFFER, claim: null, answered: true })
+    server['POST /api/guests/lookup'] = ok({ inviter: OFFER.inviter, accepted: false, guest })
+    await visit(`/join#${TOKEN}`)
+    await heading('Are you Zoe?')
+    expect(sent('POST /api/guests/lookup')).toEqual([{ token: TOKEN }])
+    expect(screen.getByRole('button', { name: 'Yes, these are mine' })).toBeVisible()
+  })
+
+  it('does so too if that happens while somebody types here', async () => {
+    server[LOOKUP] = ok(OFFER)
+    server[JOIN] = refused(410, 'invitation_over')
+    server['POST /api/guests/lookup'] = ok({ inviter: OFFER.inviter, accepted: false, guest })
+    await visit(`/join#${TOKEN}`)
+    await click('5')
+    server[LOOKUP] = ok({ ...OFFER, claim: null, answered: true })
+    await click('Take part')
+    await heading('Are you Zoe?')
   })
 })
 

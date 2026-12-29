@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { t } from '../../i18n'
 import type { Outcome } from '../../domain/wager'
 import { problemOfInvitation } from '../checks'
@@ -16,6 +16,7 @@ import Split from '../../ui/Split'
 import TableOf, { type Seat } from '../../ui/TableOf'
 import { AmountPicker } from './BetFields'
 import type { Friend } from './people'
+import { takesOver } from './takesOver'
 
 /**
  * What one guest after the other says. Often the user only asks them, or writes down what is agreed already. Handing
@@ -30,6 +31,8 @@ export default function PassDevice({
   submitLabel = t('Save wager'),
   busy,
   error,
+  isInvited = false,
+  children,
   onDone,
   onCancel,
 }: {
@@ -40,6 +43,10 @@ export default function PassDevice({
   isYouIn?: boolean
   stakes: string
   submitLabel?: string
+  /** The guest has a link already, but leaves it to the user */
+  isInvited?: boolean
+  /** What that means */
+  children?: ReactNode
   busy: boolean
   error: string | null
   /** With the keys of those who answer themselves with a link, and the address to which it goes, or an empty text */
@@ -64,7 +71,9 @@ export default function PassDevice({
   const next = () => {
     if (!isApart && bet.maxBet.lessThan('0.01')) return setProblem(t('Say how much is at stake.'))
     const email = bet.email?.trim()
-    const wrong = email ? problemOfInvitation({ kind: 'email', text: email }) : null
+    const wrong = email
+      ? problemOfInvitation({ kind: 'email', text: email, name: guest.name })
+      : null
     if (wrong) return setProblem(wrong)
     setProblem('')
     const all = { ...said, [guest.key]: bet }
@@ -122,7 +131,7 @@ export default function PassDevice({
           </div>
           <div className="shrink-0">
             <Button look="quiet" onClick={onCancel}>
-              {t('Back to the form')}
+              {isInvited ? t('Cancel') : t('Back to the form')}
             </Button>
           </div>
         </div>
@@ -135,7 +144,7 @@ export default function PassDevice({
       >
         {t('What does {name} say?', { name: guest.name })}
       </h1>
-      {isYouIn && (
+      {isYouIn && !isInvited && (
         <div className="mt-3">
           <Pills
             label={t('How does {name} answer?', { name: guest.name })}
@@ -159,7 +168,8 @@ export default function PassDevice({
           {t(
             '{name} logs in with the link and answers alone. The wager waits until then. You get the link to copy when it is saved.',
             { name: guest.name }
-          )}
+          )}{' '}
+          {takesOver(guest.name)}
         </p>
       ) : (
         <p className="mt-3 text-gray-700">
@@ -174,6 +184,7 @@ export default function PassDevice({
           <Help topic="guests" />
         </p>
       )}
+      {children}
       <div className="mt-6 space-y-7">
         {!isApart && (
           <>
@@ -200,24 +211,26 @@ export default function PassDevice({
             </section>
           </>
         )}
-        <TextField
-          label={t('Email address of {name}', { name: guest.name })}
-          optional
-          hint={
-            isApart
-              ? t('We send the link there. You can also send it yourself.')
-              : t(
-                  'We send a link with which {name} can join later. You can also send it yourself, or leave it.',
-                  { name: guest.name }
-                )
-          }
-          type="email"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          value={bet.email ?? ''}
-          onChange={email => change({ email })}
-        />
+        {!isInvited && (
+          <TextField
+            label={t('Email address of {name}', { name: guest.name })}
+            optional
+            hint={
+              isApart
+                ? t('We send the link there. You can also send it yourself.')
+                : t(
+                    'We send a link with which {name} can join later. You can also send it yourself, or leave it.',
+                    { name: guest.name }
+                  )
+            }
+            type="email"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={bet.email ?? ''}
+            onChange={email => change({ email })}
+          />
+        )}
         {(problem || error) && <ErrorText>{problem || error}</ErrorText>}
       </div>
     </Split>

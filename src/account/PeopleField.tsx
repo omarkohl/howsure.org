@@ -5,6 +5,7 @@ import { t } from '../i18n'
 import { ErrorText } from '../ui'
 import Face from '../ui/Face'
 import { PLAIN_FIELD } from '../ui/looks'
+import AskName from './table/AskName'
 import { checkUsername } from './table/checkUsername'
 import { waysToInvite } from './table/invite'
 import { guest, isFound, isGuest, type Friend } from './table/people'
@@ -37,6 +38,7 @@ export default function PeopleField({
   const id = useId()
   const [search, setSearch] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
+  const [nameless, setNameless] = useState('')
   const isOpen = useIsOpen()
   // The answer about a username can come after the next choice
   const present = useRef({ chosen, onChange })
@@ -72,7 +74,9 @@ export default function PeopleField({
   const add = async (friend: Friend | null) => {
     setSearch('')
     setProblem(null)
-    if (!friend) return
+    if (!friend) return // the list says so too when it closes
+    setNameless('')
+    if (friend.email && !friend.name) return setNameless(friend.email)
     // It is there at once, and goes again if nobody has the username
     onChange([...chosen, friend])
     if (!isNew(friend)) return
@@ -146,6 +150,9 @@ export default function PeopleField({
           </div>
         )}
       </div>
+      {nameless && !isFull && (
+        <AskName email={nameless} taken={chosen} onDone={friend => void add(friend)} />
+      )}
       {problem && <ErrorText>{problem}</ErrorText>}
     </div>
   )

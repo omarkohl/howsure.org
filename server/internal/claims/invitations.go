@@ -28,6 +28,9 @@ type Invitation struct {
 	ID    int64  `json:"id"`
 	Label string `json:"label"`
 	State string `json:"state"`
+	// ByUsername: the label is one, as the owner has typed it, whether or not somebody has it. That person answers for
+	// themselves; for the others, the owner can type the numbers.
+	ByUsername bool `json:"byUsername"`
 	// Only for whoever may renew it
 	Token     *string `json:"token"` // null also if it does not work any more
 	ExpiresAt *int64  `json:"expiresAt"`
@@ -39,7 +42,7 @@ func (c claim) isOpen(i store.Invitation, at time.Time) bool {
 }
 
 func (c claim) viewOfInvitation(i store.Invitation, isInviter bool, now time.Time) Invitation {
-	view := Invitation{ID: i.ID, Label: i.Label, State: out}
+	view := Invitation{ID: i.ID, Label: i.Label, State: out, ByUsername: i.ByUsername}
 	if c.isOpen(i, now) {
 		view.State = noWord
 	}
@@ -57,6 +60,7 @@ func (c claim) viewOfInvitation(i store.Invitation, isInviter bool, now time.Tim
 type NewInvitation struct {
 	Kind string `json:"kind"` // username, email or link
 	Text string `json:"text"` // for a link: how the user calls the person
+	Name string `json:"name"` // for an email address: the same
 }
 
 // NewPlace is one more invitation to a round that waits already.
@@ -65,7 +69,7 @@ type NewPlace struct {
 	NewInvitation
 }
 
-// byEmail is the label of whoever was invited by an address, which is not stored.
+// byEmail is the label of whoever was invited by an address before there was a name for that.
 const byEmail = "Invited by email"
 
 func (c *Claims) Invite(ctx context.Context, viewer int64, id string, n NewPlace) (View, error) {
@@ -98,8 +102,10 @@ func (c *Claims) invite(tx *store.Tx, viewer int64, id string, list []NewInvitat
 		}
 		if taken[strings.ToLower(typed)] {
 			return invalid("%s is there already.", typed)
+		} else if label != typed && taken[strings.ToLower(label)] {
+			return invalid("%s is there already.", label)
 		}
-		taken[strings.ToLower(typed)] = true
+		taken[strings.ToLower(typed)], taken[strings.ToLower(label)] = true, true
 		if err := c.CountInvitation(tx, viewer); err != nil {
 			return err
 		}
@@ -180,19 +186,29 @@ func lookUp(tx *store.Tx, me store.User, n NewInvitation) (label, typed string, 
 		case address == me.Email:
 			return "", "", 0, invalid("%s is you.", address)
 		}
-		user, err = tx.FindUser("", address)
-		return byEmail, address, user, err
-	case "link":
-		name := names.Clean(n.Text)
-		switch {
-		case name == "":
-			return "", "", 0, invalid("Each person needs a name.")
-		case utf8.RuneCountInString(name) > names.MaxLength:
-			return "", "", 0, invalid("The name of a person is longer than %d characters.", names.MaxLength)
+		name, err := cleanName(n.Name)
+		if err != nil {
+			return "", "", 0, err
 		}
-		return name, name, 0, nil
+		user, err = tx.FindUser("", address)
+		return name, address, user, err
+	case "link":
+		name, err := cleanName(n.Text)
+		return name, name, 0, err
 	}
 	return "", "", 0, invalid("It is not known how to invite this person.")
+}
+
+// cleanName is for the name by which the owner calls a person, which all who take part see.
+func cleanName(typed string) (string, error) {
+	name := names.Clean(typed)
+	switch {
+	case name == "":
+		return "", invalid("Each person needs a name.")
+	case utf8.RuneCountInString(name) > names.MaxLength:
+		return "", invalid("The name of a person is longer than %d characters.", names.MaxLength)
+	}
+	return name, nil
 }
 
 // NoSuchUser is for a name that nobody has.
@@ -386,6 +402,11 @@ type Offer struct {
 	// Joined is the id of the claim if the user takes part already.
 	Joined *string  `json:"joined"`
 	Claim  *Offered `json:"claim"` // null without a login
+	// Guest has the wagers that the user takes over by joining, as the inviter has made them with a guest of the same name;
+	// null if there is none, and without a login
+	Guest *GuestWagers `json:"guest"`
+	// Answered: the inviter has typed the numbers of this person. The link is that of a guest now.
+	Answered bool `json:"answered"`
 }
 
 // Offered is a claim before joining: without anybody's numbers and amounts, not even that they are hidden.
@@ -419,7 +440,14 @@ func (c *Claims) LookUp(ctx context.Context, user int64, which Invited) (offer O
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
 		now := c.now()
 		invitation, found, err := which.find(tx, user, now)
-		if err != nil {
+		if errors.Is(err, ErrInvitationOver) && which.Token != nil {
+			guest, err := c.lookUpGuest(tx, user, *which.Token)
+			if err != nil {
+				return err
+			}
+			offer.Inviter, offer.Answered = guest.Inviter, true
+			return nil
+		} else if err != nil {
 			return err
 		}
 		if offer.Inviter, err = inviterFor(tx, user, invitation); err != nil {
@@ -433,6 +461,13 @@ func (c *Claims) LookUp(ctx context.Context, user int64, which Invited) (offer O
 		}
 		if found.participant(user) != 0 {
 			offer.Joined = &found.ID
+		} else if link := guestOf(invitation); link.Name != "" {
+			if offer.Guest, err = c.guestWagers(tx, user, link); err != nil {
+				return err
+			}
+			if len(offer.Guest.Wagers) == 0 {
+				offer.Guest = nil
+			}
 		}
 		if err := found.hideNames(tx, user); err != nil {
 			return err
@@ -544,7 +579,21 @@ func (c *Claims) join(tx *store.Tx, user int64, invitation store.Invitation, fou
 	); err != nil {
 		return err
 	}
+	if link := guestOf(invitation); link.Name != "" {
+		if err := c.takeOver(tx, link, user); err != nil {
+			return err
+		}
+	}
 	return c.conclude(tx, found.ID, now)
+}
+
+// guestOf says of which guest somebody takes over the wagers by joining: of the one with the name of the invitation, as the
+// owner calls both the same. The name is empty for a username, which is no name of a guest, and for old invitations.
+func guestOf(i store.Invitation) store.GuestLink {
+	if i.ByUsername || i.Label == byEmail || i.InviterID == 0 {
+		return store.GuestLink{}
+	}
+	return store.GuestLink{OwnerID: i.InviterID, Name: i.Label}
 }
 
 // Decline needs no login with the token of a link: nobody should have to make an account to say no.

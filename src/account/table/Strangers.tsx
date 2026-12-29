@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { t } from '../../i18n'
 import { ErrorText } from '../../ui'
+import AskName from './AskName'
 import { checkUsername } from './checkUsername'
 import { waysToInvite } from './invite'
 import type { Friend } from './people'
@@ -18,6 +19,7 @@ export default function Strangers({
 }) {
   const [problem, setProblem] = useState<{ typed: string; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [nameless, setNameless] = useState('')
   if (!typed) {
     return (
       <p className="text-sm text-gray-700">
@@ -27,6 +29,7 @@ export default function Strangers({
   }
   const invite = async (friend: Friend) => {
     if (busy) return
+    if (friend.email) return setNameless(friend.email)
     setBusy(true)
     setProblem(null)
     try {
@@ -36,6 +39,18 @@ export default function Strangers({
     } finally {
       setBusy(false)
     }
+  }
+  if (nameless === typed) {
+    return (
+      <AskName
+        email={nameless}
+        taken={known.filter(friend => friend.invite)}
+        onDone={friend => {
+          setNameless('')
+          onInvite(friend)
+        }}
+      />
+    )
   }
   const ways = waysToInvite(typed).filter(({ friend }) => !known.some(k => k.key === friend.key))
   return (
