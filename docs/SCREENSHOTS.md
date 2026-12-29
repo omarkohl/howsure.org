@@ -51,9 +51,19 @@ The same wager.
 
 ### Wager calculator
 
-Everything is in the link.
+No server stores anything: the whole wager is in the link.
 
-<img src="screenshots/calculator.webp" width="60%" alt="Wager calculator">
+First, write the question, the outcomes, and the most that each person wants to bet.
+
+<img src="screenshots/calculator-question.webp" width="60%" alt="The question, the people with their max bets, and the outcomes">
+
+Then each person says how likely each outcome is.
+
+<img src="screenshots/calculator-predictions.webp" width="60%" alt="The numbers of each person for each outcome">
+
+When the result is known, the calculator shows who owes whom.
+
+<img src="screenshots/calculator-payout.webp" width="60%" alt="The result, the scores and the payments">
 
 ### How sure are you?
 

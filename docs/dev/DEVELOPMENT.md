@@ -75,17 +75,17 @@ The pictures in `docs/screenshots/` are on [one page](../SCREENSHOTS.md), and `r
 2. Use a browser in English with a window of 1280 × 800 (in the developer tools: the device toolbar, at 100%).
 3. Take each picture as in this table. The address comes after `http://localhost:5173`.
 
-| Picture      | Address                                    | What to do first                                                                                                   |
-| ------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `start`      | `/`                                        | Nothing                                                                                                            |
-| `new`        | `/`                                        | Under "Everyone", choose Ben and Zoe (the accounts), press the button for a wager with them, and enter a claim     |
-| `result`     | the wager "Our team wins on match day 6"   | Nothing                                                                                                            |
-| `phone`      | the same wager                             | Window of 390 × 844                                                                                                |
-| `rankings`   | the group "Match days"                     | Choose "Rankings"                                                                                                  |
-| `list`       | `/wagers#` and the search below            | Fold "New prediction or wager", open "More filters". Window about 1015 high, so that the totals are in the picture |
-| `stats`      | `/stats`                                   | Cut out the part from "On average you are …" to the end of the two charts, 1160 wide                               |
-| `calculator` | `/wager` and the end of the README example | Window 1000 wide, the whole page                                                                                   |
-| `elicit`     | `/elicit`                                  | Nothing                                                                                                            |
+| Picture        | Address                                    | What to do first                                                                                                   |
+| -------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `start`        | `/`                                        | Nothing                                                                                                            |
+| `new`          | `/`                                        | Under "Everyone", choose Ben and Zoe (the accounts), press the button for a wager with them, and enter a claim     |
+| `result`       | the wager "Our team wins on match day 6"   | Nothing                                                                                                            |
+| `phone`        | the same wager                             | Window of 390 × 844                                                                                                |
+| `rankings`     | the group "Match days"                     | Choose "Rankings"                                                                                                  |
+| `list`         | `/wagers#` and the search below            | Fold "New prediction or wager", open "More filters". Window about 1015 high, so that the totals are in the picture |
+| `stats`        | `/stats`                                   | Cut out the part from "On average you are …" to the end of the two charts, 1160 wide                               |
+| `calculator-*` | `/wager` and the end of the README example | Logged out, window 1000 wide. Cut out: question to outcomes, predictions, result to payments                       |
+| `elicit`       | `/elicit`                                  | Nothing                                                                                                            |
 
 The search of `list` uses several filters at once and compares with Ben. Paste it into the search field, with a date about two
 months ago:
