@@ -4,7 +4,7 @@ import type { ClaimSummary } from './claims'
 import { today } from './days'
 import type { Group } from './groups'
 import { ASKED, stateInList } from './proposals'
-import { friendsIn, hasAll, type Friend } from './table/people'
+import { account, friendsIn, guest, hasAll, type Friend } from './table/people'
 
 export type Tasks = ResultOf<'/tasks', 'get'>
 type Invitation = Tasks['invitations'][number]
@@ -19,16 +19,28 @@ const isDueNow = (claim: ClaimSummary) => claim.expectedOn! <= today()
 const isAsked = (claim: ClaimSummary) => ASKED.includes(stateInList(claim))
 
 /** What only the user can move on */
-export const waitingFor = ({ invitations, groupInvitations, proposals, results }: Tasks) => ({
+export const waitingFor = ({
+  invitations,
+  groupInvitations,
+  notices,
+  proposals,
+  results,
+}: Tasks) => ({
   invitations: invitations.filter(isOpen),
   groupInvitations: groupInvitations.filter(isOpen),
+  notices,
   asked: proposals.filter(isAsked),
   due: results.filter(isDueNow),
 })
 export type ToDo = ReturnType<typeof waitingFor>
 
-export const countOf = ({ invitations, groupInvitations, asked, due }: ToDo) =>
+/** What asks the user something. A notice does not. */
+export const questionsIn = ({ invitations, groupInvitations, asked, due }: ToDo) =>
   invitations.length + groupInvitations.length + asked.length + due.length
+export const countOf = (toDo: ToDo) => questionsIn(toDo) + toDo.notices.length
+
+export const personOf = ({ name, username }: Tasks['notices'][number]): Friend =>
+  username ? account(username) : guest(name)
 
 const once = <T extends { id: string }>(all: T[]) =>
   all.filter(({ id }, i) => all.findIndex(other => other.id === id) === i)
@@ -63,6 +75,7 @@ export function startLists({
   const toDo: ToDo = {
     invitations: all.invitations.filter(isFrom),
     groupInvitations: all.groupInvitations.filter(isFrom),
+    notices: all.notices.filter(notice => hasAll([personOf(notice)], chosen)),
     asked: all.asked.filter(isWith),
     due: all.due.filter(isWith),
   }
@@ -86,7 +99,7 @@ export function startLists({
   const isHere = (claim: ClaimSummary) =>
     !group ||
     group.shared.some(({ id }) => id === claim.id) ||
-    claim.usernames.every(u => u === null || group.members.some(m => m.username === u))
+    friendsIn(claim).every(f => !f.username || group.members.some(m => m.username === f.username))
   const isShown = chosen.length > 0 ? isWith : isHere
 
   const between = (group?.shared ?? []).filter(

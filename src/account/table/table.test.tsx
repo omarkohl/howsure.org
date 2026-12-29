@@ -19,6 +19,7 @@ const wager = (text: string, people: (string | null)[], more = {}): ClaimSummary
   ...{ id: text, text, expectedOn: null, result: null, stakes: 'eur', payout: null, score: null },
   others: people.map((username, i) => (username === null ? `Guest ${i + 1}` : username)),
   usernames: people,
+  invited: [],
   ...{ waiting: false, hasBet: true, shared: false, left: false },
   proposals: [],
   bets: [],
@@ -59,8 +60,8 @@ beforeEach(() => {
   })
   server['GET /api/groups'] = ok({
     groups: [
-      { ...FLAT, usernames: ['bob', 'tom'], lastWagerAt: 5 },
-      { ...CREW, usernames: ['bob'], lastWagerAt: 1 },
+      { ...FLAT, usernames: ['bob', 'tom'], invited: [], lastWagerAt: 5 },
+      { ...CREW, usernames: ['bob'], invited: [], lastWagerAt: 1 },
     ],
   })
   server['GET /api/groups/FLAT'] = ok({

@@ -32,7 +32,7 @@ const ME = member(1, 'omar', { you: true, admin: true })
 const BAANI_K = member(2, 'baani', { name: 'Baani K.' })
 const TOM = member(3, 'tom')
 const group = (members: Group['members'], rest: Partial<Group> = {}): Group => ({
-  ...{ id: 'CHOIR', name: 'Choir', members, link: null, invited: [], shared: [], withdrawn: [] },
+  ...{ id: 'CHOIR', name: 'Choir', members, link: null, shared: [], withdrawn: [], invited: [] },
   admin: members.some(m => m.you && m.admin),
   ...rest,
 })

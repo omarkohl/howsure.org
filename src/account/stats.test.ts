@@ -62,7 +62,7 @@ describe('somebody else', () => {
     ...{ id, text: id, isWager: true, isMine: false, people: [], numbers: [], expectedOn: null },
     outcomes: ['Yes', 'No'].map((label, i) => ({ id: i + 1, label })),
     result: { outcome, knownOn: '2026-12-01', knownAt },
-    ...{ waiting: false, left: false, state: null, isDue: false, groups: [] },
+    ...{ waiting: false, invited: [], left: false, state: null, isDue: false, groups: [] },
     ...{ payout: null, stakes: 'eur', score: null, bets },
   })
 
@@ -194,7 +194,7 @@ describe('the summary', () => {
 
 const ROW: Row = {
   ...{ id: '', text: '', isWager: false, isMine: true, people: [], outcomes: [], numbers: [] },
-  ...{ expectedOn: null, waiting: false, left: false, state: null, isDue: false },
+  ...{ expectedOn: null, waiting: false, invited: [], left: false, state: null, isDue: false },
   ...{ payout: null, stakes: null, score: null, bets: [], groups: [] },
   result: { outcome: null, knownOn: '2026-12-01' },
 }

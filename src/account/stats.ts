@@ -23,7 +23,7 @@ const rowOf = ({ id, text, stakes, knownOn, knownAt, payout, score, duels }: Fin
   people: duels.map(({ name, username }) => ({ name, username })),
   ...{ outcomes: [], numbers: [], expectedOn: null, groups: [], state: null },
   result: { outcome: null, knownOn, knownAt },
-  ...{ waiting: false, left: false, isDue: false, bets: [] },
+  ...{ waiting: false, invited: [], left: false, isDue: false, bets: [] },
 })
 
 /** The finished wagers of somebody else, in the order of their results */

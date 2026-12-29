@@ -823,6 +823,21 @@ CREATE TABLE invitations (
 -- Counts the changes that only this person sees
 ALTER TABLE participants ADD COLUMN version INTEGER NOT NULL DEFAULT 0;
 
+-- Whether the label was typed as a username, and whether the owner knows that the invitation has expired
+ALTER TABLE invitations ADD COLUMN by_username INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE invitations ADD COLUMN is_told INTEGER NOT NULL DEFAULT 0;
+
+-- What a user has to know until they close it
+CREATE TABLE notices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  claim_id TEXT REFERENCES claims ON DELETE CASCADE,
+  kind TEXT NOT NULL,                           -- 'declined' or 'expired'
+  name TEXT NOT NULL,                           -- the label of the invitation, which can be deleted already
+  by_username INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+) STRICT;                                       -- each foreign key has an index
+
 ALTER TABLE users ADD COLUMN mail_invitation INTEGER NOT NULL DEFAULT 1;
 
 -- 1 until the server has decided whether a mail goes out, also for a link or an unknown address
@@ -1079,6 +1094,11 @@ would be a way to bother strangers, and the mail server would soon count as a so
 - An invitation that is declined, withdrawn or older than 7 days is not missing any more. If it was the last one,
   the round is revealed or ends; for one that is too old, the server looks every hour. By the earlier of two
   readings of the clock, so it can take two hours, in which the inviter can still renew the invitation.
+- The owner gets a **notice** then (`GET /tasks`): who does not take part, or has not answered in time, also if the round goes on
+  without them. It stays until the owner closes it (`DELETE /notices/{id}`), invites the same name to the claim again, or deletes the
+  claim. An invitation from somebody who is blocked expires like any other, so the notice does not show the block.
+- The lists have who is invited and has not answered (`invited`), so that they are at the table and count in "open". The username
+  is there only if one was typed. An address never leads to an account.
 - In an answer of the owner, a guest who is not named keeps the numbers;
   `without` has the ids of those who do not take part any more.
 - "At risk" is the lowest max bet of the round, or the user's own max bet while it waits (`atRisk`). It is 0 if the round

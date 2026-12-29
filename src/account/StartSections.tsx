@@ -7,6 +7,7 @@ import BlockButton from './BlockButton'
 import ClaimRows, { ClaimRow } from './ClaimRows'
 import { formatTime, fullName, type ClaimSummary } from './claims'
 import { invitationHash } from './invitationLink'
+import Notices from './Notices'
 import { SharedRow } from './SharedClaims'
 import {
   countOf,
@@ -29,18 +30,20 @@ export default function StartSections({
   tasks,
   chosen,
   onBlocked,
+  onClosed,
   children,
 }: {
   lists: ReturnType<typeof startLists>
   tasks: Tasks
   chosen: Friend[]
   onBlocked: (username: string) => void
+  onClosed: (notice: number) => void
   /** Below the results */
   children?: ReactNode
 }) {
   return (
     <>
-      <ToDo {...{ toDo, tasks, chosen, onBlocked }} hidden={hiddenToDo} />
+      <ToDo {...{ toDo, tasks, chosen, onBlocked, onClosed }} hidden={hiddenToDo} />
       <Rows title={t('Open')} {...open} chosen={chosen} />
       <Rows title={t('Results')} {...results} chosen={chosen}>
         {children}
@@ -190,12 +193,14 @@ function ToDo({
   hidden,
   chosen,
   onBlocked,
+  onClosed,
 }: {
   toDo: ToDoLists
   tasks: Tasks
   hidden: number
   chosen: Friend[]
   onBlocked: (username: string) => void
+  onClosed: (notice: number) => void
 }) {
   const isAllSent = useUnsaved().length + useWaiting().length === 0
   const { toGet, toPay, forOthers } = tasks.payments
@@ -211,6 +216,7 @@ function ToDo({
         toGroups={toDo.groupInvitations}
         onBlocked={onBlocked}
       />
+      <Notices notices={toDo.notices} onClosed={onClosed} />
       <Question
         title={t('Do you know the result?')}
         hint={[

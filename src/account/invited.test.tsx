@@ -23,7 +23,16 @@ const invitation = (id: number, username: string, name = username, expiresAt = L
   ...{ id, inviter: { name, username }, createdAt: 1_790_000_000, expiresAt },
 })
 const wager = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => ({
-  ...{ id: text, text, expectedOn: null, others: [], usernames: [], result: null, stakes: 'eur' },
+  ...{
+    id: text,
+    text,
+    expectedOn: null,
+    others: [],
+    usernames: [],
+    invited: [],
+    result: null,
+    stakes: 'eur',
+  },
   ...{
     payout: null,
     score: null,
@@ -63,6 +72,7 @@ const tasks = (some: object) =>
   ok({
     invitations: [],
     groupInvitations: [],
+    notices: [],
     rounds: [],
     proposals: [],
     results: [],
@@ -206,6 +216,7 @@ describe('a round that waits', () => {
     wager('It snows', {
       others: ['Tom'],
       usernames: [null],
+      invited: [],
       shared: true,
       left: false,
       proposals: [],
@@ -263,6 +274,7 @@ describe('a proposed result', () => {
         left: false,
         others: ['Tom'],
         usernames: [null],
+        invited: [],
         expectedOn: '2020-01-01',
         ...rest,
       },

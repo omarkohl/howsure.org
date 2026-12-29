@@ -54,6 +54,7 @@ export default function InviteForm({
   const taken = [
     ...usernamesOf(claim).map(username => `@${username}`),
     ...peopleOf(claim).map(p => guest(p.name).key),
+    ...claim.waiting!.invitations.flatMap(({ label }) => [`@${label}`, guest(label).key]),
   ]
   const { known } = useKnown()
   const mayAddGuests = claim.may.addGuests

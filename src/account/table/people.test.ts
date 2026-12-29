@@ -17,7 +17,12 @@ import {
 
 const DAY = 24 * 60 * 60
 const wager = (others: (string | null)[], usernames: (string | null)[], daysAgo = 0) =>
-  ({ others, usernames, updatedAt: 1_800_000_000 - daysAgo * DAY }) as ClaimSummary
+  ({
+    others,
+    usernames,
+    invited: [],
+    updatedAt: 1_800_000_000 - daysAgo * DAY,
+  }) as Partial<ClaimSummary> as ClaimSummary
 const group = (
   id: string,
   usernames: string[],

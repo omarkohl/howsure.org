@@ -105,8 +105,11 @@ func (c *Claims) invite(tx *store.Tx, viewer int64, id string, list []NewInvitat
 		}
 		if err := tx.AddInvitation(store.Invitation{
 			RoundID: found.waiting().ID, Label: label, Token: rand.Text(), InviterID: viewer,
-			UserID: user, CreatedAt: now, ExpiresAt: now.Add(invitationLife),
+			ByUsername: n.Kind == "username", UserID: user, CreatedAt: now, ExpiresAt: now.Add(invitationLife),
 		}); err != nil {
+			return err
+		}
+		if err := tx.DeleteNoticesAbout(id, label); err != nil {
 			return err
 		}
 	}
@@ -204,7 +207,8 @@ func (c *Claims) Renew(ctx context.Context, viewer int64, id string, invitation 
 		if err := c.CountInvitation(tx, viewer); err != nil {
 			return err
 		}
-		return tx.RenewInvitation(i.ID, viewer, rand.Text(), now.Add(invitationLife))
+		return errors.Join(tx.DeleteNoticesAbout(id, i.Label),
+			tx.RenewInvitation(i.ID, viewer, rand.Text(), now.Add(invitationLife)))
 	})
 }
 
@@ -549,7 +553,8 @@ func (c *Claims) Decline(ctx context.Context, user int64, which Invited) error {
 		if invitation.ParticipantID != 0 {
 			return ErrTakesPart // to leave the round is another request
 		}
-		if err := errors.Join(tx.DeclineInvitation(invitation.ID, now), tx.RaiseVersion(found.ID)); err != nil {
+		if err := errors.Join(tx.DeclineInvitation(invitation.ID, now),
+			c.tellOwner(tx, found, invitation, store.Declined), tx.RaiseVersion(found.ID)); err != nil {
 			return err
 		}
 		return c.conclude(tx, found.ID, now)

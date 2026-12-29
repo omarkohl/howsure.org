@@ -104,6 +104,7 @@ const groups = (...list: { id: string; name: string; members: number }[]) =>
       members,
       admin: false,
       usernames: [],
+      invited: [],
     })),
   })
 const click = async (role: 'button' | 'link' | 'tab', name: string | RegExp) =>
@@ -409,6 +410,7 @@ describe('the question who sees a wager', () => {
         probabilities: [7000, 3000],
         others: ['Baani'],
         usernames: [null],
+        invited: [],
         waiting: false,
       },
       ...{ result: null, payout: null, updatedAt: STARTED, left: false, bets: [] },
@@ -420,6 +422,7 @@ describe('the question who sees a wager', () => {
       ...{
         invitations: [],
         groupInvitations: [],
+        notices: [],
         rounds: [],
         proposals,
         results: [],

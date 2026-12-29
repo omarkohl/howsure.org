@@ -378,6 +378,7 @@ describe('the start page', () => {
       outcomes: WAGER.outcomes,
       others: ['Chau'],
       usernames: [null],
+      invited: [],
     },
     ...{ probabilities: [9000, 1000], updatedAt: STARTED, result: null, stakes: 'eur' },
     ...{ payout: null, score: null, waiting: false, hasBet: true },
@@ -390,6 +391,7 @@ describe('the start page', () => {
       ...{
         invitations: [],
         groupInvitations: [],
+        notices: [],
         rounds: [],
         results: [],
         latest: [],

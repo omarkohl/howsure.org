@@ -15,7 +15,14 @@ import {
 import type { ClaimSummary } from './claims'
 
 const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => ({
-  ...{ id: text.replace(/ /g, '-'), text, expectedOn: null, others: [], usernames: [] },
+  ...{
+    id: text.replace(/ /g, '-'),
+    text,
+    expectedOn: null,
+    others: [],
+    usernames: [],
+    invited: [],
+  },
   ...{
     result: null,
     stakes: null,
@@ -150,6 +157,7 @@ describe('the table with everything', () => {
         stakes: 'eur',
         others: ['bob'],
         usernames: ['bob'],
+        invited: [],
         bets,
         payout,
         score: 0.3,
@@ -277,6 +285,7 @@ describe('on a wide screen, everything', () => {
           stakes: 'eur',
           others: ['Tom', null],
           usernames: [null, null],
+          invited: [],
           payout: -270,
           score: 0.18,
         }),

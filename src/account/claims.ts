@@ -7,6 +7,7 @@ import type { Outcome, Prediction, Wager } from '../domain/wager'
 import { pathFor } from '../routes'
 import type { components } from './api-types'
 import { account, EVERYONE, guest, type Friend } from './table/people'
+import { BY_EMAIL } from './byEmail'
 import { ME, numbersFor, ownNumber, toHundredths } from './ownNumbers'
 
 export type Claim = components['schemas']['Claim']
@@ -61,6 +62,10 @@ export const usernamesOf = (claim: Claim) =>
   claim.participants.flatMap(p => (p.username === null ? [] : [p.username]))
 
 /** The user has no bet in it, and has only written down what others bet */
+/** Who can still join a wager that waits, by name */
+export const namesOfInvited = ({ invited }: ClaimSummary) =>
+  invited.map(({ name }) => (name === BY_EMAIL ? t('Invited by email') : name))
+
 export const isOfOthers = (claim: ClaimSummary) =>
   claim.stakes !== null && !claim.hasBet && !claim.waiting
 

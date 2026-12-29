@@ -7,6 +7,7 @@ const row = (text: string, rest: Partial<Row> = {}): Row => ({
   isWager: false,
   isMine: true,
   people: [],
+  invited: [],
   outcomes: [
     { id: 1, label: 'Yes' },
     { id: 2, label: 'No' },

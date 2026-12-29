@@ -57,6 +57,13 @@ const de = {
   'questions wait for you': { one: 'Frage wartet auf dich', other: 'Fragen warten auf dich' },
   Open: 'Offen',
   'For you to do': 'Für dich zu tun',
+  'News of your invitations': 'Neues zu deinen Einladungen',
+  '{name} does not take part in “{claim}”.': '{name} macht bei „{claim}“ nicht mit.',
+  '{name} has not answered in time: “{claim}”.':
+    '{name} hat nicht rechtzeitig geantwortet: „{claim}“.',
+  'It is a prediction of yours again.': 'Das ist wieder eine Vorhersage von dir.',
+  'Look at the wager': 'Wette ansehen',
+  'Invite {name} again': '{name} noch einmal einladen',
   'Without you': 'Ohne dich',
   'This counts all people.': 'Das zählt alle Personen.',
   '{n} more are hidden, as they are not with {names}.': {

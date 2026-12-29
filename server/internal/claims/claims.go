@@ -593,6 +593,7 @@ type Summary struct {
 	Outcomes      []store.Outcome `json:"outcomes"`
 	Others        []*string       `json:"others"`    // their names; null: a deleted account
 	Usernames     []*string       `json:"usernames"` // of the same people; null: no account
+	Invited       []store.Invited `json:"invited"`   // who has not answered yet
 	Probabilities []int64         `json:"probabilities"`
 	UpdatedAt     int64           `json:"updatedAt"`
 	Result        *Result         `json:"result"`
@@ -620,7 +621,7 @@ func (c *Claims) List(ctx context.Context, viewer int64, wagers bool) (list []Su
 
 func (c *Claims) listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, error) {
 	list := []Summary{}
-	found, err := tx.ClaimsOf(viewer, wagers, c.now().Add(-explicitLife))
+	found, err := tx.ClaimsOf(viewer, wagers, c.now(), c.now().Add(-explicitLife))
 	if err != nil {
 		return nil, err
 	}
@@ -642,6 +643,7 @@ func (c *Claims) listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, err
 			Outcomes:      s.Outcomes,
 			Others:        s.Others,
 			Usernames:     s.Usernames,
+			Invited:       s.Invited,
 			Probabilities: s.Probabilities,
 			UpdatedAt:     s.UpdatedAt.Unix(),
 			Result:        viewOf(s.Result),

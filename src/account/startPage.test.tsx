@@ -41,6 +41,7 @@ const claim = (text: string, expectedOn: string): ClaimSummary => ({
     expectedOn,
     others: [],
     usernames: [],
+    invited: [],
     result: null,
     stakes: null,
     payout: null,
@@ -66,6 +67,7 @@ const tasks = (...results: ClaimSummary[]) =>
   ok({
     invitations: [],
     groupInvitations: [],
+    notices: [],
     rounds: [],
     proposals: [],
     results,
@@ -99,6 +101,7 @@ describe('the start page', () => {
           stakes: 'eur',
           others: ['Tom', null],
           usernames: [null, null],
+          invited: [],
           probabilities: [2500, 7500],
         },
       },
@@ -149,6 +152,7 @@ describe('the start page', () => {
     server[TASKS] = ok({
       invitations: [],
       groupInvitations: [],
+      notices: [],
       rounds: [],
       proposals: [],
       results: [],
@@ -205,7 +209,7 @@ describe('the start page', () => {
     await visit('/')
     await section('Do you know the result?')
     const { answer, arrive } = delayed({
-      ...{ invitations: [], groupInvitations: [], rounds: [], proposals: [] },
+      ...{ invitations: [], groupInvitations: [], notices: [], rounds: [], proposals: [] },
       results: [claim('Of Baani', day(0))],
       latest: [],
       payments: { toGet: 0, toPay: 0, forOthers: 0 },
@@ -302,6 +306,7 @@ describe('the short form above the predictions', () => {
       server[TASKS] = ok({
         invitations: [],
         groupInvitations: [],
+        notices: [],
         rounds: [],
         proposals: [],
         results: [],

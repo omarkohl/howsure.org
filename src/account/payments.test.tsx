@@ -541,6 +541,7 @@ describe('the start page', () => {
     ...{
       invitations: [],
       groupInvitations: [],
+      notices: [],
       rounds: [],
       proposals: [],
       results: [],

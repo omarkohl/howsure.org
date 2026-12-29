@@ -1,7 +1,7 @@
 import type { ResultOf } from './api'
 import { isDue } from './claimList'
 import type { Bet, Row } from './claimQuery'
-import type { ClaimSummary } from './claims'
+import { namesOfInvited, type ClaimSummary } from './claims'
 import type { Group } from './groups'
 import { stateInList } from './proposals'
 
@@ -22,7 +22,11 @@ const ofOwn = (claim: ClaimSummary, groups: Row['groups'], today: string): FullR
   text: claim.text,
   isWager: claim.stakes !== null,
   isMine: true,
-  people: claim.others.map((name, i) => ({ name, username: claim.usernames[i] })),
+  people: [
+    ...claim.others.map((name, i) => ({ name, username: claim.usernames[i] })),
+    ...claim.invited.map(({ username }, i) => ({ name: namesOfInvited(claim)[i], username })),
+  ],
+  invited: namesOfInvited(claim),
   outcomes: claim.outcomes,
   numbers: claim.probabilities,
   expectedOn: claim.expectedOn,
@@ -45,6 +49,7 @@ const ofGroup = (claim: Shared, groups: Row['groups'], today: string): FullRow =
     ...{ id, text, outcomes, expectedOn, result, groups },
     isWager: wager !== null,
     isMine: false,
+    invited: [],
     people: (wager?.people ?? logs).map(({ name, username }) => ({ name, username })),
     numbers: [],
     waiting: wager?.waiting ?? false,

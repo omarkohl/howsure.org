@@ -59,6 +59,7 @@ type place struct {
 	email string   // of another demo account; empty: only a link
 	name  string   // of the link
 	says  *numbers // when they joined, and with what; nil: no answer yet
+	no    int      // when they said that they do not take part; 0: they did not
 }
 
 type guest struct {
@@ -149,7 +150,7 @@ var accounts = []account{
 		email:    "mia@demo.example",
 		username: "mia-demo",
 		name:     "Mia",
-		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a bet to cancel, a new text to agree to, open payments, one of them to a deleted account, a copy of a wager, a wager that she has left, a blocked person, a group that she leads, one with another admin, one with rankings and one for her alone, predictions that people share in them, one that somebody has withdrawn, wagers that a group sees, also those of others, and one of which Ben wants that",
+		about:    "18 months of predictions and wagers: lists, charts, statistics, an invitation, a result to agree to, a bet to cancel, a new text to agree to, open payments, one of them to a deleted account, a copy of a wager, a wager that she has left, a blocked person, a message about who does not take part, a group that she leads, one with another admin, one with rankings and one for her alone, predictions that people share in them, one that somebody has withdrawn, wagers that a group sees, also those of others, and one of which Ben wants that",
 		claims:   slices.Concat(miasClaims, awayGames(65, 40, 70, 80)),
 		blocks:   "zoe@demo.example",
 	},
@@ -300,6 +301,15 @@ func joined(email string, n numbers) place { return place{email: email, says: &n
 
 var miasClaims = []claim{
 	// Wagers with other accounts: one that waits, one that has started
+	{
+		text:    "Zoe learns to whistle with two fingers",
+		due:     in(40),
+		numbers: []numbers{yes(5, 60, "")},
+		bet: &bet{
+			stakes: "cookies", most: 2, own: yes(3, 65, ""),
+			places: []place{{email: "zoe@demo.example", no: 1}},
+		},
+	},
 	{
 		text:    "The new tram line opens this year",
 		details: "With passengers, not only a test ride.",

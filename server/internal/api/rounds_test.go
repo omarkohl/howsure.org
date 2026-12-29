@@ -54,7 +54,7 @@ func TestWagerWithAGuest(t *testing.T) {
 	}
 	b.send("GET", "/api/claims?kind=wagers", "").want(t, 200, fmt.Sprintf(`{"claims":[`+
 		`{"id":%q,"text":"It rains tomorrow","expectedOn":null,"outcomes":[{"id":%d,"label":"Yes"},{"id":%d,"label":"No"}],`+
-		`"others":["Baani"],"usernames":[null],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null,"waiting":false,"hasBet":true,"shared":false,"left":false,"proposals":[],"bets":[`+
+		`"others":["Baani"],"usernames":[null],"invited":[],"probabilities":[8000,2000],"updatedAt":1800003600,"result":null,"stakes":"eur","payout":null,"score":null,"waiting":false,"hasBet":true,"shared":false,"left":false,"proposals":[],"bets":[`+
 		`{"kind":"you","name":"omar","username":"omar","probabilities":[8000,2000],"brier":null,"payout":null},`+
 		`{"kind":"guest","name":"Baani","username":null,"probabilities":[4000,6000],"brier":null,"payout":null}]}]}`,
 		c.ID, c.Outcomes[0].ID, c.Outcomes[1].ID))

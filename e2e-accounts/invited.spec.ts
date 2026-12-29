@@ -61,7 +61,7 @@ test('an invitation goes from the mail over the start page to the common wager',
   await expect(other.getByRole('main')).not.toContainText('71%')
   await expect(invitations(other)).toHaveCount(0)
   await goByMenu(page, 'Wagers and predictions')
-  await expect(page.getByText('Waiting for others to answer')).toBeVisible()
+  await expect(page.getByText('Waiting for Chau')).toBeVisible()
   await expect(page.getByRole('main')).not.toContainText('23%')
 
   await page.getByRole('link', { name: /The bridge opens in May/ }).click()
@@ -70,6 +70,41 @@ test('an invitation goes from the mail over the start page to the common wager',
   await expect(page.getByRole('main')).toContainText('23%')
   await rounds(other).getByRole('link').click()
   await expect(other.getByRole('main')).toContainText('71%')
+})
+
+test('whoever has not answered is at the table, and a no is told until one closes it', async ({
+  page,
+  address,
+  openDevice,
+}) => {
+  await signUp(page, address)
+  const other = await openDevice()
+  const bob = await signUp(other, `bob-${address}`)
+  await invite(page, 'The bridge opens in May', bob)
+
+  await goByMenu(page, 'Home')
+  await page.getByRole('group', { name: 'The table' }).getByRole('button', { name: bob }).click()
+  await expect(rounds(page)).toContainText(`Waiting for ${bob}`)
+  await button(page, 'Back to overview').click()
+
+  await other.goto('/')
+  await invitations(other).getByRole('link', { name: 'Look at the invitation' }).click()
+  await button(other, 'Do not take part').click()
+  await confirm(other, 'Do not take part')
+  await expect(title(other)).toHaveText('You do not take part')
+
+  await page.reload()
+  const news = page.getByRole('list', { name: 'News of your invitations' })
+  await expect(news).toContainText(`${bob} does not take part in “The bridge opens in May”.`)
+  await news.getByRole('link', { name: `Invite ${bob} again` }).click()
+  await expect(button(page, 'Create wager')).toBeVisible()
+  await expect(page.getByRole('main')).toContainText(bob)
+  await page.goBack()
+  await news.getByRole('button', { name: 'Close' }).click()
+  await expect(news).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText('Nothing waits for you now.')).toBeVisible()
+  await expect(news).toHaveCount(0)
 })
 
 test('the link in a mail turns the mails about invitations off', async ({
@@ -176,7 +211,7 @@ test.describe('Accessibility', () => {
     await expect(rounds(page)).toBeVisible()
     await check(page)
     await goByMenu(page, 'Wagers and predictions')
-    await expect(page.getByText('Waiting for others to answer')).toBeVisible()
+    await expect(page.getByText(`Waiting for ${bob}`)).toBeVisible()
     await check(page)
 
     await other.goto('/')

@@ -77,6 +77,7 @@ const LIST = {
       stakes: null,
       others: [],
       usernames: [],
+      invited: [],
       bets: [],
       payout: null,
       proposals: [],
@@ -146,6 +147,7 @@ describe('reading without a connection', () => {
     const tasks = {
       invitations: [],
       groupInvitations: [],
+      notices: [],
       rounds: [],
       proposals: [],
       results: [],
@@ -295,6 +297,7 @@ describe('reading without a connection', () => {
     server['GET /api/tasks'] = ok({
       invitations: [],
       groupInvitations: [],
+      notices: [],
       rounds: [],
       proposals: [],
       results: [],
@@ -799,6 +802,7 @@ describe('writing without a connection', () => {
     server['GET /api/tasks'] = delayed({
       invitations: [],
       groupInvitations: [],
+      notices: [],
       rounds: [],
       proposals: [],
       results: [],

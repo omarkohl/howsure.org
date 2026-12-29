@@ -160,6 +160,13 @@ func (c *Claims) LeaveRound(ctx context.Context, viewer int64, id string, number
 			return ErrNotAllowed
 		}
 		participant := found.participant(viewer)
+		for _, i := range found.invitations {
+			if i.ParticipantID == participant {
+				if err := c.tellOwner(tx, found, i, store.Declined); err != nil {
+					return err
+				}
+			}
+		}
 		return errors.Join(
 			tx.RaiseVersion(id),
 			c.withdrawLogs(tx, found, func(s store.Share) bool { return s.ParticipantID == participant }),
@@ -223,8 +230,11 @@ func (c *Claims) conclude(tx *store.Tx, id string, at time.Time) error {
 		return err
 	}
 	round := found.waiting()
-	if round == nil || found.isMissing(at) {
+	if round == nil {
 		return nil
+	}
+	if err := c.tellExpired(tx, found, at); err != nil || found.isMissing(at) {
+		return err
 	}
 	if err := tx.RaiseVersion(id); err != nil {
 		return err
@@ -250,12 +260,12 @@ func (c *Claims) endRound(tx *store.Tx, found claim, round store.Round) error {
 		c.decide(tx, found.ID, time.Time{}))
 }
 
-// ConcludeRounds is for rounds that waited only for invitations that nobody has used in time. It goes by the
+// ConcludeRounds is for invitations that nobody has used in time, and for rounds that waited only for them. It goes by the
 // earlier one of two readings of the clock, as a wrong clock must not reveal anything.
 func (c *Claims) ConcludeRounds(ctx context.Context, earlier, _ time.Time) error {
 	var ids []string
 	err := c.store.Read(ctx, func(tx *store.Tx) (err error) {
-		ids, err = tx.ClaimsWithoutMissing(earlier)
+		ids, err = tx.ClaimsWithExpired(earlier)
 		return err
 	})
 	for _, id := range ids {

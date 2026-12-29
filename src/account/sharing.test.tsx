@@ -49,6 +49,7 @@ const groups = (...list: { id: string; name: string; members: number }[]) =>
       members,
       admin: false,
       usernames: [],
+      invited: [],
     })),
   })
 const click = async (role: 'button' | 'link' | 'tab', name: string | RegExp) =>

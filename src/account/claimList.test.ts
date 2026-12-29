@@ -5,7 +5,16 @@ import type { ClaimSummary } from './claims'
 import { toRows, type Shared } from './rows'
 
 const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => ({
-  ...{ id: text, text, expectedOn: null, others: [], usernames: [], result: null, stakes: null },
+  ...{
+    id: text,
+    text,
+    expectedOn: null,
+    others: [],
+    usernames: [],
+    invited: [],
+    result: null,
+    stakes: null,
+  },
   ...{ payout: null, score: null, waiting: false, hasBet: false, shared: false, left: false },
   proposals: [],
   bets: [],

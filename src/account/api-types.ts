@@ -2238,6 +2238,54 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/notices/{id}': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /**
+     * Close a notice
+     * @description No error if it is closed already.
+     */
+    delete: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: number
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description It is gone */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/blocks/{username}': {
     parameters: {
       query?: never
@@ -3575,6 +3623,15 @@ export interface components {
       claims: components['schemas']['ExportedClaim'][]
       /** @description To the user, who has not joined */
       invitations: components['schemas']['ExportedReceived'][]
+      /** @description What has become of invitations to others, until the user closes it */
+      notices: {
+        kind: components['schemas']['NoticeKind']
+        name: string
+        username: string | null
+        /** @description Its text */
+        claim: string
+        createdAt: components['schemas']['Moment']
+      }[]
       /** @description The same for groups */
       groupInvitations: components['schemas']['ExportedReceived'][]
       /** @description Without the links to join, as whoever has the file could use them */
@@ -3907,6 +3964,11 @@ export interface components {
       invitations: components['schemas']['Received'][]
       /** @description The same for groups, with `/groups/lookup`. Their ids are others. */
       groupInvitations: components['schemas']['Received'][]
+      /**
+       * @description What has become of invitations of the user, the latest first. Each one stays until the user closes it, or
+       *     invites the same person to the same claim again.
+       */
+      notices: components['schemas']['Notice'][]
       /** @description Wagers that wait for people, the newest first */
       rounds: components['schemas']['ClaimSummary'][]
       /**
@@ -3931,6 +3993,26 @@ export interface components {
       /** @description False for a new account */
       hasClaims: boolean
     }
+    /**
+     * @description Does not take part; has not answered in time. Whoever has blocked the user looks like the latter.
+     * @enum {unknown}
+     */
+    NoticeKind: 'declined' | 'expired'
+    Notice: {
+      id: number
+      kind: components['schemas']['NoticeKind']
+      /** @description Of whom */
+      name: string
+      /** @description Null if they were not invited by a username */
+      username: string | null
+      claim: {
+        id: string
+        text: components['schemas']['ClaimText']
+        /** @description False if it is a prediction again */
+        isWager: boolean
+      }
+      createdAt: components['schemas']['Time']
+    }
     ClaimSummary: {
       id: string
       text: components['schemas']['ClaimText']
@@ -3940,6 +4022,11 @@ export interface components {
       others: (string | null)[]
       /** @description Of the same people, in the same order; null for whoever has no account */
       usernames: (string | null)[]
+      /** @description Who can still join, if a round waits. The username is what somebody has typed, and null for a link or a mail. */
+      invited: {
+        name: string
+        username: string | null
+      }[]
       /**
        * @description The last numbers of the user; in a wager, those of the bet, also if it waits. Empty if the user has only
        *     written down a bet of others.

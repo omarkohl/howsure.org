@@ -6,7 +6,7 @@ import { account } from './table/people'
 
 const claim = (id: string, usernames: string[], rest: Partial<ClaimSummary> = {}) =>
   ({
-    ...{ id, text: id, usernames, others: usernames, expectedOn: null, result: null },
+    ...{ id, text: id, usernames, others: usernames, invited: [], expectedOn: null, result: null },
     ...{ stakes: usernames.length > 0 ? 'eur' : null, proposals: [], waiting: false, left: false },
     ...rest,
   }) as unknown as ClaimSummary
@@ -27,7 +27,14 @@ const listsOf = (rest: {
 }) =>
   startLists({
     tasks: {
-      ...{ invitations: [], groupInvitations: [], rounds: [], proposals: [], results: [] },
+      ...{
+        invitations: [],
+        groupInvitations: [],
+        notices: [],
+        rounds: [],
+        proposals: [],
+        results: [],
+      },
       ...{ latest: [], hasClaims: true, payments: {}, ...rest.tasks },
     } as unknown as Tasks,
     wagers: rest.wagers ?? [],

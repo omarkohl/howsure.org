@@ -78,6 +78,7 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"POST /api/reminders/off":       a.turnRemindersOff,
 
 		"GET /api/tasks":                                            a.member(a.getTasks),
+		"DELETE /api/notices/{id}":                                  a.member(a.closeNotice),
 		"GET /api/claims":                                           a.member(a.listClaims),
 		"POST /api/claims":                                          a.member(a.createClaim),
 		"GET /api/claims/{id}":                                      a.member(a.getClaim),

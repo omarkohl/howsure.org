@@ -316,11 +316,18 @@ func (s *seeder) addClaim(ctx context.Context, service *claims.Claims, users []s
 			return err
 		}
 		for i, p := range c.bet.places {
+			which := claims.Invited{Token: view.Waiting.Invitations[i].Token}
+			if p.no > 0 {
+				at(p.no)
+				if err := service.Decline(ctx, find(users, p.email).ID, which); err != nil {
+					return err
+				}
+			}
 			if p.says == nil {
 				continue
 			}
 			at(p.says.ago)
-			which, joins := claims.Invited{Token: view.Waiting.Invitations[i].Token}, find(users, p.email).ID
+			joins := find(users, p.email).ID
 			offer, err := service.LookUp(ctx, joins, which)
 			if err != nil {
 				return err

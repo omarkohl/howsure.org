@@ -37,13 +37,18 @@ const COLUMNS: Column[] = [
     name: 'People',
     cell: row => {
       if (row.people.length === 0 && !row.waiting && !row.state) return null
+      const ready = row.people.slice(0, row.people.length - row.invited.length)
       return (
         <>
-          {row.people.length > 0 && (
-            <p>{listOf(row.people.map(p => p.name ?? p.username ?? translated(DELETED)))}</p>
+          {ready.length > 0 && (
+            <p>{listOf(ready.map(p => p.name ?? p.username ?? translated(DELETED)))}</p>
           )}
           {row.waiting && (
-            <p className="font-medium text-gray-900">{t('Waiting for others to answer')}</p>
+            <p className="font-medium text-gray-900">
+              {row.invited.length > 0
+                ? t('Waiting for {names}', { names: listOf(row.invited) })
+                : t('Waiting for others to answer')}
+            </p>
           )}
           {row.state && <ProposalBadge state={row.state} />}
         </>

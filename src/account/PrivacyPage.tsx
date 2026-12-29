@@ -136,7 +136,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             {t(
-              'Whom you invite: the username or the name that you type, with the link, and which account it was if there is one. An email address that you type there is not stored: only a code that is made from it, for 90 days, as there are limits for such mails. This goes with the wager.'
+              'Whom you invite: the username or the name that you type, with the link, and which account it was if there is one. An email address that you type there is not stored: only a code that is made from it, for 90 days, as there are limits for such mails. This goes with the wager. If somebody does not take part, or has not answered in time, that name stays with the claim until you close the message about it.'
             )}
           </li>
           <li>

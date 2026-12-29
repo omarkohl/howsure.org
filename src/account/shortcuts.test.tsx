@@ -64,6 +64,7 @@ const summary = (id: string): ClaimSummary => ({
     expectedOn: null,
     others: [],
     usernames: [],
+    invited: [],
     result: null,
     stakes: null,
   },

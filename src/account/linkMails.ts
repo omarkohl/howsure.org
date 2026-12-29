@@ -1,6 +1,7 @@
 import { listOf, t } from '../i18n'
 import { ApiError, call } from './api'
 import { cleanName } from './bets'
+import { BY_EMAIL } from './byEmail'
 import type { Claim, GuestBet } from './claims'
 import { asUser } from './session'
 import { isGuest, type Friend } from './table/people'
@@ -48,9 +49,6 @@ async function mailGuests(guests: { name: string; email?: string }[]): Promise<N
   }
   return told
 }
-
-/** As the server calls whoever is invited with an address, which it does not keep */
-export const BY_EMAIL = 'Invited by email'
 
 /** Sends the links of those who were just invited: among those with the same label, the latest ones in the same order. */
 async function mailInvited(

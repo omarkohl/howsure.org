@@ -1,8 +1,16 @@
-import { t, translated } from '../i18n'
+import { listOf, t, translated } from '../i18n'
 import Link from '../Link'
 import { payoutInWords } from './bets'
 import { isDue } from './claimList'
-import { DELETED, formatDay, inWords, isOfOthers, resultInWords, type ClaimSummary } from './claims'
+import {
+  DELETED,
+  formatDay,
+  inWords,
+  isOfOthers,
+  namesOfInvited,
+  resultInWords,
+  type ClaimSummary,
+} from './claims'
 import { today } from './days'
 import DueBadge from './DueBadge'
 import KindBadge from './KindBadge'
@@ -95,7 +103,9 @@ function Row({ claim, mixed, hasKind }: { claim: ClaimSummary; mixed: boolean; h
       </span>
       {claim.waiting && (
         <span className="block text-sm font-medium text-gray-900">
-          {t('Waiting for others to answer')}
+          {claim.invited.length > 0
+            ? t('Waiting for {names}', { names: listOf(namesOfInvited(claim)) })
+            : t('Waiting for others to answer')}
         </span>
       )}
       {state && (

@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Buttons beside a day move it by 1 or 7 days
 - Help on when the reminder of a result comes
 - With more than two outcomes, a short text explains what “You expect to be wrong” means
+- The start page tells you when somebody does not take part in your wager, or has not answered in time, until you close the message. You can invite them again from there
 
 ### Changed
 
@@ -22,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Whoever is invited to a wager and has not answered is at the table and among “Your friends”, and their open wagers count. The lists say for whom a wager waits
 - Only people who are in a group with you, or were in a wager with you that has started, see your display name and picture. Everybody else sees your username
 - With more than two outcomes, “You expect to be wrong almost half of the time” also stood there when it was more than half
 - After “Add Outcome”, one can write in the new field at once

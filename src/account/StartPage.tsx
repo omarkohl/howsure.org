@@ -12,12 +12,13 @@ import type { NewWith } from './NewPage'
 import { CopyNote } from './notes'
 import { withNumbersInList } from './outbox'
 import StartSections from './StartSections'
-import { countOf, startLists, waitingFor, type Tasks } from './startLists'
+import { countOf, questionsIn, startLists, waitingFor, type Tasks } from './startLists'
 import PeopleSheet from './table/PeopleSheet'
 import {
   EVERYONE,
   fittingGroups,
   friendsIn,
+  partnersIn,
   hasAll,
   inOrderOf,
   isGuest,
@@ -97,7 +98,7 @@ function Home({ name }: { name: string }) {
         ? chosen.filter(c => c.key !== friend.key)
         : [...chosen, friend],
     })
-  const todo = tasks.data ? countOf(waitingFor(tasks.data)) : 0
+  const todo = tasks.data ? questionsIn(waitingFor(tasks.data)) : 0
   const openWith = (who: Friend[]) =>
     all.filter(claim => claim.result === null && hasAll(friendsIn(claim), who)).length
   const start = () => {
@@ -293,6 +294,8 @@ function Lists({
     results: withNumbersInList(loaded.results, waiting),
     latest: withNumbersInList(loaded.latest, waiting),
   }
+  const onClosed = (id: number) =>
+    onTasks({ ...loaded, notices: loaded.notices.filter(notice => notice.id !== id) })
   const lists = startLists({ tasks, wagers, predictions, group, chosen })
   const onBlocked = (username: string) =>
     onTasks({
@@ -303,7 +306,7 @@ function Lists({
   if (chosen.length === 0) {
     return (
       <>
-        <StartSections {...{ lists, tasks, chosen, onBlocked }}>
+        <StartSections {...{ lists, tasks, chosen, onBlocked, onClosed }}>
           <p>
             <Link to="claims" suffix={hashOfQuery('is:finished')}>
               {t('All results, as a table')}
@@ -341,13 +344,15 @@ function Lists({
           })}
         </p>
       )}
-      {chosen.length === 1 && isGuest(chosen[0]) && common.length > 0 && (
-        <GuestLink key={chosen[0].key} name={chosen[0].name} />
-      )}
+      {chosen.length === 1 &&
+        isGuest(chosen[0]) &&
+        common.some(c => hasAll(partnersIn(c), chosen)) && (
+          <GuestLink key={chosen[0].key} name={chosen[0].name} />
+        )}
       {countOf(lists.toDo) + lists.open.items.length + lists.results.items.length === 0 && (
         <p className="mt-6 text-gray-700">{t('No wagers yet. What do you disagree on?')}</p>
       )}
-      <StartSections {...{ lists, tasks, chosen, onBlocked }} />
+      <StartSections {...{ lists, tasks, chosen, onBlocked, onClosed }} />
       {groups.length > 0 && (
         <p className="mt-6 text-sm text-gray-700">
           {t('At the table of {groups}, you also see wagers without you.', {

@@ -19,7 +19,7 @@ import {
 } from './claims'
 import { writeDraft } from './drafts'
 import { numbersFor, ownNumber, toHundredths } from './ownNumbers'
-import { isGuest } from './table/people'
+import { isGuest, type Friend } from './table/people'
 import type { Chosen } from './useOwnGroups'
 
 /** What makes a wager of a prediction, with the numbers for the outcomes of the claim */
@@ -60,7 +60,7 @@ export const newInvitation = (): NewInvitation => ({ kind: 'username', text: '' 
 
 export const newBetForm = (): BetFormDraft => ({ own: null, note: '', bet: newBet() })
 
-export const betDraftName = ({ id }: Claim) => `bet.${id}`
+export const betDraftName = ({ id }: Pick<Claim, 'id'>) => `bet.${id}`
 
 /** What the user has said about the bet before the claim was saved, whose outcomes have ids now */
 export function betDraftOf(
@@ -86,6 +86,15 @@ export function betDraftOf(
         text: username ?? name,
       })),
   }
+}
+
+/** So that the form for the bet starts with these people */
+export function inviteAgain(claim: string, people: Friend[]): void {
+  const form = newBetForm()
+  writeDraft<BetFormDraft>(betDraftName({ id: claim }), getOwner(), newBetForm(), {
+    ...form,
+    bet: { ...form.bet, people },
+  })
 }
 
 /** So that the form for the bet starts with it, if it could not be sent with the claim. */

@@ -22,6 +22,8 @@ type Tasks struct {
 	Invitations []Received `json:"invitations"`
 	// GroupInvitations are the same for groups. Their ids are others.
 	GroupInvitations []Received `json:"groupInvitations"`
+	// Notices say what has become of invitations, the latest first, until the user closes them.
+	Notices []Notice `json:"notices"`
 	// Rounds are the wagers that wait for people, the newest first.
 	Rounds []Summary `json:"rounds"`
 	// Proposals are the claims in which something waits for somebody's consent, the newest first. If the user has agreed
@@ -63,6 +65,9 @@ func (c *Claims) tasksOf(tx *store.Tx, user int64, predictions, wagers []Summary
 		return tasks, err
 	}
 	if tasks.GroupInvitations, err = c.openGroupInvitationsTo(tx, user); err != nil {
+		return tasks, err
+	}
+	if tasks.Notices, err = noticesTo(tx, user); err != nil {
 		return tasks, err
 	}
 	payments, err := paymentsOf(tx, user)

@@ -28,6 +28,8 @@ export interface Row {
   /** The user takes part, or has written it down */
   isMine: boolean
   /** Without the user. Null: a deleted account */
+  /** Of `people`, the last ones: who has not answered */
+  invited: string[]
   people: { name: string | null; username: string | null }[]
   outcomes: ClaimSummary['outcomes']
   /** Of the user. Empty: none, or they are on the page of the claim only */

@@ -109,6 +109,15 @@ type ExportedReceived struct {
 	DeclinedAt *time.Time `json:"declinedAt"`
 }
 
+// ExportedNotice says what has become of an invitation, until the user closes it.
+type ExportedNotice struct {
+	Kind      string    `json:"kind"`
+	Name      string    `json:"name"`
+	Username  *string   `json:"username"`
+	Claim     string    `json:"claim"` // its text
+	CreatedAt time.Time `json:"createdAt"`
+}
+
 type ExportedBet struct {
 	Name   *string  `json:"name"`
 	MaxBet float64  `json:"maxBet"`
@@ -167,8 +176,8 @@ type ExportedVoter struct {
 
 // Export returns all claims in which a user takes part, with everything in them that the user may see, and the
 // invitations to others.
-func (c *Claims) Export(ctx context.Context, user int64) (all []Exported, received []ExportedReceived, err error) {
-	all, received = []Exported{}, []ExportedReceived{}
+func (c *Claims) Export(ctx context.Context, user int64) (all []Exported, received []ExportedReceived, notices []ExportedNotice, err error) {
+	all, received, notices = []Exported{}, []ExportedReceived{}, []ExportedNotice{}
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
 		ids, err := tx.ClaimIDsOf(user)
 		if err != nil {
@@ -197,9 +206,13 @@ func (c *Claims) Export(ctx context.Context, user int64) (all []Exported, receiv
 				DeclinedAt: momentOrNull(secondsOf(i.DeclinedAt)),
 			})
 		}
-		return nil
+		told, err := noticesTo(tx, user)
+		for _, n := range told {
+			notices = append(notices, ExportedNotice{n.Kind, n.Name, n.Username, n.Claim.Text, moment(n.CreatedAt)})
+		}
+		return err
 	})
-	return all, received, err
+	return all, received, notices, err
 }
 
 // exportOf starts from what the user sees, so that nothing else can get into the file.

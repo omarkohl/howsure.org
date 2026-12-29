@@ -1,5 +1,6 @@
 import type { ClaimSummary } from '../claims'
 import type { Group, GroupSummary } from '../groups'
+import { BY_EMAIL } from '../byEmail'
 
 /** Who sits at the table: friends with an account, and guests, whom the user knows only by name. */
 export interface Friend {
@@ -41,12 +42,20 @@ export const guest = (name: string): Friend => ({
   username: null,
 })
 
-/** The others in a claim. Whoever has deleted the account is nobody whom one could ask again. */
-export const friendsIn = ({ others, usernames }: ClaimSummary): Friend[] =>
+/** The others who take part in a claim. Whoever has deleted the account is nobody whom one could ask again. */
+export const partnersIn = ({ others, usernames }: ClaimSummary): Friend[] =>
   others.flatMap((name, i) => {
     const username = usernames[i]
     return username ? [account(username, name)] : name ? [guest(name)] : []
   })
+
+/** Also those who have not answered. Of whom an address was typed, nobody knows the name. */
+export const friendsIn = (claim: ClaimSummary): Friend[] => [
+  ...partnersIn(claim),
+  ...claim.invited
+    .filter(({ name }) => name !== BY_EMAIL)
+    .map(({ name, username }) => (username ? account(username) : guest(name))),
+]
 
 /** Everybody once, in the order in which they come. The first one who knows a name decides it. */
 export function merged(...lists: Friend[][]): Friend[] {

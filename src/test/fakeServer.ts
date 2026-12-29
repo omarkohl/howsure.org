@@ -122,6 +122,7 @@ export function startFakeServer() {
     'GET /api/tasks': ok({
       invitations: [],
       groupInvitations: [],
+      notices: [],
       rounds: [],
       proposals: [],
       results: [],

@@ -211,6 +211,9 @@ test('the server answers every request as in openapi.yaml', async ({
   const [toDecline] = (await (await send('POST', `${second}/rounds`, round)).json()).waiting
     .invitations
   await send('POST', '/invitations/decline', { token: toDecline.token })
+  const [notice] = (await (await send('GET', '/tasks')).json()).notices
+  await send('DELETE', `/notices/${notice.id}`)
+  await send('DELETE', '/notices/none')
   const declined = await (await send('GET', second)).json()
   await send('DELETE', `${second}/rounds/1?version=${declined.version}`)
 

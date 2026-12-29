@@ -1049,6 +1049,20 @@ paths:
         '200': { $ref: '#/components/responses/People' }
         default: { $ref: '#/components/responses/Error' }
 
+  /notices/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+      - { $ref: '#/components/parameters/Account' }
+    delete:
+      summary: Close a notice
+      description: No error if it is closed already.
+      responses:
+        '204': { description: It is gone }
+        default: { $ref: '#/components/responses/Error' }
+
   /blocks/{username}:
     parameters:
       - name: username
@@ -1838,7 +1852,7 @@ components:
         Amounts are in whole units of the stakes and probabilities in percent, not in hundredths as
         elsewhere. People and outcomes have their names instead of ids.
       type: object
-      required: [account, claims, invitations, groups, groupInvitations]
+      required: [account, claims, invitations, notices, groups, groupInvitations]
       additionalProperties: false
       properties:
         account:
@@ -1950,6 +1964,19 @@ components:
           description: To the user, who has not joined
           type: array
           items: { $ref: '#/components/schemas/ExportedReceived' }
+        notices:
+          description: What has become of invitations to others, until the user closes it
+          type: array
+          items:
+            type: object
+            required: [kind, name, username, claim, createdAt]
+            additionalProperties: false
+            properties:
+              kind: { $ref: '#/components/schemas/NoticeKind' }
+              name: { type: string }
+              username: { type: [string, 'null'] }
+              claim: { type: string, description: Its text }
+              createdAt: { $ref: '#/components/schemas/Moment' }
         groupInvitations:
           description: The same for groups
           type: array
@@ -2520,7 +2547,17 @@ components:
     Tasks:
       type: object
       required:
-        [invitations, groupInvitations, rounds, proposals, results, latest, payments, hasClaims]
+        [
+          invitations,
+          groupInvitations,
+          notices,
+          rounds,
+          proposals,
+          results,
+          latest,
+          payments,
+          hasClaims,
+        ]
       additionalProperties: false
       properties:
         invitations:
@@ -2533,6 +2570,12 @@ components:
           description: The same for groups, with `/groups/lookup`. Their ids are others.
           type: array
           items: { $ref: '#/components/schemas/Received' }
+        notices:
+          description: |
+            What has become of invitations of the user, the latest first. Each one stays until the user closes it, or
+            invites the same person to the same claim again.
+          type: array
+          items: { $ref: '#/components/schemas/Notice' }
         rounds:
           description: |
             Wagers that wait for people, the newest first
@@ -2569,6 +2612,31 @@ components:
           type: boolean
           description: False for a new account
 
+    NoticeKind:
+      description: |
+        Does not take part; has not answered in time. Whoever has blocked the user looks like the latter.
+      enum: [declined, expired]
+
+    Notice:
+      type: object
+      required: [id, kind, name, username, claim, createdAt]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        kind: { $ref: '#/components/schemas/NoticeKind' }
+        name: { type: string, description: Of whom, as the user has typed it }
+        username:
+          { type: [string, 'null'], description: Null if they were not invited by a username }
+        claim:
+          type: object
+          required: [id, text, isWager]
+          additionalProperties: false
+          properties:
+            id: { type: string }
+            text: { $ref: '#/components/schemas/ClaimText' }
+            isWager: { type: boolean, description: False if it is a prediction again }
+        createdAt: { $ref: '#/components/schemas/Time' }
+
     ClaimSummary:
       type: object
       required:
@@ -2578,6 +2646,7 @@ components:
         - outcomes
         - others
         - usernames
+        - invited
         - probabilities
         - updatedAt
         - result
@@ -2606,6 +2675,16 @@ components:
           description: Of the same people, in the same order; null for whoever has no account
           type: array
           items: { type: [string, 'null'] }
+        invited:
+          description: Who can still join, if a round waits. The username is what somebody has typed, and null for a link or a mail.
+          type: array
+          items:
+            type: object
+            required: [name, username]
+            additionalProperties: false
+            properties:
+              name: { type: string }
+              username: { type: [string, 'null'] }
         probabilities:
           description: |
             The last numbers of the user; in a wager, those of the bet, also if it waits. Empty if the user has only

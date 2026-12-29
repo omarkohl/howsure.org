@@ -11,6 +11,7 @@ type Invitation struct {
 	ClaimID       string
 	RoundID       int64
 	Label         string // what the inviter sees
+	ByUsername    bool   // the label is one, whether or not somebody has it
 	Token         string
 	InviterID     int64 // who has made or renewed it last; 0 if the account is deleted
 	UserID        int64 // who is invited; 0 if they have no account, which the inviter must not find out
@@ -18,26 +19,27 @@ type Invitation struct {
 	ExpiresAt     time.Time
 	DeclinedAt    time.Time // zero: not declined
 	ParticipantID int64     // 0: has not joined
+	IsTold        bool      // the owner knows that it has expired
 }
 
 const invitationColumns = `invitations.id, rounds.claim_id, round_id, label, token, ifnull(inviter_id, 0),
-	ifnull(user_id, 0), invitations.created_at, expires_at, declined_at, ifnull(participant_id, 0)
-	FROM invitations JOIN rounds ON rounds.id = round_id`
+	ifnull(user_id, 0), invitations.created_at, expires_at, declined_at, ifnull(participant_id, 0),
+	by_username, is_told FROM invitations JOIN rounds ON rounds.id = round_id`
 
 func readInvitation(scan func(...any) error) (i Invitation, err error) {
 	var created, expires int64
 	var declined sql.NullInt64
 	err = scan(&i.ID, &i.ClaimID, &i.RoundID, &i.Label, &i.Token, &i.InviterID, &i.UserID, &created, &expires,
-		&declined, &i.ParticipantID)
+		&declined, &i.ParticipantID, &i.ByUsername, &i.IsTold)
 	i.CreatedAt, i.ExpiresAt, i.DeclinedAt = time.Unix(created, 0), time.Unix(expires, 0), timeOrZero(declined)
 	return i, err
 }
 
 func (t *Tx) AddInvitation(i Invitation) error {
 	return t.exec(`INSERT INTO invitations
-		(round_id, label, token, inviter_id, user_id, created_at, expires_at, mail_waits)
-		VALUES (?, ?, ?, ?, nullif(?, 0), ?, ?, 1)`,
-		i.RoundID, i.Label, i.Token, i.InviterID, i.UserID, i.CreatedAt.Unix(), i.ExpiresAt.Unix())
+		(round_id, label, token, inviter_id, user_id, created_at, expires_at, by_username, mail_waits)
+		VALUES (?, ?, ?, ?, nullif(?, 0), ?, ?, ?, 1)`,
+		i.RoundID, i.Label, i.Token, i.InviterID, i.UserID, i.CreatedAt.Unix(), i.ExpiresAt.Unix(), i.ByUsername)
 }
 
 // Invitations returns all of a claim, in the order in which they were made.
@@ -92,19 +94,26 @@ func (t *Tx) ForgetInvitation(participant int64) error {
 
 // RenewInvitation ends the old link, and there can be another mail.
 func (t *Tx) RenewInvitation(id, inviter int64, token string, expires time.Time) error {
-	return t.exec(`UPDATE invitations SET inviter_id = ?, token = ?, expires_at = ?, declined_at = NULL, mail_waits = 1
+	return t.exec(`UPDATE invitations SET inviter_id = ?, token = ?, expires_at = ?, declined_at = NULL, mail_waits = 1, is_told = 0
 		WHERE id = ?`, inviter, token, expires.Unix(), id)
+}
+
+// SetTold is for one that has expired.
+func (t *Tx) SetTold(id int64) error {
+	return t.exec(`UPDATE invitations SET is_told = 1 WHERE id = ?`, id)
 }
 
 func (t *Tx) DeleteInvitation(id int64) error {
 	return t.exec(`DELETE FROM invitations WHERE id = ?`, id)
 }
 
-// ClaimsWithoutMissing returns those with a waiting round for which no invitation was open any more at the
-// given time.
-func (t *Tx) ClaimsWithoutMissing(at time.Time) ([]string, error) {
-	return many(t, `SELECT claim_id FROM rounds WHERE revealed_at IS NULL AND NOT EXISTS (
+// ClaimsWithExpired returns those with a waiting round for which no invitation was open any more at the given time, or one
+// has expired of which the owner does not know yet.
+func (t *Tx) ClaimsWithExpired(at time.Time) ([]string, error) {
+	return many(t, `SELECT claim_id FROM rounds WHERE revealed_at IS NULL AND (NOT EXISTS (
 			SELECT 1 FROM invitations WHERE round_id = rounds.id AND participant_id IS NULL
-				AND declined_at IS NULL AND expires_at > ?)`, []any{at.Unix()},
+				AND declined_at IS NULL AND expires_at > ?1) OR EXISTS (
+			SELECT 1 FROM invitations WHERE round_id = rounds.id AND participant_id IS NULL
+				AND declined_at IS NULL AND expires_at <= ?1 AND NOT is_told))`, []any{at.Unix()},
 		func(rows *sql.Rows) (id string, err error) { return id, rows.Scan(&id) })
 }

@@ -467,6 +467,7 @@ describe('the page of a wager', () => {
       score: null,
       others: ['Baani', null],
       usernames: [null, null],
+      invited: [],
       probabilities: [8000, 2000],
       hasBet: true,
       bets: [],
