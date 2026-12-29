@@ -1,6 +1,7 @@
 package claims
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -26,7 +27,8 @@ const invitationsPerDay = 20
 // Invitation is a place in a waiting round for somebody who has not joined.
 type Invitation struct {
 	ID    int64  `json:"id"`
-	Label string `json:"label"`
+	Label string `json:"label"` // as typed
+	Name  string `json:"name"`  // how the person is called: the display name, if the viewer may see it, or the label
 	State string `json:"state"`
 	// ByUsername: the label is one, as the owner has typed it, whether or not somebody has it. That person answers for
 	// themselves; for the others, the owner can type the numbers.
@@ -42,7 +44,7 @@ func (c claim) isOpen(i store.Invitation, at time.Time) bool {
 }
 
 func (c claim) viewOfInvitation(i store.Invitation, isInviter bool, now time.Time) Invitation {
-	view := Invitation{ID: i.ID, Label: i.Label, State: out, ByUsername: i.ByUsername}
+	view := Invitation{ID: i.ID, Label: i.Label, Name: nameOfInvited(i), State: out, ByUsername: i.ByUsername}
 	if c.isOpen(i, now) {
 		view.State = noWord
 	}
@@ -54,6 +56,9 @@ func (c claim) viewOfInvitation(i store.Invitation, isInviter bool, now time.Tim
 	}
 	return view
 }
+
+// nameOfInvited is only for after hideNames.
+func nameOfInvited(i store.Invitation) string { return cmp.Or(i.DisplayName, i.Label) }
 
 // NewInvitation says whom the user wants to invite. The kinds are not mixed in one field: a typed first name
 // could be the username of a stranger.
@@ -496,7 +501,7 @@ func (c claim) offered(viewer, invitation int64, now time.Time) *Offered {
 	}
 	for _, i := range c.invitations {
 		if i.ID != invitation && c.isOpen(i, now) {
-			o.Invited = append(o.Invited, i.Label)
+			o.Invited = append(o.Invited, nameOfInvited(i))
 		}
 	}
 	return &o

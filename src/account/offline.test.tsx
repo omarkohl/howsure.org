@@ -354,10 +354,10 @@ describe('the copies for reading', () => {
     await visit('/')
     await heading('Hello, omar')
     // The other tab has read something already
-    await (await caches.open('howsure.answers.11.key-of-baani')).put('/x', new Response('{}'))
+    await (await caches.open('howsure.answers.12.key-of-baani')).put('/x', new Response('{}'))
     inAnotherTab(BAANI)
     await heading('Hello, baani')
-    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.11.key-of-baani']))
+    await waitFor(async () => expect(await kept()).toEqual(['howsure.answers.12.key-of-baani']))
 
     connect(false)
     cleanup()

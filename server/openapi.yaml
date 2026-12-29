@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HowSure
-  version: '11'
+  version: '12'
   description: |
     The API of the server with accounts. All bodies are JSON. The length of a text is its number of
     Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
@@ -1283,7 +1283,7 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [id, name, members, admin, usernames, lastWagerAt]
+                      required: [id, name, members, admin, usernames, names, lastWagerAt]
                       additionalProperties: false
                       properties:
                         id: { type: string }
@@ -1292,6 +1292,10 @@ paths:
                         admin: { $ref: '#/components/schemas/IsAdmin' }
                         usernames:
                           description: Of the other members
+                          type: array
+                          items: { type: string }
+                        names:
+                          description: Of the same people, in the same order. The username for whoever has no display name
                           type: array
                           items: { type: string }
                         lastWagerAt:
@@ -2841,7 +2845,12 @@ components:
       properties:
         id: { type: integer }
         kind: { $ref: '#/components/schemas/NoticeKind' }
-        name: { type: string, description: Of whom, as the user has typed it }
+        name:
+          {
+            type: string,
+            description: Of whom. The display name if the user may see it,
+            or else as typed,
+          }
         username:
           { type: [string, 'null'], description: Null if they were not invited by a username }
         claim:
@@ -2896,7 +2905,7 @@ components:
           type: array
           items: { type: [string, 'null'] }
         invited:
-          description: Who can still join, if a round waits. The username is what somebody has typed, and null for a link or a mail.
+          description: Who can still join, if a round waits. The username is what somebody has typed, and null for a link or a mail. The name is the display name if the user may see it.
           type: array
           items:
             type: object
@@ -3440,13 +3449,16 @@ components:
 
     Invitation:
       type: object
-      required: [id, label, state, byUsername, token, expiresAt]
+      required: [id, label, name, state, byUsername, token, expiresAt]
       additionalProperties: false
       properties:
         id: { $ref: '#/components/schemas/InvitationId' }
         label:
           type: string
           description: The username or name as typed, or "Invited by email" for an old one
+        name:
+          type: string
+          description: How the person is called. The display name if the user may see it, or else the label
         state: { $ref: '#/components/schemas/InvitationState' }
         byUsername:
           type: boolean
@@ -3545,7 +3557,7 @@ components:
               name: { $ref: '#/components/schemas/PersonName' }
               username: { $ref: '#/components/schemas/PersonUsername' }
         invited:
-          description: The labels of others who have not joined yet
+          description: The names of others who have not joined yet, as in `Invitation`
           type: array
           items: { type: string }
         groups:

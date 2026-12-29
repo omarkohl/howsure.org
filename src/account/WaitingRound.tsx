@@ -45,7 +45,7 @@ export default function WaitingRound({
   const { known } = useKnown()
   const cardOf = (invitation: Round['invitations'][number]) => (
     <li key={invitation.id} className={CARD}>
-      <p className="text-sm wrap-anywhere text-gray-900">{invitation.label}</p>
+      <p className="text-sm wrap-anywhere text-gray-900">{invitation.name}</p>
       <Invited
         invitation={invitation}
         hasAccount={known.some(friend => friend.username === invitation.label)}
@@ -204,17 +204,15 @@ function Invited({
   onAnswerFor: (invitation: Round['invitations'][number]) => void
   onAction: (action: RoundAction) => void
 }) {
-  const { label, byUsername, state, token, expiresAt } = invitation
+  const { name, label, byUsername, state, token, expiresAt } = invitation
   const isOpen = state === 'waiting'
   return (
     <div className="space-y-2 text-sm text-gray-700">
       <p className="text-gray-900">{isOpen ? t('No numbers yet') : t('Not taking part')}</p>
-      {hasAccount && isOpen && (
-        <p>{t('{name} sees the invitation in the app.', { name: label })}</p>
-      )}
+      {hasAccount && isOpen && <p>{t('{name} sees the invitation in the app.', { name })}</p>}
       {isInviter && isOpen && token && (
         <MaybeFolded isFolded={hasAccount}>
-          <InviteLink label={label} token={token} />
+          <InviteLink label={name} token={token} />
           <p>{t('The link works until {time}.', { time: formatTime(expiresAt!) })}</p>
         </MaybeFolded>
       )}
@@ -224,7 +222,7 @@ function Invited({
           {!byUsername && label !== BY_EMAIL && (isOpen || hasRoom) && canWithdraw && (
             <Button
               look="quiet"
-              name={t('Enter their numbers myself: {label}', { label })}
+              name={t('Enter their numbers myself: {label}', { label: name })}
               onClick={() => onAnswerFor(invitation)}
             >
               {t('Enter their numbers myself')}
@@ -233,7 +231,7 @@ function Invited({
           {(isOpen || hasRoom) && (
             <Button
               look="quiet"
-              name={t('New link for {label}', { label })}
+              name={t('New link for {label}', { label: name })}
               onClick={() => onAction({ kind: 'renew', invitation })}
             >
               {t('New link')}
@@ -242,7 +240,7 @@ function Invited({
           {isOpen && canWithdraw && (
             <Button
               look="quiet"
-              name={t('Withdraw the invitation of {label}', { label })}
+              name={t('Withdraw the invitation of {label}', { label: name })}
               onClick={() => onAction({ kind: 'uninvite', invitation })}
             >
               {t('Withdraw')}

@@ -50,6 +50,7 @@ type Summary struct {
 	Admin   bool   `json:"admin"` // the user is one
 	// Usernames of the other members, to see which groups have all people of a new wager
 	Usernames []string `json:"usernames"`
+	Names     []string `json:"names"` // of the same people: they are all connected with the user
 	// LastWagerAt: when the group got the last wager of the user; null if there is none
 	LastWagerAt *int64 `json:"lastWagerAt"`
 }
@@ -150,7 +151,7 @@ func (g *Groups) List(ctx context.Context, user int64) (list []Summary, err erro
 	err = g.store.Read(ctx, func(tx *store.Tx) error {
 		all, err := tx.GroupsOf(user)
 		for _, m := range all {
-			s := Summary{ID: m.GroupID, Name: m.Name, Members: m.Members, Admin: m.IsAdmin, Usernames: m.Usernames}
+			s := Summary{ID: m.GroupID, Name: m.Name, Members: m.Members, Admin: m.IsAdmin, Usernames: m.Usernames, Names: m.Names}
 			if !m.LastWagerAt.IsZero() {
 				at := m.LastWagerAt.Unix()
 				s.LastWagerAt = &at

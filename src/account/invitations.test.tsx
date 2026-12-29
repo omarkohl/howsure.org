@@ -72,12 +72,21 @@ const WAITING: Claim = {
       {
         id: 1,
         label: 'Bo',
+        name: 'Bo',
         state: 'waiting',
         byUsername: false,
         token: 'TOKENOFBO',
         expiresAt: LATER,
       },
-      { id: 2, label: 'emil', state: 'out', byUsername: true, token: null, expiresAt: LATER },
+      {
+        id: 2,
+        label: 'emil',
+        name: 'emil',
+        state: 'out',
+        byUsername: true,
+        token: null,
+        expiresAt: LATER,
+      },
     ],
   },
   may: {
@@ -242,6 +251,7 @@ describe('inviting', () => {
       {
         id: 1,
         label: 'Zoe',
+        name: 'Zoe',
         state: 'waiting',
         byUsername: false,
         token: 'Z',
@@ -370,6 +380,7 @@ describe('a wager that waits for people', () => {
       ...{
         id: 2,
         label: 'emil',
+        name: 'emil',
         state: 'waiting',
         byUsername: true,
         token: 'NEW',
@@ -475,6 +486,7 @@ describe('a wager that waits for people', () => {
       ...{
         id: 3,
         label: 'Gustav',
+        name: 'Gustav',
         state: 'waiting',
         byUsername: false,
         token: 'G',
@@ -505,6 +517,7 @@ describe('a wager that waits for people', () => {
       ...{
         id: 3,
         label: 'Zoe',
+        name: 'Zoe',
         state: 'waiting',
         byUsername: false,
         token: 'Z',
@@ -585,14 +598,22 @@ describe('a wager that waits for people', () => {
     invited.waiting!.invitations[0].label = 'bo'
     server[CLAIM] = ok(invited)
     await visit('/wagers/RAIN')
-    expect(await screen.findByText('bo sees the invitation in the app.')).toBeVisible()
+    expect(await screen.findByText('Bo sees the invitation in the app.')).toBeVisible()
     expect(screen.getByText('Send a link as well')).toBeVisible()
   })
 
   it('does not start the wager by withdrawing an invitation if somebody has joined since', async () => {
     const two = structuredClone(WAITING)
     two.waiting!.invitations[1] = {
-      ...{ id: 2, label: 'emil', state: 'waiting', byUsername: true, token: 'T', expiresAt: LATER },
+      ...{
+        id: 2,
+        label: 'emil',
+        name: 'emil',
+        state: 'waiting',
+        byUsername: true,
+        token: 'T',
+        expiresAt: LATER,
+      },
     }
     server[CLAIM] = ok(two)
     const REMOVE = 'DELETE /api/claims/RAIN/invitations/1?version=4&then=waits'
@@ -622,6 +643,7 @@ describe('a wager that waits for people', () => {
       ...{
         id: 3,
         label: 'Invited by email',
+        name: 'Invited by email',
         state: 'waiting',
         byUsername: false,
         token: 'Z',
@@ -712,7 +734,15 @@ describe('a wager that waits for people', () => {
     joined.participants.push({ id: 8, kind: 'account', name: 'Bo', username: 'bo', leftAt: null })
     joined.waiting!.people.push({ participant: 8, maxBet: null })
     joined.waiting!.invitations = [
-      { id: 3, label: 'Zoe', state: 'waiting', byUsername: false, token: 'Z', expiresAt: LATER },
+      {
+        id: 3,
+        label: 'Zoe',
+        name: 'Zoe',
+        state: 'waiting',
+        byUsername: false,
+        token: 'Z',
+        expiresAt: LATER,
+      },
     ]
     server[CLAIM] = ok(joined)
     await confirm('Start')
@@ -784,7 +814,15 @@ describe('a wager that waits for people', () => {
     const changed = structuredClone(WAITING)
     changed.version = 5
     changed.waiting!.invitations = [
-      { id: 3, label: 'Zoe', state: 'waiting', byUsername: false, token: 'Z', expiresAt: LATER },
+      {
+        id: 3,
+        label: 'Zoe',
+        name: 'Zoe',
+        state: 'waiting',
+        byUsername: false,
+        token: 'Z',
+        expiresAt: LATER,
+      },
     ]
     const slow = delayed(changed)
     const loads = sent(CLAIM).length
@@ -881,7 +919,15 @@ describe('a wager that waits for people', () => {
           { participant: 7, maxBet: 500 },
         ],
         invitations: [
-          { id: 1, label: 'Bo', state: 'waiting', byUsername: false, token: null, expiresAt: null },
+          {
+            id: 1,
+            label: 'Bo',
+            name: 'Bo',
+            state: 'waiting',
+            byUsername: false,
+            token: null,
+            expiresAt: null,
+          },
         ],
       },
       may: {

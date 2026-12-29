@@ -47,7 +47,15 @@ const WAITS: Claim = {
       { participant: 8, maxBet: null },
     ],
     invitations: [
-      { id: 1, label: 'Bo', state: 'waiting', byUsername: false, token: null, expiresAt: null },
+      {
+        id: 1,
+        label: 'Bo',
+        name: 'Bo',
+        state: 'waiting',
+        byUsername: false,
+        token: null,
+        expiresAt: null,
+      },
     ],
   },
   may: {

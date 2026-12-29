@@ -61,8 +61,8 @@ beforeEach(() => {
   })
   server['GET /api/groups'] = ok({
     groups: [
-      { ...FLAT, usernames: ['bob', 'tom'], invited: [], lastWagerAt: 5 },
-      { ...CREW, usernames: ['bob'], invited: [], lastWagerAt: 1 },
+      { ...FLAT, usernames: ['bob', 'tom'], names: ['bob', 'tom'], invited: [], lastWagerAt: 5 },
+      { ...CREW, usernames: ['bob'], names: ['bob'], invited: [], lastWagerAt: 1 },
     ],
   })
   server['GET /api/groups/FLAT'] = ok({

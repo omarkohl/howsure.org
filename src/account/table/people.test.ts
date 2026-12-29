@@ -28,7 +28,15 @@ const group = (
   usernames: string[],
   lastWagerAt: number | null = null
 ): GroupSummary => ({
-  ...{ id, name: id, members: usernames.length + 1, admin: false, usernames, lastWagerAt },
+  ...{
+    id,
+    name: id,
+    members: usernames.length + 1,
+    admin: false,
+    usernames,
+    names: usernames,
+    lastWagerAt,
+  },
 })
 const names = (list: { name: string }[]) => list.map(f => f.name).join()
 
@@ -44,6 +52,13 @@ describe('whom the user knows', () => {
     )
     expect(names(known)).toBe('Nora,Bob B.,Lea,tom')
     expect(known.map(f => f.username)).toEqual([null, 'bob', 'lea', 'tom'])
+  })
+
+  it('calls people by their display names, also if they have only been invited', () => {
+    const waits = { ...wager([], []), invited: [{ name: 'Tom', username: 'tom' }] }
+    const crew = { ...group('CREW', ['tom', 'lea']), names: ['Tom', 'Lea B.'] }
+    expect(names(everybody([waits], [], []))).toBe('Tom')
+    expect(names(everybody([], [], [crew]))).toBe('Tom,Lea B.')
   })
 
   it('puts a regular partner before somebody new', () => {

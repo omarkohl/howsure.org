@@ -4,7 +4,7 @@ import { QUESTION } from '../ui/seats'
 import TableOf, { type Seat } from '../ui/TableOf'
 import { peopleOf, percent, resultInWords, type Claim } from './claims'
 import { closestTo, faceOf, shownNumbers } from './shownNumbers'
-import { guest } from './table/people'
+import { account, guest } from './table/people'
 
 interface Place extends Seat {
   /** Undefined as long as it is hidden or missing */
@@ -29,8 +29,9 @@ function seatsOf(claim: Claim): Place[] {
   const invited = (claim.waiting?.invitations ?? []).filter(i => i.state === 'waiting')
   return [
     ...seats,
-    ...invited.map(({ id, label }) => ({
-      ...{ id: `invited ${id}`, name: label, isYou: false, person: guest(label), isGuest: false },
+    ...invited.map(({ id, name, label, byUsername }) => ({
+      ...{ id: `invited ${id}`, name, isYou: false, isGuest: false },
+      person: byUsername ? account(label, name) : guest(label),
       isReady: false,
     })),
   ]

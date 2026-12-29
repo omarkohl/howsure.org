@@ -40,7 +40,7 @@ export const questionsIn = ({ invitations, groupInvitations, asked, due }: ToDo)
 export const countOf = (toDo: ToDo) => questionsIn(toDo) + toDo.notices.length
 
 export const personOf = ({ name, username }: Tasks['notices'][number]): Friend =>
-  username ? account(username) : guest(name)
+  username ? account(username, name) : guest(name)
 
 const once = <T extends { id: string }>(all: T[]) =>
   all.filter(({ id }, i) => all.findIndex(other => other.id === id) === i)

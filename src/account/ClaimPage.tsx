@@ -330,7 +330,7 @@ function ClaimView({
       onChange(next)
       void preload()
       if (action.kind === 'renew')
-        setMessage(t('{label} has a new link.', { label: action.invitation.label }))
+        setMessage(t('{label} has a new link.', { label: action.invitation.name }))
       if (action.kind === 'uninvite') setMessage(t('The invitation is withdrawn.'))
       headingRef.current?.focus() // the button is gone
     })

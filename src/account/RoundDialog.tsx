@@ -88,7 +88,7 @@ function textsOf({ claim, action }: AskedAction): {
       }
     case 'renew':
       return {
-        title: t('New link for {label}?', { label: action.invitation.label }),
+        title: t('New link for {label}?', { label: action.invitation.name }),
         message: t(
           'It works for 7 days. The old link stops working, so send the new one if you have sent the old one already.'
         ),
@@ -96,7 +96,7 @@ function textsOf({ claim, action }: AskedAction): {
       }
     case 'uninvite':
       return {
-        title: t('Withdraw the invitation of {label}?', { label: action.invitation.label }),
+        title: t('Withdraw the invitation of {label}?', { label: action.invitation.name }),
         message: t('The link stops working. {withoutOneInWords}', {
           withoutOneInWords: withoutOneInWords(claim),
         }),

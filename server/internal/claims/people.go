@@ -98,8 +98,20 @@ func PersonFor(tx *store.Tx, viewer int64, k store.Known) (Person, error) {
 	return PersonOf(k), nil
 }
 
-// hideNames is PersonFor for all people in the claim.
+// hideNames is PersonFor for all people in the claim, also those who are only invited.
 func (c claim) hideNames(tx *store.Tx, viewer int64) error {
+	for n, i := range c.invitations {
+		if i.DisplayName == "" || i.UserID == viewer {
+			continue
+		}
+		connected, err := tx.AreConnected(viewer, i.UserID)
+		if err != nil {
+			return err
+		}
+		if !connected {
+			c.invitations[n].DisplayName = ""
+		}
+	}
 	if c.hasStarted() && c.takesPart(viewer) {
 		return nil // all are connected
 	}

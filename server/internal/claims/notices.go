@@ -11,8 +11,8 @@ import (
 type Notice struct {
 	ID       int64   `json:"id"`
 	Kind     string  `json:"kind"`
-	Name     string  `json:"name"`     // of whom, as the user has typed it
-	Username *string `json:"username"` // null if the name is none
+	Name     string  `json:"name"`     // of whom: the display name, if the user may see it, or what they have typed
+	Username *string `json:"username"` // null if they were not invited by one
 	// Claim is null if it is about all wagers with a guest
 	Claim     *NoticeClaim `json:"claim"`
 	CreatedAt int64        `json:"createdAt"`
@@ -36,11 +36,31 @@ func noticesTo(tx *store.Tx, user int64) ([]Notice, error) {
 			notice.Claim = &NoticeClaim{n.ClaimID, n.Text, n.IsWager}
 		}
 		if n.ByUsername {
-			notice.Username = &notice.Name
+			notice.Username = &n.Name
+			if notice.Name, err = nameFor(tx, user, n.Name); err != nil {
+				return nil, err
+			}
 		}
 		list = append(list, notice)
 	}
 	return list, nil
+}
+
+// nameFor is how the viewer sees whoever has a username, or the username if nobody has it any more.
+func nameFor(tx *store.Tx, viewer int64, username string) (string, error) {
+	id, err := tx.FindUser(username, "")
+	if err != nil || id == 0 {
+		return username, err
+	}
+	u, err := tx.User(id)
+	if err != nil {
+		return "", err
+	}
+	person, err := PersonFor(tx, viewer, knownOf(u))
+	if err != nil {
+		return "", err
+	}
+	return *person.Name, nil
 }
 
 // CloseNotice does nothing if it is closed already.

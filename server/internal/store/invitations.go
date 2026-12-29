@@ -10,7 +10,8 @@ type Invitation struct {
 	ID            int64
 	ClaimID       string
 	RoundID       int64
-	Label         string // what the inviter sees
+	Label         string // what the inviter has typed
+	DisplayName   string // of whoever was invited by username; not for everybody, see hideNames
 	ByUsername    bool   // the label is one, whether or not somebody has it
 	Token         string
 	InviterID     int64 // who has made or renewed it last; 0 if the account is deleted
@@ -24,13 +25,14 @@ type Invitation struct {
 
 const invitationColumns = `invitations.id, rounds.claim_id, round_id, label, token, ifnull(inviter_id, 0),
 	ifnull(user_id, 0), invitations.created_at, expires_at, declined_at, ifnull(participant_id, 0),
-	by_username, is_told FROM invitations JOIN rounds ON rounds.id = round_id`
+	by_username, is_told, ifnull((SELECT display_name FROM users WHERE users.id = invitations.user_id AND by_username), '')
+	FROM invitations JOIN rounds ON rounds.id = round_id`
 
 func readInvitation(scan func(...any) error) (i Invitation, err error) {
 	var created, expires int64
 	var declined sql.NullInt64
 	err = scan(&i.ID, &i.ClaimID, &i.RoundID, &i.Label, &i.Token, &i.InviterID, &i.UserID, &created, &expires,
-		&declined, &i.ParticipantID, &i.ByUsername, &i.IsTold)
+		&declined, &i.ParticipantID, &i.ByUsername, &i.IsTold, &i.DisplayName)
 	i.CreatedAt, i.ExpiresAt, i.DeclinedAt = time.Unix(created, 0), time.Unix(expires, 0), timeOrZero(declined)
 	return i, err
 }

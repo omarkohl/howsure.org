@@ -1,5 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
-export const API_VERSION = '11'
+export const API_VERSION = '12'
 export interface paths {
   '/health': {
     parameters: {
@@ -2777,6 +2777,8 @@ export interface paths {
                 admin: components['schemas']['IsAdmin']
                 /** @description Of the other members */
                 usernames: string[]
+                /** @description Of the same people, in the same order. The username for whoever has no display name */
+                names: string[]
                 /** @description When the group got the last wager in which the user takes part */
                 lastWagerAt: components['schemas']['Time'] | null
               }[]
@@ -4419,7 +4421,7 @@ export interface components {
     Notice: {
       id: number
       kind: components['schemas']['NoticeKind']
-      /** @description Of whom */
+      /** @description Of whom. The display name if the user may see it */
       name: string
       /** @description Null if they were not invited by a username */
       username: string | null
@@ -4441,7 +4443,7 @@ export interface components {
       others: (string | null)[]
       /** @description Of the same people, in the same order; null for whoever has no account */
       usernames: (string | null)[]
-      /** @description Who can still join, if a round waits. The username is what somebody has typed, and null for a link or a mail. */
+      /** @description Who can still join, if a round waits. The username is what somebody has typed, and null for a link or a mail. The name is the display name if the user may see it. */
       invited: {
         name: string
         username: string | null
@@ -4783,6 +4785,8 @@ export interface components {
       id: components['schemas']['InvitationId']
       /** @description The username or name as typed, or "Invited by email" for an old one */
       label: string
+      /** @description How the person is called. The display name if the user may see it, or else the label */
+      name: string
       state: components['schemas']['InvitationState']
       /** @description The label is a username. This person answers for themselves, for the others the owner can type the numbers */
       byUsername: boolean
@@ -4844,7 +4848,7 @@ export interface components {
         name: components['schemas']['PersonName']
         username: components['schemas']['PersonUsername']
       }[]
-      /** @description The labels of others who have not joined yet */
+      /** @description The names of others who have not joined yet, as in `Invitation` */
       invited: string[]
       /** @description Those that will see all of it too. Whoever joins agrees to that. */
       groups: {

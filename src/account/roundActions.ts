@@ -125,7 +125,7 @@ export const readyOf = (claim: Claim): Person[] =>
 
 /** The names of those for whom the round waits */
 export const missingOf = (claim: Claim) =>
-  claim.waiting!.invitations.filter(i => i.state === 'waiting').map(i => i.label)
+  claim.waiting!.invitations.filter(i => i.state === 'waiting').map(i => i.name)
 
 /** What becomes of the round without one of those that it waits for */
 export function withoutOne(claim: Claim): 'waits' | 'starts' | 'ends' {
