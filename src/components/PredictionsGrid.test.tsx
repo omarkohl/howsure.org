@@ -44,6 +44,21 @@ describe('PredictionsGrid', () => {
     expect(screen.getByRole('heading', { name: 'Unnamed participant' })).toBeInTheDocument()
   })
 
+  it('goes from number to number with Tab, without the sliders', async () => {
+    render(
+      <PredictionsGrid
+        participants={participants.slice(0, 1)}
+        outcomes={outcomes}
+        predictions={[]}
+        onChange={vi.fn()}
+      />
+    )
+    const [first, second] = screen.getAllByRole('spinbutton')
+    await userEvent.click(first)
+    await userEvent.tab()
+    expect(second).toHaveFocus()
+  })
+
   it('renders outcome labels for each participant', () => {
     const predictions: Prediction[] = []
     render(

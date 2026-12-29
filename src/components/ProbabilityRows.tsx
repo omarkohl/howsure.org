@@ -62,6 +62,7 @@ export default function ProbabilityRows({
                 min="0"
                 max="100"
                 step="1"
+                tabIndex={-1} // the field beside it does the same
                 value={prediction.probability.toNumber()}
                 onChange={e => handleChange(outcome.id, new Decimal(e.target.value))}
                 aria-label={t('{whose} probability for {label}', { whose, label: outcome.label })}
