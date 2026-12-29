@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Help on when the reminder of a result comes
 - With more than two outcomes, a short text explains what “You expect to be wrong” means
 
+### Changed
+
+- Your friends are in the order of how often and how recently you wager with them, no longer only by the last wager
+
 ### Fixed
 
 - Only people who are in a group with you, or were in a wager with you that has started, see your display name and picture. Everybody else sees your username

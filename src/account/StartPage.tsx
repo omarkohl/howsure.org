@@ -21,11 +21,11 @@ import { ASKED, stateInList, type ProposalState } from './proposals'
 import { SharedRow } from './SharedClaims'
 import PeopleSheet from './table/PeopleSheet'
 import {
-  byRecency,
   EVERYONE,
   fittingGroups,
   friendsIn,
   hasAll,
+  inOrderOf,
   isGuest,
   membersOf,
   planFor,
@@ -128,7 +128,7 @@ function Home({ name }: { name: string }) {
     // At the table of a group sit its members only. Somebody else beside them would look like one of them
     const outside = isGroup ? chosen.filter(c => !members.some(m => m.key === c.key)) : []
     const { seats, more } = seated(
-      byRecency(members, known),
+      inOrderOf(known, members),
       chosen.filter(c => !outside.includes(c)),
       PLACES
     )
@@ -202,12 +202,14 @@ function Home({ name }: { name: string }) {
         <PeopleSheet
           title={t('Your friends')}
           isOpen={isSearching}
-          people={byRecency(
+          people={
             table === EVERYONE
               ? known
-              : [...members, ...known.filter(k => !members.some(m => m.key === k.key))],
-            table === EVERYONE ? known : []
-          )}
+              : [
+                  ...inOrderOf(known, members),
+                  ...known.filter(k => !members.some(m => m.key === k.key)),
+                ]
+          }
           chosen={chosen}
           describe={friend => t('{n} open', { n: openWith([friend]) })}
           onToggle={toggle}

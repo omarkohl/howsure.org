@@ -59,14 +59,35 @@ export function merged(...lists: Friend[][]): Friend[] {
   return [...found.values()]
 }
 
-/** All whom the user knows, those of the latest wagers first. */
+/** After so long, a wager counts half as much for the order of people */
+const HALF_LIFE = 90 * 24 * 60 * 60
+
+/**
+ * Those with whom the user has wagers: many and new ones count more. All weights fade at the same rate, so time alone
+ * changes no order, and no clock is needed: the latest wager weighs 1.
+ */
+function byHabit(wagers: ClaimSummary[]): Friend[] {
+  const latest = Math.max(...wagers.map(w => w.updatedAt))
+  const found = new Map<string, { friend: Friend; score: number }>()
+  for (const wager of [...wagers].sort((a, b) => b.updatedAt - a.updatedAt)) {
+    for (const friend of merged(friendsIn(wager))) {
+      const known = found.get(friend.key)
+      const score = (known?.score ?? 0) + 0.5 ** ((latest - wager.updatedAt) / HALF_LIFE)
+      found.set(friend.key, { friend: merged(known ? [known.friend] : [], [friend])[0], score })
+    }
+  }
+  // Of equal ones, the one of the latest wager stays first
+  return [...found.values()].sort((a, b) => b.score - a.score).map(({ friend }) => friend)
+}
+
+/** All whom the user knows: first those with whom they bet most, then the others. */
 export function everybody(
   wagers: ClaimSummary[],
   people: { name: string | null; username: string | null }[],
   groups: GroupSummary[]
 ): Friend[] {
   return merged(
-    wagers.flatMap(friendsIn),
+    byHabit(wagers),
     people.flatMap(p => (p.username ? [account(p.username, p.name)] : [])),
     groups.flatMap(g => g.usernames.map(username => account(username)))
   )
@@ -75,8 +96,8 @@ export function everybody(
 export const membersOf = (group: Group): Friend[] =>
   group.members.flatMap(m => (m.you || !m.username ? [] : [account(m.username, m.name)]))
 
-/** In the order of `known`: the people of the latest wagers come first. */
-export function byRecency(friends: Friend[], known: Friend[]): Friend[] {
+/** In the order of `known` */
+export function inOrderOf(known: Friend[], friends: Friend[]): Friend[] {
   const at = (friend: Friend) => {
     const index = known.findIndex(k => k.key === friend.key)
     return index < 0 ? known.length : index

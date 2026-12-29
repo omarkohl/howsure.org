@@ -683,11 +683,14 @@ from 0 to 100% (`Spread.tsx`), who differs most from the user, the reasons, and 
 **Groups**: the list has the faces of the members. The page of a group is the same table with its members, and beside it what is
 shared, the rankings and the members. What only admins do is under "Members".
 
-**Start page**: a kitchen table, with up to 7 seats. The user sits in front, then come the friends with whom they had a
-wager last. The seat after them opens the list of all, with a search, and adds a guest.
+**Start page**: a kitchen table, with up to 7 seats. The user sits in front, then come the friends with whom they
+wager most. The seat after them opens the list of all, with a search, and adds a guest.
 
 - **Friends** are all people from the wagers, groups and `/people`; nothing else is stored. Someone with an account is a
   full circle, a guest a white one with a dashed line and the word "guest". Guests with the same name are one person.
+- **Their order**, also in the list of all: each wager with a person counts 1 when it is new and half as much every 90 days
+  (`everybody` in `table/people.ts`). So one wager with somebody new pushes no regular partner back. People without a wager
+  come last.
 - **Whose table**: "Everyone", or a group. It starts with the group that had a wager last. Up to 6 groups stand beside each other
   if there is room for them. Otherwise they are in a list that opens, from 9 with a search. At the table of a group, only its members have seats. Whoever else is
   chosen is below it, as "Not in this group": nobody should think that a choice adds somebody to a group. The table does not move.

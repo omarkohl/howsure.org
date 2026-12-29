@@ -3,11 +3,11 @@ import type { ClaimSummary } from '../claims'
 import type { GroupSummary } from '../groups'
 import {
   account,
-  byRecency,
   everybody,
   fittingGroups,
   groupAtFirst,
   guest,
+  inOrderOf,
   isFound,
   seated,
   stranger,
@@ -15,8 +15,9 @@ import {
   usualTable,
 } from './people'
 
-const wager = (others: (string | null)[], usernames: (string | null)[]) =>
-  ({ others, usernames }) as ClaimSummary
+const DAY = 24 * 60 * 60
+const wager = (others: (string | null)[], usernames: (string | null)[], daysAgo = 0) =>
+  ({ others, usernames, updatedAt: 1_800_000_000 - daysAgo * DAY }) as ClaimSummary
 const group = (
   id: string,
   usernames: string[],
@@ -27,22 +28,38 @@ const group = (
 const names = (list: { name: string }[]) => list.map(f => f.name).join()
 
 describe('whom the user knows', () => {
-  it('starts with the latest wagers, and has everybody once', () => {
+  it('starts with people from wagers, and has everybody once', () => {
     const known = everybody(
-      [wager(['Bob B.', 'Nora', null], ['bob', null, null]), wager(['nora'], [null])],
+      [wager(['Bob B.', 'Nora', null], ['bob', null, null]), wager(['nora'], [null])], // twice
       [
         { name: 'Lea', username: 'lea' },
         { name: 'Bob B.', username: 'bob' },
       ],
       [group('CREW', ['tom', 'lea'])]
     )
-    expect(names(known)).toBe('Bob B.,Nora,Lea,tom')
-    expect(known.map(f => f.username)).toEqual(['bob', null, 'lea', 'tom'])
+    expect(names(known)).toBe('Nora,Bob B.,Lea,tom')
+    expect(known.map(f => f.username)).toEqual([null, 'bob', 'lea', 'tom'])
+  })
+
+  it('puts a regular partner before somebody new', () => {
+    const five = Array.from({ length: 5 }, () => wager(['Bob'], ['bob'], 90)) // 2.5 now
+    const twice = [wager(['Lea'], ['lea'], 1), wager(['Lea'], ['lea'], 2)]
+    const all = [wager(['Tom'], ['tom']), ...twice, ...five]
+    expect(names(everybody(all, [], []))).toBe('Bob,Lea,Tom')
+    // Two years later nothing has changed, but one new wager weighs more than all old ones
+    expect(names(everybody([wager(['Tom'], ['tom'], -730), ...twice, ...five], [], []))).toBe(
+      'Tom,Bob,Lea'
+    )
+  })
+
+  it('has the latest first of those with as many wagers', () => {
+    const all = [wager(['Tom'], ['tom'], 5), wager(['Lea'], ['lea'], 4), wager(['Nora'], [null], 5)]
+    expect(names(everybody(all, [], []))).toBe('Lea,Tom,Nora')
   })
 
   it('puts the members of a group in that order too', () => {
     const [a, b, c] = ['a', 'b', 'c'].map(name => account(name))
-    expect(names(byRecency([a, b, c], [c, b]))).toBe('c,b,a')
+    expect(names(inOrderOf([c, b], [a, b, c]))).toBe('c,b,a')
   })
 
   it('finds names by the beginning of each word, without accents', () => {
