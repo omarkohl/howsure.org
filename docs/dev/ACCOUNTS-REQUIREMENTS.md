@@ -253,4 +253,4 @@ None. The layouts of the claim page and the "New" form were chosen with a protot
 **[DEFERRED]**
 
 - Passkeys
-- Personal access tokens for the API
+- Personal access tokens for the API (designed, see [CLI-SPEC.md](CLI-SPEC.md#api-keys))
