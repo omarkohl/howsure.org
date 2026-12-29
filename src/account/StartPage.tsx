@@ -386,7 +386,7 @@ function With({
         </h2>
         <div className="-mt-2 shrink-0">
           <Button look="quiet" onClick={onClear}>
-            {t('Clear')}
+            {t('Back to overview')}
           </Button>
         </div>
       </div>

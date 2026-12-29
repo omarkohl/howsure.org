@@ -80,7 +80,7 @@ test('a guest gets an account and finds the old bets there', async ({
   await expect(nora.getByText('30%').first()).toBeVisible()
 
   await page.goto('/')
-  await button(page, 'Clear').click()
+  await button(page, 'Back to overview').click()
   await expect(button(page, 'Nora guest')).toBeHidden()
   await expect(button(page, username)).toBeVisible()
 })

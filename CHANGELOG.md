@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Your friends are in the order of how often and how recently you wager with them, no longer only by the last wager
+- “Back to overview” is the new name of “Clear” on the start page
 
 ### Fixed
 

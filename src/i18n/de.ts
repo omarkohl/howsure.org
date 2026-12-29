@@ -23,7 +23,7 @@ const de = {
   // Used in many places
   Back: 'Zurück',
   Claim: 'Aussage',
-  Clear: 'Leeren',
+  'Back to overview': 'Zurück zur Übersicht',
   Close: 'Schließen',
   Invite: 'Einladen',
   More: 'Mehr',
