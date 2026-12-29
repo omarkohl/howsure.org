@@ -390,8 +390,10 @@ func (t *Tx) ClaimsOf(user int64, wagers bool, now, endAfter time.Time) ([]Summa
 				SELECT json_group_array(username ORDER BY others.id)
 				FROM participants AS others LEFT JOIN users ON users.id = others.user_id
 				WHERE others.claim_id = claims.id AND others.id <> participants.id), (
-				SELECT json_group_array(json_object('name', label, 'username', iif(by_username, label, NULL)) ORDER BY invitations.id)
-				FROM invitations JOIN rounds ON rounds.id = round_id
+				SELECT json_group_array(json_object('name', coalesce(iif(by_username AND `+
+		connected(`participants.user_id`, `invitations.user_id`)+`, display_name, NULL), label),
+					'username', iif(by_username, label, NULL)) ORDER BY invitations.id)
+				FROM invitations JOIN rounds ON rounds.id = round_id LEFT JOIN users ON users.id = invitations.user_id
 				WHERE claim_id = claims.id AND revealed_at IS NULL AND participant_id IS NULL AND declined_at IS NULL
 					AND expires_at > ?), (
 				SELECT json_group_array(json_object('id', id, 'label', label) ORDER BY position)

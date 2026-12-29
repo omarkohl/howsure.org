@@ -17,7 +17,7 @@ import { ROW } from './looks'
 import { CopyNote } from './notes'
 import { Section } from './Section'
 import { asUser } from './session'
-import { account } from './table/people'
+import { peopleIn } from './table/people'
 import { Faces } from '../ui/Face'
 import { Button, ErrorText, Form, Page } from '../ui'
 import { useIsOpen } from './useIsOpen'
@@ -48,10 +48,10 @@ export default function GroupsPage() {
         <p className="mt-6 text-gray-900">{t('You are in no group yet.')}</p>
       ) : (
         <ul aria-label={t('Groups')} className="-mx-3 mt-4 grid gap-x-8 gap-y-1 lg:grid-cols-2">
-          {data.groups.map(({ id, name, members, usernames, admin }) => (
+          {data.groups.map(({ id, name, members, admin, ...others }) => (
             <li key={id}>
               <Link to="groups" suffix={`/${id}`} className={`${ROW} py-3.5 hover:bg-gray-50`}>
-                <Faces people={[null, ...usernames.map(username => account(username))]} />
+                <Faces people={[null, ...peopleIn(others)]} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-lg font-semibold text-gray-900">{name}</span>
                   <span className="block text-sm text-gray-700">

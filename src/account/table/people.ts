@@ -54,7 +54,7 @@ export const friendsIn = (claim: ClaimSummary): Friend[] => [
   ...partnersIn(claim),
   ...claim.invited
     .filter(({ name }) => name !== BY_EMAIL)
-    .map(({ name, username }) => (username ? account(username) : guest(name))),
+    .map(({ name, username }) => (username ? account(username, name) : guest(name))),
 ]
 
 /** Everybody once, in the order in which they come. The first one who knows a name decides it. */
@@ -98,9 +98,16 @@ export function everybody(
   return merged(
     byHabit(wagers),
     people.flatMap(p => (p.username ? [account(p.username, p.name)] : [])),
-    groups.flatMap(g => g.usernames.map(username => account(username)))
+    groups.flatMap(peopleIn)
   )
 }
+
+/** The other members, as the list of groups has them */
+export const peopleIn = ({
+  usernames,
+  names,
+}: Pick<GroupSummary, 'usernames' | 'names'>): Friend[] =>
+  usernames.map((username, i) => account(username, names[i]))
 
 export const membersOf = (group: Group): Friend[] =>
   group.members.flatMap(m => (m.you || !m.username ? [] : [account(m.username, m.name)]))

@@ -53,6 +53,7 @@ const summary = {
   members: 3,
   admin: true,
   usernames: ['baani', 'chau'],
+  names: ['baani', 'chau'],
   lastWagerAt: null,
 }
 
@@ -89,6 +90,7 @@ describe('the list of groups', () => {
       members: 1,
       admin: false,
       usernames: [],
+      names: [],
       lastWagerAt: null,
     })
     server[GROUP] = ok(ALL)

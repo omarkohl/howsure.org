@@ -1046,6 +1046,8 @@ CREATE INDEX forgotten_mails_address ON forgotten_mails (address_hash, sent_at);
 - Open invitations and wagers that wait do not connect: anybody can make them, and a display name can say anything.
 - To leave the only common group disconnects, unless there was a wager. A block changes nothing.
 - The rule is `connected` in `internal/store/connections.go`, for all answers. `claims.PersonFor` and `hideNames` use it.
+- An open invitation by username has both: what was typed (`label`), and the display name if the viewer may see it (`name`).
+  An invitation by address or link never does: it does not tell whether there is an account.
 
 ### Profile pictures
 

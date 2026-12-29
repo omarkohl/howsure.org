@@ -121,8 +121,8 @@ func TestAGroup(t *testing.T) {
 		t.Errorf("again: %+v", again)
 	}
 	omar.newGroup("a group of one")
-	want := []groups.Summary{{ID: omar.groups()[0].ID, Name: "a group of one", Members: 1, Admin: true, Usernames: []string{}},
-		{ID: g.ID, Name: "Chess club", Members: 3, Admin: true, Usernames: []string{"devi", "eve"}}}
+	want := []groups.Summary{{ID: omar.groups()[0].ID, Name: "a group of one", Members: 1, Admin: true, Usernames: []string{}, Names: []string{}},
+		{ID: g.ID, Name: "Chess club", Members: 3, Admin: true, Usernames: []string{"devi", "eve"}, Names: []string{"Devi D.", "eve"}}}
 	if got := omar.groups(); !reflect.DeepEqual(got, want) {
 		t.Errorf("groups %+v, want %+v", got, want)
 	}

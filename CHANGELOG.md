@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - After you choose to invite an email address to a group, the cursor stays in the field for the name
+- Somebody with whom you share a group has their display name everywhere, also at the table “Everyone” and while they have not answered your invitation to a wager. Before, their username was there
 
 ## [1.2.0] - 2026-12-29
 

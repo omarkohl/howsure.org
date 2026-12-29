@@ -267,7 +267,7 @@ func TestWagersBetweenAccounts(t *testing.T) {
 				t.Errorf("%s has %v invitations and waiting rounds, want %v", accounts[i].email, got, want)
 			}
 		}
-		if got := tasks[0].Notices; len(got) != 1 || got[0].Name != "zoe-demo" || got[0].Kind != store.Declined {
+		if got := tasks[0].Notices; len(got) != 1 || got[0].Name != "Zoe" || *got[0].Username != "zoe-demo" || got[0].Kind != store.Declined {
 			t.Errorf("notices %+v", got)
 		}
 		asked, disputed, toCancel, toChange, toShare := 0, 0, 0, 0, 0

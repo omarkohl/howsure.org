@@ -213,15 +213,15 @@ func TestAWaitingRound(t *testing.T) {
 		return string(text)
 	}
 	if got, want := got(omar), waiting("4321", "1357", "null", fmt.Sprintf(
-		`{"id":%d,"label":"mail of chau","state":"waiting","byUsername":false,"token":%q,"expiresAt":%d},`+
-			`{"id":%d,"label":"My brother","state":"waiting","byUsername":false,"token":%q,"expiresAt":%[3]d}`,
+		`{"id":%d,"label":"mail of chau","name":"mail of chau","state":"waiting","byUsername":false,"token":%q,"expiresAt":%d},`+
+			`{"id":%d,"label":"My brother","name":"My brother","state":"waiting","byUsername":false,"token":%q,"expiresAt":%[3]d}`,
 		i.ID, *i.Token, expires, brother.ID, *brother.Token)); got != want {
 		t.Errorf("omar sees %s\nwant %s", got, want)
 	}
 	chau.send("POST", "/api/invitations/decline", fmt.Sprintf(`{"invitation":%d}`, i.ID)).want(t, 204, "")
 	if got, want := got(devi), waiting("null", "null", "2468", fmt.Sprintf(
-		`{"id":%d,"label":"mail of chau","state":"out","byUsername":false,"token":null,"expiresAt":null},`+
-			`{"id":%d,"label":"My brother","state":"waiting","byUsername":false,"token":null,"expiresAt":null}`,
+		`{"id":%d,"label":"mail of chau","name":"mail of chau","state":"out","byUsername":false,"token":null,"expiresAt":null},`+
+			`{"id":%d,"label":"My brother","name":"My brother","state":"waiting","byUsername":false,"token":null,"expiresAt":null}`,
 		i.ID, brother.ID)); got != want {
 		t.Errorf("devi sees %s\nwant %s", got, want)
 	}
