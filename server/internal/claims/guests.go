@@ -31,8 +31,19 @@ type GuestOffer struct {
 }
 
 type GuestWagers struct {
-	Name   string   `json:"name"`
-	Wagers []string `json:"wagers"` // the texts, the latest first
+	Name   string       `json:"name"`
+	Wagers []GuestWager `json:"wagers"` // the latest first
+}
+
+// GuestWager has enough to tell whether it is one's own: what the owner has typed for the guest, and nobody else's numbers.
+type GuestWager struct {
+	Text          string   `json:"text"`
+	CreatedAt     int64    `json:"createdAt"` // of the bet
+	Others        []Person `json:"others"`
+	Stakes        string   `json:"stakes"`
+	Outcomes      []string `json:"outcomes"`
+	Probabilities []int64  `json:"probabilities"`
+	MaxBet        int64    `json:"maxBet"`
 }
 
 var noSuchGuest = invalid("You have no wager with a guest of this name.")
@@ -64,6 +75,9 @@ func (c *Claims) NewGuestLink(ctx context.Context, owner int64, name string, fre
 					return err
 				}
 			}
+		}
+		if err := tx.DeleteNoticesOfGuest(owner, places[0].Name); err != nil {
+			return err
 		}
 		added := store.GuestLink{Token: token, OwnerID: owner, Name: places[0].Name, ExpiresAt: now.Add(guestLinkLife)}
 		link = GuestLink{added.Token, added.ExpiresAt.Unix()}
@@ -129,13 +143,66 @@ func (c *Claims) LookUpGuest(ctx context.Context, user int64, token string) (off
 		if err != nil {
 			return err
 		}
-		offer.Guest = &GuestWagers{Name: link.Name, Wagers: []string{}}
+		offer.Guest = &GuestWagers{Name: link.Name, Wagers: []GuestWager{}}
 		for _, p := range places {
-			offer.Guest.Wagers = append(offer.Guest.Wagers, p.Text)
+			wager, err := guestWager(tx, user, p)
+			if err != nil {
+				return err
+			}
+			offer.Guest.Wagers = append(offer.Guest.Wagers, wager)
 		}
 		return nil
 	})
 	return offer, err
+}
+
+func guestWager(tx *store.Tx, viewer int64, place store.GuestPlace) (GuestWager, error) {
+	found, err := read(tx, place.ClaimID)
+	if err != nil {
+		return GuestWager{}, err
+	}
+	if err := found.hideNames(tx, viewer); err != nil {
+		return GuestWager{}, err
+	}
+	wager := GuestWager{
+		Text: found.Text, CreatedAt: found.CreatedAt.Unix(), Others: []Person{}, Stakes: found.Stakes,
+		Outcomes: labelsOf(found.outcomes), Probabilities: []int64{},
+	}
+	for _, p := range found.participants {
+		if p.ID != place.ParticipantID {
+			wager.Others = append(wager.Others, personOf(p))
+		}
+	}
+	for _, r := range found.rounds {
+		if b := betOf(r, place.ParticipantID); b != nil {
+			wager.CreatedAt, wager.MaxBet = r.CreatedAt.Unix(), b.MaxBet
+		}
+	}
+	for _, e := range found.entries {
+		if e.ParticipantID == place.ParticipantID {
+			wager.Probabilities = e.Probabilities // the last ones
+		}
+	}
+	return wager, nil
+}
+
+// DeclineGuest is for somebody who has got the link of somebody else. It ends the link, and the owner hears of it: they may
+// have sent the right one to nobody. The guest stays as they are.
+func (c *Claims) DeclineGuest(ctx context.Context, user int64, token string) error {
+	return c.store.Write(ctx, func(tx *store.Tx) error {
+		link, err := c.guestLink(tx, user, token)
+		switch {
+		case err != nil:
+			return err
+		case link.UserID != 0:
+			return ErrInvitationOver
+		case link.OwnerID == user:
+			return ErrOwnGuest
+		}
+		return errors.Join(tx.DeleteGuestLink(token), tx.AddNotice(store.Notice{
+			UserID: link.OwnerID, Kind: store.NotMine, Name: link.Name, CreatedAt: c.now(),
+		}))
+	})
 }
 
 // AcceptGuest gives the user the places of the guest. A second time does nothing: the first answer may have been lost.

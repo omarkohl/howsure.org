@@ -68,3 +68,10 @@ func (a *API) acceptGuest(w http.ResponseWriter, r *http.Request, user store.Use
 		answerDone(w, r, a.Claims.AcceptGuest(r.Context(), user.ID, link.Token))
 	}
 }
+
+func (a *API) declineGuest(w http.ResponseWriter, r *http.Request, user store.User) {
+	var link guestToken
+	if readJSON(w, r, &link) {
+		answerDone(w, r, a.Claims.DeclineGuest(r.Context(), user.ID, link.Token))
+	}
+}

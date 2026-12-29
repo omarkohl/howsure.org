@@ -2,9 +2,9 @@
 CREATE TABLE notices (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, -- who has to know it
-  claim_id TEXT REFERENCES claims ON DELETE CASCADE,
-  kind TEXT NOT NULL,                                          -- 'declined' or 'expired'
-  name TEXT NOT NULL,                                          -- of whom, as in invitations.label
+  claim_id TEXT REFERENCES claims ON DELETE CASCADE,           -- NULL: all with the guest
+  kind TEXT NOT NULL,                                          -- 'declined', 'expired' or 'not_mine'
+  name TEXT NOT NULL,                                          -- of whom, as in invitations.label or of the guest
   by_username INTEGER NOT NULL,                                -- as in invitations
   created_at INTEGER NOT NULL
 ) STRICT;

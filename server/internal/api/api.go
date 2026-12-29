@@ -106,6 +106,7 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"POST /api/guests/link":                                     a.member(a.newGuestLink),
 		"POST /api/links/mail":                                      a.member(a.mailLink),
 		"POST /api/guests/lookup":                                   a.memberOrNobody(a.lookUpGuest),
+		"POST /api/guests/decline":                                  a.member(a.declineGuest),
 		"POST /api/guests/accept":                                   a.member(a.acceptGuest),
 		"GET /api/people":                                           a.member(a.getPeople),
 		"GET /api/pictures":                                         a.member(a.listPictures),

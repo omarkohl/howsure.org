@@ -9,12 +9,13 @@ import (
 
 // Notice is what a user has to know until they close it.
 type Notice struct {
-	ID        int64       `json:"id"`
-	Kind      string      `json:"kind"`
-	Name      string      `json:"name"`     // of whom, as the user has typed it
-	Username  *string     `json:"username"` // null if the name is none
-	Claim     NoticeClaim `json:"claim"`
-	CreatedAt int64       `json:"createdAt"`
+	ID       int64   `json:"id"`
+	Kind     string  `json:"kind"`
+	Name     string  `json:"name"`     // of whom, as the user has typed it
+	Username *string `json:"username"` // null if the name is none
+	// Claim is null if it is about all wagers with a guest
+	Claim     *NoticeClaim `json:"claim"`
+	CreatedAt int64        `json:"createdAt"`
 }
 
 type NoticeClaim struct {
@@ -30,9 +31,9 @@ func noticesTo(tx *store.Tx, user int64) ([]Notice, error) {
 	}
 	list := []Notice{}
 	for _, n := range found {
-		notice := Notice{
-			ID: n.ID, Kind: n.Kind, Name: n.Name, CreatedAt: n.CreatedAt.Unix(),
-			Claim: NoticeClaim{n.ClaimID, n.Text, n.IsWager},
+		notice := Notice{ID: n.ID, Kind: n.Kind, Name: n.Name, CreatedAt: n.CreatedAt.Unix()}
+		if n.ClaimID != "" {
+			notice.Claim = &NoticeClaim{n.ClaimID, n.Text, n.IsWager}
 		}
 		if n.ByUsername {
 			notice.Username = &notice.Name

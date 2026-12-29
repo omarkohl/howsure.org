@@ -16,6 +16,8 @@ const privacy = {
     'Wessen Namen du nur eintippst, bekommt keine Mail und sieht nichts.',
   'Whoever opens the link of an invitation sees your name and username. After a login they see what the wager is about, who takes part and who else is invited, but no numbers and amounts.':
     'Wer den Link einer Einladung öffnet, sieht deinen Namen und Benutzernamen. Nach dem Anmelden steht dort, worum es bei der Wette geht, wer mitmacht und wer noch eingeladen ist, aber keine Zahlen und Beträge.',
+  'Whoever opens the link of a guest and logs in sees all wagers of yours with that guest: what they are about, when they were made, who takes part, and the numbers and amounts that you have typed for the guest.':
+    'Wer den Link eines Gasts öffnet und sich anmeldet, sieht alle deine Wetten mit diesem Gast: worum es geht, wann sie abgeschlossen wurden, wer mitmacht, und die Zahlen und Beträge, die du für den Gast eingetippt hast.',
   'All who take part see whom you have invited, by the username or name that you have typed, and who does not want to take part.':
     'Alle Beteiligten sehen, wen du eingeladen hast, mit dem Benutzernamen oder Namen, den du eingetippt hast, und wer nicht mitmachen möchte.',
   'Until a wager starts, the others see only whether you have answered. After that, all who take part see the numbers, the amount and the note of your answer, and that stays so.':

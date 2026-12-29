@@ -70,7 +70,9 @@ test('a guest gets an account and finds the old bets there', async ({
   const username = await signUp(nora, `nora-${address}`)
   await nora.goto(link)
   await expect(nora.getByRole('heading', { level: 1 })).toHaveText('Are you Nora?')
-  await expect(nora.getByRole('list', { name: '1 wager' })).toHaveText('It rains on Sunday')
+  const taken = nora.getByRole('list', { name: '1 wager' })
+  await expect(taken).toContainText('It rains on Sunday')
+  await expect(taken).toContainText('Yes 30%')
   await button(nora, 'Yes, these are mine').click()
   await nora.getByRole('main').getByRole('link', { name: 'Go to the table' }).click()
   await nora
@@ -83,6 +85,41 @@ test('a guest gets an account and finds the old bets there', async ({
   await button(page, 'Back to overview').click()
   await expect(button(page, 'Nora guest')).toBeHidden()
   await expect(button(page, username)).toBeVisible()
+})
+
+test('the link for a guest goes to the wrong person, who says so', async ({
+  page,
+  address,
+  openDevice,
+}) => {
+  await signUp(page, address)
+  await betWithNora(page)
+  await button(page, 'Next').click()
+  await page.getByRole('spinbutton', { name: /probability for Yes$/ }).fill('30')
+  await button(page, '5').click()
+  await button(page, 'Save wager').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('It rains on Sunday')
+  await page.goto('/')
+  await button(page, 'Nora guest').click()
+  await button(page, 'Link Nora to an account').click()
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed'))
+  })
+  await button(page, 'Copy link for Nora').click()
+  const link = await page.getByRole('textbox', { name: 'Link for Nora' }).inputValue()
+
+  const bob = await openDevice()
+  await signUp(bob, `bob-${address}`)
+  await bob.goto(link)
+  await button(bob, 'These are not mine').click()
+  await bob.getByRole('dialog').getByRole('button', { name: 'These are not mine' }).click()
+  await expect(bob.getByRole('heading', { level: 1 })).toHaveText('You have taken over nothing')
+
+  await page.goto('/')
+  await expect(page.getByRole('list', { name: 'News of your invitations' })).toContainText(
+    'the link for Nora'
+  )
+  await expect(button(page, 'Nora guest')).toBeVisible()
 })
 
 test.describe('Accessibility', () => {

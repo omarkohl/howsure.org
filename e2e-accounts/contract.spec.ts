@@ -202,6 +202,10 @@ test('the server answers every request as in openapi.yaml', async ({
   })
   await send('POST', '/links/mail', { token: 'unknown', email: 'nobody@example.org' })
   await send('POST', '/guests/accept', { token: forGuest.token }) // the owner
+  await send('POST', '/guests/decline', { token: forGuest.token }) // the owner
+  const wrong = await (await send('POST', '/guests/link', { name: guest.name })).json()
+  await send('POST', '/guests/decline', { token: wrong.token }, others)
+  Object.assign(forGuest, await (await send('POST', '/guests/link', { name: guest.name })).json())
   for (const path of ['lookup', 'accept', 'lookup']) {
     await send('POST', `/guests/${path}`, { token: forGuest.token }, others)
   }

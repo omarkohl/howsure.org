@@ -14,12 +14,29 @@ import {
 } from '../test/fakeServer'
 
 const LOOKUP = 'POST /api/guests/lookup'
+const DECLINE = 'POST /api/guests/decline'
 const ACCEPT = 'POST /api/guests/accept'
 const TOKEN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 const OFFER = {
   inviter: { name: 'Baani K.', username: 'baani' },
   accepted: false,
-  guest: { name: 'Omi', wagers: ['It snows', 'It rains'] },
+  guest: {
+    name: 'Omi',
+    wagers: [
+      {
+        ...{ text: 'It snows', createdAt: 1_800_000_000, stakes: 'eur', maxBet: 500 },
+        ...{ outcomes: ['Yes', 'No'], probabilities: [4000, 6000] },
+        others: [
+          { name: 'Baani K.', username: 'baani' },
+          { name: 'Tom', username: null },
+        ],
+      },
+      {
+        ...{ text: 'It rains', createdAt: 1_790_000_000, stakes: 'cookies', maxBet: 200 },
+        ...{ outcomes: ['Yes', 'No'], probabilities: [9000, 1000], others: [] },
+      },
+    ],
+  },
 }
 const click = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
 
@@ -47,11 +64,27 @@ describe('the link for a guest', () => {
     await visit(`/guest#${TOKEN}`)
     await heading('Are you Omi?')
     const wagers = within(screen.getByRole('list', { name: '2 wagers' })).getAllByRole('listitem')
-    expect(wagers.map(w => w.textContent)).toEqual(['It snows', 'It rains'])
+    expect(wagers.map(w => w.textContent)).toEqual([
+      expect.stringMatching(/It snows.*With Baani K. \(baani\) and Tom.*2027.*Yes 40%.*5/),
+      expect.stringMatching(/It rains.*Yes 90%.*2 cookies/),
+    ])
     expect(sent(ACCEPT)).toEqual([])
     await click('Yes, these are mine')
     await heading('These wagers are yours now')
     expect(sent(ACCEPT)).toEqual([{ token: TOKEN }])
+  })
+
+  it('ends if they are those of somebody else', async () => {
+    server[LOOKUP] = ok(OFFER)
+    server[DECLINE] = { status: 204 }
+    await visit(`/guest#${TOKEN}`)
+    await click('These are not mine')
+    expect(sent(DECLINE)).toEqual([])
+    const dialog = within(await screen.findByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'These are not mine' }))
+    await heading('You have taken over nothing')
+    expect(sent(DECLINE)).toEqual([{ token: TOKEN }])
+    expect(sent(ACCEPT)).toEqual([])
   })
 
   it('says it if they are taken already, or if there is nothing to take', async () => {

@@ -298,7 +298,18 @@ const de = {
   'Your numbers, results and payments in them become part of your account. The people in these wagers see your name. This cannot be undone.':
     'Deine Zahlen, Ergebnisse und Zahlungen darin werden Teil deines Kontos. Die Leute in diesen Wetten sehen deinen Namen. Das lässt sich nicht rückgängig machen.',
   'Yes, these are mine': 'Ja, das sind meine',
-  'If this is not you, there is nothing to do.': 'Wenn du das nicht bist, musst du nichts tun.',
+  'Since {day}': 'Seit {day}',
+  'These are not mine': 'Das sind nicht meine',
+  'Are these not yours?': 'Sind das nicht deine?',
+  'This link stops working, and {name} hears of it. Nothing changes in the wagers.':
+    'Dieser Link geht dann nicht mehr, und {name} erfährt davon. An den Wetten ändert sich nichts.',
+  'You have taken over nothing': 'Du hast nichts übernommen',
+  'The link does not work any more, and {name} knows that it went to the wrong person. If you have bet with them under another name, ask them for the link of that guest.':
+    'Der Link geht nicht mehr, und {name} weiß, dass er bei der falschen Person war. Wenn ihr unter einem anderen Namen gewettet habt, frag nach dem Link für diesen Gast.',
+  'Whoever has opened the link for {name} says that these wagers are not theirs.':
+    'Wer den Link für {name} geöffnet hat, sagt, dass das nicht die eigenen Wetten sind.',
+  'The link does not work any more. Check to whom you have sent it. For a new one, tap {name} at the table.':
+    'Der Link geht nicht mehr. Schau nach, wem du ihn geschickt hast. Für einen neuen tippe am Tisch auf {name}.',
 
   // Settings
   'How you use the app': 'Wie du die App benutzt',

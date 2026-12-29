@@ -831,8 +831,8 @@ ALTER TABLE invitations ADD COLUMN is_told INTEGER NOT NULL DEFAULT 0;
 CREATE TABLE notices (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
-  claim_id TEXT REFERENCES claims ON DELETE CASCADE,
-  kind TEXT NOT NULL,                           -- 'declined' or 'expired'
+  claim_id TEXT REFERENCES claims ON DELETE CASCADE,  -- NULL: all with the guest
+  kind TEXT NOT NULL,                           -- 'declined', 'expired' or 'not_mine'
   name TEXT NOT NULL,                           -- the label of the invitation, which can be deleted already
   by_username INTEGER NOT NULL,
   created_at INTEGER NOT NULL
@@ -1058,7 +1058,10 @@ would be a way to bother strangers, and the mail server would soon count as a so
   ends it, for a link that somebody else has got.
 - Right after a guest was added, the page of the wager shows the link: the guest can join later, or never. In the step for the
   guest there is an optional email address, to which it goes.
-- Without a login, the page only says who has sent it. After it, the user sees the texts of the wagers and accepts.
+- Without a login, the page only says who has sent it. After it, the user sees the name of the guest and each wager with its day, the
+  others in it and what was typed for the guest, so that nobody takes over somebody else's by mistake. Then they accept, or say
+  "These are not mine": that ends the link, and the owner gets a notice (`not_mine`). The guest stays. The owner does not have to
+  confirm anything.
 - They take the place of the guest in all wagers of this owner with that name (without regard to case): numbers, results
   and payments are theirs, count in their statistics, and the owner does not speak for them any more. In a waiting round,
   the owner does not see their numbers any more. This cannot be undone.

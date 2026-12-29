@@ -2001,10 +2001,10 @@ export interface paths {
               guest: {
                 name: string
                 /**
-                 * @description The texts of those that the user gets, the latest first. Those in which they take part
-                 *     already are not there: the guest stays in them.
+                 * @description Those that the user gets, the latest first. Those in which they take part already are not
+                 *     there: the guest stays in them.
                  */
-                wagers: string[]
+                wagers: components['schemas']['GuestWager'][]
               } | null
             }
           }
@@ -2034,6 +2034,51 @@ export interface paths {
      * Take over the wagers of a guest
      * @description The user takes the place of the guest, with their numbers, results and payments. No error for whoever has done it
      *     already. The owner cannot do it (`own_guest`).
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: components['requestBodies']['GuestToken']
+      responses: {
+        /** @description Done */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/guests/decline': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Say that the wagers of a guest are those of somebody else
+     * @description The link ends, and its owner gets a notice. The guest stays as they are. After the wagers were taken over, the
+     *     answer is `invitation_over`. The owner cannot do it (`own_guest`).
      */
     post: {
       parameters: {
@@ -3629,7 +3674,7 @@ export interface components {
         name: string
         username: string | null
         /** @description Its text */
-        claim: string
+        claim: string | null
         createdAt: components['schemas']['Moment']
       }[]
       /** @description The same for groups */
@@ -3993,11 +4038,23 @@ export interface components {
       /** @description False for a new account */
       hasClaims: boolean
     }
+    /** @description Enough to tell whether it is one's own. The numbers and the max bet are what was typed for the guest. */
+    GuestWager: {
+      text: components['schemas']['ClaimText']
+      /** @description When the bet was made */
+      createdAt: components['schemas']['Time']
+      others: components['schemas']['Person'][]
+      stakes: components['schemas']['Stakes']
+      outcomes: string[]
+      probabilities: components['schemas']['Probabilities']
+      maxBet: components['schemas']['MaxBet']
+    }
     /**
-     * @description Does not take part; has not answered in time. Whoever has blocked the user looks like the latter.
+     * @description Does not take part; has not answered in time; whoever has opened the link of a guest is somebody else.
+     *     Whoever has blocked the user looks like the second.
      * @enum {unknown}
      */
-    NoticeKind: 'declined' | 'expired'
+    NoticeKind: 'declined' | 'expired' | 'not_mine'
     Notice: {
       id: number
       kind: components['schemas']['NoticeKind']
@@ -4005,12 +4062,13 @@ export interface components {
       name: string
       /** @description Null if they were not invited by a username */
       username: string | null
+      /** @description Null if it is about all wagers with a guest */
       claim: {
         id: string
         text: components['schemas']['ClaimText']
         /** @description False if it is a prediction again */
         isWager: boolean
-      }
+      } | null
       createdAt: components['schemas']['Time']
     }
     ClaimSummary: {

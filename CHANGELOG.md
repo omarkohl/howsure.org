@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Help on when the reminder of a result comes
 - With more than two outcomes, a short text explains what “You expect to be wrong” means
 - The start page tells you when somebody does not take part in your wager, or has not answered in time, until you close the message. You can invite them again from there
+- Before somebody takes over the wagers of a guest, they see the day, the other people, the numbers and the amount of each one. “These are not mine” ends the link and tells whoever has sent it
 
 ### Changed
 

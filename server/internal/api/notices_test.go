@@ -70,7 +70,7 @@ func TestTheOwnerHearsWhoDoesNotTakePart(t *testing.T) {
 	omar.wantNotices("declined devi")
 	devi.wantNotices()
 	notice := omar.tasks().Notices[0]
-	if notice.Claim != (claims.NoticeClaim{ID: c.ID, Text: c.Text, IsWager: false}) || *notice.Username != "devi" {
+	if *notice.Claim != (claims.NoticeClaim{ID: c.ID, Text: c.Text, IsWager: false}) || *notice.Username != "devi" {
 		t.Errorf("notice %+v", notice)
 	}
 

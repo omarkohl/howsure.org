@@ -59,6 +59,17 @@ it('tells who does not take part and who has not answered, until the user closes
   expect(await news().findByRole('alert')).toBeVisible()
 })
 
+it('tells that the link of a guest went to somebody else', async () => {
+  server['GET /api/tasks'] = ok({
+    ...NONE,
+    notices: [notice(1, { kind: 'not_mine', name: 'Nora', username: null, claim: null })],
+  })
+  await visit('/')
+  const news = await screen.findByRole('list', { name: 'News of your invitations' })
+  expect(news).toHaveTextContent('opened the link for Nora says that these wagers are not theirs')
+  expect(within(news).queryByRole('link')).toBeNull()
+})
+
 it('shows whoever has not answered at the table, with the wager', async () => {
   const claim = {
     ...{ id: 'RAIN', text: 'It rains', expectedOn: null, others: [], usernames: [], bets: [] },

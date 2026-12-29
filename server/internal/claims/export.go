@@ -114,7 +114,7 @@ type ExportedNotice struct {
 	Kind      string    `json:"kind"`
 	Name      string    `json:"name"`
 	Username  *string   `json:"username"`
-	Claim     string    `json:"claim"` // its text
+	Claim     *string   `json:"claim"` // its text
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -208,7 +208,11 @@ func (c *Claims) Export(ctx context.Context, user int64) (all []Exported, receiv
 		}
 		told, err := noticesTo(tx, user)
 		for _, n := range told {
-			notices = append(notices, ExportedNotice{n.Kind, n.Name, n.Username, n.Claim.Text, moment(n.CreatedAt)})
+			notice := ExportedNotice{Kind: n.Kind, Name: n.Name, Username: n.Username, CreatedAt: moment(n.CreatedAt)}
+			if n.Claim != nil {
+				notice.Claim = &n.Claim.Text
+			}
+			notices = append(notices, notice)
 		}
 		return err
 	})
