@@ -3,6 +3,7 @@ package main
 import (
 	"maps"
 	"net/mail"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -40,6 +41,7 @@ func TestConfigDefaults(t *testing.T) {
 
 func TestConfigAcceptsAllVariables(t *testing.T) {
 	cfg, err := readConfig(lookupIn(map[string]string{
+		"HOWSURE_ADMINS":       "Ada@howsure.example, bob@howsure.example,",
 		"HOWSURE_ADDR":         "127.0.0.1:9000",
 		"HOWSURE_APP_DIR":      "dist",
 		"HOWSURE_BASE_URL":     "http://localhost:5173/",
@@ -55,11 +57,12 @@ func TestConfigAcceptsAllVariables(t *testing.T) {
 	want := config{
 		addr: "127.0.0.1:9000", appDir: "dist", baseURL: "http://localhost:5173", db: "tmp/db",
 		mailDir: "tmp/mails", mailFrom: cfg.mailFrom, contact: cfg.contact, proxyHeader: "X-Forwarded-For",
+		admins: []string{"ada@howsure.example", "bob@howsure.example"},
 	}
 	if cfg.contact == nil || cfg.contact.Name != "Ada Lovelace" || cfg.contact.Address != "ada@howsure.example" {
 		t.Errorf("contact: %v", cfg.contact)
 	}
-	if cfg != want {
+	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("got %+v, want %+v", cfg, want)
 	}
 }

@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
-	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
@@ -22,9 +21,7 @@ var errUsage = errors.New(`unknown command. There are:
   howsure health               asks the running server if it works, for the check of a container
   howsure test-mail <address>  sends a mail, to try out the configuration
   howsure change-address <username> <new address>
-                               for somebody who has lost their mailbox
-  howsure group-admin <group id> <username>
-                               makes a member an admin, for a group whose admins do not answer`)
+                               for somebody who has lost their mailbox, if no admin can do it in the app`)
 
 // command runs what is not the server itself. The image has no shell, so these help its operator.
 func command(ctx context.Context, args []string, getenv func(string) string, out io.Writer) error {
@@ -34,8 +31,6 @@ func command(ctx context.Context, args []string, getenv func(string) string, out
 		return err
 	case len(args) == 1 && args[0] == "health":
 		return checkHealth(ctx, listenAddress(getenv))
-	case len(args) == 3 && args[0] == "group-admin":
-		return makeGroupAdmin(ctx, databasePath(getenv), args[1], args[2], out)
 	case len(args) == 3 && args[0] == "change-address":
 		cfg, err := readConfig(getenv)
 		if err != nil {
@@ -79,20 +74,6 @@ func checkHealth(ctx context.Context, address string) error {
 		return fmt.Errorf("the server answers %s", response.Status)
 	}
 	return nil
-}
-
-// makeGroupAdmin works beside the running server.
-func makeGroupAdmin(ctx context.Context, db, group, username string, out io.Writer) (err error) {
-	data, err := store.OpenExisting(ctx, db)
-	if err != nil {
-		return err
-	}
-	defer func() { err = errors.Join(err, data.Close()) }()
-	if err := groups.New(data, time.Now).AppointByOperator(ctx, group, username); err != nil {
-		return err
-	}
-	_, err = fmt.Fprintf(out, "%s is an admin of this group now.\n", username)
-	return err
 }
 
 // changeAddress works beside the running server.

@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Admins of a group invite anybody by username: they see the invitation on their start page and get a mail, as with wagers. For somebody without an account there is a link for one person, which can go by mail
 - “Enter their numbers myself”, for somebody who has the link to a wager but does not want an account now. The link goes on working: with it, they can take over the wager later
 - Every mail ends with what HowSure is, why you got it, how to turn such mails off, and links to the privacy page and the contact. Mail programs can offer their own button to unsubscribe
+- Site admins, with their addresses in `HOWSURE_ADMINS`: a page with totals, on which they can change the address of somebody who has lost the mailbox, with a code to their own address, and make a member an admin of a group
 - “Clear form” when you make a new prediction or wager
 - Buttons beside the amount make it 1 or 5 more or less
 - “Make ranges…” writes the outcomes for a number, or for years, months or days, such as “0 to below 5”, from the boundaries that you type
@@ -34,6 +35,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - With more than two outcomes, Tab goes from number to number and leaves out the sliders
 - The usual amounts are below the field that they fill in, and do not look chosen after a click. The same goes for the usual days.
 - When you change your email address, your other devices are logged out
+- The command `group-admin` is gone. A site admin does that in the app now
 - “Back to overview” is the new name of “Clear” on the start page
 
 ### Fixed

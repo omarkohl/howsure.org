@@ -2,7 +2,7 @@ import { readMailed, writeMailed } from './mailed'
 
 /** A mail with a code is on its way that confirms something in the account. */
 export interface PendingCode {
-  purpose: 'email' | 'deletion'
+  purpose: 'email' | 'deletion' | 'admin'
   owner: string
   confirmation: string
   /** Where the mail went to */
@@ -10,6 +10,8 @@ export interface PendingCode {
   sentAt: number
   /** The address that the user wants, as long as the code from the present one is missing */
   next?: string
+  /** Whose address an admin of the site changes */
+  username?: string
 }
 
 const STORAGE_KEY = 'howsure.code'

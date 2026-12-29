@@ -88,6 +88,7 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
           ],
           [
             { to: 'account', name: 'Account' },
+            ...(account.admin ? [{ to: 'admin', name: 'Site admin' } as const] : []),
             { to: 'privacy', name: 'Accounts and privacy' },
             { to: 'contact', name: 'Contact' },
           ],

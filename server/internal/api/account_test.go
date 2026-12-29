@@ -108,7 +108,7 @@ func TestChangeTheAddress(t *testing.T) {
 	}
 	key := b.key()
 	b.confirm("email", id, s.codeFor("new@example.org")).want(t, 200, fmt.Sprintf(
-		`{"key":%q,"username":"omar","displayName":null,"email":"new@example.org","remindResult":true,"mailInvitation":true,"mailResult":true,"language":null,"stakes":null,"amount":null,"shortcuts":false,"startsWithTable":false,"dateFormat":"auto"}`, key))
+		`{"key":%q,"username":"omar","displayName":null,"email":"new@example.org","remindResult":true,"mailInvitation":true,"mailResult":true,"language":null,"stakes":null,"amount":null,"shortcuts":false,"startsWithTable":false,"dateFormat":"auto","admin":false}`, key))
 	b.confirm("email", id, s.codeFor("new@example.org")).wantError(t, 410, "confirmation_over")
 	if notice := s.lastText("omar@example.org"); !strings.Contains(notice, "was changed") ||
 		strings.Contains(notice, "new@") {

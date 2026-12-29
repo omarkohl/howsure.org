@@ -1,4 +1,5 @@
 import type { APIResponse } from '@playwright/test'
+import { adminAddress } from './helpers/addresses'
 import { readMail } from './helpers/mail'
 import { operations, pathOf, problemsWith } from './helpers/openapi'
 import { expect, test } from './helpers/test'
@@ -11,7 +12,7 @@ test('the server answers every request as in openapi.yaml', async ({
   playwright,
   baseURL,
   address,
-}) => {
+}, testInfo) => {
   const newBrowser = () =>
     playwright.request.newContext({
       baseURL,
@@ -65,6 +66,12 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/me/email/new', { email: address, confirmation: 'UNKNOWN', code: '123456' })
   await send('POST', '/me/email/confirm', { confirmation: 'UNKNOWN', code: '123456' })
   await send('POST', '/me/deletion')
+
+  await send('GET', '/admin/statistics')
+  await send('POST', '/admin/address', { username: 'nobody', email: address })
+  const nothing = { confirmation: 'UNKNOWN', code: '123456' }
+  await send('POST', '/admin/address/confirm', { username: 'nobody', email: address, ...nothing })
+  await send('POST', '/admin/group-admins', { group: 'UNKNOWN', username: 'nobody' })
 
   await send('GET', '/health')
   await send('GET', '/contact')
@@ -447,6 +454,23 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/login', { email: next })
   await send('POST', '/login/confirm', { token: (await readMail(next, 3)).link.split('#')[1] })
   await send('POST', '/me/deletion/confirm', { ...deletion, code: (await readMail(next, 2)).code })
+
+  const admin = await newBrowser()
+  const site = adminAddress('contract', testInfo.retry, testInfo.project.name)
+  await send('POST', '/login', { email: site }, admin)
+  const { link: siteLink } = await readMail(site)
+  await send('POST', '/login/confirm', { token: siteLink.split('#')[1] }, admin)
+  const siteAdmin = `admin${Date.now() % 1e9}`
+  await send('PATCH', '/me', { username: siteAdmin }, admin)
+  await send('GET', '/admin/statistics', undefined, admin)
+  const ownGroup = await (await send('POST', '/groups', { name: 'Us' }, admin)).json()
+  await send('POST', '/admin/group-admins', { group: ownGroup.id, username: siteAdmin }, admin)
+  const moved = { username, email: `lost.${friend}` }
+  const asked = await (await send('POST', '/admin/address', moved, admin)).json()
+  const siteCode = (await readMail(site, 2)).code
+  await send('POST', '/admin/address/confirm', { ...moved, ...asked, code: siteCode }, admin)
+  await admin.dispose()
+
   await request.dispose()
   await others.dispose()
 

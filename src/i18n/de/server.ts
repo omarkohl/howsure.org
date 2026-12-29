@@ -4,6 +4,11 @@
  */
 const server = {
   // Who, and from where
+  'This is the address of this account already.': 'Das ist schon die Adresse dieses Kontos.',
+  'This address has an account of its own. Use another one, or let its owner delete that account first.':
+    'Diese Adresse hat ein eigenes Konto. Nimm eine andere, oder lass dieses Konto zuerst löschen.',
+  'Only an admin of this site can do this.': 'Das können nur Admins dieser Website.',
+  'There is no such group.': 'Diese Gruppe gibt es nicht.',
   'Choose a username first.': 'Wähle zuerst einen Benutzernamen.',
   'This is not an email address.': 'Das ist keine E-Mail-Adresse.',
   'This is the address of your account already.': 'Das ist schon die Adresse deines Kontos.',

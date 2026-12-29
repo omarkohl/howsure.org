@@ -27,7 +27,9 @@ export default function ChangeAddress({
 
   const ask = () => {
     const address = email.trim()
-    return mail.ask(present, () => call('post', '/me/email', { body: { email: address } }), address)
+    return mail.ask(present, () => call('post', '/me/email', { body: { email: address } }), {
+      next: address,
+    })
   }
   const askNew = (address: string) =>
     mail.confirm(async code => {

@@ -152,6 +152,8 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 		BaseURL:              cfg.baseURL,
 		ProxyHeader:          cfg.proxyHeader,
 		Contact:              cfg.contact,
+		Admins:               cfg.admins,
+		Now:                  time.Now,
 	}))
 	app, err := web.Load(os.DirFS(cfg.appDir), cfg.baseURL)
 	switch {

@@ -12,7 +12,7 @@ All three are built.
   migrations), `internal/web` (the built app), `internal/auth`, `internal/claims` (rules for claims;
   `rightsOf` alone decides who sees one and may do what, `maySee` whose numbers), `internal/groups` (rules for groups), `internal/api`, `internal/scoring`,
   `internal/names` (what a name may be), `internal/mail`, `internal/reminders` (when each mail goes out). `jobs.go` runs
-  what is done every hour, `commands.go` has the commands `health`, `test-mail`, `change-address`, `group-admin` and
+  what is done every hour, `commands.go` has the commands `health`, `test-mail`, `change-address` and
   `version`.
 - `server/openapi.yaml` describes the API; the TypeScript types are generated from it.
 - `shared/scoring-cases.json`: test cases that both Vitest and `go test` run.
@@ -277,8 +277,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   gets no mail before. The first code works for 15 minutes until the address has changed, as the second mail
   can fail. The old address gets a notice after the change, without the new address, and all mails that were
   sent to it before stop working. Only the device that is used for it stays logged in.
-- `howsure change-address <username> <new address>` is for the operator, if somebody has lost the mailbox. It needs no
-  code, ends all sessions and tells the old address. It works beside the running server.
+- If somebody has lost the mailbox, a [site admin](#site-admins) or the operator can change the address.
 - The answer to a new address does not tell whether it has an account already. In that case the mail has no
   code and says so. If the account comes while the mail is on its way, the code is refused.
 - Deleting is confirmed with a code that is sent to the address. It deletes the user, the claims they own
@@ -295,6 +294,21 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
   takes part, as the user sees them. It is for a person to read: names instead of ids, percent, whole units
   of the stakes. A test fails if a new column is neither exported nor left out for a reason.
 - The page also opens without a username, so that somebody can delete an account they never used.
+
+### Site admins
+
+- Whoever logs in with an address in `HOWSURE_ADMINS` is one. That is checked with each request, so there is nothing
+  about it in the database, and `GET /me` tells the app (`admin`).
+- `/admin` shows totals only: accounts, how many of them were here within 30 days on a device that is still logged in,
+  and the accounts, wagers and predictions made in each of the last 12 months (UTC). A claim with a round is a wager. What
+  was deleted is not counted; there are no daily totals.
+- A site admin gives an account another address: by its username, as there is no list of users, and with a code that
+  goes to their own address (purpose `admin`). The code does nothing else, and none of another purpose does this. It ends
+  all sessions of the account and tells the old address. The new one gets no mail, as the user logs in with it as usual.
+- They make a member of a group its admin, without a code: they get to see nothing by that.
+- `howsure change-address <username> <new address>` does the same as the page without a code, beside the running
+  server. It is the way back if the only admin has lost the mailbox: the new address in `HOWSURE_ADMINS` alone would lead
+  to a new account.
 
 ### Former usernames
 
@@ -1553,8 +1567,7 @@ CREATE INDEX group_invitations_inviter ON group_invitations (inviter_id);
 - A block has no effect in a group: both see each other there, and can join. Anything else would tell of the block.
 - 100 members in a group, and 50 groups for one user. To look up links has no limit, as with invitations: nobody can guess one.
 - The export has the groups with their members and the day of joining, but no link.
-- `howsure group-admin <group id> <username>` makes a member an admin, for the operator. It works beside the running
-  server, and refuses if the database is of another version: it would leave tables that the server does not know.
+- A [site admin](#site-admins) can make a member an admin, but does not see the group.
 
 In the browser:
 

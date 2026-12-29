@@ -12,8 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/omarkohl/howsure.org/server/internal/claims"
-	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
@@ -97,78 +95,11 @@ func TestWrongCommands(t *testing.T) {
 	for _, args := range [][]string{
 		{"help"}, {"health", "now"}, {"test-mail"}, {"test-mail", "omar"}, {"test-mail", "Omar <test@example.org>"},
 		{"test-mail", "test@example.org", "bo@example.org"},
-		{"group-admin", "id"}, {"change-address", "omar"}, {"change-address", "omar", "a@example.org", "b@example.org"},
+		{"group-admin", "id", "omar"}, {"change-address", "omar"}, {"change-address", "omar", "a@example.org", "b@example.org"},
 	} {
 		if _, err := runCommand(t, validEnv, args...); err == nil || !strings.Contains(err.Error(), "test-mail <address>") {
 			t.Errorf("%q: %v, want how to use the commands", args, err)
 		}
-	}
-}
-
-func TestGroupAdminCommand(t *testing.T) {
-	cfg := testConfig(t)
-	env := map[string]string{"HOWSURE_DB": cfg.db} // nothing else is needed
-	if _, err := runCommand(t, env, "group-admin", "g", "devi"); err == nil {
-		t.Error("no error without a database")
-	}
-	if _, err := os.Stat(cfg.db); err == nil {
-		t.Error("the command has made a database")
-	}
-
-	url, stop := serve(t, cfg) // it works beside the server
-	if res, _ := get(t, url+"/api/health"); res.StatusCode != http.StatusOK {
-		t.Fatal("the server has not started")
-	}
-	data, err := store.Open(t.Context(), cfg.db)
-	if err != nil {
-		t.Fatal(err)
-	}
-	all := groups.New(data, time.Now)
-	var omar, devi store.User
-	var group groups.View
-	add := func(tx *store.Tx, name string) (u store.User, err error) {
-		if u, err = tx.EnsureUser(name+"@example.org", time.Now()); err == nil {
-			err = tx.ChangeUsername(u, name)
-		}
-		return u, err
-	}
-	if err := data.Write(t.Context(), func(tx *store.Tx) (err error) {
-		if omar, err = add(tx, "omar"); err != nil {
-			return err
-		}
-		if _, err = add(tx, "eve"); err != nil {
-			return err
-		}
-		devi, err = add(tx, "devi")
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if group, err = all.Create(t.Context(), omar.ID, "Friends"); err != nil {
-		t.Fatal(err)
-	}
-	if group, err = all.NewLink(t.Context(), omar.ID, group.ID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := all.Join(t.Context(), devi.ID, claims.Invited{Token: &group.Link.Token}); err != nil {
-		t.Fatal(err)
-	}
-
-	for want, args := range map[string][]string{
-		"no such group": {"group-admin", "nothing", "devi"}, "not a member": {"group-admin", group.ID, "eve"},
-	} {
-		if _, err := runCommand(t, env, args...); err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("%q: %v", args, err)
-		}
-	}
-	if output, err := runCommand(t, env, "group-admin", group.ID, "devi"); err != nil || !strings.Contains(output, "devi is an admin") {
-		t.Errorf("%q %v", output, err)
-	}
-	if after, err := all.Get(t.Context(), devi.ID, group.ID); err != nil || !after.Admin {
-		t.Errorf("%+v %v", after, err)
-	}
-	if err := errors.Join(data.Close(), stop()); err != nil {
-		t.Error(err)
 	}
 }
 

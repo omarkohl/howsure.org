@@ -29,9 +29,10 @@ type me struct {
 	Shortcuts       bool    `json:"shortcuts"`
 	StartsWithTable bool    `json:"startsWithTable"`
 	DateFormat      string  `json:"dateFormat"`
+	Admin           bool    `json:"admin"`
 }
 
-func meOf(user store.User) me {
+func (a *API) meOf(user store.User) me {
 	m := me{
 		Key: user.Key, Email: user.Email,
 		RemindResult: user.RemindResult, MailInvitation: user.MailInvitation, MailResult: user.MailResult,
@@ -39,6 +40,7 @@ func meOf(user store.User) me {
 	m.Username, m.DisplayName = orNil(user.Username), orNil(user.DisplayName)
 	m.Language, m.Stakes = orNil(user.Language), orNil(user.Stakes)
 	m.Shortcuts, m.StartsWithTable, m.DateFormat = user.Shortcuts, user.StartsWithTable, user.DateFormat
+	m.Admin = a.isAdmin(user)
 	if user.Amount > 0 {
 		m.Amount = &user.Amount
 	}
@@ -53,7 +55,7 @@ func orNil(text string) *string {
 }
 
 func (a *API) getMe(w http.ResponseWriter, _ *http.Request, user store.User) {
-	writeJSON(w, http.StatusOK, meOf(user))
+	writeJSON(w, http.StatusOK, a.meOf(user))
 }
 
 func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
@@ -95,7 +97,7 @@ func (a *API) patchMe(w http.ResponseWriter, r *http.Request, user store.User) {
 		fail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, meOf(user))
+	writeJSON(w, http.StatusOK, a.meOf(user))
 }
 
 // These are for the links in mails, on any device. The token says who has got the mail.
@@ -201,7 +203,7 @@ func (a *API) confirmEmailChange(w http.ResponseWriter, r *http.Request, user st
 		fail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, meOf(user))
+	writeJSON(w, http.StatusOK, a.meOf(user))
 }
 
 func (a *API) startDeletion(w http.ResponseWriter, r *http.Request, user store.User) {
@@ -299,7 +301,7 @@ func (a *API) export(w http.ResponseWriter, r *http.Request, user store.User) {
 		return
 	}
 	account := exportedAccount{
-		me: meOf(user), CreatedAt: records.CreatedAt.UTC(),
+		me: a.meOf(user), CreatedAt: records.CreatedAt.UTC(),
 		Sessions: []exportedSession{}, Mails: []exportedMail{}, Reminders: []exportedReminder{},
 		InvitationMails: []exportedSentMail{}, ResultMails: []exportedSentMail{}, Blocked: []exportedBlock{},
 		Picture: records.Picture,

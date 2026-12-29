@@ -54,7 +54,7 @@ func newSite(t *testing.T, change ...func(*Config)) *site {
 	}
 	t.Cleanup(func() { _ = s.store.Close() })
 	server := httptest.NewUnstartedServer(nil)
-	cfg := Config{Store: s.store, BaseURL: "http://" + server.Listener.Addr().String()}
+	cfg := Config{Store: s.store, BaseURL: "http://" + server.Listener.Addr().String(), Now: s.time}
 	for _, f := range change {
 		f(&cfg)
 	}

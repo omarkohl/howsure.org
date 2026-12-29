@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/omarkohl/howsure.org/server/internal/auth"
 	mailer "github.com/omarkohl/howsure.org/server/internal/mail"
 )
 
@@ -22,6 +23,7 @@ type config struct {
 	mailDir     string
 	mailFrom    *mail.Address
 	contact     *mail.Address // nil if not set
+	admins      []string      // normalized
 	proxyHeader string
 }
 
@@ -61,6 +63,17 @@ func readConfig(getenv func(string) string) (config, error) {
 		if cfg.contact, err = mail.ParseAddress(contact); err != nil || cfg.contact.Name == "" {
 			refuse("HOWSURE_CONTACT must be a name with an email address: Ada Lovelace <ada@howsure.example>")
 		}
+	}
+	for address := range strings.SplitSeq(getenv("HOWSURE_ADMINS"), ",") {
+		if strings.TrimSpace(address) == "" {
+			continue // also after the last comma
+		}
+		admin, ok := auth.NormalizeAddress(address)
+		if !ok {
+			refuse("HOWSURE_ADMINS must be email addresses without names, with commas between them: ada@howsure.example, bob@howsure.example")
+			break
+		}
+		cfg.admins = append(cfg.admins, admin)
 	}
 	if !headerName.MatchString(cfg.proxyHeader) {
 		refuse("HOWSURE_PROXY_HEADER must be the name of a header, like X-Forwarded-For")

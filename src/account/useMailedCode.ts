@@ -41,11 +41,17 @@ export function useMailedCode(purpose: PendingCode['purpose']) {
     setCode,
     busy,
     problem: error ?? failure,
-    ask: (email: string, request: () => Promise<{ confirmation: string }>, next?: string) =>
+    /** Whose account it is about, if it is not the own one */
+    username: pending?.username ?? null,
+    ask: (
+      email: string,
+      request: () => Promise<{ confirmation: string }>,
+      about?: Pick<PendingCode, 'next' | 'username'>
+    ) =>
       run(async () => {
         setFailure(null)
         const { confirmation } = await asUser(request())
-        change({ purpose, owner, confirmation, email, next, sentAt: Date.now() })
+        change({ purpose, owner, confirmation, email, ...about, sentAt: Date.now() })
       }),
     /** The request can return another mail that was sent, whose code is needed too. */
     confirm: (

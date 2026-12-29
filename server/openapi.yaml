@@ -269,6 +269,132 @@ paths:
               schema: { $ref: '#/components/schemas/Me' }
         default: { $ref: '#/components/responses/Error' }
 
+  /admin/statistics:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: How much the site is used, for its admins
+      description: Only totals. Whatever was deleted does not count, also not for the time before.
+      responses:
+        '200':
+          description: The totals and the last 12 months
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [active, total, months]
+                additionalProperties: false
+                properties:
+                  active:
+                    type: integer
+                    description: Accounts with a device that is logged in and was here within 30 days
+                  total:
+                    type: object
+                    required: [accounts, wagers, predictions]
+                    additionalProperties: false
+                    properties:
+                      accounts: { type: integer }
+                      wagers: { type: integer }
+                      predictions: { type: integer }
+                  months:
+                    type: array
+                    description: The present one first. They begin and end in UTC.
+                    items:
+                      type: object
+                      required: [month, accounts, wagers, predictions]
+                      additionalProperties: false
+                      properties:
+                        month: { type: string, pattern: '^\d{4}-\d{2}$' }
+                        accounts: { type: integer, description: Made in this month }
+                        wagers: { type: integer }
+                        predictions: { type: integer }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/address:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Send a code to the admin of the site, to change the address of somebody else
+      description: |
+        The code goes to the address of the admin, not to the user. The limits are those of `POST /login`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email]
+              additionalProperties: false
+              properties:
+                username: { type: string }
+                email: { type: string }
+      responses:
+        '200':
+          description: The mail is on its way
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailSent' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/address/confirm:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Change the address of somebody else with the code
+      description: |
+        The old address gets a notice, all mails that were sent to it stop working, and the user is logged
+        out on all devices. The new address gets no mail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, confirmation, code]
+              additionalProperties: false
+              properties:
+                username: { type: string }
+                email: { type: string }
+                confirmation: { type: string }
+                code: { type: string }
+      responses:
+        '200':
+          description: The address is changed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [username, email, told]
+                additionalProperties: false
+                properties:
+                  username: { type: string }
+                  email: { type: string }
+                  told:
+                    type: boolean
+                    description: The mail server has taken the notice to the old address
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/group-admins:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Make a member an admin of a group, whose admins do not answer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [group, username]
+              additionalProperties: false
+              properties:
+                group: { type: string, description: The id of the group }
+                username: { type: string }
+      responses:
+        '204':
+          description: Done, also if they were one already
+        default: { $ref: '#/components/responses/Error' }
+
   /me/deletion:
     parameters:
       - { $ref: '#/components/parameters/Account' }
@@ -1851,6 +1977,7 @@ components:
           shortcuts,
           startsWithTable,
           dateFormat,
+          admin,
         ]
       additionalProperties: false
       properties:
@@ -1880,6 +2007,7 @@ components:
         shortcuts: { type: boolean, description: Uses keyboard shortcuts }
         startsWithTable: { type: boolean, description: The app opens with the table of everything }
         dateFormat: { $ref: '#/components/schemas/DateFormat' }
+        admin: { type: boolean, description: Is an admin of the site }
 
     DateFormat:
       description: For days in the app. `auto` is as the language and the browser do.
@@ -1927,6 +2055,7 @@ components:
             - shortcuts
             - startsWithTable
             - dateFormat
+            - admin
             - createdAt
             - sessions
             - mails
@@ -1951,6 +2080,7 @@ components:
             shortcuts: { type: boolean }
             startsWithTable: { type: boolean }
             dateFormat: { $ref: '#/components/schemas/DateFormat' }
+            admin: { type: boolean }
             createdAt: { $ref: '#/components/schemas/Moment' }
             sessions:
               description: One for each device that is logged in
@@ -1969,7 +2099,7 @@ components:
                 required: [purpose, email, sentAt, usedAt]
                 additionalProperties: false
                 properties:
-                  purpose: { enum: [login, email, delete] }
+                  purpose: { enum: [login, email, delete, admin] }
                   email: { type: string }
                   sentAt: { $ref: '#/components/schemas/Moment' }
                   usedAt:

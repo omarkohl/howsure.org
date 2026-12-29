@@ -7,6 +7,7 @@ import (
 	"net/http"
 	netmail "net/mail"
 	"strings"
+	"time"
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
@@ -32,6 +33,9 @@ type Config struct {
 	ProxyHeader string
 	// Contact is who runs the site; nil if they do not say it.
 	Contact *netmail.Address
+	// Admins are the addresses of who may change accounts of others.
+	Admins []string
+	Now    func() time.Time
 }
 
 type API struct {
@@ -71,9 +75,14 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"GET /api/me":             a.withSession(a.getMe),
 		"PATCH /api/me":           a.loggedIn(a.patchMe),
 
-		"POST /api/me/email":            a.loggedIn(a.startEmailChange),
-		"POST /api/me/email/new":        a.loggedIn(a.askNewAddress),
-		"POST /api/me/email/confirm":    a.loggedIn(a.confirmEmailChange),
+		"POST /api/me/email":              a.loggedIn(a.startEmailChange),
+		"POST /api/me/email/new":          a.loggedIn(a.askNewAddress),
+		"POST /api/me/email/confirm":      a.loggedIn(a.confirmEmailChange),
+		"GET /api/admin/statistics":       a.admin(a.getSiteStatistics),
+		"POST /api/admin/address":         a.admin(a.startAddressChange),
+		"POST /api/admin/address/confirm": a.admin(a.confirmAddressChange),
+		"POST /api/admin/group-admins":    a.admin(a.appointGroupAdmin),
+
 		"POST /api/me/deletion":         a.loggedIn(a.startDeletion),
 		"POST /api/me/deletion/confirm": a.loggedIn(a.confirmDeletion),
 		"GET /api/me/export":            a.loggedIn(a.export),

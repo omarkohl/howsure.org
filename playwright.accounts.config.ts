@@ -6,6 +6,7 @@ import {
   MAILPIT_URL,
   PORTS,
   SMTP_PORT,
+  adminsFor,
 } from './e2e-accounts/helpers/addresses'
 
 /**
@@ -32,6 +33,7 @@ const serverFor = (browser: Browser, command: string) => ({
     HOWSURE_SMTP_PORT: String(SMTP_PORT),
     HOWSURE_SMTP_SECURITY: 'none',
     HOWSURE_MAIL_FROM: 'howsure@localhost',
+    HOWSURE_ADMINS: adminsFor(browser),
     HOWSURE_CONTACT: 'Ada Lovelace <ada@howsure.example>',
     // Each test is another client, because of the limits for each
     HOWSURE_PROXY_HEADER: 'X-Forwarded-For',

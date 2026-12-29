@@ -42,12 +42,15 @@ const (
 	purposeLogin  = "login"
 	purposeEmail  = "email"
 	purposeDelete = "delete"
+	purposeAdmin  = "admin"
 )
 
 var (
 	ErrInvalidAddress     = errors.New("not an email address")
 	ErrSameAddress        = errors.New("the present address")
 	ErrAddressTaken       = errors.New("address has an account")
+	ErrTheirAddress       = errors.New("the present address of this account")
+	ErrTheirAddressTaken  = errors.New("this address has an account of its own")
 	ErrNoUser             = errors.New("no such user")
 	ErrTooManyMails       = errors.New("too many mails to this address")
 	ErrTooManyInDay       = errors.New("too many mails to this address today")

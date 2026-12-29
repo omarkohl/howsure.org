@@ -7,6 +7,7 @@ import TopBar, { type Parent } from './TopBar'
 import { TopBarSlot } from './topBarSlot'
 import { useDateFormat } from './account/dateFormat'
 import AccountPage from './account/AccountPage'
+import AdminPage from './account/AdminPage'
 import JoinPage from './account/JoinPage'
 import LearnPage from './learn/LearnPage'
 import LoginPage from './account/LoginPage'
@@ -162,6 +163,7 @@ const SITE_NAME = 'HowSure Tools'
 function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'login') return `${t('Log in')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'account') return `${t('Account')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'admin') return `${t('Site admin')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'new') return `${t('New prediction')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'payments') return `${t('Open payments')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'stats') return `${t('My statistics')} – ${SITE_NAME}`
@@ -344,6 +346,13 @@ function Site() {
       page = __ACCOUNTS__ && (
         <MembersOnly title={t('Account')} isForNew canLogOut>
           <AccountPage />
+        </MembersOnly>
+      )
+      break
+    case 'admin':
+      page = __ACCOUNTS__ && (
+        <MembersOnly title={t('Site admin')}>
+          <AdminPage />
         </MembersOnly>
       )
       break

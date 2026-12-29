@@ -319,14 +319,14 @@ func appoint(tx *store.Tx, found group, member *store.Member) error {
 	return tx.MakeAdmin(found.ID, member.UserID)
 }
 
-// AppointByOperator is for a group whose admins do not answer.
-func (g *Groups) AppointByOperator(ctx context.Context, id, username string) error {
+// AppointBySiteAdmin is for a group whose admins do not answer.
+func (g *Groups) AppointBySiteAdmin(ctx context.Context, id, username string) error {
 	return g.store.Write(ctx, func(tx *store.Tx) error {
 		found, err := read(tx, id)
 		if err != nil {
 			return err
 		}
-		return appoint(tx, found, found.find(func(m store.Member) bool { return strings.EqualFold(m.Username, username) }))
+		return appoint(tx, found, found.find(func(m store.Member) bool { return strings.EqualFold(m.Username, strings.TrimSpace(username)) }))
 	})
 }
 

@@ -4,6 +4,33 @@ const account = {
   'Your name is {name} now.': 'Dein Name ist jetzt {name}.',
   'You have no name now, only your username.':
     'Du hast jetzt keinen Namen mehr, nur deinen Benutzernamen.',
+  'Site admin': 'Website-Admin',
+  'You cannot change something here without it.': 'Ohne sie kannst du hier nichts ändern.',
+  'New accounts': 'Neue Konten',
+  'In total': 'Insgesamt',
+  'How much the site is used': 'Wie viel die Website benutzt wird',
+  '{active} of {accounts} accounts were here in the last 30 days and are still logged in.':
+    '{active} von {accounts} Konten waren in den letzten 30 Tagen hier und sind noch angemeldet.',
+  'What was made in each month': 'Was in jedem Monat dazugekommen ist',
+  Month: 'Monat',
+  'What was deleted does not count any more, also not in earlier months.':
+    'Was gelöscht wurde, zählt nicht mehr, auch nicht in früheren Monaten.',
+  '{username} logs in with {email} now, and is logged out on all devices.':
+    '{username} meldet sich jetzt mit {email} an und ist auf allen Geräten abgemeldet.',
+  'The notice to the old address could not be sent.':
+    'Die Nachricht an die alte Adresse konnte nicht verschickt werden.',
+  'Somebody has lost their mailbox': 'Jemand hat das Postfach verloren',
+  '{username} gets the address {email}.': '{username} bekommt die Adresse {email}.',
+  'Whoever has the new address gets the whole account, with all private predictions. First make sure who is asking, and that the address is right: let them write to you from it, and call them.':
+    'Wer die neue Adresse hat, bekommt das ganze Konto, mit allen privaten Vorhersagen. Prüfe zuerst, wer fragt und ob die Adresse stimmt: Lass dir von dort schreiben, und ruf die Person an.',
+  'We send a code to your own address. After the change, the old address gets a notice, if it still works.':
+    'Wir schicken einen Code an deine eigene Adresse. Nach der Änderung bekommt die alte Adresse eine Nachricht, falls sie noch funktioniert.',
+  '{username} is an admin of this group now.': '{username} ist jetzt Admin dieser Gruppe.',
+  'The admins of a group do not answer': 'Die Admins einer Gruppe antworten nicht',
+  'Make another member an admin. Ask them for the address of the page of the group.':
+    'Mach ein anderes Mitglied zum Admin. Frag es nach der Adresse der Seite der Gruppe.',
+  'Address of the group': 'Adresse der Gruppe',
+  'Username of the member': 'Benutzername des Mitglieds',
   'Your username is {username} now.': 'Dein Benutzername ist jetzt {username}.',
   'Your address is changed. From now on, the mails to log in go to {address}. Your other devices are logged out.':
     'Deine Adresse ist geändert. Ab jetzt gehen die Mails zum Anmelden an {address}. Deine anderen Geräte sind abgemeldet.',

@@ -82,7 +82,7 @@ func (a *API) confirmLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.setSession(w, session)
-	writeJSON(w, http.StatusOK, meOf(user))
+	writeJSON(w, http.StatusOK, a.meOf(user))
 }
 
 func (a *API) logout(w http.ResponseWriter, r *http.Request) {

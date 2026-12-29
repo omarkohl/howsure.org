@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strings"
 
 	"github.com/omarkohl/howsure.org/server/internal/mail"
 	"github.com/omarkohl/howsure.org/server/internal/store"
@@ -169,35 +170,104 @@ func (a *Auth) moveTo(tx *store.Tx, user store.User, address string) (updated st
 func (a *Auth) ChangeEmailByOperator(ctx context.Context, username, address string) (updated store.User, notice, err error) {
 	var before store.User
 	err = a.store.Write(ctx, func(tx *store.Tx) error {
-		id, err := tx.FindUser(username, "")
-		if err != nil {
-			return err
-		}
-		if id == 0 {
-			return ErrNoUser
-		}
-		if before, err = tx.User(id); err != nil {
-			return err
-		}
-		address, err := otherAddress(before, address)
-		if err != nil {
-			return err
-		}
-		if taken, err := tx.EmailTaken(address); err != nil {
-			return err
-		} else if taken {
-			return ErrAddressTaken
-		}
-		if err := tx.DeleteSessionsOf(id); err != nil {
-			return err
-		}
-		updated, err = a.moveTo(tx, before, address)
+		before, updated, err = a.moveFor(tx, username, address)
 		return err
 	})
 	if err != nil {
 		return updated, nil, err
 	}
 	return updated, a.mail.Send(ctx, operatorMail(before.Email, a.baseURL, mail.Language(before.Language))), nil
+}
+
+func (a *Auth) moveFor(tx *store.Tx, username, address string) (before, updated store.User, err error) {
+	if before, address, err = findFor(tx, username, address); err != nil {
+		return before, updated, err
+	}
+	if err := tx.DeleteSessionsOf(before.ID); err != nil {
+		return before, updated, err
+	}
+	updated, err = a.moveTo(tx, before, address)
+	return before, updated, err
+}
+
+// findFor returns the account that gets another address, and that address if it is possible.
+func findFor(tx *store.Tx, username, address string) (user store.User, free string, err error) {
+	username = strings.TrimSpace(username)
+	if username == "" {
+		return user, "", ErrNoUser
+	}
+	id, err := tx.FindUser(username, "")
+	if err != nil {
+		return user, "", err
+	}
+	if id == 0 {
+		return user, "", ErrNoUser
+	}
+	if user, err = tx.User(id); err != nil {
+		return user, "", err
+	}
+	if free, err = otherAddress(user, address); errors.Is(err, ErrSameAddress) {
+		return user, "", ErrTheirAddress
+	} else if err != nil {
+		return user, "", err
+	}
+	if taken, err := tx.EmailTaken(free); err != nil {
+		return user, "", err
+	} else if taken {
+		return user, "", ErrTheirAddressTaken
+	}
+	return user, free, nil
+}
+
+// StartEmailChangeByAdmin sends a code to the address of the admin and returns the id that the code belongs to.
+// Without it, somebody with a device on which the admin is logged in could take over every account.
+func (a *Auth) StartEmailChangeByAdmin(ctx context.Context, admin store.User, username, address, client string, language mail.Language) (id string, err error) {
+	var user store.User
+	if err := a.store.Read(ctx, func(tx *store.Tx) error {
+		user, _, err = findFor(tx, username, address)
+		return err
+	}); err != nil {
+		return "", err
+	}
+	c := store.Confirmation{Purpose: purposeAdmin, Email: admin.Email, UserID: admin.ID}
+	return a.sendCode(ctx, client, c, func(code string) mail.Message {
+		return adminMail(admin.Email, code, user.Username, a.baseURL, language)
+	})
+}
+
+// ChangeEmailByAdmin does the same as ChangeEmailByOperator, with the code that the admin has got.
+func (a *Auth) ChangeEmailByAdmin(ctx context.Context, admin store.User, username, address, id, code string) (updated store.User, notice, err error) {
+	var before store.User
+	err = a.withCode(ctx, purposeAdmin, admin.ID, id, code, func(tx *store.Tx, c store.Confirmation) error {
+		if before, updated, err = a.moveFor(tx, username, address); err != nil {
+			return err
+		}
+		return tx.UseConfirmation(c.ID, a.now())
+	})
+	if err != nil {
+		return updated, nil, err
+	}
+	// The change stands without it
+	ctx = context.WithoutCancel(ctx)
+	return updated, a.mail.Send(ctx, operatorMail(before.Email, a.baseURL, mail.Language(before.Language))), nil
+}
+
+func adminMail(address, code, username, baseURL string, language mail.Language) mail.Message {
+	return mail.Message{
+		To:      address,
+		Subject: codeSubject(code, language),
+		Body: language.Of(
+			"Your code to change the email address of the account "+username+", as an admin of HowSure: "+code+"\n\n"+
+				"Enter it where you asked for it, within 15 minutes. Whoever has the new address gets the whole account.\n\n"+
+				"If you did not ask for this mail, somebody is using a device on which you are logged in. Log "+
+				"out on all devices:\n"+baseURL+"/account\n",
+			"Dein Code, um als Admin von HowSure die E-Mail-Adresse des Kontos "+username+" zu ändern: "+code+"\n\n"+
+				"Gib ihn innerhalb von 15 Minuten dort ein, wo du ihn angefordert hast. Wer die neue Adresse hat, "+
+				"bekommt das ganze Konto.\n\n"+
+				"Wenn du diese Mail nicht angefordert hast, benutzt jemand ein Gerät, auf dem du angemeldet bist. "+
+				"Melde dich auf allen Geräten ab:\n"+baseURL+"/account\n",
+		) + mail.Footer(language, baseURL, mail.HasAccount(language), mail.AboutSecurity(language)),
+	}
 }
 
 func operatorMail(address, baseURL string, language mail.Language) mail.Message {

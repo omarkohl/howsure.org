@@ -38,6 +38,8 @@ export const ACCOUNT_SEGMENTS = {
   /** Who runs the site */
   contact: 'contact',
   help: 'help',
+  /** For who runs the site */
+  admin: 'admin',
 } as const
 
 /** With a page for each id below, such as `/wagers/<id>`. The id must never leave the site. */

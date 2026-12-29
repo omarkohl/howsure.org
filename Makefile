@@ -92,7 +92,8 @@ mailpit-stop:
 
 dev-server: dev-dir mailpit
 	HOWSURE_DB="$$DEV_DIR/db" HOWSURE_SMTP_HOST=localhost HOWSURE_SMTP_PORT=1025 HOWSURE_SMTP_SECURITY=none \
-	HOWSURE_ADDR=127.0.0.1:8087 HOWSURE_MAIL_FROM=howsure@localhost go -C server run .
+	HOWSURE_ADDR=127.0.0.1:8087 HOWSURE_MAIL_FROM=howsure@localhost \
+	HOWSURE_ADMINS=mia@demo.example go -C server run .
 
 dev-seed: dev-dir
 	@go -C server run ./cmd/dev-seed

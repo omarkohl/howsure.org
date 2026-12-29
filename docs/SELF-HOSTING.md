@@ -78,6 +78,7 @@ Run only one container with the same data, and keep the data on a local disk, no
 | `HOWSURE_SMTP_USER`     | The login name, if the mail server wants one. Not possible with `none`                                          |
 | `HOWSURE_SMTP_PASSWORD` | Required if there is a user                                                                                     |
 | `HOWSURE_CONTACT`       | Your name and email address, for the page "Contact". Everybody can read them                                    |
+| `HOWSURE_ADMINS`        | The email addresses of the [site admins](#site-admins), with commas between them                                |
 | `HOWSURE_PROXY_HEADER`  | The header with the address of the visitor, see [below](#limit-for-each-visitor)                                |
 | `HOWSURE_ADDR`          | Where the server listens in the container. Default `:8080`                                                      |
 | `HOWSURE_DB`            | The database file in the container. Default `/data/db`                                                          |
@@ -295,34 +296,43 @@ Open pages that are too old for the new version say so, and load it with a click
 [restore](#restore) the backup from before the update: a version does not start with a database that a newer one
 has changed.
 
+## Site admins
+
+Whoever logs in with an address in `HOWSURE_ADMINS` has the page "Site admin" in the menu. It shows how many accounts,
+wagers and predictions there are (only totals), and helps users who cannot help themselves, as below.
+
+**Trust an admin as much as yourself.** They can give any account another address, and so log in to it and read all of
+it. The old address gets a notice, but it can be lost, or nobody reads that mailbox any more. For each change, the admin
+needs a code from their own mailbox, so an unlocked device alone is not enough. Admins are set only here, not in the app:
+if an admin loses their mailbox or leaves, change `HOWSURE_ADMINS` and start the container again.
+
 ## Somebody who has lost their mailbox
 
-Nobody can log in, or change the address of an account, without a code from its mailbox. You can give the account another
-address. **Whoever has the new address gets the whole account**, with all private predictions, so first make sure:
+Nobody can log in, or change the address of an account, without a code from its mailbox. An admin can give the account
+another address. **Whoever has the new address gets the whole account**, with all private predictions, so first make sure:
 
 - who is asking: call them, or ask a friend of theirs. A mail from a new address proves nothing.
-- that the new address is right and works: let them write to you from it.
+- that the new address is right and works: let them write to you from it. It gets no mail before the first login.
 
-Then, with their username:
+Then, on the page "Site admin", enter their username and the new address, and the code that you get. The user is logged
+out on all devices, and the old address gets a notice.
+
+Has the only admin lost their mailbox, or is there none? This does the same without a code, and the server can go on
+running:
 
 ```bash
 docker compose exec howsure /howsure change-address baani new@example.org
 ```
 
-The server can go on running. The answer is `baani logs in with new@example.org now, and is logged out on all devices.`
-The old address gets a notice.
+For an admin, put the new address into `HOWSURE_ADMINS` too. Without this command, logging in with it would make a new
+account.
 
 ## A group without an active admin
 
 Only the admins of a group can invite and remove people. When the last one leaves, somebody else becomes admin. But if
-they only do not answer any more, you can make another member an admin. Ask for the address of the page of the group,
-such as `https://howsure.example/groups/KZ3X…`: the last part is its id. Then, with the username of that member:
-
-```bash
-docker compose exec howsure /howsure group-admin KZ3X… baani
-```
-
-The server can go on running. The answer is `baani is an admin of this group now.`
+they only do not answer any more, a site admin can make another member an admin: ask for the address of the page of the
+group, such as `https://howsure.example/groups/KZ3X…`, and enter it on the page "Site admin" with the username of that
+member. The site admin does not see the group.
 
 ## Moving from the static site
 

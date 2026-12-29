@@ -13,6 +13,7 @@ test('the Content-Security-Policy allows the app and nothing else', async ({
     '/learn',
     '/login',
     '/account',
+    '/admin',
     '/new',
     '/wagers',
     '/stats',

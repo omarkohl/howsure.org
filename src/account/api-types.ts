@@ -512,6 +512,231 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/admin/statistics': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    /**
+     * How much the site is used, for its admins
+     * @description Only totals. Whatever was deleted does not count, also not for the time before.
+     */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description The totals and the last 12 months */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              /** @description Accounts with a device that is logged in and was here within 30 days */
+              active: number
+              total: {
+                accounts: number
+                wagers: number
+                predictions: number
+              }
+              /** @description The present one first. They begin and end in UTC. */
+              months: {
+                month: string
+                /** @description Made in this month */
+                accounts: number
+                wagers: number
+                predictions: number
+              }[]
+            }
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/admin/address': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a code to the admin of the site, to change the address of somebody else
+     * @description The code goes to the address of the admin, not to the user. The limits are those of `POST /login`.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            username: string
+            email: string
+          }
+        }
+      }
+      responses: {
+        /** @description The mail is on its way */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['MailSent']
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/admin/address/confirm': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Change the address of somebody else with the code
+     * @description The old address gets a notice, all mails that were sent to it stop working, and the user is logged
+     *     out on all devices. The new address gets no mail.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            username: string
+            email: string
+            confirmation: string
+            code: string
+          }
+        }
+      }
+      responses: {
+        /** @description The address is changed */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              username: string
+              email: string
+              /** @description The mail server has taken the notice to the old address */
+              told: boolean
+            }
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/admin/group-admins': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Make a member an admin of a group, whose admins do not answer */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @description The id of the group */
+            group: string
+            username: string
+          }
+        }
+      }
+      responses: {
+        /** @description Done, also if they were one already */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/me/deletion': {
     parameters: {
       query?: never
@@ -3710,6 +3935,8 @@ export interface components {
       /** @description The app opens with the table of everything */
       startsWithTable: boolean
       dateFormat: components['schemas']['DateFormat']
+      /** @description Is an admin of the site */
+      admin: boolean
     }
     /**
      * @description For days in the app. `auto` is as the language and the browser do.
@@ -3750,6 +3977,7 @@ export interface components {
         shortcuts: boolean
         startsWithTable: boolean
         dateFormat: components['schemas']['DateFormat']
+        admin: boolean
         createdAt: components['schemas']['Moment']
         /** @description One for each device that is logged in */
         sessions: {
@@ -3758,7 +3986,7 @@ export interface components {
         /** @description The codes that were sent in the last day */
         mails: {
           /** @enum {unknown} */
-          purpose: 'login' | 'email' | 'delete'
+          purpose: 'login' | 'email' | 'delete' | 'admin'
           email: string
           sentAt: components['schemas']['Moment']
           /**
