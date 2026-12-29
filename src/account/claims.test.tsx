@@ -186,6 +186,27 @@ describe('a new prediction', () => {
     ])
   })
 
+  it('can be cleared, also after a reload', async () => {
+    await visit('/new')
+    await heading('What do you think will happen?')
+    expect(screen.queryByRole('button', { name: 'Clear form' })).toBeNull()
+    await userEvent.type(field('Claim'), 'It rains')
+    await enter(number('Yes'), '70')
+    await userEvent.click(button('Clear form'))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Clear the form?' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    expect(field('Claim')).toHaveValue('It rains')
+    await userEvent.click(button('Clear form'))
+    const again = within(await screen.findByRole('dialog', { name: 'Clear the form?' }))
+    await userEvent.click(again.getByRole('button', { name: 'Clear form' }))
+    await waitFor(() => expect(field('Claim')).toHaveValue(''))
+    expect(number('Yes')).toHaveValue(50)
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear form' })).toBeNull())
+    cleanup()
+    await visit('/new')
+    expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveValue('')
+  })
+
   describe('whose first try was saved, although its answer was lost', () => {
     const firstTry = async () => {
       saveNewClaims()

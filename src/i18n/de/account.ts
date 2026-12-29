@@ -527,6 +527,10 @@ const account = {
   // What is not saved or sent yet, in words
   'Not saved yet': 'Noch nicht gespeichert',
   'Discard “{titleOf}”': '„{titleOf}“ verwerfen',
+  'Clear form': 'Formular leeren',
+  'Clear the form?': 'Formular leeren?',
+  'Everything that you have entered here goes. You cannot undo this.':
+    'Alles, was du hier eingegeben hast, ist dann weg. Das lässt sich nicht rückgängig machen.',
   'Discard this prediction?': 'Diese Vorhersage verwerfen?',
   '“{titleOf}” was never saved. You cannot undo this.':
     '„{titleOf}“ wurde nie gespeichert. Das lässt sich nicht rückgängig machen.',

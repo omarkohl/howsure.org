@@ -12,13 +12,14 @@ import {
   draftInHash,
   draftOfAgain,
   draftOfResult,
+  isEmpty,
   newBet,
   newDraft,
   type Claim,
   type NewBet,
   type NewDraft,
 } from './claims'
-import { openKept, readDraft, writeDraft } from './drafts'
+import { dropNew, openKept, readDraft, writeDraft } from './drafts'
 import { ExpectedField, FoldedFields, NumbersField } from './fields'
 import Why from '../learn/Why'
 import { OfflineNote } from './notes'
@@ -30,6 +31,7 @@ import { withLinks, type Friend } from './table/people'
 import TableOfPeople from './table/TableOfPeople'
 import TooMany from './table/TooMany'
 import WhyNot from './table/WhyNot'
+import ConfirmDialog from '../components/ConfirmDialog'
 import Certainty from './Certainty'
 import ClaimInput from './ClaimInput'
 import Split from '../ui/Split'
@@ -92,8 +94,15 @@ export default function NewPage() {
     return name
   })
   const [bet] = useState(() => peopleFromTable(name, getOwner()!))
+  /** How often the user has cleared the form */
+  const [cleared, setCleared] = useState(0)
+  const onClear = () => setCleared(cleared + 1)
   if (isForeign) return null
-  if (before) return <AgainForm name={name} id={before} />
+  if (cleared > 0) {
+    const start = () => ({ ...newDraft(), bet: newBet() })
+    return <NewForm key={cleared} name={name} start={start} onClear={onClear} />
+  }
+  if (before) return <AgainForm name={name} id={before} onClear={onClear} />
   return (
     <NewForm
       name={name}
@@ -102,6 +111,7 @@ export default function NewPage() {
         bet: bet ?? newBet(),
       })}
       isResult={result !== null}
+      onClear={onClear}
     />
   )
 }
@@ -109,10 +119,10 @@ export default function NewPage() {
 const TITLE = 'What do you think will happen?' as const
 
 /** With the text and the people of a claim that is over. That one stays as it is. */
-function AgainForm({ name, id }: { name: string; id: string }) {
+function AgainForm({ name, id, onClear }: { name: string; id: string; onClear: () => void }) {
   // What the user has changed already needs no connection
   const [first, setFirst] = useState(() => readDraft<NewDraft>(name, getOwner(), null))
-  if (first) return <NewForm name={name} start={() => first} isAgain />
+  if (first) return <NewForm name={name} start={() => first} isAgain onClear={onClear} />
   return <LoadBefore id={id} onLoaded={claim => setFirst(draftOfAgain(claim))} />
 }
 
@@ -158,12 +168,15 @@ function NewForm({
   start,
   isResult = false,
   isAgain = false,
+  onClear,
 }: {
   name: string
   start: () => NewDraft
   isResult?: boolean
   /** Filled in with something that is over, or that somebody else shares */
   isAgain?: boolean
+  /** The user wants an empty form */
+  onClear: () => void
 }) {
   const {
     draft,
@@ -191,6 +204,7 @@ function NewForm({
   const isBetween = plan === 'between'
   const [isPassing, setIsPassing] = useState(false)
   const [problem, setProblem] = useState('')
+  const [isClearing, setIsClearing] = useState(false)
 
   const submit = () => {
     setProblem('')
@@ -205,6 +219,7 @@ function NewForm({
 
   const canSend = plan === 'prediction' || isBet || isBetween
   const waits = useWaiting().some(({ key }) => key === draft.key)
+  const hasContent = !isEmpty(draft) || people.length > 0 || draft.numbers.some(n => n.touched)
   if (isPassing && guests.length > 0) {
     return (
       <PassDevice
@@ -246,17 +261,38 @@ function NewForm({
       foot={
         <>
           <WhyNot plan={plan} people={people} />
-          {canSend && (
-            <Button submit look="primary" wide>
-              {busy
-                ? t('Saving…')
-                : plan === 'prediction'
-                  ? t('Save')
-                  : guests.length > 0
-                    ? t('Next')
-                    : t('Create wager')}
-            </Button>
-          )}
+          <div className="flex items-center gap-4">
+            {canSend && (
+              <Button submit look="primary" wide>
+                {busy
+                  ? t('Saving…')
+                  : plan === 'prediction'
+                    ? t('Save')
+                    : guests.length > 0
+                      ? t('Next')
+                      : t('Create wager')}
+              </Button>
+            )}
+            {/* What waits for a connection is saved already: the list below discards it */}
+            {hasContent && !waits && !busy && (
+              <div className="shrink-0">
+                <Button look="quiet" onClick={() => setIsClearing(true)}>
+                  {t('Clear form')}
+                </Button>
+              </div>
+            )}
+          </div>
+          <ConfirmDialog
+            isOpen={isClearing}
+            onClose={() => setIsClearing(false)}
+            onConfirm={() => {
+              dropNew(draft.key)
+              onClear()
+            }}
+            title={t('Clear the form?')}
+            message={t('Everything that you have entered here goes. You cannot undo this.')}
+            confirmLabel={t('Clear form')}
+          />
         </>
       }
     >

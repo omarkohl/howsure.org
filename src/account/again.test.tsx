@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -164,6 +164,16 @@ describe('betting again', () => {
     // They can go
     await click('Chau')
     expect(screen.getByText('Tap whoever bets with you.')).toBeVisible()
+  })
+
+  it('can be cleared too', async () => {
+    await visit('/new#again=SNOW')
+    await click('Clear form')
+    const dialog = within(await screen.findByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Clear form' }))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Claim' })).toHaveValue(''))
+    expect(screen.queryByText(/Filled in with/)).toBeNull()
+    expect(button('Save')).toBeVisible()
   })
 
   it('starts without people if nobody can be asked', async () => {
