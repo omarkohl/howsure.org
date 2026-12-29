@@ -49,7 +49,7 @@ func TestTheNoticeGoesOutWithoutTheBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.ConfirmEmailChange(ctx, user, id, code("new@example.org"), "en"); err != nil {
+	if _, err := a.ConfirmEmailChange(ctx, user, "", id, code("new@example.org"), "en"); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(sent["old@example.org"], "was changed") {

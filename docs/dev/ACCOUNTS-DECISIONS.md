@@ -130,7 +130,8 @@ may well see differently.
 - **A new address needs a code from the present mailbox, then one from the new.** There is no password to ask for.
   Otherwise somebody with your unlocked device could take over the account. The price: whoever has lost the
   mailbox cannot change the address, only the operator can help.
-- **All devices stay logged in after a new address.** "Log out on all devices" is on the same page.
+- **Only the device in use stays logged in after a new address.** The reason for a new one can be a lost device or
+  mailbox. Until 1.1, all stayed.
 - **An address that has an account already gets a mail that says so**; the user who typed it only waits for
   a code. The page cannot say more, as it would tell strangers who has an account.
 - **Deleting needs only the code, no second question.**

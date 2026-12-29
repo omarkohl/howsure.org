@@ -196,7 +196,7 @@ func (a *API) confirmEmailChange(w http.ResponseWriter, r *http.Request, user st
 	if !readJSON(w, r, &body) {
 		return
 	}
-	user, err := a.Auth.ConfirmEmailChange(r.Context(), user, body.Confirmation, body.Code, languageOf(r))
+	user, err := a.Auth.ConfirmEmailChange(r.Context(), user, a.session(r), body.Confirmation, body.Code, languageOf(r))
 	if err != nil {
 		fail(w, r, err)
 		return

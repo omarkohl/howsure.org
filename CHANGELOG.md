@@ -33,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A button has a coloured frame only while you use the keyboard, and no longer after a click
 - With more than two outcomes, Tab goes from number to number and leaves out the sliders
 - The usual amounts are below the field that they fill in, and do not look chosen after a click. The same goes for the usual days.
+- When you change your email address, your other devices are logged out
 - “Back to overview” is the new name of “Clear” on the start page
 
 ### Fixed

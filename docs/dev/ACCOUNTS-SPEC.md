@@ -276,7 +276,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 - A new address needs two codes, one after the other: from the present address, then from the new one, which
   gets no mail before. The first code works for 15 minutes until the address has changed, as the second mail
   can fail. The old address gets a notice after the change, without the new address, and all mails that were
-  sent to it before stop working. All devices stay logged in.
+  sent to it before stop working. Only the device that is used for it stays logged in.
 - `howsure change-address <username> <new address>` is for the operator, if somebody has lost the mailbox. It needs no
   code, ends all sessions and tells the old address. It works beside the running server.
 - The answer to a new address does not tell whether it has an account already. In that case the mail has no

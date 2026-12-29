@@ -126,6 +126,11 @@ func (t *Tx) CorrectSessions(now time.Time) error {
 	return t.exec(`UPDATE sessions SET last_seen_at = ?1 WHERE last_seen_at > ?1`, now.Unix())
 }
 
+// DeleteOtherSessions leaves the user logged in only where they are now.
+func (t *Tx) DeleteOtherSessions(user int64, tokenHash []byte) error {
+	return t.exec(`DELETE FROM sessions WHERE user_id = ? AND token_hash != ?`, user, tokenHash)
+}
+
 func (t *Tx) DeleteSessionsOf(user int64) error {
 	return t.exec(`DELETE FROM sessions WHERE user_id = ?`, user)
 }

@@ -335,7 +335,7 @@ func TestANewAddressEndsTheLinkThatTurnsInvitationsOff(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := logins.ConfirmEmailChange(t.Context(), devi, id, s.mails[2].Subject[:6], "en"); err != nil {
+	if _, err := logins.ConfirmEmailChange(t.Context(), devi, "", id, s.mails[2].Subject[:6], "en"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.invitations().TurnOff(t.Context(), strings.TrimSpace(link)); !errors.Is(err, ErrOver) {

@@ -5,8 +5,8 @@ const account = {
   'You have no name now, only your username.':
     'Du hast jetzt keinen Namen mehr, nur deinen Benutzernamen.',
   'Your username is {username} now.': 'Dein Benutzername ist jetzt {username}.',
-  'Your address is changed. From now on, the mails to log in go to {address}. Devices that are logged in stay so.':
-    'Deine Adresse ist geändert. Ab jetzt gehen die Mails zum Anmelden an {address}. Angemeldete Geräte bleiben angemeldet.',
+  'Your address is changed. From now on, the mails to log in go to {address}. Your other devices are logged out.':
+    'Deine Adresse ist geändert. Ab jetzt gehen die Mails zum Anmelden an {address}. Deine anderen Geräte sind abgemeldet.',
   'Delete account': 'Konto löschen',
   'You cannot delete the account without it.': 'Ohne sie kannst du das Konto nicht löschen.',
   'You cannot change something here, or log out, without it.':

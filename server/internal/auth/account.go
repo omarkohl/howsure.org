@@ -118,8 +118,9 @@ func takenMail(address, baseURL string, language mail.Language) mail.Message {
 	}
 }
 
-// ConfirmEmailChange takes the code from the mail to the new address and tells the old one.
-func (a *Auth) ConfirmEmailChange(ctx context.Context, user store.User, id, code string, language mail.Language) (updated store.User, err error) {
+// ConfirmEmailChange takes the code from the mail to the new address and tells the old one. Only the given session goes
+// on: whoever changes the address, perhaps because of a lost device, does not think of the others.
+func (a *Auth) ConfirmEmailChange(ctx context.Context, user store.User, session, id, code string, language mail.Language) (updated store.User, err error) {
 	var old string
 	err = a.withCode(ctx, purposeEmail, user.ID, id, code, func(tx *store.Tx, c store.Confirmation) error {
 		before, err := tx.User(user.ID) // the address may have changed since the session was read
@@ -135,6 +136,9 @@ func (a *Auth) ConfirmEmailChange(ctx context.Context, user store.User, id, code
 			return ErrAddressTaken
 		}
 		old = before.Email
+		if err := tx.DeleteOtherSessions(user.ID, hash(session)); err != nil {
+			return err
+		}
 		updated, err = a.moveTo(tx, before, c.Email)
 		return err
 	})

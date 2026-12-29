@@ -118,10 +118,11 @@ func TestChangeTheAddress(t *testing.T) {
 		t.Errorf("the notice does not say what to do: %s", notice)
 	}
 
-	// All devices stay logged in, and the new address leads to the same account
-	if phone.me().Email != "new@example.org" {
-		t.Error("the other device")
+	// Only this device stays logged in, and the new address leads to the same account
+	if b.me().Email != "new@example.org" {
+		t.Error("this device")
 	}
+	phone.send("GET", "/api/me", "").wantError(t, 401, "not_logged_in")
 	s.wait(time.Hour) // for the limit of mails
 	tablet := s.browser()
 	tablet.logIn("new@example.org")

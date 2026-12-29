@@ -99,7 +99,7 @@ export default function AccountPage() {
         onChanged={address => {
           setMessage(
             t(
-              'Your address is changed. From now on, the mails to log in go to {address}. Devices that are logged in stay so.',
+              'Your address is changed. From now on, the mails to log in go to {address}. Your other devices are logged out.',
               { address }
             )
           )

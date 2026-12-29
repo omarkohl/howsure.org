@@ -254,8 +254,8 @@ paths:
     post:
       summary: Change the address with the code from the new one
       description: |
-        The old address gets a notice, and all mails that were sent to it stop working. The user stays
-        logged in on all devices.
+        The old address gets a notice, and all mails that were sent to it stop working. All other devices
+        are logged out.
       requestBody:
         required: true
         content:

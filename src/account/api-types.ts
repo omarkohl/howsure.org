@@ -475,8 +475,8 @@ export interface paths {
     put?: never
     /**
      * Change the address with the code from the new one
-     * @description The old address gets a notice, and all mails that were sent to it stop working. The user stays
-     *     logged in on all devices.
+     * @description The old address gets a notice, and all mails that were sent to it stop working. All other devices
+     *     are logged out.
      */
     post: {
       parameters: {
