@@ -1,5 +1,9 @@
 import type { KeyboardEvent } from 'react'
 
+/** In a sheet that was opened from the form: React sends its events through the form too. */
+const isElsewhere = (event: KeyboardEvent<HTMLFormElement>) =>
+  !event.currentTarget.contains(event.target as Node)
+
 /** Ctrl (or Cmd) and Enter saves from every field, also where Enter alone does something else. */
 function savesNow(event: KeyboardEvent<HTMLFormElement>): boolean {
   if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return false
@@ -14,6 +18,7 @@ function savesNow(event: KeyboardEvent<HTMLFormElement>): boolean {
  * user may not have looked at them yet.
  */
 export function toNumbersOnEnter(event: KeyboardEvent<HTMLFormElement>): void {
+  if (isElsewhere(event)) return
   if (savesNow(event)) return
   const field = event.target
   if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
@@ -29,6 +34,7 @@ export function toNumbersOnEnter(event: KeyboardEvent<HTMLFormElement>): void {
  * amount. Must be called in the capture phase: the list of units submits the form on Enter.
  */
 export function toNextOnEnter(event: KeyboardEvent<HTMLFormElement>): void {
+  if (isElsewhere(event)) return
   if (savesNow(event)) return
   const field = event.target
   if (event.key !== 'Enter' || event.nativeEvent.isComposing) return

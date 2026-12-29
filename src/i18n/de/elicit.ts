@@ -234,7 +234,7 @@ const elicit = {
   'This curve cannot be cut into ranges: change a point.':
     'Diese Kurve lässt sich nicht in Bereiche teilen: Ändere einen Punkt.',
   'below {x}': 'unter {x}',
-  '{from} to {to}': '{from} bis {to}',
+  '{from} to below {to}': '{from} bis unter {to}',
   '{x} or more': '{x} oder mehr',
 
   // The result

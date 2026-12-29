@@ -173,4 +173,20 @@ test.describe('Multi-categorical with Edge Cases', () => {
     await expect(dialog.getByText(long)).toBeInViewport({ ratio: 1 })
     await expect(dialog.getByRole('button', { name: 'Delete' })).toBeInViewport({ ratio: 1 })
   })
+
+  test('writes ranges as outcomes', async ({ page }) => {
+    await page.goto('/wager')
+    await page.getByRole('button', { name: 'Make ranges…' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Make ranges' })
+    await sheet.getByRole('textbox', { name: 'Boundaries' }).fill('0 5')
+    await sheet.getByRole('textbox', { name: /^Unit/ }).fill('°C')
+    await expect(sheet.getByRole('listitem')).toHaveText([
+      'below 0 °C',
+      '0 to below 5 °C',
+      '5 °C or more',
+    ])
+    await sheet.getByRole('button', { name: 'Use these outcomes' }).click()
+    await expect(page.getByRole('textbox', { name: 'Outcome 2' })).toHaveValue('0 to below 5 °C')
+    await setPrediction(page, 'Artem', '5 °C or more', 40)
+  })
 })

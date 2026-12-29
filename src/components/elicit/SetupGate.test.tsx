@@ -218,7 +218,7 @@ describe('ElicitPage', () => {
         within(list)
           .getAllByRole('listitem')
           .map(li => li.textContent)
-      ).toEqual(['below 0 °C', '0 to 10 °C', '10 °C or more'])
+      ).toEqual(['below 0 °C', '0 to below 10 °C', '10 °C or more'])
     })
   })
 })

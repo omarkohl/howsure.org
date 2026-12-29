@@ -51,7 +51,7 @@ describe('a single hump', () => {
       [2.5, 7.5],
       [7.5, null],
     ])
-    expect(r.buckets.map(b => b.label)).toEqual(['below 2.5', '2.5 to 7.5', '7.5 or more'])
+    expect(r.buckets.map(b => b.label)).toEqual(['below 2.5', '2.5 to below 7.5', '7.5 or more'])
   })
 
   it('sums to exactly one', () => {
@@ -64,7 +64,7 @@ describe('a single hump', () => {
       '°C'
     )
     expect(c.buckets[0].label).toBe('below 2.5 °C')
-    expect(c.buckets[1].label).toBe('2.5 to 7.5 °C')
+    expect(c.buckets[1].label).toBe('2.5 to below 7.5 °C')
     expect(c.buckets[2].label).toBe('7.5 °C or more')
   })
 })
@@ -281,7 +281,7 @@ describe('labels at any scale', () => {
     })
     expect(r.buckets.map(b => b.label)).toEqual([
       'below 0.000000025',
-      '0.000000025 to 0.000000075',
+      '0.000000025 to below 0.000000075',
       '0.000000075 or more',
     ])
   })
@@ -385,8 +385,8 @@ describe('labelBuckets', () => {
   it('names the open ends and the ranges between', () => {
     expect(labelBuckets([new Decimal(0), new Decimal(5), new Decimal(10)])).toEqual([
       'below 0',
-      '0 to 5',
-      '5 to 10',
+      '0 to below 5',
+      '5 to below 10',
       '10 or more',
     ])
   })

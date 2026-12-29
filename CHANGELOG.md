@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Admins of a group invite anybody by username: they see the invitation on their start page and get a mail, as with wagers. For somebody without an account there is a link for one person, which can go by mail
 - “Enter their numbers myself”, for somebody who has the link to a wager but does not want an account now. The link goes on working: with it, they can take over the wager later
+- “Make ranges…” writes the outcomes for a number, or for years, months or days, such as “0 to below 5”, from the boundaries that you type
 - “Your friends” on the start page also takes somebody new: with a username, an email address or a link
 - Under “Account”, choose how days are written, such as 31.12.2026. It counts in texts and fields, on all your devices
 - Buttons beside a day move it by 1 or 7 days

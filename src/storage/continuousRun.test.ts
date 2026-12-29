@@ -228,8 +228,8 @@ describe('continuous run storage', () => {
     it('names the bars from the invite’s edges', () => {
       expect(barLabelsOf(locked())).toEqual([
         'below -5 °C',
-        '-5 to 0 °C',
-        '0 to 10 °C',
+        '-5 to below 0 °C',
+        '0 to below 10 °C',
         '10 °C or more',
       ])
     })

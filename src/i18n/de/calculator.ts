@@ -228,6 +228,42 @@ const calculator = {
   'Can I bet on more than two outcomes?': 'Kann ich auf mehr als zwei Antworten wetten?',
   'Yes! Brier scoring works for any number of mutually exclusive outcomes. Add up to 8 outcomes using the "Add Outcome" button.':
     'Ja! Die Brier-Bewertung geht mit beliebig vielen Antworten, die sich ausschließen. Mit „Antwort hinzufügen“ sind es hier bis zu 8.',
+  '“Make ranges…” below the outcomes writes them for you, from the boundaries, and also for years, months and days. For the score, their order does not matter: a near miss counts like a far one.':
+    '„Bereiche machen …“ unter den Ergebnissen schreibt sie für dich, aus den Grenzen, auch für Jahre, Monate und Tage. Für die Punkte zählt ihre Reihenfolge nicht: Knapp daneben zählt so viel wie weit daneben.',
+  'Make ranges…': 'Bereiche machen …',
+  'Make ranges': 'Bereiche machen',
+  'What are the ranges about?': 'Worum geht es bei den Bereichen?',
+  Numbers: 'Zahlen',
+  Years: 'Jahre',
+  Months: 'Monate',
+  Days: 'Tage',
+  Boundaries: 'Grenzen',
+  'Boundary {n}': 'Grenze {n}',
+  'With each of these days, a new range starts.':
+    'Mit jedem dieser Tage beginnt ein neuer Bereich.',
+  'With a space between them, such as {example}':
+    'Mit einem Leerzeichen dazwischen, zum Beispiel {example}',
+  'Unit of the number': 'Einheit der Zahl',
+  'Such as °C or km': 'Zum Beispiel °C oder km',
+  'Perhaps it never happens': 'Vielleicht passiert es nie',
+  'For the score, the order of the ranges does not matter: a near miss counts like a far one.':
+    'Für die Punkte zählt die Reihenfolge der Bereiche nicht: Knapp daneben zählt so viel wie weit daneben.',
+  'This replaces the present outcomes and their numbers.':
+    'Das ersetzt die jetzigen Ergebnisse und ihre Zahlen.',
+  'Use these outcomes': 'Diese Ergebnisse nehmen',
+  'Enter at least one boundary.': 'Gib mindestens eine Grenze ein.',
+  '“{text}” is a whole range. Type only the boundaries, with a space between them.':
+    '„{text}“ ist ein ganzer Bereich. Gib nur die Grenzen ein, mit einem Leerzeichen dazwischen.',
+  '“{text}” is not a number.': '„{text}“ ist keine Zahl.',
+  '“{text}” is not a year.': '„{text}“ ist kein Jahr.',
+  '“{text}” is not a month.': '„{text}“ ist kein Monat.',
+  'This day does not exist.': 'Diesen Tag gibt es nicht.',
+  'These are {n} outcomes, and there can be at most {most}.':
+    'Das sind {n} Ergebnisse, und es können höchstens {most} sein.',
+  'before {x}': 'vor {x}',
+  '{from} to {to}': '{from} bis {to}',
+  '{x} or later': '{x} oder später',
+  never: 'nie',
   'Can I wager on continuous values like temperature or a number?':
     'Kann ich auf Werte wie eine Temperatur oder eine Anzahl wetten?',
   'Yes, by dividing the range into buckets.': 'Ja, indem du den Bereich in Stücke teilst.',

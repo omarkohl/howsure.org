@@ -173,6 +173,11 @@ export const FAQ_ENTRIES = [
         </p>
         <p className="mb-3">
           {t(
+            '“Make ranges…” below the outcomes writes them for you, from the boundaries, and also for years, months and days. For the score, their order does not matter: a near miss counts like a far one.'
+          )}
+        </p>
+        <p className="mb-3">
+          {t(
             'This approach works for any continuous value—just pick bucket boundaries that capture meaningful distinctions for your wager.'
           )}
         </p>

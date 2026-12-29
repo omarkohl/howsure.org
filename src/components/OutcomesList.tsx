@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import type { Outcome, Prediction } from '../domain/wager'
 import ConfirmDialog from './ConfirmDialog'
+import RangeSheet from './RangeSheet'
 import { DEFAULT_OUTCOME_LABELS } from '../domain/defaults'
 import { Button, IconButton } from '../ui'
 import { PLAIN_FIELD } from '../ui/looks'
@@ -29,6 +30,7 @@ export default function OutcomesList({
   const [deleteConfirm, setDeleteConfirm] = useState<{ index: number; label: string } | null>(null)
   /** Whoever adds an outcome wants to write its label next */
   const [added, setAdded] = useState<string | null>(null)
+  const [isMakingRanges, setIsMakingRanges] = useState(false)
   const handleLabelChange = (index: number, label: string, previousValue: string) => {
     const updated = [...outcomes]
     const outcome = updated[index]
@@ -86,6 +88,12 @@ export default function OutcomesList({
     setDeleteConfirm(null)
   }
 
+  const replaceWithRanges = (labels: string[]) => {
+    onChange(labels.map(label => ({ id: crypto.randomUUID(), label, touched: true })))
+    onPredictionsChange?.([])
+    setIsMakingRanges(false)
+  }
+
   return (
     <div className="space-y-4">
       <div className="space-y-3">
@@ -117,11 +125,26 @@ export default function OutcomesList({
         ))}
       </div>
 
-      {!fixed && outcomes.length < 8 && (
-        <Button onClick={handleAddOutcome} look="add">
-          <PlusIcon className="h-5 w-5" />
-          {t('Add Outcome')}
-        </Button>
+      {!fixed && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {outcomes.length < 8 && (
+            <Button onClick={handleAddOutcome} look="add">
+              <PlusIcon className="h-5 w-5" />
+              {t('Add Outcome')}
+            </Button>
+          )}
+          <Button look="quiet" onClick={() => setIsMakingRanges(true)}>
+            {t('Make ranges…')}
+          </Button>
+        </div>
+      )}
+
+      {isMakingRanges && (
+        <RangeSheet
+          replacesNumbers={outcomes.some(o => o.touched) || predictions.some(p => p.touched)}
+          onDone={replaceWithRanges}
+          onClose={() => setIsMakingRanges(false)}
+        />
       )}
 
       {deleteConfirm && (

@@ -30,7 +30,7 @@ export interface CurveBucket {
   lo: Decimal | null
   /** Null for the open-ended highest bucket. */
   hi: Decimal | null
-  /** "below 0", "0 to 5", "5 or more". */
+  /** "below 0", "0 to below 5", "5 or more". */
   label: string
   probability: Decimal
 }
@@ -195,13 +195,15 @@ export function formatEdge(x: Decimal, places = 6): string {
   return x.toDecimalPlaces(places).toFixed()
 }
 
-/** "below 0", "0 to 5", "5 or more" for buckets cut by `edges`. */
+/** "below 0", "0 to below 5", "5 or more" for buckets cut by `edges`. */
 export function labelBuckets(edges: readonly Decimal[], unit = '', places = 6): string[] {
   const u = unit ? ` ${unit}` : ''
   const f = (x: Decimal) => `${formatEdge(x, places)}${u}`
   const labels: string[] = [t('below {x}', { x: f(edges[0]) })]
   for (let i = 1; i < edges.length; i++)
-    labels.push(t('{from} to {to}', { from: formatEdge(edges[i - 1], places), to: f(edges[i]) }))
+    labels.push(
+      t('{from} to below {to}', { from: formatEdge(edges[i - 1], places), to: f(edges[i]) })
+    )
   labels.push(t('{x} or more', { x: f(edges[edges.length - 1]) }))
   return labels
 }
@@ -367,7 +369,7 @@ export function barEdges(
 
 /**
  * The buckets of the bars view: their edges (`barEdges`) and their labels ("below 0", "0 to
- * 5", "5 or more"), with the unit after each number. Throws as `barEdges` does.
+ * below 5", "5 or more"), with the unit after each number. Throws as `barEdges` does.
  */
 export function barBuckets(
   min: Decimal.Value,

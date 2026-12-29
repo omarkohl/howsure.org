@@ -369,4 +369,84 @@ describe('OutcomesList', () => {
       { id: '3', label: 'X', touched: true },
     ])
   })
+
+  describe('ranges', () => {
+    const open = async (outcomes: Outcome[], onChange = vi.fn(), onPredictionsChange = vi.fn()) => {
+      render(
+        // As in the form for a prediction
+        <form onSubmit={outer}>
+          <OutcomesList
+            outcomes={outcomes}
+            predictions={emptyPredictions}
+            onChange={onChange}
+            onPredictionsChange={onPredictionsChange}
+          />
+        </form>
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Make ranges…' }))
+    }
+    const outer = vi.fn()
+    const YES_NO: Outcome[] = [
+      { id: '1', label: 'Yes' },
+      { id: '2', label: 'No' },
+    ]
+
+    it('writes the labels, and shows them before', async () => {
+      const onChange = vi.fn()
+      const onPredictionsChange = vi.fn()
+      await open(YES_NO, onChange, onPredictionsChange)
+      await userEvent.click(screen.getByRole('button', { name: 'Use these outcomes' }))
+      expect(screen.getByRole('alert')).toHaveTextContent('Enter at least one boundary.')
+      await userEvent.type(screen.getByRole('textbox', { name: /^Unit/ }), '°C')
+      await userEvent.type(screen.getByRole('textbox', { name: 'Boundaries' }), '0 5')
+      const labels = ['below 0 °C', '0 to below 5 °C', '5 °C or more']
+      expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual(labels)
+      expect(screen.queryByText(/This replaces/)).toBeNull()
+      await userEvent.type(screen.getByRole('textbox', { name: 'Boundaries' }), '{Enter}')
+      expect(onChange).toHaveBeenCalledWith(
+        labels.map(label => ({ id: expect.any(String), label, touched: true }))
+      )
+      expect(onPredictionsChange).toHaveBeenCalledWith([])
+      expect(outer).not.toHaveBeenCalled()
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    it('has “never” for years, and warns if something is lost', async () => {
+      await open([{ id: '1', label: 'Soon', touched: true }, YES_NO[1]])
+      expect(screen.getByText(/This replaces/)).toBeVisible()
+      await userEvent.click(screen.getByRole('button', { name: 'Years' }))
+      await userEvent.type(screen.getByRole('textbox', { name: 'Boundaries' }), '2027 2028')
+      const last = () => screen.getAllByRole('listitem').slice(-1)[0]
+      expect(last()).toHaveTextContent('never')
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Perhaps it never happens' }))
+      expect(last()).toHaveTextContent('2028 or later')
+    })
+
+    it('says at once why there are no outcomes any more', async () => {
+      await open(YES_NO)
+      const boundaries = screen.getByRole('textbox', { name: 'Boundaries' })
+      await userEvent.type(boundaries, '1 2 3 4 5 6 7 -')
+      expect(screen.queryByRole('alert')).toBeNull()
+      await userEvent.type(boundaries, '{Backspace}8')
+      expect(screen.getByRole('alert')).toHaveTextContent(/These are 9 outcomes.*at most 8/)
+      await userEvent.type(boundaries, '{Backspace}')
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.getAllByRole('listitem')).toHaveLength(8)
+    })
+
+    it('takes months', async () => {
+      await open(YES_NO)
+      await userEvent.click(screen.getByRole('button', { name: 'Months' }))
+      await userEvent.type(screen.getByRole('textbox', { name: 'Boundaries' }), '3/2027 6/2027')
+      expect(screen.getAllByRole('listitem')[1]).toHaveTextContent(/^Mar\w* 2027 to May 2027$/)
+    })
+
+    it('offers one more day after each one', async () => {
+      await open(YES_NO)
+      await userEvent.click(screen.getByRole('button', { name: 'Days' }))
+      await userEvent.type(screen.getByLabelText('Boundary 1'), '2027-03-01')
+      expect(screen.getByLabelText('Boundary 2')).toHaveValue('')
+      expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    })
+  })
 })

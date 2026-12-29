@@ -819,7 +819,7 @@ describe('ElicitPage FAQ', () => {
         screen
           .getAllByRole('textbox', { name: /, percent$/ })
           .map(f => (f as HTMLInputElement).labels![0].textContent)
-      ).toEqual(['below 0 °C, percent', '0 to 10 °C, percent', '10 °C or more, percent'])
+      ).toEqual(['below 0 °C, percent', '0 to below 10 °C, percent', '10 °C or more, percent'])
       expect(screen.queryByRole('button', { name: 'Draw a curve instead' })).toBeNull()
       expect(screen.queryByRole('button', { name: 'Change the range' })).toBeNull()
       expect(screen.getByRole('heading', { name: 'Draw your distribution' })).toHaveFocus()

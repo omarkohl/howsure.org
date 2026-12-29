@@ -28,6 +28,7 @@ Bets can have up to 8 outcomes with the default being 2, Yes and No.
   - Fun/non-monetary options: "Cookies", "Hugs", "I was wrong"
   - "Other" option (user documents details in the Details field)
 - **Outcomes**: Add or remove outcomes with inline-editable labels
+  - “Make ranges…” writes the labels for a number, years, months or days from the boundaries (`src/domain/ranges.ts`): the first and the last range are open, a boundary belongs to the range that starts with it, "never" is optional, at most 8 outcomes. It only writes labels: no data model, no automatic result, no effect on the scoring
 - **Predictions**: For each participant and outcome, specify their personal prediction (0-100%, supporting two decimal places).
   - Slider adjusts in whole percentage points (1% increments)
   - Text input allows two decimal places (e.g., 33.33%)
