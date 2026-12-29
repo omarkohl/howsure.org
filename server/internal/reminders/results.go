@@ -108,11 +108,12 @@ func (q *Queue) resultMessage(m store.ProposalMail, token string) mail.Message {
 		Subject: subject,
 		Body: fmt.Sprintf(language.Of(
 			"%s %s.\n\n"+
-				"See it, and say whether you agree:\n%s/wagers/%s\n\n%s\n\n"+
-				"To get no more mails about results and other questions, open this link:\n%[3]s/results#%[6]s\n",
+				"See it, and say whether you agree:\n%s/wagers/%s\n\n%s\n",
 			"%s %s.\n\n"+
-				"Sieh es dir an, und sag, ob du zustimmst:\n%s/wagers/%s\n\n%s\n\n"+
-				"Um keine Mails über Ergebnisse und andere Fragen mehr zu bekommen, öffne diesen Link:\n%[3]s/results#%[6]s\n"),
-			sender, about, q.baseURL, m.ClaimID, silence, token),
+				"Sieh es dir an, und sag, ob du zustimmst:\n%s/wagers/%s\n\n%s\n"),
+			sender, about, q.baseURL, m.ClaimID, silence) + mail.Footer(language, q.baseURL, mail.HasAccount(language),
+			mail.TurnedOffWith(language, language.Of("mails about results and other questions", "Mails über Ergebnisse und andere Fragen"),
+				q.baseURL+"/results#"+token)),
+		Unsubscribe: UnsubscribeURL(q.baseURL, "results", token),
 	}
 }

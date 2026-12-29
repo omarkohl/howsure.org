@@ -4,11 +4,14 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
+	"slices"
 	"time"
 
 	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/groups"
+	"github.com/omarkohl/howsure.org/server/internal/reminders"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
 
@@ -102,12 +105,41 @@ func (a *API) turnRemindersOff(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) turnInvitationMailsOff(w http.ResponseWriter, r *http.Request) {
-	turnOff(w, r, func(ctx context.Context, token string) error {
-		if auth.IsAboutAddress(token) { // a mail that a user has sent to an address
-			return a.Auth.RefuseLinks(ctx, token)
-		}
-		return a.InvitationMails.TurnOff(ctx, token)
-	})
+	turnOff(w, r, a.invitationMailsOff)
+}
+
+func (a *API) invitationMailsOff(ctx context.Context, token string) error {
+	if auth.IsAboutAddress(token) { // a mail that a user has sent to an address
+		return a.Auth.RefuseLinks(ctx, token)
+	}
+	return a.InvitationMails.TurnOff(ctx, token)
+}
+
+// unsubscribe is for the button of a mail program (RFC 8058): the token is in the address, and the body says nothing
+// new. Only the pattern of an address gets into the log.
+func (a *API) unsubscribe(w http.ResponseWriter, r *http.Request) {
+	off, ok := map[string]func(context.Context, string) error{
+		"reminders":   a.Reminders.TurnOff,
+		"invitations": a.invitationMailsOff,
+		"results":     a.ResultMails.TurnOff,
+	}[r.PathValue("kind")]
+	if !ok {
+		fail(w, r, reminders.ErrOver)
+		return
+	}
+	answerDone(w, r, off(r.Context(), r.PathValue("token")))
+}
+
+// showUnsubscribe is for a mail program that only opens the address. It turns nothing off, as programs that look for
+// viruses open addresses too, but leads to the page that asks.
+func (a *API) showUnsubscribe(w http.ResponseWriter, r *http.Request) {
+	kind := r.PathValue("kind")
+	if !slices.Contains([]string{"reminders", "invitations", "results"}, kind) {
+		fail(w, r, reminders.ErrOver)
+		return
+	}
+	w.Header().Set("Location", a.BaseURL+"/"+kind+"#"+url.PathEscape(r.PathValue("token")))
+	w.WriteHeader(http.StatusSeeOther)
 }
 
 func (a *API) turnResultMailsOff(w http.ResponseWriter, r *http.Request) {

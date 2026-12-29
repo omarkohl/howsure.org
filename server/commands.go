@@ -123,10 +123,11 @@ func testMail(ctx context.Context, cfg config, to string, out io.Writer) error {
 	message := mail.Message{
 		To:      to,
 		Subject: "Test mail from HowSure",
-		Body:    "The mails of " + cfg.baseURL + " reach you.\n",
+		Body: "The mails of " + cfg.baseURL + " reach you.\n" + mail.Footer("en", cfg.baseURL,
+			"whoever runs the site has tested its mails", "This was only one mail."),
 	}
 	if cfg.mailDir != "" {
-		folder, err := mail.NewFolder(cfg.mailDir, cfg.mailFrom)
+		folder, err := mail.NewFolder(cfg.mailDir, cfg.from())
 		if err != nil {
 			return err
 		}
@@ -136,7 +137,7 @@ func testMail(ctx context.Context, cfg config, to string, out io.Writer) error {
 		_, err = fmt.Fprintf(out, "Not sent, but written to the folder %s, as HOWSURE_MAIL_DIR is set.\n", cfg.mailDir)
 		return err
 	}
-	if err := mail.NewSMTP(*cfg.smtp, cfg.mailFrom).Try(ctx, message); err != nil {
+	if err := mail.NewSMTP(*cfg.smtp, cfg.from()).Try(ctx, message); err != nil {
 		return err
 	}
 	_, err := fmt.Fprintf(out, "The mail server %s has taken the mail. If it does not arrive, look in the spam folder.\n", cfg.smtp.Address())

@@ -69,8 +69,10 @@ func TestInvitationMail(t *testing.T) {
 		Body: "The user omar invites you to a wager on HowSure.\n\n" +
 			"See what it is about, and join or decline:\n" + s.url + "/join#" + *c.Waiting.Invitations[0].Token + "\n\n" +
 			"This link works until 22 January 2027, 08:00 UTC.\n\n" +
-			"If you do not know omar, ignore this mail. You can block people in your account.\n\n" +
-			"To get no more mails about invitations, open this link:\n" + s.url + "/invitations#" + off[1] + "\n",
+			"If you do not know omar, ignore this mail. You can block people in your account.\n" +
+			mail.Footer("en", s.url, "you have an account there",
+				mail.TurnedOffWith("en", "mails about invitations", s.url+"/invitations#"+off[1])),
+		Unsubscribe: s.url + "/api/unsubscribe/invitations/" + off[1],
 	}); mails[1] != want {
 		t.Errorf("got %+v\nwant %+v", mails[1], want)
 	}

@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-var sender = &mail.Address{Name: "HowSure", Address: "hello@howsure.example"}
+var sender = From{Address: &mail.Address{Name: "HowSure", Address: "hello@howsure.example"}}
 
 func parse(t *testing.T, raw []byte) (*mail.Message, string) {
 	t.Helper()
@@ -46,6 +46,26 @@ func TestComposedMessageCanBeRead(t *testing.T) {
 	}
 	if want := "A line = a line\r\n" + long + "\r\n"; body != want {
 		t.Errorf("body %q, want %q", body, want)
+	}
+}
+
+func TestAnswersAndUnsubscribing(t *testing.T) {
+	m, _ := parse(t, compose(sender, Message{To: "omar@example.org"}, time.Unix(0, 0)))
+	for _, name := range []string{"Reply-To", "List-Unsubscribe", "List-Unsubscribe-Post"} {
+		if value, found := m.Header[name]; found {
+			t.Errorf("%s: %q", name, value)
+		}
+	}
+	from := From{sender.Address, &mail.Address{Name: "Ada", Address: "ada@howsure.example"}}
+	m, _ = parse(t, compose(from, Message{To: "omar@example.org", Unsubscribe: "https://howsure.example/api/x"}, time.Unix(0, 0)))
+	for name, want := range map[string]string{
+		"Reply-To":              `"Ada" <ada@howsure.example>`,
+		"List-Unsubscribe":      "<https://howsure.example/api/x>",
+		"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+	} {
+		if got := m.Header.Get(name); got != want {
+			t.Errorf("%s: %q, want %q", name, got, want)
+		}
 	}
 }
 

@@ -695,6 +695,79 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/unsubscribe/{kind}/{token}': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description reminders, invitations or results */
+        kind: string
+        token: string
+      }
+      cookie?: never
+    }
+    /**
+     * Lead to the page that turns the mails off
+     * @description For mail programs that only open the address in `List-Unsubscribe`. It changes nothing.
+     */
+    get: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /** @description reminders, invitations or results */
+          kind: string
+          token: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description The page of the link in the mail */
+        303: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    /**
+     * Turn mails off with the button of a mail program
+     * @description The address is in the header `List-Unsubscribe` of these mails (RFC 8058). It works like the link in
+     *     the mail, without a login and also from other sites. The body does not matter.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path: {
+          /** @description reminders, invitations or results */
+          kind: string
+          token: string
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description No more mails of this kind */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/tasks': {
     parameters: {
       query?: never

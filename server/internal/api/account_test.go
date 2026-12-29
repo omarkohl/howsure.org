@@ -103,7 +103,7 @@ func TestChangeTheAddress(t *testing.T) {
 	if got := b.me().Email; got != "omar@example.org" {
 		t.Errorf("changed to %s before the code", got)
 	}
-	if text := s.lastText("new@example.org"); strings.Contains(text, "http") || strings.Contains(text, "omar") {
+	if text := s.lastText("new@example.org"); strings.Contains(text, "#") || strings.Contains(text, "omar") {
 		t.Errorf("mail to an address that nobody has proved: %s", text)
 	}
 	key := b.key()

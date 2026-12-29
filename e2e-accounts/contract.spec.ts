@@ -27,7 +27,7 @@ test('the server answers every request as in openapi.yaml', async ({
     data?: object,
     browser = request
   ): Promise<APIResponse> => {
-    const response = await browser.fetch(`/api${path}`, { method, data })
+    const response = await browser.fetch(`/api${path}`, { method, data, maxRedirects: 0 })
     const status = response.status()
     expect(problemsWith(method, response.url(), status, await response.text())).toBeNull()
     ;(status < 400 ? succeeded : failed).add(`${method} ${pathOf(response.url())}`)
@@ -47,6 +47,8 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/reminders/off', { token: 'unknown' })
   await send('POST', '/invitations/off', { token: 'unknown' })
   await send('POST', '/results/off', { token: 'unknown' })
+  await send('POST', '/unsubscribe/results/unknown')
+  await send('GET', '/unsubscribe/others/unknown')
   await send('GET', '/payments')
   await send('GET', '/people')
   await send('GET', '/blocks')
@@ -207,6 +209,10 @@ test('the server answers every request as in openapi.yaml', async ({
     email: `guest-${username}@example.org`,
   })
   await send('POST', '/links/mail', { token: 'unknown', email: 'nobody@example.org' })
+  const { text: mailToGuest } = await readMail(`guest-${username}@example.org`)
+  const unsubscribe = `/unsubscribe/invitations/${mailToGuest.trim().split('/invitations#')[1]}`
+  await send('GET', unsubscribe)
+  await send('POST', unsubscribe)
   await send('POST', '/guests/accept', { token: forGuest.token }) // the owner
   await send('POST', '/guests/decline', { token: forGuest.token }) // the owner
   const wrong = await (await send('POST', '/guests/link', { name: guest.name })).json()

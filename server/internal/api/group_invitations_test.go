@@ -266,8 +266,9 @@ func TestMailAboutAnInvitationToAGroup(t *testing.T) {
 	want := "The user omar invites you to a group on HowSure.\n\n" +
 		"See which one, and join or decline:\n" + s.url + "/groups/join#invitation=1\n\n" +
 		"This invitation works until 22 January 2027, 08:00 UTC.\n\n" +
-		"If you do not know omar, ignore this mail. You can block people in your account.\n\n" +
-		"To get no more mails about invitations, open this link:\n" + s.url + "/invitations#" + off + "\n"
+		"If you do not know omar, ignore this mail. You can block people in your account.\n" +
+		mail.Footer("en", s.url, "you have an account there",
+			mail.TurnedOffWith("en", "mails about invitations", s.url+"/invitations#"+off))
 	if m.Subject != "omar invites you to a group" || m.Body != want {
 		t.Errorf("got %s\n%s\nwant %s", m.Subject, m.Body, want)
 	}

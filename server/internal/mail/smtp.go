@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/mail"
 	"net/smtp"
 	"net/textproto"
 	"regexp"
@@ -45,14 +44,14 @@ func (s Server) Address() string { return net.JoinHostPort(s.Host, strconv.Itoa(
 // SMTP hands messages to a mail server.
 type SMTP struct {
 	server Server
-	from   *mail.Address
+	from   From
 	tls    *tls.Config
 	dial   func(ctx context.Context, network, address string) (net.Conn, error)
 	// timeout is for the whole mail
 	timeout time.Duration
 }
 
-func NewSMTP(server Server, from *mail.Address) *SMTP {
+func NewSMTP(server Server, from From) *SMTP {
 	return &SMTP{
 		server: server,
 		from:   from,
@@ -127,7 +126,7 @@ func (s *SMTP) send(ctx context.Context, m Message) error {
 	if err != nil {
 		return err
 	}
-	_, domain, _ := strings.Cut(s.from.Address, "@")
+	_, domain, _ := strings.Cut(s.from.Address.Address, "@")
 	if err := client.Hello(domain); err != nil {
 		return err
 	}
@@ -141,7 +140,7 @@ func (s *SMTP) send(ctx context.Context, m Message) error {
 			return err
 		}
 	}
-	if err := client.Mail(s.from.Address); err != nil {
+	if err := client.Mail(s.from.Address.Address); err != nil {
 		return err
 	}
 	if err := client.Rcpt(m.To); hasNoMailbox(err) {

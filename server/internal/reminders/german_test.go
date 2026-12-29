@@ -29,7 +29,8 @@ func TestMailsAreInTheLanguageOfWhoGetsThem(t *testing.T) {
 		"English": {q.resultMessage(store.ProposalMail{Kind: "result", Sender: "bob", IsReminder: true}, "OFF"),
 			"Reminder: do you agree with the result of your wager?", "The user bob has said"},
 	} {
-		if c.message.Subject != c.subject || !strings.Contains(c.message.Body, c.body) || strings.Contains(c.message.Body, "%!") {
+		if c.message.Subject != c.subject || !strings.Contains(c.message.Body, c.body) || strings.Contains(c.message.Body, "%!") ||
+			!strings.Contains(c.message.Body, "https://x.example/privacy\n") || !strings.HasSuffix(c.message.Unsubscribe, "/OFF") {
 			t.Errorf("%s: %s\n%s", name, c.message.Subject, c.message.Body)
 		}
 	}

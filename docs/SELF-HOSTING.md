@@ -149,8 +149,8 @@ header in which the first one puts it, and let nobody reach the second one direc
   without encryption or with a wrong certificate. For `none`, see [below](#a-mail-relay-of-your-own).
 - Write the password between single quotes in `howsure.env`, so that Docker does not change characters such as `$`
   and `#`. In the password itself, `'` becomes `\'`.
-- Use a sender that the mail account may use, and set up SPF and DKIM for its domain as your provider
-  describes. Without them many mails end up as spam, and then people cannot log in.
+- Use a sender that the mail account may use. See also [below](#so-that-mails-are-not-taken-for-spam).
+- Whoever answers a mail reaches `HOWSURE_CONTACT`, or the sender if that is not set.
 - The server sends at most 500 mails a day: codes, reminders, and mails about invitations and proposed results.
 
 This sends a test mail, also while the server is running. If the mail server refuses it, you see its answer:
@@ -158,6 +158,24 @@ This sends a test mail, also while the server is running. If the mail server ref
 ```bash
 docker compose run --rm howsure test-mail you@example.org
 ```
+
+### So that mails are not taken for spam
+
+If mails end up as spam, people cannot log in. Nothing guarantees that they do not, but this helps:
+
+- Take a sender in the domain of the site: `hello@howsure.example` for `https://howsure.example`.
+- Set up SPF and DKIM for this domain, as your provider describes. DKIM should also sign the headers `List-Unsubscribe`
+  and `List-Unsubscribe-Post`: only then do some mail programs show a button to unsubscribe. Most providers do so.
+- Add a DMARC record. Start with `v=DMARC1; p=none; rua=mailto:you@howsure.example`, which only sends you reports. When
+  these show that your own mails pass, change to `p=quarantine`, and later to `p=reject`.
+- Use a provider for transactional mails, and not one for newsletters or your private mailbox. Look now and then
+  which mails came back (bounces): many of them harm the domain.
+- Send a mail to the address that [mail-tester.com](https://www.mail-tester.com) shows, with `test-mail` as above, and read what
+  it finds. [Google Postmaster Tools](https://postmaster.google.com) shows what Gmail thinks of your domain.
+
+The button to unsubscribe calls an address under `/api/unsubscribe/`, with a secret in it that only turns mails off.
+The server does not write it into its log. If your reverse proxy logs the addresses of requests, leave out this path or
+delete the log soon.
 
 ### A mail relay of your own
 

@@ -1283,6 +1283,12 @@ no part of the wager: the owner can always change it.
 - The mail about an invitation has the link `/join#<token>`, and one that turns such mails off without a login,
   for 90 days (`/invitations#<token>`, after a click there, as with reminders). A change of the address ends the
   second one, but not the first: it is the link that the inviter has too.
+- Every mail ends with `mail.Footer`: what the site is, why the person got the mail, privacy, contact, and last how to turn
+  such mails off, or that this is not possible. Codes are safe to ignore; mails about the security of an account do not say so.
+- Mails that can be turned off have `List-Unsubscribe` and `List-Unsubscribe-Post` (RFC 8058) with
+  `/api/unsubscribe/<kind>/<token>`. A POST turns them off, also from another site. A GET only leads to the page of the link in
+  the mail, as virus scanners open addresses. The token is the one of that link. The log has only the pattern of the address.
+- `Reply-To` is `HOWSURE_CONTACT`.
 - 20 invitations per day and user, links and renewed ones included, whatever becomes of them. All mails that one
   user causes to others: 50 per day. All mails that one person gets because of others: 10 per day, from however
   many accounts. Beyond that, or if the site has no more mails for the day, the item is only on the start page; only

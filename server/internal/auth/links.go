@@ -164,11 +164,13 @@ func linkMail(address, sender, baseURL, token string, l Link, language mail.Lang
 		Subject: subject,
 		Body: fmt.Sprintf(what, sender) + "\n" + l.URL + "\n\n" + fmt.Sprintf(language.Of(
 			"This link is only for you. It works until %s UTC.\n\n"+
-				"If you do not know %s, ignore this mail.\n\n"+
-				"To get no more invitations from anybody, open this link:\n%s/invitations#%s\n",
+				"If you do not know %s, ignore this mail.\n",
 			"Dieser Link ist nur für dich. Er funktioniert bis %s UTC.\n\n"+
-				"Wenn du %s nicht kennst, ignoriere diese Mail.\n\n"+
-				"Um von niemandem mehr Einladungen zu bekommen, öffne diesen Link:\n%s/invitations#%s\n"),
-			language.Day(until)+until.Format(", 15:04"), sender, baseURL, token),
+				"Wenn du %s nicht kennst, ignoriere diese Mail.\n"),
+			language.Day(until)+until.Format(", 15:04"), sender) + mail.Footer(language, baseURL,
+			language.Of("a user has typed your address", "jemand dort deine Adresse eingetippt hat"),
+			language.Of("To get no more invitations from anybody, open this link:\n", "Um von niemandem mehr Einladungen zu bekommen, öffne diesen Link:\n")+
+				baseURL+"/invitations#"+token),
+		Unsubscribe: baseURL + "/api/unsubscribe/invitations/" + token, // see reminders.UnsubscribeURL
 	}
 }

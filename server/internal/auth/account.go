@@ -61,7 +61,7 @@ func (a *Auth) AskNewAddress(ctx context.Context, user store.User, address, id, 
 		if taken {
 			return takenMail(address, a.baseURL, language)
 		}
-		return newAddressMail(address, code, language)
+		return newAddressMail(address, code, a.baseURL, language)
 	})
 }
 
@@ -80,11 +80,11 @@ func presentAddressMail(address, code, baseURL string, language mail.Language) m
 				"Adresse einen Code.\n\n"+
 				"Wenn du diese Mail nicht angefordert hast, gib den Code niemandem: Jemand benutzt ein Gerät, auf "+
 				"dem du angemeldet bist. Melde dich auf allen Geräten ab:\n"+baseURL+"/account\n",
-		),
+		) + mail.Footer(language, baseURL, mail.HasAccount(language), mail.AboutSecurity(language)),
 	}
 }
 
-func newAddressMail(address, code string, language mail.Language) mail.Message {
+func newAddressMail(address, code, baseURL string, language mail.Language) mail.Message {
 	return mail.Message{
 		To:      address,
 		Subject: codeSubject(code, language),
@@ -95,7 +95,7 @@ func newAddressMail(address, code string, language mail.Language) mail.Message {
 			"Dein Code, um diese Adresse für dein Konto bei HowSure zu verwenden: "+code+"\n\n"+
 				"Gib ihn innerhalb von 15 Minuten dort ein, wo du ihn angefordert hast. Er funktioniert einmal.\n\n"+
 				"Wenn du diese Mail nicht angefordert hast, ignoriere sie. Ohne den Code ändert sich nichts.\n",
-		),
+		) + mail.Footer(language, baseURL, typedThere(language), mail.SafeToIgnore(language)),
 	}
 }
 
@@ -114,7 +114,7 @@ func takenMail(address, baseURL string, language mail.Language) mail.Message {
 				"Um die Adresse dort zu verwenden, melde dich zuerst hier mit ihr an, und lösche dieses Konto oder "+
 				"gib ihm eine andere Adresse:\n"+baseURL+"/account\n\n"+
 				"Wenn du das nicht warst, ignoriere diese Mail. Es hat sich nichts geändert.\n",
-		),
+		) + mail.Footer(language, baseURL, mail.HasAccount(language), mail.AboutSecurity(language)),
 	}
 }
 
@@ -207,7 +207,7 @@ func operatorMail(address, baseURL string, language mail.Language) mail.Message 
 			"Wer "+baseURL+" betreibt, hat die E-Mail-Adresse deines Kontos dort geändert, weil jemand darum gebeten "+
 				"hat. Mit dieser Adresse kannst du dich dort nicht mehr anmelden, und alle Geräte sind abgemeldet.\n\n"+
 				"Wenn du das nicht warst, melde dich sofort:\n"+baseURL+"/contact\n",
-		),
+		) + mail.Footer(language, baseURL, mail.HasAccount(language), mail.AboutSecurity(language)),
 	}
 }
 
@@ -231,7 +231,7 @@ func changedMail(address, baseURL string, language mail.Language) mail.Message {
 				"Wenn du das nicht warst, hat jemand ein Gerät benutzt, auf dem du angemeldet bist, und einen Code "+
 				"aus diesem Postfach. Ändere das Passwort des Postfachs, und bitte die Person um Hilfe, die diese "+
 				"Seite betreibt:\n"+baseURL+"/contact\n",
-		),
+		) + mail.Footer(language, baseURL, mail.HasAccount(language), mail.AboutSecurity(language)),
 	}
 }
 
@@ -258,7 +258,7 @@ func deletionMail(address, code, baseURL string, language mail.Language) mail.Me
 				"gelöscht, und niemand kann es zurückholen.\n\n"+
 				"Wenn du diese Mail nicht angefordert hast, benutzt jemand ein Gerät, auf dem du angemeldet bist. "+
 				"Melde dich auf allen Geräten ab:\n"+baseURL+"/account\n",
-		),
+		) + mail.Footer(language, baseURL, mail.HasAccount(language), mail.AboutSecurity(language)),
 	}
 }
 

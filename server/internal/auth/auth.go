@@ -119,7 +119,7 @@ func (a *Auth) StartLogin(ctx context.Context, address, client string, language 
 	token := rand.Text()
 	c := store.Confirmation{Purpose: purposeLogin, Email: address, TokenHash: hash(token)}
 	return a.sendCode(ctx, client, c, func(code string) mail.Message {
-		return loginMail(address, code, a.baseURL+"/login#"+token, language)
+		return loginMail(address, code, a.baseURL, token, language)
 	})
 }
 
@@ -172,7 +172,8 @@ func (a *Auth) sendCode(ctx context.Context, client string, c store.Confirmation
 	return c.ID, nil
 }
 
-func loginMail(address, code, link string, language mail.Language) mail.Message {
+func loginMail(address, code, baseURL, token string, language mail.Language) mail.Message {
+	link := baseURL + "/login#" + token
 	return mail.Message{
 		To:      address,
 		Subject: codeSubject(code, language),
@@ -185,8 +186,13 @@ func loginMail(address, code, link string, language mail.Language) mail.Message 
 				"Oder öffne diesen Link, auf einem beliebigen Gerät:\n"+link+"\n\n"+
 				"Verwende eines davon innerhalb von 15 Minuten. Es funktioniert einmal.\n\n"+
 				"Wenn du diese Mail nicht angefordert hast, ignoriere sie. Ohne sie kann sich niemand anmelden.\n",
-		),
+		) + mail.Footer(language, baseURL, typedThere(language), mail.SafeToIgnore(language)),
 	}
+}
+
+// typedThere is why whoever has perhaps no account gets a code.
+func typedThere(language mail.Language) string {
+	return language.Of("somebody, probably you, has typed this address there", "jemand, wahrscheinlich du, diese Adresse dort eingetippt hat")
 }
 
 func codeSubject(code string, language mail.Language) string {

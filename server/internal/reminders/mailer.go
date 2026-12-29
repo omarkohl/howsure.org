@@ -113,6 +113,11 @@ func (r *mailer) turnOff(ctx context.Context, fn func(*store.Tx) error) error {
 	return err
 }
 
+// UnsubscribeURL turns the mails of a kind off with a POST, for the button of a mail program.
+func UnsubscribeURL(baseURL, kind, token string) string {
+	return baseURL + "/api/unsubscribe/" + kind + "/" + token
+}
+
 func hash(token string) []byte {
 	sum := sha256.Sum256([]byte(token))
 	return sum[:]

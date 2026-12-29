@@ -335,6 +335,31 @@ paths:
           description: No more reminders for the person who got the mail
         default: { $ref: '#/components/responses/Error' }
 
+  /unsubscribe/{kind}/{token}:
+    parameters:
+      - name: kind
+        in: path
+        required: true
+        schema: { type: string }
+        description: reminders, invitations or results
+      - { name: token, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Lead to the page that turns the mails off
+      description: For mail programs that only open the address in `List-Unsubscribe`. It changes nothing.
+      responses:
+        '303':
+          description: The page of the link in the mail
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      summary: Turn mails off with the button of a mail program
+      description: |
+        The address is in the header `List-Unsubscribe` of these mails (RFC 8058). It works like the link in
+        the mail, without a login and also from other sites. The body does not matter.
+      responses:
+        '204':
+          description: No more mails of this kind
+        default: { $ref: '#/components/responses/Error' }
+
   /tasks:
     parameters:
       - { $ref: '#/components/parameters/Account' }

@@ -89,14 +89,13 @@ func (q *Queue) invitationMessage(m store.InvitationMail, token string) mail.Mes
 			"The user %s invites you to a wager on HowSure.\n\n"+
 				"See what it is about, and join or decline:\n%s/join#%s\n\n"+
 				"This link works until %s UTC.\n\n"+
-				"If you do not know %[1]s, ignore this mail. You can block people in your account.\n\n"+
-				"To get no more mails about invitations, open this link:\n%[2]s/invitations#%[5]s\n",
+				"If you do not know %[1]s, ignore this mail. You can block people in your account.\n",
 			"%s lädt dich auf HowSure zu einer Wette ein.\n\n"+
 				"Sieh nach, worum es geht, und mach mit oder lehne ab:\n%s/join#%s\n\n"+
 				"Dieser Link funktioniert bis %s UTC.\n\n"+
-				"Wenn du %[1]s nicht kennst, ignoriere diese Mail. In deinem Konto kannst du Leute blockieren.\n\n"+
-				"Um keine Mails über Einladungen mehr zu bekommen, öffne diesen Link:\n%[2]s/invitations#%[5]s\n"),
-			m.Sender, q.baseURL, m.Token, language.Day(until)+until.Format(", 15:04"), token),
+				"Wenn du %[1]s nicht kennst, ignoriere diese Mail. In deinem Konto kannst du Leute blockieren.\n"),
+			m.Sender, q.baseURL, m.Token, language.Day(until)+until.Format(", 15:04")) + q.invitationFooter(language, token),
+		Unsubscribe: UnsubscribeURL(q.baseURL, "invitations", token),
 	}
 }
 
@@ -111,15 +110,19 @@ func (q *Queue) groupInvitationMessage(m store.InvitationMail, token string) mai
 			"The user %s invites you to a group on HowSure.\n\n"+
 				"See which one, and join or decline:\n%s/groups/join#invitation=%d\n\n"+
 				"This invitation works until %s UTC.\n\n"+
-				"If you do not know %[1]s, ignore this mail. You can block people in your account.\n\n"+
-				"To get no more mails about invitations, open this link:\n%[2]s/invitations#%[5]s\n",
+				"If you do not know %[1]s, ignore this mail. You can block people in your account.\n",
 			"%s lädt dich auf HowSure in eine Gruppe ein.\n\n"+
 				"Sieh nach, in welche, und tritt bei oder lehne ab:\n%s/groups/join#invitation=%d\n\n"+
 				"Diese Einladung funktioniert bis %s UTC.\n\n"+
-				"Wenn du %[1]s nicht kennst, ignoriere diese Mail. In deinem Konto kannst du Leute blockieren.\n\n"+
-				"Um keine Mails über Einladungen mehr zu bekommen, öffne diesen Link:\n%[2]s/invitations#%[5]s\n"),
-			m.Sender, q.baseURL, m.InvitationID, language.Day(until)+until.Format(", 15:04"), token),
+				"Wenn du %[1]s nicht kennst, ignoriere diese Mail. In deinem Konto kannst du Leute blockieren.\n"),
+			m.Sender, q.baseURL, m.InvitationID, language.Day(until)+until.Format(", 15:04")) + q.invitationFooter(language, token),
+		Unsubscribe: UnsubscribeURL(q.baseURL, "invitations", token),
 	}
+}
+
+func (q *Queue) invitationFooter(language mail.Language, token string) string {
+	return mail.Footer(language, q.baseURL, mail.HasAccount(language),
+		mail.TurnedOffWith(language, language.Of("mails about invitations", "Mails über Einladungen"), q.baseURL+"/invitations#"+token))
 }
 
 // keepGroupInvitations is how long the admins see that somebody has not joined.

@@ -20,6 +20,16 @@ import (
 // Message has a plain email address in To, without a name.
 type Message struct {
 	To, Subject, Body string
+	// Unsubscribe is an address of this site that turns such mails off with a POST, so that mail programs can offer a
+	// button for it (RFC 8058). Empty for mails that cannot be turned off.
+	Unsubscribe string
+}
+
+// From is who all mails come from.
+type From struct {
+	*mail.Address
+	// ReplyTo is who reads the answers; nil if that is the same address
+	ReplyTo *mail.Address
 }
 
 type Sender interface {
@@ -35,10 +45,10 @@ var (
 )
 
 // compose returns the message with its headers, ready to send.
-func compose(from *mail.Address, m Message, now time.Time) []byte {
-	_, domain, _ := strings.Cut(from.Address, "@")
+func compose(from From, m Message, now time.Time) []byte {
+	_, domain, _ := strings.Cut(from.Address.Address, "@")
 	var b bytes.Buffer
-	for _, header := range [][2]string{
+	headers := [][2]string{
 		{"From", from.String()},
 		{"To", (&mail.Address{Address: m.To}).String()},
 		// Also encodes line breaks, which would start a new header
@@ -49,7 +59,16 @@ func compose(from *mail.Address, m Message, now time.Time) []byte {
 		{"MIME-Version", "1.0"},
 		{"Content-Type", "text/plain; charset=utf-8"},
 		{"Content-Transfer-Encoding", "quoted-printable"},
-	} {
+	}
+	if from.ReplyTo != nil {
+		headers = append(headers, [2]string{"Reply-To", from.ReplyTo.String()})
+	}
+	if m.Unsubscribe != "" {
+		headers = append(headers,
+			[2]string{"List-Unsubscribe", "<" + m.Unsubscribe + ">"},
+			[2]string{"List-Unsubscribe-Post", "List-Unsubscribe=One-Click"})
+	}
+	for _, header := range headers {
 		fmt.Fprintf(&b, "%s: %s\r\n", header[0], header[1])
 	}
 	b.WriteString("\r\n")
@@ -62,10 +81,10 @@ func compose(from *mail.Address, m Message, now time.Time) []byte {
 // Folder writes each message into a file instead of sending it, for development and tests.
 type Folder struct {
 	dir  string
-	from *mail.Address
+	from From
 }
 
-func NewFolder(dir string, from *mail.Address) (*Folder, error) {
+func NewFolder(dir string, from From) (*Folder, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("mail folder: %w", err)
 	}

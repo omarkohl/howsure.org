@@ -2,9 +2,12 @@ package api
 
 import (
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/omarkohl/howsure.org/server/internal/mail"
 )
 
 func (s *site) mailsTo(address string) (texts []string) {
@@ -116,4 +119,45 @@ func TestFewCodesADay(t *testing.T) {
 		s.wait(time.Hour + time.Second)
 	}
 	s.browser().send("POST", "/api/login", `{"email":"victim@example.org"}`).wantError(t, 429, "too_many_mails")
+}
+
+// The button of a mail program does the same as the link in the mail.
+func TestUnsubscribe(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	omar.offer(omar.create(rain), roundWith(baani, byName("devi")))
+	invitation := s.wantPosted("devi")[0]
+	c := omar.create(rain)
+	omar.offer(c, roundWith(baani, byLink("Zoe")))
+	link := omar.guestLink("Baani")
+	omar.mail(link, "zoe@example.org").want(t, 204, "")
+	s.auth.Wait()
+	guest := s.mails[len(s.mails)-1]
+
+	for _, m := range []mail.Message{invitation, guest} {
+		path, found := strings.CutPrefix(m.Unsubscribe, s.url)
+		if !found || !strings.HasPrefix(path, "/api/unsubscribe/invitations/") {
+			t.Fatalf("address %q", m.Unsubscribe)
+		}
+		// Programs that look for viruses open every address
+		visitor := s.browser()
+		visitor.client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		res := visitor.send("GET", path, "")
+		_, page, _ := strings.Cut(strings.TrimSpace(m.Body[strings.LastIndex(m.Body, s.url):]), s.url)
+		if to := res.header.Get("Location"); res.status != 303 || to != s.url+page {
+			t.Errorf("%d to %q, want %q", res.status, to, page)
+		}
+		if m.To == "devi@example.org" && !devi.me().MailInvitation {
+			t.Error("a GET has turned the mails off")
+		}
+		s.browser().send("POST", path, "List-Unsubscribe=One-Click").want(t, 204, "")
+	}
+	if devi.me().MailInvitation {
+		t.Error("devi still gets mails")
+	}
+	omar.mail(link, "zoe@example.org").wantError(t, 409, "mail_refused")
+	for _, path := range []string{"invitations/unknown", "reminders/unknown", "results/unknown", "others/unknown"} {
+		s.browser().send("POST", "/api/unsubscribe/"+path, "").wantError(t, 410, "link_over")
+	}
+	s.browser().send("GET", "/api/unsubscribe/others/unknown", "").wantError(t, 410, "link_over")
 }

@@ -51,6 +51,8 @@ func New(cfg Config) *API {
 	if err := protection.AddTrustedOrigin(cfg.BaseURL); err != nil {
 		panic(err) // the configuration was checked
 	}
+	// From mail programs, some of which are a web page. The token says who it is, and no cookie
+	protection.AddInsecureBypassPattern("POST /api/unsubscribe/{kind}/{token}")
 	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusForbidden, "cross_origin", "This request comes from another site.")
 	}))
@@ -76,6 +78,9 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"POST /api/me/deletion/confirm": a.loggedIn(a.confirmDeletion),
 		"GET /api/me/export":            a.loggedIn(a.export),
 		"POST /api/reminders/off":       a.turnRemindersOff,
+
+		"GET /api/unsubscribe/{kind}/{token}":  a.showUnsubscribe,
+		"POST /api/unsubscribe/{kind}/{token}": a.unsubscribe,
 
 		"GET /api/tasks":                                            a.member(a.getTasks),
 		"DELETE /api/notices/{id}":                                  a.member(a.closeNotice),

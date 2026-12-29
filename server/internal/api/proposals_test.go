@@ -705,8 +705,10 @@ func TestMailsAboutAProposedResult(t *testing.T) {
 	want := "Do you agree with the result of your wager?\n" +
 		"The user omar has said on HowSure what happened in a wager with you.\n\n" +
 		"See it, and say whether you agree:\n" + s.url + "/wagers/" + c.ID + "\n\n" +
-		"If you do not answer within 7 days, that counts as a yes.\n\n" +
-		"To get no more mails about results and other questions, open this link:\n" + s.url + "/results#"
+		"If you do not answer within 7 days, that counts as a yes.\n" +
+		mail.Footer("en", s.url, "you have an account there",
+			mail.TurnedOffWith("en", "mails about results and other questions", s.url+"/results#"))
+	want = strings.TrimSpace(want)
 	if !strings.HasPrefix(text, want) {
 		t.Errorf("mail %q, want %q", text, want)
 	}

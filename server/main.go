@@ -166,12 +166,15 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 	return withSecurityHeaders(mux), jobs, []*reminders.Queue{invitations, groupInvitations, results}, logins, nil
 }
 
+// from is who the mails come from. Whoever answers reaches the person who runs the site.
+func (c config) from() mail.From { return mail.From{Address: c.mailFrom, ReplyTo: c.contact} }
+
 func newMailSender(cfg config) (mail.Sender, error) {
 	if cfg.mailDir != "" {
 		slog.Warn("mails are not sent, but written to a folder", "folder", cfg.mailDir)
-		return mail.NewFolder(cfg.mailDir, cfg.mailFrom)
+		return mail.NewFolder(cfg.mailDir, cfg.from())
 	}
-	return mail.NewSMTP(*cfg.smtp, cfg.mailFrom), nil
+	return mail.NewSMTP(*cfg.smtp, cfg.from()), nil
 }
 
 // withSecurityHeaders sets what holds for every answer; the app adds its Content-Security-Policy.
