@@ -14,7 +14,7 @@ const claims = (page: Page) => page.getByRole('main').getByRole('table').getByRo
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
 
 /** Claims as they come from other days, with a result for the finished ones. */
-async function save(page: Page, claim: { text: string; expectedOn?: string }) {
+async function save(page: Page, claim: { text: string; expectedOn?: string; waited?: number }) {
   const response = await page.request.post('/api/claims', {
     data: { ...claim, outcomes: ['Yes', 'No'], probabilities: [7000, 3000] },
   })
@@ -297,7 +297,8 @@ test.describe('Accessibility', () => {
     await page.getByText('Who pays how much?').click()
     await check()
     await useShortcuts(page)
-    await save(page, { text: 'The café opens', expectedOn: '2020-01-01' })
+    // Older than the wager below, which else is the last one if all are of the same second
+    await save(page, { text: 'The café opens', expectedOn: '2020-01-01', waited: 60 })
     await predict(page, 'Donaudampfschifffahrtsgesellschaft'.repeat(9), '20')
     await check()
     await page.goto('/wagers')
@@ -335,7 +336,7 @@ test.describe('Accessibility', () => {
     await expect(page.getByText('In May')).toBeVisible()
     await check()
     await page.keyboard.press('j')
-    // The others are of the same moment, so either can be the next
+    // The prediction can be of the same second as the wager, and then stands before it
     const beside = page.getByRole('complementary').getByRole('heading', { level: 2 })
     await expect(beside).toHaveText(/^(The café opens|Donaudampf)/)
     await page.keyboard.press('Escape')
