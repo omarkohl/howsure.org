@@ -488,6 +488,17 @@ describe('an invitation in the app', () => {
     expect(button('Send by email to Zoe')).toBeVisible()
   })
 
+  it('asks for the name of an address, and the cursor stays there', async () => {
+    server[GROUP] = ok(ALL)
+    await visit('/groups/CHOIR#members')
+    await userEvent.type(await field(), 'zoe@example.org')
+    await userEvent.click(await screen.findByRole('option', { name: /by mail$/ }))
+    const name = await screen.findByRole('textbox', { name: /^What do/ })
+    // The list gives the focus back to its field in the next frame
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    expect(name).toHaveFocus()
+  })
+
   it('goes to an address, which only this browser knows', async () => {
     const zoe = { ...chau, name: 'Zoe', username: null, token: 'ZOE' }
     const MAIL = 'POST /api/links/mail'
