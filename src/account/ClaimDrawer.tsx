@@ -8,8 +8,8 @@ import ClaimActions from './ClaimActions'
 import ClaimNow from './ClaimNow'
 import type { Row } from './claimQuery'
 import { goToStep, hasActions } from './claimSteps'
-import { formatDay, isWager, kindInWords, resultInWords, withoutServer, type Claim } from './claims'
-import KindBadge from './KindBadge'
+import { formatDay, withoutServer, type Claim } from './claims'
+import KindLine from './KindLine'
 import { fitted, keepDrawerWidth, LEAST, mostOf } from './drawerWidth'
 import { CopyNote } from './notes'
 import { withWaiting } from './outbox'
@@ -163,15 +163,11 @@ function Content({ id, foot }: { id: string; foot: HTMLElement | null }) {
 
 const Facts = ({ claim }: { claim: Claim }) => (
   <>
-    <p className="mt-1 text-xs text-gray-600">
-      <KindBadge isWager={isWager(claim)}>
-        {kindInWords(claim)}
-        {claim.result && `: ${resultInWords(claim.outcomes, claim.result)}`}
-      </KindBadge>
+    <KindLine claim={claim}>
       {!claim.result &&
         claim.expectedOn &&
         ` ${t('Known by {day}', { day: formatDay(claim.expectedOn) })}`}
-    </p>
+    </KindLine>
     {claim.details && (
       <p className="mt-3 text-sm wrap-anywhere whitespace-pre-wrap text-gray-900">
         {claim.details}

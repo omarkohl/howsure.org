@@ -8,10 +8,10 @@ import ClaimFacts from './ClaimFacts'
 import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
 import { PARTS } from './claimViews'
-import { formatDay, isWager, kindInWords, resultInWords } from './claims'
+import { formatDay } from './claims'
 import { focusOnMount } from './focusOnMount'
 import Folds from './Folds'
-import KindBadge from './KindBadge'
+import KindLine from './KindLine'
 import LoadFailed from './LoadFailed'
 import { toClaim, type PublicClaim } from './publicClaim'
 import { useArrival } from './useArrival'
@@ -69,16 +69,12 @@ function Seen({ claim: seen }: { claim: PublicClaim }) {
       >
         {claim.text}
       </h1>
-      <p className="mt-1 text-xs text-gray-600">
-        <KindBadge isWager={isWager(claim)}>
-          {kindInWords(claim)}
-          {claim.result && `: ${resultInWords(claim.outcomes, claim.result)}`}
-        </KindBadge>{' '}
+      <KindLine claim={claim}>
         {t('Anybody with the link sees it')}
         {!claim.result &&
           claim.expectedOn &&
           ` · ${t('Known by {day}', { day: formatDay(claim.expectedOn) })}`}
-      </p>
+      </KindLine>
       <p className="mt-2 text-sm text-gray-700">
         {t('You can only read this. The page always shows the present state.')}{' '}
         <Link to="landing">{t('What is HowSure?')}</Link>

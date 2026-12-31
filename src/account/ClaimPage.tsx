@@ -41,16 +41,7 @@ import {
 } from './claimSteps'
 import { PARTS, type Part as PagePart } from './claimViews'
 import DeleteDialog from './DeleteDialog'
-import {
-  formatDay,
-  hasOthers,
-  isWager,
-  kindInWords,
-  peopleOf,
-  resultInWords,
-  withoutServer,
-  type Claim,
-} from './claims'
+import { formatDay, hasOthers, isWager, peopleOf, withoutServer, type Claim } from './claims'
 import { mailsInWords, type NewGuest, type Told } from './linkMails'
 import NewGuestLinks from './NewGuestLinks'
 import type { NotStarted } from './NewPage'
@@ -59,7 +50,7 @@ import { dropWaitingFor, withNumbers, withWaiting } from './outbox'
 import { forgetClaim } from './keepCopy'
 import { LeaveDialog, YouHaveLeft } from './Leaving'
 import InviteForm from './InviteForm'
-import KindBadge from './KindBadge'
+import KindLine from './KindLine'
 import { mark, paysInWords, transferInWords } from './payments'
 import { CopyDialog, WhereTheLogIs, type Copied } from './MyCopy'
 import type { OnMark } from './PaymentsNow'
@@ -751,11 +742,7 @@ function ClaimView({
         </h1>
         {!decides && (
           <>
-            <p className="mt-1 text-xs text-gray-600">
-              <KindBadge isWager={isWager(claim)}>
-                {kindInWords(claim)}
-                {claim.result && `: ${resultInWords(claim.outcomes, claim.result)}`}
-              </KindBadge>{' '}
+            <KindLine claim={claim}>
               {proposal && (
                 <>
                   <ProposalBadge state={stateOf(claim, proposal)} />{' '}
@@ -765,7 +752,7 @@ function ClaimView({
               {!claim.result &&
                 claim.expectedOn &&
                 ` · ${t('Known by {day}', { day: formatDay(claim.expectedOn) })}`}
-            </p>
+            </KindLine>
             <YouHaveLeft claim={claim} onComeBack={isCopy ? undefined : () => setLeft(false)} />
             <WhereTheLogIs claim={claim} />
             {logsSeen(claim).map(({ person, groups }) => (

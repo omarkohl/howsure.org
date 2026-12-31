@@ -8,8 +8,8 @@ import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
 import Folds from './Folds'
 import { PARTS } from './claimViews'
-import { isWager, kindInWords, queryOfAgain, resultInWords, type Claim } from './claims'
-import KindBadge from './KindBadge'
+import { isWager, queryOfAgain, type Claim } from './claims'
+import KindLine from './KindLine'
 import { CopyNote, type Copy } from './notes'
 import ProposalCard from './ProposalCard'
 import ProposalBadge from './ProposalBadge'
@@ -55,13 +55,9 @@ export default function GroupClaim({
       >
         {claim.text}
       </h1>
-      <p className="mt-1 text-xs text-gray-600">
-        <KindBadge isWager={isOfWager}>
-          {kindInWords(claim)}
-          {claim.result && `: ${resultInWords(claim.outcomes, claim.result)}`}
-        </KindBadge>{' '}
+      <KindLine claim={claim}>
         {proposal && <ProposalBadge state={stateOf(claim, proposal)} />}
-      </p>
+      </KindLine>
       {isOfWager && (
         <p className="mt-2 text-sm wrap-anywhere text-gray-900">
           <Trans
