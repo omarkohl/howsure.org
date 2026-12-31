@@ -1334,8 +1334,10 @@ transaction of that change. It says what has happened and to whom, not how the p
 The goroutines of `reminders` take the rows that wait and decide then, from the settings of the person, the limits and how
 things are by then, whether a mail goes out. A row goes with what it is about: the proposal, the invitation or the claim.
 
-Mails that do not go this way are sent while the person waits, who has to see an error: codes, notices about the security
-of an account, and invitations to an email address, which the server does not store.
+Some mails do not go this way and are not stored. Codes and notices about the security of an account are sent while the
+person waits. A code that could not be sent is an error on the page. Invitations to an email address, which the server
+does not store, are sent beside the request, so that the time of the answer does not tell who has an account. A stop of
+the server can lose one.
 
 ```sql
 CREATE TABLE notifications (
