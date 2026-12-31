@@ -1,13 +1,16 @@
 import { hasKeyboard } from './ui/hasKeyboard'
 import { t } from './i18n'
-import Trans from './i18n/Trans'
+import { TextArea } from './ui'
+import Split from './ui/Split'
 import { useState, useEffect, useMemo } from 'react'
 import ActionBar from './components/ActionBar'
-import InlineEdit from './components/InlineEdit'
-import StakesSelector from './components/StakesSelector'
+import { UnitField } from './components/AmountField'
+import ClaimInput from './components/ClaimInput'
+import Fold from './components/Fold'
 import ParticipantsList from './components/ParticipantsList'
 import OutcomesList from './components/OutcomesList'
-import PredictionsGrid from './components/PredictionsGrid'
+import PersonNumbers from './components/PersonNumbers'
+import WagerTable from './components/WagerTable'
 import Resolution from './components/Resolution'
 import HelpModal from './components/HelpSection'
 import { isFaqId, type FaqId } from './components/faq'
@@ -23,9 +26,10 @@ import {
 } from './storage/urlHash'
 import { fillMissingPredictions } from './domain/predictions'
 import { freshWager } from './storage/freshWager'
-import { saveStakes } from './storage/stakesPreference'
 import Why from './learn/Why'
 import SaveBar from './account/SaveBar'
+
+const HEADING = 'font-semibold text-gray-900'
 
 function loadInitialWager(): { wager: Wager; isFromURL: boolean } {
   const fromURL = decodeWagerFromHash(window.location.hash)
@@ -138,15 +142,6 @@ function App() {
     window.location.hash = ''
   }
 
-  // Only a deliberate pick becomes the remembered preference; stakes that
-  // arrived via a shared URL are someone else's choice
-  const handleStakesChange = (value: string | null) => {
-    if (value) {
-      saveStakes(value)
-      updateWager({ stakes: value })
-    }
-  }
-
   const openFaq = (faqId: FaqId | null) => {
     setOpenFaqId(faqId)
     setIsHelpOpen(true)
@@ -181,123 +176,100 @@ function App() {
 
   return (
     <>
-      <div className="mx-auto w-full max-w-4xl px-4 py-4 sm:px-6 lg:px-8">
-        <div className="mb-4 flex items-center gap-3 sm:gap-4">
-          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-12 shrink-0" />
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">{t('Wager Calculator')}</h1>
-            <p className="text-gray-700">{t('Betting is a tax on bullshit')}</p>
+      <Split
+        table={
+          // On a phone, it would only push the form down: nobody can choose people at it
+          <div className="max-lg:hidden">
+            <WagerTable wager={wager} result={calculationResults} />
           </div>
-        </div>
-
+        }
+        foot={
+          <ActionBar onOpenFaq={() => openFaq(null)} onReset={handleReset} onShare={handleShare} />
+        }
+      >
+        <h1 tabIndex={-1} className="text-xl font-semibold text-gray-900 focus:outline-none">
+          {t('Wager Calculator')}
+        </h1>
+        <p className="text-gray-700">{t('Betting is a tax on bullshit')}</p>
         {__ACCOUNTS__ && <SaveBar wager={wager} />}
-        <section className="rounded-3xl border border-gray-200 bg-white p-4 sm:p-7">
-          <ActionBar
-            position="top"
-            onOpenFaq={() => openFaq(null)}
-            onReset={handleReset}
-            onShare={handleShare}
-          />
 
-          {/* Claim & Details Section */}
-          <div className="space-y-8">
-            <div>
-              <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
-                <h2 className="font-semibold text-gray-900">{t('Claim')}</h2>
-                <Why lesson="question" text="What is a good question?" />
-              </div>
-              <InlineEdit
-                value={claim}
-                onChange={claim => updateWager({ claim })}
-                placeholder={t('What are you betting on?')}
-                displayClassName="text-lg font-semibold"
-                autoFocus={shouldAutoFocusClaim}
-              />
-            </div>
-
-            <div>
-              <h2 className="mb-2 font-semibold text-gray-900">
-                <Trans
-                  text="Details {part}"
-                  part={<span className="font-normal text-gray-600">{t('(Optional)')}</span>}
+        <div className="mt-5 space-y-7">
+          <section>
+            <h2 className={HEADING}>{t('What do you think will happen?')}</h2>
+            <ClaimInput
+              autoFocus={shouldAutoFocusClaim}
+              value={claim}
+              onChange={claim => updateWager({ claim })}
+            />
+            <Why lesson="question" text="What is a good question?" />
+            <Fold
+              summary={t('Other outcomes, details')}
+              isNeeded={details !== '' || outcomes.length > 2 || outcomes.some(o => o.touched)}
+            >
+              <fieldset>
+                <legend className="mb-1 text-sm font-medium text-gray-900">{t('Outcomes')}</legend>
+                <OutcomesList
+                  outcomes={outcomes}
+                  predictions={predictions}
+                  onChange={outcomes => updateWager({ outcomes })}
+                  onPredictionsChange={predictions => updateWager({ predictions })}
                 />
-              </h2>
-              <InlineEdit
+              </fieldset>
+              <TextArea
+                label={t('Details')}
+                optional
                 value={details}
                 onChange={details => updateWager({ details })}
-                placeholder={t('Add resolution criteria or context...')}
-                multiline
-                displayClassName="text-sm"
               />
-            </div>
+            </Fold>
+          </section>
 
-            <div>
-              <h2 className="mb-2 font-semibold text-gray-900">{t('Stakes')}</h2>
-              <StakesSelector value={stakes} onChange={handleStakesChange} />
+          <section>
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
+              <h2 className={HEADING}>{t('What is at stake?')}</h2>
+              <Why lesson="why" text="Why a stake?" />
             </div>
+            <UnitField stakes={stakes} onChange={stakes => updateWager({ stakes })} />
+          </section>
 
-            <div>
-              <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
-                <h2 className="font-semibold text-gray-900">{t('Participants & Max Bets')}</h2>
-                <Why lesson="why" text="Why a stake?" />
-              </div>
-              <ParticipantsList
-                participants={participants}
-                predictions={predictions}
-                onChange={participants => updateWager({ participants })}
-                onPredictionsChange={predictions => updateWager({ predictions })}
-                stakes={stakes}
-              />
+          <section>
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
+              <h2 className={HEADING}>{t('Who takes part')}</h2>
+              <Why lesson="honest" text="Can I win more with another number?" />
             </div>
+            <ParticipantsList
+              participants={participants}
+              predictions={predictions}
+              onChange={participants => updateWager({ participants })}
+              onPredictionsChange={predictions => updateWager({ predictions })}
+              stakes={stakes}
+            >
+              {(participant, index) => (
+                <PersonNumbers
+                  {...{ participant, outcomes, predictions }}
+                  onChange={predictions => updateWager({ predictions })}
+                  provenance={index === 0 && provenance && !provenanceGone ? provenance.text : null}
+                />
+              )}
+            </ParticipantsList>
+          </section>
 
-            <div>
-              <h2 className="mb-2 font-semibold text-gray-900">{t('Outcomes')}</h2>
-              <OutcomesList
-                outcomes={outcomes}
-                predictions={predictions}
-                onChange={outcomes => updateWager({ outcomes })}
-                onPredictionsChange={predictions => updateWager({ predictions })}
-              />
-            </div>
-
-            <div>
-              <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
-                <h2 className="font-semibold text-gray-900">{t('Predictions')}</h2>
-                <Why lesson="honest" text="Can I win more with another number?" />
-              </div>
-              <PredictionsGrid
-                participants={participants}
-                outcomes={outcomes}
-                predictions={predictions}
-                onChange={predictions => updateWager({ predictions })}
-                provenance={provenance && !provenanceGone ? provenance.text : null}
-              />
-            </div>
-
-            <div>
-              <h2 className="mb-2 font-semibold text-gray-900">{t('Resolution')}</h2>
-              <Resolution
-                outcomes={outcomes}
-                participants={participants}
-                predictions={predictions}
-                stakes={stakes}
-                claim={claim}
-                resolvedOutcomeId={resolvedOutcomeId}
-                calculationResults={calculationResults}
-                onChange={resolvedOutcomeId => updateWager({ resolvedOutcomeId })}
-                onOpenFaq={openFaq}
-              />
-            </div>
-          </div>
-          <ActionBar
-            position="bottom"
-            onOpenFaq={() => openFaq(null)}
-            onReset={handleReset}
-            onShare={handleShare}
-          />
-        </section>
-        {__ACCOUNTS__ && <SaveBar wager={wager} />}
-      </div>
+          <section>
+            <h2 className={`mb-2 ${HEADING}`}>{t('Resolution')}</h2>
+            <Resolution
+              outcomes={outcomes}
+              participants={participants}
+              predictions={predictions}
+              stakes={stakes}
+              claim={claim}
+              resolvedOutcomeId={resolvedOutcomeId}
+              calculationResults={calculationResults}
+              onChange={resolvedOutcomeId => updateWager({ resolvedOutcomeId })}
+              onOpenFaq={openFaq}
+            />
+          </section>
+        </div>
+      </Split>
 
       <HelpModal
         isOpen={isHelpOpen}
@@ -327,7 +299,7 @@ function App() {
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-4 left-1/2 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-md bg-gray-900 px-4 py-2 text-center text-sm text-white shadow-lg"
+          className="fixed bottom-20 left-1/2 z-20 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-md bg-gray-900 px-4 py-2 text-center text-sm text-white shadow-lg"
         >
           {toastMessage}
         </div>

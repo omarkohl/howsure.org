@@ -176,7 +176,7 @@ describe('the calculator with an account', () => {
     await goByMenu('Calculator without saving')
     expect(await heading('Wager Calculator')).toBeVisible()
     expect(screen.getAllByText('Not saved, only in this link')[0]).toBeVisible()
-    await userEvent.click(button('Reset form (top)'))
+    await userEvent.click(button('Reset form'))
     await userEvent.click(await screen.findByRole('button', { name: 'Reset' }))
     fireEvent.popState(window)
     expect(await heading('Wager Calculator')).toBeVisible()
@@ -400,7 +400,7 @@ describe('the login from the calculator', () => {
   it('stays the calculator without an account', async () => {
     await visit('/wager')
     expect(await heading('Wager Calculator')).toBeVisible()
-    expect(screen.getAllByText('Not saved, only in this link')).toHaveLength(2)
+    expect(screen.getByText('Not saved, only in this link')).toBeVisible()
     await userEvent.click(logInLink())
     await askForMail()
     expect(screen.queryByText(/Your wager/)).toBeNull()
@@ -412,7 +412,7 @@ describe('the login from the calculator', () => {
     'goes on with saving what was just typed (%s)',
     async link => {
       await visit('/wager')
-      await userEvent.click(await screen.findByRole('button', { name: 'What are you betting on?' }))
+      await userEvent.click(await screen.findByRole('textbox', { name: 'Claim' }))
       await userEvent.keyboard('It rains')
       // Leaves the field with the click, before the address of the page is up to date
       if (link === 'Log in') await userEvent.click(screen.getByRole('link', { name: link }))
@@ -554,12 +554,12 @@ describe('the login from the calculator', () => {
   ])('leaves the wager as it was just typed behind "back" (%s)', async (link, isMember) => {
     if (isMember) logIn()
     await visit(isMember ? `/wager${encodeWagerToHash(freshWager())}` : '/wager')
-    await userEvent.click(await screen.findByRole('button', { name: 'What are you betting on?' }))
+    await userEvent.click(await screen.findByRole('textbox', { name: 'Claim' }))
     await userEvent.keyboard('It rains')
     await userEvent.click(screen.getAllByRole('link', { name: link })[0])
     await heading(link)
     act(() => window.history.back())
-    expect(await screen.findByRole('button', { name: 'It rains' })).toBeVisible()
+    expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveValue('It rains')
   })
 
   it('forgets wager and address after 15 minutes, on whatever page the app starts', async () => {

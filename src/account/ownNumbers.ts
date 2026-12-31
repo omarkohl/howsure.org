@@ -4,7 +4,7 @@ import {
   isCompleteTotal,
   participantTotal,
   roundToHundredths,
-  setPrediction,
+  setFirstOfTwo as setFirst,
 } from '../domain/predictions'
 import type { Outcome, Prediction } from '../domain/wager'
 
@@ -48,11 +48,10 @@ export function numbersFor(outcomes: Outcome[], numbers: Prediction[]): Predicti
 }
 
 /** Sets the first of two numbers and with it the second one. */
-export function setFirstOfTwo(numbers: Prediction[], probability: Decimal): Prediction[] {
-  const [first, second] = numbers
-  const inRange = Decimal.max(0, Decimal.min(100, probability))
-  return roundToHundredths(
-    setPrediction([first, { ...second, touched: false }], ME, first.outcomeId, inRange),
-    ME
+export const setFirstOfTwo = (numbers: Prediction[], probability: Decimal): Prediction[] =>
+  setFirst(
+    numbers,
+    ME,
+    numbers.map(({ outcomeId: id }) => ({ id, label: '' })),
+    probability
   )
-}

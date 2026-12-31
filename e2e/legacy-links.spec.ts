@@ -8,7 +8,16 @@ test.describe('Links from before the site had routes', () => {
     await page.goto('/#v=2&c=Will+it+rain+tomorrow%3F')
 
     await expect(page).toHaveURL(/\/wager#v=2/)
-    await expect(page.getByText('Will it rain tomorrow?')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Claim' })).toHaveValue('Will it rain tomorrow?')
+  })
+
+  test('numbers in a link that do not add up can still be seen and corrected', async ({ page }) => {
+    await page.goto('/wager#v=2&c=Rain&s=eur&pn=Ann%2CBo&pb=10%2C10&ol=%2C&pp=60%2C60%2C50%2C50')
+    const ann = page.getByRole('group', { name: 'Ann' })
+    await expect(ann.getByRole('slider')).toHaveCount(2)
+    await expect(ann.getByText(/must sum to 100%/i)).toBeVisible()
+    await ann.getByRole('button', { name: /normalize/i }).click()
+    await expect(ann.getByText(/must sum to 100%/i)).toHaveCount(0)
   })
 
   test('a v1 link at the root opens the same wager at /wager', async ({ page }) => {
@@ -36,8 +45,8 @@ test.describe('Links from before the site had routes', () => {
     await page.goto(`/#${compressToEncodedURIComponent(JSON.stringify(v1))}`)
 
     await expect(page).toHaveURL(/\/wager#/)
-    await expect(page.getByText('Old style claim')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Alice', level: 3 })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Claim' })).toHaveValue('Old style claim')
+    await expect(page.getByRole('group', { name: 'Alice' })).toBeVisible()
     await expect(page.getByRole('slider', { name: 'Alice probability for Yes' })).toHaveValue('60')
   })
 

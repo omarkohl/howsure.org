@@ -31,10 +31,9 @@ test.describe('Complete Happy Path', () => {
     // Verify the app loads
     await expect(page.locator('h1')).toContainText('Wager')
 
-    // Edit the claim - click the placeholder text, then fill the input
-    await page.getByRole('button', { name: /what are you betting on/i }).click()
-    await page.getByRole('textbox').first().fill('Will it snow in Vancouver this December?')
-    await page.getByRole('textbox').first().press('Enter')
+    await page
+      .getByRole('textbox', { name: 'Claim' })
+      .fill('Will it snow in Vancouver this December?')
 
     // Add a third participant
     await page.getByRole('button', { name: /add participant/i }).click()
@@ -45,21 +44,18 @@ test.describe('Complete Happy Path', () => {
     await participantInputs.nth(1).fill('Bob')
     await participantInputs.nth(2).fill('Charlie')
 
-    // Set max bets - the number inputs are next to participant names
-    const maxBetInputs = page.locator('input[type="number"]')
+    // Set max bets
+    const maxBetInputs = page.getByRole('spinbutton', { name: /^Max bet for/ })
     await maxBetInputs.nth(0).fill('100')
     await maxBetInputs.nth(1).fill('100')
     await maxBetInputs.nth(2).fill('100')
 
-    // Enter predictions using the helper - more readable and user-centric
+    // The other outcome follows by itself
     await setPrediction(page, 'Alice', 'Yes', 70)
-    await setPrediction(page, 'Alice', 'No', 30)
 
     await setPrediction(page, 'Bob', 'Yes', 40)
-    await setPrediction(page, 'Bob', 'No', 60)
 
     await setPrediction(page, 'Charlie', 'Yes', 50)
-    await setPrediction(page, 'Charlie', 'No', 50)
 
     // Verify no probability sum warnings
     await expect(page.getByText(/must sum to 100%/i)).not.toBeVisible()
@@ -70,6 +66,9 @@ test.describe('Complete Happy Path', () => {
 
     // Verify payouts are displayed
     await expect(page.getByText(/payout/i).first()).toBeVisible()
+
+    // The table shows who wins what
+    await expect(page.getByRole('list', { name: 'Who takes part' })).toContainText('$')
 
     // Share the wager
     await page.getByRole('button', { name: /share/i }).first().click()
@@ -85,16 +84,17 @@ test.describe('Complete Happy Path', () => {
     await page.goto(sharedUrl)
 
     // Verify the wager data persists - check visible text
-    await expect(page.getByText('Will it snow in Vancouver this December?')).toBeVisible()
-    // Check participant names appear in their prediction cards (h3 headings)
-    await expect(page.getByRole('heading', { name: 'Alice', level: 3 })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Bob', level: 3 })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Charlie', level: 3 })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Claim' })).toHaveValue(
+      'Will it snow in Vancouver this December?'
+    )
+    // Check participant names appear in their cards
+    await expect(page.getByRole('group', { name: 'Alice' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Bob' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Charlie' })).toBeVisible()
 
     // Verify Alice's Yes prediction shows 70% in her card
     const aliceCard = getParticipantCard(page, 'Alice')
-    const aliceYesRow = aliceCard.locator('div.flex', { has: page.locator('label:text-is("Yes")') })
-    await expect(aliceYesRow.locator('input[type="range"]')).toHaveValue('70')
+    await expect(aliceCard.getByRole('slider')).toHaveValue('70')
 
     // Verify resolution persists
     await expect(page.getByText(/payout/i).first()).toBeVisible()

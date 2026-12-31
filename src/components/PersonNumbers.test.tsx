@@ -1,11 +1,12 @@
+import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Decimal from 'decimal.js'
-import PredictionsGrid from './PredictionsGrid'
+import PersonNumbers from './PersonNumbers'
 import type { Participant, Outcome, Prediction } from '../domain/wager'
 
-describe('PredictionsGrid', () => {
+describe('PersonNumbers', () => {
   const participants: Participant[] = [
     { id: 'p1', name: 'Alice', maxBet: new Decimal(100) },
     { id: 'p2', name: 'Bob', maxBet: new Decimal(50) },
@@ -16,38 +17,10 @@ describe('PredictionsGrid', () => {
     { id: 'o2', label: 'No' },
   ]
 
-  it('renders a grid with participant names as headers', () => {
-    const predictions: Prediction[] = []
-    render(
-      <PredictionsGrid
-        participants={participants}
-        outcomes={outcomes}
-        predictions={predictions}
-        onChange={vi.fn()}
-      />
-    )
-
-    expect(screen.getByText('Alice')).toBeInTheDocument()
-    expect(screen.getByText('Bob')).toBeInTheDocument()
-  })
-
-  it('shows a fallback heading for a participant with an empty name', () => {
-    render(
-      <PredictionsGrid
-        participants={[{ id: 'p1', name: '', maxBet: new Decimal(10) }]}
-        outcomes={outcomes}
-        predictions={[]}
-        onChange={vi.fn()}
-      />
-    )
-
-    expect(screen.getByRole('heading', { name: 'Unnamed participant' })).toBeInTheDocument()
-  })
-
   it('goes from number to number with Tab, without the sliders', async () => {
     render(
-      <PredictionsGrid
-        participants={participants.slice(0, 1)}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={outcomes}
         predictions={[]}
         onChange={vi.fn()}
@@ -57,50 +30,6 @@ describe('PredictionsGrid', () => {
     await userEvent.click(first)
     await userEvent.tab()
     expect(second).toHaveFocus()
-  })
-
-  it('renders outcome labels for each participant', () => {
-    const predictions: Prediction[] = []
-    render(
-      <PredictionsGrid
-        participants={participants}
-        outcomes={outcomes}
-        predictions={predictions}
-        onChange={vi.fn()}
-      />
-    )
-
-    // Should have "Yes" and "No" labels for each participant
-    const yesLabels = screen.getAllByText('Yes')
-    const noLabels = screen.getAllByText('No')
-    expect(yesLabels.length).toBeGreaterThanOrEqual(2)
-    expect(noLabels.length).toBeGreaterThanOrEqual(2)
-  })
-
-  it('renders slider and text input for each prediction', () => {
-    const predictions: Prediction[] = [
-      { participantId: 'p1', outcomeId: 'o1', probability: new Decimal(60), touched: false },
-      { participantId: 'p1', outcomeId: 'o2', probability: new Decimal(40), touched: false },
-      { participantId: 'p2', outcomeId: 'o1', probability: new Decimal(70), touched: false },
-      { participantId: 'p2', outcomeId: 'o2', probability: new Decimal(30), touched: false },
-    ]
-
-    render(
-      <PredictionsGrid
-        participants={participants}
-        outcomes={outcomes}
-        predictions={predictions}
-        onChange={vi.fn()}
-      />
-    )
-
-    // Check for sliders
-    const sliders = screen.getAllByRole('slider')
-    expect(sliders).toHaveLength(4)
-
-    // Check for number inputs
-    const inputs = screen.getAllByRole('spinbutton')
-    expect(inputs).toHaveLength(4)
   })
 
   it('updates prediction when slider is moved', async () => {
@@ -115,8 +44,8 @@ describe('PredictionsGrid', () => {
     })
 
     const { rerender } = render(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={outcomes}
         predictions={currentPredictions}
         onChange={onChange}
@@ -129,8 +58,8 @@ describe('PredictionsGrid', () => {
     slider.dispatchEvent(new Event('change', { bubbles: true }))
 
     rerender(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={outcomes}
         predictions={currentPredictions}
         onChange={onChange}
@@ -150,8 +79,8 @@ describe('PredictionsGrid', () => {
     ]
 
     render(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={outcomes}
         predictions={predictions}
         onChange={onChange}
@@ -174,8 +103,8 @@ describe('PredictionsGrid', () => {
     ]
 
     render(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={outcomes}
         predictions={predictions}
         onChange={vi.fn()}
@@ -192,8 +121,8 @@ describe('PredictionsGrid', () => {
     ]
 
     render(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={outcomes}
         predictions={predictions}
         onChange={vi.fn()}
@@ -210,8 +139,8 @@ describe('PredictionsGrid', () => {
     ]
 
     render(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={outcomes}
         predictions={predictions}
         onChange={vi.fn()}
@@ -230,8 +159,8 @@ describe('PredictionsGrid', () => {
     ]
 
     render(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={outcomes}
         predictions={predictions}
         onChange={onChange}
@@ -268,8 +197,8 @@ describe('PredictionsGrid', () => {
     })
 
     const { rerender } = render(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={threeOutcomes}
         predictions={currentPredictions}
         onChange={onChange}
@@ -283,8 +212,8 @@ describe('PredictionsGrid', () => {
     fireEvent.change(firstSlider, { target: { value: '40' } })
 
     rerender(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={threeOutcomes}
         predictions={currentPredictions}
         onChange={onChange}
@@ -295,8 +224,8 @@ describe('PredictionsGrid', () => {
     fireEvent.mouseUp(firstSlider)
 
     rerender(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={threeOutcomes}
         predictions={currentPredictions}
         onChange={onChange}
@@ -320,45 +249,6 @@ describe('PredictionsGrid', () => {
     })
   })
 
-  it('does not auto-distribute when total is already 100 or more', async () => {
-    const user = userEvent.setup()
-    let currentPredictions: Prediction[] = [
-      { participantId: 'p1', outcomeId: 'o1', probability: new Decimal(50), touched: true },
-      { participantId: 'p1', outcomeId: 'o2', probability: new Decimal(50), touched: true },
-    ]
-
-    const onChange = vi.fn(newPredictions => {
-      currentPredictions = newPredictions
-    })
-
-    const { rerender } = render(
-      <PredictionsGrid
-        participants={[participants[0]]}
-        outcomes={outcomes}
-        predictions={currentPredictions}
-        onChange={onChange}
-      />
-    )
-
-    const firstInput = screen.getAllByRole('spinbutton')[0]
-    await user.clear(firstInput)
-    await user.type(firstInput, '60')
-    rerender(
-      <PredictionsGrid
-        participants={[participants[0]]}
-        outcomes={outcomes}
-        predictions={currentPredictions}
-        onChange={onChange}
-      />
-    )
-
-    await user.tab() // Blur
-
-    // Should not auto-distribute since total would be >= 100
-    const finalPredictions = onChange.mock.calls[onChange.mock.calls.length - 1][0]
-    expect(finalPredictions[1].probability.equals(50)).toBe(true) // Unchanged
-  })
-
   it('calculates correct total after outcome is deleted', () => {
     const threeOutcomes: Outcome[] = [
       { id: 'o1', label: 'Yes' },
@@ -374,8 +264,8 @@ describe('PredictionsGrid', () => {
     ]
 
     const { rerender } = render(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={threeOutcomes}
         predictions={initialPredictions}
         onChange={vi.fn()}
@@ -395,8 +285,8 @@ describe('PredictionsGrid', () => {
     const cleanedPredictions = initialPredictions.filter(p => p.outcomeId !== 'o3')
 
     rerender(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={twoOutcomes}
         predictions={cleanedPredictions}
         onChange={vi.fn()}
@@ -430,8 +320,8 @@ describe('PredictionsGrid', () => {
     })
 
     const { rerender } = render(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={threeOutcomes}
         predictions={currentPredictions}
         onChange={onChange}
@@ -447,8 +337,8 @@ describe('PredictionsGrid', () => {
     currentPredictions = initialPredictions.filter(p => p.outcomeId !== 'o3')
 
     rerender(
-      <PredictionsGrid
-        participants={[participants[0]]}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={twoOutcomes}
         predictions={currentPredictions}
         onChange={onChange}
@@ -484,31 +374,52 @@ describe('PredictionsGrid', () => {
     expect(deletedPrediction).toBeUndefined()
   })
 
-  it("shows where the first participant's numbers came from, and only there", () => {
+  const both = (yes: number, no: number, touched = true): Prediction[] => [
+    { participantId: 'p1', outcomeId: 'o1', probability: new Decimal(yes), touched },
+    { participantId: 'p1', outcomeId: 'o2', probability: new Decimal(no), touched },
+  ]
+  function Stateful({ start }: { start: Prediction[] }) {
+    const [predictions, setPredictions] = useState(start)
+    return (
+      <PersonNumbers
+        participant={participants[0]}
+        {...{ outcomes, predictions }}
+        onChange={setPredictions}
+      />
+    )
+  }
+
+  it('needs one slider for two outcomes, and the other number follows', () => {
+    render(<Stateful start={both(60, 40)} />)
+    expect(screen.getAllByRole('slider')).toHaveLength(1)
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Alice probability for Yes' }), {
+      target: { value: '72.5' },
+    })
+    expect(screen.getByText('27.5%')).toBeVisible()
+  })
+
+  it('has a row for each outcome while the numbers of an old link do not add up', async () => {
+    render(<Stateful start={both(60, 60)} />)
+    const no = screen.getByRole('spinbutton', { name: 'Alice probability for No' })
+    await userEvent.clear(no)
+    await userEvent.type(no, '40')
+    // It would be bad to lose the field while typing
+    expect(no).toHaveFocus()
+    expect(no).toHaveValue(40)
+    await userEvent.click(document.body)
+    expect(screen.getAllByRole('slider')).toHaveLength(1)
+  })
+
+  it('says where the numbers came from', () => {
     render(
-      <PredictionsGrid
-        participants={participants}
+      <PersonNumbers
+        participant={participants[0]}
         outcomes={outcomes}
-        predictions={[]}
+        predictions={both(55, 45)}
         onChange={vi.fn()}
         provenance="45–62% from elicitation"
       />
     )
-    const note = screen.getByText('45–62% from elicitation')
-    expect(screen.getAllByText('45–62% from elicitation')).toHaveLength(1)
-    // directly under Alice's heading, not Bob's
-    expect(note.previousElementSibling).toHaveTextContent('Alice')
-  })
-
-  it('shows no provenance by default', () => {
-    render(
-      <PredictionsGrid
-        participants={participants}
-        outcomes={outcomes}
-        predictions={[]}
-        onChange={vi.fn()}
-      />
-    )
-    expect(screen.queryByText(/from elicitation/)).not.toBeInTheDocument()
+    expect(screen.getByText('45–62% from elicitation')).toBeVisible()
   })
 })

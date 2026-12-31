@@ -24,8 +24,7 @@ const payouts = (page: Page) =>
 /** Fills in the calculator like somebody without an account. */
 async function calculate(page: Page): Promise<void> {
   await page.goto('/wager')
-  await button(page, 'What are you betting on?').click()
-  await page.keyboard.type('It will rain')
+  await page.getByRole('textbox', { name: 'Claim' }).fill('It will rain')
   for (const [i, bet] of ['10', '20'].entries())
     await page
       .getByRole('spinbutton', { name: /^Max bet for/ })
@@ -95,8 +94,7 @@ test.describe('Calculator and account', () => {
   test('a wager that cannot be saved says why', async ({ page, address }) => {
     await signUp(page, address)
     await goByMenu(page, 'Calculator without saving')
-    await button(page, 'What are you betting on?').click()
-    await page.keyboard.type('It will rain')
+    await page.getByRole('textbox', { name: 'Claim' }).fill('It will rain')
     await link(page, 'Save to my account').click()
     await expect(page.getByRole('alert').getByRole('listitem')).toHaveText([
       /^\S+ needs a max bet of at least 0\.01\.$/,

@@ -5,6 +5,7 @@ test.describe('Accessibility', () => {
   test('should not have any automatically detectable accessibility issues', async ({ page }) => {
     await page.goto('/wager')
 
+    await page.getByText('Other outcomes, details').click()
     const accessibilityScanResults = await new AxeBuilder({ page }).analyze()
 
     expect(accessibilityScanResults.violations).toEqual([])
@@ -24,16 +25,12 @@ test.describe('Accessibility', () => {
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
 
-    // Test the claim field (InlineEdit)
-    const claimField = page.getByRole('button', { name: /what are you betting on/i })
-    await claimField.focus()
-    await expect(claimField).toBeFocused()
-
-    // Enter edit mode with keyboard
+    // From the claim to the outcomes
+    await page.getByRole('textbox', { name: 'Claim' }).focus()
+    await page.keyboard.press('Tab') // the lesson
+    await page.keyboard.press('Tab')
     await page.keyboard.press('Enter')
-    // Now an input should be visible
-    const claimInput = page.locator('input').first()
-    await expect(claimInput).toBeFocused()
+    await expect(page.getByRole('textbox', { name: 'Outcome 1' })).toBeVisible()
   })
 
   test('the keyboard shows where it is, and a click leaves no frame', async ({ page }) => {
@@ -42,6 +39,7 @@ test.describe('Accessibility', () => {
       page.evaluate(() =>
         getComputedStyle(document.activeElement!).getPropertyValue('--tw-ring-shadow')
       )
+    await page.getByText('Other outcomes, details').click()
     await page.getByRole('button', { name: 'Make ranges…' }).click()
     const years = page.getByRole('button', { name: 'Years' })
     await years.click()
@@ -64,7 +62,7 @@ test.describe('Accessibility', () => {
     const stakesButton = page.getByRole('button', { name: /stakes/i })
     await expect(stakesButton).toBeVisible()
 
-    // Check buttons are accessible (using .first() since they appear at top and bottom)
+    // Check buttons are accessible
     await expect(page.getByRole('button', { name: /reset/i }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: /share/i }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: /faq/i }).first()).toBeVisible()
@@ -73,6 +71,7 @@ test.describe('Accessibility', () => {
     await expect(page.getByRole('button', { name: /add participant/i })).toBeVisible()
 
     // Check outcome controls
+    await page.getByText('Other outcomes, details').click()
     await expect(page.getByRole('button', { name: /add outcome/i })).toBeVisible()
   })
 

@@ -14,7 +14,7 @@ import Pills from '../../ui/Pills'
 import { QUESTION } from '../../ui/seats'
 import Split from '../../ui/Split'
 import TableOf, { type Seat } from '../../ui/TableOf'
-import { AmountPicker } from './BetFields'
+import { AmountPicker } from '../../components/AmountField'
 import type { Friend } from './people'
 import { takesOver } from './takesOver'
 

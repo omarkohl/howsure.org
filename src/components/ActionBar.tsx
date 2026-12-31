@@ -1,41 +1,32 @@
 import { t } from '../i18n'
-import { QuestionMarkCircleIcon, ArrowPathIcon, ShareIcon } from '@heroicons/react/24/outline'
+import { ShareIcon } from '@heroicons/react/24/outline'
 import { Button } from '../ui'
 
-interface ActionBarProps {
-  /** Rendered once above and once below the form; the label suffix keeps the two apart */
-  position: 'top' | 'bottom'
+/** Always within reach, below the form. The link is how one keeps the wager. */
+export default function ActionBar({
+  onOpenFaq,
+  onReset,
+  onShare,
+}: {
   onOpenFaq: () => void
   onReset: () => void
   onShare: () => void
-}
-
-const ICON = 'size-5'
-
-export default function ActionBar({ position, onOpenFaq, onReset, onShare }: ActionBarProps) {
+}) {
   return (
-    <div
-      className={`flex flex-wrap justify-end gap-2 sm:gap-3 ${position === 'top' ? 'mb-6' : 'mt-6'}`}
-    >
-      <Button onClick={onOpenFaq} name={t('Open FAQ ({position})', { position: t(position) })}>
-        <span className="flex items-center gap-2">
-          <QuestionMarkCircleIcon className={ICON} aria-hidden="true" /> {t('FAQ')}
+    <div className="flex items-center gap-4">
+      <Button onClick={onShare} name={t('Share wager')} look="primary" wide>
+        <span className="flex items-center justify-center gap-2">
+          <ShareIcon className="size-5" aria-hidden="true" /> {t('Share')}
         </span>
       </Button>
-      <Button onClick={onReset} name={t('Reset form ({position})', { position: t(position) })}>
-        <span className="flex items-center gap-2">
-          <ArrowPathIcon className={ICON} aria-hidden="true" /> {t('Reset')}
-        </span>
-      </Button>
-      <Button
-        onClick={onShare}
-        name={t('Share wager ({position})', { position: t(position) })}
-        look="primary"
-      >
-        <span className="flex items-center gap-2">
-          <ShareIcon className={ICON} aria-hidden="true" /> {t('Share')}
-        </span>
-      </Button>
+      <div className="flex shrink-0 gap-4">
+        <Button look="quiet" onClick={onReset} name={t('Reset form')}>
+          {t('Reset')}
+        </Button>
+        <Button look="quiet" onClick={onOpenFaq} name={t('Open FAQ')}>
+          {t('FAQ')}
+        </Button>
+      </div>
     </div>
   )
 }

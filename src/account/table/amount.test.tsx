@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import Decimal from 'decimal.js'
 import { useState } from 'react'
 import { expect, it } from 'vitest'
-import { AmountPicker } from './BetFields'
+import { AmountPicker } from '../../components/AmountField'
 
 function Picker() {
   const [maxBet, setMaxBet] = useState(new Decimal(3))

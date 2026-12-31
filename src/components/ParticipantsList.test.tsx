@@ -199,9 +199,10 @@ describe('ParticipantsList', () => {
       />
     )
 
-    const maxBetInputs = screen.getAllByPlaceholderText('0')
+    const maxBetInputs = screen.getAllByRole('spinbutton', { name: 'Max bet for Alice' })
 
     // Type value and blur to trigger onChange
+    await user.clear(maxBetInputs[0])
     await user.type(maxBetInputs[0], '200')
     await user.tab()
     rerender(
@@ -214,6 +215,22 @@ describe('ParticipantsList', () => {
     )
 
     expect(currentParticipants[0].maxBet.toNumber()).toBe(200)
+  })
+
+  it('changes the max bet with buttons', async () => {
+    const onChange = vi.fn()
+    render(
+      <ParticipantsList
+        participants={[{ id: '1', name: 'Alice', maxBet: new Decimal(7) }]}
+        predictions={emptyPredictions}
+        onChange={onChange}
+        stakes="usd"
+      />
+    )
+    await userEvent.click(screen.getByRole('button', { name: '1 more' }))
+    expect(onChange.mock.lastCall![0][0]).toMatchObject({ maxBet: new Decimal(8), touched: true })
+    await userEvent.click(screen.getByRole('button', { name: '20' }))
+    expect(onChange.mock.lastCall![0][0].maxBet.toNumber()).toBe(20)
   })
 
   it('shows add participant button when less than 8 participants', () => {
@@ -404,7 +421,7 @@ describe('ParticipantsList', () => {
     ])
   })
 
-  it('displays currency symbol for monetary stakes', () => {
+  it('names the currency beside the amount', () => {
     const participants: Participant[] = [{ id: '1', name: 'Alice', maxBet: new Decimal(100) }]
     render(
       <ParticipantsList
@@ -415,10 +432,10 @@ describe('ParticipantsList', () => {
       />
     )
 
-    expect(screen.getByText('$')).toBeInTheDocument()
+    expect(screen.getByText('US Dollar')).toBeInTheDocument()
   })
 
-  it('displays emoji symbol for non-monetary stakes', () => {
+  it('names what else is at stake beside the amount', () => {
     const participants: Participant[] = [{ id: '1', name: 'Alice', maxBet: new Decimal(10) }]
     render(
       <ParticipantsList
@@ -429,8 +446,7 @@ describe('ParticipantsList', () => {
       />
     )
 
-    // Non-monetary stakes now use emoji symbols
-    expect(screen.getByText('🍪')).toBeInTheDocument()
+    expect(screen.getByText(/cookies/i)).toBeInTheDocument()
   })
 
   it('shows confirmation dialog when deleting touched participant', async () => {

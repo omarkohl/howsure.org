@@ -24,7 +24,7 @@ test.describe('Transparency: preview, expected value and calculation details', (
     await preview.click()
     await expect(page.getByText(/give every participant a max bet above 0/i)).toBeVisible()
 
-    const maxBetInputs = page.locator('input[type="number"]')
+    const maxBetInputs = page.getByRole('spinbutton', { name: /^Max bet for/ })
     await maxBetInputs.nth(0).fill('10')
     await maxBetInputs.nth(1).fill('10')
     await setPrediction(page, 'Artem', 'Yes', 70)

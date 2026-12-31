@@ -2,7 +2,7 @@ import { useContext, useId, type KeyboardEvent, type ReactNode } from 'react'
 import { t } from '../i18n'
 import Split from '../ui/Split'
 import Certainty from './Certainty'
-import ClaimInput from './ClaimInput'
+import ClaimInput from '../components/ClaimInput'
 import { FormMessage } from './formMessage'
 import PeopleAtTable from './PeopleAtTable'
 import {

@@ -1,19 +1,12 @@
-import Decimal from 'decimal.js'
 import { useState } from 'react'
 import { listOf, plural, t } from '../../i18n'
 import { outsidersOf, type Friend } from './people'
-import { isDiscreteStake } from '../../domain/stakes'
 import { rounding } from '../bets'
 import type { NewBet } from '../claims'
-import { AmountField, UnitField } from '../fields'
+import { AmountPicker, UnitField } from '../../components/AmountField'
 import type { GroupSummary } from '../groups'
 import Help from '../help/Help'
 import Why from '../../learn/Why'
-import Pills from '../../ui/Pills'
-
-const QUICK_MONEY = [2, 5, 10, 20]
-/** 20 cookies are a lot */
-const QUICK_THINGS = [1, 2, 3, 5]
 
 /** How much is at stake: a field, and a few usual amounts for it */
 export function StakeFields({
@@ -52,25 +45,6 @@ export function StakeFields({
         )}
       </p>
     </section>
-  )
-}
-
-/** What one person bets at most: one tap for a usual amount */
-export function AmountPicker({
-  label = t('You bet at most'),
-  isUnitFixed,
-  ...amount
-}: Parameters<typeof AmountField>[0]) {
-  const usual = isDiscreteStake(amount.stakes) ? QUICK_THINGS : QUICK_MONEY
-  return (
-    <>
-      <AmountField label={label} isUnitFixed={isUnitFixed} withSteps {...amount} />
-      <Pills
-        label={t('Usual amounts')}
-        options={usual.map(n => ({ value: String(n), name: String(n) }))}
-        onChange={n => amount.onChange({ maxBet: new Decimal(n) })}
-      />
-    </>
   )
 }
 

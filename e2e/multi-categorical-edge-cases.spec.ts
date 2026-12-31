@@ -46,12 +46,13 @@ test.describe('Multi-categorical with Edge Cases', () => {
     await participantInputs.nth(3).fill('Diana')
 
     // Set max bets
-    const maxBetInputs = page.locator('input[type="number"]')
+    const maxBetInputs = page.getByRole('spinbutton', { name: /^Max bet for/ })
     await maxBetInputs.nth(0).fill('50')
     await maxBetInputs.nth(1).fill('50')
     await maxBetInputs.nth(2).fill('50')
     await maxBetInputs.nth(3).fill('50')
 
+    await page.getByText('Other outcomes, details').click()
     // Add third outcome (defaults: Yes, No, Sunny)
     await page.getByRole('button', { name: /add outcome/i }).click()
 
@@ -99,9 +100,7 @@ test.describe('Multi-categorical with Edge Cases', () => {
 
     // Both predict 70% Yes, 30% No
     await setPrediction(page, 'Alice', 'Yes', 70)
-    await setPrediction(page, 'Alice', 'No', 30)
     await setPrediction(page, 'Bob', 'Yes', 70)
-    await setPrediction(page, 'Bob', 'No', 30)
 
     // Resolve to Yes
     await page.getByRole('button', { name: 'Unresolved' }).click()
@@ -124,7 +123,7 @@ test.describe('Multi-categorical with Edge Cases', () => {
     await participantInputs.nth(2).fill('Charlie')
 
     // Set max bets
-    const maxBetInputs = page.locator('input[type="number"]')
+    const maxBetInputs = page.getByRole('spinbutton', { name: /^Max bet for/ })
     await maxBetInputs.nth(0).fill('100')
     await maxBetInputs.nth(1).fill('100')
     await maxBetInputs.nth(2).fill('100')
@@ -132,15 +131,12 @@ test.describe('Multi-categorical with Edge Cases', () => {
     // Create predictions that will result in different payouts
     // Alice: very confident Yes
     await setPrediction(page, 'Alice', 'Yes', 90)
-    await setPrediction(page, 'Alice', 'No', 10)
 
     // Bob: uncertain
     await setPrediction(page, 'Bob', 'Yes', 50)
-    await setPrediction(page, 'Bob', 'No', 50)
 
     // Charlie: very confident No
     await setPrediction(page, 'Charlie', 'Yes', 10)
-    await setPrediction(page, 'Charlie', 'No', 90)
 
     // Resolve to Yes
     await page.getByRole('button', { name: 'Unresolved' }).click()
@@ -165,6 +161,7 @@ test.describe('Multi-categorical with Edge Cases', () => {
   test('the question before a long word is deleted fits on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/wager')
+    await page.getByText('Other outcomes, details').click()
     await page.getByRole('button', { name: 'Add Outcome' }).click()
     const long = 'Rindfleischetikettierungsüberwachungsaufgabenübertragungsgesetz'
     await page.getByPlaceholder('Outcome label').last().fill(long)
@@ -180,6 +177,7 @@ test.describe('Multi-categorical with Edge Cases', () => {
     }) => {
       await page.setViewportSize({ width, height: 800 })
       await page.goto('/wager')
+      await page.getByText('Other outcomes, details').click()
       await page.getByRole('button', { name: 'Make ranges…' }).click()
       const sheet = page.getByRole('dialog', { name: 'Make ranges' })
       const heading = sheet.getByRole('heading', { name: 'Make ranges' })
@@ -195,6 +193,7 @@ test.describe('Multi-categorical with Edge Cases', () => {
 
   test('writes ranges as outcomes', async ({ page }) => {
     await page.goto('/wager')
+    await page.getByText('Other outcomes, details').click()
     await page.getByRole('button', { name: 'Make ranges…' }).click()
     const sheet = page.getByRole('dialog', { name: 'Make ranges' })
     await sheet.getByRole('textbox', { name: 'Boundaries' }).fill('0 5')

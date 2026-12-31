@@ -16,20 +16,21 @@ Bets can have up to 8 outcomes with the default being 2, Yes and No.
 
 #### Input Section
 
-- **Claim**: Inline-editable text field for the main claim/question (appears as static text until clicked or focused)
-- **Details** (Optional): Inline-editable multi-line text field for resolution criteria and additional context
+- **Claim**: Text field for the main claim/question
+- **Details** (Optional): Multi-line text field for resolution criteria and additional context. Folded away with the outcomes ("Other outcomes, details") until one of them has something
+- **Layout**: as the form of an account: the table on the left (not on a phone), one card for each participant with name, numbers and maximum bet, "Share" always in reach. What needs an account is missing: days, invitations, notes
 - **Participants**:
   - Default: 2 participants with placeholder names ("Artem" and "Baani") that are cleared on first input
   - Support for 2-8 participants with add/remove participant buttons
-  - Inline-editable text fields for custom names (seamless view/edit experience)
-  - Maximum Bet: Numerical input for each participant
+  - Maximum Bet: Numerical input for each participant, with buttons for 1 or 5 more or less and for usual amounts
 - **Stakes Selection**: Searchable Headless UI Combobox for selecting what participants are betting. Grouped options:
   - Common currencies first (USD, EUR, GBP, CAD, AUD, JPY, CHF, CNY) sorted by global usage frequency
   - Fun/non-monetary options: "Cookies", "Hugs", "I was wrong"
   - "Other" option (user documents details in the Details field)
-- **Outcomes**: Add or remove outcomes with inline-editable labels
+- **Outcomes**: Add or remove outcomes with editable labels
   - “Make ranges…” writes the labels for a number, years, months or days from the boundaries (`src/domain/ranges.ts`): the first and the last range are open, a boundary belongs to the range that starts with it, "never" is optional, at most 8 outcomes. It only writes labels: no data model, no automatic result, no effect on the scoring
 - **Predictions**: For each participant and outcome, specify their personal prediction (0-100%, supporting two decimal places).
+  - Two outcomes: one slider and one field, the other outcome follows. If the numbers of an old link do not add up, there is a row for each outcome, with "Normalize"
   - Slider adjusts in whole percentage points (1% increments)
   - Text input allows two decimal places (e.g., 33.33%)
   - Auto-distribute on blur: when total probability is under 100% and user blurs a field, remaining probability is distributed evenly across outcomes they haven't yet touched

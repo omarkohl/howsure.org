@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The wager calculator looks like the form of an account: the table, one card for each person, one slider for two outcomes, and buttons for the amount. Old links go on working
+
 ### Fixed
 
 - After you choose to invite an email address to a group, the cursor stays in the field for the name

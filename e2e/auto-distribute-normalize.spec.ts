@@ -27,8 +27,7 @@ async function setPrediction(
  */
 function getSlider(page: Page, participantName: string, outcomeLabel: string) {
   const card = getParticipantCard(page, participantName)
-  const row = card.locator('div.flex', { has: page.locator(`label:text-is("${outcomeLabel}")`) })
-  return row.locator('input[type="range"]')
+  return card.getByRole('slider', { name: new RegExp(` probability for ${outcomeLabel}$`) })
 }
 
 test.describe('Auto-distribute and Normalize Workflow', () => {
@@ -38,6 +37,7 @@ test.describe('Auto-distribute and Normalize Workflow', () => {
     await page.goto('/wager')
 
     // Add a third outcome
+    await page.getByText('Other outcomes, details').click()
     await page.getByRole('button', { name: /add outcome/i }).click()
 
     // Use the default outcome labels (Yes, No, Sunny) instead of renaming

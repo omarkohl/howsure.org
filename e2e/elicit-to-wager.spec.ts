@@ -39,17 +39,19 @@ test.describe('From the elicitation to the wager', () => {
 
     // the wager calculator, with a fresh wager about the same claim
     await expect(page).toHaveURL(/\/wager#/)
-    await expect(page.getByText('The bridge opens on time')).toBeVisible()
-    await expect(page.getByText('Open to traffic by noon')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Claim' })).toHaveValue(
+      'The bridge opens on time'
+    )
+    await expect(page.getByRole('textbox', { name: /^Details/ })).toHaveValue(
+      'Open to traffic by noon'
+    )
     await expect(page.getByRole('heading', { level: 1, name: 'Wager Calculator' })).toBeFocused()
 
     // the first participant's cell holds the adjusted value, the other outcome the rest
     await expect(page.getByRole('spinbutton', { name: /^Artem probability for Yes$/ })).toHaveValue(
       '62.5'
     )
-    await expect(page.getByRole('spinbutton', { name: /^Artem probability for No$/ })).toHaveValue(
-      '37.5'
-    )
+    await expect(page.getByRole('group', { name: 'Artem' })).toContainText('No 37.5%')
     // with where it came from, near that cell
     await expect(page.getByText(`${band} from elicitation`)).toBeVisible()
     // in the stake of the gate
@@ -72,10 +74,8 @@ test.describe('From the elicitation to the wager', () => {
     await expect(page.getByRole('spinbutton', { name: /^Artem probability for Yes$/ })).toHaveValue(
       estimate
     )
-    const no = await page
-      .getByRole('spinbutton', { name: /^Artem probability for No$/ })
-      .inputValue()
-    expect(Number(estimate) + Number(no)).toBeCloseTo(100, 6)
+    const rest = Number((100 - Number(estimate)).toFixed(2))
+    await expect(page.getByRole('group', { name: 'Artem' })).toContainText(`No ${rest}%`)
   })
 
   test('a one-sided result asks for the adjusted value first', async ({ page }) => {
@@ -103,7 +103,7 @@ test.describe('From the elicitation to the wager', () => {
     await page.getByRole('button', { name: 'Bet on this' }).click()
     await expect(page.getByText(/from elicitation/)).toBeVisible()
     await page.reload()
-    await expect(page.getByText('It rains tomorrow')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Claim' })).toHaveValue('It rains tomorrow')
     await expect(page.getByText(/from elicitation/)).toHaveCount(0)
   })
 })

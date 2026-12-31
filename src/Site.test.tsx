@@ -36,13 +36,15 @@ describe('Site routing', () => {
       within(screen.getByRole('main')).getByRole('link', { name: /wager calculator/i })
     )
     expect(window.location.pathname).toBe('/wager')
-    expect(screen.getByRole('heading', { name: /^Claim/, level: 2 })).toBeVisible()
+    expect(
+      screen.getByRole('heading', { name: 'What do you think will happen?', level: 2 })
+    ).toBeVisible()
   })
 
   it('renders the calculator at /wager', () => {
     visit('/wager')
     render(<Site />)
-    expect(screen.getByRole('heading', { name: /^Predictions/, level: 2 })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Who takes part', level: 2 })).toBeVisible()
   })
 
   it('opens a legacy link at / as the same wager at /wager, keeping the hash', () => {

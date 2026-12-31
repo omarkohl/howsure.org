@@ -80,6 +80,29 @@ export function setPrediction(
 }
 
 /**
+ * With two outcomes, one number decides the other: set the first one, and the second one follows.
+ * Both are in whole hundredths.
+ */
+export function setFirstOfTwo(
+  predictions: Prediction[],
+  participantId: string,
+  [first, second]: Outcome[],
+  probability: Decimal
+): Prediction[] {
+  const isSecond = isFor(participantId, second.id)
+  const inRange = Decimal.max(0, Decimal.min(100, probability))
+  return roundToHundredths(
+    setPrediction(
+      predictions.map(p => (isSecond(p) ? { ...p, touched: false } : p)),
+      participantId,
+      first.id,
+      inRange
+    ),
+    participantId
+  )
+}
+
+/**
  * Make sure every participant has a prediction for every outcome. Missing
  * ones start untouched and share whatever probability is still unassigned.
  * Returns the input array itself when nothing was missing.

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import Decimal from 'decimal.js'
@@ -28,15 +28,12 @@ describe('App', () => {
   it('exposes each form section as a level 2 heading for screen reader navigation', () => {
     render(<App />)
     for (const name of [
-      'Claim',
-      'Details',
-      'Stakes',
-      'Participants & Max Bets',
-      'Outcomes',
-      'Predictions',
+      'What do you think will happen?',
+      'What is at stake?',
+      'Who takes part',
       'Resolution',
     ]) {
-      expect(screen.getByRole('heading', { name: new RegExp(`^${name}`), level: 2 })).toBeVisible()
+      expect(screen.getByRole('heading', { name, level: 2 })).toBeVisible()
     }
   })
 
@@ -60,7 +57,7 @@ describe('App', () => {
       handedOver()
       render(<App />)
       expect(screen.getByText('45–62% from elicitation')).toBeInTheDocument()
-      expect(screen.getByText('The bridge opens')).toBeInTheDocument()
+      expect(screen.getByRole('textbox', { name: 'Claim' })).toHaveValue('The bridge opens')
     })
 
     it('stops showing it once those numbers change', async () => {
@@ -100,7 +97,7 @@ describe('App', () => {
     window.history.replaceState(null, '', window.location.pathname)
 
     render(<App />)
-    const claimField = screen.getByRole('button', { name: 'What are you betting on?' })
+    const claimField = screen.getByRole('textbox', { name: 'Claim' })
     expect(claimField).toHaveFocus()
   })
 
@@ -110,36 +107,13 @@ describe('App', () => {
 
     render(<App />)
 
-    // Wait for initial render (default participants are Artem and Baani)
-    await waitFor(() => {
-      expect(screen.getByText('Artem')).toBeInTheDocument()
-    })
+    // One slider for each person is enough for two outcomes
+    expect(screen.getAllByRole('slider')).toHaveLength(2)
+    fireEvent.change(screen.getAllByRole('slider')[0], { target: { value: '70' } })
 
-    // Initial state: 2 outcomes (Yes/No), each should have 50%
-    const initialSliders = screen.getAllByRole('slider')
-    expect(initialSliders.length).toBe(4) // 2 participants × 2 outcomes
-
-    // Touch one prediction by changing it (Artem's first outcome)
-    const artemFirstSlider = initialSliders[0]
-    await user.pointer({ keys: '[MouseLeft]', target: artemFirstSlider })
-    artemFirstSlider.setAttribute('value', '70')
-    await user.type(artemFirstSlider, '{ArrowUp}')
-
-    // Wait for auto-distribution to happen
-    await waitFor(() => {
-      const sliders = screen.getAllByRole('slider')
-      expect(sliders.length).toBe(4)
-    })
-
-    // Now add a third outcome
-    const addButton = screen.getByRole('button', { name: /add outcome/i })
-    await user.click(addButton)
-
-    // Wait for new outcome to be added
-    await waitFor(() => {
-      const sliders = screen.getAllByRole('slider')
-      expect(sliders.length).toBe(6) // 2 participants × 3 outcomes
-    })
+    await user.click(screen.getByText('Other outcomes, details'))
+    await user.click(screen.getByRole('button', { name: /add outcome/i }))
+    await waitFor(() => expect(screen.getAllByRole('slider')).toHaveLength(6))
 
     // Check that the untouched prediction (Artem's second outcome) was redistributed
     // Artem: touched first outcome (should stay touched), untouched second + new third should auto-distribute

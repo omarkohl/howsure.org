@@ -1,11 +1,10 @@
 import { t } from '../i18n'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import Decimal from 'decimal.js'
-import { PlusIcon, DocumentDuplicateIcon, TrashIcon } from '@heroicons/react/24/outline'
+import { PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import type { Participant, Prediction } from '../domain/wager'
-import { getStakesSymbol, getStakeName } from '../domain/stakes'
 import ConfirmDialog from './ConfirmDialog'
-import NumberInput from './NumberInput'
+import { AmountPicker } from './AmountField'
 import { DEFAULT_PARTICIPANT_NAMES } from '../domain/defaults'
 import { Button, IconButton } from '../ui'
 import Face from '../ui/Face'
@@ -17,14 +16,18 @@ interface ParticipantsListProps {
   onChange: (participants: Participant[]) => void
   onPredictionsChange?: (predictions: Prediction[]) => void
   stakes: string
+  /** What the person says, between the name and the amount */
+  children?: (participant: Participant, index: number) => ReactNode
 }
 
+/** One card for each person, with all that they say. */
 export default function ParticipantsList({
   participants,
   predictions,
   onChange,
   onPredictionsChange,
   stakes,
+  children,
 }: ParticipantsListProps) {
   const [deleteConfirm, setDeleteConfirm] = useState<{ index: number; name: string } | null>(null)
   const handleNameChange = (index: number, name: string, previousValue: string) => {
@@ -107,61 +110,56 @@ export default function ParticipantsList({
     <div className="space-y-4">
       <div className="space-y-3">
         {participants.map((participant, index) => (
-          <div key={participant.id} className="flex max-w-xl items-center gap-1.5 sm:gap-3">
-            <Face
-              person={{ key: participant.id, name: participant.name || '?' }}
-              isGuest
-              className="size-10 text-sm max-sm:hidden"
-            />
-            <div className="min-w-0 flex-1">
+          <div
+            key={participant.id}
+            role="group"
+            aria-label={participant.name || t('Unnamed participant')}
+            className="space-y-5 rounded-2xl border border-gray-200 bg-white p-4"
+          >
+            <div className="flex items-center gap-3">
+              <Face
+                person={{ key: String(index), name: participant.name || '?' }}
+                className="size-10 text-sm"
+              />
               <input
                 type="text"
                 value={participant.name}
                 onChange={e => handleNameChange(index, e.target.value, participant.name)}
                 onFocus={e => e.target.select()}
                 placeholder={t('Participant name')}
-                className={`w-full ${PLAIN_FIELD} ${!participant.touched ? 'text-gray-500' : ''}`}
+                className={`min-w-0 flex-1 ${PLAIN_FIELD} font-semibold ${!participant.touched ? 'text-gray-500' : ''}`}
               />
-            </div>
-            <div className="flex w-28 shrink-0 items-center gap-1">
-              <NumberInput
-                value={participant.maxBet}
-                onChange={value => handleMaxBetChange(index, value)}
-                min={0}
-                step={1}
-                placeholder="0"
-                aria-label={t('Max bet for {name}', { name: participant.name || t('participant') })}
-                className={`w-full ${PLAIN_FIELD}`}
-              />
-              <span
-                className="w-8 shrink-0 text-center text-sm text-gray-600"
-                title={getStakeName(stakes)}
-              >
-                {getStakesSymbol(stakes)}
-              </span>
-            </div>
-            {canPropagateMaxBet(participant) ? (
               <IconButton
-                onClick={() => handleUseMaxBetForEveryone(index)}
-                name={t("Use {name}'s max bet for everyone", {
-                  name: participant.name || t('participant'),
-                })}
-                title={t('Use this max bet for everyone')}
+                isDanger
+                onClick={() => handleRemoveParticipant(index)}
+                disabled={participants.length <= 2}
+                name={t('Remove {name}', { name: participant.name || t('participant') })}
               >
-                <DocumentDuplicateIcon className="h-5 w-5" aria-hidden="true" />
+                <TrashIcon className="h-5 w-5" aria-hidden="true" />
               </IconButton>
-            ) : (
-              // Keep rows aligned whether or not the action applies
-              <div className="size-11 shrink-0" />
-            )}
-            <IconButton
-              isDanger
-              onClick={() => handleRemoveParticipant(index)}
-              disabled={participants.length <= 2}
-              name={t('Remove {name}', { name: participant.name || t('participant') })}
-            >
-              <TrashIcon className="h-5 w-5" aria-hidden="true" />
-            </IconButton>
+            </div>
+            {children?.(participant, index)}
+            <div className="space-y-3">
+              <AmountPicker
+                label={t('Bets at most')}
+                name={t('Max bet for {name}', { name: participant.name || t('participant') })}
+                maxBet={participant.maxBet}
+                stakes={stakes}
+                isUnitFixed
+                onChange={({ maxBet }) => maxBet && handleMaxBetChange(index, maxBet)}
+              />
+              {canPropagateMaxBet(participant) && (
+                <Button
+                  look="quiet"
+                  onClick={() => handleUseMaxBetForEveryone(index)}
+                  name={t("Use {name}'s max bet for everyone", {
+                    name: participant.name || t('participant'),
+                  })}
+                >
+                  {t('Use this max bet for everyone')}
+                </Button>
+              )}
+            </div>
           </div>
         ))}
       </div>
