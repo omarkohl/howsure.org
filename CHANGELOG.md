@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Dropdowns look like the rest of the app, not as the browser draws them
 - The wager calculator looks like the form of an account: the table, one card for each person, one slider for two outcomes, and buttons for the amount. Old links go on working. Its head has another color, and above “Share” it says that nothing is saved
 - In the menu, “Calculator without saving” is now “Calculator without an account”: you can save from there
 - All that you can do with a prediction or wager now and then is under “More”: also to edit, share, copy, cancel, leave and delete it, which was in “Details” and “Log” before

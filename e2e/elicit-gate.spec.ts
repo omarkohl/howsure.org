@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { dropdown, pick } from './helpers/pick'
 
 test.describe('Elicitation setup gate', () => {
   test('is reached from the landing page and from the navigation', async ({ page }) => {
@@ -33,7 +34,7 @@ test.describe('Elicitation setup gate', () => {
 
     await page.getByRole('textbox', { name: 'Claim' }).fill('It rains in Berlin tomorrow')
     await page.getByRole('textbox', { name: 'Amount' }).fill('20')
-    await page.getByRole('combobox', { name: 'Currency' }).selectOption({ label: 'EUR (€)' })
+    await pick(dropdown(page, 'Currency'), 'EUR (€)')
     await page.getByRole('radio', { name: /Thorough/ }).check()
     await page.getByRole('button', { name: 'Start' }).click()
 
@@ -57,7 +58,7 @@ test.describe('Elicitation setup gate', () => {
     await page.goto('/elicit')
     await page.getByRole('textbox', { name: 'Claim' }).fill('First claim')
     await page.getByRole('textbox', { name: 'Amount' }).fill('15')
-    await page.getByRole('combobox', { name: 'Currency' }).selectOption({ label: 'GBP (£)' })
+    await pick(dropdown(page, 'Currency'), 'GBP (£)')
     await page.getByRole('button', { name: 'Start' }).click()
     await expect(page.getByRole('heading', { level: 2 })).toBeVisible()
 
@@ -65,7 +66,7 @@ test.describe('Elicitation setup gate', () => {
     await page.evaluate(() => sessionStorage.clear())
     await page.goto('/elicit')
     await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('15')
-    await expect(page.getByRole('combobox', { name: 'Currency' })).toHaveValue('gbp')
+    await expect(dropdown(page, 'Currency')).toContainText('GBP')
     await expect(page.getByRole('textbox', { name: 'Claim' })).toHaveValue('')
   })
 })

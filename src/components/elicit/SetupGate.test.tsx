@@ -1,3 +1,4 @@
+import { pick, dropdown } from '../../test/choose'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -20,7 +21,7 @@ describe('SetupGate', () => {
     render(<SetupGate onStart={vi.fn()} />)
     expect(screen.getByRole('textbox', { name: 'Claim' })).toBeRequired()
     expect(screen.getByRole('textbox', { name: 'Amount' })).toBeRequired()
-    expect(screen.getByRole('combobox', { name: 'Currency' })).toBeInTheDocument()
+    expect(dropdown('Currency')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /Quick/ })).toBeChecked()
     expect(screen.getByRole('radio', { name: /Thorough/ })).not.toBeChecked()
     expect(screen.queryByText(/criteria/i)).not.toBeInTheDocument()
@@ -33,8 +34,9 @@ describe('SetupGate', () => {
     expect(document.body.textContent).not.toMatch(/calculat|payout|odds|wager/i)
   })
 
-  it('offers currencies only, no fun stakes', () => {
+  it('offers currencies only, no fun stakes', async () => {
     render(<SetupGate onStart={vi.fn()} />)
+    await userEvent.click(dropdown('Currency'))
     const options = screen.getAllByRole('option').map(o => o.textContent)
     expect(options.some(o => /USD/.test(o ?? ''))).toBe(true)
     expect(options.some(o => /cookie|hug/i.test(o ?? ''))).toBe(false)
@@ -104,7 +106,7 @@ describe('SetupGate', () => {
     render(<SetupGate onStart={onStart} />)
     await userEvent.type(screen.getByRole('textbox', { name: 'Claim' }), '  It rains tomorrow  ')
     await userEvent.type(screen.getByRole('textbox', { name: 'Amount' }), '25')
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'eur')
+    await pick(dropdown('Currency'), 'EUR (€)')
     await userEvent.click(screen.getByRole('radio', { name: /Thorough/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
     expect(onStart).toHaveBeenCalledWith({
@@ -120,7 +122,7 @@ describe('SetupGate', () => {
     saveElicitStake({ amount: '40', currency: 'gbp' })
     render(<SetupGate onStart={vi.fn()} />)
     expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveValue('40')
-    expect(screen.getByRole('combobox', { name: 'Currency' })).toHaveValue('gbp')
+    expect(dropdown('Currency')).toHaveTextContent('GBP')
   })
 })
 

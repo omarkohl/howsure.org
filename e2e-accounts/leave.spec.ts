@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { choose, expect, goByMenu, test, openPart } from './helpers/test'
 import { commonWager } from './helpers/wager'
+import { dropdown, pick } from '../e2e/helpers/pick'
 
 /** Somebody leaves a wager that has started, and comes back. */
 
@@ -28,7 +29,7 @@ test('somebody leaves a wager, and can come back', async ({ page, address, openD
   await goByMenu(other, 'Wagers and predictions')
   await expect(other.getByText('Nothing matches this search.')).toBeVisible()
   await button(other, 'More filters').click()
-  await other.getByRole('combobox', { name: 'Whose' }).selectOption('those that I have left')
+  await pick(dropdown(other, 'Whose'), 'those that I have left')
   await expect(other.getByRole('link', { name: 'It snows' })).toBeVisible()
 
   await page.reload()

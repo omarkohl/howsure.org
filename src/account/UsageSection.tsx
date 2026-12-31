@@ -41,15 +41,15 @@ function DateFormatSetting() {
       <Choice
         label={t('How days are written')}
         value={format}
+        options={[
+          { value: 'auto', label: t('Automatic') },
+          ...DATE_FORMATS.map(format => ({
+            value: format,
+            label: writeDay('2026-12-31', format),
+          })),
+        ]}
         onChange={value => chooseDateFormat(value as DateFormat)}
-      >
-        <option value="auto">{t('Automatic')}</option>
-        {DATE_FORMATS.map(format => (
-          <option key={format} value={format}>
-            {writeDay('2026-12-31', format)}
-          </option>
-        ))}
-      </Choice>
+      />
       <p>
         {t(
           'Also in the fields in which you enter a day. With “Automatic”, your browser decides how they look.'

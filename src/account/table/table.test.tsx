@@ -1,3 +1,4 @@
+import { pick } from '../../test/choose'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -281,10 +282,7 @@ describe('a new wager', () => {
     await click('Somebody else')
     const dialog = within(await screen.findByRole('dialog', { name: 'Who bets with you?' }))
     expect(dialog.getByRole('button', { name: /Guest 1/ })).toBeVisible()
-    await userEvent.selectOptions(
-      dialog.getByRole('combobox', { name: 'Show people from' }),
-      'Crew'
-    )
+    await pick(dialog.getByRole('button', { name: /^Show people from( |$)/ }), 'Crew')
     expect(dialog.queryByRole('button', { name: /Guest 1|tom/ })).toBeNull()
     expect(dialog.getByRole('button', { name: /bob/ })).toBeVisible()
   })

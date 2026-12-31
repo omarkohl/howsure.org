@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
 import { askForMail, expect, signUp, test, goByMenu } from './helpers/test'
+import { dropdown, pick } from '../e2e/helpers/pick'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -147,10 +148,10 @@ test.describe('Calculator and account', () => {
     }
     await saveAs()
     await saveAs(async () => {
-      const artem = page.getByRole('combobox', { name: 'Who is Artem?' })
-      await expect(artem.getByRole('option', { selected: true })).toHaveText('Artem')
+      const artem = dropdown(page, 'Who is Artem?')
+      await expect(artem).toHaveText('Artem')
       await expect(page.getByText('Your last wager with them: Who wins?').first()).toBeVisible()
-      await artem.selectOption('A new guest')
+      await pick(artem, 'A new guest')
       await expect(page.getByLabel('Name of the new guest')).toHaveValue('Artem 2')
       await page.getByLabel('Name of the new guest').fill('Artem from work')
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])

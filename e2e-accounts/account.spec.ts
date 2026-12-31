@@ -5,6 +5,7 @@ import { readMail } from './helpers/mail'
 import { askForMail, expect, predict, signUp, test, goByMenu } from './helpers/test'
 import { commonWager } from './helpers/wager'
 import { answer } from './helpers/vote'
+import { dropdown, pick } from '../e2e/helpers/pick'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -280,7 +281,7 @@ test.describe('Accessibility', () => {
 test('days are written as the user likes, also in the fields', async ({ page, address }) => {
   await signUp(page, address)
   await goByMenu(page, 'Account')
-  await page.getByLabel('How days are written').selectOption('31.12.2026')
+  await pick(dropdown(page, 'How days are written'), '31.12.2026')
   await page.setViewportSize({ width: 390, height: 844 })
   await goByMenu(page, 'New wager')
   await page.getByRole('textbox', { name: 'Claim' }).fill('It rains')

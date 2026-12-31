@@ -1,3 +1,4 @@
+import { pick, dropdown } from '../test/choose'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -52,17 +53,17 @@ describe('language and stakes', () => {
   it('come with how days are written, and one can choose that', async () => {
     server['GET /api/me'] = ok({ ...OMAR, dateFormat: 'DD/MM/YYYY' })
     await visit('/account')
-    const choice = await screen.findByRole('combobox', { name: 'How days are written' })
-    await waitFor(() => expect(choice).toHaveValue('DD/MM/YYYY'))
-    await userEvent.selectOptions(choice, '31.12.2026')
-    await userEvent.selectOptions(choice, 'Automatic')
+    const choice = await screen.findByRole('button', { name: /^How days are written( |$)/ })
+    await waitFor(() => expect(choice).toHaveTextContent('31/12/2026'))
+    await pick(choice, '31.12.2026')
+    await pick(choice, 'Automatic')
     await waitFor(() => expect(sent(PATCH)).toContainEqual({ dateFormat: 'auto' }))
   })
 
   it('go to the account when somebody chooses them', async () => {
     await visit('/account')
     await openMenu()
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'Deutsch')
+    await pick(dropdown('Language'), 'Deutsch')
     await waitFor(() => expect(sent(PATCH)).toEqual([{ language: 'de' }]))
     saveStakes('eur')
     await waitFor(() => expect(sent(PATCH)).toEqual([{ language: 'de' }, { stakes: 'eur' }]))

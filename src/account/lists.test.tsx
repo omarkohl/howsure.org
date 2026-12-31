@@ -1,3 +1,4 @@
+import { pick, dropdown } from '../test/choose'
 import { act, screen, within } from '@testing-library/react'
 import { NO_ROUND_WAITS } from '../test/noRound'
 import { MINE } from '../test/sharedClaims'
@@ -145,14 +146,12 @@ describe('the table with everything', () => {
     await visit('/wagers')
     await screen.findByText('5 of 6 entries')
     await userEvent.click(button('More filters'))
-    const choose = (name: string, option: string) =>
-      userEvent.selectOptions(screen.getByRole('combobox', { name }), option)
-    await choose('With', 'Tom')
+    await pick(dropdown('With'), 'Tom')
     expect(names()).toEqual(['We-win', 'Theirs'])
-    await choose('Whose', 'only those of others')
+    await pick(dropdown('Whose'), 'only those of others')
     expect(names()).toEqual(['Theirs'])
     expect(search()).toHaveValue('is:open is:others with:Tom ')
-    await choose('Seen by', 'Quiz night')
+    await pick(dropdown('Seen by'), 'Quiz night')
     expect(names()).toEqual(['Theirs'])
     await userEvent.click(button('All'))
     await userEvent.clear(search())
@@ -269,10 +268,10 @@ describe('the table with everything', () => {
       'Your score: 0.08'
     )
     expect(screen.getByRole('link', { name: /Too late/ })).not.toHaveTextContent('score')
-    const order = screen.getByRole('combobox', { name: 'Sort by' })
-    await userEvent.selectOptions(order, 'Best score first')
+    const order = dropdown('Sort by')
+    await pick(order, 'Best score first')
     expect(names()).toEqual(['Good', 'Bad', 'Too-late'])
-    await userEvent.selectOptions(order, 'Worst score first')
+    await pick(order, 'Worst score first')
     expect(names()).toEqual(['Bad', 'Good', 'Too-late'])
   })
 

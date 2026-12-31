@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { dropdown, pick } from './helpers/pick'
 
 const separate = (page: Page) => page.getByRole('button', { name: /I can.t separate/ })
 
@@ -16,7 +17,7 @@ async function startFromLanding(page: Page, claim: string) {
   await page.getByRole('main').getByRole('link', { name: 'How sure are you?' }).click()
   await page.getByRole('textbox', { name: 'Claim' }).fill(claim)
   await page.getByRole('textbox', { name: 'Amount' }).fill('20')
-  await page.getByRole('combobox', { name: 'Currency' }).selectOption({ label: 'EUR (€)' })
+  await pick(dropdown(page, 'Currency'), 'EUR (€)')
   await page.getByRole('button', { name: 'Start' }).click()
 }
 

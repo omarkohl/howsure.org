@@ -7,7 +7,7 @@ import { expectedPayoutIfReporting } from '../domain/expectation'
 import { shiftPrediction } from '../domain/predictions'
 import { formatPayout } from '../domain/stakes'
 import PayoutAmount from './PayoutAmount'
-import { PLAIN_FIELD } from '../ui/looks'
+import Select from '../ui/Select'
 
 interface HonestyExplorerProps {
   participants: Participant[]
@@ -68,42 +68,33 @@ export default function HonestyExplorer({
       </p>
 
       <div className="flex flex-wrap gap-4">
-        <label className="flex items-center gap-2">
-          {t('Participant')}
-          <select
-            value={participant.id}
-            onChange={e => {
-              setParticipantId(e.target.value)
-              setReported(null)
-            }}
-            className={PLAIN_FIELD}
-          >
-            {participants.map(p => (
-              <option key={p.id} value={p.id}>
-                {p.name || t('Unnamed participant')}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label={t('Participant')}
+          className="flex items-center gap-2"
+          buttonClass="min-w-40"
+          value={participant.id}
+          options={participants.map(p => ({
+            value: p.id,
+            label: p.name || t('Unnamed participant'),
+          }))}
+          onChange={value => {
+            setParticipantId(value)
+            setReported(null)
+          }}
+        />
 
         {outcomes.length > 2 && (
-          <label className="flex items-center gap-2">
-            {t('Outcome')}
-            <select
-              value={outcome.id}
-              onChange={e => {
-                setOutcomeId(e.target.value)
-                setReported(null)
-              }}
-              className={PLAIN_FIELD}
-            >
-              {outcomes.map(o => (
-                <option key={o.id} value={o.id}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label={t('Outcome')}
+            className="flex items-center gap-2"
+            buttonClass="min-w-40"
+            value={outcome.id}
+            options={outcomes.map(o => ({ value: o.id, label: o.label }))}
+            onChange={value => {
+              setOutcomeId(value)
+              setReported(null)
+            }}
+          />
         )}
       </div>
 

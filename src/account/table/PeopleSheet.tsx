@@ -3,8 +3,8 @@ import { t } from '../../i18n'
 import { TextField } from '../../ui'
 import Face from '../../ui/Face'
 import type { GroupSummary } from '../groups'
-import { PLAIN_FIELD } from '../../ui/looks'
 import { guest, isFound, isGuest, type Friend } from './people'
+import Select from '../../ui/Select'
 import Sheet from '../../ui/Sheet'
 import { hasKeyboard } from '../../ui/hasKeyboard'
 
@@ -83,21 +83,18 @@ export default function PeopleSheet({
         onChange={setSearch}
       />
       {groups.length > 0 && (
-        <label className="flex flex-wrap items-center gap-x-3 text-sm font-medium text-gray-900">
-          {t('Show people from')}
-          <select
-            value={from}
-            onChange={event => setFrom(event.target.value)}
-            className={`${PLAIN_FIELD} min-w-0 flex-1`}
-          >
-            <option value="">{t('everywhere')}</option>
-            {groups.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label={t('Show people from')}
+          className="flex flex-wrap items-center gap-x-3"
+          labelClass="text-sm font-medium text-gray-900"
+          buttonClass="min-w-0 flex-1"
+          value={from}
+          options={[
+            { value: '', label: t('everywhere') },
+            ...groups.map(({ id, name }) => ({ value: id, label: name })),
+          ]}
+          onChange={setFrom}
+        />
       )}
       <ul className="-mx-2 min-h-0 overflow-y-auto">
         {found.map(friend => {

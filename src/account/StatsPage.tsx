@@ -156,18 +156,15 @@ function Statistics({
             value={
               people.map(keyOf).find(key => about !== null && isSame(key, about)) ?? about ?? ''
             }
+            options={[
+              { value: '', label: t('You') },
+              ...(about !== null && !people.some(p => isSame(keyOf(p), about))
+                ? [{ value: about, label: about }]
+                : []),
+              ...people.map(person => ({ value: keyOf(person), label: inList(person) })),
+            ]}
             onChange={key => change({ about: key || null })}
-          >
-            <option value="">{t('You')}</option>
-            {about !== null && !people.some(p => isSame(keyOf(p), about)) && (
-              <option value={about}>{about}</option>
-            )}
-            {people.map(person => (
-              <option key={keyOf(person)} value={keyOf(person)}>
-                {inList(person)}
-              </option>
-            ))}
-          </Choice>
+          />
         </div>
       )}
       {name !== null && (

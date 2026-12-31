@@ -1,3 +1,4 @@
+import { pick as pickOption, dropdown } from '../test/choose'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -1114,8 +1115,8 @@ describe('the statistics', () => {
 
     it('are a choice away, and count what they said in wagers', async () => {
       await visit('/stats')
-      const whose = await screen.findByRole('combobox', { name: 'Statistics of' })
-      await userEvent.selectOptions(whose, 'Bob')
+      const whose = await screen.findByRole('button', { name: /^Statistics of( |$)/ })
+      await pickOption(whose, 'Bob')
       expect(await heading('Statistics of Bob')).toBeVisible()
       expect(screen.getByText(/^2 results/)).toBeVisible()
       expect(tile('Average score')).toHaveTextContent('0.65')
@@ -1136,12 +1137,12 @@ describe('the statistics', () => {
     it('can ask who else reads them', async () => {
       await visit('/wagers#all')
       await userEvent.click(await screen.findByRole('button', { name: 'More filters' }))
-      const seenBy = await screen.findByRole('combobox', { name: 'Seen by' })
-      await userEvent.selectOptions(seenBy, 'any group')
+      const seenBy = await screen.findByRole('button', { name: /^Seen by( |$)/ })
+      await pickOption(seenBy, 'any group')
       expect(window.location.hash).toBe('#is:in-group')
-      await userEvent.selectOptions(seenBy, 'the public link')
+      await pickOption(seenBy, 'the public link')
       expect(window.location.hash).toBe('#is:public')
-      await userEvent.selectOptions(seenBy, 'Choir')
+      await pickOption(seenBy, 'Choir')
       expect(window.location.hash).toBe('#group:Choir')
     })
 
@@ -1151,7 +1152,7 @@ describe('the statistics', () => {
       await pick('Nora (guest)')
       expect(await heading('Statistics of Nora')).toBeVisible()
       expect(amount()).toHaveTextContent('2 results')
-      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Seen by' }), 'Empty')
+      await pickOption(dropdown('Seen by'), 'Empty')
       expect(screen.getByText('Nothing matches this search.')).toBeVisible()
     })
   })

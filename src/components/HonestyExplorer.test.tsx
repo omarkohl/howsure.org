@@ -1,6 +1,6 @@
+import { pick, dropdown } from '../test/choose'
 import { describe, it, expect } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import Decimal from 'decimal.js'
 import HonestyExplorer from './HonestyExplorer'
 import type { Outcome, Participant, Prediction } from '../domain/wager'
@@ -72,7 +72,6 @@ describe('HonestyExplorer', () => {
   })
 
   it('switches participant and resets to that participant’s belief', async () => {
-    const user = userEvent.setup()
     render(
       <HonestyExplorer
         participants={participants}
@@ -83,7 +82,7 @@ describe('HonestyExplorer', () => {
     )
 
     fireEvent.change(screen.getByRole('slider'), { target: { value: '50' } })
-    await user.selectOptions(screen.getByRole('combobox', { name: /participant/i }), 'b')
+    await pick(dropdown(/participant/i), 'Bob')
 
     expect(screen.getByRole('slider')).toHaveValue('40')
     expect(screen.getByText(/best possible/i)).toHaveTextContent('Expected payout for Bob')
@@ -107,7 +106,7 @@ describe('HonestyExplorer', () => {
         stakes="usd"
       />
     )
-    expect(screen.queryByRole('combobox', { name: /outcome/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^outcome/i })).not.toBeInTheDocument()
 
     rerender(
       <HonestyExplorer
@@ -117,6 +116,6 @@ describe('HonestyExplorer', () => {
         stakes="usd"
       />
     )
-    expect(screen.getByRole('combobox', { name: /outcome/i })).toBeInTheDocument()
+    expect(dropdown(/^outcome/i)).toBeInTheDocument()
   })
 })

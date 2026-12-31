@@ -1,3 +1,4 @@
+import { pick } from '../test/choose'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -322,7 +323,8 @@ describe('the calculator with an account', () => {
       seenBy: null,
       proposals: [],
     })
-    const who = (name: string) => screen.findByRole('combobox', { name: `Who is ${name}?` })
+    const who = (name: string) =>
+      screen.findByRole('button', { name: new RegExp(`^Who is ${name}\\?`) })
     const names = () =>
       (sent('POST /api/wagers') as NewWager[]).map(w => w.participants.map(p => p.name))
 
@@ -340,7 +342,7 @@ describe('the calculator with an account', () => {
 
     it('proposes the one with the same name, and says who that is', async () => {
       await open()
-      expect(await who('artem')).toHaveDisplayValue('Artem')
+      expect(await who('artem')).toHaveTextContent('Artem')
       expect(await who('artem')).toHaveAccessibleDescription('Your last wager with them: It snowed')
       await userEvent.click(button('Save'))
       expect(await heading('It rains')).toBeVisible()
@@ -349,10 +351,10 @@ describe('the calculator with an account', () => {
 
     it('takes another one, also after a reload', async () => {
       const { unmount } = await open()
-      await userEvent.selectOptions(await who('artem'), 'Ben')
+      await pick(await who('artem'), 'Ben')
       unmount()
       await visit(`/save${hashOf({ pn: 'artem,Baani' })}`)
-      expect(await who('artem')).toHaveDisplayValue('Ben')
+      expect(await who('artem')).toHaveTextContent('Ben')
       await userEvent.click(button('Save'))
       expect(await heading('It rains')).toBeVisible()
       expect(names()).toEqual([['Ben', null]])
@@ -360,7 +362,7 @@ describe('the calculator with an account', () => {
 
     it('makes a new one, whose name nobody else has', async () => {
       await open()
-      await userEvent.selectOptions(await who('artem'), 'A new guest')
+      await pick(await who('artem'), 'A new guest')
       const field = screen.getByRole('textbox', { name: 'Name of the new guest' })
       expect(field).toHaveValue('artem 2')
       await userEvent.clear(field)
@@ -377,8 +379,8 @@ describe('the calculator with an account', () => {
     it('does not take the same one for two people', async () => {
       await visit(`/save${hashOf({ pn: 'Artem,Cy,Baani', pb: '1,1,1', pp: '50,50,50,50,50,50' })}`)
       await userEvent.click(await screen.findByRole('radio', { name: /^Baani/ }))
-      expect(await who('Cy')).toHaveDisplayValue('A new guest')
-      await userEvent.selectOptions(await who('Cy'), 'Artem')
+      expect(await who('Cy')).toHaveTextContent('A new guest')
+      await pick(await who('Cy'), 'Artem')
       expect(screen.getByRole('alert')).toHaveTextContent('Two guests are called Artem.')
     })
 
@@ -390,7 +392,7 @@ describe('the calculator with an account', () => {
       expect(names()).toEqual([])
       server['GET /api/claims?kind=wagers'] = ok({ claims: [wagerWith('Artem', 'It snowed', 1)] })
       await userEvent.click(button('Try again'))
-      expect(await who('artem')).toHaveDisplayValue('Artem')
+      expect(await who('artem')).toHaveTextContent('Artem')
     })
   })
 

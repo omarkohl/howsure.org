@@ -4,6 +4,7 @@ import Decimal from 'decimal.js'
 import { bucketLabels } from '../../domain/elicitation/bucketing'
 import { CURRENCY_OPTIONS } from '../../domain/stakes'
 import { Button } from '../../ui'
+import Select from '../../ui/Select'
 import { PLAIN_FIELD } from '../../ui/looks'
 import { localCurrency } from '../../domain/localCurrency'
 import { preferredStakes } from '../../storage/stakesPreference'
@@ -71,7 +72,6 @@ export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: 
     claimError: useId(),
     amount: useId(),
     amountError: useId(),
-    currency: useId(),
     stakeHint: useId(),
   }
 
@@ -228,21 +228,13 @@ export default function SetupGate({ onStart, invite, replacesRun, focusClaim }: 
             />
           </div>
           <div className="w-56">
-            <label htmlFor={ids.currency} className="mb-1 block text-sm text-gray-700">
-              {t('Currency')}
-            </label>
-            <select
-              id={ids.currency}
+            <Select
+              label={t('Currency')}
+              labelClass="mb-1 block text-sm text-gray-700"
               value={currency}
-              onChange={e => setCurrency(e.target.value)}
-              className={FIELD}
-            >
-              {CURRENCY_OPTIONS.map(option => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              options={CURRENCY_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+              onChange={setCurrency}
+            />
           </div>
         </div>
         {showErrors && amountError && (

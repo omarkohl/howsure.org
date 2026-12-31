@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { expect, goByMenu, openPart, predict, signUp, test } from './helpers/test'
+import { dropdown, pick } from '../e2e/helpers/pick'
 
 test.use({ viewport: { width: 1280, height: 800 } })
 
@@ -185,7 +186,7 @@ test('friends side by side use the whole screen, and the statistics are about an
   await page.getByRole('button', { name: 'No', exact: true }).click()
   await expect(page.getByText('Finished wager: No')).toBeVisible()
   await goByMenu(page, 'My statistics')
-  await page.getByRole('combobox', { name: 'Statistics of' }).selectOption('Nora (guest)')
+  await pick(dropdown(page, 'Statistics of'), 'Nora (guest)')
   await expect(title(page)).toHaveText('Statistics of Nora')
   await expect(page.getByText(/^On average Nora is 80% sure/)).toBeVisible()
   await title(page).click()
@@ -234,7 +235,7 @@ test('one table has everything, can be searched, and remembers it', async ({ pag
   await page.getByRole('button', { name: 'Wagers', exact: true }).click()
   await expect(claims(page)).toHaveText([/^Tom runs/])
   await page.getByRole('button', { name: 'Both', exact: true }).click()
-  await page.getByRole('combobox', { name: 'With', exact: true }).selectOption('Nora')
+  await pick(dropdown(page, 'With'), 'Nora')
   await expect(claims(page)).toHaveText([/^Tom runs/])
 
   await page.getByRole('searchbox', { name: 'Search' }).fill('')

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { addGuest, passDevice } from './helpers/people'
 import { expect, goByMenu, signUp, test } from './helpers/test'
+import { dropdown, pick } from '../e2e/helpers/pick'
 
 const PHONE = { width: 360, height: 800 }
 test.use({ viewport: PHONE })
@@ -44,7 +45,7 @@ for (const [language, name, start] of [
     const wager = new URL(page.url()).pathname
 
     await page.getByRole('button', { name: /^Menu/ }).click()
-    await page.getByRole('combobox', { name: 'Language' }).selectOption(name)
+    await pick(dropdown(page, 'Language'), name)
     await expect(page.locator('html')).toHaveAttribute('lang', language)
     await page.goto('/')
     await expect(page.getByRole('heading', { name: `${start}, ${username}` })).toBeVisible()
@@ -54,7 +55,7 @@ for (const [language, name, start] of [
     const visitor = await openDevice()
     await visitor.setViewportSize(PHONE)
     await visitor.goto('/')
-    await visitor.getByRole('combobox', { name: 'Language' }).selectOption(name)
+    await pick(dropdown(visitor, 'Language'), name)
     await expect(visitor.locator('html')).toHaveAttribute('lang', language)
     for (const path of PUBLIC) await expectToFit(visitor, path)
   })

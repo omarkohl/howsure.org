@@ -1,3 +1,4 @@
+import { pick, dropdown } from '../test/choose'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -170,10 +171,7 @@ describe('the list', () => {
     await click('All')
     expect(screen.queryByRole('link', { name: /It rains/ })).toBeNull()
     await click('More filters')
-    await userEvent.selectOptions(
-      screen.getByRole('combobox', { name: 'Whose' }),
-      'those that I have left'
-    )
+    await pick(dropdown('Whose'), 'those that I have left')
     expect(screen.getByRole('link', { name: /It rains/ })).toBeVisible()
     expect(screen.queryByRole('link', { name: /It snows/ })).toBeNull()
   })
