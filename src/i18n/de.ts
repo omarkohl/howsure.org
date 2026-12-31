@@ -487,8 +487,8 @@ const de = {
   'Result: {result}': 'Ergebnis: {result}',
   'Result expected on {day}': 'Ergebnis erwartet am {day}',
   'Your score: {score}': 'Deine Punktzahl: {score}',
-  'Nothing is shared at the moment. To share something, open a prediction or wager of yours and look under “Details”. For a new wager, you can also choose its groups in the form.':
-    'Im Moment ist nichts geteilt. Um etwas zu teilen, öffne eine Vorhersage oder Wette von dir und schau unter „Details“. Bei einer neuen Wette kannst du ihre Gruppen auch im Formular wählen.',
+  'Nothing is shared at the moment. To share something, open a prediction or wager of yours and look under “More”. For a new wager, you can also choose its groups in the form.':
+    'Im Moment ist nichts geteilt. Um etwas zu teilen, öffne eine Vorhersage oder Wette von dir und schau unter „Mehr“. Bei einer neuen Wette kannst du ihre Gruppen auch im Formular wählen.',
   'Shared predictions and wagers': 'Geteilte Vorhersagen und Wetten',
   'Withdrawn predictions': 'Zurückgezogene Vorhersagen',
   '{name} withdrew a prediction on {time}. It was shared since {start}.':

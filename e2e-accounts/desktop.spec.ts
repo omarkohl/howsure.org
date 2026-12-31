@@ -180,8 +180,8 @@ test('friends side by side use the whole screen, and the statistics are about an
   const box = (await table.locator('..').boundingBox())!
   expect(box.x + box.width).toBeLessThanOrEqual(end)
 
-  await page.getByRole('link', { name: 'Open the page' }).click()
-  await page.getByRole('button', { name: 'Resolve' }).click()
+  // The buttons there lead to the page, which goes on with it
+  await beside.getByRole('button', { name: 'Resolve' }).click()
   await page.getByRole('button', { name: 'No', exact: true }).click()
   await expect(page.getByText('Finished wager: No')).toBeVisible()
   await goByMenu(page, 'My statistics')

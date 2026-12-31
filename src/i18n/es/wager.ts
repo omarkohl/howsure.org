@@ -182,8 +182,8 @@ const wager = {
   'What do you think now?': '¿Qué piensas ahora?',
   'The wager stays as it is.': 'La apuesta queda como está.',
   'What has changed?': '¿Qué ha cambiado?',
-  'Others have agreed to the text and the outcomes, so only the day can change here. For the rest, choose “Propose a change” in “Details”: all have to agree.':
-    'Otras personas han aceptado el texto y las opciones, así que aquí solo se puede cambiar la fecha. Para lo demás, elige «Proponer un cambio» en «Detalles»: todos tienen que estar de acuerdo.',
+  'Others have agreed to the text and the outcomes, so only the day can change here. For the rest, choose “Propose a change” in “More”: all have to agree.':
+    'Otras personas han aceptado el texto y las opciones, así que aquí solo se puede cambiar la fecha. Para lo demás, elige «Proponer un cambio» en «Más»: todos tienen que estar de acuerdo.',
   'Your numbers for the new outcomes': 'Tus números para las opciones nuevas',
   'Other outcomes need other numbers. These replace your entry and count from now on.':
     'Otras opciones necesitan otros números. Estos reemplazan tu entrada y cuentan desde ahora.',
@@ -220,11 +220,6 @@ const wager = {
   'Since {time}. Nobody pays anything for it.': 'Desde el {time}. Nadie paga nada por ella.',
   'It does not count: when it started, the result was known already.':
     'No cuenta: cuando empezó, el resultado ya se conocía.',
-  'It is proposed to cancel the wager: see above.': 'Se propone cancelar la apuesta: mira arriba.',
-  'First all have to decide {asked}: see above. After that, you can propose to cancel the wager.':
-    'Primero todos tienen que decidir {asked}: mira arriba. Después puedes proponer cancelar la apuesta.',
-  'While a result is proposed, nobody can cancel the wager. If you want that, do not agree, or withdraw the proposal.':
-    'Mientras haya un resultado propuesto, nadie puede cancelar la apuesta. Si quieres eso, responde que no estás de acuerdo o retira la propuesta.',
   'win {amount}': 'ganas {amount}',
   'lose {amount}': 'pierdes {amount}',
   'wins {amount}': 'gana {amount}',
@@ -747,10 +742,10 @@ const wager = {
   '{name} proposes a public link to this wager': '{name} propone un enlace público a esta apuesta',
   'It waits for answers. The people and their numbers are here once it has started.':
     'Faltan respuestas. Las personas y sus números estarán aquí cuando haya empezado.',
-  'First all have to decide {asked}: see above. After that, you can propose another text, a group or a public link.':
-    'Primero todos tienen que decidir {asked}: mira arriba. Después puedes proponer otro texto, un grupo o un enlace público.',
-  'While a result is proposed, nobody can change the text or who sees the wager. If you want that, do not agree, or withdraw the proposal.':
-    'Mientras haya un resultado propuesto, nadie puede cambiar el texto ni quién ve la apuesta. Si quieres eso, responde que no estás de acuerdo o retira la propuesta.',
+  'First all have to decide {asked}. After that, you can propose something else, for example another text, or to cancel the wager.':
+    'Primero todos tienen que decidir {asked}. Después puedes proponer otra cosa, por ejemplo otro texto o cancelar la apuesta.',
+  'While a result is proposed, nobody can propose anything else. If you want that, do not agree, or withdraw the proposal.':
+    'Mientras haya un resultado propuesto, nadie puede proponer otra cosa. Si quieres eso, responde que no estás de acuerdo o retira la propuesta.',
 } as const
 
 export default wager

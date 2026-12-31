@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, goByMenu, test, openPart } from './helpers/test'
+import { openMore, choose, expect, goByMenu, test, openPart } from './helpers/test'
 import { commonWager } from './helpers/wager'
 import { answer } from './helpers/vote'
 
@@ -16,7 +16,7 @@ const field = (page: Page, name: string) => page.getByRole('textbox', { name, ex
 
 async function proposeText(page: Page, text: string): Promise<void> {
   await openPart(page, 'Details')
-  await button(page, 'Propose a change').click()
+  await choose(page, 'Propose a change')
   await field(page, 'Claim').fill(text)
   await button(page, 'Propose').click()
   await expect(page.getByText(/^You propose to change the text\./)).toBeVisible()
@@ -34,12 +34,12 @@ test('both agree to another text, and the old one is still there', async ({
 
   // The owner cannot do it alone any more
   await openPart(page, 'Details')
-  await button(page, 'Edit').click()
+  await choose(page, 'Edit')
   await expect(page.getByText(/only the day can change here/)).toBeVisible()
   await button(page, 'Cancel').click()
 
   await openPart(page, 'Details')
-  await button(page, 'Propose a change').click()
+  await choose(page, 'Propose a change')
   await expect(page.getByText(`${bob} is asked.`, { exact: false })).toBeVisible()
   await field(page, 'Claim').fill('It snows in Berlin')
   await field(page, 'Details (optional)').fill('At least 1 cm')
@@ -91,10 +91,11 @@ test('one no keeps the text, and a payment stays as it is after a yes', async ({
   await button(page, 'Yes').click()
   await button(page, 'Propose').click()
   await other.reload()
-  await openPart(other, 'Details')
+  await openMore(other)
   await expect(
-    other.getByText(/While a result is proposed, nobody can change the text/)
+    other.getByText(/While a result is proposed, nobody can propose anything else/)
   ).toBeVisible()
+  await other.keyboard.press('Escape')
   await answer(other, 'Agree')
   await expect(card(other, 'Result')).toContainText('5.09 $')
 
@@ -119,7 +120,7 @@ test('a day that was changed without a connection does not undo a new text', asy
   await proposeText(page, 'It rains')
   await page.context().setOffline(true)
   await openPart(page, 'Details')
-  await button(page, 'Edit').click()
+  await choose(page, 'Edit')
   await page.getByLabel(/^When do you expect the result/).fill('2099-12-31')
   await button(page, 'Save').click()
   await expect(page.getByText(/^Saved on this device\. It is sent when/)).toBeVisible()
@@ -155,7 +156,7 @@ test.describe('Accessibility', () => {
     await other.setViewportSize(PHONE)
     await commonWager(page, other, address, 'Donaudampfschiff'.repeat(9))
     await openPart(page, 'Details')
-    await button(page, 'Propose a change').click()
+    await choose(page, 'Propose a change')
     await field(page, 'Claim').fill('Dampfschifffahrt'.repeat(9))
     await expect(card(page, 'What changes')).toBeVisible()
     await check(page)

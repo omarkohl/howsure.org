@@ -1,6 +1,5 @@
 import Trans from '../i18n/Trans'
 import { t } from '../i18n'
-import { useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
 import { navigate } from '../navigation'
@@ -10,7 +9,6 @@ import { orPresentState } from './roundActions'
 import { preload } from './preload'
 import { onlyYouSeeIt } from './sharing'
 import { asUser } from './session'
-import { Button } from '../ui'
 import { useIsOpen } from './useIsOpen'
 import { useTryKey } from './useTryKey'
 
@@ -51,17 +49,20 @@ export function WhereTheLogIs({ claim: { logMovedTo, copyOf } }: { claim: Claim 
 }
 
 /** Makes a private claim of a wager, to which the log of the user moves, and opens it. */
-export function CopyButton({
+export function CopyDialog({
   claim,
+  isOpen: isAsked,
+  onClose,
   run,
   onReload,
 }: {
   claim: Claim
+  isOpen: boolean
+  onClose: () => void
   run: (action: () => Promise<void>) => Promise<unknown>
   /** The claim as it is now, if it has changed */
   onReload: (claim: Claim) => void
 }) {
-  const [asked, setAsked] = useState(false)
   const isOpen = useIsOpen()
   const withKey = useTryKey()
   const copy = () =>
@@ -76,25 +77,22 @@ export function CopyButton({
       if (isOpen()) navigate(claimPath(id), state)
     })
   return (
-    <>
-      <Button onClick={() => setAsked(true)}>{t('Make my own copy')}</Button>
-      <ConfirmDialog
-        isOpen={asked}
-        onClose={() => setAsked(false)}
-        onConfirm={() => void copy()}
-        isHarmless
-        title={t('Make your own copy?')}
-        message={[
-          t('You get a new prediction with the same text. {who}.', { who: onlyYouSeeIt(claim) }),
-          t(
-            'You can set its result alone, or bet on it with other people. Your numbers and notes go along, and count for your score only there.'
-          ),
-          hasOthers(claim)
-            ? t('The wager stays here as it is, and the others do not notice anything.')
-            : t('The wager stays here as it is.'),
-        ].join(' ')}
-        confirmLabel={t('Make a copy')}
-      />
-    </>
+    <ConfirmDialog
+      isOpen={isAsked}
+      onClose={onClose}
+      onConfirm={() => void copy()}
+      isHarmless
+      title={t('Make your own copy?')}
+      message={[
+        t('You get a new prediction with the same text. {who}.', { who: onlyYouSeeIt(claim) }),
+        t(
+          'You can set its result alone, or bet on it with other people. Your numbers and notes go along, and count for your score only there.'
+        ),
+        hasOthers(claim)
+          ? t('The wager stays here as it is, and the others do not notice anything.')
+          : t('The wager stays here as it is.'),
+      ].join(' ')}
+      confirmLabel={t('Make a copy')}
+    />
   )
 }

@@ -1,22 +1,28 @@
 import { XMarkIcon } from '@heroicons/react/24/outline'
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent as KeyEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { t } from '../i18n'
 import Link from '../Link'
 import { ErrorText, IconButton } from '../ui'
+import ClaimActions from './ClaimActions'
 import ClaimNow from './ClaimNow'
 import type { Row } from './claimQuery'
-import { formatDay, isWager, kindInWords, resultInWords, type Claim } from './claims'
+import { goToStep, hasActions } from './claimSteps'
+import { formatDay, isWager, kindInWords, resultInWords, withoutServer, type Claim } from './claims'
 import KindBadge from './KindBadge'
 import { fitted, keepDrawerWidth, LEAST, mostOf } from './drawerWidth'
 import { CopyNote } from './notes'
+import { withWaiting } from './outbox'
+import { ownVote } from './proposals'
 import { useLoad } from './useLoad'
+import { useWaiting } from './useWaiting'
 
 /** Whoever goes through the rows with a key held down does not load all of them */
 const REST = 200
 
 /**
  * What a row of the table is about, beside the table. It is no dialog: the focus stays in the table, so that the keys go
- * on through the rows. One can only read here. What one can do is on the page of the claim, in one place.
+ * on through the rows. The buttons are those of the page of the claim, and lead there: forms and questions need its room.
  */
 export default function ClaimDrawer({
   row,
@@ -31,6 +37,8 @@ export default function ClaimDrawer({
   onClose: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  // Below what scrolls
+  const [foot, setFoot] = useState<HTMLElement | null>(null)
   const [rested, setRested] = useState<string | null>(null)
   useEffect(() => {
     ref.current!.scrollTop = 0
@@ -52,10 +60,10 @@ export default function ClaimDrawer({
     <aside
       aria-label={t('Details beside the table')}
       style={{ width }}
-      className="fixed inset-y-0 right-0 z-20 border-l border-gray-300 bg-white shadow-2xl"
+      className="fixed inset-y-0 right-0 z-20 flex flex-col border-l border-gray-300 bg-white shadow-2xl"
     >
       <Edge width={width} onChange={onWidth} />
-      <div ref={ref} className="h-full overflow-y-auto px-6 pt-4 pb-8">
+      <div ref={ref} className="min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-8">
         <div className="flex items-center justify-between gap-4">
           <Link to="claims" suffix={`/${row.id}`}>
             {t('Open the page')}
@@ -68,11 +76,12 @@ export default function ClaimDrawer({
           <h2 className="mt-2 text-xl font-semibold wrap-anywhere text-gray-900">{row.text}</h2>
         </div>
         {rested === row.id ? (
-          <Content key={row.id} id={row.id} />
+          <Content key={row.id} id={row.id} foot={foot} />
         ) : (
           <p className="mt-4 text-gray-600">{t('Loading…')}</p>
         )}
       </div>
+      <div ref={setFoot} />
     </aside>
   )
 }
@@ -118,10 +127,16 @@ function Edge({ width, onChange }: { width: number; onChange: (width: number) =>
   )
 }
 
-function Content({ id }: { id: string }) {
+function Content({ id, foot }: { id: string; foot: HTMLElement | null }) {
+  const waiting = useWaiting(id)
   const { data, error, copiedAt, busy, retry } = useLoad('/claims/{id}', { path: { id } })
   if (error) return <ErrorText>{error}</ErrorText>
   if (!data) return <p className="mt-4 text-gray-600">{t('Loading…')}</p>
+  // As on the page
+  const isCopy = copiedAt !== null
+  const claim = withWaiting(isCopy ? withoutServer(data) : data, waiting)
+  const proposal = isCopy ? undefined : claim.proposals[0]
+  const mustVote = proposal !== undefined && ownVote(claim, proposal)?.agrees === null
   return (
     <>
       <Facts claim={data} />
@@ -129,6 +144,19 @@ function Content({ id }: { id: string }) {
       <div className="mt-5 space-y-5">
         <ClaimNow claim={data} />
       </div>
+      {foot &&
+        claim.takesPart &&
+        hasActions(claim, mustVote, isCopy) &&
+        createPortal(
+          <div className="border-t border-gray-200 px-6 py-3">
+            <ClaimActions
+              claim={claim}
+              {...{ mustVote, isCopy }}
+              onStep={step => goToStep(claim, step)}
+            />
+          </div>,
+          foot
+        )}
     </>
   )
 }

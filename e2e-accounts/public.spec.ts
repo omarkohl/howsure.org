@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, openPart, predict, signUp, test } from './helpers/test'
+import { choose, expect, openPart, predict, signUp, test } from './helpers/test'
 import { answer } from './helpers/vote'
 import { commonWager } from './helpers/wager'
 
@@ -36,7 +36,7 @@ test('the family follows a prediction with a link', async ({ page, address, open
   const username = await signUp(page, address)
   await predict(page, 'It snows', '71', 'My knee hurts')
   await openPart(page, 'Details')
-  await button(page, 'Make a public link').click()
+  await choose(page, 'Make a public link')
   await expect(title(page)).toHaveText('Make a public link')
   await button(page, 'Make the link').click()
   await expect(page.getByText(/There is a public link now/)).toBeVisible()
@@ -78,7 +78,7 @@ test('a wager gets a link only if all agree, and each can replace it', async ({
   await catchCopies(other)
   const { omar, bob } = await commonWager(page, other, address, 'It snows', 'Paul')
   await openPart(page, 'Details')
-  await button(page, 'Make a public link').click()
+  await choose(page, 'Make a public link')
   await expect(main(page)).toContainText('Silence is no yes')
   await button(page, 'Propose').click()
   await expect(main(page)).toContainText('You propose a public link to this wager')

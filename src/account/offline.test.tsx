@@ -2,6 +2,8 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  openMore,
+  choose,
   BAANI,
   connect,
   delayed,
@@ -217,7 +219,7 @@ describe('reading without a connection', () => {
       server[ALL] = late.answer
       server['DELETE /api/claims/RAIN'] = { status: 204 }
       await visit('/wagers/RAIN#details')
-      await userEvent.click(await screen.findByRole('button', { name: 'Delete prediction' }))
+      await choose('Delete prediction')
       await userEvent.click(
         within(await screen.findByRole('dialog')).getByRole('button', { name: /^Delete/ })
       )
@@ -238,7 +240,7 @@ describe('reading without a connection', () => {
     for (const name of ['Update my numbers', 'Resolve', 'Make it a wager']) button(name)
     await userEvent.click(screen.getByRole('button', { name: 'Log' }))
     expect(screen.queryByRole('button', { name: /Delete/ })).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: 'Details' }))
+    await openMore()
     button('Edit')
     expect(screen.queryByRole('button', { name: /Delete/ })).toBeNull()
   })
@@ -312,7 +314,7 @@ describe('reading without a connection', () => {
     await visit('/wagers/RAIN#details')
     server['DELETE /api/claims/RAIN'] = { status: 204 }
     server[OPEN] = ok({ claims: [] })
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete prediction' }))
+    await choose('Delete prediction')
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await heading('Wagers and predictions')
@@ -571,8 +573,7 @@ describe('a slow server', () => {
       await userEvent.click(button(first))
       await userEvent.click(button('Save'))
     } else {
-      await userEvent.click(screen.getByRole('button', { name: 'Details' }))
-      await userEvent.click(button(first))
+      await choose(first)
       const dialog = await screen.findByRole('dialog')
       await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     }
@@ -590,7 +591,7 @@ describe('a slow server', () => {
     const { answer, arrive } = delayed(RAIN)
     server['PATCH /api/claims/RAIN'] = answer
     await userEvent.click(screen.getByRole('button', { name: 'Details' }))
-    await userEvent.click(button('Edit'))
+    await choose('Edit')
     const field = () => screen.findByRole('textbox', { name: 'Claim' })
     await userEvent.type(await field(), ' a lot')
     await userEvent.click(button('Save'))

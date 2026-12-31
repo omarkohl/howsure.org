@@ -2,6 +2,8 @@ import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  openMore,
+  choose,
   connect,
   logIn,
   ok,
@@ -102,7 +104,7 @@ describe('proposing to cancel a round', () => {
   it('starts from the round and says who has to agree and what is left', async () => {
     await visit('/wagers/RAIN')
     await openRounds()
-    await click('Cancel the wager')
+    await choose('Cancel the wager')
     const question = await dialog()
     expect(question).toHaveTextContent('Cancel the wager?')
     expect(question).toHaveTextContent('needs a yes of Chau within 7 days')
@@ -112,7 +114,8 @@ describe('proposing to cancel a round', () => {
     expect(await screen.findByText(/^You propose to cancel the wager\./)).toBeVisible()
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
     expect(sent(PROPOSE)).toMatchObject([{ kind: 'cancel', round: 1, version: 3 }])
-    expect(await screen.findByText(/It is proposed to cancel the wager: see/)).toBeVisible()
+    await openMore()
+    expect(await screen.findByText(/First all have to decide whether to cancel/)).toBeVisible()
   })
 
   it('happens at once if nobody else in the round has an account', async () => {
@@ -124,7 +127,7 @@ describe('proposing to cancel a round', () => {
     server[CLAIM] = ok(claim)
     await visit('/wagers/RAIN')
     await openRounds()
-    await click('Cancel the wager')
+    await choose('Cancel the wager')
     expect(await dialog()).toHaveTextContent('It is cancelled at once')
     server[PROPOSE] = ok({
       ...claim,
@@ -155,7 +158,7 @@ describe('proposing to cancel a round', () => {
     server[CLAIM] = ok(finished)
     await visit('/wagers/RAIN')
     await openRounds()
-    await click('Cancel the wager')
+    await choose('Cancel the wager')
     const list = within(await dialog()).getByRole('list', { name: 'What goes' })
     expect(list).toHaveTextContent('You win 3.00 €Chau loses 3.00 €')
     expect(await dialog()).toHaveTextContent('After that:Nobody has to pay.')
@@ -165,7 +168,7 @@ describe('proposing to cancel a round', () => {
   it('shows how the wager is now if it has changed, and sends nothing again', async () => {
     await visit('/wagers/RAIN')
     await openRounds()
-    await click('Cancel the wager')
+    await choose('Cancel the wager')
     server[PROPOSE] = refused(409, 'conflict')
     server[CLAIM] = ok(toCancel(null))
     await confirm('Propose it')
@@ -177,12 +180,14 @@ describe('proposing to cancel a round', () => {
   it('needs a connection', async () => {
     const { unmount } = await visit('/wagers/RAIN')
     await openRounds()
+    await openMore()
     await screen.findByRole('button', { name: 'Cancel the wager' })
     unmount()
     connect(false)
     await visit('/wagers/RAIN')
     await openRounds()
     await screen.findByText(/^Wager ·/)
+    await openMore()
     expect(screen.queryByRole('button', { name: /^Cancel the wager/ })).toBeNull()
   })
 })
@@ -242,6 +247,7 @@ describe('a cancelled round', () => {
     expect(screen.queryByText(/Only you see it/)).toBeNull()
     await openRounds()
     expect(await screen.findByText(/^Wager ·/)).toHaveTextContent('cancelled')
+    await openMore()
     expect(screen.queryByRole('button', { name: 'Cancel the wager' })).toBeNull()
   })
 

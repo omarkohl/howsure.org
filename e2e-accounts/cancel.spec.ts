@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, goByMenu, test, openPart } from './helpers/test'
+import { openMore, choose, expect, goByMenu, test, openPart } from './helpers/test'
 import { commonWager } from './helpers/wager'
 import { answer } from './helpers/vote'
 
@@ -18,7 +18,7 @@ const confirm = (page: Page, name: string) =>
 
 async function proposeToCancel(page: Page): Promise<void> {
   await openPart(page, 'Log')
-  await button(page, 'Cancel the wager').click()
+  await choose(page, 'Cancel the wager')
   await confirm(page, 'Propose it')
   await expect(page.getByText(/^You propose to cancel the wager\./)).toBeVisible()
   await expect(title(page)).toBeFocused()
@@ -33,7 +33,7 @@ test('both agree to cancel a wager, and it is still there afterwards', async ({
   await other.setViewportSize(PHONE)
   const { omar, bob } = await commonWager(page, other, address, 'It snows')
   await openPart(page, 'Log')
-  await button(page, 'Cancel the wager').click()
+  await choose(page, 'Cancel the wager')
   await expect(dialog(page)).toContainText(`needs a yes of ${bob} within 7 days`)
   await confirm(page, 'Back')
   await proposeToCancel(page)
@@ -108,7 +108,7 @@ test('nobody can agree to what is withdrawn, or without a connection', async ({
   await expect(page.getByText(/The wager is not cancelled/)).toBeVisible()
   await answer(other, 'Agree')
   await expect(other.getByRole('alert')).toContainText('This is how it is now: decide again.')
-  await openPart(other, 'Log')
+  await openMore(other)
   await expect(button(other, 'Cancel the wager')).toBeVisible()
 })
 
@@ -128,7 +128,7 @@ test.describe('Accessibility', () => {
     await commonWager(page, other, address, 'Donaudampfschiff'.repeat(9))
     await openPart(page, 'Log')
     await check(page)
-    await button(page, 'Cancel the wager').click()
+    await choose(page, 'Cancel the wager')
     await expect(button(page, 'Propose it')).toBeVisible()
     await check(page)
     await confirm(page, 'Back')

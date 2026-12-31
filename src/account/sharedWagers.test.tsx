@@ -2,6 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  openMore,
+  choose,
   connect,
   heading,
   logIn,
@@ -261,7 +263,7 @@ describe('showing a wager to a group later', () => {
     )
     await visit('/wagers/SNOW#details')
     expect(await screen.findByText('None. Only those who take part see it.')).toBeVisible()
-    await click('button', 'Show the wager to a group')
+    await choose('Show the wager to a group')
     await heading('Show the wager to a group')
     expect(page()).toHaveTextContent(
       /Baani K\. is asked\. Whoever does not answer for 7 days agrees too/
@@ -344,6 +346,7 @@ describe('showing a wager to a group later', () => {
     expect(page()).toHaveTextContent('Baani K. proposes to show this wager to Quiz')
     expect(button('Agree')).toBeNull()
     await click('button', 'Details')
+    await openMore()
     expect(button(/Show the wager|Do not show/)).toBeNull()
   })
 })
@@ -362,9 +365,11 @@ describe('the question who sees a wager', () => {
     expect(card).toHaveTextContent('You: no answer yet')
     expect(card).toHaveTextContent('If you do not answer, that counts as a yes')
     expect(page()).toHaveTextContent('Your answer is missing')
-    await click('button', 'Details')
-    expect(screen.getAllByText(/First all have to decide who sees the wager/)).toHaveLength(1)
-    expect(page()).toHaveTextContent(/who sees the wager.*you can propose another text, a group/)
+    await openMore()
+    // One reason for everything that is missing
+    expect(screen.getByText(/^First all have to decide who sees the wager/)).toHaveTextContent(
+      /you can propose something else/
+    )
     await click('button', 'Answer the question')
     await screen.findByRole('button', { name: 'Agree' })
     expect(page()).toHaveTextContent(/amounts of everybody.*counts at once/)

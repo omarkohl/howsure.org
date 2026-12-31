@@ -574,8 +574,8 @@ account, take them as a guest and give them the link of the guest. In `POST /wag
   wager alone. The last line has averages, and sums for each unit. The lists of the API have these values in `bets`,
   which is empty before the start. "See the details" in the rankings opens the table with the wagers of the group.
 - Where the table has room, a click on a row shows it beside the table (`ClaimDrawer.tsx`), which has a link to its page. The
-  focus stays in the table, so the keys go on through the rows, and Enter on the open row leads to its page. One can
-  only read there: what one can do is on the page. How wide it is stays in the browser, as it depends on the screen.
+  focus stays in the table, so the keys go on through the rows, and Enter on the open row leads to its page. It has the
+  buttons of the page (`ClaimActions.tsx`), which lead there: a form has an address, and a question goes along in the history entry (`claimSteps.ts`). How wide it is stays in the browser, as it depends on the screen.
 - The top bar has a link to the list that a claim or a group belongs to. There are only two levels, so it is all the breadcrumbs
   that are needed.
 - Keyboard: `shortcuts.ts` has the rules. Components offer shortcuts for as long as they are on the page, and
@@ -1440,7 +1440,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   is sent again. "Correct the result" and "Propose something else" are on the whole wager and lead to the same form.
 - **Cancelling** starts from the wager, in "Log". The question says who has to agree, who bet how much, and after a result what each person loses or wins with it and who pays whom then. All
   have to agree, and silence does not count. It needs a connection.
-- **Another text** is proposed with "Propose a change" in "Details": claim, details, and the names of the outcomes. Below
+- **Another text** is proposed with "Propose a change" in "More": claim, details, and the names of the outcomes. Below
   the fields, "What changes" has "Now" and "Proposed" for each field that is different, and nothing for the others. The
   same is in the question. "Details" lists "Earlier texts", the
   newest first, with the time until when each was valid. For each outcome with another name it says which own numbers, and
@@ -1492,12 +1492,14 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
 - The start page says how many payments the user owes and gets, and in a sentence of its own how many between others
   wait for their mark.
 
-- **Copy**: "Details" has "Make my own copy". The question before it says what goes along and what stays. After that the
+- **Copy**: "More" has "Make my own copy". The question before it says what goes along and what stays. After that the
   copy opens. The page of the original says that the log is in the copy and links to it, and the copy links back. While
   changes of the claim wait on the device, the button is missing: they would not be in the copy.
 
 - **The actions of a claim** are at the bottom of its page. Only what one does next is a button of its own: "Resolve", votes, or
-  new numbers for a prediction. A private entry, another result and copies are under "More" (`MoreActions.tsx`).
+  new numbers for a prediction. Everything else is under "More", in groups: numbers, the claim, who sees it, and its end. If the
+  others have to decide something first, "More" says so, once for all that is missing. "Log" and "Details" have only the buttons that
+  belong to one thing in them, such as an entry, a group or the public link. `claimSteps.ts` has the list.
 - **Where you differ** (`Apart.tsx`): an open wager names the person who is furthest from the user, and asks what they know.
 - **Again**: under "More", an open wager has "Copy as a new wager", a finished one "Wager again", and a finished prediction
   "Predict again", also without a connection. All open `/new#again=<id>`: the form of "New" with the present text, details and outcomes, without day, numbers and note.
@@ -1505,7 +1507,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   reload and a login, like any other text in "New". A form that nobody has changed leaves no entry in "Not saved yet".
   - After a wager, the people sit at the table of the form already, and the form says who took part but is not there.
 
-- **Leave**: "Details" has "Leave the wager", once it has started. After that, the page says at the top that the user has left, with "Come back". The table shows
+- **Leave**: "More" has "Leave the wager", once it has started. After that, the page says at the top that the user has left, with "Come back". The table shows
   these wagers only with the filter "those that I have left" (`is:left`).
 
 ## Release 3: groups and rankings

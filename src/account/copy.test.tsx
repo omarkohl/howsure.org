@@ -2,6 +2,8 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  openMore,
+  choose,
   logIn,
   ok,
   OMAR,
@@ -86,7 +88,6 @@ const BET = {
 const CLAIM = 'GET /api/claims/RAIN'
 const COPY = 'POST /api/claims/RAIN/copy'
 
-const click = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
 const dialog = () => screen.findByRole('dialog')
 const confirm = async (name: string) =>
   userEvent.click(within(await dialog()).getByRole('button', { name }))
@@ -103,7 +104,7 @@ describe('making a copy', () => {
   it('says what it means, and opens it', async () => {
     server[COPY] = ok({ id: 'MINE' })
     await visit('/wagers/RAIN#details')
-    await click('Make my own copy')
+    await choose('Make my own copy')
     expect(await dialog()).toHaveTextContent('Your numbers and notes go along')
     expect(await dialog()).toHaveTextContent('The wager stays here')
     await confirm('Make a copy')
@@ -118,11 +119,11 @@ describe('making a copy', () => {
   it('makes only one if the answer is lost', async () => {
     server[COPY] = refused(500, 'internal', 'Something went wrong on the server.')
     await visit('/wagers/RAIN#details')
-    await click('Make my own copy')
+    await choose('Make my own copy')
     await confirm('Make a copy')
     expect(await screen.findByText(/Something went wrong/)).toBeVisible()
     server[COPY] = ok({ id: 'MINE' })
-    await click('Make my own copy')
+    await choose('Make my own copy')
     await confirm('Make a copy')
     await screen.findByText('This is your own copy. Only you see it.')
     const keys = sent(COPY).map(body => (body as { key: string }).key)
@@ -133,13 +134,14 @@ describe('making a copy', () => {
   it('shows the copy of another device', async () => {
     server[COPY] = refused(409, 'log_moved', 'You have made a copy of this.')
     await visit('/wagers/RAIN#details')
-    await click('Make my own copy')
+    await choose('Make my own copy')
     server[CLAIM] = ok(COPIED)
     await confirm('Make a copy')
     expect(await screen.findByRole('link', { name: 'Open my copy' })).toHaveAttribute(
       'href',
       '/wagers/MINE'
     )
+    await openMore()
     expect(screen.queryByRole('button', { name: 'Make my own copy' })).toBeNull()
   })
 
@@ -150,6 +152,7 @@ describe('making a copy', () => {
       problem: { code: 'conflict', message: 'Changed' },
     })
     await visit('/wagers/RAIN#details')
+    await openMore()
     await screen.findByRole('button', { name: 'Propose a change' })
     expect(screen.queryByRole('button', { name: 'Make my own copy' })).toBeNull()
   })
@@ -183,7 +186,7 @@ describe('after that', () => {
   const messageOnDelete = async (claim: Claim, kind: string) => {
     server['GET /api/claims/MINE'] = ok(claim)
     await visit('/wagers/MINE#details')
-    await click(`Delete ${kind}`)
+    await choose(`Delete ${kind}`)
     return dialog()
   }
 

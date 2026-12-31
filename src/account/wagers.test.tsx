@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { rounding } from './bets'
 import type { Claim } from './claims'
 import {
+  openMore,
+  choose,
   heading,
   logIn,
   ok,
@@ -403,7 +405,7 @@ describe('the page of a wager', () => {
     expect(screen.getByText(/People have bet on them/)).toBeVisible()
     await userEvent.click(button('Cancel'))
     await userEvent.click(screen.getByRole('button', { name: 'Details' }))
-    await userEvent.click(button('Delete wager'))
+    await choose('Delete wager')
     const dialog = await screen.findByRole('dialog', { name: 'Delete this wager?' })
     expect(dialog).toHaveTextContent('who pays whom')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
@@ -467,6 +469,7 @@ describe('the page of a wager', () => {
       await userEvent.click(screen.getByRole('button', { name: tab }))
       expect(screen.getByRole('region', { name: tab })).toBeVisible()
     }
+    await openMore()
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
   })
 

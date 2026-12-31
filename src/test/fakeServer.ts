@@ -213,3 +213,14 @@ export async function goByMenu(name: string) {
   const links = bar.getAllByRole('link', { name })
   await userEvent.click(links[links.length - 1])
 }
+
+/** Opens the list of what one can do now and then with a claim. A click on what is open would close it. */
+export const openMore = async () => {
+  const more = await screen.findByRole('button', { name: 'More' })
+  if (more.getAttribute('aria-expanded') !== 'true') await userEvent.click(more)
+}
+/** Something from that list */
+export const choose = async (name: string) => {
+  await openMore()
+  await userEvent.click(await screen.findByRole('button', { name }))
+}

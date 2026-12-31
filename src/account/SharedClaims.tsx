@@ -31,7 +31,7 @@ export default function SharedClaims({ group: { name, shared, withdrawn } }: { g
       {shared.length === 0 ? (
         <p className="text-gray-900">
           {t(
-            'Nothing is shared at the moment. To share something, open a prediction or wager of yours and look under “Details”. For a new wager, you can also choose its groups in the form.'
+            'Nothing is shared at the moment. To share something, open a prediction or wager of yours and look under “More”. For a new wager, you can also choose its groups in the form.'
           )}
         </p>
       ) : (

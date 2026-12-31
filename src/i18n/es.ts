@@ -490,8 +490,8 @@ const es: Dictionary = {
   'Result: {result}': 'Resultado: {result}',
   'Result expected on {day}': 'Resultado esperado el {day}',
   'Your score: {score}': 'Tu puntuación: {score}',
-  'Nothing is shared at the moment. To share something, open a prediction or wager of yours and look under “Details”. For a new wager, you can also choose its groups in the form.':
-    'Ahora mismo no hay nada compartido. Para compartir algo, abre una predicción o apuesta tuya y mira en «Detalles». En una apuesta nueva, también puedes elegir sus grupos en el formulario.',
+  'Nothing is shared at the moment. To share something, open a prediction or wager of yours and look under “More”. For a new wager, you can also choose its groups in the form.':
+    'Ahora mismo no hay nada compartido. Para compartir algo, abre una predicción o apuesta tuya y mira en «Más». En una apuesta nueva, también puedes elegir sus grupos en el formulario.',
   'Shared predictions and wagers': 'Predicciones y apuestas compartidas',
   'Withdrawn predictions': 'Predicciones retiradas',
   '{name} withdrew a prediction on {time}. It was shared since {start}.':

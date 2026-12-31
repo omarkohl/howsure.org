@@ -2,6 +2,8 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  openMore,
+  choose,
   logIn,
   ok,
   refused,
@@ -88,7 +90,7 @@ describe('leaving a wager', () => {
     server[LEAVE] = ok(LEFT)
     server[BACK] = ok({ ...WAGER, version: 5 })
     await visit('/wagers/RAIN#details')
-    await click('Leave the wager')
+    await choose('Leave the wager')
     expect(await dialog()).toHaveTextContent('What you bet stays valid')
     expect(await dialog()).toHaveTextContent('still asked whether you agree to a result')
     await userEvent.click(within(await dialog()).getByRole('button', { name: 'Leave' }))
@@ -97,21 +99,24 @@ describe('leaving a wager', () => {
     expect(sent(LEAVE)).toEqual([{ version: 3 }])
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
     expect(screen.getByText(/You have left this wager/)).toBeVisible()
+    await openMore()
     expect(button('Leave the wager')).toBeNull()
 
     await click('Come back')
     expect(await screen.findByText('You are back in the wager.')).toBeVisible()
     expect(screen.queryByText(/You have left this wager/)).toBeNull()
+    await openMore()
     expect(button('Leave the wager')).toBeVisible()
   })
 
   it('shows the present state if the wager has changed', async () => {
     await visit('/wagers/RAIN#details')
-    await click('Leave the wager')
+    await choose('Leave the wager')
     server[LEAVE] = refused(409, 'conflict', 'It has changed.')
     server[CLAIM] = ok({ ...WAGER, version: 9 })
     await userEvent.click(within(await dialog()).getByRole('button', { name: 'Leave' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('decide again')
+    await openMore()
     expect(button('Leave the wager')).toBeVisible()
   })
 

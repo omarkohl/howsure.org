@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { paths } from './api-types'
 import type { Claim } from './claims'
 import {
+  choose,
   delayed,
   heading,
   inAnotherTab,
@@ -703,7 +704,7 @@ describe('the page of a claim', () => {
     server['GET /api/claims/RAIN'] = ok(RAIN)
     server['PATCH /api/claims/RAIN'] = ok({ ...RAIN, text: 'It pours' })
     await visit('/wagers/RAIN#details')
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    await choose('Edit')
     expect(screen.queryByRole('button', { name: 'Add Outcome' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Remove No' })).toBeNull()
     await enter(field('Claim'), 'It pours')
@@ -889,7 +890,7 @@ describe('the page of a claim', () => {
       expect(window.location.hash).toBe('') // it would open on its own once the result is gone
 
       await userEvent.click(screen.getByRole('button', { name: 'Details' }))
-      await userEvent.click(button('Edit'))
+      await choose('Edit')
       expect(screen.getByText(/There is a result.*not add or remove any/)).toBeVisible()
     })
 
@@ -922,7 +923,7 @@ describe('the page of a claim', () => {
     server['GET /api/claims?kind=predictions'] = ok({ claims: [] })
     await visit('/wagers/RAIN#details')
     const remove = async () => {
-      await userEvent.click(await screen.findByRole('button', { name: 'Delete prediction' }))
+      await choose('Delete prediction')
       const dialog = await screen.findByRole('dialog', { name: 'Delete this prediction?' })
       await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     }

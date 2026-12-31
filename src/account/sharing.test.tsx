@@ -2,6 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  openMore,
+  choose,
   BAANI,
   connect,
   delayed,
@@ -86,7 +88,7 @@ describe('sharing a prediction', () => {
     expect(await screen.findByText(/Only you see it/)).toBeVisible()
     await click('button', 'Details')
     expect(screen.getByText('No group sees this.')).toBeVisible()
-    await click('button', 'Share with a group')
+    await choose('Share with a group')
 
     await heading('Share with a group')
     expect(page()).toHaveTextContent(/All your numbers and notes.*earlier.*add later/)
@@ -215,7 +217,8 @@ describe('sharing a prediction', () => {
     server[SNOW] = ok(WAGER)
     await visit('/wagers/SNOW#details')
     expect(await screen.findByText(/Others take part.*make your own copy/)).toBeVisible()
-    expect(button('Share with a group')).toBeNull()
+    await openMore()
+    expect(button(/^Share/)).toBeNull()
   })
 
   it('can end, which the group sees', async () => {
@@ -286,7 +289,7 @@ describe('a prediction that is shared', () => {
     expect(await dialog()).toHaveTextContent('Choir still sees that there was an entry, and when.')
     await userEvent.keyboard('{Escape}')
     await click('button', 'Details')
-    await click('button', 'Delete prediction')
+    await choose('Delete prediction')
     await waitFor(async () =>
       expect(await dialog()).toHaveTextContent('Choir sees that you have withdrawn a prediction.')
     )
@@ -466,7 +469,7 @@ describe('the page of a group', () => {
     server[GROUP] = ok(group())
     await visit('/groups/CHOIR')
     expect(await screen.findByText(/^Nothing is shared at the moment\./)).toHaveTextContent(
-      /open a prediction or wager.*“Details”.*choose its groups/
+      /open a prediction or wager.*“More”.*choose its groups/
     )
     expect(screen.queryByRole('list', { name: 'Members' })).toBeNull()
     await click('tab', 'Members')
@@ -499,6 +502,7 @@ describe('without a connection', () => {
     connect(false)
     await visit('/wagers/SNOW#details')
     expect(await items('Shared with')).toHaveLength(1)
+    await openMore()
     expect(button(/Share|Stop/)).toBeNull()
   })
 

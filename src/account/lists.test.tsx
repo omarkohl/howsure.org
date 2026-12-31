@@ -1,7 +1,10 @@
 import { act, screen, within } from '@testing-library/react'
+import { NO_ROUND_WAITS } from '../test/noRound'
+import { MINE } from '../test/sharedClaims'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  choose,
   heading,
   logIn,
   ok,
@@ -328,6 +331,13 @@ describe('on a wide screen, everything', () => {
         proposals: [],
       },
       ...{ groups: [], logs: [], result: null, stakes: null, expectedOn: null, takesPart: true },
+      ...{ askAgain: null, link: null },
+      may: {
+        ...NO_ROUND_WAITS,
+        ...{ addEntry: true, addRound: true, edit: true },
+        setResult: true,
+        delete: true,
+      },
     }
     for (const { id, text, outcomes } of PREDICTIONS) {
       server[`GET /api/claims/${id}`] = ok({ ...PAGE, id, text, outcomes })
@@ -351,6 +361,34 @@ describe('on a wide screen, everything', () => {
     expect(window.location.pathname).toBe('/wagers')
     await userEvent.keyboard('{Enter}')
     expect(decodeURI(window.location.pathname)).toBe('/wagers/The-café-opens')
+  })
+
+  it('has the buttons of the page beside it, which go on there', async () => {
+    const [{ id, text, outcomes }] = PREDICTIONS
+    server[`GET /api/claims/${id}`] = ok({ ...MINE, id, text, outcomes })
+    const openRow = async () => {
+      const { unmount } = await visit('/wagers')
+      await userEvent.click(await screen.findByRole('cell', { name: /1 Jan 2199/ }))
+      await screen.findByRole('button', { name: 'Update my numbers' })
+      return unmount
+    }
+    let unmount = await openRow()
+    await userEvent.click(button('Update my numbers'))
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Update my numbers')
+    unmount()
+
+    unmount = await openRow()
+    await userEvent.click(button('Resolve'))
+    expect(await screen.findByRole('button', { name: 'Yes' })).toBeVisible()
+    expect(window.location.pathname).toBe(`/wagers/${id}`)
+    unmount()
+
+    await openRow()
+    await choose('Delete prediction')
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Delete this prediction?')
+    // A reload does not ask again
+    expect(window.history.state).toBeNull()
   })
 
   it('is sorted with a click on the head of a column', async () => {

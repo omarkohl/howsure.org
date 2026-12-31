@@ -11,13 +11,13 @@ export type LinkChange = 'renew' | 'end'
 export default function PublicLink({
   claim,
   isCopy,
-  onMake,
+  onNotes,
   onChange,
 }: {
   claim: Claim
   isCopy: boolean
-  /** Opens the form */
-  onMake: () => void
+  /** Opens the form with the choice whether the notes are public */
+  onNotes: () => void
   onChange: (change: LinkChange) => void
 }) {
   const titleId = useId()
@@ -60,7 +60,7 @@ export default function PublicLink({
                 {t('End the link')}
               </Button>
               {may.proposeLink && (
-                <Button look="quiet" onClick={onMake}>
+                <Button look="quiet" onClick={onNotes}>
                   {link.notes ? t('Hide the notes') : t('Show the notes')}
                 </Button>
               )}
@@ -70,7 +70,6 @@ export default function PublicLink({
       ) : (
         <p>{t('None. With one, people without an account can read this.')}</p>
       )}
-      {!link && may.proposeLink && <Button onClick={onMake}>{t('Make a public link')}</Button>}
       {!link && claim.waiting && (
         <p className="text-gray-700">{t('There can be one once the wager has started.')}</p>
       )}

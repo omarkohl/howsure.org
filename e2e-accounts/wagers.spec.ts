@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { addGuest, passDevice } from './helpers/people'
-import { expect, signUp, test, goByMenu, openPart } from './helpers/test'
+import { choose, expect, signUp, test, goByMenu, openPart } from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -159,7 +159,7 @@ test.describe('Wagers with people who are here', () => {
       .click()
     await page.getByRole('link', { name: 'Open the page' }).click()
     await openPart(page, 'Details')
-    await button(page, 'Delete wager').click()
+    await choose(page, 'Delete wager')
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
     await expect(page.getByText('There is nothing yet.')).toBeVisible()
   })

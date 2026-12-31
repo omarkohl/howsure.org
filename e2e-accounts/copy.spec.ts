@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, goByMenu, test, openPart } from './helpers/test'
+import { choose, expect, goByMenu, test, openPart } from './helpers/test'
 import { commonWager } from './helpers/wager'
 
 /** The own log of a wager goes on in a private copy. */
@@ -14,7 +14,7 @@ const dialog = (page: Page) => page.getByRole('dialog')
 
 async function makeCopy(page: Page): Promise<void> {
   await openPart(page, 'Details')
-  await button(page, 'Make my own copy').click()
+  await choose(page, 'Make my own copy')
   await dialog(page).getByRole('button', { name: 'Make a copy' }).click()
   await expect(page.getByText('This is your own copy. Only you see it.')).toBeVisible()
 }
@@ -58,7 +58,7 @@ test('the log goes on in the copy, and back when that is deleted', async ({
 
   await page.goBack()
   await openPart(page, 'Details')
-  await button(page, 'Delete prediction').click()
+  await choose(page, 'Delete prediction')
   await expect(dialog(page)).toContainText('What you did not enter here goes back to the wager')
   await dialog(page).getByRole('button', { name: 'Delete' }).click()
   await goByMenu(page, 'Wagers and predictions')
@@ -81,7 +81,7 @@ test.describe('Accessibility', () => {
     const other = await openDevice()
     await commonWager(page, other, address, 'Donaudampfschiff'.repeat(9))
     await openPart(page, 'Details')
-    await button(page, 'Make my own copy').click()
+    await choose(page, 'Make my own copy')
     await expect(dialog(page).getByRole('button', { name: 'Make a copy' })).toBeVisible()
     await check()
     await dialog(page).getByRole('button', { name: 'Make a copy' }).click()

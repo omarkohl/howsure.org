@@ -1,7 +1,16 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readMail } from './helpers/mail'
-import { askForMail, expect, goByMenu, predict, signUp, test, openPart } from './helpers/test'
+import {
+  choose,
+  askForMail,
+  expect,
+  goByMenu,
+  predict,
+  signUp,
+  test,
+  openPart,
+} from './helpers/test'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -49,7 +58,7 @@ test.describe('Predictions', () => {
 
     // Another text and a date
     await openPart(page, 'Details')
-    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await choose(page, 'Edit')
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will snow in Berlin')
     await page.getByLabel('When do you expect the result? (optional)').fill('2027-12-31')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -63,7 +72,7 @@ test.describe('Predictions', () => {
     await item.getByRole('link').click()
     await page.getByRole('link', { name: 'Open the page' }).click()
     await openPart(page, 'Details')
-    await page.getByRole('button', { name: 'Delete prediction' }).click()
+    await choose(page, 'Delete prediction')
     await page
       .getByRole('dialog', { name: 'Delete this prediction?' })
       .getByRole('button', { name: 'Delete' })
@@ -102,7 +111,7 @@ test.describe('Predictions', () => {
 
     // Without rain, the numbers are asked for again
     await openPart(page, 'Details')
-    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await choose(page, 'Edit')
     await page.getByRole('button', { name: 'Remove Rain' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
     await number('Sun').fill('66.67')
@@ -422,7 +431,7 @@ test.describe('Accessibility', () => {
     await openPart(page, 'Log')
     await check(page)
     await openPart(page, 'Details')
-    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await choose(page, 'Edit')
     await check(page)
     await page.getByRole('button', { name: 'Cancel' }).click()
     await page.getByRole('button', { name: 'Update my numbers' }).click()

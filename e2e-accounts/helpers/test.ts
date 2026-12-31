@@ -174,3 +174,14 @@ export async function openPart(page: Page, name: 'Log' | 'Details'): Promise<voi
   if ((await part.getAttribute('aria-expanded')) === 'false') await part.click()
   await expect(part).toHaveAttribute('aria-expanded', 'true')
 }
+
+/** Chooses something that one needs now and then, from the list "More" of a claim. */
+export async function choose(page: Page, name: string): Promise<void> {
+  await openMore(page)
+  await page.getByRole('button', { name, exact: true }).click()
+}
+
+export async function openMore(page: Page): Promise<void> {
+  const more = page.getByRole('button', { name: 'More', exact: true })
+  if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click()
+}

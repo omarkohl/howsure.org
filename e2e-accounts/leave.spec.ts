@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, goByMenu, test, openPart } from './helpers/test'
+import { choose, expect, goByMenu, test, openPart } from './helpers/test'
 import { commonWager } from './helpers/wager'
 
 /** Somebody leaves a wager that has started, and comes back. */
@@ -13,7 +13,7 @@ const dialog = (page: Page) => page.getByRole('dialog')
 
 async function leave(page: Page): Promise<void> {
   await openPart(page, 'Details')
-  await button(page, 'Leave the wager').click()
+  await choose(page, 'Leave the wager')
   await dialog(page).getByRole('button', { name: 'Leave' }).click()
   await expect(page.getByText(/^You have left this wager/)).toBeVisible()
 }

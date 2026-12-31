@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  choose,
   heading,
   logIn,
   ok,
@@ -51,7 +52,7 @@ describe('the public link of a claim', () => {
     server[SNOW] = ok(OWN)
     server[PROPOSALS] = ok({ ...OWN, link: LINK })
     await visit('/wagers/SNOW#details')
-    await click('button', 'Make a public link')
+    await choose('Make a public link')
     await heading('Make a public link')
     expect(page()).toHaveTextContent(/without an account/)
     expect(page()).toHaveTextContent(/No usernames/)

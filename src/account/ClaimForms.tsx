@@ -118,7 +118,7 @@ export function EditForm(props: FormProps) {
       ) : (
         <p className="text-sm text-gray-700">
           {t(
-            'Others have agreed to the text and the outcomes, so only the day can change here. For the rest, choose “Propose a change” in “Details”: all have to agree.'
+            'Others have agreed to the text and the outcomes, so only the day can change here. For the rest, choose “Propose a change” in “More”: all have to agree.'
           )}
         </p>
       )}

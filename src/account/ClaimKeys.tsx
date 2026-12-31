@@ -1,12 +1,8 @@
 import { t } from '../i18n'
 import { useRef, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { navigate } from '../navigation'
+import type { Asking } from './claimSteps'
 import { useShortcuts } from './shortcuts'
-
-/** In the history entry: the page of the claim asks for the result at once. */
-export interface Resolving {
-  resolves?: boolean
-}
 
 /** The address of the claim that had the focus last: going back to a list goes on from there. */
 let last: string | null = null
@@ -28,7 +24,7 @@ export default function ClaimKeys({ children }: { children: ReactNode }) {
   const resolve = () => {
     const link = document.activeElement
     if (link instanceof HTMLAnchorElement && ref.current!.contains(link))
-      navigate(link.pathname, { resolves: true } satisfies Resolving)
+      navigate(link.pathname, { asks: 'result' } satisfies Asking)
   }
   useShortcuts([
     { keys: 'j', label: t('Next in the list'), run: () => move(1), repeats: true },

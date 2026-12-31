@@ -2,6 +2,8 @@ import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  openMore,
+  choose,
   connect,
   logIn,
   ok,
@@ -128,7 +130,7 @@ describe('proposing another text', () => {
   it('starts from the details and shows what changes', async () => {
     await visit('/wagers/RAIN')
     await openTab('Details')
-    await click('Propose a change')
+    await choose('Propose a change')
     expect(await screen.findByRole('heading', { name: 'Propose a change' })).toHaveFocus()
     expect(screen.queryByRole('button', { name: /Add outcome/ })).toBeNull()
     expect(screen.queryByRole('region', { name: 'What changes' })).toBeNull()
@@ -150,14 +152,8 @@ describe('proposing another text', () => {
     await click('Propose')
     expect(await screen.findByText(/^You propose to change the text\./)).toBeVisible()
     expect(sent(PROPOSE)).toMatchObject([{ kind: 'change', version: 3, change: NEW }])
-    // The details are still open, as before the form
-    expect(
-      await screen.findByText(/whether to change the text: see above\. After that/)
-    ).toBeVisible()
-    await openTab('Log')
-    expect(
-      (await screen.findAllByText(/First all have to decide whether to change the text/))[0]
-    ).toBeVisible()
+    await openMore()
+    expect(await screen.findByText(/whether to change the text\. After that/)).toBeVisible()
   })
 
   it('needs something that is different', async () => {
@@ -193,7 +189,7 @@ describe('proposing another text', () => {
   it('is not there while something else is proposed that the user does not see', async () => {
     server[CLAIM] = ok({ ...WAGER, may: { ...WAGER.may, proposeChange: false } })
     await visit('/wagers/RAIN')
-    await openTab('Details')
+    await openMore()
     expect(
       await screen.findByText('At the moment, nobody can propose a change. Try again later.')
     ).toBeVisible()
@@ -202,18 +198,18 @@ describe('proposing another text', () => {
   it('is not there for the owner alone, or without a connection', async () => {
     server[CLAIM] = ok({ ...WAGER, may: { ...WAGER.may, changeText: true, proposeChange: false } })
     const { unmount } = await visit('/wagers/RAIN')
-    await openTab('Details')
+    await openMore()
     await screen.findByRole('button', { name: 'Edit' })
     expect(screen.queryByRole('button', { name: 'Propose a change' })).toBeNull()
     unmount()
     server[CLAIM] = ok(WAGER)
     const again = await visit('/wagers/RAIN')
-    await openTab('Details')
+    await openMore()
     await screen.findByRole('button', { name: 'Propose a change' })
     again.unmount()
     connect(false)
     await visit('/wagers/RAIN')
-    await openTab('Details')
+    await openMore()
     await screen.findByRole('button', { name: 'Edit' })
     expect(screen.queryByRole('button', { name: 'Propose a change' })).toBeNull()
     expect(screen.queryByText(/At the moment, nobody/)).toBeNull()

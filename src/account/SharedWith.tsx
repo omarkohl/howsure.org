@@ -12,8 +12,6 @@ export type SharedGroup = Claim['groups'][number]
 interface Props {
   claim: Claim
   isCopy: boolean
-  /** Opens the form */
-  onShare: (part: Part) => void
   /** For a wager with others, it only asks them. */
   onStop: (part: Part, group: SharedGroup) => void
 }
@@ -33,7 +31,7 @@ export default function SharedWith(props: Props) {
   )
 }
 
-function OfWager({ claim, isCopy, onShare, onStop }: Props) {
+function OfWager({ claim, isCopy, onStop }: Props) {
   const { groups, may } = claim
   const asks = hasOthers(claim)
   return (
@@ -60,15 +58,11 @@ function OfWager({ claim, isCopy, onShare, onStop }: Props) {
         confirmLabel: asks ? t('Propose') : t('Do not show it'),
       })}
       onStop={group => onStop('wager', group)}
-    >
-      {may.proposeShare && (
-        <Button onClick={() => onShare('wager')}>{t('Show the wager to a group')}</Button>
-      )}
-    </Groups>
+    />
   )
 }
 
-function OfLog({ claim, isCopy, onShare, onStop }: Props) {
+function OfLog({ claim, isCopy, onStop }: Props) {
   if (claim.logMovedTo !== null) return null // that is up to the copy
   const { groups, logGroups, may } = claim
   const wager = isWager(claim)
@@ -109,19 +103,13 @@ function OfLog({ claim, isCopy, onShare, onStop }: Props) {
       }}
       onStop={group => onStop('log', group)}
     >
-      {canShare(claim) ? (
-        <Button onClick={() => onShare('log')}>
-          {wager ? t('Share my numbers with a group') : t('Share with a group')}
-        </Button>
-      ) : (
-        may.shareLog && (
-          <p className="text-gray-700">
-            {t(
-              'Others take part in this wager, so you can only share all your numbers with a group that sees the wager.'
-            )}{' '}
-            {may.copy && t('For another group, make your own copy, and share that.')}
-          </p>
-        )
+      {may.shareLog && !canShare(claim) && (
+        <p className="text-gray-700">
+          {t(
+            'Others take part in this wager, so you can only share all your numbers with a group that sees the wager.'
+          )}{' '}
+          {may.copy && t('For another group, make your own copy, and share that.')}
+        </p>
       )}
     </Groups>
   )
@@ -143,7 +131,7 @@ function Groups({
   stop: { label: string; name: (group: string) => string } | null
   question: (group: SharedGroup) => { title: string; message: string; confirmLabel: string }
   onStop: (group: SharedGroup) => void
-  children: ReactNode
+  children?: ReactNode
 }) {
   const titleId = useId()
   const [asked, setAsked] = useState<SharedGroup | null>(null)

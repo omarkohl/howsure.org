@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { BrowserContext, Page } from '@playwright/test'
 import { linkOfNewGroup } from './helpers/group'
 import { inviteByLink } from './helpers/people'
-import { expect, goByMenu, predict, signUp, test, openPart } from './helpers/test'
+import { choose, expect, goByMenu, predict, signUp, test, openPart } from './helpers/test'
 import { answer } from './helpers/vote'
 
 const PHONE = { width: 390, height: 844 }
@@ -138,7 +138,7 @@ test('a wager that a group sees, for which all in it agree', async ({
   // Omar shows it again, and Baani finds the question on the start page
   await page.reload()
   await openPart(page, 'Details')
-  await button(page, 'Show the wager to a group').click()
+  await choose(page, 'Show the wager to a group')
   await expect(title(page)).toHaveText('Show the wager to a group')
   await expect(page.getByRole('radio', { name: GROUP })).toBeChecked()
   await check(page)
@@ -181,7 +181,7 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   // Omar reads what the group will see, and shares it
   await openPart(page, 'Details')
   await expect(main(page)).toContainText('No group sees this.')
-  await button(page, 'Share with a group').click()
+  await choose(page, 'Share with a group')
   await expect(title(page)).toHaveText('Share with a group')
   await expect(title(page)).toBeFocused()
   await expect(page.getByRole('radio', { name: `${GROUP}, 1 member` })).toBeChecked()

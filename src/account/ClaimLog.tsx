@@ -23,7 +23,7 @@ import { CARD, NOTE } from './looks'
 import { hasHistory } from './shownNumbers'
 import { isUnsent } from './outbox'
 import { formatScore } from './score'
-import { cancelOf, isInRound, proposalOf, whatIsAsked, type Round } from './proposals'
+import type { Round } from './proposals'
 import { asUser } from './session'
 import { groupsSeeDeletion, isOwn, whoSees } from './sharing'
 import { Button, ErrorText } from '../ui'
@@ -33,13 +33,10 @@ import { useRequest } from './useRequest'
 export default function ClaimLog({
   claim,
   onDeleted,
-  onCancel,
 }: {
   claim: Claim
-  /** Both are only for those who take part */
+  /** Only for those who take part */
   onDeleted?: (claim: Claim) => void
-  /** Asks before it proposes to cancel the bet */
-  onCancel?: (round: Round) => void
 }) {
   const [asked, setAsked] = useState<Entry | null>(null)
   const { error, run } = useRequest()
@@ -76,7 +73,7 @@ export default function ClaimLog({
           return (
             <li key={entry.id} className={CARD}>
               {round ? (
-                <RoundCard claim={claim} round={round} onCancel={() => onCancel?.(round)} />
+                <RoundCard claim={claim} round={round} />
               ) : entry.round !== null ? (
                 <WaitingCard claim={claim} round={entry.round} />
               ) : (
@@ -213,15 +210,7 @@ function Said({
 
 type Bet = Round['participants'][number]
 
-function RoundCard({
-  claim,
-  round,
-  onCancel,
-}: {
-  claim: Claim
-  round: Round
-  onCancel: () => void
-}) {
+function RoundCard({ claim, round }: { claim: Claim; round: Round }) {
   const people = peopleOf(claim)
   const together = isTogether(claim)
   const stakes = claim.stakes!
@@ -283,35 +272,8 @@ function RoundCard({
         )
       )}
       {said}
-      {round.mayCancel ? (
-        <Button look="quiet" onClick={onCancel}>
-          {t('Cancel the wager')}
-        </Button>
-      ) : (
-        <WhyNotCancel claim={claim} round={round} />
-      )}
     </>
   )
-}
-
-/** For somebody who could cancel the bet at another time */
-function WhyNotCancel({ claim, round }: { claim: Claim; round: Round }) {
-  const open = cancelOf(claim)
-  if (round.cancelledAt !== null || !isInRound(claim, round)) return null
-  const asked = whatIsAsked(claim)
-  const why =
-    open?.round === round.number
-      ? t('It is proposed to cancel the wager: see above.')
-      : asked
-        ? t(
-            'First all have to decide {asked}: see above. After that, you can propose to cancel the wager.',
-            { asked }
-          )
-        : proposalOf(claim) &&
-          t(
-            'While a result is proposed, nobody can cancel the wager. If you want that, do not agree, or withdraw the proposal.'
-          )
-  return why && <p className="mt-2 text-sm text-gray-700">{why}</p>
 }
 
 function payoutInWords(isWon: boolean, isYou: boolean, amount: string): string {
