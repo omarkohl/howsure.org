@@ -53,17 +53,17 @@ The same wager.
 
 No server stores anything: the whole wager is in the link.
 
-First, write the question, the outcomes, and the most that each person wants to bet.
+First, write the question and the outcomes.
 
-<img src="screenshots/calculator-question.webp" width="60%" alt="The question, the people with their max bets, and the outcomes">
+<img src="screenshots/calculator-question.webp" width="80%" alt="The question and the outcomes, beside the table with the people">
 
-Then each person says how likely each outcome is.
+Then each person says how likely each outcome is, and how much they bet at most.
 
-<img src="screenshots/calculator-predictions.webp" width="60%" alt="The numbers of each person for each outcome">
+<img src="screenshots/calculator-predictions.webp" width="80%" alt="The numbers and the max bet of a person">
 
 When the result is known, the calculator shows who owes whom.
 
-<img src="screenshots/calculator-payout.webp" width="60%" alt="The result, the scores and the payments">
+<img src="screenshots/calculator-payout.webp" width="80%" alt="The result, the scores and the payments">
 
 ### How sure are you?
 
