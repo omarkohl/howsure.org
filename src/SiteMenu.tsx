@@ -66,7 +66,9 @@ export default function SiteMenu({
               ))}
               {more?.(close)}
             </div>
-            <LanguageChooser />
+            <div className="pt-3 pb-2">
+              <LanguageChooser />
+            </div>
             <Version />
           </>
         )}
