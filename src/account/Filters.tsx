@@ -8,6 +8,7 @@ import { monthsAgo } from './days'
 import type { FullRow } from './rows'
 import SearchHelp from './SearchHelp'
 import { PLAIN_FIELD } from '../ui/looks'
+import MultiSelect from '../ui/MultiSelect'
 import Pills from '../ui/Pills'
 import Select from '../ui/Select'
 import { useFitsTable } from './useMinWidth'
@@ -99,20 +100,18 @@ export default function Filters({
     if (text) onType('')
     else event.currentTarget.blur() // the shortcuts work again
   }
-  const person = query.people.join(' + ')
   const who = (
     <>
       {' '}
-      <Choice
+      <MultiSelect
         label={t('With')}
-        value={person}
-        options={[
-          { value: '', label: t('everybody') },
-          ...(person && !names.includes(person) ? [person] : [])
-            .concat(names)
-            .map(name => ({ value: name, label: name })),
-        ]}
-        onChange={name => onChange({ people: name ? [name] : [] })}
+        labelClass={LABEL}
+        chosen={query.people.map(
+          person => names.find(n => n.toLowerCase() === person.toLowerCase()) ?? person
+        )}
+        options={names}
+        placeholder={t('everybody')}
+        onChange={people => onChange({ people })}
       />
     </>
   )

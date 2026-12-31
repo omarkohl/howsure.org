@@ -146,7 +146,8 @@ describe('the table with everything', () => {
     await visit('/wagers')
     await screen.findByText('5 of 6 entries')
     await userEvent.click(button('More filters'))
-    await pick(dropdown('With'), 'Tom')
+    await pick(screen.getByRole('combobox', { name: 'With' }), 'Tom')
+    await userEvent.keyboard('{Escape}') // several can be taken
     expect(names()).toEqual(['We-win', 'Theirs'])
     await pick(dropdown('Whose'), 'only those of others')
     expect(names()).toEqual(['Theirs'])
@@ -157,6 +158,17 @@ describe('the table with everything', () => {
     await userEvent.clear(search())
     await userEvent.type(search(), 'before:2021')
     expect(names()).toEqual(['The-café-opens'])
+
+    // Several people, and each can be taken away again
+    await userEvent.clear(search())
+    const people = screen.getByRole('combobox', { name: 'With' })
+    await pick(people, 'Tom')
+    await userEvent.type(people, 'bo')
+    await userEvent.click(await screen.findByRole('option', { name: 'Bob' }))
+    await userEvent.keyboard('{Escape}')
+    expect(search()).toHaveValue('with:Tom with:Bob ')
+    await userEvent.click(button('Remove Tom'))
+    expect(search()).toHaveValue('with:Bob ')
   })
 
   it('puts friends beside the user, with what each one said and won', async () => {

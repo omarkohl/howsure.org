@@ -235,7 +235,8 @@ test('one table has everything, can be searched, and remembers it', async ({ pag
   await page.getByRole('button', { name: 'Wagers', exact: true }).click()
   await expect(claims(page)).toHaveText([/^Tom runs/])
   await page.getByRole('button', { name: 'Both', exact: true }).click()
-  await pick(dropdown(page, 'With'), 'Nora')
+  await pick(page.getByRole('combobox', { name: 'With', exact: true }), 'Nora')
+  await page.keyboard.press('Escape')
   await expect(claims(page)).toHaveText([/^Tom runs/])
 
   await page.getByRole('searchbox', { name: 'Search' }).fill('')
