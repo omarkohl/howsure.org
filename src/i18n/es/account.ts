@@ -76,8 +76,8 @@ const account = {
   '{username} is blocked.': 'Has bloqueado a {username}.',
   '{username} is not blocked any more.': 'Ya no bloqueas a {username}.',
   'Blocked people': 'Personas bloqueadas',
-  'Their invitations do not appear on your start page, and you get no mails about them. They do not notice. Wagers that you have together go on, and a link that they send you still works.':
-    'Sus invitaciones no aparecen en tu página de inicio, y no recibes correos sobre ellas. No se dan cuenta. Las apuestas que tienen en común siguen, y un enlace que te envíen sigue funcionando.',
+  'Their invitations do not appear on your start page, and you get no mails about them. They do not notice. Wagers that you have together go on as before, also with mails and notifications, and a link that they send you still works.':
+    'Sus invitaciones no aparecen en tu página de inicio, y no recibes correos sobre ellas. No se dan cuenta. Las apuestas que tienen en común siguen como antes, también con correos y notificaciones, y un enlace que te envíen sigue funcionando.',
   'You have blocked nobody.': 'No has bloqueado a nadie.',
   Blocked: 'Bloqueadas',
   'Unblock {username}': 'Desbloquear a {username}',

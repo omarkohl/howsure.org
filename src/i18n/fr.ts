@@ -528,8 +528,8 @@ const fr: Dictionary = {
   'Block {name}': 'Bloquer {name}',
   'Block {name}?': 'Bloquer {name} ?',
   Block: 'Bloquer',
-  'All their open invitations go from your start page, and you get no mails about new ones. They do not notice. Wagers that you have together go on, and a link that they send you still works. You can undo this on your account page.':
-    'Toutes ses invitations en attente disparaissent de ta page d’accueil, et tu ne reçois pas d’e-mails sur les nouvelles. Cette personne ne le remarque pas. Vos paris communs continuent, et un lien qu’elle t’envoie fonctionne toujours. Tu peux revenir en arrière sur la page de ton compte.',
+  'All their open invitations go from your start page, and you get no mails about new ones. They do not notice. Wagers that you have together go on as before, also with mails and notifications, and a link that they send you still works. You can undo this on your account page.':
+    'Toutes ses invitations en attente disparaissent de ta page d’accueil, et tu ne reçois pas d’e-mails sur les nouvelles. Cette personne ne le remarque pas. Vos paris communs continuent comme avant, aussi avec des e-mails et des notifications, et un lien qu’elle t’envoie fonctionne toujours. Tu peux revenir en arrière sur la page de ton compte.',
   'no valid result': 'pas de résultat valable',
   'Waiting for others to answer': 'En attente de la réponse des autres',
   'Deleted account': 'Compte supprimé',

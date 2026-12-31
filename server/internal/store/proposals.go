@@ -129,7 +129,8 @@ type ProposalMail struct {
 	IsReminder bool
 	// SilenceCounts: without an answer, the person agrees
 	SilenceCounts bool
-	// Wanted: the person has not voted, wants such mails and has not blocked the sender
+	// Wanted: the person has not voted and wants such mails. A block does not matter: it stops only what is new, and
+	// silence can count as a yes in a common wager.
 	Wanted bool
 	// LastAt is when the person got a mail about this claim before, or zero
 	LastAt        time.Time
@@ -147,8 +148,7 @@ func (t *Tx) NextProposalMail(without []int64) (m ProposalMail, err error) {
 	err = t.one(`SELECT n.id, proposals.kind, proposals.claim_id, ifnull(sender.id, 0), ifnull(sender.username, ''), users.id, users.email, ifnull(users.language, ''),
 			n.is_reminder, NOT explicit AND NOT (participants.has_disputed AND proposals.kind = 'result'),
 			users.mail_result
-				AND NOT EXISTS (SELECT 1 FROM votes WHERE proposal_id = proposals.id AND votes.participant_id = participants.id)
-				AND NOT EXISTS (SELECT 1 FROM blocks WHERE user_id = users.id AND blocked_id = sender.id),
+				AND NOT EXISTS (SELECT 1 FROM votes WHERE proposal_id = proposals.id AND votes.participant_id = participants.id),
 			participants.result_mail_at, participants.id
 		FROM notifications AS n
 		JOIN proposals ON proposals.id = n.proposal_id

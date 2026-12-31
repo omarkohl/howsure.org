@@ -39,7 +39,7 @@ export default function BlockButton({
         onConfirm={() => void block()}
         title={t('Block {name}?', { name: fullName(person) })}
         message={t(
-          'All their open invitations go from your start page, and you get no mails about new ones. They do not notice. Wagers that you have together go on, and a link that they send you still works. You can undo this on your account page.'
+          'All their open invitations go from your start page, and you get no mails about new ones. They do not notice. Wagers that you have together go on as before, also with mails and notifications, and a link that they send you still works. You can undo this on your account page.'
         )}
         confirmLabel={t('Block')}
       />

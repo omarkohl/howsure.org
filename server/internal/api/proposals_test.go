@@ -683,6 +683,26 @@ func TestTheTasksWithAProposal(t *testing.T) {
 	}
 }
 
+// A block stops only what is new. The common wager goes on, and without the mails somebody could lose it by silence and
+// not know.
+func TestABlockDoesNotStopMailsAboutACommonWager(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	c := s.wagerOf(omar, devi)
+	s.hourly()
+	devi.send("PUT", "/api/blocks/omar", "")
+	s.mails = nil
+	omar.propose(c, s.happened(c, 0)).claim(t)
+	s.hourly()
+	if len(s.mails) != 1 || s.mails[0].To != "devi@example.org" {
+		t.Fatalf("mails %v", s.mails)
+	}
+	s.pass(5 * day)
+	if len(s.mails) != 2 || !strings.Contains(s.mails[1].Body, "If you do not answer within 2 days, that counts as a yes.") {
+		t.Errorf("no reminder: %v", s.mails)
+	}
+}
+
 func TestMailsAboutAProposedResult(t *testing.T) {
 	s := newSite(t)
 	omar, devi, chau, eve := s.user("omar"), s.user("devi"), s.user("chau"), s.user("eve")
@@ -695,9 +715,9 @@ func TestMailsAboutAProposedResult(t *testing.T) {
 	}
 	c := s.wagerOf(omar, devi, chau)
 	posted()
-	devi.send("PUT", "/api/blocks/omar", "")
+	devi.send("PATCH", "/api/me", `{"mailResult":false}`)
 	c = omar.propose(c, s.happened(c, 0)).claim(t)
-	mails := posted() // devi has blocked omar
+	mails := posted() // devi wants none
 	if len(mails) != 1 || mails[0].To != "chau@example.org" {
 		t.Fatalf("mails %v", mails)
 	}

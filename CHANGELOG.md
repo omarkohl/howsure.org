@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- If you have blocked somebody, you now also get the mails about wagers that you have together. A block stops only what is new,
+  such as invitations. Before, you could miss a proposed result, and your silence counted as a yes
 - A slow mail server does not hold up the page any more. A notice about a changed address that fails is tried again, and
   so are invitations to an email address, also after a restart
 - Dropdowns look like the rest of the app, not as the browser draws them

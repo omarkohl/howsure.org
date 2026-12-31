@@ -1182,7 +1182,7 @@ after a decision. What was decided, withdrawn or replaced is deleted.
   If the mailbox is refused, or nobody knows whether the mail has arrived, it goes out again in the next two runs:
   rather twice than not at all. After three tries it counts as sent, as a dead address must not hold up the others for
   good. A crash while the mail is sent also counts as sent. Whoever wants
-  no such mails, or has blocked the proposer, gets none; there the time counts from when it would have been sent.
+  no such mails gets none; there the time counts from when it would have been sent. A [block](#blocking) changes nothing here.
 - The server looks once an hour, by the earlier of two readings of the clock.
 - `set_at` and `made_at` of the result are those of the proposal. What counts for the numbers is `known_at`, as
   [without others](#date-of-the-result).
@@ -1413,16 +1413,32 @@ Whether the mail of an expected day has gone out is in `reminders`, which also h
 - The hash of who has caused a mail is deleted after a day, and the rest of its row after 90 days. The time
   for the limit of one claim (`result_mail_at`) is deleted after a day too.
 - Whoever joins after noon UTC of the expected day gets no reminder for it.
-- Blocking: invitations from a blocked user arrive nowhere, and the sender sees no difference: they wait for
-  7 days, like all that nobody answers. That is also so for those that are open already; if the user stops
-  blocking, they are there again. A link that the user opens works in any case. If it did not, the sender
-  could find out by asking, and the user has opened it on purpose. A
-  common wager goes on, but without mails caused by the blocked person.
+- Blocking: see [below](#blocking).
 - To block an unknown username is an error (404). That tells who exists, but so does choosing a username. With
   the same answer in all cases, nobody would notice a typing error.
 - The start page lists what waits for the user: invitations, all proposals, disputes, results
   that are due, and how many payments are open. It also lists the wagers that wait for others. Among the results that are due are
   no claims with a proposal. The reminder of the expected date goes to the same people.
+
+### Blocking
+
+**A block stops only what is new. What the user has agreed to goes on as before.**
+
+| From a blocked person                        | Mail | App and push | Start page |
+| -------------------------------------------- | ---- | ------------ | ---------- |
+| Invitation to a wager or a group             | no   | no           | no         |
+| Link to the email address of the user        | no   | –            | –          |
+| Proposal in a common wager, and its reminder | yes  | yes          | yes        |
+
+- **Why proposals come through:** silence is a yes to a result after 7 days. Without word of it, the user could lose a
+  wager and never know. So do not add a block condition to `NextProposalMail` or to the proposals in `NotificationsOf`.
+- An invitation that was open before the block is hidden too: the user has not agreed to it. If the user stops blocking, it
+  is there again.
+- The other person sees no difference. Their invitations wait for 7 days, like all that nobody answers.
+- A link that the user opens works in any case. If it did not, the sender could find out by asking, and the user has opened
+  it on purpose.
+- The mails about results can be turned off, and push for each device. The limits for mails and push hold here as well.
+- In groups, a block changes only the invitation: see [Groups](#groups).
 
 ### API
 

@@ -220,7 +220,11 @@ may well see differently.
 - **After an account is deleted, a hash of the address stays for a day**, for these limits and that of mails with a
   code. Otherwise somebody could delete the account and start again after each 20 invitations. Nobody can get the
   address back from it.
-- **Blocking does not end common wagers**, it only stops invitations and mails.
+- **A block stops only what is new. A common wager goes on as before, with all mails and notifications** (user, 2026-12-31).
+  Before, no mails came about the proposals of a blocked person. But silence is a yes to a result after 7 days, so somebody
+  could lose a wager and never hear of it. The user has agreed to the wager, but not to an invitation, even if that was open
+  before the block. Rejected: that silence is no yes to a blocked person, as the wager could then stay open for
+  good, and the other person could guess the block. Also rejected: proposals only in the app, as one more rule to explain.
 - **A link from a blocked person still works.** The user has opened it on purpose, and a link that fails would
   tell the sender about the block.
 - **The start page has an invitation without its claim, and one click leads to it.** The text of a stranger must not

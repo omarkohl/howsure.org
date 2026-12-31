@@ -40,7 +40,7 @@ export default function BlockedPeople() {
     <Section title={t('Blocked people')} headingRef={headingRef}>
       <p className="text-sm text-gray-700">
         {t(
-          'Their invitations do not appear on your start page, and you get no mails about them. They do not notice. Wagers that you have together go on, and a link that they send you still works.'
+          'Their invitations do not appear on your start page, and you get no mails about them. They do not notice. Wagers that you have together go on as before, also with mails and notifications, and a link that they send you still works.'
         )}
       </p>
       <p role="status" className="text-sm wrap-anywhere text-gray-900">

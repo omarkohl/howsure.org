@@ -504,8 +504,8 @@ const pt: Dictionary = {
   'Block {name}': 'Bloquear {name}',
   'Block {name}?': 'Bloquear {name}?',
   Block: 'Bloquear',
-  'All their open invitations go from your start page, and you get no mails about new ones. They do not notice. Wagers that you have together go on, and a link that they send you still works. You can undo this on your account page.':
-    'Todos os convites em aberto desta pessoa saem da tua página inicial, e não recebes emails sobre novos. Ela não se apercebe. As apostas que têm em conjunto continuam, e uma ligação que te envie continua a funcionar. Podes desfazer isto na página da tua conta.',
+  'All their open invitations go from your start page, and you get no mails about new ones. They do not notice. Wagers that you have together go on as before, also with mails and notifications, and a link that they send you still works. You can undo this on your account page.':
+    'Todos os convites em aberto desta pessoa saem da tua página inicial, e não recebes emails sobre novos. Ela não se apercebe. As apostas que têm em conjunto continuam como antes, também com emails e notificações, e uma ligação que te envie continua a funcionar. Podes desfazer isto na página da tua conta.',
   'no valid result': 'sem resultado válido',
   'Waiting for others to answer': 'À espera que os outros respondam',
   'Deleted account': 'Conta eliminada',

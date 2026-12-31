@@ -520,8 +520,8 @@ const de = {
   'Block {name}': '{name} blockieren',
   'Block {name}?': '{name} blockieren?',
   Block: 'Blockieren',
-  'All their open invitations go from your start page, and you get no mails about new ones. They do not notice. Wagers that you have together go on, and a link that they send you still works. You can undo this on your account page.':
-    'Alle ihre offenen Einladungen verschwinden von deiner Startseite, und du bekommst keine Mails über neue. Sie merken nichts davon. Gemeinsame Wetten gehen weiter, und ein Link, den sie dir schicken, funktioniert noch. Du kannst das auf deiner Kontoseite rückgängig machen.',
+  'All their open invitations go from your start page, and you get no mails about new ones. They do not notice. Wagers that you have together go on as before, also with mails and notifications, and a link that they send you still works. You can undo this on your account page.':
+    'Alle ihre offenen Einladungen verschwinden von deiner Startseite, und du bekommst keine Mails über neue. Sie merken nichts davon. Gemeinsame Wetten gehen weiter wie bisher, auch mit Mails und Benachrichtigungen, und ein Link, den sie dir schicken, funktioniert noch. Du kannst das auf deiner Kontoseite rückgängig machen.',
   'no valid result': 'kein gültiges Ergebnis',
   'Waiting for others to answer': 'Wartet auf die Antwort der anderen',
   'Deleted account': 'Gelöschtes Konto',
