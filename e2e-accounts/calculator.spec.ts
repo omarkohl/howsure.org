@@ -175,6 +175,15 @@ test.describe('Calculator and account', () => {
     await expect(title(page)).toHaveText('It will rain')
   })
 
+  test('a link to the calculator says in a chat what it is', async ({ page, baseURL }) => {
+    const shown = await (await page.request.get('/wager')).text()
+    const picture = /og:image" content="([^"]*)"/.exec(shown)![1]
+    expect(shown).toContain('og:title" content="Wager Calculator"')
+    expect(new URL(picture).pathname).toBe('/og-wager.png')
+    const answer = await page.request.get(new URL('/og-wager.png', baseURL).href)
+    expect(answer.headers()['content-type']).toBe('image/png')
+  })
+
   test('without a link, somebody with an account comes to "New"', async ({ page, address }) => {
     await signUp(page, address)
     await page.goto('/wager')

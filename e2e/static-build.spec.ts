@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test'
 
+// Chat programs read the page without running it
+test('a link to the calculator says what it is', async ({ page }) => {
+  const pageOf = async (path: string) => (await page.request.get(path)).text()
+  expect(await pageOf('/wager')).toMatch(/og:title" content="Wager Calculator"[^]*og-wager\.png"/)
+  expect(await pageOf('/')).toMatch(/og:title" content="HowSure Tools"[^]*og-image\.png"/)
+})
+
 /** The build without accounts, for a server that only holds files. */
 test('has no login and asks no server', async ({ page, baseURL }) => {
   const requested = new Set<string>()

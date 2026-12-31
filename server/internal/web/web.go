@@ -46,7 +46,7 @@ func Load(dir fs.FS, origin string) (*App, error) {
 		if err != nil {
 			return err
 		}
-		if name == indexName {
+		if path.Ext(name) == ".html" {
 			content = bytes.ReplaceAll(content, []byte(siteURL), []byte(origin))
 		}
 		app.files[name] = newFile(name, content)
@@ -95,6 +95,10 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
 	f, ok := a.files[name]
+	if !ok {
+		// A page of the app with a preview of its own, such as the calculator
+		f, ok = a.files[name+".html"]
+	}
 	if !ok {
 		// The API gets here only with an encoded slash, which the mux takes for a part of the name
 		if path.Ext(name) != "" || name == "api" || strings.HasPrefix(name, "api/") {

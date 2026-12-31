@@ -230,7 +230,7 @@ Bets can have up to 8 outcomes with the default being 2, Yes and No.
 
 - **Static Hosting**: GitHub Pages, Netlify, Vercel, or Cloudflare Pages
 - **Build Output**: Static files in `dist/` directory after `bun run build`
-- **Base Path Configuration**: the build variable `BASE_PATH` (default `/`, normalised in `scripts/basePath.ts`) sets the Vite `base`, the PWA scope and `start_url`; `404.html` is a copy of `index.html` so deep links work on GitHub Pages
+- **Base Path Configuration**: the build variable `BASE_PATH` (default `/`, normalised in `scripts/basePath.ts`) sets the Vite `base`, the PWA scope and `start_url`; `404.html` is a copy of `index.html` so deep links work on GitHub Pages; `wager.html` is one with the preview of the calculator (`scripts/wagerPage.ts`)
 - **CDN**: Automatic global distribution via hosting provider
 - **HTTPS**: Required for PWA features (all providers support HTTPS by default)
 - **Continuous Deployment**: Automated deployment on git push via GitHub Actions or provider integrations

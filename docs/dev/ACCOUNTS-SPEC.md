@@ -55,7 +55,7 @@ allows no login, which others could read. The port depends on the security: 587,
 
 ### Serving the app
 
-- Addresses without a file extension get `index.html`, as deep links need it; missing files get 404.
+- Addresses without a file extension get `index.html`, as deep links need it (`/wager` gets `wager.html`, the same app with another preview for links); missing files get 404.
 - `index.html`, the manifest and the service worker are sent with `no-cache`, the hashed assets as
   immutable. If not, installed apps would miss updates.
 - A Content-Security-Policy allows the app itself, Google Fonts and, if the build has it, the

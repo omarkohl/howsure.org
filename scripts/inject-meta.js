@@ -3,7 +3,7 @@
 /**
  * Post-build script: injects VITE_SITE_URL (plus BASE_PATH) into the meta tags
  * and the analytics code into index.html, then copies it to 404.html so GitHub Pages
- * serves the SPA for deep links. The folder of the build is an argument, default dist.
+ * serves the SPA for deep links. The calculator gets a page with its own preview. The folder of the build is an argument, default dist.
  */
 
 import { copyFileSync, readFileSync, writeFileSync } from 'fs'
@@ -11,6 +11,7 @@ import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 import { normalizeBasePath } from './basePath.ts'
 import { trackingScript } from './tracking.ts'
+import { wagerPage } from './wagerPage.ts'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -51,6 +52,7 @@ try {
 
   writeFileSync(indexPath, html, 'utf8')
   copyFileSync(indexPath, join(dirname(indexPath), '404.html'))
+  writeFileSync(join(dirname(indexPath), 'wager.html'), wagerPage(html), 'utf8')
   if (!accounts) console.log(`✓ Injected VITE_SITE_URL into ${indexPath}`)
   if (goatcounterSite) {
     console.log(`✓ Injected GoatCounter tracking code for ${goatcounterSite}`)

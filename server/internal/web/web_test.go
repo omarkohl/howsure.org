@@ -150,6 +150,28 @@ func TestThePageKnowsItsAddress(t *testing.T) {
 	}
 }
 
+// The preview of a link to the calculator is not that of the site.
+func TestAPageOfItsOwn(t *testing.T) {
+	app, err := Load(fstest.MapFS{
+		"index.html": {Data: []byte("site")},
+		"wager.html": {Data: []byte("calculator at {{SITE_URL}}/wager")},
+	}, origin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for target, want := range map[string]string{
+		"/wager": "calculator at " + origin + "/wager", "/wagers": "site", "/wager/x": "site", "/": "site",
+	} {
+		res := request(app, http.MethodGet, target)
+		if got := body(t, res); got != want {
+			t.Errorf("%s: got %q, want %q", target, got, want)
+		}
+		if got := res.Header.Get("Content-Type"); got != "text/html; charset=utf-8" {
+			t.Errorf("%s: got the type %q", target, got)
+		}
+	}
+}
+
 func TestLoadNeedsAPage(t *testing.T) {
 	_, err := Load(fstest.MapFS{"favicon.ico": {}}, origin)
 	if !errors.Is(err, fs.ErrNotExist) {
