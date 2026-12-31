@@ -4,6 +4,7 @@ import { asOutcomes, type Claim } from './claims'
 import { FormPage } from './ClaimForms'
 import type { FormProps } from './useSaving'
 import { MoreFields } from './fields'
+import { OthersSeeText } from './GroupsSeeIt'
 import { invalid } from './invalid'
 import { differencesOf, proposeToChange, type Text } from './proposals'
 import { orPresentState } from './roundActions'
@@ -115,6 +116,7 @@ export default function ChangeForm({
           'People have bet on them, so you can rename them, but not add or remove any.'
         )}
       />
+      <OthersSeeText claim={claim} />
       {isDifferent && (
         <section
           aria-label={t('What changes')}

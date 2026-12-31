@@ -156,6 +156,13 @@ describe('proposing another text', () => {
     expect(await screen.findByText(/whether to change the text\. After that/)).toBeVisible()
   })
 
+  it('reminds of the groups that read the text', async () => {
+    const group = { id: 'G', name: 'Choir', members: 2, member: true, since: 1 }
+    server[CLAIM] = ok({ ...WAGER, groups: [group], logGroups: [group] })
+    await visit('/wagers/RAIN?view=change')
+    expect(await screen.findByText('Choir sees the text and the details too.')).toBeVisible()
+  })
+
   it('needs something that is different', async () => {
     await visit('/wagers/RAIN?view=change')
     await screen.findByRole('textbox', { name: 'Claim' })

@@ -253,7 +253,7 @@ describe('a prediction that is shared', () => {
     server[SNOW] = ok({ ...SHARED, may: { ...SHARED.may, changeOutcomes: true } })
     await visit('/wagers/SNOW?view=edit')
     await heading('Edit')
-    expect(screen.queryByText(/Choir sees/)).toBeNull()
+    expect(screen.queryByText(/Choir sees your numbers/)).toBeNull()
     await click('button', 'Add Outcome')
     expect(await screen.findByText(/Choir sees your numbers and your note too\./)).toBeVisible()
     expect(screen.getByText(/Choir still sees that there was an entry, and when\./)).toBeVisible()

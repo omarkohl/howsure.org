@@ -47,6 +47,17 @@ test('the family follows a prediction with a link', async ({ page, address, open
   const link = await copied(page)
   expect(await copyLink(page)).toBe(link)
 
+  // The start page and the form for the text remind of it
+  await choose(page, 'Edit')
+  await expect(main(page)).toContainText('Anybody with the public link sees the text')
+  await button(page, 'Cancel').click()
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: /It snows/ })).toContainText(
+    'Anybody with the link sees it'
+  )
+  await page.goBack()
+  await expect(title(page)).toHaveText('It snows')
+
   const family = await openDevice()
   await family.setViewportSize(PHONE)
   const loaded = await family.goto(link)

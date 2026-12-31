@@ -25,7 +25,7 @@ import MadeField from './MadeField'
 import { OfflineNote } from './notes'
 import type { ClaimChange } from './outbox'
 import { numbersFor } from './ownNumbers'
-import GroupsSeeIt from './GroupsSeeIt'
+import GroupsSeeIt, { OthersSeeText } from './GroupsSeeIt'
 import { groupsSeeDeletion, onlyYouSeeIt, updateName } from './sharing'
 import { toNumbersOnEnter } from './toNumbersOnEnter'
 import { Button, ErrorText, TextArea } from '../ui'
@@ -114,6 +114,7 @@ export function EditForm(props: FormProps) {
                       )
             }
           />
+          <OthersSeeText claim={claim} />
         </>
       ) : (
         <p className="text-sm text-gray-700">

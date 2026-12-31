@@ -45,3 +45,24 @@ export default function GroupsSeeIt({
     </>
   )
 }
+
+/** Below the fields for the text and the details, which whoever can read the claim sees */
+export function OthersSeeText({ claim }: { claim: Claim }) {
+  const groups = [
+    ...claim.groups,
+    ...claim.logGroups.filter(({ id }) => !claim.groups.some(g => g.id === id)),
+  ]
+  if (!claim.link && groups.length === 0) return null
+  return (
+    <p className="text-sm wrap-anywhere text-gray-700">
+      {claim.link
+        ? t('Anybody with the public link sees the text and the details too.')
+        : plural(
+            groups.length,
+            '{groups} sees the text and the details too.',
+            '{groups} see the text and the details too.',
+            { groups: listOf(groups.map(g => g.name)) }
+          )}
+    </p>
+  )
+}

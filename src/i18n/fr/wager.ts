@@ -716,6 +716,12 @@ const wager = {
     'Une personne qui participe l’a remplacé ou y a mis fin, ou quelqu’un de nouveau participe. Demandes-en un nouveau à qui te l’a envoyé.',
   'Anybody with the link sees it': 'Quiconque a le lien le voit',
   'Groups see it': 'Des groupes le voient',
+  'Anybody with the public link sees the text and the details too.':
+    'Quiconque a le lien public voit aussi le texte et les détails.',
+  '{groups} see the text and the details too.': {
+    one: '{groups} voit aussi le texte et les détails.',
+    other: '{groups} voient aussi le texte et les détails.',
+  },
   'You can only read this. The page always shows the present state.':
     'Tu peux seulement lire ceci. La page montre toujours l’état actuel.',
   'What is HowSure?': 'Qu’est-ce que HowSure ?',

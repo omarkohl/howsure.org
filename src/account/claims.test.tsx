@@ -727,6 +727,22 @@ describe('the page of a claim', () => {
     ])
   })
 
+  it.each([
+    ['Anybody with the public link sees', { link: { token: 'T', notes: false, createdAt: 1 } }],
+    ['Choir sees', { logGroups: [{ id: 'G', name: 'Choir', members: 2, member: true, since: 1 }] }],
+  ])('reminds of who reads the text while it is edited: %s', async (who, seen) => {
+    server['GET /api/claims/RAIN'] = ok({ ...RAIN, ...seen })
+    await visit('/wagers/RAIN?view=edit')
+    expect(await screen.findByText(`${who} the text and the details too.`)).toBeVisible()
+  })
+
+  it('says nothing of that if nobody else sees it', async () => {
+    server['GET /api/claims/RAIN'] = ok(RAIN)
+    await visit('/wagers/RAIN?view=edit')
+    await screen.findByRole('textbox', { name: 'Claim' })
+    expect(screen.queryByText(/the text and the details too/)).toBeNull()
+  })
+
   it('leaves the spaces around the text, which decides who gets a rest, unless the text changes', async () => {
     server['GET /api/claims/RAIN'] = ok({ ...RAIN, text: 'It rains ' })
     server['PATCH /api/claims/RAIN'] = ok(RAIN)
