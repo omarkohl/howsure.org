@@ -91,6 +91,8 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"GET /api/unsubscribe/{kind}/{token}":  a.showUnsubscribe,
 		"POST /api/unsubscribe/{kind}/{token}": a.unsubscribe,
 
+		"GET /api/notifications":                                    a.member(a.listNotifications),
+		"POST /api/notifications/read":                              a.member(a.readNotifications),
 		"GET /api/tasks":                                            a.member(a.getTasks),
 		"DELETE /api/notices/{id}":                                  a.member(a.closeNotice),
 		"GET /api/claims":                                           a.member(a.listClaims),

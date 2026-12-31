@@ -26,6 +26,8 @@ export const ACCOUNT_SEGMENTS = {
   public: 'public',
   stats: 'stats',
   payments: 'payments',
+  /** What the user is told about */
+  notifications: 'notifications',
   /** A wager of the calculator, which is in the hash */
   save: 'save',
   /** The link in a reminder, which has a token in the hash */

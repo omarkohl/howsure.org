@@ -117,6 +117,7 @@ export function startFakeServer() {
     'GET /api/me/stats': ok({ claims: [] }),
     'GET /api/people': ok({ people: [] }),
     'GET /api/pictures': ok({ pictures: [] }),
+    'GET /api/notifications': ok({ notifications: [] }),
     'GET /api/claims?kind=wagers': ok({ claims: [] }),
     'GET /api/claims?kind=predictions': ok({ claims: [] }),
     'GET /api/shared': ok({ groups: [] }),

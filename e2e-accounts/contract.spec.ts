@@ -50,6 +50,8 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('POST', '/results/off', { token: 'unknown' })
   await send('POST', '/unsubscribe/results/unknown')
   await send('GET', '/unsubscribe/others/unknown')
+  await send('GET', '/notifications')
+  await send('POST', '/notifications/read', { upTo: 1 })
   await send('GET', '/payments')
   await send('GET', '/people')
   await send('GET', '/blocks')
@@ -446,6 +448,8 @@ test('the server answers every request as in openapi.yaml', async ({
   const received = `/claims/${decided}/settlements/${settlements[0].id}/received`
   await send('GET', '/payments')
   await send('GET', '/me/offline')
+  await send('GET', '/notifications')
+  await send('POST', '/notifications/read', { upTo: 1 })
   for (const method of ['PUT', 'DELETE']) {
     for (const browser of [request, others]) await send(method, received, undefined, browser)
   }

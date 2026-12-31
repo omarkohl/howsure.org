@@ -1036,6 +1036,98 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/notifications': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    /** What the user is told about and can still do something about, the latest first */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description At most 50. One that is answered or over is not among them */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              notifications: components['schemas']['Notification'][]
+            }
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/notifications/read': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** The user has seen the notifications up to an id */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            upTo: number
+          }
+        }
+      }
+      responses: {
+        /** @description Done */
+        204: {
+          headers: {
+            [name: string]: unknown
+          }
+          content?: never
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/claims': {
     parameters: {
       query?: never
@@ -4559,6 +4651,39 @@ export interface components {
         /** @description False if it is a prediction again */
         isWager: boolean
       } | null
+      createdAt: components['schemas']['Time']
+    }
+    Notification: {
+      id: number
+      /**
+       * @description What waits for the user. Those of a proposal are its kind
+       * @enum {unknown}
+       */
+      kind:
+        | 'invitation'
+        | 'group_invitation'
+        | 'due'
+        | 'result'
+        | 'cancel'
+        | 'change'
+        | 'share'
+        | 'link'
+      /** @description The first one about the proposal was not answered */
+      isReminder: boolean
+      /** @description Not seen yet */
+      isNew: boolean
+      /** @description Of whom it comes, null if nobody or the account is gone */
+      name: string | null
+      /** @description Null with an invitation */
+      claim: {
+        id: string
+        text: components['schemas']['ClaimText']
+        isWager: boolean
+      } | null
+      /** @description The name */
+      group: string | null
+      /** @description The id of an invitation to a wager or a group, for its page */
+      invitation: number | null
       createdAt: components['schemas']['Time']
     }
     ClaimSummary: {

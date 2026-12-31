@@ -15,6 +15,7 @@ import { claimPath } from './claims'
 import { loadNewVersion, useOutdated } from './connection'
 import LoadPictures from './LoadPictures'
 import LogOut from './LogOut'
+import { useHasNews } from './notifications'
 import { LogOutItem } from './MenuParts'
 import { claimIdOf, type Waiting } from './outbox'
 import { fromCalculator, fromHere } from './returnAddress'
@@ -53,6 +54,17 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
       </>
     )
   }
+  return <MemberBar key={account.key} current={current} account={account} />
+}
+
+function MemberBar({
+  current,
+  account,
+}: {
+  current: RouteId
+  account: Extract<ReturnType<typeof useAccount>, { kind: 'in' | 'expired' }>
+}) {
+  const hasNews = useHasNews(account.kind === 'in' && !account.unconfirmed)
   return (
     <>
       {!account.unconfirmed && <LoadPictures key={account.key} username={account.username} />}
@@ -68,9 +80,11 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
         current={current}
         name={t('Menu of {name}', { name: nameOf(account) })}
         face={<Face person={null} className="size-10 text-sm" />}
+        news={hasNews ? t('new notifications') : undefined}
         groups={[
           [
             { to: 'new', name: 'New wager' },
+            { to: 'notifications', name: 'Notifications' },
             { to: 'claims', name: 'Wagers and predictions' },
             { to: 'groups', name: 'My groups' },
             { to: 'payments', name: 'Open payments' },

@@ -556,7 +556,7 @@ account, take them as a guest and give them the link of the guest. In `POST /wag
 ## Browser
 
 - Routes: `/login`, `/learn`, `/new`, `/wagers` (the table with everything, also predictions), `/wagers/<id>`, `/groups`, `/groups/<id>`,
-  `/groups/join`, `/guest`, `/payments`, `/stats`,
+  `/groups/join`, `/guest`, `/notifications`, `/payments`, `/stats`,
   `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/results`, `/privacy`. Which part of a page is open
   (a tab, a form, the search of the table) is in the address, so it survives a reload and coming back: see [Addresses](URLS.md).
 - No menu bar and no footer when logged in. The top of each page is yellow (`TopBar.tsx`) and has the icon of the site, which leads to the start page, what the page puts there
@@ -1351,9 +1351,16 @@ CREATE TABLE notifications (
   is_reminder INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   mail_done_at INTEGER,                              -- sent, or not wanted; null: the mail waits
-  mail_tries INTEGER NOT NULL DEFAULT 0
+  mail_tries INTEGER NOT NULL DEFAULT 0,
+  read_at INTEGER                                    -- seen in the app; null: new
 ) STRICT;
 ```
+
+**In the app:** `GET /api/notifications` gives the latest 50 that still ask for something. What is answered or over is
+left out, as is a first proposal notification once its reminder is there, and an invitation from somebody who is blocked.
+Proposals of a blocked person stay: silence can count as a yes to them.
+`/notifications` lists them and marks them as read (`POST /api/notifications/read`). The menu button has a dot as long as
+there is a new one; an open page asks each minute. They cannot be turned off.
 
 Whether the mail of an expected day has gone out is in `reminders`, which also has the link that turns such mails off.
 

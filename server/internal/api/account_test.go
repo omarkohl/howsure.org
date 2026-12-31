@@ -692,6 +692,7 @@ func TestExportKnowsAllColumns(t *testing.T) {
 		"notifications.created_at":          "says again when something else of the account was, and goes with it",
 		"notifications.mail_done_at":        "says again when something else of the account was, and goes with it",
 		"notifications.mail_tries":          "says again when something else of the account was, and goes with it",
+		"notifications.read_at":             "says when the app was looked at",
 		"public_links.notes":                "belongs to the link",
 		"public_links.token":                "whoever has it can read the claim",
 		"refused_addresses.address_hash":    "belongs to an address, not to an account",

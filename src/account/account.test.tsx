@@ -332,6 +332,7 @@ describe('with accounts', () => {
         'Home',
         'Wagers and predictions', // the icon
         'New wager',
+        'Notifications',
         'Wagers and predictions',
         'My groups',
         'Open payments',

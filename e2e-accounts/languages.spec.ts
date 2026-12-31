@@ -6,7 +6,17 @@ import { dropdown, pick } from '../e2e/helpers/pick'
 const PHONE = { width: 360, height: 800 }
 test.use({ viewport: PHONE })
 
-const PATHS = ['/', '/new', '/wagers', '/stats', '/groups', '/payments', '/account', '/help']
+const PATHS = [
+  '/',
+  '/new',
+  '/wagers',
+  '/stats',
+  '/groups',
+  '/notifications',
+  '/payments',
+  '/account',
+  '/help',
+]
 /** Without an account, where the calculator is */
 const PUBLIC = ['/', '/learn', '/privacy', '/contact', '/wager', '/elicit', '/login']
 

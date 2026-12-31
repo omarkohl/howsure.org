@@ -20,6 +20,7 @@ export default function SiteMenu({
   current,
   name = t('Menu'),
   face,
+  news,
   groups,
   more,
 }: {
@@ -27,6 +28,8 @@ export default function SiteMenu({
   name?: string
   /** Instead of the icon */
   face?: ReactNode
+  /** Puts a dot on the button, and says what it stands for */
+  news?: string
   groups: MenuPage[][]
   /** Below the pages, with a way to close the menu */
   more?: (close: () => void) => ReactNode
@@ -34,9 +37,18 @@ export default function SiteMenu({
   return (
     // Another key for each page, so that going back closes it too
     <Popover key={window.location.pathname} className="relative shrink-0">
-      <PopoverButton className="flex size-11 items-center justify-center rounded-full text-gray-900 hover:brightness-110 focus:outline-none data-[focus]:ring-3 data-[focus]:ring-blue-600 data-[focus]:ring-offset-2">
+      <PopoverButton className="relative flex size-11 items-center justify-center rounded-full text-gray-900 hover:brightness-110 focus:outline-none data-[focus]:ring-3 data-[focus]:ring-blue-600 data-[focus]:ring-offset-2">
         <span className="sr-only">{name}</span>
         {face ?? <Bars3Icon aria-hidden="true" className="size-7" />}
+        {news && (
+          <>
+            <span
+              aria-hidden="true"
+              className="absolute top-0 right-0 size-3.5 rounded-full bg-blue-600 ring-2 ring-white"
+            />
+            <span className="sr-only">, {news}</span>
+          </>
+        )}
       </PopoverButton>
       {/* White sheets on yellow are everywhere: without this, the menu is one more of them */}
       <PopoverBackdrop className="fixed inset-0 z-30 bg-black/30" />

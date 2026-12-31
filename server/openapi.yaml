@@ -499,6 +499,45 @@ paths:
               schema: { $ref: '#/components/schemas/Tasks' }
         default: { $ref: '#/components/responses/Error' }
 
+  /notifications:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    get:
+      summary: What the user is told about and can still do something about, the latest first
+      responses:
+        '200':
+          description: At most 50. One that is answered or over is not among them
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notifications]
+                additionalProperties: false
+                properties:
+                  notifications:
+                    type: array
+                    items: { $ref: '#/components/schemas/Notification' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /notifications/read:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: The user has seen the notifications up to an id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [upTo]
+              additionalProperties: false
+              properties:
+                upTo: { type: integer }
+      responses:
+        '204': { description: Done }
+        default: { $ref: '#/components/responses/Error' }
+
   /claims:
     parameters:
       - { $ref: '#/components/parameters/Account' }
@@ -2929,6 +2968,42 @@ components:
                 text: { $ref: '#/components/schemas/ClaimText' }
                 isWager: { type: boolean, description: False if it is a prediction again }
             - type: 'null'
+        createdAt: { $ref: '#/components/schemas/Time' }
+
+    Notification:
+      type: object
+      required: [id, kind, isReminder, isNew, name, claim, group, invitation, createdAt]
+      additionalProperties: false
+      properties:
+        id: { type: integer }
+        kind:
+          description: What waits for the user. Those of a proposal are its kind
+          enum: [invitation, group_invitation, due, result, cancel, change, share, link]
+        isReminder:
+          { type: boolean, description: The first one about the proposal was not answered }
+        isNew: { type: boolean, description: Not seen yet }
+        name:
+          {
+            type: [string, 'null'],
+            description: 'Of whom it comes, null if nobody or the account is gone',
+          }
+        claim:
+          description: Null with an invitation
+          oneOf:
+            - type: object
+              required: [id, text, isWager]
+              additionalProperties: false
+              properties:
+                id: { type: string }
+                text: { $ref: '#/components/schemas/ClaimText' }
+                isWager: { type: boolean }
+            - type: 'null'
+        group: { type: [string, 'null'], description: The name, with an invitation to a group }
+        invitation:
+          {
+            type: [integer, 'null'],
+            description: 'The id of an invitation to a wager or a group, for its page',
+          }
         createdAt: { $ref: '#/components/schemas/Time' }
 
     ClaimSummary:

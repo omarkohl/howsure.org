@@ -28,6 +28,7 @@ import ContactPage from './account/ContactPage'
 import MailsOffPage from './account/MailsOffPage'
 import ResultsWithAccount from './account/ResultsWithAccount'
 import { watchAccount } from './account/session'
+import NotificationsPage from './account/NotificationsPage'
 import PaymentsPage from './account/PaymentsPage'
 import StatsPage from './account/StatsPage'
 import SavePage from './account/SavePage'
@@ -175,6 +176,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'account') return `${t('Account')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'admin') return `${t('Site admin')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'new') return `${t('New prediction')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'notifications') return `${t('Notifications')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'payments') return `${t('Open payments')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'stats') return `${t('My statistics')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'save') return `${t('Save to my account')} – ${SITE_NAME}`
@@ -383,6 +385,13 @@ function Site() {
       page = __ACCOUNTS__ && (
         <MembersOnly title={t('My statistics')}>
           <StatsPage />
+        </MembersOnly>
+      )
+      break
+    case 'notifications':
+      page = __ACCOUNTS__ && (
+        <MembersOnly title={t('Notifications')}>
+          <NotificationsPage />
         </MembersOnly>
       )
       break

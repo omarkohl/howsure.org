@@ -657,6 +657,12 @@ const account = {
   'The note is longer than 2000 characters.': 'Die Notiz ist länger als 2000 Zeichen.',
   '{title} – HowSure Tools': '{title} – HowSure Tools',
   'HowSure Tools': 'HowSure Tools',
+  // Notifications
+  Notifications: 'Benachrichtigungen',
+  'new notifications': 'neue Benachrichtigungen',
+  'Reminder: your answer is missing': 'Erinnerung: Deine Antwort fehlt',
+  '{name} proposes to change who sees the wager':
+    '{name} schlägt vor zu ändern, wer die Wette sieht',
 } as const
 
 export default account

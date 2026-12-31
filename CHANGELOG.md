@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - European Portuguese, for the app and the mails. Browsers set to `pt-BR` get it too
+- Notifications in the app, beside the mails: invitations, proposals, their reminders and expected results. A blue dot
+  on your picture says that there is a new one. Unlike the mails, they cannot be turned off
 - “Another day” for a number that is older, for example from a piece of paper: in a new prediction or wager with guests, in “Update”, and when you save a wager of the calculator. There, you also say since when the result is known, so an old wager can count for your own score. Whoever sees such a number also sees when it was entered
 - When you save a wager of the calculator, you choose for each of the others which of your guests that is, or make a new guest. Before, whoever had the name of a guest became that guest
 - A public link to a prediction or wager, under “More”: with it, people without an account can read the present state, for example a guest or your family. It is in no list and shows only display names. In a wager, all with an account have to agree first, and each of them can end or replace the link at any time
