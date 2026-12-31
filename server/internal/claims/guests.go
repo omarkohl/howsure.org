@@ -39,6 +39,7 @@ type GuestWagers struct {
 type GuestWager struct {
 	Text          string   `json:"text"`
 	CreatedAt     int64    `json:"createdAt"` // of the bet
+	MadeAt        *int64   `json:"madeAt"`    // null: at once
 	Others        []Person `json:"others"`
 	Stakes        string   `json:"stakes"`
 	Outcomes      []string `json:"outcomes"`
@@ -203,7 +204,7 @@ func guestWager(tx *store.Tx, viewer int64, place store.GuestPlace) (GuestWager,
 	}
 	for _, e := range found.entries {
 		if e.ParticipantID == place.ParticipantID {
-			wager.Probabilities = e.Probabilities // the last ones
+			wager.Probabilities, wager.MadeAt = e.Probabilities, secondsOf(e.MadeAt) // the last ones
 		}
 	}
 	return wager, nil

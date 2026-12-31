@@ -11,14 +11,20 @@ import { amountInWords } from './bets'
 import {
   changesBy,
   decodeWagerToSave,
+  isKnownBefore,
   isWagerSavedAs,
   numbersOf,
   problemsOf,
   problemsOfGuests,
   rounded,
   toNewWager,
+  type Days,
 } from './calculator'
 import { claimPath, inWords, newKey } from './claims'
+import DayField from './DayField'
+import { problemOfDays } from './checks'
+import { today } from './days'
+import MadeField from './MadeField'
 import { OfflineNote } from './notes'
 import SavedBefore from './SavedBefore'
 import { asUser } from './session'
@@ -102,7 +108,7 @@ function SaveForm({
   start: string
 }) {
   // Not the ids: they are new each time that the wager is read from the address
-  const { draft, change, clear } = useDraft<{ you: number | null; key: string }>(
+  const { draft, change, clear } = useDraft<{ you: number | null; key: string } & Days>(
     'save',
     () => ({ you: null, key: start }),
     () => hash
@@ -123,10 +129,10 @@ function SaveForm({
   const save = (event: FormEvent) => {
     event.preventDefault()
     setAsked(true)
-    if (!you || problems.length > 0) return
+    if (!you || problems.length > 0 || problemOfDays(draft)) return
     void run(async () => {
       setEarlier(null)
-      const body = { key: draft.key, ...toNewWager(wager, you) }
+      const body = { key: draft.key, ...toNewWager(wager, you, draft) }
       const claim = await saveOnce('wager', draft.key, () =>
         asUser(call('post', '/wagers', { body }))
       )
@@ -186,14 +192,28 @@ function SaveForm({
           </p>
         </section>
       )}
+      <MadeField isOfAll value={draft.madeOn} onChange={madeOn => change({ madeOn })} />
       {happened && (
-        <p className="text-sm wrap-anywhere text-gray-700">
-          <Trans
-            text="The result {name} is saved too, as known since today. It counts for the wager, but not for your own score, as your numbers are saved only now."
-            name={<strong>{happened.label}</strong>}
+        <section aria-label={t('Result')} className="space-y-2">
+          <p className="text-sm wrap-anywhere text-gray-700">
+            <Trans
+              text={
+                isKnownBefore(draft)
+                  ? 'The result {name} is saved too. It counts for the wager, but not for your own score, as it was known before your numbers.'
+                  : 'The result {name} is saved too. It counts for the wager and for your own score.'
+              }
+              name={<strong>{happened.label}</strong>}
+            />
+          </p>
+          <DayField
+            label={t('Known since')}
+            max={today()}
+            value={draft.knownOn ?? today()}
+            onChange={knownOn => change({ knownOn })}
           />
-        </p>
+        </section>
       )}
+      {asked && problemOfDays(draft) && <ErrorText>{problemOfDays(draft)}</ErrorText>}
       {asked && !you && <ErrorText>{t('Choose which one you are.')}</ErrorText>}
       {problems.length > 0 && <Problems problems={problems} hash={hash} />}
       {error && <ErrorText>{error}</ErrorText>}

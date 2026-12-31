@@ -487,6 +487,7 @@ func (k Key) claimID(user int64) string {
 type Draft struct {
 	Key
 	Waited
+	Dated
 	Text       string   `json:"text"`
 	Details    string   `json:"details"`
 	ExpectedOn *string  `json:"expectedOn"`
@@ -505,7 +506,7 @@ func (c *Claims) Create(ctx context.Context, user int64, d Draft) (View, error) 
 	if d.ExpectedOn != nil {
 		created.ExpectedOn = *d.ExpectedOn
 	}
-	if err := errors.Join(d.check(), checkClaim(created), checkLabels(d.Outcomes), checkNumbers(d.Numbers, len(d.Outcomes))); err != nil {
+	if err := errors.Join(d.Waited.check(), d.Dated.check(c.now()), checkClaim(created), checkLabels(d.Outcomes), checkNumbers(d.Numbers, len(d.Outcomes))); err != nil {
 		return View{}, err
 	}
 	return c.createOnce(ctx, user, created.ID, func(tx *store.Tx) error {
@@ -517,7 +518,7 @@ func (c *Claims) Create(ctx context.Context, user int64, d Draft) (View, error) 
 		if err != nil {
 			return err
 		}
-		return c.addEntry(tx, participant, d.Numbers, d.Waited, outcomes)
+		return c.addEntry(tx, participant, d.Numbers, d.Dated.madeAt(d.Waited, c.now()), outcomes)
 	})
 }
 
@@ -561,14 +562,13 @@ func (c *Claims) change(ctx context.Context, viewer int64, id string, fn func(*s
 	return view, nil
 }
 
-func (c *Claims) addEntry(tx *store.Tx, participant int64, n Numbers, w Waited, outcomes []store.Outcome) error {
-	now := c.now()
+func (c *Claims) addEntry(tx *store.Tx, participant int64, n Numbers, made time.Time, outcomes []store.Outcome) error {
 	return tx.AddEntry(store.Entry{
 		ParticipantID: participant,
 		Probabilities: n.Probabilities,
 		Note:          n.Note,
-		CreatedAt:     now,
-		MadeAt:        w.madeAt(now),
+		CreatedAt:     c.now(),
+		MadeAt:        made,
 	}, outcomes)
 }
 
@@ -661,9 +661,10 @@ func (c *Claims) listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, err
 	return list, nil
 }
 
-// NewEntry are the numbers that the user has now.
+// NewEntry are the numbers that the user has now, or had at some time before.
 type NewEntry struct {
 	Stamp
+	Dated
 	Numbers
 }
 
@@ -678,10 +679,10 @@ func (c *Claims) AddEntry(ctx context.Context, viewer int64, id string, e NewEnt
 		if !may.AddEntry {
 			return ErrNotAllowed
 		}
-		if err := checkNumbers(e.Numbers, len(found.outcomes)); err != nil {
+		if err := errors.Join(e.check(c.now()), checkNumbers(e.Numbers, len(found.outcomes))); err != nil {
 			return err
 		}
-		return c.addEntry(tx, found.participant(viewer), e.Numbers, e.Waited, found.outcomes)
+		return c.addEntry(tx, found.participant(viewer), e.Numbers, e.madeAt(e.Waited, c.now()), found.outcomes)
 	})
 }
 

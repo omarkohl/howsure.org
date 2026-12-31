@@ -543,8 +543,10 @@ const account = {
     'Dein Konto speichert zwei Nachkommastellen. Das ist für {names} gerundet, wie du oben siehst.',
   'It changes no payout.': 'Das ändert keine Auszahlung.',
   'It changes payouts by up to {value}.': 'Das ändert Auszahlungen um bis zu {value}.',
-  'The result {name} is saved too, as known since today. It counts for the wager, but not for your own score, as your numbers are saved only now.':
-    'Das Ergebnis {name} wird auch gespeichert, als seit heute bekannt. Es zählt für die Wette, aber nicht für deine eigenen Punkte, weil deine Zahlen erst jetzt gespeichert werden.',
+  'The result {name} is saved too. It counts for the wager, but not for your own score, as it was known before your numbers.':
+    'Das Ergebnis {name} wird auch gespeichert. Es zählt für die Wette, aber nicht für deine eigenen Punkte, weil es vor deinen Zahlen bekannt war.',
+  'The result {name} is saved too. It counts for the wager and for your own score.':
+    'Das Ergebnis {name} wird auch gespeichert. Es zählt für die Wette und für deine eigenen Punkte.',
   'Choose which one you are.': 'Wähle, wer du bist.',
   'Back to the calculator': 'Zurück zum Rechner',
   '{inWords} · up to {amount}': '{inWords} · höchstens {amount}',

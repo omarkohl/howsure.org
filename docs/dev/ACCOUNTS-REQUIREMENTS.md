@@ -201,8 +201,10 @@ same items.
 - **Offline with an account**: all open predictions and wagers, and what was opened before, are readable. New predictions, numbers, bets, results and
   edits are saved on the device and sent later; deleting needs a connection. The server stores and shows both
   times: when the user made a change, as the device says, and when the server got it. The first one
-  counts, as it is the better one among honest people. The page says that it could be faked: that can be a reason
+  counts, as it is the better one among honest people. The page says that nobody can check it: that can be a reason
   for the group to cancel a bet.
+- **Older predictions and wagers**: the user can say from which day a number is, and since when a result is known. The same two
+  times are shown.
 - **Changes on two devices**: they are joined if they are about different things. If not, nothing is
   overwritten: the user can copy what they wrote, and then loads the version of the server.
 

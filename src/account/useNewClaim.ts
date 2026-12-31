@@ -1,6 +1,6 @@
 import { saveAmount } from '../storage/amountPreference'
 import { ApiError } from './api'
-import { betDraftName, betDraftOf, cleanName, completed, toAmount, toRound } from './bets'
+import { betDraftName, betDraftOf, cleanName, completed, toAmount, toRound, whenBet } from './bets'
 import { newBet, toNewClaim, type Claim, type GuestBet, type NewBet } from './claims'
 import { save as saveChange } from './delivery'
 import { dropDraft, dropNew } from './drafts'
@@ -43,7 +43,8 @@ export function useNewClaim({
   const startBet = (claim: Claim, bet: NewBet) =>
     starting.run(async () => {
       try {
-        const body = toRound(completed(claim, betDraftOf(claim, bet)))
+        const round = toRound(completed(claim, betDraftOf(claim, bet)))
+        const body = { ...round, ...whenBet(bet.people, draft.madeOn) }
         const names = bet.groups?.map(g => g.name) ?? []
         const result = await saveChange({
           ...{ kind: 'bet', claim, body },
@@ -61,7 +62,7 @@ export function useNewClaim({
   /** Claim and bet in one request. So it can wait for a connection, but it has no groups and no note. */
   const sendAtOnce = (guestBets: Record<string, GuestBet>) =>
     starting.run(async () => {
-      const { text, details, expectedOn, outcomes, probabilities } = toNewClaim(draft)
+      const { text, details, expectedOn, outcomes, probabilities, madeAt } = toNewClaim(draft)
       const participants = [
         ...(bet.isOfOthers ? [] : [{ name: null, probabilities, maxBet: toAmount(bet.maxBet) }]),
         ...guests.map(({ key, name }) => ({
@@ -72,7 +73,8 @@ export function useNewClaim({
       ]
       // Not the key of the draft: that may have become a prediction before
       const key = `${draft.key} ${bet.isOfOthers ? 'others' : 'bet'}`
-      const body = { key, text, details, expectedOn, outcomes, stakes, participants }
+      const about = { text, details, expectedOn, outcomes, ...(madeAt !== undefined && { madeAt }) }
+      const body = { key, ...about, stakes, participants }
       const result = await saveChange({ kind: 'wager', body })
       dropNew(draft.key)
       const told =

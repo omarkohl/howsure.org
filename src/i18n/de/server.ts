@@ -64,6 +64,9 @@ const server = {
   'This was changed in the meantime. Nothing was saved.':
     'Das wurde inzwischen geändert. Es wurde nichts gespeichert.',
   'This was made in the future.': 'Das wurde in der Zukunft gemacht.',
+  'This was made before 1970.': 'Das wurde vor 1970 gemacht.',
+  'A wager for which people are invited begins now, not in the past.':
+    'Eine Wette, zu der jemand eingeladen ist, beginnt jetzt, nicht in der Vergangenheit.',
   'This has waited for too long.': 'Das hat zu lange gewartet.',
   'The kind of the list is not known.': 'Diese Art von Liste gibt es nicht.',
 

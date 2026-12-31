@@ -1,7 +1,7 @@
 import Trans from '../i18n/Trans'
 import { t, listOf } from '../i18n'
 import { amountInWords } from './bets'
-import { formatTime, peopleOf, type Claim } from './claims'
+import { peopleOf, startOf, type Claim } from './claims'
 import { paysInWords } from './payments'
 import { lateRounds, settlementsOf, type Proposed, type Transfer } from './proposals'
 
@@ -92,7 +92,7 @@ export default function WhatFollows({ claim, result }: { claim: Claim; result: P
         <p key={round.number}>
           <Trans
             text="The wager started on {time}, when the result was known already. {strong}"
-            time={formatTime(round.revealedAt)}
+            time={startOf(round)}
             strong={
               <strong className="font-semibold text-gray-900">
                 {result.allRounds ? t('It would count all the same.') : t('So it would not count.')}

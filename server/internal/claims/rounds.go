@@ -50,6 +50,7 @@ func (c claim) viewOfRound(viewer int64, r store.Round) Round {
 // anybody. Otherwise it waits for the others with an account.
 type NewRound struct {
 	Stamp
+	Dated                       // only with guests alone: whoever answers themselves does so now
 	Stakes      string          `json:"stakes"`
 	Own         Bet             `json:"own"`
 	Guests      []Guest         `json:"guests"`
@@ -90,14 +91,18 @@ func (c *Claims) AddRound(ctx context.Context, viewer int64, id string, r NewRou
 }
 
 func (c *Claims) addRound(tx *store.Tx, viewer int64, found claim, r NewRound) error {
-	if err := checkRound(r, len(found.outcomes), found.participantOf(viewer).Username); err != nil {
+	now := c.now()
+	if err := errors.Join(r.check(now), checkRound(r, len(found.outcomes), found.participantOf(viewer).Username)); err != nil {
 		return err
+	}
+	if r.At != nil && len(r.Invitations) > 0 {
+		return invalid("A wager for which people are invited begins now, not in the past.")
 	}
 	if err := tx.SetStakes(found.ID, r.Stakes); err != nil {
 		return err
 	}
-	now := c.now()
-	revealed := now
+	made := r.madeAt(r.Waited, now)
+	revealed := startOf(made, now)
 	if len(r.Invitations) > 0 {
 		revealed = time.Time{}
 	}
@@ -106,7 +111,7 @@ func (c *Claims) addRound(tx *store.Tx, viewer int64, found claim, r NewRound) e
 	if err != nil {
 		return err
 	}
-	if err := c.addBet(tx, round, me, r.Own, r.Waited, found.outcomes); err != nil {
+	if err := c.addBet(tx, round, me, r.Own, made, found.outcomes); err != nil {
 		return err
 	}
 	for _, guest := range r.Guests {
@@ -114,7 +119,7 @@ func (c *Claims) addRound(tx *store.Tx, viewer int64, found claim, r NewRound) e
 		if err != nil {
 			return err
 		}
-		if err := c.addBet(tx, round, participant, guest.Bet, r.Waited, found.outcomes); err != nil {
+		if err := c.addBet(tx, round, participant, guest.Bet, made, found.outcomes); err != nil {
 			return err
 		}
 	}
@@ -124,8 +129,17 @@ func (c *Claims) addRound(tx *store.Tx, viewer int64, found claim, r NewRound) e
 	return c.invite(tx, viewer, found.ID, r.Invitations)
 }
 
+// startOf is when a bet began that nobody has to join: when it was made, also if the server hears of it later. So it still
+// counts if the result was known in the meantime.
+func startOf(made, now time.Time) time.Time {
+	if made.IsZero() {
+		return now
+	}
+	return made
+}
+
 // setGuests stores what the owner enters for guests in a waiting round, also for new ones.
-func (c *Claims) setGuests(tx *store.Tx, viewer int64, found claim, round store.Round, guests []Guest, w Waited) (err error) {
+func (c *Claims) setGuests(tx *store.Tx, viewer int64, found claim, round store.Round, guests []Guest, made time.Time) (err error) {
 	if len(guests) > 0 && viewer != found.OwnerID {
 		return notYourGuest
 	}
@@ -164,7 +178,7 @@ func (c *Claims) setGuests(tx *store.Tx, viewer int64, found claim, round store.
 		if err := checkBet(g.Name, g.Bet, len(found.outcomes)); err != nil {
 			return err
 		}
-		if err := c.addBet(tx, round.ID, id, g.Bet, w, found.outcomes); err != nil {
+		if err := c.addBet(tx, round.ID, id, g.Bet, made, found.outcomes); err != nil {
 			return err
 		}
 	}
@@ -210,8 +224,7 @@ func (c claim) guest(id int64) (store.Participant, bool) {
 	return c.participants[i], true
 }
 
-func (c *Claims) addBet(tx *store.Tx, round, participant int64, b Bet, w Waited, outcomes []store.Outcome) error {
-	now := c.now()
+func (c *Claims) addBet(tx *store.Tx, round, participant int64, b Bet, made time.Time, outcomes []store.Outcome) error {
 	return errors.Join(
 		tx.AddBet(round, store.Bet{ParticipantID: participant, MaxBet: b.MaxBet}),
 		tx.AddEntry(store.Entry{
@@ -219,8 +232,8 @@ func (c *Claims) addBet(tx *store.Tx, round, participant int64, b Bet, w Waited,
 			RoundID:       round,
 			Probabilities: b.Probabilities,
 			Note:          b.Note,
-			CreatedAt:     now,
-			MadeAt:        w.madeAt(now),
+			CreatedAt:     c.now(),
+			MadeAt:        made,
 		}, outcomes))
 }
 

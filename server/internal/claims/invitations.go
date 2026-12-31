@@ -574,7 +574,7 @@ func (c *Claims) join(tx *store.Tx, user int64, invitation store.Invitation, fou
 	if err != nil {
 		return err
 	}
-	if err := c.addBet(tx, round.ID, participant, j.Bet, j.after(round.CreatedAt, now), found.outcomes); err != nil {
+	if err := c.addBet(tx, round.ID, participant, j.Bet, j.after(round.CreatedAt, now).madeAt(now), found.outcomes); err != nil {
 		return err
 	}
 	if err := errors.Join(

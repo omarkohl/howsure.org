@@ -80,7 +80,7 @@ func (c *Claims) settleAll(t *testing.T, tx *store.Tx, id string, tt claimCase) 
 	}
 	for _, b := range tt.Round.Bets {
 		bet := Bet{Numbers{Probabilities: b.Predictions}, b.MaxBet}
-		if err := c.addBet(tx, round, people[b.Person], bet, Waited{}, outcomes); err != nil {
+		if err := c.addBet(tx, round, people[b.Person], bet, time.Time{}, outcomes); err != nil {
 			return err
 		}
 	}

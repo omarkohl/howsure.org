@@ -12,6 +12,8 @@ import {
   inWords,
   isWager,
   peopleOf,
+  startOf,
+  timeOf,
   type Claim,
   type Entry,
   type Person,
@@ -52,9 +54,9 @@ export default function ClaimLog({
   )
 
   const items = [
-    ...moments.map(entry => ({ entry, createdAt: entry.createdAt })),
+    ...moments.map(entry => ({ entry, createdAt: entry.createdAt, madeAt: entry.madeAt })),
     ...claim.deletedEntries.map(deleted => ({ ...deleted, entry: null })),
-  ].sort((a, b) => a.createdAt - b.createdAt)
+  ].sort((a, b) => countsFrom(a) - countsFrom(b))
   return (
     <>
       {error && <ErrorText>{error}</ErrorText>}
@@ -65,7 +67,7 @@ export default function ClaimLog({
           if (!entry) {
             return (
               <li key={`deleted ${i}`} className="px-3 text-sm wrap-anywhere text-gray-700">
-                {t('Entry of {time} deleted', { time: formatTime(countsFrom(item)) })}
+                {t('Entry of {time} deleted', { time: timeOf(item) })}
                 {isWager(claim) && !isOwn(claim, item) && `, ${nameIn(claim, item.participant)}`}
               </li>
             )
@@ -94,7 +96,7 @@ export default function ClaimLog({
             ? [
                 t('“{numbers}” of {time} will be gone. You cannot undo this.', {
                   numbers: inWords(claim.outcomes, asked.probabilities),
-                  time: formatTime(countsFrom(asked)),
+                  time: timeOf(asked),
                 }),
                 groupsSeeDeletion(claim),
                 claim.score !== null && countsFor(claim, asked) && t('Your score changes with it.'),
@@ -130,7 +132,7 @@ function EntryCard({
         {entry.mayDelete && (
           <Button
             look="quiet"
-            name={t('Delete the entry of {time}', { time: formatTime(countsFrom(entry)) })}
+            name={t('Delete the entry of {time}', { time: timeOf(entry) })}
             onClick={onDelete}
           >
             {t('Delete')}
@@ -262,7 +264,7 @@ function RoundCard({
             madeAt={entryIn(claim, round, round.participants[0].participant).madeAt}
           />
         ) : (
-          t('Started {time}', { time: formatTime(round.revealedAt) })
+          t('Started {time}', { time: startOf(round) })
         )}
       </p>
       <h2 className="mt-1 text-sm font-semibold text-gray-900">

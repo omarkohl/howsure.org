@@ -12,8 +12,8 @@ import type { Participant, Wager } from '../domain/wager'
 import { decodeWagerFromHash, encodeWagerToHash } from '../storage/urlHash'
 import type { paths } from './api-types'
 import { cleanName, entryIn } from './bets'
-import type { Claim } from './claims'
-import { today } from './days'
+import { isFrom, type Claim } from './claims'
+import { today, whenKnown, whenMade } from './days'
 import { toHundredths } from './ownNumbers'
 
 /** The rules for a wager that comes from the calculator, which allows more than the server. */
@@ -196,8 +196,19 @@ export function problemsOfGuests(wager: Wager, you: Participant, username: strin
 
 export type NewWager = paths['/wagers']['post']['requestBody']['content']['application/json']
 
+export interface Days {
+  /** Of the wager. Missing: today */
+  madeOn?: string
+  /** Since when the result is known. The same */
+  knownOn?: string
+}
+
+/** Whether the numbers come too late for a score. On the same day they do not, unless both are from now. */
+export const isKnownBefore = ({ madeOn = today(), knownOn = today() }: Days) =>
+  madeOn > knownOn || (madeOn === today() && knownOn === today())
+
 /** What the server gets. The claim keeps spaces around it, as it decides who gets a rest. */
-export function toNewWager(wager: Wager, you: Participant): NewWager {
+export function toNewWager(wager: Wager, you: Participant, days: Days = {}): NewWager {
   const happened = wager.outcomes.findIndex(o => o.id === wager.resolvedOutcomeId)
   return {
     text: wager.claim,
@@ -209,7 +220,10 @@ export function toNewWager(wager: Wager, you: Participant): NewWager {
       probabilities: numbersOf(wager, p),
       maxBet: p.maxBet.times(100).toNumber(),
     })),
-    ...(happened >= 0 && { result: { outcome: happened, knownOn: today() } }),
+    ...whenMade(days.madeOn),
+    ...(happened >= 0 && {
+      result: { outcome: happened, ...whenKnown(days.knownOn ?? today()) },
+    }),
   }
 }
 
@@ -238,5 +252,10 @@ export function isWagerSavedAs(claim: Claim, wager: NewWager): boolean {
       [text, details, outcomes, stakes],
       participants.map(p => [visible(p.name), p.probabilities, p.maxBet]),
     ])
-  return compared(saved) === compared(wager) && outcome === (wager.result?.outcome ?? null)
+  return (
+    compared(saved) === compared(wager) &&
+    outcome === (wager.result?.outcome ?? null) &&
+    (claim.result?.knownOn ?? null) === (wager.result?.knownOn ?? null) &&
+    isFrom(claim.entries[0], wager.madeAt)
+  )
 }

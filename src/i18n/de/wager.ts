@@ -256,17 +256,8 @@ const wager = {
     'Du hast keine eigenen Punkte: Das Ergebnis war vor deiner ersten Zahl bekannt.',
   'There is no score: the result was known before your first number.':
     'Es gibt keine Punkte: Das Ergebnis war vor deiner ersten Zahl bekannt.',
-  'Made without a connection': 'Ohne Verbindung gemacht',
-  'Some numbers of the wager were made without a connection, and the server got them later. “Log” shows when.':
-    'Einige Zahlen der Wette entstanden ohne Verbindung, und der Server hat sie später bekommen. Der „Verlauf“ zeigt, wann.',
-  'This wager was made on {time} without a connection. The server got it on {time2}.':
-    'Diese Wette entstand am {time} ohne Verbindung. Der Server hat sie am {time2} bekommen.',
-  'The first time counts. It comes from the device, so it could be faked.':
-    'Die erste Zeit zählt. Sie kommt vom Gerät und könnte gefälscht sein.',
   'If you do not trust it, you can cancel the wager under “Log”, if all in it agree.':
     'Wenn du ihr nicht traust, kannst du die Wette unter „Verlauf“ abbrechen, falls alle Beteiligten zustimmen.',
-  'If you do not trust it, you can cancel the wager under “Log”.':
-    'Wenn du ihr nicht traust, kannst du die Wette unter „Verlauf“ abbrechen.',
   '{cancelled} the wager for up to {amount} each. Nobody pays anything for it.':
     '{cancelled} die Wette um je höchstens {amount}. Niemand zahlt etwas dafür.',
   'Cancelled:': 'Abgebrochen:',
@@ -283,8 +274,23 @@ const wager = {
   'Open wager': 'Offene Wette',
   'Finished prediction': 'Beendete Vorhersage',
   'Open prediction': 'Offene Vorhersage',
-  'Made {time} without a connection, received {time2}':
-    'Ohne Verbindung am {time} gemacht, angekommen am {time2}',
+  'Made earlier': 'Früher gemacht',
+  'Some numbers of the wager are older than the moment at which the server got them. “Log” shows both.':
+    'Einige Zahlen der Wette sind älter als der Zeitpunkt, zu dem der Server sie bekommen hat. Der „Verlauf“ zeigt beides.',
+  'This wager is from {time}. The server got it on {time2}.':
+    'Diese Wette ist vom {time}. Der Server hat sie am {time2} bekommen.',
+  'The first time counts. Nobody can check it.': 'Die erste Zeit zählt. Niemand kann sie prüfen.',
+  'Made {time}, received {time2}': 'Gemacht am {time}, angekommen am {time2}',
+  'The wager is from today. {button}': 'Die Wette ist von heute. {button}',
+  'Your number is from today. {button}': 'Deine Zahl ist von heute. {button}',
+  'Day of the wager': 'Tag der Wette',
+  'Day of your number': 'Tag deiner Zahl',
+  'It counts from this day on. Whoever sees it also sees when you have entered it, as nobody can check the day.':
+    'Sie zählt ab diesem Tag. Wer sie sieht, sieht auch, wann du sie eingegeben hast, weil niemand den Tag prüfen kann.',
+  'Only your number is from that day. The wager starts when {names} have answered. Was it made on that day too? Then add them as guests by name: with a link, they can take it over later.':
+    'Nur deine Zahl ist von diesem Tag. Die Wette beginnt nach den Antworten von {names}. Ist sie auch von diesem Tag? Dann füge die anderen mit Namen als Gäste hinzu: Mit einem Link können sie die Wette später übernehmen.',
+  'Say since which day the result is known.': 'Sag, seit welchem Tag das Ergebnis bekannt ist.',
+  'Say from which day it is.': 'Sag, von welchem Tag das ist.',
   'The prediction is saved, but the wager has not started. {notStarted}':
     'Die Vorhersage ist gespeichert, aber die Wette hat nicht begonnen. {notStarted}',
   'This is your own copy.': 'Das ist deine eigene Kopie.',

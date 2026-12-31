@@ -3,13 +3,22 @@ import { listOf, t } from '../i18n'
 import Trans from '../i18n/Trans'
 import { saveAmount } from '../storage/amountPreference'
 import { TextArea } from '../ui'
-import { betDraftName, betDraftOf, completed, newBetForm, toRound, type BetFormDraft } from './bets'
+import {
+  betDraftName,
+  betDraftOf,
+  completed,
+  newBetForm,
+  toRound,
+  whenBet,
+  type BetFormDraft,
+} from './bets'
 import Certainty from './Certainty'
 import { FormPage } from './ClaimForms'
 import { asOutcomes, inWords, type GuestBet, type NewBet } from './claims'
 import { NumbersField } from './fields'
 import GroupsSeeIt from './GroupsSeeIt'
 import { tellPeople, type Told } from './linkMails'
+import MadeField from './MadeField'
 import { numbersFor, toHundredths } from './ownNumbers'
 import { GroupsOfBet, StakeFields } from './table/BetFields'
 import PassDevice from './table/PassDevice'
@@ -59,8 +68,12 @@ export function BetForm({
     saveAmount(decided.maxBet)
     const bet = betDraftOf(claim, { ...decided, people, guestBets: said }, draft)
     const names = decided.groups.map(g => g.name)
+    const body = {
+      ...toRound(completed(claim, bet, present)),
+      ...whenBet(people, draft.madeOn),
+    }
     send({
-      ...{ kind: 'bet', claim, body: toRound(completed(claim, bet, present)) },
+      ...{ kind: 'bet', claim, body },
       ...(names.length > 0 && { groups: names }),
     })
   }
@@ -142,6 +155,9 @@ export function BetForm({
       {people.length > 0 && (
         <>
           <StakeFields bet={bet} stakes={stakes} onChange={changeBet} />
+          {guests.length === people.length && (
+            <MadeField isOfAll value={draft.madeOn} onChange={madeOn => change({ madeOn })} />
+          )}
           <GroupsOfBet
             bet={bet}
             {...{ groups, fitting, seenBy }}

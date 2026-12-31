@@ -1,7 +1,9 @@
 import { t } from '../i18n'
 import { getAccount, hasAccount } from './account'
 import type { NewInvitation } from './bets'
+import type { Days } from './calculator'
 import { toNewClaim, type Claim } from './claims'
+import { today, whenMade } from './days'
 import type { Change } from './outbox'
 
 /**
@@ -12,10 +14,15 @@ export function problemOf(change: Change): string | null {
   switch (change.kind) {
     case 'new': {
       const body = toNewClaim(change.draft)
-      return problemOfText(body) ?? problemOfLabels(body.outcomes) ?? problemOfNumbers(body)
+      return (
+        problemOfText(body) ??
+        problemOfLabels(body.outcomes) ??
+        problemOfNumbers(body) ??
+        problemOfDay(body)
+      )
     }
     case 'numbers':
-      return problemOfNumbers(change.body)
+      return problemOfNumbers(change.body) ?? problemOfDay(change.body)
     case 'edit': {
       const { body } = change
       return (
@@ -25,7 +32,7 @@ export function problemOf(change: Change): string | null {
       )
     }
     case 'bet':
-      return problemOfBet(change.body)
+      return problemOfBet(change.body) ?? problemOfDay(change.body)
     case 'answer':
       return problemOfRound(change.claim, change.body)
     case 'wager': {
@@ -35,7 +42,9 @@ export function problemOf(change: Change): string | null {
       const guests = participants.flatMap(({ name, ...bet }) =>
         name === null ? [] : { name, ...bet }
       )
-      return problemOfText(change.body) ?? problemOfBet({ own, guests })
+      return (
+        problemOfText(change.body) ?? problemOfBet({ own, guests }) ?? problemOfDay(change.body)
+      )
     }
     case 'result':
       return null
@@ -159,6 +168,20 @@ function problemOfLabels(labels: string[]): string | null {
   }
   if (new Set(labels).size < labels.length) return t('Two outcomes have the same name.')
   return null
+}
+
+/** Of a wager that is saved with its result */
+export function problemOfDays({ madeOn, knownOn = today() }: Days): string | null {
+  if (!knownOn) return t('Say since which day the result is known.')
+  if (knownOn > today()) return t('The day of the result is in the future.')
+  return problemOfDay(whenMade(madeOn))
+}
+
+/** One can type a day beyond the last one of the calendar. */
+function problemOfDay({ madeAt = 0 }: { madeAt?: number }): string | null {
+  if (isNaN(madeAt)) return t('Say from which day it is.')
+  if (madeAt > Date.now() / 1000) return t('This was made in the future.')
+  return madeAt < 0 ? t('This was made before 1970.') : null
 }
 
 function problemOfNumbers({ probabilities, note }: { probabilities: number[]; note: string }) {

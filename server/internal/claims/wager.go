@@ -12,6 +12,7 @@ import (
 type Wager struct {
 	Key
 	Waited
+	Dated               // of all numbers
 	Text       string   `json:"text"`
 	Details    string   `json:"details"`
 	ExpectedOn *string  `json:"expectedOn"`
@@ -33,6 +34,7 @@ type Better struct {
 type DecidedBefore struct {
 	Outcome int    `json:"outcome"` // its position in the list
 	KnownOn string `json:"knownOn"`
+	KnownAt *int64 `json:"knownAt"` // as in NewResult
 }
 
 // newRound is the same without the order, for the checks.
@@ -54,8 +56,8 @@ func (w Wager) newRound() (NewRound, error) {
 	return round, nil
 }
 
-// CreateWager saves all of it or nothing. Everything happens at the same moment, so a result that comes
-// along counts for the bet, but the user gets no score for numbers that nobody saw before it.
+// CreateWager saves all of it or nothing. A result that comes along counts for the bet in any case. The user gets a score
+// for it only if they say that the numbers are older: otherwise, everything happens at the same moment.
 func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (View, error) {
 	now := c.now()
 	c = &Claims{c.store, func() time.Time { return now }}
@@ -63,7 +65,7 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 	if w.ExpectedOn != nil {
 		created.ExpectedOn = *w.ExpectedOn
 	}
-	if err := errors.Join(w.check(), checkClaim(created)); err != nil {
+	if err := errors.Join(w.Waited.check(), w.Dated.check(now), checkClaim(created)); err != nil {
 		return View{}, err
 	}
 	if err := checkLabels(w.Outcomes); err != nil {
@@ -76,10 +78,10 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 	if err := checkRound(checked, len(w.Outcomes), user.Username); err != nil {
 		return View{}, err
 	}
-	result := store.Result{SetAt: now, MadeAt: w.madeAt(now)}
+	result := store.Result{SetAt: now, MadeAt: w.Waited.madeAt(now)}
 	if w.Result != nil {
 		result.KnownOn = w.Result.KnownOn
-		if result.KnownAt, err = (NewResult{Stamp: Stamp{Waited: w.Waited}, KnownOn: w.Result.KnownOn}).knownAt(now); err != nil {
+		if result.KnownAt, err = (NewResult{Stamp: Stamp{Waited: w.Waited}, KnownOn: w.Result.KnownOn, KnownAt: w.Result.KnownAt}).knownAt(now); err != nil {
 			return View{}, err
 		}
 		if w.Result.Outcome < 0 || w.Result.Outcome >= len(w.Outcomes) {
@@ -95,7 +97,8 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 		if err := tx.SetStakes(created.ID, w.Stakes); err != nil {
 			return err
 		}
-		round, err := tx.AddRound(created.ID, now, now)
+		made := w.Dated.madeAt(w.Waited, now)
+		round, err := tx.AddRound(created.ID, now, startOf(made, now))
 		if err != nil {
 			return err
 		}
@@ -116,7 +119,7 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 			if err != nil {
 				return err
 			}
-			if err := c.addBet(tx, round, participant, p.Bet, w.Waited, outcomes); err != nil {
+			if err := c.addBet(tx, round, participant, p.Bet, made, outcomes); err != nil {
 				return err
 			}
 		}

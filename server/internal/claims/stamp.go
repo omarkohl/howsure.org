@@ -24,6 +24,9 @@ type Waited struct {
 	Seconds int64 `json:"waited"`
 }
 
+// shortestWait is below what somebody would notice: the way to the server, or a clock that is a bit off.
+const shortestWait = 60
+
 const longestWait = 10 * 365 * 24 * 60 * 60
 
 func (w Waited) check() error {
@@ -38,10 +41,36 @@ func (w Waited) check() error {
 
 // madeAt is zero if it came at once.
 func (w Waited) madeAt(now time.Time) time.Time {
-	if w.Seconds == 0 {
+	if w.Seconds < shortestWait {
 		return time.Time{}
 	}
 	return now.Add(-time.Duration(w.Seconds) * time.Second)
+}
+
+// Dated is for numbers that are older than the request, for example from a piece of paper: the user says since when they
+// had them. As with Waited, nobody can check it, so people see both times.
+type Dated struct {
+	At *int64 `json:"madeAt"` // null: now, or as long ago as they have waited
+}
+
+func (d Dated) check(now time.Time) error {
+	switch {
+	case d.At == nil:
+		return nil
+	case *d.At > now.Unix():
+		return invalid("This was made in the future.")
+	case *d.At < 0:
+		return invalid("This was made before 1970.")
+	}
+	return nil
+}
+
+// madeAt is zero if the numbers are from now.
+func (d Dated) madeAt(w Waited, now time.Time) time.Time {
+	if d.At == nil {
+		return w.madeAt(now)
+	}
+	return Waited{now.Unix() - *d.At}.madeAt(time.Unix(now.Unix(), 0))
 }
 
 // update runs fn for a claim that the viewer may see, unless the change was made already or the viewer has

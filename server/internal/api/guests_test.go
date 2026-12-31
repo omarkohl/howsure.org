@@ -127,7 +127,7 @@ func TestAGuestWhoTakesPartAlready(t *testing.T) {
 
 // previewOf is the wager of omar with baani, for somebody who has the link.
 func previewOf(text string, at int64) string {
-	return fmt.Sprintf(`{"text":%q,"createdAt":%d,"others":[{"name":"omar","username":"omar"}],"stakes":"eur",`+
+	return fmt.Sprintf(`{"text":%q,"createdAt":%d,"madeAt":null,"others":[{"name":"omar","username":"omar"}],"stakes":"eur",`+
 		`"outcomes":["Yes","No"],"probabilities":[6111,3889],"maxBet":1357}`, text, at)
 }
 

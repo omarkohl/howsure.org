@@ -167,7 +167,7 @@ function settle({ key, madeAt, change }: Waiting, { claim, isMerged }: Result & 
   if (findWaiting(key)?.madeAt === madeAt) dropWaiting(key)
   savedListeners.forEach(listener => listener())
   if (change.kind === 'new' && change.draft.bet?.people.length) {
-    fillInBet(claim, change.draft.bet)
+    fillInBet(claim, change.draft.bet, change.draft.madeOn)
   }
   if (isNew(change) || isMerged) return
   // The user has made the later changes of this claim after this one, so they know about it

@@ -100,7 +100,7 @@ func (c *Claims) SetAnswer(ctx context.Context, viewer int64, id string, number 
 		if err := tx.DeleteBet(round.ID, me); err != nil {
 			return err
 		}
-		made := a.after(round.CreatedAt, c.now())
+		made := a.after(round.CreatedAt, c.now()).madeAt(c.now())
 		if err := c.addBet(tx, round.ID, me, a.Own, made, found.outcomes); err != nil {
 			return err
 		}

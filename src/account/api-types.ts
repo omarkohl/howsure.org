@@ -1093,6 +1093,7 @@ export interface paths {
           'application/json': {
             key?: components['schemas']['Key']
             waited?: components['schemas']['Waited']
+            madeAt?: components['schemas']['Dated']
             text: components['schemas']['ClaimText']
             details?: components['schemas']['Details']
             expectedOn?: components['schemas']['ExpectedOn']
@@ -1454,6 +1455,7 @@ export interface paths {
             key?: components['schemas']['ChangeKey']
             version?: components['schemas']['Version']
             waited?: components['schemas']['Waited']
+            madeAt?: components['schemas']['Dated']
             probabilities: components['schemas']['Probabilities']
             note?: components['schemas']['Note']
           }
@@ -1552,6 +1554,7 @@ export interface paths {
             key?: components['schemas']['ChangeKey']
             version?: components['schemas']['Version']
             waited?: components['schemas']['Waited']
+            madeAt?: components['schemas']['Dated']
             stakes: components['schemas']['Stakes']
             own: components['schemas']['Bet']
             /** @description All of them are new */
@@ -3379,6 +3382,7 @@ export interface paths {
           'application/json': {
             key?: components['schemas']['Key']
             waited?: components['schemas']['Waited']
+            madeAt?: components['schemas']['Dated']
             text: components['schemas']['ClaimText']
             details?: components['schemas']['Details']
             expectedOn?: components['schemas']['ExpectedOn']
@@ -3386,13 +3390,15 @@ export interface paths {
             stakes: components['schemas']['Stakes']
             participants: components['schemas']['Better'][]
             /**
-             * @description If it was known already. It counts for the bet, but gives the user no score, as
-             *     nobody saw the numbers before it.
+             * @description If it was known already. It counts for the bet in any case, but gives the user a score only if
+             *     `madeAt` says that the numbers are older than the result.
              */
             result?: {
               /** @description Its position in the list */
               outcome: number
               knownOn: components['schemas']['KnownOn']
+              /** @description As in `PUT /claims/{id}/result` */
+              knownAt?: components['schemas']['Time']
             }
           }
         }
@@ -4219,12 +4225,20 @@ export interface components {
     /**
      * @description How many seconds ago the user made this, if it had to wait in the browser for a connection. The
      *     moment that follows from it (`madeAt`) is the one that counts. Nobody can check it, so people should
-     *     see it together with the time at which the server got it.
+     *     see it together with the time at which the server got it. Less than 60 count as none.
      */
     Waited: number
     /**
+     * @description Since when the user had these numbers, in seconds since 1970, if they are older than the request: for example, from
+     *     a piece of paper. It comes instead of what follows from `waited`, and counts in the same way. The server stores its own time
+     *     too, and everybody who sees the numbers sees both. For a wager with invitations it is refused, as others answer
+     *     now.
+     */
+    Dated: number
+    /**
      * @description When the user made it, as the browser says, if it had to wait for a connection: then this time
-     *     counts, not that of the server. Null if it came at once.
+     *     counts, not that of the server. Also if the user has given a time in the past. Null if it came at once, or
+     *     within a minute.
      */
     MadeAt: components['schemas']['Time'] | null
     /**
@@ -4404,8 +4418,9 @@ export interface components {
     /** @description Enough to tell whether it is one's own. The numbers and the max bet are what was typed for the guest. */
     GuestWager: {
       text: components['schemas']['ClaimText']
-      /** @description When the bet was made */
+      /** @description When the server got the bet */
       createdAt: components['schemas']['Time']
+      madeAt: components['schemas']['MadeAt']
       others: components['schemas']['Person'][]
       stakes: components['schemas']['Stakes']
       outcomes: string[]

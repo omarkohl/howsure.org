@@ -99,7 +99,7 @@ test.describe('Offline', () => {
     await expect(later.getByRole('main')).toContainText('80% Yes')
   })
 
-  test('a wager that was made offline says so, and that the time could be faked', async ({
+  test('a wager that was made offline says so, and that nobody can check the time', async ({
     page,
     context,
     address,
@@ -123,12 +123,11 @@ test.describe('Offline', () => {
     await setOffline(context, false)
     await page.reload()
     await page.getByRole('link', { name: /The train will be late/ }).click()
-    const note = page.getByRole('region', { name: 'Made without a connection' })
-    await expect(note).toContainText('could be faked')
-    await expect(note).toContainText('you can cancel the wager under “Log”')
+    const note = page.getByRole('region', { name: 'Made earlier' })
+    await expect(note).toContainText('Nobody can check it.')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await openPart(page, 'Log')
-    await expect(page.getByRole('main')).toContainText(/Made .* without a connection, received/)
+    await expect(page.getByRole('main')).toContainText(/Made .*, received/)
   })
 
   test('a prediction that was never opened can be updated', async ({ page, context, address }) => {

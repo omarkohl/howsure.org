@@ -21,6 +21,10 @@ const SHARED =
 const payouts = (page: Page) =>
   page.getByRole('table').getByRole('row').getByRole('cell', { name: /^[+-]/ })
 
+/** As a field for a day wants it */
+const daysAgo = (days: number) =>
+  new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+
 /** Fills in the calculator like somebody without an account. */
 async function calculate(page: Page): Promise<void> {
   await page.goto('/wager')
@@ -89,6 +93,39 @@ test.describe('Calculator and account', () => {
     await expect(payouts(page)).toHaveText(shown)
     await goByMenu(page, 'Wagers and predictions')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wagers and predictions')
+  })
+
+  test('an old wager is saved with its days, and says when it was entered', async ({
+    page,
+    address,
+  }) => {
+    await signUp(page, address)
+    await page.goto(SHARED + '&r=2')
+    await link(page, 'Save to my account').click()
+    await person(page, 'Chau').click()
+    await page.getByLabel('Known since').fill(daysAgo(20))
+    await expect(page.getByText(/but not for your own score/)).toBeVisible()
+    await button(page, 'Another day').click()
+    await page.getByLabel('Day of the wager').fill(daysAgo(180))
+    await expect(page.getByText(/and for your own score/)).toBeVisible()
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await button(page, 'Save').click()
+    await expect(page.getByText('Finished wager: Cy')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Made earlier' })).toContainText(
+      'Nobody can check it.'
+    )
+  })
+
+  test('a prediction from a piece of paper counts from its day', async ({ page, address }) => {
+    await signUp(page, address)
+    await page.goto('/new')
+    await page.getByRole('textbox', { name: 'Claim' }).fill('The bridge opens')
+    await button(page, 'Another day').click()
+    await page.getByLabel('Day of your number').fill(daysAgo(180))
+    await button(page, 'Save').click()
+    await expect(title(page)).toHaveText('The bridge opens')
+    await page.getByText('Log', { exact: true }).click()
+    await expect(page.getByRole('main')).toContainText(/Made .*, received/)
   })
 
   test('a wager that cannot be saved says why', async ({ page, address }) => {

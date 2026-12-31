@@ -98,9 +98,9 @@ may well see differently.
   others hold the user to. The private one is a line below it, with "Only you see that".
 - **The question "Does somebody disagree?" comes after every new prediction**, although release 1 has
   only one answer besides "Not now". It is one click more for people who only predict.
-- **A result that is set in the calculator is saved with the wager, as known since today.** It counts for
-  the bet; the own score gets nothing, as nobody can check when the numbers were made. Whoever removes
-  the result and sets it again gets a score all the same, but only deceives themselves.
+- **Numbers and results can be from the past, and everybody sees when they were entered** (replaces "a result of the
+  calculator is known since today"). Whoever wrote a prediction on paper wants it in their score. Nobody can check the day,
+  so both days are shown, and rankings count only what a group saw before the result.
 - **Only a wager in which you take part can be saved.** One between two others stays a link: the data
   model always has the owner among the participants, and all counts and lists depend on it.
 - **"Which one are you?" has nothing chosen beforehand**, although the first participant would often be

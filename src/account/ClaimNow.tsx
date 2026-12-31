@@ -10,7 +10,7 @@ import { Name, Times, TooLate } from './claimParts'
 import {
   asOutcomes,
   countsFor,
-  countsFrom,
+  timeOf,
   formatDay,
   formatTime,
   hasOthers,
@@ -19,6 +19,7 @@ import {
   isWager,
   lastEntryOf,
   peopleOf,
+  startOf,
   percent,
   resultInWords,
   type Claim,
@@ -57,7 +58,7 @@ export default function ClaimNow({
           <p>{t('The result is cleared. What is received counts for the next result.')}</p>
         </section>
       )}
-      {round && <MadeOffline claim={claim} round={round} />}
+      {round && <MadeEarlier claim={claim} round={round} />}
       {numbers.length === 1 && !claim.result && <OnlyOne claim={claim} {...numbers[0]} />}
       {(numbers.length > 1 || (numbers.length === 1 && claim.outcomes.length > 2)) && (
         <Spread claim={claim} />
@@ -220,36 +221,35 @@ function ResultCard({
 }
 
 /** For the others in a bet: they may doubt when it was made, and what they can do then. */
-function MadeOffline({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }) {
+function MadeEarlier({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }) {
   const entries = round.participants.map(p => entryIn(claim, round, p.participant))
   const { madeAt } = entries[0]
   const isLate = entries.some(e => e.madeAt !== null)
   if (!isLate || round.cancelledAt !== null || claim.result?.outcome === null) return null
   return (
     <section
-      aria-label={t('Made without a connection')}
+      aria-label={t('Made earlier')}
       className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-gray-900"
     >
       {hasOthers(claim) || madeAt === null ? (
         <p>
           {t(
-            'Some numbers of the wager were made without a connection, and the server got them later. “Log” shows when.'
+            'Some numbers of the wager are older than the moment at which the server got them. “Log” shows both.'
           )}
         </p>
       ) : (
         <p>
-          {t('This wager was made on {time} without a connection. The server got it on {time2}.', {
-            time: formatTime(madeAt),
+          {t('This wager is from {time}. The server got it on {time2}.', {
+            time: timeOf({ createdAt: round.createdAt, madeAt }),
             time2: formatTime(round.createdAt),
           })}
         </p>
       )}
       {claim.takesPart && (
         <p className="mt-2">
-          {t('The first time counts. It comes from the device, so it could be faked.')}{' '}
-          {hasOthers(claim)
-            ? t('If you do not trust it, you can cancel the wager under “Log”, if all in it agree.')
-            : t('If you do not trust it, you can cancel the wager under “Log”.')}
+          {t('The first time counts. Nobody can check it.')}{' '}
+          {hasOthers(claim) &&
+            t('If you do not trust it, you can cancel the wager under “Log”, if all in it agree.')}
         </p>
       )}
     </section>
@@ -301,7 +301,7 @@ function Bets({ claim, round }: { claim: Claim; round: Claim['rounds'][number] }
       <p className="text-sm text-gray-700">
         {t(
           'The wager for up to {amount} each does not count: it started on {time}, when the result was known already.',
-          { amount: amountInWords(stakeOf(round), stakes), time: formatTime(round.revealedAt) }
+          { amount: amountInWords(stakeOf(round), stakes), time: startOf(round) }
         )}
       </p>
     )
@@ -370,7 +370,7 @@ function Reasons({ claim }: { claim: Claim }) {
                         ? 'Since {time} you say {numbers}.'
                         : 'Since {time} {name} says {numbers}.'
                     }
-                    time={formatTime(countsFrom(newer))}
+                    time={timeOf(newer)}
                     name={person.name}
                     numbers={<strong>{inWords(claim.outcomes, newer.probabilities)}</strong>}
                   />{' '}

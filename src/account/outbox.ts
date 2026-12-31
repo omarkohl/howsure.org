@@ -1,7 +1,15 @@
 import type { toAnswer, toRound } from './bets'
 import type { ErrorCode } from './api'
 import type { NewWager } from './calculator'
-import type { Claim, ClaimSummary, Entry, NewDraft, toChange, toEntry } from './claims'
+import {
+  countsFrom,
+  type Claim,
+  type ClaimSummary,
+  type Entry,
+  type NewDraft,
+  type toChange,
+  type toEntry,
+} from './claims'
 import { changeDevice, keysOf, parse, WAITING_PREFIX } from './drafts'
 
 /**
@@ -35,10 +43,10 @@ export const isNew = (change: Change): change is NewChange =>
 
 /** `claim` is what the user has seen while making the change. */
 export type ClaimChange = { claim: Claim } & (
-  | { kind: 'numbers'; body: ReturnType<typeof toEntry> }
+  | { kind: 'numbers'; body: ReturnType<typeof toEntry> & { madeAt?: number } }
   | { kind: 'edit'; body: ReturnType<typeof toChange> }
   /** `groups`: the names of those in the body */
-  | { kind: 'bet'; body: ReturnType<typeof toRound>; groups?: string[] }
+  | { kind: 'bet'; body: ReturnType<typeof toRound> & { madeAt?: number }; groups?: string[] }
   /** Other numbers for a round that waits */
   | { kind: 'answer'; body: ReturnType<typeof toAnswer> }
   | { kind: 'result'; body: { outcome: number | null; knownOn: string; knownAt?: number } }
@@ -116,18 +124,26 @@ export function withNumbers(claim: Claim, waiting: Waiting[]): Claim {
             participant: me.id,
             round: null,
             createdAt: Math.floor(madeAt / 1000),
-            madeAt: null,
+            madeAt: change.body.madeAt ?? null,
             mayDelete: false,
           },
         ]
   )
-  return { ...claim, entries: [...claim.entries, ...entries] }
+  const all = [...claim.entries, ...entries].sort((a, b) => countsFrom(a) - countsFrom(b))
+  return { ...claim, entries: all }
 }
+
+/** Whether these are numbers from before that moment */
+export const isOlder = (change: Change, seconds: number) =>
+  change.kind === 'numbers' && (change.body.madeAt ?? Infinity) < seconds
 
 /** The same for a list, whose wagers show the numbers of the bet. */
 export function withNumbersInList(claims: ClaimSummary[], waiting: Waiting[]): ClaimSummary[] {
   return claims.map(claim => {
-    const last = waiting.filter(w => claimIdOf(w) === claim.id && w.change.kind === 'numbers').pop()
+    const last = waiting
+      .filter(({ change }) => change.kind === 'numbers' && change.claim.id === claim.id)
+      .filter(({ change }) => !isOlder(change, claim.updatedAt))
+      .pop()
     if (claim.stakes !== null || last?.change.kind !== 'numbers' || last.problem) return claim
     const { probabilities } = last.change.body
     return { ...claim, probabilities, updatedAt: Math.floor(last.madeAt / 1000) }

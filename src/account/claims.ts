@@ -1,4 +1,4 @@
-import { dayOf } from './days'
+import { dayOf, isNoon, whenMade } from './days'
 import { getDateFormat, writeDay } from './dateFormat'
 import { preferredAmount } from '../storage/amountPreference'
 import { locale, t } from '../i18n'
@@ -36,6 +36,20 @@ export const resultInWords = (outcomes: Labelled[], result: Pick<Result, 'outcom
 /** When the user made it, as their device says, even if the server got it later. */
 export const countsFrom = ({ createdAt, madeAt }: Pick<Entry, 'createdAt' | 'madeAt'>) =>
   madeAt ?? createdAt
+
+/**
+ * The same in words. If the server got it on another day, the time of day says nothing, and often the user has only given
+ * the day.
+ */
+export const timeOf = (entry: Pick<Entry, 'createdAt' | 'madeAt'>) =>
+  isFromAnotherDay(entry) ? formatDay(dayOf(countsFrom(entry))) : formatTime(countsFrom(entry))
+
+const isFromAnotherDay = ({ createdAt, madeAt }: Pick<Entry, 'createdAt' | 'madeAt'>) =>
+  madeAt !== null && dayOf(madeAt) !== dayOf(createdAt)
+
+/** When a bet began. That is before the server got it if it was made without a connection or is older. */
+export const startOf = ({ createdAt, revealedAt }: Claim['rounds'][number]) =>
+  timeOf({ createdAt, madeAt: revealedAt < createdAt ? revealedAt : null })
 
 /** Numbers made after the result was known do not count. */
 export const countsFor = (claim: Claim, entry: Entry) =>
@@ -136,8 +150,8 @@ export const withoutLinks = (claim: Claim): Claim =>
 export const inTimes = (receivedAt: number, madeAt: number | null) =>
   madeAt === null
     ? formatTime(receivedAt)
-    : t('Made {time} without a connection, received {time2}', {
-        time: formatTime(madeAt),
+    : t('Made {time}, received {time2}', {
+        time: timeOf({ createdAt: receivedAt, madeAt }),
         time2: formatTime(receivedAt),
       })
 
@@ -155,6 +169,8 @@ export interface ClaimDraft {
 /** The server makes only one claim for a key, in case an answer is lost and the user tries again. */
 export interface NewDraft extends ClaimDraft {
   key: string
+  /** The day of the numbers, if they are older. Missing: now. Empty: still to say */
+  madeOn?: string
   /** The text comes from somebody who shares it with a group */
   isOfGroup?: boolean
   /** It comes from an earlier wager. In it: who took part, but is not filled in */
@@ -221,9 +237,9 @@ export function newDraft(): NewDraft {
 
 /** Nothing is written yet, though perhaps a number is chosen. */
 export function isEmpty(draft: NewDraft): boolean {
-  const written = ({ text, details, note, outcomes, expectedOn }: NewDraft) =>
+  const written = ({ text, details, note, outcomes, expectedOn, madeOn = '' }: NewDraft) =>
     JSON.stringify(
-      [text, details, note, ...outcomes.map(o => o.label), expectedOn].map(s => s.trim())
+      [text, details, note, ...outcomes.map(o => o.label), expectedOn, madeOn].map(s => s.trim())
     )
   return written(draft) === written(newDraft())
 }
@@ -234,9 +250,11 @@ export const fitsQuickForm = ({
   details,
   note,
   bet,
-}: Pick<NewDraft, 'outcomes' | 'details' | 'note' | 'bet'>): boolean =>
+  madeOn,
+}: Pick<NewDraft, 'outcomes' | 'details' | 'note' | 'bet' | 'madeOn'>): boolean =>
   !details &&
   !note &&
+  madeOn === undefined &&
   !bet?.isOfOthers &&
   outcomes.map(o => o.label).join() === [t('Yes'), t('No')].join()
 
@@ -379,15 +397,20 @@ const toText = (draft: ClaimDraft) => ({
 })
 
 /** Whether a claim says the same as the draft. If not, it comes from an earlier try. */
-export const isSavedAs = (claim: Claim, draft: NewDraft) =>
+export const isSavedAs = (claim: Claim, { madeOn, ...draft }: NewDraft) =>
   JSON.stringify(toNewClaim({ ...draftOf(claim), key: draft.key })) ===
-  JSON.stringify(toNewClaim(draft))
+    JSON.stringify(toNewClaim(draft)) && isFrom(ownEntry(claim), whenMade(madeOn).madeAt)
+
+/** Whether numbers have the day that the user has given, or none if there is none. They can still have waited. */
+export const isFrom = (entry: Entry | undefined, madeAt: number | undefined) =>
+  madeAt === undefined ? !entry?.madeAt || !isNoon(entry.madeAt) : entry?.madeAt === madeAt
 
 export const toNewClaim = (draft: NewDraft) => ({
   key: draft.key,
   ...toText(draft),
   outcomes: draft.outcomes.map(o => o.label.trim()),
   ...toEntry(draft),
+  ...whenMade(draft.madeOn),
 })
 
 /** Whether outcomes were added or removed, which needs new numbers. */

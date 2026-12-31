@@ -399,7 +399,7 @@ describe('the two times of what has waited', () => {
     vi.stubEnv('TZ', 'UTC')
   })
   const AT = Date.parse('2026-12-24T16:00:00Z') / 1000
-  const BOTH = 'Made 24 Dec 2026, 14:00 without a connection, received 24 Dec 2026, 16:00'
+  const BOTH = 'Made 24 Dec 2026, 14:00, received 24 Dec 2026, 16:00'
 
   it('are both shown, for the numbers, the result and an edit', async () => {
     const times = { createdAt: AT, madeAt: AT - 7200 }
@@ -417,10 +417,8 @@ describe('the two times of what has waited', () => {
     const [last, first] = within(screen.getByRole('region', { name: 'Log' })).getAllByRole(
       'listitem'
     )
-    expect(last).toHaveTextContent(
-      `${BOTH}. The first time counts. It comes from the device, so it could be faked.`
-    )
-    expect(first).not.toHaveTextContent('without a connection')
+    expect(last).toHaveTextContent(`${BOTH}. The first time counts. Nobody can check it.`)
+    expect(first).not.toHaveTextContent('received')
     await userEvent.click(screen.getByRole('button', { name: 'Details' }))
     expect(screen.getByRole('main')).toHaveTextContent(`Last edited${BOTH}`)
   })
@@ -457,13 +455,11 @@ describe('the two times of what has waited', () => {
       ],
     })
     await visit('/wagers/RAIN')
-    const note = await screen.findByRole('region', { name: 'Made without a connection' })
+    const note = await screen.findByRole('region', { name: 'Made earlier' })
     expect(note).toHaveTextContent(
-      'made on 24 Dec 2026, 14:00 without a connection. The server got it on 24 Dec 2026, 16:00.'
+      'from 24 Dec 2026, 14:00. The server got it on 24 Dec 2026, 16:00.'
     )
-    expect(note).toHaveTextContent(
-      'could be faked. If you do not trust it, you can cancel the wager'
-    )
+    expect(note).toHaveTextContent('Nobody can check it.')
     await userEvent.click(screen.getByRole('button', { name: 'Log' }))
     expect(screen.getByText(new RegExp(BOTH))).toBeVisible()
   })

@@ -5,6 +5,7 @@ import { freshWager } from '../storage/freshWager'
 import { encodeWagerToHash } from '../storage/urlHash'
 import type { paths } from './api-types'
 import type { Claim } from './claims'
+import { daysFromNow, noonOf } from './days'
 import {
   delayed,
   heading,
@@ -104,7 +105,7 @@ type NewWager = paths['/wagers']['post']['requestBody']['content']['application/
 function saveWagers() {
   const saved: Record<string, Claim> = {}
   server['POST /api/wagers'] = body => {
-    const { key, participants, ...wager } = body as NewWager
+    const { key, participants, madeAt = null, ...wager } = body as NewWager
     saved[key!] ??= {
       ...SAVED,
       text: wager.text,
@@ -123,6 +124,7 @@ function saveWagers() {
         id: i + 5,
         participant: i + 5,
         probabilities: p.probabilities,
+        madeAt,
       })),
       rounds: [
         {
@@ -219,8 +221,32 @@ describe('the calculator with an account', () => {
       /rounded for Artem.* It changes payouts by up to 0\.\d\d €\.$/
     )
     expect(screen.getByText(/^The result/)).toHaveTextContent(
-      'The result Yes is saved too, as known since today. It counts for the wager, but not for your own score'
+      'The result Yes is saved too. It counts for the wager'
     )
+  })
+
+  it('asks from which days an old wager and its result are', async () => {
+    const [made, known] = [daysFromNow(-180), daysFromNow(-20)]
+    await visit(`/save${hashOf({ r: '0' })}`)
+    await userEvent.click(await screen.findByRole('radio', { name: /^Artem/ }))
+    await userEvent.click(button('Another day'))
+    fireEvent.change(screen.getByLabelText('Known since'), { target: { value: known } })
+    // The wager is still from today, so the result was known before
+    const result = () => screen.getByRole('region', { name: 'Result' })
+    expect(result()).toHaveTextContent('not for your own score')
+
+    fireEvent.change(screen.getByLabelText('Day of the wager'), { target: { value: '' } })
+    await userEvent.click(button('Save'))
+    expect(screen.getByRole('alert')).toHaveTextContent('Say from which day it is.')
+    expect(sent('POST /api/wagers')).toEqual([])
+
+    fireEvent.change(screen.getByLabelText('Day of the wager'), { target: { value: made } })
+    expect(result()).toHaveTextContent('and for your own score')
+    await userEvent.click(button('Save'))
+    await waitFor(() => expect(sent('POST /api/wagers')).toHaveLength(1))
+    expect(sent('POST /api/wagers')).toMatchObject([
+      { madeAt: noonOf(made), result: { outcome: 0, knownOn: known } },
+    ])
   })
 
   it('names what is wrong, and leads back to where it can be changed', async () => {
@@ -339,7 +365,7 @@ describe('the calculator with an account', () => {
       for (const claim of Object.values(saved)) {
         claim.participants = claim.participants.map(p => ({ ...p, name: 'Baani Li' })) // cleaned
         if (!('r' in params)) continue
-        claim.result = { outcome: 2, knownOn: '2026-12-24', knownAt: 0, setAt: 1, madeAt: null }
+        claim.result = { outcome: 2, knownOn: daysFromNow(0), knownAt: 0, setAt: 1, madeAt: null }
         for (const p of claim.rounds[0].participants) Object.assign(p, { brier: 0.5, payout: 0 })
       }
       return result

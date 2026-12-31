@@ -17,6 +17,7 @@ import {
   type Entry,
   type NewBet,
 } from './claims'
+import { whenMade } from './days'
 import { writeDraft } from './drafts'
 import { numbersFor, ownNumber, toHundredths } from './ownNumbers'
 import { isGuest, type Friend } from './table/people'
@@ -39,6 +40,8 @@ interface BetDraft {
 /** The form for it */
 export interface BetFormDraft extends Pick<BetDraft, 'own' | 'note'> {
   bet: NewBet
+  /** The day of the wager, as in `NewDraft` */
+  madeOn?: string
 }
 
 export interface GuestDraft {
@@ -100,9 +103,11 @@ export function inviteAgain(claim: string, people: Friend[]): void {
 }
 
 /** So that the form for the bet starts with it, if it could not be sent with the claim. */
-export function fillInBet(claim: Claim, bet: NewBet): void {
+export function fillInBet(claim: Claim, bet: NewBet, madeOn?: string): void {
   const { note } = betDraftOf(claim, bet)
-  writeDraft<BetFormDraft>(betDraftName(claim), getOwner(), newBetForm(), { own: null, note, bet })
+  writeDraft<BetFormDraft>(betDraftName(claim), getOwner(), newBetForm(), {
+    ...{ own: null, note, bet, madeOn },
+  })
 }
 
 /** With all numbers, for the outcomes that the claim has now. */
@@ -119,6 +124,10 @@ export function completed(claim: Claim, draft: BetDraft, start = lastNumbers(cla
 
 /** The same letters in the same form, so that equal names are equal for the server too. */
 export const cleanName = (name: string) => name.normalize('NFC').trim()
+
+/** The day of a bet. Whoever answers with a link or an account does so now, so then there is none. */
+export const whenBet = (people: Friend[], madeOn: string | undefined) =>
+  people.every(isGuest) ? whenMade(madeOn) : {}
 
 /** Far beyond the limit, it would not be a whole number any more, and the server could not say why. */
 export const toAmount = (maxBet: Decimal) => Math.min(maxBet.times(100).round().toNumber(), 1e12)

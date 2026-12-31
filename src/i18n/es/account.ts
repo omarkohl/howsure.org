@@ -537,8 +537,10 @@ const account = {
     'Tu cuenta conserva dos decimales. Se redondea para {names}, como ves arriba.',
   'It changes no payout.': 'No cambia ningún pago.',
   'It changes payouts by up to {value}.': 'Cambia los pagos en hasta {value}.',
-  'The result {name} is saved too, as known since today. It counts for the wager, but not for your own score, as your numbers are saved only now.':
-    'El resultado {name} también se guarda, como conocido desde hoy. Cuenta para la apuesta, pero no para tu propia puntuación, porque tus números se guardan ahora.',
+  'The result {name} is saved too. It counts for the wager, but not for your own score, as it was known before your numbers.':
+    'El resultado {name} también se guarda. Cuenta para la apuesta, pero no para tu propia puntuación, porque se conocía antes de tus números.',
+  'The result {name} is saved too. It counts for the wager and for your own score.':
+    'El resultado {name} también se guarda. Cuenta para la apuesta y para tu propia puntuación.',
   'Choose which one you are.': 'Elige quién eres.',
   'Back to the calculator': 'Volver a la calculadora',
   '{inWords} · up to {amount}': '{inWords} · hasta {amount}',

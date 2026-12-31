@@ -1,7 +1,7 @@
 import { listOf, plural, t, translated } from '../i18n'
 import type { components } from './api-types'
 import { amountInWords } from './bets'
-import { DELETED, formatDay, fullName, inWords } from './claims'
+import { DELETED, formatDay, fullName, inTimes, inWords } from './claims'
 import { dayOf } from './days'
 import { CARD } from './looks'
 
@@ -26,7 +26,7 @@ export default function GuestWagers({ wagers }: { wagers: Wagers }) {
 }
 
 function Wager({ wager }: { wager: Wagers[number] }) {
-  const { text, createdAt, others, stakes, outcomes, probabilities, maxBet } = wager
+  const { text, createdAt, madeAt, others, stakes, outcomes, probabilities, maxBet } = wager
   const numbers = inWords(
     outcomes.map((label, id) => ({ id, label })),
     probabilities
@@ -41,7 +41,9 @@ function Wager({ wager }: { wager: Wagers[number] }) {
           ),
         })}
         {' · '}
-        {t('Since {day}', { day: formatDay(dayOf(createdAt)) })}
+        {madeAt === null
+          ? t('Since {day}', { day: formatDay(dayOf(createdAt)) })
+          : inTimes(createdAt, madeAt)}
       </p>
       <p className="text-sm text-gray-900">
         {t('You say {numbers}', { numbers })}

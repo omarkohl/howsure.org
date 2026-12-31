@@ -137,7 +137,7 @@ func (c *Claims) updateOutcomes(tx *store.Tx, viewer int64, found claim, may Rig
 	if err := c.deleteEntry(tx, found, found.entries[0]); err != nil {
 		return err
 	}
-	return c.addEntry(tx, found.participant(viewer), *change.Entry, change.Waited, outcomes)
+	return c.addEntry(tx, found.participant(viewer), *change.Entry, change.madeAt(c.now()), outcomes)
 }
 
 // keptOutcomes counts the outcomes that stay. They must come first and in the same order as before.

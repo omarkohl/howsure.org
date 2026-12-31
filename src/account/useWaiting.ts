@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import type { Prediction } from '../domain/wager'
 import { useAccount } from './account'
-import { lastNumbers, type Claim } from './claims'
+import { countsFrom, lastNumbers, ownEntry, type Claim } from './claims'
 import { isHeld } from './delivery'
 import { deviceVersion, subscribeToDevice } from './drafts'
-import { claimIdOf, waitingOf, type Waiting } from './outbox'
+import { claimIdOf, isOlder, waitingOf, type Waiting } from './outbox'
 import { ownNumber } from './ownNumbers'
 
 /** What was saved and is still on this device, of one claim or of all. Like `useUnsaved`. */
@@ -19,7 +19,9 @@ export function useWaiting(claimId?: string): Waiting[] {
 
 /** The last own numbers, also if they still wait. */
 export function usePresentNumbers(claim: Claim): Prediction[] {
+  const own = ownEntry(claim)
   const last = useWaiting(claim.id)
+    .filter(({ change }) => !own || !isOlder(change, countsFrom(own)))
     .map(({ change }) => (change.kind === 'numbers' ? change.body.probabilities : null))
     .filter(found => found !== null)
     .pop()

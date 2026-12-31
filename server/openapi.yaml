@@ -537,6 +537,7 @@ paths:
               properties:
                 key: { $ref: '#/components/schemas/Key' }
                 waited: { $ref: '#/components/schemas/Waited' }
+                madeAt: { $ref: '#/components/schemas/Dated' }
                 text: { $ref: '#/components/schemas/ClaimText' }
                 details: { $ref: '#/components/schemas/Details' }
                 expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
@@ -711,6 +712,7 @@ paths:
                 key: { $ref: '#/components/schemas/ChangeKey' }
                 version: { $ref: '#/components/schemas/Version' }
                 waited: { $ref: '#/components/schemas/Waited' }
+                madeAt: { $ref: '#/components/schemas/Dated' }
                 probabilities: { $ref: '#/components/schemas/Probabilities' }
                 note: { $ref: '#/components/schemas/Note' }
       responses:
@@ -756,6 +758,7 @@ paths:
                 key: { $ref: '#/components/schemas/ChangeKey' }
                 version: { $ref: '#/components/schemas/Version' }
                 waited: { $ref: '#/components/schemas/Waited' }
+                madeAt: { $ref: '#/components/schemas/Dated' }
                 stakes:
                   $ref: '#/components/schemas/Stakes'
                 own: { $ref: '#/components/schemas/Bet' }
@@ -1556,6 +1559,7 @@ paths:
               properties:
                 key: { $ref: '#/components/schemas/Key' }
                 waited: { $ref: '#/components/schemas/Waited' }
+                madeAt: { $ref: '#/components/schemas/Dated' }
                 text: { $ref: '#/components/schemas/ClaimText' }
                 details: { $ref: '#/components/schemas/Details' }
                 expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
@@ -1572,14 +1576,17 @@ paths:
                   items: { $ref: '#/components/schemas/Better' }
                 result:
                   description: |
-                    If it was known already. It counts for the bet, but gives the user no score, as
-                    nobody saw the numbers before it.
+                    If it was known already. It counts for the bet in any case, but gives the user a score only if
+                    `madeAt` says that the numbers are older than the result.
                   type: object
                   required: [outcome, knownOn]
                   additionalProperties: false
                   properties:
                     outcome: { type: integer, minimum: 0, description: Its position in the list }
                     knownOn: { $ref: '#/components/schemas/KnownOn' }
+                    knownAt:
+                      description: As in `PUT /claims/{id}/result`
+                      $ref: '#/components/schemas/Time'
       responses:
         '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
@@ -2512,12 +2519,22 @@ components:
       description: |
         How many seconds ago the user made this, if it had to wait in the browser for a connection. The
         moment that follows from it (`madeAt`) is the one that counts. Nobody can check it, so people should
-        see it together with the time at which the server got it.
+        see it together with the time at which the server got it. Less than 60 count as none.
+
+    Dated:
+      type: integer
+      minimum: 0
+      description: |
+        Since when the user had these numbers, in seconds since 1970, if they are older than the request: for example, from
+        a piece of paper. It comes instead of what follows from `waited`, and counts in the same way. The server stores its own time
+        too, and everybody who sees the numbers sees both. For a wager with invitations it is refused, as others answer
+        now.
 
     MadeAt:
       description: |
         When the user made it, as the browser says, if it had to wait for a connection: then this time
-        counts, not that of the server. Null if it came at once.
+        counts, not that of the server. Also if the user has given a time in the past. Null if it came at once, or
+        within a minute.
       oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
 
     ClaimText:
@@ -2821,11 +2838,12 @@ components:
     GuestWager:
       description: Enough to tell whether it is one's own. The numbers and the max bet are what was typed for the guest.
       type: object
-      required: [text, createdAt, others, stakes, outcomes, probabilities, maxBet]
+      required: [text, createdAt, madeAt, others, stakes, outcomes, probabilities, maxBet]
       additionalProperties: false
       properties:
         text: { $ref: '#/components/schemas/ClaimText' }
-        createdAt: { description: When the bet was made, $ref: '#/components/schemas/Time' }
+        createdAt: { description: When the server got the bet, $ref: '#/components/schemas/Time' }
+        madeAt: { $ref: '#/components/schemas/MadeAt' }
         others: { type: array, items: { $ref: '#/components/schemas/Person' } }
         stakes: { $ref: '#/components/schemas/Stakes' }
         outcomes: { type: array, items: { type: string } }

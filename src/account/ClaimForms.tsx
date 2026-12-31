@@ -18,8 +18,10 @@ import {
   type Claim,
   type ClaimDraft,
 } from './claims'
+import { whenMade } from './days'
 import { ExpectedField, FoldedFields, NumbersField } from './fields'
 import { focusOnMount } from './focusOnMount'
+import MadeField from './MadeField'
 import { OfflineNote } from './notes'
 import type { ClaimChange } from './outbox'
 import { numbersFor } from './ownNumbers'
@@ -38,6 +40,7 @@ export function UpdateForm(props: FormProps) {
   const { draft, change, clear } = useDraft(draftName('update', claim), () => ({
     numbers: present,
     note: '',
+    madeOn: undefined as string | undefined,
   }))
   const outcomes = asOutcomes(claim)
   // The outcomes may have changed since the draft was written
@@ -45,7 +48,11 @@ export function UpdateForm(props: FormProps) {
   return (
     <ClaimForm
       title={updateName(claim)}
-      change={{ kind: 'numbers', claim, body: toEntry({ ...draft, numbers }) }}
+      change={{
+        kind: 'numbers',
+        claim,
+        body: { ...toEntry({ ...draft, numbers }), ...whenMade(draft.madeOn) },
+      }}
       clear={clear}
       {...props}
     >
@@ -66,6 +73,7 @@ export function UpdateForm(props: FormProps) {
         value={draft.note}
         onChange={note => change({ note })}
       />
+      <MadeField value={draft.madeOn} onChange={madeOn => change({ madeOn })} />
       {!isWager(claim) && <GroupsSeeIt claim={claim} />}
     </ClaimForm>
   )

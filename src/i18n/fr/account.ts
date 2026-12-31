@@ -547,8 +547,10 @@ const account = {
     'Ton compte garde deux décimales. C’est arrondi pour {names}, comme tu le vois ci-dessus.',
   'It changes no payout.': 'Cela ne change aucun paiement.',
   'It changes payouts by up to {value}.': 'Cela change les paiements de {value} au plus.',
-  'The result {name} is saved too, as known since today. It counts for the wager, but not for your own score, as your numbers are saved only now.':
-    'Le résultat {name} est enregistré aussi, comme connu depuis aujourd’hui. Il compte pour le pari, mais pas pour ton propre score, car tes nombres ne sont enregistrés que maintenant.',
+  'The result {name} is saved too. It counts for the wager, but not for your own score, as it was known before your numbers.':
+    'Le résultat {name} est enregistré aussi. Il compte pour le pari, mais pas pour ton propre score, car il était connu avant tes nombres.',
+  'The result {name} is saved too. It counts for the wager and for your own score.':
+    'Le résultat {name} est enregistré aussi. Il compte pour le pari et pour ton propre score.',
   'Choose which one you are.': 'Choisis qui tu es.',
   'Back to the calculator': 'Retour au calculateur',
   '{inWords} · up to {amount}': '{inWords} · jusqu’à {amount}',

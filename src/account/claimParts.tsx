@@ -87,13 +87,12 @@ export function Numbers({
   )
 }
 
-/** When something was made whose time counts. Nobody can check what a device says, so people have to know it. */
+/** When something was made whose time counts. Nobody can check what a device or a person says, so people have to know it. */
 export function Times({ receivedAt, madeAt }: { receivedAt: number; madeAt: number | null }) {
   return (
     <>
       {inTimes(receivedAt, madeAt)}
-      {madeAt !== null &&
-        `. ${t('The first time counts. It comes from the device, so it could be faked.')}`}
+      {madeAt !== null && `. ${t('The first time counts. Nobody can check it.')}`}
     </>
   )
 }

@@ -1,9 +1,19 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { heading, logIn, ok, OMAR, server, startFakeServer, visit } from '../test/fakeServer'
+import {
+  heading,
+  logIn,
+  ok,
+  OMAR,
+  refused,
+  sent,
+  server,
+  startFakeServer,
+  visit,
+} from '../test/fakeServer'
 import { formatDay, formatTime } from './claims'
-import { addDays, daysFromNow } from './days'
+import { addDays, daysFromNow, noonOf } from './days'
 
 beforeEach(() => {
   const stop = startFakeServer()
@@ -33,6 +43,39 @@ describe('the buttons beside a day', () => {
     await heading('What do you think will happen?')
     await userEvent.click(button('1 day later'))
     expect(day()).toHaveValue(daysFromNow(1))
+  })
+})
+
+describe('the day of a number', () => {
+  const claim = () => screen.findByRole('textbox', { name: 'Claim' })
+  const from = () => screen.getByLabelText('Day of your number')
+  const posted = () => sent('POST /api/claims')
+
+  beforeEach(() => {
+    server['POST /api/claims'] = refused(400, 'invalid_input') // what is sent is enough here
+  })
+
+  it('is today without a word', async () => {
+    await visit('/new')
+    await userEvent.type(await claim(), 'It rains')
+    await userEvent.click(button('Save'))
+    await waitFor(() => expect(posted()).toHaveLength(1))
+    expect(posted()[0]).not.toHaveProperty('madeAt')
+  })
+
+  it('can be long ago, but not in the future', async () => {
+    await visit('/new')
+    await userEvent.type(await claim(), 'It rains')
+    await userEvent.click(button('Another day'))
+    fireEvent.change(from(), { target: { value: daysFromNow(1) } })
+    await userEvent.click(button('Save'))
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(posted()).toEqual([])
+
+    fireEvent.change(from(), { target: { value: daysFromNow(-180) } })
+    await userEvent.click(button('Save'))
+    await waitFor(() => expect(posted()).toHaveLength(1))
+    expect(posted()[0]).toMatchObject({ madeAt: noonOf(daysFromNow(-180)) })
   })
 })
 

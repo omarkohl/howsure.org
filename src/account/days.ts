@@ -42,6 +42,16 @@ export function daysFromNow(days: number): string {
 /** For a moment in a chart: the middle of the day. */
 export const noonOf = (day: string) => new Date(`${day}T12:00`).getTime() / 1000
 
+/** Whether a moment stands for a whole day, see `whenMade` */
+export const isNoon = (seconds: number) => noonOf(dayOf(seconds)) === seconds
+
+/**
+ * Numbers from an earlier day, for example from a piece of paper. Without a day, or with that of today, they are from now. Noon
+ * is before the end of the day, so they count for a result of the same day. An empty text gives NaN, see `checks.ts`.
+ */
+export const whenMade = (day: string | undefined): { madeAt?: number } =>
+  day === undefined || day === today() ? {} : { madeAt: noonOf(day) }
+
 /** A result known on this day: numbers count until its end, or until now if it is today. */
 export const whenKnown = (day: string) => ({
   knownOn: day,

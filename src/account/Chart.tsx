@@ -8,6 +8,7 @@ import {
   isPrivate,
   peopleOf,
   percent,
+  timeOf,
   type Claim,
   type Entry,
   type Person,
@@ -237,7 +238,7 @@ export default function Chart({ claim }: { claim: Claim }) {
           <tbody>
             {entries.map(entry => (
               <tr key={entry.id} className="border-b border-gray-200">
-                <td className="py-1">{formatTime(countsFrom(entry))}</td>
+                <td className="py-1">{timeOf(entry)}</td>
                 {people.length > 1 && (
                   <td className="py-1 wrap-anywhere">
                     {people.find(p => p.id === entry.participant)!.name}

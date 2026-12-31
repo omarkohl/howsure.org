@@ -6,9 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- “Another day” for a number that is older, for example from a piece of paper: in a new prediction or wager with guests, in “Update”, and when you save a wager of the calculator. There, you also say since when the result is known, so an old wager can count for your own score. Whoever sees such a number also sees when it was entered
+- API: `madeAt` in new claims, numbers, rounds and wagers says when they were made. A wager for which people are invited cannot begin in the past
+
 ### Changed
 
 - The wager calculator looks like the form of an account: the table, one card for each person, one slider for two outcomes, and buttons for the amount. Old links go on working
+- “Made …, received …” is shown for everything that the server got at least a minute later. If it was on another day, only the days are shown
 
 ### Fixed
 

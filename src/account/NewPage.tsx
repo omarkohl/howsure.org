@@ -22,6 +22,7 @@ import {
 import { dropNew, openKept, readDraft, writeDraft } from './drafts'
 import { ExpectedField, FoldedFields, NumbersField } from './fields'
 import Why from '../learn/Why'
+import MadeField from './MadeField'
 import { OfflineNote } from './notes'
 import { findWaiting } from './outbox'
 import SavedBefore from './SavedBefore'
@@ -379,6 +380,19 @@ function NewForm({
         )}
         {(isBet || isBetween) && <StakeFields bet={bet} stakes={stakes} onChange={changeBet} />}
         <ExpectedField draft={draft} onChange={change} />
+        <MadeField
+          isOfAll={(isBet || isBetween) && guests.length === people.length}
+          value={draft.madeOn}
+          onChange={madeOn => change({ madeOn })}
+        />
+        {draft.madeOn !== undefined && isBet && guests.length < people.length && (
+          <p className="text-sm wrap-anywhere text-gray-700">
+            {t(
+              'Only your number is from that day. The wager starts when {names} have answered. Was it made on that day too? Then add them as guests by name: with a link, they can take it over later.',
+              { names: listOf(people.filter(p => !guests.includes(p)).map(p => p.name)) }
+            )}
+          </p>
+        )}
         {isBet && (
           <GroupsOfBet
             bet={bet}

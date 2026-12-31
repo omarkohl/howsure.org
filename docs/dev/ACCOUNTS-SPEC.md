@@ -503,6 +503,14 @@ claim answers 404, like one that does not exist. For shared wagers see [below](#
 
 Each change of a claim can carry `key`, `version` and `waited` (seconds), see "Saving without a connection".
 
+**Older numbers**: `POST /claims`, `/claims/{id}/entries`, `/claims/{id}/rounds` and `/wagers` take `madeAt` (seconds),
+for a prediction from a piece of paper. It is stored like a time from the outbox (`made_at`), and wins against `waited`.
+It cannot be in the future or before 1970. The forms ask only for a day and send its noon, local time: so a number counts
+for a result of the same day, as `known_at` is the end of the day. A time at noon is shown as a day. A round with invitations
+refuses `madeAt`: nobody has agreed to anything in the past. For an old wager with somebody who has an account,
+take them as a guest and give them the link of the guest. In `POST /wagers`, `result` can have `knownOn` and `knownAt`.
+Rankings do not change: they count from when the group saw the claim (`shares.created_at`).
+
 ## Calculator and account
 
 - The calculator says "Not saved, only in this link", with "Save to my account" or, without an account,
@@ -515,8 +523,9 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   claim keeps spaces around it.
 - The calculator allows what an account cannot store: missing names, numbers that do not add up, no
   amount, long texts. The page lists each problem with the name of its field instead of the form.
-- A result that is set already comes along, as known since today. It counts for the wager, but the own
-  numbers get no score, as they are not older than the result.
+- The page asks from which day the wager is (today, if the user says nothing), for the numbers of all, and for a result
+  since when it is known. Links have no days, so that old and new ones stay the same. The own numbers get a score
+  if they are older than the result; the page says before if they are not.
 - The login from the calculator goes on with `/save#<wager>`. The address of that page is in the history
   entry of the login page, and in `localStorage` with the confirmation id (15 minutes), for a link that
   opens in another tab. Going to the login page again replaces it, also while the mail is on its way.
@@ -635,11 +644,10 @@ Each change of a claim can carry `key`, `version` and `waited` (seconds), see "S
   for the new version. If not (always with the numbers for a round that waits), the page shows what the user wrote, to copy it, and a button that drops it and
   loads the version of the server. While the form with the numbers for a waiting round is open, it stays open and
   shows who takes part now, and the own numbers of the server if these are others too. A change that the server refuses for another reason looks the same.
-- Two times: `createdAt` is when the server got something, `madeAt` when the user made it, if it has waited for
+- Two times (below a minute apart, only the first one): `createdAt` is when the server got something, `madeAt` when the user made it, if they say so or if it has waited for
   a minute or more. The browser sends how long that was, not a time of day, as the clock of a device can be
   wrong. `madeAt` counts if there is one: for the order of the entries, the personal score, the chart, and for a
-  result "known since today". Nobody can check it, so both times are shown, with a note that the first one could
-  be faked. A wager says it next to its numbers, and that the people can agree to cancel it.
+  result "known since today". Nobody can check it, so both times are shown, with a note that says so. A wager says it next to its numbers, and that the people can agree to cancel it.
   Among honest people it is the better time. Both are in the export.
 - What is not saved yet in "New" is also kept in `localStorage` until it is saved or discarded. That
   begins when the connection is gone, and in any case with "Save", before the request. Each text has its own

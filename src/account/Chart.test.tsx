@@ -141,7 +141,7 @@ describe('Chart', () => {
     render(<Chart claim={claim({ entries: [late], result })} />)
     expect(texts().slice(3)).toEqual(['1 Dec', '10 Dec'])
     await userEvent.click(screen.getByText('The numbers as a table'))
-    expect(screen.getByRole('cell', { name: '1 Dec 2026, 12:00' })).toBeVisible()
+    expect(screen.getByRole('cell', { name: '1 Dec 2026' })).toBeVisible()
   })
 
   it('has a table with the same numbers, for the outcome that is picked', async () => {
