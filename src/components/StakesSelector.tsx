@@ -3,6 +3,10 @@ import { useState, useEffect, useRef } from 'react'
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
 import { ChevronUpDownIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid'
 import { ALL_OPTIONS } from '../domain/stakes'
+import { hasKeyboard } from '../ui/hasKeyboard'
+
+/** Else, the list is a sheet from the bottom of the screen */
+const hasRoom = () => !!window.matchMedia?.('(min-width: 40rem)').matches
 
 interface StakesSelectorProps {
   value: string
@@ -23,6 +27,8 @@ function DropdownStateHandler({
 }) {
   useEffect(() => {
     if (open) {
+      // On a phone, the keyboard would cover the options
+      if (!hasKeyboard()) return
       // Use setTimeout to override Headless UI's focus management
       const timeoutId = setTimeout(() => {
         searchInputRef.current?.focus()
@@ -120,8 +126,15 @@ export default function StakesSelector({ value, onChange, asField = false }: Sta
             </span>
           </ListboxButton>
 
-          {/* Mobile: full-height bottom sheet, Desktop: dropdown */}
-          <ListboxOptions className="fixed inset-x-0 bottom-0 z-50 flex h-[85vh] flex-col bg-white text-base shadow-lg ring-1 ring-black/5 focus:outline-none sm:absolute sm:inset-x-auto sm:top-full sm:bottom-auto sm:left-0 sm:z-10 sm:mt-1 sm:h-auto sm:max-h-60 sm:w-full sm:max-w-sm sm:rounded-md sm:text-sm">
+          {/* Mobile: full-height bottom sheet, Desktop: dropdown that goes where there is space */}
+          <ListboxOptions
+            anchor={hasRoom() ? { to: 'bottom start', gap: 4, padding: 16 } : undefined}
+            className={`z-50 flex flex-col bg-white shadow-lg ring-1 ring-black/5 focus:outline-none ${
+              hasRoom()
+                ? 'w-88 rounded-md text-sm [--anchor-max-height:30rem]'
+                : 'fixed inset-x-0 bottom-0 h-[85vh] text-base'
+            }`}
+          >
             {/* Mobile header with close button - hidden on desktop */}
             <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-4 py-3 sm:hidden">
               <div className="flex-1 text-center">

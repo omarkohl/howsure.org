@@ -230,4 +230,18 @@ describe('StakesSelector', () => {
     render(<StakesSelector value="aud" onChange={onChange} />)
     expect(screen.getByText('AUD (A$)')).toBeInTheDocument()
   })
+
+  it.each([
+    ['is ready to type in', false],
+    ['waits for a tap on a phone, as the keyboard would cover the options', true],
+  ])('has a search field that %s', async (_, isTouch) => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: isTouch && query === '(pointer: coarse)',
+    }))
+    render(<StakesSelector value="usd" onChange={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: /stakes/i }))
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(document.activeElement === screen.getByPlaceholderText('Search...')).toBe(!isTouch)
+    vi.unstubAllGlobals()
+  })
 })
