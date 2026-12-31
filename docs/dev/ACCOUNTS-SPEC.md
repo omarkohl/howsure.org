@@ -521,6 +521,10 @@ account, take them as a guest and give them the link of the guest. In `POST /wag
   which a link has the default. The user picks which participant they are; nothing is chosen beforehand.
   The others become guests, in the same order, as it can decide who gets a rest. For the same reason the
   claim keeps spaces around it.
+- For each of the others, the user picks which guest that is (`guestChoice.ts`). The guest with the same name is proposed, with
+  the text of the latest wager with them, as one can know two people called Ben. A new guest needs a name that no guest has, as
+  guests with the same name are one person: "Ben 2" is proposed. Without any guests there is nothing to pick, and all are new.
+  The page does not save before it knows the guests.
 - The calculator allows what an account cannot store: missing names, numbers that do not add up, no
   amount, long texts. The page lists each problem with the name of its field instead of the form.
 - The page asks from which day the wager is (today, if the user says nothing), for the numbers of all, and for a result

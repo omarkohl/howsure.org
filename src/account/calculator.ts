@@ -108,7 +108,7 @@ const length = (text: string) => [...text].length
 /** Two of a kind, whatever the server would compare. */
 const firstTwin = (texts: string[]) => texts.find((text, i) => texts.indexOf(text) !== i)
 
-const nameOf = (wager: Wager, person: Participant) =>
+export const nameOf = (wager: Wager, person: Participant) =>
   person.name.trim() || t('Person {value}', { value: wager.participants.indexOf(person) + 1 })
 
 /** Why the server would refuse the wager, in the words of the calculator. `wager` is rounded. */
@@ -165,7 +165,7 @@ export function problemsOf(wager: Wager): string[] {
 }
 
 /** Upper and lower case or more spaces do not tell people apart. */
-const asKnown = (name: string) => cleanName(name).replace(/\s+/g, ' ').toLowerCase()
+export const asKnown = (name: string) => cleanName(name).replace(/\s+/g, ' ').toLowerCase()
 
 /** The same for the names of the guests, which depend on who the user is. */
 export function problemsOfGuests(wager: Wager, you: Participant, username: string): string[] {

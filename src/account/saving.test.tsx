@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { freshWager } from '../storage/freshWager'
 import { encodeWagerToHash } from '../storage/urlHash'
 import type { paths } from './api-types'
-import type { Claim } from './claims'
+import type { Claim, ClaimSummary } from './claims'
 import { daysFromNow } from './days'
 import {
   delayed,
@@ -272,6 +272,100 @@ describe('the calculator with an account', () => {
     await userEvent.click(screen.getAllByRole('radio', { name: /^Bo/ })[1])
     await userEvent.click(button('Save'))
     await waitFor(() => expect(sent('POST /api/wagers')).toHaveLength(1))
+  })
+
+  describe('with guests from before', () => {
+    const wagerWith = (name: string, text: string, updatedAt: number): ClaimSummary => ({
+      id: text,
+      text,
+      expectedOn: null,
+      outcomes: SAVED.outcomes,
+      others: [name],
+      usernames: [null],
+      invited: [],
+      probabilities: [7000, 3000],
+      updatedAt,
+      result: null,
+      stakes: 'eur',
+      payout: null,
+      score: null,
+      waiting: false,
+      bets: [],
+      hasBet: true,
+      shared: false,
+      left: false,
+      proposals: [],
+    })
+    const who = (name: string) => screen.findByRole('combobox', { name: `Who is ${name}?` })
+    const names = () =>
+      (sent('POST /api/wagers') as NewWager[]).map(w => w.participants.map(p => p.name))
+
+    beforeEach(() => {
+      server['GET /api/claims?kind=wagers'] = ok({
+        claims: [wagerWith('Artem', 'It snowed', 1), wagerWith('Ben', 'It hailed', 2)],
+      })
+    })
+
+    const open = async (names = 'artem,Baani') => {
+      const view = await visit(`/save${hashOf({ pn: names })}`)
+      await userEvent.click(await screen.findByRole('radio', { name: /^Baani/ }))
+      return view
+    }
+
+    it('proposes the one with the same name, and says who that is', async () => {
+      await open()
+      expect(await who('artem')).toHaveDisplayValue('Artem')
+      expect(await who('artem')).toHaveAccessibleDescription('Your last wager with them: It snowed')
+      await userEvent.click(button('Save'))
+      expect(await heading('It rains')).toBeVisible()
+      expect(names()).toEqual([['Artem', null]])
+    })
+
+    it('takes another one, also after a reload', async () => {
+      const { unmount } = await open()
+      await userEvent.selectOptions(await who('artem'), 'Ben')
+      unmount()
+      await visit(`/save${hashOf({ pn: 'artem,Baani' })}`)
+      expect(await who('artem')).toHaveDisplayValue('Ben')
+      await userEvent.click(button('Save'))
+      expect(await heading('It rains')).toBeVisible()
+      expect(names()).toEqual([['Ben', null]])
+    })
+
+    it('makes a new one, whose name nobody else has', async () => {
+      await open()
+      await userEvent.selectOptions(await who('artem'), 'A new guest')
+      const field = screen.getByRole('textbox', { name: 'Name of the new guest' })
+      expect(field).toHaveValue('artem 2')
+      await userEvent.clear(field)
+      await userEvent.type(field, 'BEN')
+      expect(screen.getByRole('alert')).toHaveTextContent('You have a guest called Ben already.')
+      await userEvent.click(button('Save'))
+      expect(names()).toEqual([])
+      await userEvent.type(field, ' from work')
+      await userEvent.click(button('Save'))
+      expect(await heading('It rains')).toBeVisible()
+      expect(names()).toEqual([['BEN from work', null]])
+    })
+
+    it('does not take the same one for two people', async () => {
+      await visit(`/save${hashOf({ pn: 'Artem,Cy,Baani', pb: '1,1,1', pp: '50,50,50,50,50,50' })}`)
+      await userEvent.click(await screen.findByRole('radio', { name: /^Baani/ }))
+      expect(await who('Cy')).toHaveDisplayValue('A new guest')
+      await userEvent.selectOptions(await who('Cy'), 'Artem')
+      expect(screen.getByRole('alert')).toHaveTextContent('Two guests are called Artem.')
+    })
+
+    it('does not save before it knows them', async () => {
+      server['GET /api/claims?kind=wagers'] = refused(500, 'internal', 'Something broke.')
+      await open()
+      expect(await screen.findByRole('alert')).toHaveTextContent('Something broke.')
+      await userEvent.click(button('Save'))
+      expect(names()).toEqual([])
+      server['GET /api/claims?kind=wagers'] = ok({ claims: [wagerWith('Artem', 'It snowed', 1)] })
+      await userEvent.click(button('Try again'))
+      expect(await who('artem')).toHaveDisplayValue('Artem')
+    })
   })
 
   it('shows what the server says, and keeps the choice', async () => {

@@ -13,6 +13,7 @@ import {
   decodeWagerToSave,
   isKnownBefore,
   isWagerSavedAs,
+  nameOf,
   numbersOf,
   problemsOf,
   problemsOfGuests,
@@ -22,6 +23,14 @@ import {
 } from './calculator'
 import { claimPath, inWords, newKey } from './claims'
 import DayField from './DayField'
+import {
+  choiceFor,
+  guestsIn,
+  problemsOfNewGuests,
+  withGuests,
+  type GuestChoices,
+} from './guestChoice'
+import GuestChoiceFields from './GuestChoiceFields'
 import { problemOfDays } from './checks'
 import { today } from './days'
 import MadeField from './MadeField'
@@ -32,9 +41,11 @@ import { Button, ErrorText, Page } from '../ui'
 import { useDraft } from './useDraft'
 import { saveOnce, usePrivateAddress } from './usePrivateAddress'
 import { useIsOpen } from './useIsOpen'
+import { useLoad } from './useLoad'
 import { useRequest } from './useRequest'
 
 const TITLE = 'Save to my account'
+const WAGERS = { query: { kind: 'wagers' } } as const
 
 /** Saves the wager of the calculator that is in the address. */
 export default function SavePage() {
@@ -108,7 +119,9 @@ function SaveForm({
   start: string
 }) {
   // Not the ids: they are new each time that the wager is read from the address
-  const { draft, change, clear } = useDraft<{ you: number | null; key: string } & Days>(
+  const { draft, change, clear } = useDraft<
+    { you: number | null; key: string; guests?: GuestChoices } & Days
+  >(
     'save',
     () => ({ you: null, key: start }),
     () => hash
@@ -119,20 +132,31 @@ function SaveForm({
   const { busy, error, run } = useRequest()
   const isOpen = useIsOpen()
   const questionId = useId()
-  const you = draft.you === null ? undefined : wager.participants[draft.you]
+  // Without the list, somebody with the name of a guest would become that guest unseen
+  const wagers = useLoad('/claims', WAGERS)
+  const known = guestsIn(wagers.data?.claims ?? [])
+  const choices = wager.participants.map((p, i) => choiceFor(p.name, draft.guests?.[i], known))
+  const named = draft.you === null ? wager : withGuests(wager, choices, draft.you)
+  const you = draft.you === null ? undefined : named.participants[draft.you]
   const account = useAccount()
   const username = hasAccount(account) ? account.username : ''
-  const problems = you ? problemsOfGuests(wager, you, username) : []
+  const problems =
+    you && wagers.data
+      ? [
+          ...problemsOfGuests(named, you, username),
+          ...problemsOfNewGuests(choices, draft.you!, known),
+        ]
+      : []
   const changes = changesBy(before, wager)
   const happened = wager.outcomes.find(o => o.id === wager.resolvedOutcomeId)
 
   const save = (event: FormEvent) => {
     event.preventDefault()
     setAsked(true)
-    if (!you || problems.length > 0 || problemOfDays(draft)) return
+    if (!you || !wagers.data || problems.length > 0 || problemOfDays(draft)) return
     void run(async () => {
       setEarlier(null)
-      const body = { key: draft.key, ...toNewWager(wager, you, draft) }
+      const body = { key: draft.key, ...toNewWager(named, you, draft) }
       const claim = await saveOnce('wager', draft.key, () =>
         asUser(call('post', '/wagers', { body }))
       )
@@ -178,6 +202,29 @@ function SaveForm({
           ))}
         </div>
       </fieldset>
+      {wagers.error && (
+        <div className="space-y-3">
+          <ErrorText>{wagers.error}</ErrorText>
+          <Button onClick={wagers.retry}>{t('Try again')}</Button>
+        </div>
+      )}
+      {you && known.length > 0 && (
+        <section aria-label={t('The others')} className="space-y-4">
+          {wager.participants.map(
+            (person, i) =>
+              i !== draft.you && (
+                <GuestChoiceFields
+                  key={person.id}
+                  name={nameOf(wager, person)}
+                  choice={choices[i]}
+                  known={known}
+                  taken={named.participants.filter((_, j) => j !== i).map(p => p.name)}
+                  onChange={choice => change({ guests: { ...draft.guests, [i]: choice } })}
+                />
+              )
+          )}
+        </section>
+      )}
       {changes && (
         <section aria-label={t('Rounding')} className="space-y-1 text-sm text-gray-700">
           <p>
@@ -223,7 +270,7 @@ function SaveForm({
         </SavedBefore>
       )}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <Button submit look="primary">
+        <Button submit look="primary" isBlocked={!wagers.data}>
           {busy ? t('Saving…') : t('Save')}
         </Button>
         <Link to="wager" suffix={hash} className="text-sm font-medium text-blue-700 underline">

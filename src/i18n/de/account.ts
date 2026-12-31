@@ -538,6 +538,14 @@ const account = {
   'Which one are you?': 'Wer davon bist du?',
   'The others become guests: they need no account, and you say what happened. You can only save a wager in which you take part.':
     'Die anderen werden Gäste: Sie brauchen kein Konto, und du sagst, was passiert ist. Du kannst nur eine Wette speichern, an der du beteiligt bist.',
+  'The others': 'Die anderen',
+  'Who is {name}?': 'Wer ist {name}?',
+  'A new guest': 'Ein neuer Gast',
+  'Your guests': 'Deine Gäste',
+  'Your last wager with them: {text}': 'Eure letzte Wette: {text}',
+  'Name of the new guest': 'Name des neuen Gasts',
+  'You have a guest called {name} already. Choose them in the list, or type another name.':
+    'Du hast schon einen Gast namens {name}. Wähle ihn in der Liste oder gib einen anderen Namen ein.',
   Rounding: 'Rundung',
   'Your account keeps two decimals. This is rounded for {names}, as you see above.':
     'Dein Konto speichert zwei Nachkommastellen. Das ist für {names} gerundet, wie du oben siehst.',

@@ -116,6 +116,34 @@ test.describe('Calculator and account', () => {
     )
   })
 
+  test('somebody in the wager can be a guest from before, or a new one with the same name', async ({
+    page,
+    address,
+  }) => {
+    await signUp(page, address)
+    const saveAs = async (choose?: () => Promise<void>) => {
+      await page.goto('/')
+      await page.goto(SHARED)
+      await link(page, 'Save to my account').click()
+      await person(page, 'Baani').click()
+      await choose?.()
+      await button(page, 'Save').click()
+      await expect(title(page)).toHaveText('Who wins?')
+    }
+    await saveAs()
+    await saveAs(async () => {
+      const artem = page.getByRole('combobox', { name: 'Who is Artem?' })
+      await expect(artem.getByRole('option', { selected: true })).toHaveText('Artem')
+      await expect(page.getByText('Your last wager with them: Who wins?').first()).toBeVisible()
+      await artem.selectOption('A new guest')
+      await expect(page.getByLabel('Name of the new guest')).toHaveValue('Artem 2')
+      await page.getByLabel('Name of the new guest').fill('Artem from work')
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    })
+    await expect(page.getByRole('main')).toContainText('Artem from work')
+    await expect(page.getByRole('main')).toContainText('Chau')
+  })
+
   test('a prediction from a piece of paper counts from its day', async ({ page, address }) => {
     await signUp(page, address)
     await page.goto('/new')

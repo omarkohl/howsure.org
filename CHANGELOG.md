@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - “Another day” for a number that is older, for example from a piece of paper: in a new prediction or wager with guests, in “Update”, and when you save a wager of the calculator. There, you also say since when the result is known, so an old wager can count for your own score. Whoever sees such a number also sees when it was entered
+- When you save a wager of the calculator, you choose for each of the others which of your guests that is, or make a new guest. Before, whoever had the name of a guest became that guest
 - API: `madeAt` in each change of a claim says when it was made. It replaces `waited`
 
 ### Changed

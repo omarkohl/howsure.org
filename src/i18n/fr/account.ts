@@ -542,6 +542,14 @@ const account = {
   'Which one are you?': 'Qui es-tu ?',
   'The others become guests: they need no account, and you say what happened. You can only save a wager in which you take part.':
     'Les autres participent sans compte : inutile d’en avoir un, et c’est toi qui dis ce qui s’est passé. Tu ne peux enregistrer qu’un pari auquel tu participes.',
+  'The others': 'Les autres',
+  'Who is {name}?': 'Qui est {name} ?',
+  'A new guest': 'Une nouvelle personne',
+  'Your guests': 'Personnes sans compte que tu connais déjà',
+  'Your last wager with them: {text}': 'Votre dernier pari : {text}',
+  'Name of the new guest': 'Nom de la nouvelle personne',
+  'You have a guest called {name} already. Choose them in the list, or type another name.':
+    'Tu as déjà quelqu’un sans compte qui s’appelle {name}. Choisis cette personne dans la liste ou saisis un autre nom.',
   Rounding: 'Arrondi',
   'Your account keeps two decimals. This is rounded for {names}, as you see above.':
     'Ton compte garde deux décimales. C’est arrondi pour {names}, comme tu le vois ci-dessus.',
