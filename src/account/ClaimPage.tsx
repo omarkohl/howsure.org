@@ -51,6 +51,7 @@ import { forgetClaim } from './keepCopy'
 import { LeaveDialog, YouHaveLeft } from './Leaving'
 import InviteForm from './InviteForm'
 import KindLine from './KindLine'
+import { WhoSeesIt } from './SeenBy'
 import { mark, paysInWords, transferInWords } from './payments'
 import { CopyDialog, WhereTheLogIs, type Copied } from './MyCopy'
 import type { OnMark } from './PaymentsNow'
@@ -88,7 +89,7 @@ import PublicLink, { type LinkChange } from './PublicLink'
 import PublicLinkForm from './PublicLinkForm'
 import ShareForm, { type Part } from './ShareForm'
 import SharedWith, { type SharedGroup } from './SharedWith'
-import { canShare, logsSeen, updateName, whoSeesClaim, onlyYouSeeIt } from './sharing'
+import { canShare, logsSeen, updateName, onlyYouSeeIt } from './sharing'
 import RoundDialog, { type AskedAction } from './RoundDialog'
 import { useShortcuts } from './shortcuts'
 import { Button, ErrorText, Page } from '../ui'
@@ -748,7 +749,7 @@ function ClaimView({
                   <ProposalBadge state={stateOf(claim, proposal)} />{' '}
                 </>
               )}
-              {whoSeesClaim(claim, hasOthers(claim) || claim.waiting !== null)}
+              <WhoSeesIt claim={claim} />
               {!claim.result &&
                 claim.expectedOn &&
                 ` · ${t('Known by {day}', { day: formatDay(claim.expectedOn) })}`}

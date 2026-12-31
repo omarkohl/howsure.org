@@ -1276,6 +1276,9 @@ Whoever has the link of a claim reads it without an account, for example Paul, a
   No usernames, pictures, groups, votes, or who is a guest.
 - **Notes** are only in it if the user wants that, and only while nobody else with an account takes part.
 - **While a round waits** (the link was there before), only the text is in it.
+- **A reminder**: in all lists, whatever others can read too has a picture: a globe with a public link, else people if a group
+  sees the wager or the log of the user (`seenBy` in `ClaimSummary`). To take part in a wager does not count, as everybody in it
+  knows that. The page and the details beside the table say it in words too.
 - **Copied at once**: the click that makes or replaces a link also copies it (`clipboard.ts`). If the others have to agree, there is none yet
   at that click, and nobody gets something into their clipboard unasked: the page says that it is in "Details".
 - **The page** is `/public#<token>`. The token is after the `#`, so it is in no log, and goes to `POST /links/lookup` in the

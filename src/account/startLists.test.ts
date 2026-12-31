@@ -7,7 +7,13 @@ import { account } from './table/people'
 const claim = (id: string, usernames: string[], rest: Partial<ClaimSummary> = {}) =>
   ({
     ...{ id, text: id, usernames, others: usernames, invited: [], expectedOn: null, result: null },
-    ...{ stakes: usernames.length > 0 ? 'eur' : null, proposals: [], waiting: false, left: false },
+    ...{
+      stakes: usernames.length > 0 ? 'eur' : null,
+      proposals: [],
+      waiting: false,
+      left: false,
+      seenBy: null,
+    },
     ...rest,
   }) as unknown as ClaimSummary
 const known = (knownOn: string) => ({ result: { knownOn } }) as Partial<ClaimSummary>

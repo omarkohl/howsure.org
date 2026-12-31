@@ -319,6 +319,7 @@ describe('the calculator with an account', () => {
       hasBet: true,
       shared: false,
       left: false,
+      seenBy: null,
       proposals: [],
     })
     const who = (name: string) => screen.findByRole('combobox', { name: `Who is ${name}?` })

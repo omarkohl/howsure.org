@@ -706,6 +706,7 @@ const wager = {
   'Somebody who takes part has replaced or ended it, or somebody new takes part. Ask whoever sent it to you for a new one.':
     'Alguien que participa lo ha cambiado o terminado, o participa alguien nuevo. Pide uno nuevo a quien te lo envió.',
   'Anybody with the link sees it': 'Lo ve cualquiera con el enlace',
+  'Groups see it': 'Lo ven grupos',
   'You can only read this. The page always shows the present state.':
     'Solo puedes leer esto. La página muestra siempre el estado actual.',
   'What is HowSure?': '¿Qué es HowSure?',

@@ -21,7 +21,7 @@ const wager = (text: string, people: (string | null)[], more = {}): ClaimSummary
   others: people.map((username, i) => (username === null ? `Guest ${i + 1}` : username)),
   usernames: people,
   invited: [],
-  ...{ waiting: false, hasBet: true, shared: false, left: false },
+  ...{ waiting: false, hasBet: true, shared: false, left: false, seenBy: null },
   proposals: [],
   bets: [],
   outcomes: [

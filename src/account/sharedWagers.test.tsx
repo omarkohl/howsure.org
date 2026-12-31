@@ -418,7 +418,7 @@ describe('the question who sees a wager', () => {
         invited: [],
         waiting: false,
       },
-      ...{ result: null, payout: null, updatedAt: STARTED, left: false, bets: [] },
+      ...{ result: null, payout: null, updatedAt: STARTED, left: false, seenBy: null, bets: [] },
       ...{ hasBet: true, shared: true, createdAt: STARTED },
       proposals: [{ kind: 'share', disputed: false, voted }],
     })

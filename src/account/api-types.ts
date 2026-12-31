@@ -4599,6 +4599,12 @@ export interface components {
       shared: boolean
       /** @description The user has left the wager */
       left: boolean
+      /**
+       * @description Who can read it beside those who take part: `public` with a public link, else `groups` if a group sees the
+       *     wager or the log of the user. Null for nobody.
+       * @enum {unknown}
+       */
+      seenBy: 'public' | 'groups' | null
       proposals: {
         kind: components['schemas']['ProposalKind']
         /** @description Somebody does not agree */

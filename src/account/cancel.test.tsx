@@ -280,6 +280,7 @@ describe('the start page', () => {
 
       shared: true,
       left: false,
+      seenBy: null,
     },
     proposals: [{ kind: 'cancel', disputed: false, voted }],
   })

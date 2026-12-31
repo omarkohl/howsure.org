@@ -46,6 +46,8 @@ export interface Row {
   score: number | null
   /** Of all, the user too. Empty before the start and for a prediction */
   bets: Bet[]
+  /** Who else can read what the user takes part in. Null also for what a group shows them */
+  seenBy: ClaimSummary['seenBy']
   /** Those of the user which see it */
   groups: { id: string; name: string }[]
 }

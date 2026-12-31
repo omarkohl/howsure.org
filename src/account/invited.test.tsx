@@ -42,6 +42,7 @@ const wager = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
 
     shared: false,
     left: false,
+    seenBy: null,
     proposals: [],
     bets: [],
   },
@@ -221,6 +222,7 @@ describe('a round that waits', () => {
       invited: [],
       shared: true,
       left: false,
+      seenBy: null,
       proposals: [],
     }),
   ]
@@ -274,6 +276,7 @@ describe('a proposed result', () => {
         waiting: false,
         shared: true,
         left: false,
+        seenBy: null,
         others: ['Tom'],
         usernames: [null],
         invited: [],

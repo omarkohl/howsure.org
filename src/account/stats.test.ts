@@ -62,7 +62,15 @@ describe('somebody else', () => {
     ...{ id, text: id, isWager: true, isMine: false, people: [], numbers: [], expectedOn: null },
     outcomes: ['Yes', 'No'].map((label, i) => ({ id: i + 1, label })),
     result: { outcome, knownOn: '2026-12-01', knownAt },
-    ...{ waiting: false, invited: [], left: false, state: null, isDue: false, groups: [] },
+    ...{
+      waiting: false,
+      invited: [],
+      left: false,
+      seenBy: null,
+      state: null,
+      isDue: false,
+      groups: [],
+    },
     ...{ payout: null, stakes: 'eur', score: null, bets },
   })
 
@@ -194,7 +202,15 @@ describe('the summary', () => {
 
 const ROW: Row = {
   ...{ id: '', text: '', isWager: false, isMine: true, people: [], outcomes: [], numbers: [] },
-  ...{ expectedOn: null, waiting: false, invited: [], left: false, state: null, isDue: false },
+  ...{
+    expectedOn: null,
+    waiting: false,
+    invited: [],
+    left: false,
+    seenBy: null,
+    state: null,
+    isDue: false,
+  },
   ...{ payout: null, stakes: null, score: null, bets: [], groups: [] },
   result: { outcome: null, knownOn: '2026-12-01' },
 }
@@ -211,7 +227,7 @@ it('filters like the table', () => {
   expect(find('after:2026-12-02')).toEqual([])
   // The list knows more, and what the user has left counts too
   const group = { id: 'CHOIR', name: 'Choir' }
-  const row = { ...ROW, id: old.id, groups: [group], left: true }
+  const row = { ...ROW, id: old.id, groups: [group], left: true, seenBy: null }
   expect(find('group:choir', [row])).toEqual([old])
 })
 

@@ -192,6 +192,42 @@ func TestEachCanEndAPublicLink(t *testing.T) {
 	}
 }
 
+func TestTheListsSayWhoElseSeesAClaim(t *testing.T) {
+	s := newSite(t)
+	omar, devi, eve := s.user("omar"), s.user("devi"), s.user("eve")
+	seenBy := func(b *browser, kind, want string) {
+		t.Helper()
+		list := b.list(kind, "open")
+		if len(list) != 1 {
+			t.Fatalf("%d %s", len(list), kind)
+		}
+		got := ""
+		if by := list[0].SeenBy; by != nil {
+			got = *by
+		}
+		if got != want {
+			t.Errorf("%s: seen by %q, not %q", kind, got, want)
+		}
+	}
+	g := s.groupOf(omar, eve)
+	c := omar.create(rain)
+	seenBy(omar, "predictions", "")
+	omar.share(c, g).claim(t)
+	seenBy(omar, "predictions", "groups")
+	c = omar.propose(c, askLink).claim(t)
+	seenBy(omar, "predictions", "public") // more than the group
+	omar.send("DELETE", linkPath(c), "").claim(t)
+	seenBy(omar, "predictions", "groups")
+
+	w := s.wagerOf(omar, devi)
+	seenBy(omar, "wagers", "")
+	w = omar.propose(w, askLink).claim(t)
+	seenBy(omar, "wagers", "") // Devi has not agreed yet
+	w = devi.vote(w, w.Proposals[0].ID, true).claim(t)
+	seenBy(omar, "wagers", "public")
+	seenBy(devi, "wagers", "public")
+}
+
 func TestAPublicLinkEndsWhenSomebodyComes(t *testing.T) {
 	s := newSite(t)
 	omar, devi, eve := s.user("omar"), s.user("devi"), s.user("eve")

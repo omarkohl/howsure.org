@@ -17,6 +17,7 @@ import { DELETED, formatDay, inWords, resultInWords } from './claims'
 import DueBadge from './DueBadge'
 import KindBadge from './KindBadge'
 import ProposalBadge from './ProposalBadge'
+import { SeenByIcon } from './SeenBy'
 import { againstGuess, blindGuess, comparedToGuess, formatScore } from './score'
 
 interface Column {
@@ -245,7 +246,12 @@ export default function ClaimTable({
                   className={`block min-w-40 px-3 py-3 wrap-anywhere text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset lg:px-4 ${isCompared ? 'max-w-96' : ''}`}
                 >
                   <span className="line-clamp-3">{row.text}</span>
-                  {!row.isWager && <KindBadge isWager={false} />}
+                  {(!row.isWager || row.seenBy) && (
+                    <span className="flex items-center gap-1.5">
+                      {!row.isWager && <KindBadge isWager={false} />}
+                      <SeenByIcon by={row.seenBy} />
+                    </span>
+                  )}
                 </Link>
               </th>
               {columns.map(({ sort, cell, short }) => (

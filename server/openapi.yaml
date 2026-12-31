@@ -2951,6 +2951,7 @@ components:
         - hasBet
         - shared
         - left
+        - seenBy
         - proposals
         - bets
       additionalProperties: false
@@ -3014,6 +3015,11 @@ components:
           type: boolean
           description: Somebody else with an account takes part, so nobody can set the result alone.
         left: { type: boolean, description: The user has left the wager }
+        seenBy:
+          description: |
+            Who can read it beside those who take part: `public` with a public link, else `groups` if a group sees the
+            wager or the log of the user. Null for nobody.
+          enum: [public, groups, null]
         proposals:
           type: array
           items:

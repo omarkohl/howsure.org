@@ -37,6 +37,7 @@ const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
 
     shared: false,
     left: false,
+    seenBy: null,
     proposals: [],
     bets: [],
   },
@@ -100,6 +101,23 @@ describe('the table with everything', () => {
     expect(names()).toEqual(['We-win'])
     expect(button('Wagers')).toHaveAttribute('aria-pressed', 'true')
     expect(sent(list('predictions'))).toHaveLength(1) // the same claims
+  })
+
+  it.each([1200, 400])('says what others can read too, %i px wide', async width => {
+    setWidth(width)
+    server[list('predictions')] = ok({
+      claims: [
+        claim('It snows', { seenBy: 'public' }),
+        claim('Tom runs', { seenBy: 'groups' }),
+        claim('Private'),
+      ],
+    })
+    await visit('/wagers')
+    const snow = await screen.findByRole('link', { name: /It snows/ })
+    expect(within(snow).getByText('Anybody with the link sees it')).toBeInTheDocument()
+    const tom = screen.getByRole('link', { name: /Tom runs/ })
+    expect(within(tom).getByText('Groups see it')).toBeInTheDocument()
+    expect(screen.getAllByText(/^(Anybody with the link sees it|Groups see it)$/)).toHaveLength(2)
   })
 
   it('narrows by person, day and owner', async () => {
@@ -330,7 +348,15 @@ describe('on a wide screen, everything', () => {
         settlements: [],
         proposals: [],
       },
-      ...{ groups: [], logs: [], result: null, stakes: null, expectedOn: null, takesPart: true },
+      ...{
+        groups: [],
+        logGroups: [{ id: 'G', name: 'Quiz' }],
+        logs: [],
+        result: null,
+        stakes: null,
+        expectedOn: null,
+        takesPart: true,
+      },
       ...{ askAgain: null, link: null },
       may: {
         ...NO_ROUND_WAITS,
@@ -348,6 +374,7 @@ describe('on a wide screen, everything', () => {
     const beside = within(screen.getByRole('complementary', { name: 'Details beside the table' }))
     expect(beside.getByRole('heading', { name: 'It snows' })).toBeVisible()
     expect(await beside.findByText('At the station')).toBeVisible()
+    expect(beside.getByText('Only you and Quiz see it')).toBeVisible()
     expect(screen.getByRole('row', { name: /^It snows/ })).toHaveAttribute('aria-current', 'true')
 
     // The focus is in the table still

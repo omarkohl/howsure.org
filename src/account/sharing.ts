@@ -1,5 +1,5 @@
 import { listOf, plural, t, type Text } from '../i18n'
-import { isPrivate, isWager, peopleOf, type Claim, type Entry } from './claims'
+import { isPrivate, isWager, peopleOf, type Claim, type ClaimSummary, type Entry } from './claims'
 
 /** What the groups see to which the user shows their own numbers */
 
@@ -29,6 +29,10 @@ export const onlyYouSeeIt = (claim: Claim) =>
   isShared(claim)
     ? t('Only you and {groups} see it', { groups: groupsOf(claim) })
     : t('Only you see it')
+
+/** As in the lists: who can read the claim beside those who take part */
+export const audienceOf = (claim: Claim): ClaimSummary['seenBy'] =>
+  claim.link ? 'public' : claim.groups.length + claim.logGroups.length > 0 ? 'groups' : null
 
 /** Who sees the claim, for its page */
 export const whoSeesClaim = (claim: Claim, hasOthers: boolean): string =>

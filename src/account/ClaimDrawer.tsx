@@ -10,6 +10,7 @@ import type { Row } from './claimQuery'
 import { goToStep, hasActions } from './claimSteps'
 import { formatDay, withoutServer, type Claim } from './claims'
 import KindLine from './KindLine'
+import { WhoSeesIt } from './SeenBy'
 import { fitted, keepDrawerWidth, LEAST, mostOf } from './drawerWidth'
 import { CopyNote } from './notes'
 import { withWaiting } from './outbox'
@@ -164,9 +165,10 @@ function Content({ id, foot }: { id: string; foot: HTMLElement | null }) {
 const Facts = ({ claim }: { claim: Claim }) => (
   <>
     <KindLine claim={claim}>
+      {claim.takesPart && <WhoSeesIt claim={claim} />}
       {!claim.result &&
         claim.expectedOn &&
-        ` ${t('Known by {day}', { day: formatDay(claim.expectedOn) })}`}
+        `${claim.takesPart ? '· ' : ''}${t('Known by {day}', { day: formatDay(claim.expectedOn) })}`}
     </KindLine>
     {claim.details && (
       <p className="mt-3 text-sm wrap-anywhere whitespace-pre-wrap text-gray-900">

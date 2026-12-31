@@ -613,6 +613,8 @@ type Summary struct {
 	HasBet bool `json:"hasBet"`
 	Shared bool `json:"shared"` // somebody else with an account takes part
 	Left   bool `json:"left"`   // the viewer has left it
+	// SeenBy says who can read it beside those who take part: "public", else "groups", else null.
+	SeenBy *string `json:"seenBy"`
 	// Proposals wait for somebody, not always for the viewer.
 	Proposals []store.OpenProposal `json:"proposals"`
 	Bets      []PersonalBet        `json:"bets"`
@@ -661,12 +663,23 @@ func (c *Claims) listOf(tx *store.Tx, viewer int64, wagers bool) ([]Summary, err
 			Waiting:       s.Waits,
 			Shared:        s.Shared,
 			Left:          s.Left,
+			SeenBy:        seenBy(s),
 			Proposals:     s.Proposals,
 			HasBet:        s.HasBet,
 			Bets:          saidIn(s.Bets, viewer),
 		})
 	}
 	return list, nil
+}
+
+func seenBy(s store.Summary) *string {
+	switch {
+	case s.IsPublic:
+		return orNull("public")
+	case s.InGroups:
+		return orNull("groups")
+	}
+	return nil
 }
 
 // NewEntry are the numbers that the user has now, or had at some time before.

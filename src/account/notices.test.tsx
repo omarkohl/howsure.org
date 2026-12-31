@@ -74,7 +74,15 @@ it('shows whoever has not answered at the table, with the wager', async () => {
   const claim = {
     ...{ id: 'RAIN', text: 'It rains', expectedOn: null, others: [], usernames: [], bets: [] },
     ...{ probabilities: [7000, 3000], updatedAt: 1, result: null, stakes: 'eur', payout: null },
-    ...{ score: null, waiting: true, hasBet: false, shared: false, left: false, proposals: [] },
+    ...{
+      score: null,
+      waiting: true,
+      hasBet: false,
+      shared: false,
+      left: false,
+      seenBy: null,
+      proposals: [],
+    },
     outcomes: [
       { id: 1, label: 'Yes' },
       { id: 2, label: 'No' },

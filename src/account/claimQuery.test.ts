@@ -17,6 +17,7 @@ const row = (text: string, rest: Partial<Row> = {}): Row => ({
   result: null,
   waiting: false,
   left: false,
+  seenBy: null,
   state: null,
   isDue: false,
   payout: null,
@@ -39,7 +40,7 @@ const ROWS: Row[] = [
     result: { outcome: 1, knownOn: '2026-09-12' },
     groups: [{ id: 'G', name: 'Quiz night' }],
   }),
-  row('Gone', { isWager: true, left: true }),
+  row('Gone', { isWager: true, left: true, seenBy: null }),
 ]
 const found = (text: string) => ROWS.filter(r => matchesQuery(r, parseQuery(text))).map(r => r.text)
 

@@ -15,6 +15,7 @@ import { today } from './days'
 import DueBadge from './DueBadge'
 import KindBadge from './KindBadge'
 import ProposalBadge from './ProposalBadge'
+import { SeenByIcon } from './SeenBy'
 import { stateInList } from './proposals'
 import { formatScore } from './score'
 import { friendsIn } from './table/people'
@@ -71,9 +72,10 @@ export function ClaimRow({
             <WithoutYou />
           </span>
         )}
-        {hasKind && claim.stakes === null && (
-          <span className="float-right ml-3">
-            <KindBadge isWager={false} />
+        {(claim.seenBy || (hasKind && claim.stakes === null)) && (
+          <span className="float-right ml-3 flex items-center gap-1.5">
+            <SeenByIcon by={claim.seenBy} />
+            {hasKind && claim.stakes === null && <KindBadge isWager={false} />}
           </span>
         )}
         <Row claim={claim} mixed={mixed} hasKind={hasKind} />

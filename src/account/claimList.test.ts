@@ -15,7 +15,15 @@ const claim = (text: string, rest: Partial<ClaimSummary> = {}): ClaimSummary => 
     result: null,
     stakes: null,
   },
-  ...{ payout: null, score: null, waiting: false, hasBet: false, shared: false, left: false },
+  ...{
+    payout: null,
+    score: null,
+    waiting: false,
+    hasBet: false,
+    shared: false,
+    left: false,
+    seenBy: null,
+  },
   proposals: [],
   bets: [],
   outcomes: [
@@ -37,7 +45,7 @@ describe('the lists of the user', () => {
       claim('A', known('2026-02-01')),
       claim('B'),
       claim('C', known('2026-03-01')),
-      claim('D', { left: true }),
+      claim('D', { left: true, seenBy: null }),
     ]
     expect(openOnes(all).map(c => c.text)).toEqual(['B'])
     expect(finishedOnes(all).map(c => c.text)).toEqual(['C', 'A'])
