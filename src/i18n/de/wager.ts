@@ -718,6 +718,13 @@ const wager = {
   'You can only read this. The page always shows the present state.':
     'Du kannst das hier nur lesen. Die Seite zeigt immer den aktuellen Stand.',
   'What is HowSure?': 'Was ist HowSure?',
+  'HowSure is for predictions and friendly wagers on what nobody knows yet.':
+    'HowSure ist für Vorhersagen und Wetten unter Freunden über Dinge, die noch niemand weiß.',
+  'Each person says how likely each answer is, for example 70%. When the result is known, a score shows who was closer to the truth.':
+    'Jede Person sagt, wie wahrscheinlich jede Antwort ist, zum Beispiel 70 %. Wenn das Ergebnis feststeht, zeigt eine Punktzahl, wer näher an der Wahrheit lag.',
+  'In a wager, those who were closer get something from the others: money, or something for fun such as cookies. To say what you really believe is the best choice.':
+    'Bei einer Wette bekommt, wer näher lag, etwas von den anderen: Geld oder etwas zum Spaß wie Kekse. Am besten sagt man, was man wirklich glaubt.',
+  'Short lessons on belief and bets': 'Kurze Lektionen über Überzeugungen und Wetten',
   'Another result is proposed. It counts when all have agreed.':
     'Ein anderes Ergebnis ist vorgeschlagen. Es gilt, wenn alle zugestimmt haben.',
   'A result is proposed. It counts when all have agreed.':

@@ -198,7 +198,7 @@ describe('the public page', () => {
     expect(names.filter(n => /Agree|Update|Resolve|Received|Take part|Log in/.test(n!))).toEqual([])
     expect(
       within(page())
-        .getAllByRole('link')
+        .queryAllByRole('link')
         .map(a => a.getAttribute('href'))
         .filter(href => /user|wagers|groups|guest|join/.test(href!))
     ).toEqual([])
@@ -207,6 +207,22 @@ describe('the public page', () => {
     expect(page()).toHaveTextContent('In the city')
     // A reload keeps both
     expect(window.location.search + window.location.hash).toBe('?view=details')
+  })
+
+  it('says what HowSure is without leaving the page', async () => {
+    server[LOOKUP] = ok(BET)
+    await visit('/public/TOKEN')
+    await heading('It snows')
+    await click('button', 'What is HowSure?')
+    const sheet = within(screen.getByRole('dialog', { name: 'What is HowSure?' }))
+    expect(sheet.getByText(/how likely/)).toBeInTheDocument()
+    expect(sheet.getByRole('link', { name: 'Short lessons on belief and bets' })).toHaveAttribute(
+      'href',
+      '/learn'
+    )
+    expect(window.location.pathname).toBe('/public/TOKEN')
+    await click('button', 'Close')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('still opens the first links, which had the token behind the #', async () => {

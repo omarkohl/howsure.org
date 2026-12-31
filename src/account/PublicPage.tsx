@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { t } from '../i18n'
-import Link from '../Link'
 import { publicTokenFromPath } from '../routes'
 import { Page } from '../ui'
 import Split from '../ui/Split'
@@ -21,6 +20,7 @@ import { useView } from './useView'
 import { usePageTitle } from './usePageTitle'
 import { useWhenVisible } from './useWhenVisible'
 import WagerTable from './WagerTable'
+import WhatIsHowSure from './WhatIsHowSure'
 
 /** How often an open page looks for something new, in ms */
 const LOOK_AGAIN = 60_000
@@ -80,10 +80,10 @@ function Seen({ claim: seen }: { claim: PublicClaim }) {
           claim.expectedOn &&
           ` · ${t('Known by {day}', { day: formatDay(claim.expectedOn) })}`}
       </KindLine>
-      <p className="mt-2 text-sm text-gray-700">
-        {t('You can only read this. The page always shows the present state.')}{' '}
-        <Link to="landing">{t('What is HowSure?')}</Link>
-      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-gray-700">
+        <p>{t('You can only read this. The page always shows the present state.')}</p>
+        <WhatIsHowSure />
+      </div>
       <Folds
         view={view}
         onShow={show}
