@@ -73,7 +73,7 @@ describe('the public link of a claim', () => {
     expect(await screen.findByText('The public link is copied.')).toBeVisible()
     expect(writeText).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/public#TOKEN$/))
     expect(page()).toHaveTextContent('Anybody with the link sees it')
-    expect(await screen.findByRole('button', { name: 'Copy link for everybody' })).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Copy public link' })).toBeVisible()
   })
 
   it('shows the notes only if the user wants it', async () => {
@@ -97,7 +97,7 @@ describe('the public link of a claim', () => {
     await click('button', 'Propose')
     await heading('It snows')
     expect(page()).toHaveTextContent('You propose a public link to this wager')
-    expect(screen.queryByRole('button', { name: /^Copy link/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Copy public link/ })).toBeNull()
     expect(writeText).not.toHaveBeenCalled() // there is none yet
   })
 

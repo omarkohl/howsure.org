@@ -30,8 +30,8 @@ async function linkFor(page: Page, name: string): Promise<string> {
   await page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed'))
   })
-  await button(page, `Copy link for ${name}`).click()
-  return page.getByRole('textbox', { name: `Link for ${name}` }).inputValue()
+  await button(page, `Copy invitation link for ${name}`).click()
+  return page.getByRole('textbox', { name: `Invitation link for ${name}` }).inputValue()
 }
 
 async function takePart(page: Page, yes: string, most: string, why = ''): Promise<void> {
@@ -62,7 +62,7 @@ test('a guest who is added later gets the link by mail, and has an account alrea
   await page.getByRole('textbox', { name: /^Email address of Vic/ }).fill(victorsAddress)
   await button(page, 'Add Vic').click()
   await expect(page.getByText(`on its way to ${victorsAddress}`)).toBeVisible()
-  await expect(button(page, 'Copy link for Vic')).toBeVisible()
+  await expect(button(page, 'Copy guest link for Vic')).toBeVisible()
 
   const mail = await readMail(victorsAddress, 2) // the first one was for the login
   expect(mail.subject).toContain('has a wager with you')
@@ -209,7 +209,7 @@ test('nobody has to take part, and a link ends when it is renewed', async ({
   await signUp(page, address)
   await predict(page, 'It will hail', '30')
   const first = await sendLink(page, 'Baani')
-  await button(page, 'New link for Baani').click()
+  await button(page, 'New invitation link for Baani').click()
   await confirm(page, 'New link')
   await expect(page.getByText('Baani has a new link.')).toBeVisible()
   const second = await linkFor(page, 'Baani')

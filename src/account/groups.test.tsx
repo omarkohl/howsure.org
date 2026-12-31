@@ -167,7 +167,7 @@ describe('the page of a group', () => {
     expect(await screen.findByText(/^There is a new link\./)).toBeVisible()
     expect(screen.getByText(/works for several people until 2 Oct 2096/)).toBeVisible()
     const user = userEvent.setup() // with a clipboard
-    await user.click(button('Copy link for Choir')!)
+    await user.click(button('Copy invitation link for Choir')!)
     expect(await screen.findByText('Copied.')).toBeVisible()
     expect(await navigator.clipboard.readText()).toBe(
       `${window.location.origin}/groups/join#${TOKEN}`
@@ -185,7 +185,7 @@ describe('the page of a group', () => {
     server[GROUP] = ok({ ...ALL, link: { token: TOKEN, expiresAt: 1_790_000_000 } })
     await visit('/groups/CHOIR?view=members')
     expect(await screen.findByRole('button', { name: 'Make a link' })).toBeVisible()
-    expect(button(/^Copy link/)).toBeNull()
+    expect(button(/^Copy invitation link/)).toBeNull()
   })
 
   it('makes somebody an admin after saying that it stays so', async () => {
@@ -486,7 +486,7 @@ describe('an invitation in the app', () => {
     await click('button', 'Invite')
     expect(await screen.findByText(/^The link for Zoe is below/)).toBeVisible()
     expect(sent(INVITE)).toEqual([{ name: 'Zoe' }])
-    expect(button('Copy link for Zoe')).toBeVisible()
+    expect(button('Copy invitation link for Zoe')).toBeVisible()
     expect(button('Send by email to Zoe')).toBeVisible()
   })
 
@@ -523,7 +523,7 @@ describe('an invitation in the app', () => {
     await invite()
     await click('button', 'Invite')
     expect(await screen.findByText('This person wants no mails from here.')).toBeVisible()
-    expect(button('Copy link for Zoe')).toBeVisible()
+    expect(button('Copy invitation link for Zoe')).toBeVisible()
   })
 
   it('can be withdrawn, and shows who has not joined', async () => {

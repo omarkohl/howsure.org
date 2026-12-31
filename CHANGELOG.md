@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - In the menu, “Calculator without saving” is now “Calculator without an account”: you can save from there
 - All that you can do with a prediction or wager now and then is under “More”: also to edit, share, copy, cancel, leave and delete it, which was in “Details” and “Log” before
 - The details beside the table have the buttons of the page
+- The buttons for a link say which one it is: the invitation link, the guest link or the public link
 - A link to the wager calculator has its own title, text and picture in chats, which say what it is and that it needs no account
 - Beside a table, the links for visitors and the language are below the table, and the white sheet keeps its round corner
 - The list of currencies is wider and longer. On a phone, the keyboard comes only if you tap the search

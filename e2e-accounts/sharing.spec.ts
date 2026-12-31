@@ -78,8 +78,10 @@ test('a wager that a group sees, for which all in it agree', async ({
   await page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed'))
   })
-  await button(page, 'Copy link for Baani').click()
-  const invitation = await page.getByRole('textbox', { name: 'Link for Baani' }).inputValue()
+  await button(page, 'Copy invitation link for Baani').click()
+  const invitation = await page
+    .getByRole('textbox', { name: 'Invitation link for Baani' })
+    .inputValue()
   await expect(main(page)).toContainText(`Participants and ${GROUP} see it`)
 
   // The group sees only that it waits

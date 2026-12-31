@@ -29,7 +29,7 @@ async function catchCopies(page: Page): Promise<void> {
 const copied = (page: Page) => page.evaluate(() => (window as unknown as { copied: string }).copied)
 async function copyLink(page: Page): Promise<string> {
   await openPart(page, 'Details')
-  await button(page, 'Copy link for everybody').click()
+  await button(page, 'Copy public link').click()
   await expect(page.getByText('Copied.', { exact: true })).toBeVisible()
   return copied(page)
 }

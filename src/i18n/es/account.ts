@@ -478,7 +478,8 @@ const account = {
   'Not taking part': 'No participa',
   'The link works until {time}.': 'El enlace funciona hasta el {time}.',
   'You see the link when there is a connection.': 'Verás el enlace cuando haya conexión.',
-  'New link for {label}': 'Nuevo enlace para {label}',
+  'New invitation link for {label}': 'Nuevo enlace de invitación para {label}',
+  'New invitation link': 'Nuevo enlace de invitación',
   'Withdraw the invitation of {label}': 'Retirar la invitación de {label}',
   'Start a new one': 'Empezar una nueva',
 

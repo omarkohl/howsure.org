@@ -44,13 +44,7 @@ export default function PublicLink({
                 })}{' '}
             {t('It ends if somebody else with an account comes to take part.')}
           </p>
-          <InviteLink
-            key={link.token}
-            label={t('everybody')}
-            token={link.token}
-            to="public"
-            isForMany
-          />
+          <InviteLink key={link.token} token={link.token} to="public" isForMany />
           {!isCopy && (
             <div className="flex flex-wrap gap-x-4">
               <Button look="quiet" onClick={() => setAsked('renew')}>

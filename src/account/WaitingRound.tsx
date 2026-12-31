@@ -231,10 +231,10 @@ function Invited({
           {(isOpen || hasRoom) && (
             <Button
               look="quiet"
-              name={t('New link for {label}', { label: name })}
+              name={t('New invitation link for {label}', { label: name })}
               onClick={() => onAction({ kind: 'renew', invitation })}
             >
-              {t('New link')}
+              {t('New invitation link')}
             </Button>
           )}
           {isOpen && canWithdraw && (

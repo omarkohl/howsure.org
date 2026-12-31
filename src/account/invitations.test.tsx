@@ -336,21 +336,21 @@ describe('a wager that waits for people', () => {
     vi.stubGlobal('navigator', Object.assign(navigator, { clipboard: { writeText } }))
     const share = vi.fn(async () => {})
     await visit('/wagers/RAIN')
-    await click('Copy link for Bo')
+    await click('Copy invitation link for Bo')
     expect(writeText).toHaveBeenCalledWith(`${location.origin}/join#TOKENOFBO`)
     expect(await screen.findByText('Copied.')).toBeVisible()
-    expect(screen.queryByRole('button', { name: /^Share link/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Share invitation link/ })).toBeNull()
 
     cleanup()
     Object.assign(navigator, { share })
     await visit('/wagers/RAIN')
-    await click('Share link for Bo')
+    await click('Share invitation link for Bo')
     expect(share).toHaveBeenCalledWith({ url: `${location.origin}/join#TOKENOFBO` })
     Object.assign(navigator, { share: undefined })
 
     writeText.mockRejectedValueOnce(new Error('not allowed'))
-    await click('Copy link for Bo')
-    expect(await screen.findByRole('textbox', { name: 'Link for Bo' })).toHaveValue(
+    await click('Copy invitation link for Bo')
+    expect(await screen.findByRole('textbox', { name: 'Invitation link for Bo' })).toHaveValue(
       `${location.origin}/join#TOKENOFBO`
     )
   })
@@ -370,7 +370,7 @@ describe('a wager that waits for people', () => {
     await visit('/wagers/RAIN')
     expect(await screen.findByText(/This is from .* and can be out of date/)).toBeVisible()
     expect(await now()).toHaveTextContent('You see the link when there is a connection.')
-    for (const name of [/^Copy/, /^Start/, /^Withdraw/, /^Invite/, /^New link/]) {
+    for (const name of [/^Copy/, /^Start/, /^Withdraw/, /^Invite/, /^New invitation link/]) {
       expect(screen.queryByRole('button', { name })).toBeNull()
     }
   })
@@ -390,12 +390,14 @@ describe('a wager that waits for people', () => {
     }
     server['POST /api/claims/RAIN/invitations/2'] = ok(renewed)
     await visit('/wagers/RAIN')
-    await click('New link for emil')
-    expect(await screen.findByRole('button', { name: 'Copy link for emil' })).toBeVisible()
+    await click('New invitation link for emil')
+    expect(
+      await screen.findByRole('button', { name: 'Copy invitation link for emil' })
+    ).toBeVisible()
     expect(sent('POST /api/claims/RAIN/invitations/2')).toEqual([{ version: 4 }])
     // The one of Bo still works, so the user has to know what happens to it
     server['POST /api/claims/RAIN/invitations/1'] = ok(WAITING)
-    await click('New link for Bo')
+    await click('New invitation link for Bo')
     expect(await dialog()).toHaveTextContent('The old link stops working')
     await confirm('New link')
     await waitFor(() => expect(sent('POST /api/claims/RAIN/invitations/1')).toHaveLength(1))
@@ -459,7 +461,7 @@ describe('a wager that waits for people', () => {
     ])
     // The link is there at once, for later
     expect(await screen.findByRole('region', { name: 'Gustav can join later' })).toBeVisible()
-    expect(await screen.findByRole('button', { name: 'Copy link for Gustav' })).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Copy guest link for Gustav' })).toBeVisible()
     expect(sent('POST /api/links/mail')).toEqual([])
   })
 
@@ -505,7 +507,9 @@ describe('a wager that waits for people', () => {
     await userEvent.type(field(/^Email address of Gustav/), 'gustav@example.org')
     await click('Add Gustav')
     expect(await screen.findByText(/on its way to gustav@example.org/)).toBeVisible()
-    expect(await screen.findByRole('button', { name: 'Copy link for Gustav' })).toBeVisible()
+    expect(
+      await screen.findByRole('button', { name: 'Copy invitation link for Gustav' })
+    ).toBeVisible()
     expect(sent('POST /api/claims/RAIN/invitations')[0]).toMatchObject({
       ...{ kind: 'email', text: 'gustav@example.org', name: 'Gustav' },
     })
@@ -667,7 +671,7 @@ describe('a wager that waits for people', () => {
     server[ANSWER] = 'offline'
     await userEvent.click(button('Save'))
     expect(await screen.findByText(/Your last numbers are not sent yet/)).toBeVisible()
-    expect(button('Copy link for Bo')).toBeVisible() // the page has the present state
+    expect(button('Copy invitation link for Bo')).toBeVisible() // the page has the present state
     for (const name of [/^Start/, /^Withdraw the invitation/]) {
       expect(screen.queryByRole('button', { name })).toBeNull()
     }
@@ -948,7 +952,7 @@ describe('a wager that waits for people', () => {
       'BaaniReady, numbers hidden',
       expect.stringMatching(/^You10% YesBets up to 5\.00 €Ready\. Only you see this/),
     ])
-    for (const name of [/^Copy/, /^Start/, /^Withdraw/, /^Invite/, /^New link/]) {
+    for (const name of [/^Copy/, /^Start/, /^Withdraw/, /^Invite/, /^New invitation link/]) {
       expect(screen.queryByRole('button', { name })).toBeNull()
     }
     await click('Do not take part any more')

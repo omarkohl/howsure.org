@@ -63,8 +63,8 @@ test('a guest gets an account and finds the old bets there', async ({
   await page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed'))
   })
-  await button(page, 'Copy link for Nora').click()
-  const link = await page.getByRole('textbox', { name: 'Link for Nora' }).inputValue()
+  await button(page, 'Copy guest link for Nora').click()
+  const link = await page.getByRole('textbox', { name: 'Guest link for Nora' }).inputValue()
 
   const nora = await openDevice()
   const username = await signUp(nora, `nora-${address}`)
@@ -105,8 +105,8 @@ test('the link for a guest goes to the wrong person, who says so', async ({
   await page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed'))
   })
-  await button(page, 'Copy link for Nora').click()
-  const link = await page.getByRole('textbox', { name: 'Link for Nora' }).inputValue()
+  await button(page, 'Copy guest link for Nora').click()
+  const link = await page.getByRole('textbox', { name: 'Guest link for Nora' }).inputValue()
 
   const bob = await openDevice()
   await signUp(bob, `bob-${address}`)

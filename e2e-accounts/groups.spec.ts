@@ -29,8 +29,8 @@ async function newLink(page: Page, group: string): Promise<string> {
   await page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed'))
   })
-  await button(page, `Copy link for ${group}`).click()
-  return page.getByRole('textbox', { name: `Link for ${group}` }).inputValue()
+  await button(page, `Copy invitation link for ${group}`).click()
+  return page.getByRole('textbox', { name: `Invitation link for ${group}` }).inputValue()
 }
 
 /** As in offline.spec.ts */

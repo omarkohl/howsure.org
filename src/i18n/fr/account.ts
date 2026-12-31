@@ -488,7 +488,8 @@ const account = {
   'The link works until {time}.': 'Le lien fonctionne jusqu’au {time}.',
   'You see the link when there is a connection.':
     'Tu verras le lien quand il y aura une connexion.',
-  'New link for {label}': 'Nouveau lien pour {label}',
+  'New invitation link for {label}': 'Nouveau lien d’invitation pour {label}',
+  'New invitation link': 'Nouveau lien d’invitation',
   'Withdraw the invitation of {label}': 'Retirer l’invitation de {label}',
   'Start a new one': 'En commencer une nouvelle',
 

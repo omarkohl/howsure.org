@@ -11,6 +11,6 @@ export async function linkOfNewGroup(page: Page, name: string): Promise<string> 
   await page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error('not allowed'))
   })
-  await click(`Copy link for ${name}`)
-  return page.getByRole('textbox', { name: `Link for ${name}` }).inputValue()
+  await click(`Copy invitation link for ${name}`)
+  return page.getByRole('textbox', { name: `Invitation link for ${name}` }).inputValue()
 }
