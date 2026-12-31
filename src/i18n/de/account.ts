@@ -17,8 +17,8 @@ const account = {
     'Was gelöscht wurde, zählt nicht mehr, auch nicht in früheren Monaten.',
   '{username} logs in with {email} now, and is logged out on all devices.':
     '{username} meldet sich jetzt mit {email} an und ist auf allen Geräten abgemeldet.',
-  'The notice to the old address could not be sent.':
-    'Die Nachricht an die alte Adresse konnte nicht verschickt werden.',
+  'The notice to the old address has not gone out yet.':
+    'Die Nachricht an die alte Adresse ist noch nicht verschickt.',
   'Somebody has lost their mailbox': 'Jemand hat das Postfach verloren',
   '{username} gets the address {email}.': '{username} bekommt die Adresse {email}.',
   'Whoever has the new address gets the whole account, with all private predictions. First make sure who is asking, and that the address is right: let them write to you from it, and call them.':

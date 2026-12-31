@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
-	"log/slog"
 	"strings"
 	"time"
 
@@ -107,24 +106,19 @@ func (a *Auth) SendLink(ctx context.Context, user store.User, address, client st
 				language = mail.Language(owner.Language)
 			}
 		}
-		return tx.AddLinkMail(user.ID, address, hash(token), now)
+		if err := tx.AddLinkMail(user.ID, address, hash(token), now); err != nil || isSilent {
+			return err
+		}
+		// Nobody waits for it: with an answer only after the mail, its duration would tell who has an account
+		m := outgoing(store.LinkMail, linkMail(address, user.Username, a.baseURL, token, l, language), now.Add(linkLife))
+		m.LinkHash, m.UserID = hash(token), user.ID
+		_, err = tx.AddOutgoing(m, now)
+		return err
 	})
-	if err != nil || isSilent {
+	if err != nil {
 		return err
 	}
-	// In the background: with an answer only after the mail, its duration would tell who has an account
-	ctx = context.WithoutCancel(ctx)
-	a.sending.Go(func() {
-		err := a.mail.Send(ctx, linkMail(address, user.Username, a.baseURL, token, l, language))
-		if err == nil || errors.Is(err, mail.ErrMaybeSent) || errors.Is(err, mail.ErrNoMailbox) {
-			if err != nil {
-				slog.Warn("a mail with a link may be missing", "error", err)
-			}
-			return
-		}
-		undo := a.store.Write(ctx, func(tx *store.Tx) error { return tx.DeleteLinkMail(hash(token)) })
-		slog.Error("a mail with a link was not sent", "error", errors.Join(err, undo))
-	})
+	a.wake(ctx)
 	return nil
 }
 

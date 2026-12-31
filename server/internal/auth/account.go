@@ -181,16 +181,17 @@ func (a *Auth) ConfirmEmailChange(ctx context.Context, user store.User, session,
 		if err := tx.DeleteOtherSessions(user.ID, hash(session)); err != nil {
 			return err
 		}
-		updated, err = a.moveTo(tx, before, c.Email)
+		if updated, err = a.moveTo(tx, before, c.Email); err != nil {
+			return err
+		}
+		now := a.now()
+		_, err = tx.AddOutgoing(outgoing(store.NoticeMail, changedMail(old, a.baseURL, language), now.Add(noticeLife)), now)
 		return err
 	})
 	if err != nil {
 		return updated, err
 	}
-	// The change stands without it
-	if err := a.mail.Send(context.WithoutCancel(ctx), changedMail(old, a.baseURL, language)); err != nil {
-		slog.Error("notice of a changed address not sent", "error", err)
-	}
+	a.wake(ctx)
 	return updated, nil
 }
 
@@ -278,19 +279,28 @@ func (a *Auth) StartEmailChangeByAdmin(ctx context.Context, admin store.User, us
 
 // ChangeEmailByAdmin does the same as ChangeEmailByOperator, with the code that the admin has got.
 func (a *Auth) ChangeEmailByAdmin(ctx context.Context, admin store.User, username, address, id, code string) (updated store.User, notice, err error) {
-	var before store.User
+	var mailID int64
+	var result chan sent
 	err = a.withCode(ctx, purposeAdmin, admin.ID, id, code, func(tx *store.Tx, c store.Confirmation) error {
+		var before store.User
 		if before, updated, err = a.moveFor(tx, username, address); err != nil {
 			return err
 		}
-		return tx.UseConfirmation(c.ID, a.now())
+		now := a.now()
+		m := operatorMail(before.Email, a.baseURL, mail.Language(before.Language))
+		if mailID, err = tx.AddOutgoing(outgoing(store.NoticeMail, m, now.Add(noticeLife)), now); err != nil {
+			return err
+		}
+		result = a.expect(mailID)
+		return tx.UseConfirmation(c.ID, now)
 	})
 	if err != nil {
+		a.waiter(mailID)
 		return updated, nil, err
 	}
-	// The change stands without it
-	ctx = context.WithoutCancel(ctx)
-	return updated, a.mail.Send(ctx, operatorMail(before.Email, a.baseURL, mail.Language(before.Language))), nil
+	a.wake(ctx)
+	// The change stands without it. If it takes long or fails, the admin is told that it has not gone out yet
+	return updated, a.await(mailID, result), nil
 }
 
 func adminMail(address, code, username, baseURL string, language mail.Language) mail.Message {

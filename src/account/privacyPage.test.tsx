@@ -61,7 +61,9 @@ it('says what others in a wager see, and what stays of invitations and blocks', 
   const stored = about('What does the server store?')
   expect(stored).toMatch(/Whether you agree to a proposed result/)
   expect(stored).toMatch(/Whose invitation or proposal it was.*for a day/)
-  expect(stored).toMatch(/An email address that you type there is not stored/)
+  expect(stored).toMatch(
+    /Of an email address that you type there, only a code.*is kept once the mail is sent/
+  )
   expect(stored).toMatch(/Whom you have blocked/)
   expect(stored).toMatch(
     /If you change your username, a code that is made from the old one.*stays for good/

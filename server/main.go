@@ -172,7 +172,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []runner, *aut
 	default:
 		return nil, nil, nil, nil, fmt.Errorf("built app: %w", err)
 	}
-	return withSecurityHeaders(mux), jobs, []runner{invitations, groupInvitations, results, pushes}, logins, nil
+	return withSecurityHeaders(mux), jobs, []runner{logins, invitations, groupInvitations, results, pushes}, logins, nil
 }
 
 // previewOf never fails: the page itself says what is wrong.

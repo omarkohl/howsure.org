@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A slow mail server does not hold up the page any more. A notice about a changed address that fails is tried again, and
+  so are invitations to an email address, also after a restart
 - Dropdowns look like the rest of the app, not as the browser draws them
 - In the table and the statistics, one can search “With” and take several people. It then shows what all of them take part in
 - The wager calculator looks like the form of an account: the table, one card for each person, one slider for two outcomes, and buttons for the amount. Old links go on working. Its head has another color, and above “Share” it says that nothing is saved

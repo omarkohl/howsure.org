@@ -38,13 +38,16 @@ func (t *Tx) LinkMails(sender int64, address string, after, until time.Time) (fr
 	return from, to, err
 }
 
-// RefuseLinkMails is for whoever has got the mail with this token. ErrNotFound: there is none.
+// RefuseLinkMails is for whoever has got the mail with this token. ErrNotFound: there is none. Those that are still on
+// their way to the address do not go out any more.
 func (t *Tx) RefuseLinkMails(tokenHash []byte) error {
 	var address []byte
 	if err := t.one(`SELECT address_hash FROM link_mails WHERE token_hash = ?`, []any{tokenHash}, &address); err != nil {
 		return err
 	}
-	return t.exec(`INSERT INTO refused_addresses (address_hash) VALUES (?) ON CONFLICT DO NOTHING`, address)
+	return errors.Join(
+		t.exec(`INSERT INTO refused_addresses (address_hash) VALUES (?) ON CONFLICT DO NOTHING`, address),
+		t.exec(`DELETE FROM outbox WHERE link_hash IN (SELECT token_hash FROM link_mails WHERE address_hash = ?)`, address))
 }
 
 func (t *Tx) RefusesLinkMails(address string) (refuses bool, err error) {

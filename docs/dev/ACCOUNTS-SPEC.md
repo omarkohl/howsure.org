@@ -1334,10 +1334,14 @@ transaction of that change. It says what has happened and to whom, not how the p
 The goroutines of `reminders` take the rows that wait and decide then, from the settings of the person, the limits and how
 things are by then, whether a mail goes out. A row goes with what it is about: the proposal, the invitation or the claim.
 
-Some mails do not go this way and are not stored. Codes and notices about the security of an account are sent while the
-person waits. A code that could not be sent is an error on the page. Invitations to an email address, which the server
-does not store, are sent beside the request, so that the time of the answer does not tell who has an account. A stop of
-the server can lose one.
+**The outbox:** codes, notices about the security of an account and invitations to an email address are not
+notifications: their text is made at once, saved in `outbox` in the transaction of what causes them, and sent beside the
+request (`server/internal/auth/outbox.go`). A row goes once the mail is sent, or may have arrived, so none goes twice
+(except after a crash in the middle of a send). Codes have their own lanes, so they never wait behind other mails. A
+request for a code waits up to 3 seconds, so that the page can say that it has failed, and then nothing is tried again.
+Everything else is tried again, ever more rarely: a code for 15 minutes, an invitation for a day, a notice for 3 days.
+Invitations are never waited for: the time of the answer would tell who has an account. The command line sends its notice
+itself, as whoever runs it wants to see the result.
 
 ```sql
 CREATE TABLE notifications (

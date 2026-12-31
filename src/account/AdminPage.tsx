@@ -146,7 +146,7 @@ function ChangeForUser({ onStart, onDone }: Told) {
         email: changed.email,
       })
       onDone(
-        changed.told ? done : `${done} ${t('The notice to the old address could not be sent.')}`
+        changed.told ? done : `${done} ${t('The notice to the old address has not gone out yet.')}`
       )
     })
   return (

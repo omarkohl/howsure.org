@@ -8,7 +8,6 @@ import (
 	"crypto/subtle"
 	"errors"
 	"fmt"
-	"log/slog"
 	"math/big"
 	netmail "net/mail"
 	"regexp"
@@ -91,8 +90,14 @@ type Auth struct {
 	links *limiter
 	// For each account that types usernames which nobody has
 	misses *limiter
-	// The mails that nobody waits for
-	sending sync.WaitGroup
+	// Patience is how long a request waits for the send of a code. Tests change it.
+	Patience time.Duration
+	// The mails that are being sent, and the lanes that limit how many at a time
+	sending       sync.WaitGroup
+	codes, others chan struct{}
+	// The requests that wait for a mail, by its id in the outbox
+	mu       sync.Mutex
+	expected map[int64]chan sent
 }
 
 func New(s *store.Store, sender mail.Sender, baseURL string, now func() time.Time) *Auth {
@@ -106,6 +111,11 @@ func New(s *store.Store, sender mail.Sender, baseURL string, now func() time.Tim
 		renames: newLimiter(namesPerAccount, 24*time.Hour),
 		links:   newLimiter(linksPerClient, 24*time.Hour),
 		misses:  newMisses(),
+
+		Patience: patience,
+		codes:    make(chan struct{}, 8),
+		others:   make(chan struct{}, 4),
+		expected: map[int64]chan sent{},
 	}
 }
 
@@ -137,6 +147,8 @@ func (a *Auth) sendCode(ctx context.Context, client string, c store.Confirmation
 	c.ID = rand.Text()
 	c.CodeHash = hash(c.ID + code)
 	c.CreatedAt = now
+	var mailID int64
+	var result chan sent
 	err = a.store.Write(ctx, func(tx *store.Tx) error {
 		toAddress, err := tx.MailsTo(c.Email, now.Add(-time.Hour), now)
 		if err != nil {
@@ -157,20 +169,26 @@ func (a *Auth) sendCode(ctx context.Context, client string, c store.Confirmation
 		if today >= MailsPerDay {
 			return ErrTooManyToday
 		}
-		return tx.AddConfirmation(c)
+		if err := tx.AddConfirmation(c); err != nil {
+			return err
+		}
+		m := outgoing(store.CodeMail, compose(code), now.Add(mailLife))
+		m.ConfirmationID = c.ID
+		if mailID, err = tx.AddOutgoing(m, now); err != nil {
+			return err
+		}
+		result = a.expect(mailID)
+		return nil
 	})
 	if err != nil {
+		a.waiter(mailID)
 		return "", err
 	}
-
-	// The mail goes out even if the browser gives up waiting. Otherwise it would count for the limit
-	// without having been sent.
-	ctx = context.WithoutCancel(ctx)
-	if err := a.mail.Send(ctx, compose(code)); errors.Is(err, mail.ErrMaybeSent) {
-		slog.Warn("a mail with a code may be missing", "error", err)
-	} else if err != nil {
-		undo := a.store.Write(ctx, func(tx *store.Tx) error { return tx.DeleteConfirmation(c.ID) })
-		return "", errors.Join(ErrMail, err, undo)
+	a.wake(ctx)
+	// Its code has to work if it is in the mailbox, or gets there later
+	err = a.await(mailID, result)
+	if err != nil && !errors.Is(err, mail.ErrMaybeSent) && !errors.Is(err, errNotYet) {
+		return "", errors.Join(ErrMail, err)
 	}
 	return c.ID, nil
 }

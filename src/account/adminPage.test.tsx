@@ -86,7 +86,7 @@ it('changes the address of a user with a code to the admin', async () => {
   await userEvent.type(field('Code'), '123456')
   await click('Change address')
   expect(await screen.findByText(/^baani logs in with new@example.org now/)).toHaveTextContent(
-    'The notice to the old address could not be sent.'
+    'The notice to the old address has not gone out yet.'
   )
   expect(sent('POST /api/admin/address/confirm')).toEqual([
     { ...change, confirmation: 'ID', code: '123456' },

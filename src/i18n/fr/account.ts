@@ -17,8 +17,8 @@ const account = {
     'Ce qui a été supprimé ne compte plus, même dans les mois précédents.',
   '{username} logs in with {email} now, and is logged out on all devices.':
     '{username} se connecte maintenant avec {email} et est déconnecté sur tous ses appareils.',
-  'The notice to the old address could not be sent.':
-    'L’avis à l’ancienne adresse n’a pas pu être envoyé.',
+  'The notice to the old address has not gone out yet.':
+    'L’avis à l’ancienne adresse n’est pas encore parti.',
   'Somebody has lost their mailbox': 'Quelqu’un a perdu sa boîte mail',
   '{username} gets the address {email}.': '{username} reçoit l’adresse {email}.',
   'Whoever has the new address gets the whole account, with all private predictions. First make sure who is asking, and that the address is right: let them write to you from it, and call them.':

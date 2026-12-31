@@ -175,7 +175,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             {t(
-              'Whom you invite: the username or the name that you type, with the link, and which account it was if there is one. An email address that you type there is not stored: only a code that is made from it, for 90 days, as there are limits for such mails. This goes with the wager. If somebody does not take part, or has not answered in time, that name stays with the claim until you close the message about it.'
+              'Whom you invite: the username or the name that you type, with the link, and which account it was if there is one. Of an email address that you type there, only a code that is made from it is kept once the mail is sent, for 90 days, as there are limits for such mails. This goes with the wager. If somebody does not take part, or has not answered in time, that name stays with the claim until you close the message about it.'
             )}
           </li>
           <li>
@@ -208,6 +208,11 @@ export default function PrivacyPage() {
           </li>
           <li>
             {t('If you ask for a mail but never log in, your address is deleted after a day.')}
+          </li>
+          <li>
+            {t(
+              'A mail that has not gone out yet, with its address and its text, until it is sent: at most 15 minutes with a code, a day for an invitation to an email address, and three days for a notice.'
+            )}
           </li>
           <li>
             {t(

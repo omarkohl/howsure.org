@@ -31,6 +31,8 @@ import (
 // site is a running server with a clock and a mailbox that the test controls.
 type site struct {
 	push *push.Service
+	// slow holds up each mail until it is closed
+	slow chan struct{}
 	// pushed are the messages to browsers, as "endpoint: body"
 	pushed    []string
 	pushError error
@@ -106,6 +108,9 @@ func (s *site) deliver(_ context.Context, to push.Subscription, message []byte, 
 
 // Send makes the site a mail.Sender.
 func (s *site) Send(_ context.Context, m mail.Message) error {
+	if s.slow != nil {
+		<-s.slow
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.mailError != nil {
