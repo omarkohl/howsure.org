@@ -27,7 +27,7 @@ import {
 import { fillMissingPredictions } from './domain/predictions'
 import { freshWager } from './storage/freshWager'
 import Why from './learn/Why'
-import SaveBar from './account/SaveBar'
+import SaveNote from './account/SaveNote'
 
 const HEADING = 'font-semibold text-gray-900'
 
@@ -184,16 +184,27 @@ function App() {
           </div>
         }
         foot={
-          <ActionBar onOpenFaq={() => openFaq(null)} onReset={handleReset} onShare={handleShare} />
+          <>
+            {__ACCOUNTS__ && <SaveNote wager={wager} />}
+            <ActionBar
+              onOpenFaq={() => openFaq(null)}
+              onReset={handleReset}
+              onShare={handleShare}
+            />
+          </>
         }
       >
-        <h1 tabIndex={-1} className="text-xl font-semibold text-gray-900 focus:outline-none">
-          {t('Wager Calculator')}
-        </h1>
-        <p className="text-gray-700">{t('Betting is a tax on bullshit')}</p>
-        {__ACCOUNTS__ && <SaveBar wager={wager} />}
+        {/* Its own color, as this is a tool beside the pages of an account, which have the same form */}
+        <div className="-mx-4 -mt-5 rounded-t-[1.75rem] bg-blue-50 px-4 pt-5 pb-4 sm:-mx-7 sm:px-7 lg:-mt-7 lg:rounded-tr-none">
+          <h1 tabIndex={-1} className="text-xl font-semibold text-gray-900 focus:outline-none">
+            {t('Wager Calculator')}
+          </h1>
+          <p className="text-gray-700">
+            {__ACCOUNTS__ ? t('Works without an account') : t('Betting is a tax on bullshit')}
+          </p>
+        </div>
 
-        <div className="mt-5 space-y-7">
+        <div className="mt-6 space-y-7">
           <section>
             <h2 className={HEADING}>{t('What do you think will happen?')}</h2>
             <ClaimInput

@@ -13,6 +13,7 @@ const calculator = {
   'This will clear all your data and return the form to its default state. This action cannot be undone.':
     'Das löscht alles, was du eingegeben hast, und beginnt von vorn. Es lässt sich nicht rückgängig machen.',
   Reset: 'Leeren',
+  'Works without an account': 'Geht ohne Konto',
   'Bets at most': 'Setzt höchstens',
   'Open FAQ': 'Häufige Fragen öffnen',
   FAQ: 'Fragen',

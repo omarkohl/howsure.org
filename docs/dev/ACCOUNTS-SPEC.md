@@ -513,7 +513,7 @@ account, take them as a guest and give them the link of the guest. In `POST /wag
 
 ## Calculator and account
 
-- The calculator says "Not saved, only in this link", with "Save to my account" or, without an account,
+- The calculator has a head of its own color ("Works without an account"), as it looks like the form of an account. Above "Share" it says "Not saved, only in this link", with "Save to my account" or, without an account,
   "Log in to save it". A claim says "Saved in your account".
 - `/wager` without a hash leads to `/new` if the browser remembers an account; "Calculator without
   saving" has a hash with a blank wager for that reason. Links with a hash open for everybody.
