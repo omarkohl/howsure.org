@@ -175,7 +175,7 @@ describe('the calculator with an account', () => {
 
   it('opens from the footer, also when it is reset', async () => {
     await visit('/')
-    await goByMenu('Calculator without saving')
+    await goByMenu('Calculator without an account')
     expect(await heading('Wager Calculator')).toBeVisible()
     expect(screen.getAllByText('Not saved, only in this link')[0]).toBeVisible()
     await userEvent.click(button('Reset form'))

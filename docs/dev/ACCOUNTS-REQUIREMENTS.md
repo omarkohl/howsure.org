@@ -42,7 +42,7 @@ default.
 
 - **Navigation** (2026-12-27, before that a bar): no menu bar and no footer. All pages are in a menu behind the own face. The root is
   the table with the friends and the open tasks; the icon at the top left leads there from every page. Whoever is chosen at the
-  table takes part, the user too: without them, it is a bet between guests that they only write down. The calculator is only in the menu then, as "Calculator without saving".
+  table takes part, the user too: without them, it is a bet between guests that they only write down. The calculator is only in the menu then, as "Calculator without an account".
 - **One "New" button** when logged in: claim and own numbers, then "Save" or "Save and bet".
   Without people it stays a personal prediction, with people it becomes a wager. "Make it a wager" on an
   existing prediction opens the same second step.

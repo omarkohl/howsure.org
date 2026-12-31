@@ -218,7 +218,7 @@ const es: Dictionary = {
   'Write to {email} if you have a question, cannot log in any more, or something is wrong.':
     'Escribe a {email} si tienes una pregunta, si ya no puedes iniciar sesión o si algo va mal.',
   'How sure are you?': '¿Cuánta seguridad tienes?',
-  'Calculator without saving': 'Calculadora sin guardar',
+  'Calculator without an account': 'Calculadora sin cuenta',
   'You have no username yet.': 'Aún no tienes nombre de usuario.',
   'You are not logged in.': 'No has iniciado sesión.',
   'Choose a username': 'Elegir un nombre de usuario',

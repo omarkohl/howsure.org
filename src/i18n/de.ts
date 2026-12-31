@@ -217,7 +217,7 @@ const de = {
   'Write to {email} if you have a question, cannot log in any more, or something is wrong.':
     'Schreib an {email}, wenn du eine Frage hast, nicht mehr hineinkommst oder etwas nicht stimmt.',
   'How sure are you?': 'Wie sicher bist du?',
-  'Calculator without saving': 'Rechner ohne Speichern',
+  'Calculator without an account': 'Rechner ohne Konto',
   'You have no username yet.': 'Du hast noch keinen Benutzernamen.',
   'You are not logged in.': 'Du bist nicht angemeldet.',
   'Choose a username': 'Benutzernamen wählen',

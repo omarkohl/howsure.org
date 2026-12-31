@@ -134,7 +134,7 @@ describe('the account page', () => {
       const { answer, arrive } = delayed({ ...OMAR, username: 'omar2' })
       server['PATCH /api/me'] = answer
       await userEvent.type(await field('Username'), '2{Enter}')
-      await goByMenu('Calculator without saving')
+      await goByMenu('Calculator without an account')
       await heading('Wager Calculator')
       const { hash } = window.location
       expect(hash).toMatch(/^#v=2/)
@@ -268,7 +268,7 @@ describe('the account page', () => {
       await visit('/account')
       await askForNewCode()
       await userEvent.keyboard('123456{Enter}')
-      await goByMenu('Calculator without saving')
+      await goByMenu('Calculator without an account')
       await heading('Wager Calculator')
       const { hash } = window.location
       await arrive()

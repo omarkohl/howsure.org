@@ -20,7 +20,7 @@ test.describe('Login', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByRole('heading', { name: `Hello, ${username}` })).toBeVisible()
 
-    await goByMenu(page, 'Calculator without saving')
+    await goByMenu(page, 'Calculator without an account')
     await expect(page.getByRole('heading', { name: 'Wager Calculator', level: 1 })).toBeVisible()
 
     await page.reload()

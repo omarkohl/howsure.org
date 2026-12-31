@@ -83,7 +83,7 @@ export function AccountBar({ current, pages }: { current: RouteId; pages: MenuPa
             {
               to: 'wager',
               suffix: encodeWagerToHash(freshWager()),
-              name: 'Calculator without saving',
+              name: 'Calculator without an account',
             },
           ],
           [

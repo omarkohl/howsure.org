@@ -339,12 +339,12 @@ describe('with accounts', () => {
         'Help',
         'Why all this?',
         'How sure are you?',
-        'Calculator without saving',
+        'Calculator without an account',
         'Account',
         'Accounts and privacy',
         'Contact',
       ])
-      expect(inMenu().getByRole('link', { name: 'Calculator without saving' })).toHaveAttribute(
+      expect(inMenu().getByRole('link', { name: 'Calculator without an account' })).toHaveAttribute(
         'href',
         expect.stringMatching(/^\/wager#v=2&/) // without the hash, it would lead to "New"
       )

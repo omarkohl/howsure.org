@@ -220,7 +220,7 @@ const fr: Dictionary = {
   'Write to {email} if you have a question, cannot log in any more, or something is wrong.':
     'Écris à {email} si tu as une question, si tu ne peux plus te connecter ou si quelque chose ne va pas.',
   'How sure are you?': 'Quelle est ta certitude ?',
-  'Calculator without saving': 'Calculer sans enregistrer',
+  'Calculator without an account': 'Calculer sans compte',
   'You have no username yet.': 'Tu n’as pas encore de nom d’utilisateur.',
   'You are not logged in.': 'Tu n’es pas connecté.',
   'Choose a username': 'Choisir un nom d’utilisateur',

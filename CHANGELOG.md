@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The wager calculator looks like the form of an account: the table, one card for each person, one slider for two outcomes, and buttons for the amount. Old links go on working. Its head has another color, and above “Share” it says that nothing is saved
+- In the menu, “Calculator without saving” is now “Calculator without an account”: you can save from there
 - Beside a table, the links for visitors and the language are below the table, and the white sheet keeps its round corner
 - The list of currencies is wider and longer. On a phone, the keyboard comes only if you tap the search
 - “Made …, received …” is shown for everything that the server got at least a minute later. If it was on another day, only the days are shown

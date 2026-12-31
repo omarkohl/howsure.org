@@ -256,7 +256,7 @@ describe('the page of a group', () => {
     const { answer, arrive } = delayed({ ...ALL, name: 'Good choir' })
     server['PATCH /api/groups/CHOIR'] = answer
     await click('button', 'Save')
-    await goByMenu('Calculator without saving')
+    await goByMenu('Calculator without an account')
     await heading('Wager Calculator')
     const { hash } = window.location
     expect(hash).toMatch(/^#v=2/)

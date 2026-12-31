@@ -159,7 +159,7 @@ test.describe('Calculator and account', () => {
 
   test('a wager that cannot be saved says why', async ({ page, address }) => {
     await signUp(page, address)
-    await goByMenu(page, 'Calculator without saving')
+    await goByMenu(page, 'Calculator without an account')
     await page.getByRole('textbox', { name: 'Claim' }).fill('It will rain')
     await link(page, 'Save to my account').click()
     await expect(page.getByRole('alert').getByRole('listitem')).toHaveText([
@@ -180,7 +180,7 @@ test.describe('Calculator and account', () => {
     await page.goto('/wager')
     await expect(title(page)).toHaveText('What do you think will happen?')
     await expect(page).toHaveURL('/new')
-    await goByMenu(page, 'Calculator without saving')
+    await goByMenu(page, 'Calculator without an account')
     await expect(title(page)).toHaveText('Wager Calculator')
     await page.reload()
     await expect(title(page)).toHaveText('Wager Calculator')
