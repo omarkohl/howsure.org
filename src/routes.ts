@@ -50,6 +50,7 @@ const idFromPath =
 
 export const claimIdFromPath = /* @__PURE__ */ idFromPath('claim')
 export const groupIdFromPath = /* @__PURE__ */ idFromPath('group')
+export const publicTokenFromPath = /* @__PURE__ */ idFromPath('publicClaim')
 
 export function pathFor(route: PageId, base: string): string {
   return `${base}${{ ...ROUTE_SEGMENTS, ...ACCOUNT_SEGMENTS }[route]}`

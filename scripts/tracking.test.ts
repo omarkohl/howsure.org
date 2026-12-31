@@ -73,6 +73,7 @@ describe('trackingScript', () => {
     open('/groups/ABCDEFGH')
     open('/groups/another/')
     open(`/groups/join#${TOKEN}`)
+    open(`/public/${TOKEN}`)
     open('/stats')
     open('/payments')
     open('/reminders')
@@ -88,6 +89,7 @@ describe('trackingScript', () => {
         '/wagers',
         '/groups',
         '/groups/join',
+        '/public',
         '/stats',
         '/payments',
         '/reminders',

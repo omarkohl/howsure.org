@@ -162,13 +162,7 @@ type PublicSettlement struct {
 // Public returns ErrPublicLinkOver if the link does not work.
 func (c *Claims) Public(ctx context.Context, token string) (view PublicView, err error) {
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
-		id, err := tx.ClaimWithPublicLink(token)
-		if errors.Is(err, store.ErrNotFound) {
-			return ErrPublicLinkOver
-		} else if err != nil {
-			return err
-		}
-		found, err := read(tx, id)
+		found, err := withPublicLink(tx, token)
 		if err != nil {
 			return err
 		}
@@ -176,6 +170,17 @@ func (c *Claims) Public(ctx context.Context, token string) (view PublicView, err
 		return nil
 	})
 	return view, err
+}
+
+// withPublicLink returns ErrPublicLinkOver if the link does not work.
+func withPublicLink(tx *store.Tx, token string) (claim, error) {
+	id, err := tx.ClaimWithPublicLink(token)
+	if errors.Is(err, store.ErrNotFound) {
+		return claim{}, ErrPublicLinkOver
+	} else if err != nil {
+		return claim{}, err
+	}
+	return read(tx, id)
 }
 
 // isPublic: in a wager, those with a bet. Otherwise it is the prediction of the owner.

@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
@@ -172,13 +173,60 @@ func TestAPageOfItsOwn(t *testing.T) {
 	}
 }
 
-// The links that anybody can open are in no list.
-func TestSearchEnginesSkipThePublicLinks(t *testing.T) {
-	app, err := Load(fstest.MapFS{"index.html": {Data: []byte("site")}}, origin)
+func TestAPublicLinkSaysWhatIsBehindIt(t *testing.T) {
+	app, err := Load(fstest.MapFS{
+		"index.html":  {Data: []byte("site")},
+		"public.html": {Data: []byte(`{{SITE_URL}}/public{{TOKEN}}|{{TITLE}}|{{TEXT}}|{{TITLE}}`)},
+	}, origin)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for target, want := range map[string]string{"/public": "noindex", "/public/": "noindex", "/": "", "/wager": ""} {
+	const general = "|A prediction or wager, shared with you|See who says what"
+	if got := body(t, request(app, http.MethodGet, "/public/GOOD")); !strings.HasPrefix(got, origin+"/public"+general) {
+		t.Errorf("without previews: %s", got)
+	}
+	text := "Ana: Yes 70%"
+	app.Preview = func(_ context.Context, token string) (string, string, bool) {
+		return `<b>"{{TEXT}}" & {{SITE_URL}}`, text, token == "GOOD"
+	}
+	const title = `&lt;b&gt;&#34;{{TEXT}}&#34; &amp; {{SITE_URL}}`
+	res := request(app, http.MethodGet, "/public/GOOD")
+	if got, want := body(t, res), origin+"/public/GOOD|"+title+"|Ana: Yes 70%|"+title; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	if got := res.Header.Get("Cache-Control"); got != "private, no-cache" {
+		t.Errorf("cached: %s", got)
+	}
+	for _, target := range []string{"/public", "/public/", "/public/OTHER", "/public/GOOD/more", `/public/"><script>`} {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.URL.Path = target
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, r)
+		if got := w.Body.String(); !strings.HasPrefix(got, origin+"/public"+general) {
+			t.Errorf("%s: %s", target, got)
+		}
+	}
+	// It is not the same after a change
+	etag := res.Header.Get("ETag")
+	if got := request(app, http.MethodGet, "/public/GOOD", "If-None-Match", etag).StatusCode; got != http.StatusNotModified {
+		t.Errorf("the same page again: %d", got)
+	}
+	text = "Ana: Yes 80%"
+	if got := request(app, http.MethodGet, "/public/GOOD", "If-None-Match", etag).StatusCode; got != http.StatusOK {
+		t.Errorf("another page: %d", got)
+	}
+}
+
+// The links that anybody can open are in no list.
+func TestSearchEnginesSkipThePublicLinks(t *testing.T) {
+	app, err := Load(fstest.MapFS{
+		"index.html": {Data: []byte("site")}, "public.html": {Data: []byte("shared")},
+	}, origin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for target, want := range map[string]string{
+		"/public": "noindex", "/public/": "noindex", "/public/TOKEN": "noindex", "/": "", "/wager": ""} {
 		if got := request(app, http.MethodGet, target).Header.Get("X-Robots-Tag"); got != want {
 			t.Errorf("%s: got %q, want %q", target, got, want)
 		}

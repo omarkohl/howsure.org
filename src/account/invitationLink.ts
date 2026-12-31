@@ -1,9 +1,12 @@
 import { pathFor, type PageId } from '../routes'
 import type { components } from './api-types'
 
-/** What one sends to others: the token is behind the #, which no server gets */
+/**
+ * What one sends to others. The token is behind the #, which no server gets, but not that of a public link: with it, the
+ * server tells a chat what the link shows.
+ */
 export const urlOfLink = (to: PageId, token: string) =>
-  `${window.location.origin}${pathFor(to, import.meta.env.BASE_URL)}#${token}`
+  `${window.location.origin}${pathFor(to, import.meta.env.BASE_URL)}${to === 'public' ? '/' : '#'}${token}`
 
 /** On `/join` and `/groups/join`, for an invitation to the account of the user */
 export const queryOfInvitation = (id: number) => `?invitation=${id}`

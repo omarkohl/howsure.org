@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - When you save a wager of the calculator, you choose for each of the others which of your guests that is, or make a new guest. Before, whoever had the name of a guest became that guest
 - A public link to a prediction or wager, under “More”: with it, people without an account can read the present state, for example a guest or your family. It is in no list and shows only display names. In a wager, all with an account have to agree first, and each of them can end or replace the link at any time
 - A globe marks each prediction and wager with a public link, and a picture of people whatever a group sees, so that you do not forget who can read it. “Edit” and “Propose a change” say it too
+- A public link has its own title, text and picture in chats. A chat shows the claim, the display names with their last numbers, and the result. For that, the link is now `/public/…` and not `/public#…`
 - When you save a wager of the calculator, you can say that you are none of the people in it. Then all become guests, and you only write it down
 - API: `madeAt` in each change of a claim says when it was made. It replaces `waited`
 

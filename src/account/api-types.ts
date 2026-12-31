@@ -2290,7 +2290,7 @@ export interface paths {
       requestBody: {
         content: {
           'application/json': {
-            /** @description From `/public#<token>`. It never belongs into an address or a log. */
+            /** @description From `/public/<token>` */
             token: string
           }
         }
@@ -4698,7 +4698,7 @@ export interface components {
         createdAt: components['schemas']['Time']
         madeAt: components['schemas']['MadeAt']
       }[]
-      /** @description The public link, `/public#<token>`. Null if there is none, and for whoever takes no part */
+      /** @description The public link, `/public/<token>`. Null if there is none, and for whoever takes no part */
       link: {
         token: string
         /** @description The notes can be read too */

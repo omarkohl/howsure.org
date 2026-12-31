@@ -22,7 +22,7 @@ export const ACCOUNT_SEGMENTS = {
   groupJoin: 'groups/join',
   /** The link for a guest who gets an account, with a token in the hash */
   guest: 'guest',
-  /** A claim that anybody with the link can read, with a token in the hash */
+  /** A claim that anybody with the link can read, `/public/<token>`. The first links had the token in the hash. */
   public: 'public',
   stats: 'stats',
   payments: 'payments',
@@ -44,10 +44,11 @@ export const ACCOUNT_SEGMENTS = {
   admin: 'admin',
 } as const
 
-/** With a page for each id below, such as `/wagers/<id>`. The id must never leave the site. */
+/** With a page for each id below, such as `/wagers/<id>`. The id must never leave the site: see `scripts/tracking.ts`. */
 export const SEGMENTS_WITH_IDS = {
   claim: ACCOUNT_SEGMENTS.claims,
   group: ACCOUNT_SEGMENTS.groups,
+  publicClaim: ACCOUNT_SEGMENTS.public,
 } as const
 
 export type KnownRouteId = keyof typeof ROUTE_SEGMENTS | keyof typeof ACCOUNT_SEGMENTS

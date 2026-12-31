@@ -3,8 +3,10 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
+	"html"
 	"io/fs"
 	"net/http"
 	"path"
@@ -18,6 +20,8 @@ const indexName = "index.html"
 type App struct {
 	files  map[string]file
 	policy string
+	// Preview returns what a chat shows of a public link, or false if the link does not work. Nil: never anything.
+	Preview func(ctx context.Context, token string) (title, text string, ok bool)
 }
 
 type file struct {
@@ -87,8 +91,33 @@ func newFile(name string, content []byte) file {
 	return f
 }
 
-// publicName is the page of the public links. Search engines must not list it.
+// publicName is the page of the public links, with the token as the next part of the path. Search engines must not list it.
 const publicName = "public"
+
+// What public.html leaves open, see scripts/previewPages.ts
+const (
+	previewToken = "{{TOKEN}}"
+	previewTitle = "{{TITLE}}"
+	previewText  = "{{TEXT}}"
+)
+
+// publicPage is the app with a preview of what is behind the link. Chats read only this, as they run no scripts.
+func (a *App) publicPage(ctx context.Context, token string) file {
+	title := "A prediction or wager, shared with you"
+	text := "See who says what, how sure they are, and how it turns out. This link always shows the latest state. No account needed."
+	part := ""
+	if token != "" && a.Preview != nil {
+		if t, d, ok := a.Preview(ctx, token); ok {
+			title, text, part = t, d, "/"+token
+		}
+	}
+	// All at once: what people have written is not searched again
+	content := strings.NewReplacer(previewToken, html.EscapeString(part), previewTitle, html.EscapeString(title),
+		previewText, html.EscapeString(text)).Replace(string(a.files[publicName+".html"].content))
+	f := newFile(publicName+".html", []byte(content))
+	f.cacheControl = "private, no-cache"
+	return f
+}
 
 func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -97,7 +126,12 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+	first, token, _ := strings.Cut(name, "/")
+	isPublic := first == publicName
 	f, ok := a.files[name]
+	if _, exists := a.files[publicName+".html"]; isPublic && exists {
+		f, ok = a.publicPage(r.Context(), token), true
+	}
 	if !ok {
 		// A page of the app with a preview of its own, such as the calculator
 		f, ok = a.files[name+".html"]
@@ -115,7 +149,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Security-Policy", a.policy)
 	h.Set("Cache-Control", f.cacheControl)
 	h.Set("ETag", f.etag)
-	if name == publicName {
+	if isPublic {
 		h.Set("X-Robots-Tag", "noindex")
 	}
 	if f.contentType != "" {

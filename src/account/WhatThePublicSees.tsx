@@ -30,6 +30,11 @@ export default function WhatThePublicSees({
       )}
       {notes === false && <li>{t('Not the notes.')}</li>}
       {notes === true && <li>{t('The notes too.')}</li>}
+      <li>
+        {t(
+          'Where you post the link, a chat shows the text, the names and the last numbers at once. It can keep them, also after the link has ended.'
+        )}
+      </li>
       <li>{t('Whoever has the link can pass it on, and can keep what they have read.')}</li>
     </ul>
   )

@@ -103,10 +103,13 @@ cwebp -lossless -z 9 list.png -o docs/screenshots/list.webp  # from the package 
 Look at each picture before the commit: no real names or addresses, no field with the focus, no text cut off. If it shows
 something else than before, change its text in `docs/SCREENSHOTS.md`.
 
-The preview of links to the calculator, `public/og-wager.png`, comes from `design/og-wager.html`:
+The previews of links to the calculator and of public links, `public/og-wager.png` and `public/og-public.png`, come from
+`design/og-wager.html` and `design/og-public.html`:
 
 ```bash
-bun x playwright screenshot --viewport-size=1200,630 --wait-for-timeout=500 "file://$PWD/design/og-wager.html" public/og-wager.png
+for name in og-wager og-public; do
+  bun x playwright screenshot --viewport-size=1200,630 --wait-for-timeout=500 "file://$PWD/design/$name.html" "public/$name.png"
+done
 ```
 
 ### Docker image and releases

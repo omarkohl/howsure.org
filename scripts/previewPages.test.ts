@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs'
 import { describe, expect, it } from 'vitest'
-import { wagerPage } from './wagerPage'
+import { previewPage } from './previewPages'
 
 const index = readFileSync('index.html', 'utf8')
 const contents = (html: string, name: string) => {
@@ -10,19 +10,22 @@ const contents = (html: string, name: string) => {
   )
 }
 
-describe('the page of the calculator', () => {
-  const page = wagerPage(index)
+describe.each([
+  ['wager', 'wager', 'Wager Calculator', /fair bet/],
+  ['public', 'public{{TOKEN}}', '{{TITLE}}', /^{{TEXT}}$/],
+] as const)('the page /%s', (route, path, title, description) => {
+  const page = previewPage(index, route)
 
   it('says in a preview what it is', () => {
-    expect(contents(page, ':title')).toEqual(['Wager Calculator', 'Wager Calculator'])
-    expect(contents(page, ':alt')).toEqual(['Wager Calculator'])
-    expect(contents(page, 'description')).toEqual(Array(3).fill(expect.stringMatching(/fair bet/)))
+    expect(contents(page, ':title')).toEqual([title, title])
+    expect(contents(page, ':alt')).toEqual([title])
+    expect(contents(page, 'description')).toEqual(Array(3).fill(expect.stringMatching(description)))
     expect(contents(page, ':url')).toEqual([
-      '{{SITE_URL}}/wager',
-      '{{SITE_URL}}/og-wager.png',
-      '{{SITE_URL}}/wager',
+      `{{SITE_URL}}/${path}`,
+      `{{SITE_URL}}/og-${route}.png`,
+      `{{SITE_URL}}/${path}`,
     ])
-    expect(contents(page, ':image')).toEqual(Array(2).fill('{{SITE_URL}}/og-wager.png'))
+    expect(contents(page, ':image')).toEqual(Array(2).fill(`{{SITE_URL}}/og-${route}.png`))
   })
 
   it('is the same app', () => {
@@ -32,6 +35,6 @@ describe('the page of the calculator', () => {
   })
 
   it('does not go unnoticed if index.html changes', () => {
-    expect(() => wagerPage('<title>x</title>')).toThrow('index.html has no')
+    expect(() => previewPage('<title>x</title>', route)).toThrow('index.html has no')
   })
 })

@@ -99,7 +99,7 @@ export default defineConfig({
         navigateFallback: `${basePath}index.html`,
         ...(accounts && { navigateFallbackDenylist: [/^\/api\//] }),
         globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
-        globIgnores: ['count.js', 'og-wager.png'], // the analytics and a preview, of no use offline
+        globIgnores: ['count.js', 'og-wager.png', 'og-public.png'], // the analytics and previews, of no use offline
       },
     }),
   ],

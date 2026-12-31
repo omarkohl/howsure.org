@@ -17,11 +17,13 @@ In the query:
 In the hash:
 
 - **Data of a link**: the calculator (`/wager#v=2&…`), "How sure are you?", `/save`, and `/new` with a result or a draft (`#draft=`).
-- **Secrets**: the tokens of `/join`, `/guest`, `/public`, `/groups/join`, the login and the links in mails. The page sends them in the body of a request.
+- **Secrets**: the tokens of `/join`, `/guest`, `/groups/join`, the login and the links in mails. The page sends them in the body of a request.
 - **The search of the table and the statistics** (`#is:open+tom`, `useQuery.ts`): it has names of people and words of claims.
 - **A question of the FAQ** (`#faq=<id>`): a place on the page, and in the calculator it stands beside the data.
 
-A page can have both: `/public?view=log#<token>`.
+**The exception: `/public/<token>`.** Whoever has this link may read the claim and nothing else, and those who take part can end or
+replace it at any time. A chat gets only what the server sends, so without the token in the path it could not show what the
+link is about. The token can get into the log of a proxy. The page counter gets `/public` only.
 
 ## Is this good practice?
 
@@ -39,7 +41,7 @@ A page can have both: `/public?view=log#<token>`.
 - Something moves from the query into the hash as soon as people can write into it, or if it gives access to something.
 - A new page starts with `useView` for its parts. It does not make up a parameter of its own for that.
 
-Never put into the path or the query: tokens, codes, email addresses, what somebody predicts or bets, or what they search for.
+Never put into the path or the query: tokens (except the one above), codes, email addresses, what somebody predicts or bets, or what they search for.
 
 Links and bookmarks live on. Until the end of 2026, the views, `again=` and `invitation=` were in the hash; the app still reads
 that and corrects the address (`viewInAddress`, `againIn`, `linkInAddress`). Whoever moves something again also checks

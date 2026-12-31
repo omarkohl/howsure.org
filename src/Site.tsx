@@ -77,7 +77,7 @@ function currentAddress(): string {
     ].includes(route)
   )
     return queryWithoutView() + window.location.hash
-  return ['claim', 'claims', 'group'].includes(route)
+  return ['claim', 'claims', 'group', 'publicClaim'].includes(route)
     ? window.location.pathname + queryWithoutView()
     : ''
 }
@@ -183,7 +183,8 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'results') return `${t('Results')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'join') return `${t('Invitation')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'guest') return `${t('Invitation')} – ${SITE_NAME}`
-  if (__ACCOUNTS__ && route === 'public') return `${t('Public link')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && (route === 'public' || route === 'publicClaim'))
+    return `${t('Public link')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'groupJoin') return `${t('Invitation')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'groups') return `${t('My groups')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'privacy') return `${t('Accounts and privacy')} – ${SITE_NAME}`
@@ -321,6 +322,7 @@ function Site() {
       page = __ACCOUNTS__ && <GuestPage key={address} onLoaded={announceLate} />
       break
     case 'public':
+    case 'publicClaim':
       page = __ACCOUNTS__ && <PublicPage key={address} onLoaded={announceLate} />
       break
     case 'groupJoin':

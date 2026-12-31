@@ -158,6 +158,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 	app, err := web.Load(os.DirFS(cfg.appDir), cfg.baseURL)
 	switch {
 	case err == nil:
+		app.Preview = previewOf(wagers)
 		mux.Handle("/", app)
 	case errors.Is(err, fs.ErrNotExist):
 		// Normal during development, where Vite serves the app
@@ -166,6 +167,17 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 		return nil, nil, nil, nil, fmt.Errorf("built app: %w", err)
 	}
 	return withSecurityHeaders(mux), jobs, []*reminders.Queue{invitations, groupInvitations, results}, logins, nil
+}
+
+// previewOf never fails: the page itself says what is wrong.
+func previewOf(wagers *claims.Claims) func(context.Context, string) (title, text string, ok bool) {
+	return func(ctx context.Context, token string) (string, string, bool) {
+		title, text, err := wagers.Preview(ctx, token)
+		if err != nil && !errors.Is(err, claims.ErrPublicLinkOver) && ctx.Err() == nil {
+			slog.Error("preview of a public link", "error", err)
+		}
+		return title, text, err == nil
+	}
 }
 
 // from is who the mails come from. Whoever answers reaches the person who runs the site.

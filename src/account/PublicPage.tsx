@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { t } from '../i18n'
 import Link from '../Link'
+import { publicTokenFromPath } from '../routes'
 import { Page } from '../ui'
 import Split from '../ui/Split'
 import { ApiError, call } from './api'
@@ -26,7 +27,11 @@ const LOOK_AGAIN = 60_000
 
 /** A prediction or wager for whoever has the link. It needs no account and is the same with one. */
 export default function PublicPage({ onLoaded }: { onLoaded: () => void }) {
-  const [token] = useState(() => window.location.hash.slice(1))
+  const [token] = useState(
+    () =>
+      publicTokenFromPath(window.location.pathname, import.meta.env.BASE_URL) ??
+      window.location.hash.slice(1) // the first links
+  )
   const { offer, failure, look } = useLookup(
     () => call('post', '/links/lookup', { body: { token } }),
     isPublicLinkOver

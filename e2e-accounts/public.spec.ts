@@ -62,6 +62,15 @@ test('the family follows a prediction with a link', async ({ page, address, open
   await family.setViewportSize(PHONE)
   const loaded = await family.goto(link)
   expect(loaded!.headers()['x-robots-tag']).toBe('noindex')
+  // What a chat shows of the link
+  const preview = await loaded!.text()
+  expect(preview).toContain('og:title" content="It snows"')
+  expect(preview).toMatch(/og:description"\s+content="Prediction · Person 1: Yes 71% · Open"/)
+  expect(preview).toContain(`og:url" content="${link}"`)
+  const picture = new URL(/og:image" content="([^"]*)"/.exec(preview)![1]).pathname
+  expect(picture).toBe('/og-public.png')
+  const answer = await family.request.get(new URL(picture, link).href)
+  expect(answer.headers()['content-type']).toBe('image/png')
   await expect(title(family)).toHaveText('It snows')
   await expect(main(family)).toContainText('71%')
   await expect(main(family)).not.toContainText(username)

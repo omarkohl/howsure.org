@@ -71,7 +71,7 @@ describe('the public link of a claim', () => {
     ])
     expect(await screen.findByText(/There is a public link now/)).toBeVisible()
     expect(await screen.findByText('The public link is copied.')).toBeVisible()
-    expect(writeText).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/public#TOKEN$/))
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/public\/TOKEN$/))
     expect(page()).toHaveTextContent('Anybody with the link sees it')
     expect(await screen.findByRole('button', { name: 'Copy public link' })).toBeVisible()
   })
@@ -123,7 +123,7 @@ describe('the public link of a claim', () => {
     await confirm('Replace')
     expect(await screen.findByText(/The public link is a new one now/)).toBeVisible()
     expect(await screen.findByText('The public link is copied.')).toBeVisible()
-    expect(writeText).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/#NEW$/))
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/public\/NEW$/))
   })
 
   it('is ended by one alone, who learns that a new one needs all', async () => {
@@ -185,7 +185,7 @@ describe('the public page', () => {
 
   it('shows a wager without a login, with nothing to do or to follow', async () => {
     server[LOOKUP] = ok(BET)
-    await visit('/public#TOKEN')
+    await visit('/public/TOKEN')
     await heading('It snows')
     expect(sent(LOOKUP)[0]).toEqual({ token: 'TOKEN' })
     expect(page()).toHaveTextContent('Paul')
@@ -206,12 +206,19 @@ describe('the public page', () => {
     await click('button', 'Details')
     expect(page()).toHaveTextContent('In the city')
     // A reload keeps both
-    expect(window.location.search + window.location.hash).toBe('?view=details#TOKEN')
+    expect(window.location.search + window.location.hash).toBe('?view=details')
+  })
+
+  it('still opens the first links, which had the token behind the #', async () => {
+    server[LOOKUP] = ok(BET)
+    await visit('/public#TOKEN')
+    await heading('It snows')
+    expect(sent(LOOKUP)[0]).toEqual({ token: 'TOKEN' })
   })
 
   it('has a number for somebody without a display name, and all their numbers', async () => {
     server[LOOKUP] = ok(PREDICTION)
-    await visit('/public#TOKEN')
+    await visit('/public/TOKEN')
     await heading('It snows')
     expect(page()).toHaveTextContent('Person 1')
     await click('button', 'Log')
@@ -221,20 +228,20 @@ describe('the public page', () => {
 
   it('says that a wager waits', async () => {
     server[LOOKUP] = ok({ ...PREDICTION, people: [], entries: [], waiting: true })
-    await visit('/public#TOKEN')
+    await visit('/public/TOKEN')
     await heading('It snows')
     expect(page()).toHaveTextContent(/It waits for answers/)
   })
 
   it('says that a result is proposed', async () => {
     server[LOOKUP] = ok({ ...BET, result: null, settlements: [], proposed: true })
-    await visit('/public#TOKEN')
+    await visit('/public/TOKEN')
     expect(await screen.findByText(/A result is proposed/)).toBeVisible()
   })
 
   it('says whom to ask if the link is over', async () => {
     server[LOOKUP] = refused(410, 'public_link_over')
-    await visit('/public#TOKEN')
+    await visit('/public/TOKEN')
     await heading('This link does not work any more')
     expect(page()).toHaveTextContent(/Ask whoever sent it to you/)
   })

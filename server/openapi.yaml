@@ -1097,7 +1097,7 @@ paths:
               properties:
                 token:
                   type: string
-                  description: From `/public#<token>`. It never belongs into an address or a log.
+                  description: From `/public/<token>`
       responses:
         '200':
           description: The present state
@@ -3191,7 +3191,7 @@ components:
               createdAt: { $ref: '#/components/schemas/Time' }
               madeAt: { $ref: '#/components/schemas/MadeAt' }
         link:
-          description: The public link, `/public#<token>`. Null if there is none, and for whoever takes no part
+          description: The public link, `/public/<token>`. Null if there is none, and for whoever takes no part
           oneOf:
             - type: object
               required: [token, notes, createdAt]

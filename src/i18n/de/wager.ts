@@ -707,6 +707,8 @@ const wager = {
     'Jemand von den Beteiligten hat ihn ersetzt oder beendet, oder es ist jemand dazugekommen. Frag die Person, von der du ihn hast, nach einem neuen.',
   'Anybody with the link sees it': 'Alle mit dem Link sehen es',
   'Groups see it': 'Gruppen sehen es',
+  'Where you post the link, a chat shows the text, the names and the last numbers at once. It can keep them, also after the link has ended.':
+    'Wo du den Link postest, zeigt ein Chat sofort den Text, die Namen und die letzten Zahlen. Er kann sie behalten, auch wenn der Link nicht mehr gilt.',
   'Anybody with the public link sees the text and the details too.':
     'Alle mit dem öffentlichen Link sehen auch den Text und die Details.',
   '{groups} see the text and the details too.': {

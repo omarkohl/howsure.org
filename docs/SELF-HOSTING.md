@@ -176,7 +176,7 @@ If mails end up as spam, people cannot log in. Nothing guarantees that they do n
 
 The button to unsubscribe calls an address under `/api/unsubscribe/`, with a secret in it that only turns mails off.
 The server does not write it into its log. If your reverse proxy logs the addresses of requests, leave out this path or
-delete the log soon.
+delete the log soon. The same goes for `/public/`: with such an address, anybody can read a prediction or wager that somebody shares.
 
 ### A mail relay of your own
 

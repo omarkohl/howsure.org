@@ -55,7 +55,7 @@ allows no login, which others could read. The port depends on the security: 587,
 
 ### Serving the app
 
-- Addresses without a file extension get `index.html`, as deep links need it (`/wager` gets `wager.html`, the same app with another preview for links); missing files get 404.
+- Addresses without a file extension get `index.html`, as deep links need it (`/wager` gets `wager.html` and `/public` gets `public.html`, the same app with another preview for links); missing files get 404.
 - `index.html`, the manifest and the service worker are sent with `no-cache`, the hashed assets as
   immutable. If not, installed apps would miss updates.
 - A Content-Security-Policy allows the app itself, Google Fonts and, if the build has it, the
@@ -1281,8 +1281,11 @@ Whoever has the link of a claim reads it without an account, for example Paul, a
   knows that. The page and the details beside the table say it in words too.
 - **Copied at once**: the click that makes or replaces a link also copies it (`clipboard.ts`). If the others have to agree, there is none yet
   at that click, and nobody gets something into their clipboard unasked: the page says that it is in "Details".
-- **The page** is `/public#<token>`. The token is after the `#`, so it is in no log, and goes to `POST /links/lookup` in the
-  body. The server sends `X-Robots-Tag: noindex` for it. It is the same with and without a login, asks again
+- **The preview in a chat**: the server fills the text, the names with their last numbers and the state into `public.html`
+  (`claims/preview.go`, `web/web.go`), in the language of the owner. It has nothing that the page does not show, and never a note. A chat
+  can keep it, so the form for the link says so. A link that has ended has a general preview.
+- **The page** is `/public/<token>`. The token is in the path as the server needs it for the preview; its own log never has it. The page sends it
+  to `POST /links/lookup` in the body. The first links were `/public#<token>` and still work. The server sends `X-Robots-Tag: noindex` for it. It is the same with and without a login, asks again
   each minute while somebody sees it, and keeps no copy on the device.
 
 ### Copy, leave, delete
