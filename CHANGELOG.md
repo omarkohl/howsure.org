@@ -4,13 +4,13 @@ All notable changes for users and for whoever runs a server.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-31
 
 ### Added
 
 - European Portuguese, for the app and the mails. Browsers set to `pt-BR` get it too
 - Notifications in the app, beside the mails: invitations, proposals, their reminders and expected results. A blue dot
-  on your picture says that there is a new one. Unlike the mails, they cannot be turned off
+  on your picture says that there is an unread one. A notification stays unread until you open it or mark it as read, one or all at once. Read ones are listed for 30 days if you ask for them. Unlike the mails, they cannot be turned off
 - Push notifications, which also arrive while the site is closed: turn them on for each device under “Account”. They
   never say what the claim is. The server needs outgoing HTTPS to the push services of the browsers
 - “Another day” for a number that is older, for example from a piece of paper: in a new prediction or wager with guests, in “Update”, and when you save a wager of the calculator. There, you also say since when the result is known, so an old wager can count for your own score. Whoever sees such a number also sees when it was entered
@@ -45,6 +45,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - After you choose to invite an email address to a group, the cursor stays in the field for the name
 - Somebody with whom you share a group has their display name everywhere, also at the table “Everyone” and while they have not answered your invitation to a wager. Before, their username was there
+- A form says what is wrong beside the field too, not only at its end
+- At the table and in the statistics, a filter that finds little no longer makes the page jump, and the names chosen beside "With" no longer push its field aside
+- A reload keeps the width of the side panel as you have left it
 
 ## [1.2.0] - 2026-12-29
 
@@ -124,7 +127,7 @@ The first release with a number, and the first with accounts. The tools without 
 
 - The wager calculator and "How sure are you?" have the same new look. They still need no account, and old links go on working
 
-[Unreleased]: https://github.com/omarkohl/howsure.org/compare/v1.2.0...HEAD
+[1.3.0]: https://github.com/omarkohl/howsure.org/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/omarkohl/howsure.org/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/omarkohl/howsure.org/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/omarkohl/howsure.org/releases/tag/v1.0.0
