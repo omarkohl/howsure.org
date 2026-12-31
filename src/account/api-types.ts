@@ -1,5 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
-export const API_VERSION = '12'
+export const API_VERSION = '13'
 export interface paths {
   '/health': {
     parameters: {
@@ -1092,8 +1092,7 @@ export interface paths {
         content: {
           'application/json': {
             key?: components['schemas']['Key']
-            waited?: components['schemas']['Waited']
-            madeAt?: components['schemas']['Dated']
+            madeAt?: components['schemas']['Made']
             text: components['schemas']['ClaimText']
             details?: components['schemas']['Details']
             expectedOn?: components['schemas']['ExpectedOn']
@@ -1199,7 +1198,7 @@ export interface paths {
           'application/json': {
             key?: components['schemas']['ChangeKey']
             version?: components['schemas']['Version']
-            waited?: components['schemas']['Waited']
+            madeAt?: components['schemas']['Made']
             text?: components['schemas']['ClaimText']
             details?: components['schemas']['Details']
             expectedOn?: components['schemas']['ExpectedOn']
@@ -1454,8 +1453,7 @@ export interface paths {
           'application/json': {
             key?: components['schemas']['ChangeKey']
             version?: components['schemas']['Version']
-            waited?: components['schemas']['Waited']
-            madeAt?: components['schemas']['Dated']
+            madeAt?: components['schemas']['Made']
             probabilities: components['schemas']['Probabilities']
             note?: components['schemas']['Note']
           }
@@ -1553,8 +1551,7 @@ export interface paths {
           'application/json': {
             key?: components['schemas']['ChangeKey']
             version?: components['schemas']['Version']
-            waited?: components['schemas']['Waited']
-            madeAt?: components['schemas']['Dated']
+            madeAt?: components['schemas']['Made']
             stakes: components['schemas']['Stakes']
             own: components['schemas']['Bet']
             /** @description All of them are new */
@@ -1721,7 +1718,7 @@ export interface paths {
           'application/json': {
             key?: components['schemas']['ChangeKey']
             version: components['schemas']['Version']
-            waited?: components['schemas']['Waited']
+            madeAt?: components['schemas']['Made']
             own: components['schemas']['Bet']
             /**
              * @description Only from the owner, also new ones. Whoever is not here keeps what they have, or does not
@@ -1998,7 +1995,7 @@ export interface paths {
              *     (`conflict`).
              */
             terms: string
-            waited?: components['schemas']['Waited']
+            madeAt?: components['schemas']['Made']
             probabilities: components['schemas']['Probabilities']
             note?: components['schemas']['Note']
             maxBet: components['schemas']['MaxBet']
@@ -3381,8 +3378,7 @@ export interface paths {
         content: {
           'application/json': {
             key?: components['schemas']['Key']
-            waited?: components['schemas']['Waited']
-            madeAt?: components['schemas']['Dated']
+            madeAt?: components['schemas']['Made']
             text: components['schemas']['ClaimText']
             details?: components['schemas']['Details']
             expectedOn?: components['schemas']['ExpectedOn']
@@ -3397,7 +3393,7 @@ export interface paths {
               /** @description Its position in the list */
               outcome: number
               knownOn: components['schemas']['KnownOn']
-              /** @description As in `PUT /claims/{id}/result` */
+              /** @description As in `PUT /claims/{id}/result`. Without it, the result is known since now, whatever `madeAt` says */
               knownAt?: components['schemas']['Time']
             }
           }
@@ -3445,13 +3441,13 @@ export interface paths {
           'application/json': {
             key?: components['schemas']['ChangeKey']
             version?: components['schemas']['Version']
-            waited?: components['schemas']['Waited']
+            madeAt?: components['schemas']['Made']
             /** @description The id of the outcome, or null for "no valid result" */
             outcome: number | null
             knownOn: components['schemas']['KnownOn']
             /**
-             * @description For a day that is over: its end in the time zone of the user. Left out if the
-             *     result became known today; then it is the moment at which the user said so.
+             * @description For a day that is over: its end in the time zone of the user. It can be left out if the
+             *     result became known today; then it is the moment at which the user said so (`madeAt`).
              */
             knownAt?: components['schemas']['Time']
           }
@@ -3530,7 +3526,7 @@ export interface paths {
             key?: components['schemas']['ChangeKey']
             /** @description Required for the other kinds than a result */
             version?: components['schemas']['Version']
-            waited?: components['schemas']['Waited']
+            madeAt?: components['schemas']['Made']
             kind: components['schemas']['ProposalKind']
             /** @description The number of the round to cancel, for that kind */
             round?: number
@@ -4223,22 +4219,16 @@ export interface components {
      */
     Version: number
     /**
-     * @description How many seconds ago the user made this, if it had to wait in the browser for a connection. The
-     *     moment that follows from it (`madeAt`) is the one that counts. Nobody can check it, so people should
-     *     see it together with the time at which the server got it. Less than 60 count as none.
+     * @description When the user made this, in seconds since 1970, if that is older than the request: it had to wait for a connection, or
+     *     the numbers are from a piece of paper. This is the moment that counts. Nobody can check it, so the server stores its own
+     *     time too, and people see both. Without it, or within the last minute, it is now. The same goes for the next 14 hours, as
+     *     a clock can be wrong; anything later is refused. Noon in UTC stands for a day without a time: people read only the day.
+     *     Numbers for a wager with invitations can be older than the wager, which starts when all have answered.
      */
-    Waited: number
+    Made: number
     /**
-     * @description Since when the user had these numbers, in seconds since 1970, if they are older than the request: for example, from
-     *     a piece of paper. It comes instead of what follows from `waited`, and counts in the same way. The server stores its own time
-     *     too, and everybody who sees the numbers sees both. For a wager with invitations it is refused, as others answer
-     *     now.
-     */
-    Dated: number
-    /**
-     * @description When the user made it, as the browser says, if it had to wait for a connection: then this time
-     *     counts, not that of the server. Also if the user has given a time in the past. Null if it came at once, or
-     *     within a minute.
+     * @description When the user made it, as the request says: then this time counts, not that of the server. Null if it came
+     *     at once, or within a minute.
      */
     MadeAt: components['schemas']['Time'] | null
     /**

@@ -24,7 +24,7 @@ const OFFER = {
     name: 'Omi',
     wagers: [
       {
-        ...{ text: 'It snows', createdAt: 1_800_000_000, stakes: 'eur', maxBet: 500 },
+        ...{ text: 'It snows', createdAt: 1_800_000_000, madeAt: null, stakes: 'eur', maxBet: 500 },
         ...{ outcomes: ['Yes', 'No'], probabilities: [4000, 6000] },
         others: [
           { name: 'Baani K.', username: 'baani' },
@@ -32,7 +32,13 @@ const OFFER = {
         ],
       },
       {
-        ...{ text: 'It rains', createdAt: 1_790_000_000, stakes: 'cookies', maxBet: 200 },
+        ...{
+          text: 'It rains',
+          createdAt: 1_790_000_000,
+          madeAt: null,
+          stakes: 'cookies',
+          maxBet: 200,
+        },
         ...{ outcomes: ['Yes', 'No'], probabilities: [9000, 1000], others: [] },
       },
     ],

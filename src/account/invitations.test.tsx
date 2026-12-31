@@ -1237,7 +1237,13 @@ describe('the link of somebody who is a guest too', () => {
     name: 'Zoe',
     wagers: [
       {
-        ...{ text: 'It snowed', createdAt: 1_800_000_000, stakes: 'eur', maxBet: 500 },
+        ...{
+          text: 'It snowed',
+          createdAt: 1_800_000_000,
+          madeAt: null,
+          stakes: 'eur',
+          maxBet: 500,
+        },
         ...{ outcomes: ['Yes', 'No'], probabilities: [4000, 6000], others: [] },
       },
     ],

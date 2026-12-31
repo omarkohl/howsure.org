@@ -50,7 +50,6 @@ func (c claim) viewOfRound(viewer int64, r store.Round) Round {
 // anybody. Otherwise it waits for the others with an account.
 type NewRound struct {
 	Stamp
-	Dated                       // only with guests alone: whoever answers themselves does so now
 	Stakes      string          `json:"stakes"`
 	Own         Bet             `json:"own"`
 	Guests      []Guest         `json:"guests"`
@@ -92,16 +91,13 @@ func (c *Claims) AddRound(ctx context.Context, viewer int64, id string, r NewRou
 
 func (c *Claims) addRound(tx *store.Tx, viewer int64, found claim, r NewRound) error {
 	now := c.now()
-	if err := errors.Join(r.check(now), checkRound(r, len(found.outcomes), found.participantOf(viewer).Username)); err != nil {
+	if err := checkRound(r, len(found.outcomes), found.participantOf(viewer).Username); err != nil {
 		return err
-	}
-	if r.At != nil && len(r.Invitations) > 0 {
-		return invalid("A wager for which people are invited begins now, not in the past.")
 	}
 	if err := tx.SetStakes(found.ID, r.Stakes); err != nil {
 		return err
 	}
-	made := r.madeAt(r.Waited, now)
+	made := r.madeAt(now)
 	revealed := startOf(made, now)
 	if len(r.Invitations) > 0 {
 		revealed = time.Time{}

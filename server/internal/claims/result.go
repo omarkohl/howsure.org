@@ -31,8 +31,8 @@ func viewOf(r *store.Result) *Result {
 	return &view
 }
 
-// NewResult is what the user says. KnownAt is the end of the day KnownOn where the user is, or missing
-// if that day was not over when the user said it.
+// NewResult is what the user says. KnownAt is the end of the day KnownOn where the user is, or a moment
+// in it. It can be missing if that day was not over when the user said it.
 type NewResult struct {
 	Stamp
 	Outcome Nullable[int64] `json:"outcome"` // null: no valid result
@@ -55,7 +55,9 @@ func (r NewResult) knownAt(now time.Time) (time.Time, error) {
 	}
 	end := day.AddDate(0, 0, 1)
 	if r.KnownAt == nil {
-		now = now.Add(-time.Duration(r.Seconds) * time.Second) // when the user said it
+		if said := r.madeAt(now); !said.IsZero() {
+			now = said
+		}
 		if now.After(end.Add(farthestZone)) {
 			return time.Time{}, invalid("The day of the result is over, but its end is missing.")
 		}
@@ -63,9 +65,11 @@ func (r NewResult) knownAt(now time.Time) (time.Time, error) {
 	}
 	known := time.Unix(*r.KnownAt, 0)
 	switch {
+	case known.After(now) && known.Before(end):
+		return now, nil // a clock that is wrong
 	case known.After(now):
 		return time.Time{}, invalid("The day of the result is in the future.")
-	case known.Sub(end).Abs() > farthestZone:
+	case known.Before(day.Add(-farthestZone)) || known.After(end.Add(farthestZone)):
 		return time.Time{}, invalid("The day of the result and its end do not fit together.")
 	}
 	return known, nil

@@ -42,18 +42,33 @@ export function daysFromNow(days: number): string {
 /** For a moment in a chart: the middle of the day. */
 export const noonOf = (day: string) => new Date(`${day}T12:00`).getTime() / 1000
 
+/** Stands for a whole day, wherever somebody reads it. */
+const noonInUtc = (day: string) => Date.parse(`${day}T12:00Z`) / 1000
+
 /** Whether a moment stands for a whole day, see `whenMade` */
-export const isNoon = (seconds: number) => noonOf(dayOf(seconds)) === seconds
+export const isWholeDay = (seconds: number) => noonInUtc(dayInUtc(seconds)) === seconds
+
+export const dayInUtc = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0, 10)
+
+const now = () => Math.floor(Date.now() / 1000)
 
 /**
- * Numbers from an earlier day, for example from a piece of paper. Without a day, or with that of today, they are from now. Noon
- * is before the end of the day, so they count for a result of the same day. An empty text gives NaN, see `checks.ts`.
+ * Numbers from an earlier day, for example from a piece of paper. Without a day, or with that of today, they are from now. So
+ * are those of yesterday in the first hour of a day in New Zealand, where that noon is still to come. An empty text gives NaN,
+ * see `checks.ts`.
  */
 export const whenMade = (day: string | undefined): { madeAt?: number } =>
-  day === undefined || day === today() ? {} : { madeAt: noonOf(day) }
+  day === undefined || day === today() || (day < today() && noonInUtc(day) >= now())
+    ? {}
+    : { madeAt: noonInUtc(day) }
 
-/** A result known on this day: numbers count until its end, or until now if it is today. */
+/**
+ * A result known on this day: numbers count until its end, or until now if it is today. Those of the same day count too, also
+ * where the day ends before noon in UTC.
+ */
 export const whenKnown = (day: string) => ({
   knownOn: day,
-  ...(day !== today() && { knownAt: endOfDay(day) }),
+  ...(day !== today() && {
+    knownAt: Math.min(now(), Math.max(endOfDay(day), noonInUtc(day) + 1)),
+  }),
 })

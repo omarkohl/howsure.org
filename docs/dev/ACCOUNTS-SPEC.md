@@ -501,15 +501,15 @@ claim answers 404, like one that does not exist. For shared wagers see [below](#
 | `PUT`, `DELETE /claims/{id}/result`       | Set or clear                                        |
 | `POST /wagers`                            | A wager of the calculator, all of it or nothing     |
 
-Each change of a claim can carry `key`, `version` and `waited` (seconds), see "Saving without a connection".
+Each change of a claim can carry `key`, `version` and `madeAt` (seconds since 1970), the moment at which the user made it.
 
-**Older numbers**: `POST /claims`, `/claims/{id}/entries`, `/claims/{id}/rounds` and `/wagers` take `madeAt` (seconds),
-for a prediction from a piece of paper. It is stored like a time from the outbox (`made_at`), and wins against `waited`.
-It cannot be in the future or before 1970. The forms ask only for a day and send its noon, local time: so a number counts
-for a result of the same day, as `known_at` is the end of the day. A time at noon is shown as a day. A round with invitations
-refuses `madeAt`: nobody has agreed to anything in the past. For an old wager with somebody who has an account,
-take them as a guest and give them the link of the guest. In `POST /wagers`, `result` can have `knownOn` and `knownAt`.
-Rankings do not change: they count from when the group saw the claim (`shares.created_at`).
+**`madeAt`** is there for what had to wait for a connection, and for older numbers, for example from a piece of paper. It cannot
+be before 1970. Up to 14 hours in the future count as now, as clocks can be wrong; so does the last minute. The
+forms ask only for a day and send its noon in UTC (`whenMade`): people read only the day, the same one everywhere. In New Zealand
+the day can end before that noon; so the browser puts `known_at` after it (`whenKnown`). Numbers in a round with
+invitations can be older, but the round starts when all have answered. For an old wager with somebody who has an
+account, take them as a guest and give them the link of the guest. In `POST /wagers`, `result` can have `knownOn` and
+`knownAt`; without the second one, it is known since now. Rankings count from when the group saw the claim (`shares.created_at`).
 
 ## Calculator and account
 
@@ -645,8 +645,7 @@ Rankings do not change: they count from when the group saw the claim (`shares.cr
   loads the version of the server. While the form with the numbers for a waiting round is open, it stays open and
   shows who takes part now, and the own numbers of the server if these are others too. A change that the server refuses for another reason looks the same.
 - Two times (below a minute apart, only the first one): `createdAt` is when the server got something, `madeAt` when the user made it, if they say so or if it has waited for
-  a minute or more. The browser sends how long that was, not a time of day, as the clock of a device can be
-  wrong. `madeAt` counts if there is one: for the order of the entries, the personal score, the chart, and for a
+  a minute or more. For a shorter time the browser sends none, so a wrong clock does no harm while there is a connection. `madeAt` counts if there is one: for the order of the entries, the personal score, the chart, and for a
   result "known since today". Nobody can check it, so both times are shown, with a note that says so. A wager says it next to its numbers, and that the people can agree to cancel it.
   Among honest people it is the better time. Both are in the export.
 - What is not saved yet in "New" is also kept in `localStorage` until it is saved or discarded. That

@@ -45,12 +45,12 @@ const LATER: ApiError['code'][] = [
   'username_missing',
 ]
 
-/** What a wait is. Below that, it is only the way to the server. */
+/** What a wait is. Below that, it is only the way to the server, and the clock of the device does not matter. */
 const LEAST_WAIT = 60 // seconds
 
 const stampOf = ({ key, madeAt }: Waiting) => {
-  const waited = Math.floor((Date.now() - madeAt) / 1000)
-  return { key, ...(waited >= LEAST_WAIT && { waited }) }
+  const hasWaited = Date.now() - madeAt >= LEAST_WAIT * 1000
+  return { key, ...(hasWaited && { madeAt: Math.floor(madeAt / 1000) }) }
 }
 
 const roundIsOver = () =>
@@ -95,11 +95,11 @@ function request(stamp: ReturnType<typeof stampOf>, change: ClaimChange): Promis
 async function send(waiting: Waiting): Promise<{ claim: Claim; isMerged: boolean }> {
   const { change } = waiting
   if (change.kind === 'new') {
-    const body = { ...toNewClaim(change.draft), ...stampOf(waiting) }
+    const body = { ...stampOf(waiting), ...toNewClaim(change.draft) }
     return { claim: await asUser(call('post', '/claims', { body })), isMerged: false }
   }
   if (change.kind === 'wager') {
-    const body = { ...change.body, ...stampOf(waiting) }
+    const body = { ...stampOf(waiting), ...change.body }
     return { claim: await asUser(call('post', '/wagers', { body })), isMerged: false }
   }
   let next: ClaimChange = change

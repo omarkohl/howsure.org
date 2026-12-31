@@ -389,7 +389,7 @@ func TestDaysOfAProposedResult(t *testing.T) {
 
 	// It had to wait for a connection: known since the user has said it
 	s.wait(time.Hour)
-	c = omar.propose(c, with(s.happened(c, 0), `"waited":1800`)).claim(t)
+	c = omar.propose(c, with(s.happened(c, 0), fmt.Sprintf(`"madeAt":%d`, s.time().Unix()-1800))).claim(t)
 	if p := c.Proposals[0]; p.Result.KnownAt != s.time().Unix()-1800 || *p.MadeAt != p.Result.KnownAt || p.CreatedAt != s.time().Unix() {
 		t.Errorf("proposal %+v", p)
 	}
@@ -624,7 +624,7 @@ func TestTheResultKeepsWhenItWasSaid(t *testing.T) {
 	omar, devi := s.user("omar"), s.user("devi")
 	c := s.wagerOf(omar, devi)
 	s.wait(time.Hour)
-	c = omar.propose(c, with(s.happened(c, 0), `"waited":1800`)).claim(t)
+	c = omar.propose(c, with(s.happened(c, 0), fmt.Sprintf(`"madeAt":%d`, s.time().Unix()-1800))).claim(t)
 	said, got := s.time().Unix()-1800, s.time().Unix()
 	s.wait(day)
 	c = devi.vote(c, c.Proposals[0].ID, true).claim(t)

@@ -13,7 +13,7 @@ import {
   visit,
 } from '../test/fakeServer'
 import { formatDay, formatTime } from './claims'
-import { addDays, daysFromNow, noonOf } from './days'
+import { addDays, daysFromNow } from './days'
 
 beforeEach(() => {
   const stop = startFakeServer()
@@ -75,7 +75,7 @@ describe('the day of a number', () => {
     fireEvent.change(from(), { target: { value: daysFromNow(-180) } })
     await userEvent.click(button('Save'))
     await waitFor(() => expect(posted()).toHaveLength(1))
-    expect(posted()[0]).toMatchObject({ madeAt: noonOf(daysFromNow(-180)) })
+    expect(posted()[0]).toMatchObject({ madeAt: Date.parse(`${daysFromNow(-180)}T12:00Z`) / 1000 })
   })
 })
 

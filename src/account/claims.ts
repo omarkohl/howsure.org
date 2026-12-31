@@ -1,4 +1,4 @@
-import { dayOf, isNoon, whenMade } from './days'
+import { dayInUtc, dayOf, isWholeDay, whenMade } from './days'
 import { getDateFormat, writeDay } from './dateFormat'
 import { preferredAmount } from '../storage/amountPreference'
 import { locale, t } from '../i18n'
@@ -41,11 +41,11 @@ export const countsFrom = ({ createdAt, madeAt }: Pick<Entry, 'createdAt' | 'mad
  * The same in words. If the server got it on another day, the time of day says nothing, and often the user has only given
  * the day.
  */
-export const timeOf = (entry: Pick<Entry, 'createdAt' | 'madeAt'>) =>
-  isFromAnotherDay(entry) ? formatDay(dayOf(countsFrom(entry))) : formatTime(countsFrom(entry))
-
-const isFromAnotherDay = ({ createdAt, madeAt }: Pick<Entry, 'createdAt' | 'madeAt'>) =>
-  madeAt !== null && dayOf(madeAt) !== dayOf(createdAt)
+export const timeOf = ({ createdAt, madeAt }: Pick<Entry, 'createdAt' | 'madeAt'>) => {
+  if (madeAt === null) return formatTime(createdAt)
+  if (isWholeDay(madeAt)) return formatDay(dayInUtc(madeAt))
+  return dayOf(madeAt) === dayOf(createdAt) ? formatTime(madeAt) : formatDay(dayOf(madeAt))
+}
 
 /** When a bet began. That is before the server got it if it was made without a connection or is older. */
 export const startOf = ({ createdAt, revealedAt }: Claim['rounds'][number]) =>
@@ -403,7 +403,7 @@ export const isSavedAs = (claim: Claim, { madeOn, ...draft }: NewDraft) =>
 
 /** Whether numbers have the day that the user has given, or none if there is none. They can still have waited. */
 export const isFrom = (entry: Entry | undefined, madeAt: number | undefined) =>
-  madeAt === undefined ? !entry?.madeAt || !isNoon(entry.madeAt) : entry?.madeAt === madeAt
+  madeAt === undefined ? !entry?.madeAt || !isWholeDay(entry.madeAt) : entry?.madeAt === madeAt
 
 export const toNewClaim = (draft: NewDraft) => ({
   key: draft.key,

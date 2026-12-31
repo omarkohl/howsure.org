@@ -63,9 +63,6 @@ const server = {
     'Esto ha cambiado mientras tanto. No se ha guardado nada.',
   'This was made in the future.': 'Esto se hizo en el futuro.',
   'This was made before 1970.': 'Esto se hizo antes de 1970.',
-  'A wager for which people are invited begins now, not in the past.':
-    'Una apuesta con personas invitadas empieza ahora, no en el pasado.',
-  'This has waited for too long.': 'Esto ha esperado demasiado tiempo.',
   'The kind of the list is not known.': 'No se conoce el tipo de lista.',
 
   // Claims

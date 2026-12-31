@@ -11,8 +11,7 @@ import (
 // Wager is one that was made in the calculator of the browser: everything at once.
 type Wager struct {
 	Key
-	Waited
-	Dated               // of all numbers
+	Made
 	Text       string   `json:"text"`
 	Details    string   `json:"details"`
 	ExpectedOn *string  `json:"expectedOn"`
@@ -65,7 +64,7 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 	if w.ExpectedOn != nil {
 		created.ExpectedOn = *w.ExpectedOn
 	}
-	if err := errors.Join(w.Waited.check(), w.Dated.check(now), checkClaim(created)); err != nil {
+	if err := errors.Join(w.check(now), checkClaim(created)); err != nil {
 		return View{}, err
 	}
 	if err := checkLabels(w.Outcomes); err != nil {
@@ -78,10 +77,10 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 	if err := checkRound(checked, len(w.Outcomes), user.Username); err != nil {
 		return View{}, err
 	}
-	result := store.Result{SetAt: now, MadeAt: w.Waited.madeAt(now)}
+	result := store.Result{SetAt: now}
 	if w.Result != nil {
 		result.KnownOn = w.Result.KnownOn
-		if result.KnownAt, err = (NewResult{Stamp: Stamp{Waited: w.Waited}, KnownOn: w.Result.KnownOn, KnownAt: w.Result.KnownAt}).knownAt(now); err != nil {
+		if result.KnownAt, err = (NewResult{KnownOn: w.Result.KnownOn, KnownAt: w.Result.KnownAt}).knownAt(now); err != nil {
 			return View{}, err
 		}
 		if w.Result.Outcome < 0 || w.Result.Outcome >= len(w.Outcomes) {
@@ -97,7 +96,7 @@ func (c *Claims) CreateWager(ctx context.Context, user store.User, w Wager) (Vie
 		if err := tx.SetStakes(created.ID, w.Stakes); err != nil {
 			return err
 		}
-		made := w.Dated.madeAt(w.Waited, now)
+		made := w.madeAt(now)
 		round, err := tx.AddRound(created.ID, now, startOf(made, now))
 		if err != nil {
 			return err

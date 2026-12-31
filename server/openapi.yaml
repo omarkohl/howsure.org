@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HowSure
-  version: '12'
+  version: '13'
   description: |
     The API of the server with accounts. All bodies are JSON. The length of a text is its number of
     Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
@@ -536,8 +536,7 @@ paths:
               additionalProperties: false
               properties:
                 key: { $ref: '#/components/schemas/Key' }
-                waited: { $ref: '#/components/schemas/Waited' }
-                madeAt: { $ref: '#/components/schemas/Dated' }
+                madeAt: { $ref: '#/components/schemas/Made' }
                 text: { $ref: '#/components/schemas/ClaimText' }
                 details: { $ref: '#/components/schemas/Details' }
                 expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
@@ -577,7 +576,7 @@ paths:
               properties:
                 key: { $ref: '#/components/schemas/ChangeKey' }
                 version: { $ref: '#/components/schemas/Version' }
-                waited: { $ref: '#/components/schemas/Waited' }
+                madeAt: { $ref: '#/components/schemas/Made' }
                 text: { $ref: '#/components/schemas/ClaimText' }
                 details: { $ref: '#/components/schemas/Details' }
                 expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
@@ -711,8 +710,7 @@ paths:
               properties:
                 key: { $ref: '#/components/schemas/ChangeKey' }
                 version: { $ref: '#/components/schemas/Version' }
-                waited: { $ref: '#/components/schemas/Waited' }
-                madeAt: { $ref: '#/components/schemas/Dated' }
+                madeAt: { $ref: '#/components/schemas/Made' }
                 probabilities: { $ref: '#/components/schemas/Probabilities' }
                 note: { $ref: '#/components/schemas/Note' }
       responses:
@@ -757,8 +755,7 @@ paths:
               properties:
                 key: { $ref: '#/components/schemas/ChangeKey' }
                 version: { $ref: '#/components/schemas/Version' }
-                waited: { $ref: '#/components/schemas/Waited' }
-                madeAt: { $ref: '#/components/schemas/Dated' }
+                madeAt: { $ref: '#/components/schemas/Made' }
                 stakes:
                   $ref: '#/components/schemas/Stakes'
                 own: { $ref: '#/components/schemas/Bet' }
@@ -841,7 +838,7 @@ paths:
               properties:
                 key: { $ref: '#/components/schemas/ChangeKey' }
                 version: { $ref: '#/components/schemas/Version' }
-                waited: { $ref: '#/components/schemas/Waited' }
+                madeAt: { $ref: '#/components/schemas/Made' }
                 own: { $ref: '#/components/schemas/Bet' }
                 guests:
                   description: |
@@ -972,7 +969,7 @@ paths:
                   description: |
                     From the lookup. If text, details, outcomes or unit are others by now, nothing happens
                     (`conflict`).
-                waited: { $ref: '#/components/schemas/Waited' }
+                madeAt: { $ref: '#/components/schemas/Made' }
                 probabilities: { $ref: '#/components/schemas/Probabilities' }
                 note: { $ref: '#/components/schemas/Note' }
                 maxBet: { $ref: '#/components/schemas/MaxBet' }
@@ -1558,8 +1555,7 @@ paths:
               additionalProperties: false
               properties:
                 key: { $ref: '#/components/schemas/Key' }
-                waited: { $ref: '#/components/schemas/Waited' }
-                madeAt: { $ref: '#/components/schemas/Dated' }
+                madeAt: { $ref: '#/components/schemas/Made' }
                 text: { $ref: '#/components/schemas/ClaimText' }
                 details: { $ref: '#/components/schemas/Details' }
                 expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
@@ -1585,7 +1581,7 @@ paths:
                     outcome: { type: integer, minimum: 0, description: Its position in the list }
                     knownOn: { $ref: '#/components/schemas/KnownOn' }
                     knownAt:
-                      description: As in `PUT /claims/{id}/result`
+                      description: As in `PUT /claims/{id}/result`. Without it, the result is known since now, whatever `madeAt` says
                       $ref: '#/components/schemas/Time'
       responses:
         '200': { $ref: '#/components/responses/Claim' }
@@ -1608,15 +1604,15 @@ paths:
               properties:
                 key: { $ref: '#/components/schemas/ChangeKey' }
                 version: { $ref: '#/components/schemas/Version' }
-                waited: { $ref: '#/components/schemas/Waited' }
+                madeAt: { $ref: '#/components/schemas/Made' }
                 outcome:
                   description: The id of the outcome, or null for "no valid result"
                   type: [integer, 'null']
                 knownOn: { $ref: '#/components/schemas/KnownOn' }
                 knownAt:
                   description: |
-                    For a day that is over: its end in the time zone of the user. Left out if the
-                    result became known today; then it is the moment at which the user said so.
+                    For a day that is over: its end in the time zone of the user. It can be left out if the
+                    result became known today; then it is the moment at which the user said so (`madeAt`).
                   $ref: '#/components/schemas/Time'
       responses:
         '200': { $ref: '#/components/responses/Claim' }
@@ -1655,7 +1651,7 @@ paths:
                 version:
                   description: Required for the other kinds than a result
                   $ref: '#/components/schemas/Version'
-                waited: { $ref: '#/components/schemas/Waited' }
+                madeAt: { $ref: '#/components/schemas/Made' }
                 kind: { $ref: '#/components/schemas/ProposalKind' }
                 round:
                   { type: integer, description: 'The number of the round to cancel, for that kind' }
@@ -2513,28 +2509,20 @@ components:
         the claim has another one by now, nothing is changed (`conflict`). Without it, the change is made
         in any case.
 
-    Waited:
+    Made:
       type: integer
       minimum: 0
       description: |
-        How many seconds ago the user made this, if it had to wait in the browser for a connection. The
-        moment that follows from it (`madeAt`) is the one that counts. Nobody can check it, so people should
-        see it together with the time at which the server got it. Less than 60 count as none.
-
-    Dated:
-      type: integer
-      minimum: 0
-      description: |
-        Since when the user had these numbers, in seconds since 1970, if they are older than the request: for example, from
-        a piece of paper. It comes instead of what follows from `waited`, and counts in the same way. The server stores its own time
-        too, and everybody who sees the numbers sees both. For a wager with invitations it is refused, as others answer
-        now.
+        When the user made this, in seconds since 1970, if that is older than the request: it had to wait for a connection, or
+        the numbers are from a piece of paper. This is the moment that counts. Nobody can check it, so the server stores its own
+        time too, and people see both. Without it, or within the last minute, it is now. The same goes for the next 14 hours, as
+        a clock can be wrong; anything later is refused. Noon in UTC stands for a day without a time: people read only the day.
+        Numbers for a wager with invitations can be older than the wager, which starts when all have answered.
 
     MadeAt:
       description: |
-        When the user made it, as the browser says, if it had to wait for a connection: then this time
-        counts, not that of the server. Also if the user has given a time in the past. Null if it came at once, or
-        within a minute.
+        When the user made it, as the request says: then this time counts, not that of the server. Null if it came
+        at once, or within a minute.
       oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
 
     ClaimText:

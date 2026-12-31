@@ -14,63 +14,39 @@ type Stamp struct {
 	Key
 	// Version is that of the claim that the user has seen. Nil: any.
 	Version *int64 `json:"version"`
-	Waited
+	Made
 }
 
-// Waited is how long ago the user made something, in seconds, as the browser says; 0 if it came at once.
-// It is no time of day, as the clock of a phone can be wrong. This is the time that counts. Nobody can check
-// it, so people see it together with the time at which the server got it.
-type Waited struct {
-	Seconds int64 `json:"waited"`
+// Made is when the user made something, if that is older than the request: it had to wait for a connection, or the numbers are
+// from a piece of paper. This is the time that counts. Nobody can check it, so people see it together with the time at
+// which the server got it.
+type Made struct {
+	At *int64 `json:"madeAt"` // null: now
 }
 
 // shortestWait is below what somebody would notice: the way to the server, or a clock that is a bit off.
-const shortestWait = 60
+const shortestWait = 60 * time.Second
 
-const longestWait = 10 * 365 * 24 * 60 * 60
-
-func (w Waited) check() error {
+// check allows some time in the future: the clock of the device can be wrong, and noon in UTC, which stands for a whole day,
+// can be still to come where the day has begun already.
+func (m Made) check(now time.Time) error {
 	switch {
-	case w.Seconds < 0:
-		return invalid("This was made in the future.")
-	case w.Seconds > longestWait:
-		return invalid("This has waited for too long.")
-	}
-	return nil
-}
-
-// madeAt is zero if it came at once.
-func (w Waited) madeAt(now time.Time) time.Time {
-	if w.Seconds < shortestWait {
-		return time.Time{}
-	}
-	return now.Add(-time.Duration(w.Seconds) * time.Second)
-}
-
-// Dated is for numbers that are older than the request, for example from a piece of paper: the user says since when they
-// had them. As with Waited, nobody can check it, so people see both times.
-type Dated struct {
-	At *int64 `json:"madeAt"` // null: now, or as long ago as they have waited
-}
-
-func (d Dated) check(now time.Time) error {
-	switch {
-	case d.At == nil:
+	case m.At == nil:
 		return nil
-	case *d.At > now.Unix():
+	case time.Unix(*m.At, 0).After(now.Add(farthestZone)):
 		return invalid("This was made in the future.")
-	case *d.At < 0:
+	case *m.At < 0:
 		return invalid("This was made before 1970.")
 	}
 	return nil
 }
 
-// madeAt is zero if the numbers are from now.
-func (d Dated) madeAt(w Waited, now time.Time) time.Time {
-	if d.At == nil {
-		return w.madeAt(now)
+// madeAt is zero if it was now.
+func (m Made) madeAt(now time.Time) time.Time {
+	if m.At == nil || now.Sub(time.Unix(*m.At, 0)) < shortestWait {
+		return time.Time{}
 	}
-	return Waited{now.Unix() - *d.At}.madeAt(time.Unix(now.Unix(), 0))
+	return time.Unix(*m.At, 0)
 }
 
 // update runs fn for a claim that the viewer may see, unless the change was made already or the viewer has
@@ -93,7 +69,7 @@ func (c *Claims) updateOwn(ctx context.Context, viewer int64, id string, s Stamp
 func (c *Claims) updateWith(ctx context.Context, viewer int64, id string, s Stamp,
 	fn func(*store.Tx, claim, Rights) error, raiseVersion func(*store.Tx, claim) error,
 ) (View, error) {
-	if err := s.check(); err != nil {
+	if err := s.check(c.now()); err != nil {
 		return View{}, err
 	}
 	return c.change(ctx, viewer, id, func(tx *store.Tx) error {

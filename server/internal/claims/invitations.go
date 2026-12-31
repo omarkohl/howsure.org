@@ -526,13 +526,13 @@ func (c claim) terms() string {
 type Joining struct {
 	Invited
 	Terms string `json:"terms"` // of the claim that the user has seen
-	Waited
+	Made
 	Bet
 }
 
 // Join does nothing if the user has joined with this invitation already: the answer may have been lost.
 func (c *Claims) Join(ctx context.Context, user int64, j Joining) (view View, err error) {
-	if err := j.check(); err != nil {
+	if err := j.check(c.now()); err != nil {
 		return View{}, err
 	}
 	err = c.store.Write(ctx, func(tx *store.Tx) error {
@@ -574,7 +574,7 @@ func (c *Claims) join(tx *store.Tx, user int64, invitation store.Invitation, fou
 	if err != nil {
 		return err
 	}
-	if err := c.addBet(tx, round.ID, participant, j.Bet, j.after(round.CreatedAt, now).madeAt(now), found.outcomes); err != nil {
+	if err := c.addBet(tx, round.ID, participant, j.Bet, j.after(round.CreatedAt).madeAt(now), found.outcomes); err != nil {
 		return err
 	}
 	if err := errors.Join(

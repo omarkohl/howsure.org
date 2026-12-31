@@ -34,8 +34,9 @@ func TestKnownAt(t *testing.T) {
 		"the clock changed in Berlin":    {"2027-04-15T08:00:00Z", "2027-03-28", "2027-03-29T00:00:00+02:00", ""},
 
 		"the end of today":       {"2027-01-15T08:00:00Z", "2027-01-15", "2027-01-16T00:00:00Z", "in the future"},
+		"a moment in the day":    {"2027-01-15T08:00:00Z", "2027-01-15", "2027-01-15T07:00:00Z", ""},
 		"the end of another day": {"2027-01-15T08:00:00Z", "2027-01-10", "2027-01-13T00:00:00Z", "do not fit"},
-		"no time zone is so far": {"2027-01-15T08:00:00Z", "2027-01-10", "2027-01-10T09:59:59Z", "do not fit"},
+		"no time zone is so far": {"2027-01-15T08:00:00Z", "2027-01-10", "2027-01-09T09:59:59Z", "do not fit"},
 		"not a day":              {"2027-01-15T08:00:00Z", "2027-02-30", "", "not a date"},
 	}
 	for name, tt := range tests {

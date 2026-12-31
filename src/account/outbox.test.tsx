@@ -92,7 +92,7 @@ const close = () => {
 interface Body {
   key: string
   version?: number
-  waited?: number
+  madeAt?: number
   text?: string
   probabilities?: number[]
 }
@@ -164,13 +164,13 @@ describe('a new prediction without a connection', () => {
     connect(true)
     await nothingWaits()
     expect(sent(NEW)).toMatchObject([{ text: 'It snows' }, { text: 'It hails' }])
-    expect(sent(NEW)[0]).not.toHaveProperty('waited') // that was the way to the server
+    expect(sent(NEW)[0]).not.toHaveProperty('madeAt') // that was the way to the server
     expect(onDevice()).not.toContain('It snows')
     expect(screen.getByText(/^“It hails” is saved\. Only you see it/)).toBeVisible()
     await waitFor(() => expect(sent(list).length).toBeGreaterThan(before))
   })
 
-  it('is sent when the app is opened again, with how long it has waited', async () => {
+  it('is sent when the app is opened again, with the time at which it was made', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 24, 14, 3) })
     connect(false)
     await visit('/new')
@@ -185,7 +185,9 @@ describe('a new prediction without a connection', () => {
     server[NEW] = created
     await visit('/')
     await waitFor(() => expect(sent(NEW)).toHaveLength(1))
-    expect(sent(NEW)).toMatchObject([{ text: 'It snows', waited: 7200 }])
+    expect(sent(NEW)).toMatchObject([
+      { text: 'It snows', madeAt: new Date(2026, 11, 24, 14, 3).getTime() / 1000 },
+    ])
     await waitFor(() => expect(onDevice()).not.toContain('It snows'))
   })
 

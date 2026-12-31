@@ -598,7 +598,7 @@ func TestReplacingAnAnswer(t *testing.T) {
 	seen := devi.join(token(c, 0), devisBet).claim(t)
 	s.wait(time.Hour)
 	before := omar.get(c)
-	body := fmt.Sprintf(`{"own":{"probabilities":[2000,8000],"maxBet":100},"waited":60,"key":"abc","version":%d}`, seen.Version)
+	body := fmt.Sprintf(`{"own":{"probabilities":[2000,8000],"maxBet":100},"madeAt":%d,"key":"abc","version":%d}`, s.time().Unix()-60, seen.Version)
 	first := devi.send("PUT", path, body)
 	after := first.claim(t)
 	if e := after.Entries; len(e) != 1 || e[0].Probabilities[0] != 2000 || e[0].Note != "" || *e[0].Round != 1 ||
@@ -611,7 +611,7 @@ func TestReplacingAnAnswer(t *testing.T) {
 		t.Error("omar notices it from the version")
 	}
 	// Nobody has made numbers for a round before there was one
-	old := devi.answer(c, `{"own":{`+devisBet+`},"waited":999999}`).claim(t)
+	old := devi.answer(c, `{"own":{`+devisBet+`},"madeAt":1}`).claim(t)
 	if at := old.Entries[0].MadeAt; at == nil || *at != old.Waiting.CreatedAt {
 		t.Errorf("made at %v", at)
 	}

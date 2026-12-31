@@ -222,7 +222,12 @@ export function toNewWager(wager: Wager, you: Participant, days: Days = {}): New
     })),
     ...whenMade(days.madeOn),
     ...(happened >= 0 && {
-      result: { outcome: happened, ...whenKnown(days.knownOn ?? today()) },
+      // If it is known since today, that is now, also if it has to wait for a connection
+      result: {
+        outcome: happened,
+        knownAt: Math.floor(Date.now() / 1000),
+        ...whenKnown(days.knownOn ?? today()),
+      },
     }),
   }
 }

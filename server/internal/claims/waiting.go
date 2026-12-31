@@ -100,7 +100,7 @@ func (c *Claims) SetAnswer(ctx context.Context, viewer int64, id string, number 
 		if err := tx.DeleteBet(round.ID, me); err != nil {
 			return err
 		}
-		made := a.after(round.CreatedAt, c.now()).madeAt(c.now())
+		made := a.after(round.CreatedAt).madeAt(c.now())
 		if err := c.addBet(tx, round.ID, me, a.Own, made, found.outcomes); err != nil {
 			return err
 		}
@@ -131,8 +131,12 @@ func samePeople(before, after claim) bool {
 }
 
 // after makes sure that nobody has made numbers for a round before there was one.
-func (w Waited) after(round, now time.Time) Waited {
-	return Waited{min(w.Seconds, max(0, int64(now.Sub(round).Seconds())))}
+func (m Made) after(round time.Time) Made {
+	if m.At == nil {
+		return m
+	}
+	at := max(*m.At, round.Unix())
+	return Made{&at}
 }
 
 // waitingRound returns the round only if it has this number: it may be over already.

@@ -159,6 +159,7 @@ describe('what the server gets', () => {
     expect(toNewWager(wager, wager.participants[0]).result).toEqual({
       outcome: 1,
       knownOn: '2026-12-24',
+      knownAt: Date.now() / 1000,
     })
     vi.useRealTimers()
   })

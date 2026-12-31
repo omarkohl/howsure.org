@@ -104,7 +104,8 @@ test.describe('Offline', () => {
     context,
     address,
   }) => {
-    await page.clock.install()
+    // The clock of the server goes on as usual, so the wait has to end now
+    await page.clock.install({ time: Date.now() - 2 * 60 * 60 * 1000 })
     await signUp(page, address)
     await isInstalled(page)
     await page.goto('/wagers')

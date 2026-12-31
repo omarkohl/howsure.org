@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { whenKnown } from './days'
+import { isWholeDay, whenKnown, whenMade } from './days'
 
 const at = (iso: string) => Date.parse(iso) / 1000
 
@@ -30,5 +30,36 @@ describe('whenKnown', () => {
     expect(whenKnown(day)).toEqual(
       end === null ? { knownOn: day } : { knownOn: day, knownAt: at(end) }
     )
+  })
+})
+
+describe('whenMade', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.useRealTimers()
+  })
+  const useClock = (zone: string, now: string) => {
+    vi.stubEnv('TZ', zone)
+    vi.useFakeTimers({ now: new Date(now) })
+  }
+
+  it('is noon in UTC, which says the same day everywhere', () => {
+    useClock('America/New_York', '2027-01-15T18:00:00Z')
+    const { madeAt } = whenMade('2026-07-01')
+    expect(madeAt).toBe(at('2026-07-01T12:00:00Z'))
+    expect(isWholeDay(madeAt!)).toBe(true)
+    expect(isWholeDay(madeAt! + 1)).toBe(false)
+    expect(whenMade('2027-01-15')).toEqual({}) // today
+  })
+
+  it('is now, as long as that noon is still to come', () => {
+    useClock('Pacific/Kiritimati', '2027-01-14T10:00:00Z') // midnight
+    expect(whenMade('2027-01-14')).toEqual({})
+    expect(whenMade('2027-01-13')).toEqual({ madeAt: at('2027-01-13T12:00:00Z') })
+  })
+
+  it('is before a result of the same day, also where the day ends earlier', () => {
+    useClock('Pacific/Kiritimati', '2027-01-20T10:00:00Z')
+    expect(whenKnown('2027-01-14').knownAt).toBeGreaterThan(whenMade('2027-01-14').madeAt!)
   })
 })

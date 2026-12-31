@@ -17,7 +17,7 @@ import (
 )
 
 // Version is that of the requests and answers in openapi.yaml, which says when to raise it.
-const Version = "12"
+const Version = "13"
 
 type Config struct {
 	Store     *store.Store

@@ -96,7 +96,7 @@ func TestAChangeThatHasWaitedHasTwoTimes(t *testing.T) {
 			t.Errorf("%s: received %v, made %v", what, at, madeAt)
 		}
 	}
-	const waited = `"waited":7200`
+	const waited = `"madeAt":1799992800`
 	c := b.create(with(rain, waited))
 	is("claim", c.CreatedAt, c.Entries[0].MadeAt)
 	for _, kind := range []string{"numbers", "edit", "bet", "result"} {
@@ -123,8 +123,6 @@ func TestAChangeThatHasWaitedHasTwoTimes(t *testing.T) {
 	if n := strings.Count(exported, `"madeAt":"2027-01-15T06:00:00Z"`); n < 7 {
 		t.Errorf("%d times in the export: %s", n, exported)
 	}
-	b.send("POST", "/api/claims", with(rain, `"waited":-1`)).wantInvalid(t, "in the future")
-	b.send("POST", "/api/claims", with(rain, `"waited":99999999999999`)).wantInvalid(t, "too long")
 }
 
 // What counts is when the user made the numbers, not when the server got them.
@@ -136,7 +134,7 @@ func TestNumbersThatHaveWaitedCountFromWhenTheyWereMade(t *testing.T) {
 	s.wait(3 * time.Hour)
 	b.send("POST", path+"/entries", `{"probabilities":[9000,1000]}`)
 	s.wait(time.Hour)
-	c = b.send("POST", path+"/entries", `{"probabilities":[6000,4000],"waited":7200}`).claim(t)
+	c = b.send("POST", path+"/entries", fmt.Sprintf(`{"probabilities":[6000,4000],"madeAt":%d}`, s.time().Unix()-7200)).claim(t)
 	var said []int64
 	for _, e := range c.Entries {
 		said = append(said, e.Probabilities[0])
@@ -164,7 +162,7 @@ func TestNumbersThatHaveWaitedCountFromWhenTheyWereMade(t *testing.T) {
 func TestAWagerWithAResultThatHasWaitedGivesNoScore(t *testing.T) {
 	s := newSite(t)
 	b := s.user("omar")
-	body := with(calculated, `"waited":7200,"result":{"outcome":0,"knownOn":"2027-01-15"}`)
+	body := with(calculated, `"madeAt":1799992800,"result":{"outcome":0,"knownOn":"2027-01-15","knownAt":1799992800}`)
 	c := b.send("POST", "/api/wagers", body).claim(t)
 	if c.Result == nil || c.Result.KnownAt != 1_800_000_000-7200 || c.Score != nil {
 		t.Errorf("%+v, score %v", c.Result, c.Score)
@@ -180,7 +178,7 @@ func TestAResultFromYesterdayThatHasWaited(t *testing.T) {
 	body := fmt.Sprintf(`{"outcome":%d,%s}`, c.Outcomes[0].ID, today)
 	path := "/api/claims/" + c.ID + "/result"
 	b.send("PUT", path, body).wantInvalid(t, "its end is missing")
-	c = b.send("PUT", path, with(body, `"waited":176400`)).claim(t)
+	c = b.send("PUT", path, with(body, `"madeAt":1800003600`)).claim(t)
 	if c.Result.KnownAt != 1_800_000_000+3600 || c.Score == nil {
 		t.Errorf("%+v, score %v", c.Result, c.Score)
 	}

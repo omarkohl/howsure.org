@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/omarkohl/howsure.org/server/internal/claims"
 )
 
 // The clock of the tests starts on 2027-01-15 at 08:00 UTC.
@@ -61,11 +63,9 @@ func TestWhatADateCannotBe(t *testing.T) {
 		{"/api/claims", rain}, {"/api/wagers", calculated}, {path + "/entries", `{"probabilities":[6000,4000]}`},
 		{path + "/rounds", roundWith(baani)},
 	} {
-		b.send("POST", r[0], dated(r[1], testNow+1)).wantInvalid(t, "in the future")
+		b.send("POST", r[0], dated(r[1], testNow+14*60*60+1)).wantInvalid(t, "in the future")
 		b.send("POST", r[0], dated(r[1], -1)).wantInvalid(t, "before 1970")
 	}
-	s.user("devi")
-	b.send("POST", path+"/rounds", dated(roundWith("", byName("devi")), halfAYear)).wantInvalid(t, "begins now")
 }
 
 // It is only the way to the server, and nobody has to read about it.
@@ -73,12 +73,30 @@ func TestLessThanAMinuteIsNoWait(t *testing.T) {
 	s := newSite(t)
 	b := s.user("omar")
 	for body, isShown := range map[string]bool{
-		with(rain, `"waited":59`): false, with(rain, `"waited":60`): true,
+		// The clock of the device can be wrong
+		dated(rain, testNow+1): false, dated(rain, testNow+14*60*60): false,
 		dated(rain, testNow-59): false, dated(rain, testNow-60): true,
 	} {
 		if e := b.create(body).Entries[0]; (e.MadeAt != nil) != isShown {
 			t.Errorf("%s: %+v", body, e)
 		}
+	}
+}
+
+// The own number can be old, but nobody has bet before all have answered.
+func TestAnOldNumberInAWagerWithInvitations(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	c := omar.create(rain)
+	s.wait(time.Hour)
+	c = omar.offer(c, dated(roundWith("", byLink("Devi")), halfAYear))
+	devi.join(token(c, 0), devisBet).claim(t)
+	c = omar.get(c)
+	if at := c.Rounds[0].RevealedAt; at != s.time().Unix() {
+		t.Errorf("the wager started at %d", at)
+	}
+	if !slices.ContainsFunc(c.Entries, func(e claims.Entry) bool { return e.MadeAt != nil && *e.MadeAt == halfAYear }) {
+		t.Errorf("%+v", c.Entries)
 	}
 }
 
@@ -100,6 +118,7 @@ func TestAnOldWagerWithItsResult(t *testing.T) {
 	if c.Score == nil || c.Result.KnownOn != "2026-12-31" || c.Result.KnownAt != endOfDecember || c.Result.MadeAt != nil {
 		t.Errorf("score %v, result %+v", c.Score, c.Result)
 	}
+	// Known since now, unless they say something else
 	b.send("POST", "/api/wagers", strings.Replace(body, fmt.Sprintf(`,"knownAt":%d`, endOfDecember), "", 1)).
 		wantInvalid(t, "its end is missing")
 }

@@ -14,7 +14,7 @@ const claims = (page: Page) => page.getByRole('main').getByRole('table').getByRo
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
 
 /** Claims as they come from other days, with a result for the finished ones. */
-async function save(page: Page, claim: { text: string; expectedOn?: string; waited?: number }) {
+async function save(page: Page, claim: { text: string; expectedOn?: string; madeAt?: number }) {
   const response = await page.request.post('/api/claims', {
     data: { ...claim, outcomes: ['Yes', 'No'], probabilities: [7000, 3000] },
   })
@@ -298,7 +298,11 @@ test.describe('Accessibility', () => {
     await check()
     await useShortcuts(page)
     // Older than the wager below, which else is the last one if all are of the same second
-    await save(page, { text: 'The café opens', expectedOn: '2020-01-01', waited: 60 })
+    await save(page, {
+      text: 'The café opens',
+      expectedOn: '2020-01-01',
+      madeAt: Math.floor(Date.now() / 1000) - 60,
+    })
     await predict(page, 'Donaudampfschifffahrtsgesellschaft'.repeat(9), '20')
     await check()
     await page.goto('/wagers')

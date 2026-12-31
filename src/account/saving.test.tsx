@@ -5,7 +5,7 @@ import { freshWager } from '../storage/freshWager'
 import { encodeWagerToHash } from '../storage/urlHash'
 import type { paths } from './api-types'
 import type { Claim } from './claims'
-import { daysFromNow, noonOf } from './days'
+import { daysFromNow } from './days'
 import {
   delayed,
   heading,
@@ -245,7 +245,7 @@ describe('the calculator with an account', () => {
     await userEvent.click(button('Save'))
     await waitFor(() => expect(sent('POST /api/wagers')).toHaveLength(1))
     expect(sent('POST /api/wagers')).toMatchObject([
-      { madeAt: noonOf(made), result: { outcome: 0, knownOn: known } },
+      { madeAt: Date.parse(`${made}T12:00Z`) / 1000, result: { outcome: 0, knownOn: known } },
     ])
   })
 

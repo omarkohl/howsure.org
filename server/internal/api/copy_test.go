@@ -74,7 +74,7 @@ func TestACopyTakesTheLogAlong(t *testing.T) {
 	s.wait(time.Hour)
 	devi.join(token(c, 0), devisBet).claim(t)
 	s.wait(time.Hour)
-	omar.send("POST", "/api/claims/"+c.ID+"/entries", `{"probabilities":[6000,4000],"waited":600,"note":"Sun"}`).claim(t)
+	omar.send("POST", "/api/claims/"+c.ID+"/entries", fmt.Sprintf(`{"probabilities":[6000,4000],"madeAt":%d,"note":"Sun"}`, s.time().Unix()-600)).claim(t)
 	devi.say(c, 5500).claim(t)
 	c = omar.get(c)
 	before, others := c, devi.send("GET", "/api/claims/"+c.ID, "").body
