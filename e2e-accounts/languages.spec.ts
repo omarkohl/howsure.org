@@ -32,6 +32,7 @@ for (const [language, name, start] of [
   ['fr', 'Français', 'Bonjour'],
 ]) {
   test(`the pages fit on a phone in ${name}`, async ({ page, address, openDevice }) => {
+    test.slow() // it opens many pages, one after the other
     const username = await signUp(page, address)
     await goByMenu(page, 'New wager')
     await page.getByRole('textbox', { name: 'Claim' }).fill('It rains on Sunday')
