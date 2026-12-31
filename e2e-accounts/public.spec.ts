@@ -18,17 +18,20 @@ const confirm = (page: Page, name: string) =>
 /** What the button copies. Not all browsers let a test read the clipboard. */
 async function catchCopies(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    navigator.clipboard.writeText = text => {
+    const keep = (text: string) => {
       ;(window as unknown as { copied: string }).copied = text
-      return Promise.resolve()
     }
+    navigator.clipboard.writeText = text => Promise.resolve(keep(text))
+    navigator.clipboard.write = async ([item]) =>
+      keep(await (await item.getType('text/plain')).text())
   })
 }
+const copied = (page: Page) => page.evaluate(() => (window as unknown as { copied: string }).copied)
 async function copyLink(page: Page): Promise<string> {
   await openPart(page, 'Details')
   await button(page, 'Copy link for everybody').click()
-  await expect(page.getByText('Copied.')).toBeVisible()
-  return page.evaluate(() => (window as unknown as { copied: string }).copied)
+  await expect(page.getByText('Copied.', { exact: true })).toBeVisible()
+  return copied(page)
 }
 
 test('the family follows a prediction with a link', async ({ page, address, openDevice }) => {
@@ -40,7 +43,9 @@ test('the family follows a prediction with a link', async ({ page, address, open
   await expect(title(page)).toHaveText('Make a public link')
   await button(page, 'Make the link').click()
   await expect(page.getByText(/There is a public link now/)).toBeVisible()
-  const link = await copyLink(page)
+  await expect(page.getByText('The public link is copied.')).toBeVisible()
+  const link = await copied(page)
+  expect(await copyLink(page)).toBe(link)
 
   const family = await openDevice()
   await family.setViewportSize(PHONE)
@@ -97,6 +102,8 @@ test('a wager gets a link only if all agree, and each can replace it', async ({
   await expect(main(paul)).toContainText('Paul')
   await expect(main(paul)).toContainText('99%')
   await openPart(paul, 'Log')
+  await paul.reload()
+  await expect(paul.getByRole('region', { name: 'Log' })).toBeVisible()
   for (const name of [omar, bob]) await expect(paul.locator('body')).not.toContainText(name)
 
   await openPart(other, 'Details')

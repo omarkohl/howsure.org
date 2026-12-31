@@ -733,6 +733,7 @@ const wager = {
   'The public link is a new one now. The old one does not work any more.':
     'Ahora hay un nuevo enlace público. El anterior ya no funciona.',
   'There is a public link now, under “Details”.': 'Ahora hay un enlace público, en «Detalles».',
+  'The public link is copied.': 'El enlace público está copiado.',
   'The public link shows the notes now.': 'El enlace público ahora muestra las notas.',
   'The public link does not show the notes any more.': 'El enlace público ya no muestra las notas.',
   'There is a link when all have agreed.': 'Habrá un enlace cuando todos estén de acuerdo.',

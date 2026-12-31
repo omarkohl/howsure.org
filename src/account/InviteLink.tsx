@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { t } from '../i18n'
-import { pathFor, type PageId } from '../routes'
+import type { PageId } from '../routes'
 import { Button, TextField } from '../ui'
+import { urlOfLink } from './invitationLink'
 import MailLink from './MailLink'
 
 /** The link of an invitation, to be sent to that person, or the one of a group for everybody. */
@@ -18,7 +19,7 @@ export default function InviteLink({
   isForMany?: boolean
 }) {
   const [copied, setCopied] = useState<boolean | null>(null)
-  const url = `${window.location.origin}${pathFor(to, import.meta.env.BASE_URL)}#${token}`
+  const url = urlOfLink(to, token)
   const copy = async () => {
     setCopied(null) // so that the same message is read out again
     setCopied(

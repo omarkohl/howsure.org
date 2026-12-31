@@ -13,11 +13,14 @@ import WhatThePublicSees from './WhatThePublicSees'
 /** Says what a public link shows before there is one, or changes whether it shows the notes. */
 export default function PublicLinkForm({
   claim,
+  onSend,
   onDone,
   onReload,
   onCancel,
 }: {
   claim: Claim
+  /** With the click: a browser copies nothing later */
+  onSend: (answer: Promise<Claim>) => void
   onDone: (claim: Claim, isOpen: boolean) => void
   /** The claim as it is now, if it has changed */
   onReload: (claim: Claim) => void
@@ -31,6 +34,7 @@ export default function PublicLinkForm({
   const make = () =>
     run(async () => {
       const sent = withKey([claim.version, notes], key => proposeLink(claim, { notes }, key))
+      onSend(sent)
       onDone(await orPresentState(claim, sent, onReload), isOpen())
     })
   return (

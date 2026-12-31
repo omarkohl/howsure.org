@@ -3,6 +3,9 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { t, listOf } from '../i18n'
 import { addressWithView } from '../pageView'
+import { copyWhenKnown } from '../clipboard'
+import Toast from '../ui/Toast'
+import { urlOfLink } from './invitationLink'
 import Link from '../Link'
 import { redirect } from '../navigation'
 import { pathFor } from '../routes'
@@ -288,6 +291,7 @@ function ClaimView({
   const [message, setMessageOnly] = useState(() => messageOnArrival(loaded))
   /** Why a form has closed that is not sent */
   const [refusal, setRefusal] = useState('')
+  const [toast, setToast] = useState<string | null>(null)
   /** Not in `message`: news of the round, found in the same rendering, would take its place */
   const [aboutMails, setAboutMails] = useState('')
   const setMessage = (text: string) => {
@@ -422,6 +426,13 @@ function ClaimView({
       setMessage(t('{name} does not see this any more.', { name }))
       headingRef.current?.focus() // the button is gone
     })
+  /** For whoever has made it with this click. If others have to agree first, there is none yet. */
+  const copyNewLink = (answer: Promise<Claim>) => {
+    const url = answer.then(({ link }) =>
+      link && link.token !== claim.link?.token ? urlOfLink('public', link.token) : null
+    )
+    void copyWhenKnown(url).then(copied => copied && setToast(t('The public link is copied.')))
+  }
   const changeLink = (change: LinkChange) =>
     void run(async () => {
       setMessage('')
@@ -429,6 +440,7 @@ function ClaimView({
       const sent = asUser(
         call(change === 'renew' ? 'post' : 'delete', '/claims/{id}/link', { path })
       )
+      if (change === 'renew') copyNewLink(sent)
       onChange(await orPresentState(claim, sent, onChange)) // the page says what has become of it
       headingRef.current?.focus() // the button is gone
     })
@@ -673,6 +685,7 @@ function ClaimView({
         ) : view === 'publish' ? (
           <PublicLinkForm
             claim={claim}
+            onSend={copyNewLink}
             onDone={(changed, formIsOpen) => {
               onChange(changed) // the page says what is new
               void preload()
@@ -793,6 +806,7 @@ function ClaimView({
         )}
       </Split>
       <RoundDialog asked={asked} onClose={() => setAsked(null)} onConfirm={decide} />
+      <Toast text={toast} onOver={() => setToast(null)} />
       <ConfirmDialog
         isOpen={askedWithdrawal !== null}
         onClose={() => setAskedWithdrawal(null)}

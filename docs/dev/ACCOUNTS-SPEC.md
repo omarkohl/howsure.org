@@ -1276,6 +1276,8 @@ Whoever has the link of a claim reads it without an account, for example Paul, a
   No usernames, pictures, groups, votes, or who is a guest.
 - **Notes** are only in it if the user wants that, and only while nobody else with an account takes part.
 - **While a round waits** (the link was there before), only the text is in it.
+- **Copied at once**: the click that makes or replaces a link also copies it (`clipboard.ts`). If the others have to agree, there is none yet
+  at that click, and nobody gets something into their clipboard unasked: the page says that it is in "Details".
 - **The page** is `/public#<token>`. The token is after the `#`, so it is in no log, and goes to `POST /links/lookup` in the
   body. The server sends `X-Robots-Tag: noindex` for it. It is the same with and without a login, asks again
   each minute while somebody sees it, and keeps no copy on the device.

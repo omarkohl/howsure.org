@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   choose,
   heading,
@@ -43,7 +43,13 @@ const confirm = async (name: string) =>
   userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name }))
 const page = () => screen.getByRole('main')
 
-beforeEach(() => startFakeServer())
+const writeText = vi.fn(() => Promise.resolve())
+beforeEach(() => {
+  startFakeServer()
+  writeText.mockClear()
+  vi.stubGlobal('navigator', Object.assign(navigator, { clipboard: { writeText } }))
+})
+afterEach(() => vi.unstubAllGlobals())
 
 describe('the public link of a claim', () => {
   beforeEach(() => logIn())
@@ -51,7 +57,7 @@ describe('the public link of a claim', () => {
   it('of the own prediction is there at once, after the page has said what it shows', async () => {
     server[SNOW] = ok(OWN)
     server[PROPOSALS] = ok({ ...OWN, link: LINK })
-    await visit('/wagers/SNOW#details')
+    await visit('/wagers/SNOW?view=details')
     await choose('Make a public link')
     await heading('Make a public link')
     expect(page()).toHaveTextContent(/without an account/)
@@ -64,6 +70,8 @@ describe('the public link of a claim', () => {
       expect.objectContaining({ kind: 'link', link: { notes: false } }),
     ])
     expect(await screen.findByText(/There is a public link now/)).toBeVisible()
+    expect(await screen.findByText('The public link is copied.')).toBeVisible()
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/\/public#TOKEN$/))
     expect(page()).toHaveTextContent('Anybody with the link sees it')
     expect(await screen.findByRole('button', { name: 'Copy link for everybody' })).toBeVisible()
   })
@@ -71,7 +79,7 @@ describe('the public link of a claim', () => {
   it('shows the notes only if the user wants it', async () => {
     server[SNOW] = ok(OWN)
     server[PROPOSALS] = ok({ ...OWN, link: { ...LINK, notes: true } })
-    await visit('/wagers/SNOW#publish')
+    await visit('/wagers/SNOW?view=publish')
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Show the notes too' }))
     await click('button', 'Make the link')
     await heading('It snows')
@@ -82,7 +90,7 @@ describe('the public link of a claim', () => {
     server[SNOW] = ok(SHARED)
     const mine = { ...PROPOSAL, proposer: 5 }
     server[PROPOSALS] = ok({ ...WAGER, proposals: [mine] })
-    await visit('/wagers/SNOW#publish')
+    await visit('/wagers/SNOW?view=publish')
     await heading('Make a public link')
     expect(page()).toHaveTextContent(/Baani K\. have to say yes within 7 days\. Silence is no yes/)
     expect(screen.queryByRole('checkbox')).toBeNull()
@@ -90,6 +98,7 @@ describe('the public link of a claim', () => {
     await heading('It snows')
     expect(page()).toHaveTextContent('You propose a public link to this wager')
     expect(screen.queryByRole('button', { name: /^Copy link/ })).toBeNull()
+    expect(writeText).not.toHaveBeenCalled() // there is none yet
   })
 
   it('asks the user with everything that it would show', async () => {
@@ -107,18 +116,20 @@ describe('the public link of a claim', () => {
   it('is replaced after a warning', async () => {
     server[SNOW] = ok({ ...SHARED, link: LINK })
     server[RENEW] = ok({ ...SHARED, link: { ...LINK, token: 'NEW' } })
-    await visit('/wagers/SNOW#details')
+    await visit('/wagers/SNOW?view=details')
     await click('button', 'Replace the link')
     expect(await screen.findByRole('dialog')).toHaveTextContent(/stops working for everybody/)
     expect(sent(RENEW)).toHaveLength(0)
     await confirm('Replace')
     expect(await screen.findByText(/The public link is a new one now/)).toBeVisible()
+    expect(await screen.findByText('The public link is copied.')).toBeVisible()
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/#NEW$/))
   })
 
   it('is ended by one alone, who learns that a new one needs all', async () => {
     server[SNOW] = ok({ ...SHARED, link: LINK })
     server[END] = ok(SHARED)
-    await visit('/wagers/SNOW#details')
+    await visit('/wagers/SNOW?view=details')
     await click('button', 'End the link')
     expect(await screen.findByRole('dialog')).toHaveTextContent(/all have to agree again/)
     await confirm('End it')
@@ -194,6 +205,8 @@ describe('the public page', () => {
     await click('button', 'Log')
     await click('button', 'Details')
     expect(page()).toHaveTextContent('In the city')
+    // A reload keeps both
+    expect(window.location.search + window.location.hash).toBe('?view=details#TOKEN')
   })
 
   it('has a number for somebody without a display name, and all their numbers', async () => {

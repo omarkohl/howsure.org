@@ -2,6 +2,7 @@ import { hasKeyboard } from './ui/hasKeyboard'
 import { t } from './i18n'
 import { TextArea } from './ui'
 import Split from './ui/Split'
+import Toast from './ui/Toast'
 import { useState, useEffect, useMemo } from 'react'
 import ActionBar from './components/ActionBar'
 import { UnitField } from './components/AmountField'
@@ -101,13 +102,6 @@ function App() {
       ? t('{trimmedClaim} – Wager Calculator', { trimmedClaim })
       : t('Wager Calculator')
   }, [claim])
-
-  // Auto-hide the toast
-  useEffect(() => {
-    if (toastMessage === null) return
-    const timer = setTimeout(() => setToastMessage(null), 2500)
-    return () => clearTimeout(timer)
-  }, [toastMessage])
 
   // Calculate results when wager is resolved
   const calculationResults = useMemo<CalculationResult | null>(() => {
@@ -307,14 +301,7 @@ function App() {
         confirmLabel={t('Reset')}
       />
 
-      {toastMessage && (
-        <div
-          role="status"
-          className="fixed bottom-20 left-1/2 z-20 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-md bg-gray-900 px-4 py-2 text-center text-sm text-white shadow-lg"
-        >
-          {toastMessage}
-        </div>
-      )}
+      <Toast text={toastMessage} onOver={() => setToastMessage(null)} />
     </>
   )
 }
