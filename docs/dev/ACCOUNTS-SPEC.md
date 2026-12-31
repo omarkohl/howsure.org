@@ -558,7 +558,7 @@ account, take them as a guest and give them the link of the guest. In `POST /wag
 - Routes: `/login`, `/learn`, `/new`, `/wagers` (the table with everything, also predictions), `/wagers/<id>`, `/groups`, `/groups/<id>`,
   `/groups/join`, `/guest`, `/payments`, `/stats`,
   `/account`, `/save`, `/reminders`, `/join`, `/invitations`, `/results`, `/privacy`. Which part of a page is open
-  (a tab, a form, the search of the table) is in the hash, so it survives a reload and coming back.
+  (a tab, a form, the search of the table) is in the address, so it survives a reload and coming back: see [Addresses](URLS.md).
 - No menu bar and no footer when logged in. The top of each page is yellow (`TopBar.tsx`) and has the icon of the site, which leads to the start page, what the page puts there
   (`InTopBar`), the lists as an icon, and the own face. These three have the same place on every page. The face opens the menu with all pages, the shortcuts, the language and the
   version (`SiteMenu.tsx`). Visitors have the same with fewer pages, "Log in", and one line at the bottom with privacy and language.
@@ -1468,7 +1468,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   Below: "Do you know the result?" and "Do you agree?" (a vote is missing). Rounds that wait for somebody else are under
   "Open": nobody takes part without numbers, so none waits for the user. So are disputed results and what others have to
   agree to.
-- `/join#invitation=<id>` is where the start page leads. It has the same page as a link, but only for the invited
+- `/join?invitation=<id>` is where the start page leads. It has the same page as a link, but only for the invited
   account, so it always needs the login.
 - **Lists**: a waiting round says "Waiting for others to answer". It has "With" only if somebody has joined. It is not "Result
   due", nor is a claim with a proposed result: that says "Your answer is missing", "Result proposed" or "Result disputed",
@@ -1502,7 +1502,7 @@ Tokens travel in the body, never in a path, so they do not reach server logs.
   belong to one thing in them, such as an entry, a group or the public link. `claimSteps.ts` has the list.
 - **Where you differ** (`Apart.tsx`): an open wager names the person who is furthest from the user, and asks what they know.
 - **Again**: under "More", an open wager has "Copy as a new wager", a finished one "Wager again", and a finished prediction
-  "Predict again", also without a connection. All open `/new#again=<id>`: the form of "New" with the present text, details and outcomes, without day, numbers and note.
+  "Predict again", also without a connection. All open `/new?again=<id>`: the form of "New" with the present text, details and outcomes, without day, numbers and note.
   Other outcomes and details are open if there are any, as they can be out of date. What the user changes there survives a
   reload and a login, like any other text in "New". A form that nobody has changed leaves no entry in "Not saved yet".
   - After a wager, the people sit at the table of the form already, and the form says who took part but is not there.
@@ -1590,7 +1590,7 @@ CREATE INDEX group_invitations_inviter ON group_invitations (inviter_id);
   new one, which ends the old one, and all admins see it. It shows the name of the group and who is in it only after
   logging in; before that, only that it works. A new group has no link.
 - **Invitation in the app**: an admin types any username. It is on the start page of the person for 7 days, with who invites but
-  not to which group. The id works only for the invited account (`/groups/join#invitation=<id>`), so there is no token.
+  not to which group. The id works only for the invited account (`/groups/join?invitation=<id>`), so there is no token.
 - **Link for one person**: with a name instead of a username, the invitation has a token (`/groups/join#<token>`, the same page). It
   works once, for 7 days, and can go to an address with `POST /links/mail`; only the browser knows that the two belong together.
   `forOne` in the answer of the lookup says that a no counts for something: that needs no account.
@@ -1619,7 +1619,7 @@ CREATE INDEX group_invitations_inviter ON group_invitations (inviter_id);
 In the browser:
 
 - `/groups` lists the groups, with a form for a new one. The page of a group has three tabs: "Shared", "Rankings"
-  (`#rankings`), and "Members" (`#members`) with the invitations and the link (for admins), what an admin can do, and "Leave the group".
+  (`?view=rankings`), and "Members" (`?view=members`) with the invitations and the link (for admins), what an admin can do, and "Leave the group".
 - The question before each action says what follows: that removing ends the link, who becomes admin after the last one,
   that the last member takes the group along.
 - After `not_found` or `not_allowed`, the page loads the present state. It also does so when the user comes back to it.
@@ -1701,7 +1701,7 @@ the original.
 In the browser, for a log:
 
 - "Shared with", under "Details" of a claim, lists the groups that see the own log, with "Stop sharing". "Share with a group"
-  (`#share`) says before what the group will see: the whole log, also what comes later, for everybody who joins later, and what
+  (`?view=share`) says before what the group will see: the whole log, also what comes later, for everybody who joins later, and what
   stays after a deletion or the end. The line below the title, the forms with numbers and the questions before a deletion
   name the groups.
 - In a wager with others there is no button, but the advice to make a copy, as long as that is possible.
@@ -1720,7 +1720,7 @@ In the browser, for a wager:
   left one by the time it is sent, the server refuses it (`not_found`), and nothing is started.
 - **Before joining** (`/join`), people read the names and sizes of the groups, that these see everything after the start, and
   that taking part is the yes to it. If a group is new since then, the page says that the wager has changed (`terms`).
-- **"Groups that see this wager"**, under "Details", is for all who take part. "Show the wager to a group" (`#show`) and "Do not
+- **"Groups that see this wager"**, under "Details", is for all who take part. "Show the wager to a group" (`?view=show`) and "Do not
   show it any more" say who has to agree before they propose it, or do it at once if nobody else has an account. "Groups that see all
   my numbers" is the part for the own log.
 - **The open question** is a card in "Now" with the group, its size, whether the user is in it, what follows, and who has
@@ -1753,7 +1753,7 @@ members. "This year" is the year of `known_on`; the server's clock in UTC decide
   Within a rank, the order of joining decides.
 - 100 members with 10,000 logs of 5 entries and 2,000 wagers of 10 people take about 0.5 s.
 
-In the browser, the tab "Rankings" of a group (`#rankings`) asks for them when it opens. The filter for the period needs no other
+In the browser, the tab "Rankings" of a group (`?view=rankings`) asks for them when it opens. The filter for the period needs no other
 request. Each table says what its score means and which direction is better, and has the row of the user in bold with "You". Without
 a connection there are none, and no copy stays on the device: others can withdraw what the scores are made of.
 

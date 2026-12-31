@@ -118,7 +118,10 @@ describe('a result of "How sure are you?" with an account', () => {
     await userEvent.click(button('Save'))
     await screen.findByRole('alert')
     cleanup()
-    await visit(window.location.pathname + window.location.hash, window.history.state)
+    await visit(
+      window.location.pathname + window.location.search + window.location.hash,
+      window.history.state
+    )
     await claim()
     await userEvent.click(button('Save'))
     const [first, second] = sent('POST /api/claims')

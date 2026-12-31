@@ -33,7 +33,7 @@ export default function SiteMenu({
 }) {
   return (
     // Another key for each page, so that going back closes it too
-    <Popover key={current + window.location.search} className="relative shrink-0">
+    <Popover key={window.location.pathname} className="relative shrink-0">
       <PopoverButton className="flex size-11 items-center justify-center rounded-full text-gray-900 hover:brightness-110 focus:outline-none data-[focus]:ring-3 data-[focus]:ring-blue-600 data-[focus]:ring-offset-2">
         <span className="sr-only">{name}</span>
         {face ?? <Bars3Icon aria-hidden="true" className="size-7" />}

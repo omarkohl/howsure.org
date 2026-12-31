@@ -101,7 +101,9 @@ it('starts the form for the wager with whom to invite again', async () => {
   server['GET /api/tasks'] = ok({ ...NONE, notices: [notice(1)] })
   await visit('/')
   await userEvent.click(await screen.findByRole('link', { name: 'Invite bob again' }))
-  expect(window.location.pathname + window.location.hash).toMatch(/\/RAIN#bet$/)
+  expect(window.location.pathname + window.location.search + window.location.hash).toMatch(
+    /\/RAIN\?view=bet$/
+  )
   const draft = Object.entries({ ...sessionStorage, ...localStorage }).find(([k]) =>
     k.includes('bet.RAIN')
   )

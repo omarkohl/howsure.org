@@ -131,7 +131,7 @@ describe('an invitation on the start page', () => {
     expect(all[1]).toHaveTextContent(/^baani invites you to a group.*Until /)
     expect(
       screen.getByRole('link', { name: 'Look at the invitation of tom to a group' })
-    ).toHaveAttribute('href', '/groups/join#invitation=8')
+    ).toHaveAttribute('href', '/groups/join?invitation=8')
     await userEvent.click(screen.getAllByRole('button', { name: 'Block baani' })[1])
     await confirm('Block')
     await screen.findByText('baani is blocked.')
@@ -155,7 +155,7 @@ describe('an invitation on the start page', () => {
   it('can be declined, only with the login that it is for', async () => {
     server[LOOKUP] = ok(OFFER)
     server['POST /api/invitations/decline'] = { status: 204 }
-    await visit('/join#invitation=7')
+    await visit('/join?invitation=7')
     await click('button', 'Do not take part')
     expect(await screen.findByRole('dialog')).toHaveTextContent('The invitation ends.')
     await confirm('Do not take part')
@@ -165,7 +165,7 @@ describe('an invitation on the start page', () => {
 
   it('says what has happened if it is over', async () => {
     server[LOOKUP] = refused(410, 'invitation_over')
-    await visit('/join#invitation=7')
+    await visit('/join?invitation=7')
     await heading('This invitation does not work any more')
     expect(screen.getByText(/^You have answered it/)).toBeVisible()
     expect(screen.queryByText(/part of the link/)).toBeNull()

@@ -155,7 +155,7 @@ describe('betting again', () => {
 
   it('has the people in the form for the wager if the server refuses that', async () => {
     server[ROUNDS] = refused(400, 'invalid_input', 'Chau is not here any more.')
-    await visit('/new#again=SNOW')
+    await visit('/new?again=SNOW')
     await userEvent.click(await screen.findByRole('button', { name: 'Baani guest' }))
     await click('Create wager')
     await heading('What do the others think?')
@@ -167,7 +167,7 @@ describe('betting again', () => {
   })
 
   it('can be cleared too', async () => {
-    await visit('/new#again=SNOW')
+    await visit('/new?again=SNOW')
     await click('Clear form')
     const dialog = within(await screen.findByRole('dialog'))
     await userEvent.click(dialog.getByRole('button', { name: 'Clear form' }))
@@ -178,7 +178,7 @@ describe('betting again', () => {
 
   it('starts without people if nobody can be asked', async () => {
     server['GET /api/claims/SNOW'] = ok({ ...WAGER, askAgain: [] })
-    await visit('/new#again=SNOW')
+    await visit('/new?again=SNOW')
     expect(await screen.findByText(/Not filled in: Baani, Chau \(chau_1\) and devi/)).toBeVisible()
     expect(button('Save')).toBeVisible()
   })
@@ -206,7 +206,7 @@ describe('betting again', () => {
 
   it('says when there is nothing to copy any more', async () => {
     server['GET /api/claims/SNOW'] = ok({ ...WAGER, result: null, askAgain: null })
-    await visit('/new#again=SNOW')
+    await visit('/new?again=SNOW')
     expect(await screen.findByRole('alert')).toHaveTextContent('This has no result any more.')
     await userEvent.click(screen.getByRole('link', { name: 'start with an empty form' }))
     expect(await field('Claim')).toHaveValue('')
@@ -230,13 +230,13 @@ it('predicts again, without people', async () => {
 
 describe('a form that is filled in', () => {
   it('survives a reload and the end of the session, and is empty again after saving', async () => {
-    await visit('/new#again=SNOW')
+    await visit('/new?again=SNOW')
     await userEvent.type(await field('Claim'), '!')
     cleanup()
     // What the user has changed needs no server
     server['GET /api/claims/SNOW'] = refused(500, 'internal')
     server[CREATE] = NOT_LOGGED_IN
-    await visit('/new#again=SNOW')
+    await visit('/new?again=SNOW')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026!')
     server['GET /api/me'] = NOT_LOGGED_IN
     server['GET /api/me/stats'] = NOT_LOGGED_IN
@@ -247,7 +247,7 @@ describe('a form that is filled in', () => {
     await click('Back to the form')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026!')
     await userEvent.click((await screen.findAllByRole('link', { name: 'Log in again' }))[0])
-    expect(window.history.state).toMatchObject({ returnTo: '/new#again=SNOW' })
+    expect(window.history.state).toMatchObject({ returnTo: '/new?again=SNOW' })
     cleanup()
 
     logIn()
@@ -256,7 +256,7 @@ describe('a form that is filled in', () => {
       server['GET /api/claims/NEXT'] = ok(saved(body))
       return ok(saved(body))
     }
-    await visit('/new#again=SNOW')
+    await visit('/new?again=SNOW')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026!')
     server[ROUNDS] = ok({ ...WAGER, id: 'NEXT', askAgain: null, result: null })
     await click('Next')
@@ -267,14 +267,14 @@ describe('a form that is filled in', () => {
     cleanup()
 
     server['GET /api/claims/SNOW'] = ok(WAGER)
-    await visit('/new#again=SNOW')
+    await visit('/new?again=SNOW')
     expect(await field('Claim')).toHaveValue('It snows on 24 December 2026')
     const keys = sent(CREATE).map(body => (body as { key: string }).key)
     expect(new Set(keys).size).toBe(1) // of all tries: the first can have been saved
   })
 
   it('shows nothing to somebody else', async () => {
-    await visit('/new#again=SNOW')
+    await visit('/new?again=SNOW')
     await userEvent.type(await field('Claim'), '!')
     server['GET /api/claims/SNOW'] = refused(404, 'not_found', 'There is no such claim.')
     inAnotherTab(BAANI)
@@ -306,4 +306,16 @@ describe('a form that is filled in', () => {
     expect(await screen.findByRole('button', { name: 'Next' })).toBeVisible()
     expect(seat('Baani guest')).toHaveAttribute('aria-pressed', 'true')
   })
+})
+
+it('opens links from before 2027 too, which have all behind the #', async () => {
+  logIn()
+  server['GET /api/claims/SNOW'] = ok(WAGER)
+  const { unmount } = await visit('/new#again=SNOW')
+  expect(await screen.findByRole('textbox', { name: 'Claim' })).toHaveValue(WAGER.text)
+  unmount()
+  await visit('/wagers/SNOW#log')
+  expect(await screen.findByRole('region', { name: 'Log' })).toBeVisible()
+  expect(window.location.pathname + window.location.search).toBe('/wagers/SNOW?view=log')
+  expect(window.location.hash).toBe('')
 })

@@ -118,19 +118,19 @@ func (q *Queue) groupInvitationMessage(m store.InvitationMail, token string) mai
 			" te invita a un grupo", " t'invite dans un groupe"),
 		Body: fmt.Sprintf(language.Of(
 			"The user %s invites you to a group on HowSure.\n\n"+
-				"See which one, and join or decline:\n%s/groups/join#invitation=%d\n\n"+
+				"See which one, and join or decline:\n%s/groups/join?invitation=%d\n\n"+
 				"This invitation works until %s UTC.\n\n"+
 				"If you do not know %[1]s, ignore this mail. You can block people in your account.\n",
 			"%s lädt dich auf HowSure in eine Gruppe ein.\n\n"+
-				"Sieh nach, in welche, und tritt bei oder lehne ab:\n%s/groups/join#invitation=%d\n\n"+
+				"Sieh nach, in welche, und tritt bei oder lehne ab:\n%s/groups/join?invitation=%d\n\n"+
 				"Diese Einladung funktioniert bis %s UTC.\n\n"+
 				"Wenn du %[1]s nicht kennst, ignoriere diese Mail. In deinem Konto kannst du Leute blockieren.\n",
 			"%s te invita a un grupo en HowSure.\n\n"+
-				"Mira cuál es, y únete o recházala:\n%s/groups/join#invitation=%d\n\n"+
+				"Mira cuál es, y únete o recházala:\n%s/groups/join?invitation=%d\n\n"+
 				"Esta invitación funciona hasta el %s UTC.\n\n"+
 				"Si no conoces a %[1]s, ignora este correo. En tu cuenta puedes bloquear a personas.\n",
 			"%s t'invite dans un groupe sur HowSure.\n\n"+
-				"Vois lequel, et rejoins-le ou refuse :\n%s/groups/join#invitation=%d\n\n"+
+				"Vois lequel, et rejoins-le ou refuse :\n%s/groups/join?invitation=%d\n\n"+
 				"Cette invitation fonctionne jusqu'au %s UTC.\n\n"+
 				"Si tu ne connais pas %[1]s, ignore cet e-mail. Tu peux bloquer des personnes dans ton compte.\n"),
 			m.Sender, q.baseURL, m.InvitationID, language.Day(until)+until.Format(", 15:04")) + q.invitationFooter(language, token),

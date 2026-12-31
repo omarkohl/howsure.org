@@ -218,7 +218,7 @@ describe('inviting', () => {
         { name: 'chau', username: 'chau' },
       ],
     })
-    await visit('/wagers/RAIN#bet')
+    await visit('/wagers/RAIN?view=bet')
     await click('Bob')
     await inviteByMail('Emil@Example.org', 'Emil')
     await inviteByLink('Aunt Zoe')
@@ -270,14 +270,14 @@ describe('inviting', () => {
   })
 
   it('has room for eight people', async () => {
-    await visit('/wagers/RAIN#bet')
+    await visit('/wagers/RAIN?view=bet')
     await heading('What do the others think?')
     for (const name of ['Ada', 'Bea', 'Cem', 'Dora', 'Emil', 'Finn', 'Gina']) await addGuest(name)
     expect(screen.getByText('A wager has room for 8 people, you included.')).toBeVisible()
   })
 
   it('says what is wrong before anything is sent', async () => {
-    await visit('/wagers/RAIN#bet')
+    await visit('/wagers/RAIN?view=bet')
     await heading('What do the others think?')
     await inviteByLink('x'.repeat(51))
     await click('Create wager')
@@ -290,7 +290,7 @@ describe('inviting', () => {
 
   it('waits on the device without a connection', async () => {
     server['GET /api/people'] = ok({ people: [{ name: 'Bob', username: 'bob778' }] })
-    await visit('/wagers/RAIN#bet')
+    await visit('/wagers/RAIN?view=bet')
     await click('Bob')
     connect(false)
     await click('Create wager')
@@ -674,7 +674,7 @@ describe('a wager that waits for people', () => {
   })
 
   it('has no private entry before the start, and says why', async () => {
-    await visit('/wagers/RAIN#update')
+    await visit('/wagers/RAIN?view=update')
     expect(await now()).toHaveTextContent('New private numbers are possible again after the start')
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
   })
@@ -860,7 +860,7 @@ describe('a wager that waits for people', () => {
 
     // What was typed survives a reload
     cleanup()
-    await visit('/wagers/RAIN#answer')
+    await visit('/wagers/RAIN?view=answer')
     await waitFor(() => expect(number('Your probability for Yes')).toHaveValue(60))
     await click('Cancel')
     expect(await now()).toHaveTextContent('33%')
@@ -960,7 +960,7 @@ describe('a wager that waits for people', () => {
 
   it('lets the owner change only the day once others have agreed', async () => {
     server['PATCH /api/claims/RAIN'] = ok(WAITING)
-    await visit('/wagers/RAIN#edit')
+    await visit('/wagers/RAIN?view=edit')
     expect(await heading('Edit')).toBeVisible()
     expect(screen.queryByRole('textbox', { name: 'Claim' })).toBeNull()
     expect(screen.getByText(/only the day can change/)).toBeVisible()

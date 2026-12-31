@@ -34,7 +34,7 @@ export default function Link({
       to === 'claims' || to === 'groups'
         ? pathname + search === href
         : to === 'new' || to === 'stats'
-          ? pathname + hash === href
+          ? pathname + search + hash === href
           : routeFromPath(pathname, BASE) === to
     if (isHere) return
     navigate(href, typeof state === 'function' ? state() : state)

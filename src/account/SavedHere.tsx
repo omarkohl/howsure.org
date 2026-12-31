@@ -1,4 +1,5 @@
 import { t } from '../i18n'
+import { queryOfView } from '../pageView'
 import Trans from '../i18n/Trans'
 import Link from '../Link'
 import { useWaiting } from './useWaiting'
@@ -39,7 +40,7 @@ export default function SavedHere({ saved }: { saved: Last | null }) {
               </Link>
             }
             bet={
-              <Link to="claims" suffix={`/${saved.id}#bet`}>
+              <Link to="claims" suffix={`/${saved.id}${queryOfView('bet')}`}>
                 {t('bet on it')}
               </Link>
             }

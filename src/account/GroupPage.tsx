@@ -37,7 +37,7 @@ import Split from '../ui/Split'
 import { QUESTION } from '../ui/seats'
 import TableOf from '../ui/TableOf'
 import { useArrival } from './useArrival'
-import { useHashView } from './useHashView'
+import { useView } from './useView'
 import { useIsOpen } from './useIsOpen'
 import { useLoad } from './useLoad'
 import { usePageTitle } from './usePageTitle'
@@ -95,7 +95,7 @@ function GroupView({ copy, ...changes }: Changes & { copy: Copy }) {
   const { group } = changes
   const canChange = copy.copiedAt === null
   const canManage = canChange && group.admin
-  const { view, show, open, close } = useHashView(
+  const { view, show, open, close } = useView(
     ['shared', 'rankings', 'members', 'rename'],
     v => v !== 'rename' || canManage
   )

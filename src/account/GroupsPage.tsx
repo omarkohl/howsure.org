@@ -1,6 +1,7 @@
 import { ChevronRightIcon } from '@heroicons/react/20/solid'
 import { useState } from 'react'
 import { t } from '../i18n'
+import { queryOfView } from '../pageView'
 import Link from '../Link'
 import { navigate } from '../navigation'
 import { ApiError, call } from './api'
@@ -94,7 +95,8 @@ function NewGroup({ onSilence, hasFocus }: { onSilence: () => void; hasFocus: bo
         if (error instanceof ApiError && error.code === 'offline') onSilence()
         throw error
       })
-      if (isOpen()) navigate(`${groupPath(id)}#members`, { arrived: 'created' } satisfies Arrival)
+      if (isOpen())
+        navigate(groupPath(id) + queryOfView('members'), { arrived: 'created' } satisfies Arrival)
     })
   return (
     <Section title={t('New group')}>

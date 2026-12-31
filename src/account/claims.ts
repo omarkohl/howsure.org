@@ -217,11 +217,12 @@ export const hashOfDraft = (key: string) => DRAFT + key
 export const draftInHash = (hash: string) =>
   hash.startsWith(DRAFT) ? hash.slice(DRAFT.length) : null
 
-const AGAIN = '#again='
-/** The hash of "New" that starts with the text of a claim that is over, or that somebody else shares */
-export const hashOfAgain = ({ id }: Claim) => AGAIN + id
-export const againInHash = (hash: string) =>
-  hash.startsWith(AGAIN) ? hash.slice(AGAIN.length) : null
+const AGAIN = 'again='
+/** For "New", to start with the text of a claim that is over, or that somebody else shares */
+export const queryOfAgain = ({ id }: Claim) => `?${AGAIN}${id}`
+/** The id of that claim. Links from before 2027 have it behind the #. */
+export const againIn = (address: string) =>
+  new RegExp(`[?&#]${AGAIN}([^&#]+)`).exec(address)?.[1] ?? null
 
 export function newDraft(): NewDraft {
   const outcomes = [t('Yes'), t('No')].map(label => ({ id: label, label, touched: true }))

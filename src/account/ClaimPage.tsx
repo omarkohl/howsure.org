@@ -2,6 +2,7 @@ import Trans from '../i18n/Trans'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { t, listOf } from '../i18n'
+import { addressWithView } from '../pageView'
 import Link from '../Link'
 import { redirect } from '../navigation'
 import { pathFor } from '../routes'
@@ -100,7 +101,7 @@ import { Button, ErrorText, Page } from '../ui'
 import Split from '../ui/Split'
 import WagerTable from './WagerTable'
 import { useArrival } from './useArrival'
-import { useHashView } from './useHashView'
+import { useView } from './useView'
 import { useLoad } from './useLoad'
 import { useIsOpen } from './useIsOpen'
 import { useWaiting } from './useWaiting'
@@ -145,7 +146,7 @@ function askedOnArrival(claim: Claim): Question | null {
   window.history.replaceState(
     null,
     '',
-    window.location.pathname + (isForm ? '#propose' : window.location.hash)
+    isForm ? addressWithView('propose', VIEWS) : window.location.href
   )
   const isPossible =
     asks === 'result'
@@ -279,7 +280,7 @@ function ClaimView({
   const [asksResult, setAsksResult] = useState(arrival === 'result')
   const [dialog, setDialog] = useState(arrival)
   const closeDialog = () => setDialog(null)
-  const { view, show, open, close } = useHashView(VIEWS, asked => possible(asked, claim))
+  const { view, show, open, close } = useView(VIEWS, asked => possible(asked, claim))
   // Before the message, which clears the history entry
   const [newGuests, setNewGuests] = useState<NewGuest[]>(
     () => (window.history.state as Partial<Told> | null)?.newGuests ?? []

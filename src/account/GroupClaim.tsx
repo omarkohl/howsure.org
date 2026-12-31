@@ -8,7 +8,7 @@ import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
 import Folds from './Folds'
 import { PARTS } from './claimViews'
-import { hashOfAgain, isWager, kindInWords, resultInWords, type Claim } from './claims'
+import { isWager, kindInWords, queryOfAgain, resultInWords, type Claim } from './claims'
 import KindBadge from './KindBadge'
 import { CopyNote, type Copy } from './notes'
 import ProposalCard from './ProposalCard'
@@ -19,7 +19,7 @@ import { useShortcuts } from './shortcuts'
 import { Button } from '../ui'
 import Split from '../ui/Split'
 import WagerTable from './WagerTable'
-import { useHashView } from './useHashView'
+import { useView } from './useView'
 import { useWhenVisible } from './useWhenVisible'
 
 /** A claim that the user sees only because somebody shares it with a group. They can read it. */
@@ -33,11 +33,11 @@ export default function GroupClaim({
   /** Loads the present state, without the user */
   onLook: () => void
 }) {
-  const { view, show } = useHashView(PARTS)
+  const { view, show } = useView(PARTS)
   useWhenVisible(onLook)
   const isOfWager = isWager(claim)
   const proposal = proposalOf(claim) // the only kind that a group sees
-  const again = () => navigate(pathFor('new', import.meta.env.BASE_URL) + hashOfAgain(claim))
+  const again = () => navigate(pathFor('new', import.meta.env.BASE_URL) + queryOfAgain(claim))
   const againName = claim.result ? t('Predict again') : t('Predict this too')
   useShortcuts([{ keys: 'a', label: againName, run: again }])
   return (

@@ -218,7 +218,7 @@ describe('reading without a connection', () => {
       const late = delayed(everything)
       server[ALL] = late.answer
       server['DELETE /api/claims/RAIN'] = { status: 204 }
-      await visit('/wagers/RAIN#details')
+      await visit('/wagers/RAIN?view=details')
       await choose('Delete prediction')
       await userEvent.click(
         within(await screen.findByRole('dialog')).getByRole('button', { name: /^Delete/ })
@@ -280,7 +280,7 @@ describe('reading without a connection', () => {
   })
 
   it('has what was saved last', async () => {
-    await visit('/wagers/RAIN#update')
+    await visit('/wagers/RAIN?view=update')
     await heading('Update my numbers')
     server['POST /api/claims/RAIN/entries'] = ok({
       ...RAIN,
@@ -311,7 +311,7 @@ describe('reading without a connection', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'You' })) // predictions are there
     await screen.findByRole('link', { name: /It rains/ })
     cleanup()
-    await visit('/wagers/RAIN#details')
+    await visit('/wagers/RAIN?view=details')
     server['DELETE /api/claims/RAIN'] = { status: 204 }
     server[OPEN] = ok({ claims: [] })
     await choose('Delete prediction')
@@ -461,7 +461,7 @@ describe('a slow server', () => {
     slowly()
     const { answer, arrive } = delayed(RAIN)
     server['GET /api/claims/RAIN'] = answer
-    await visit('/wagers/RAIN#update')
+    await visit('/wagers/RAIN?view=update')
     await wait(3100)
     server['POST /api/claims/RAIN/entries'] = ok({ ...RAIN, text: 'It pours' })
     fireEvent.click(button('Save'))
@@ -596,7 +596,7 @@ describe('a slow server', () => {
     await userEvent.type(await field(), ' a lot')
     await userEvent.click(button('Save'))
     act(() => navigateTo('/'))
-    act(() => navigateTo('/wagers/RAIN#edit'))
+    act(() => navigateTo('/wagers/RAIN?view=edit'))
     await userEvent.type(await field(), ' today')
     await arrive()
     expect(await field()).toHaveValue('It rains a lot today')
@@ -630,7 +630,7 @@ describe('writing without a connection', () => {
     expect(sent('POST /api/claims')).toMatchObject([{ text: 'It snows' }])
   })
 
-  it.each(['/new', '/wagers/RAIN#update', `/save${WAGER}`])(
+  it.each(['/new', '/wagers/RAIN?view=update', `/save${WAGER}`])(
     'says before one types that only the server is away, or that the session has ended (%s)',
     async url => {
       await visit('/wagers/RAIN')
@@ -744,7 +744,7 @@ describe('writing without a connection', () => {
     expect(await claim()).toHaveValue('Text two')
     // After a reload too
     cleanup()
-    await visit(window.location.pathname + window.location.hash)
+    await visit(window.location.pathname + window.location.search + window.location.hash)
     expect(await claim()).toHaveValue('Text two')
   })
 
@@ -864,7 +864,12 @@ describe('writing without a connection', () => {
   it('says in the other forms, before one types, that there is none', async () => {
     await readOnline()
     connect(false)
-    for (const url of ['/wagers/RAIN#update', '/wagers/RAIN#bet', `/save${WAGER}`, '/account']) {
+    for (const url of [
+      '/wagers/RAIN?view=update',
+      '/wagers/RAIN?view=bet',
+      `/save${WAGER}`,
+      '/account',
+    ]) {
       await visit(url)
       await note(NO_CONNECTION)
       cleanup()
@@ -882,7 +887,7 @@ describe('writing without a connection', () => {
   })
 
   it('keeps an open form when the connection goes, and when it comes back', async () => {
-    await visit('/wagers/RAIN#update')
+    await visit('/wagers/RAIN?view=update')
     await heading('Update my numbers')
     const why = screen.getByRole('textbox', { name: /What has changed/ })
     await userEvent.type(why, 'New forecast')
@@ -896,7 +901,7 @@ describe('writing without a connection', () => {
   it('does not close a form when the claim has changed in the meantime', async () => {
     await readOnline()
     connect(false)
-    await visit('/wagers/RAIN#update')
+    await visit('/wagers/RAIN?view=update')
     await userEvent.type(
       await screen.findByRole('textbox', { name: /What has changed/ }),
       'New forecast'

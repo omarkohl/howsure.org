@@ -216,7 +216,9 @@ describe('the calculator with an account', () => {
     await userEvent.click(button('Save'))
 
     expect(await heading('It rains')).toBeVisible()
-    expect(window.location.pathname + window.location.hash).toBe('/wagers/RAIN')
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(
+      '/wagers/RAIN'
+    )
     expect(sent('POST /api/wagers')).toMatchObject([
       { participants: [{ name: 'Artem' }, { name: null, maxBet: 750 }, { name: 'Chau' }] },
     ])
@@ -438,7 +440,7 @@ describe('the calculator with an account', () => {
     await screen.findByText('It snows')
     await userEvent.click(person(/^Artem/))
     await arrive()
-    expect(window.location.pathname + window.location.hash).toBe(other)
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(other)
     expect(screen.queryByText(/^Your first try was saved/)).toBeNull()
 
     // As after a reload
@@ -518,7 +520,7 @@ describe('the calculator with an account', () => {
     server['GET /api/me'] = ok(BAANI)
     inAnotherTab(BAANI)
     expect(await heading('Hello, baani')).toBeVisible()
-    expect(window.location.hash).toBe('')
+    expect(window.location.search + window.location.hash).toBe('')
   })
 })
 
@@ -607,7 +609,7 @@ describe('the login from the calculator', () => {
     server['GET /api/me'] = ok(me)
     inAnotherTab(me)
     expect(await heading(title)).toBeVisible()
-    if (me !== OMAR) expect(window.location.hash).toBe('')
+    if (me !== OMAR) expect(window.location.search + window.location.hash).toBe('')
   })
 
   it('leads whoever corrects a wrong address to their wager, also after a reload', async () => {
@@ -660,7 +662,10 @@ describe('the login from the calculator', () => {
     await screen.findByRole('radio', { name: /^Artem/ })
     // Also after a reload
     cleanup()
-    await visit(window.location.pathname + window.location.hash, window.history.state)
+    await visit(
+      window.location.pathname + window.location.search + window.location.hash,
+      window.history.state
+    )
     await saveIt()
     server['GET /api/me'] = ok(OMAR)
     await visit('/login', asking)

@@ -89,7 +89,7 @@ describe('leaving a wager', () => {
   it('says what it means, and has a way back', async () => {
     server[LEAVE] = ok(LEFT)
     server[BACK] = ok({ ...WAGER, version: 5 })
-    await visit('/wagers/RAIN#details')
+    await visit('/wagers/RAIN?view=details')
     await choose('Leave the wager')
     expect(await dialog()).toHaveTextContent('What you bet stays valid')
     expect(await dialog()).toHaveTextContent('still asked whether you agree to a result')
@@ -110,7 +110,7 @@ describe('leaving a wager', () => {
   })
 
   it('shows the present state if the wager has changed', async () => {
-    await visit('/wagers/RAIN#details')
+    await visit('/wagers/RAIN?view=details')
     await choose('Leave the wager')
     server[LEAVE] = refused(409, 'conflict', 'It has changed.')
     server[CLAIM] = ok({ ...WAGER, version: 9 })
@@ -142,7 +142,7 @@ describe('leaving a wager', () => {
 
   it('tells the others', async () => {
     server[CLAIM] = ok(WITHOUT_CHAU)
-    await visit('/wagers/RAIN#details')
+    await visit('/wagers/RAIN?view=details')
     expect(await screen.findByText('Has left the wager')).toBeVisible()
   })
 })

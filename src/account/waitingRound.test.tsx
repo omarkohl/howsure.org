@@ -187,14 +187,14 @@ it('lets only the owner answer for guests, who can stop or begin', async () => {
     },
   }
   server[CLAIM] = ok(claim)
-  const { unmount } = await visit('/wagers/RAIN#answer')
+  const { unmount } = await visit('/wagers/RAIN?view=answer')
   await screen.findByRole('heading', { name: 'Change my numbers' })
   expect(screen.queryByRole('group', { name: 'Nora' })).toBeNull()
   unmount()
 
   server[CLAIM] = ok({ ...claim, may: { ...claim.may, addGuests: true } })
   server[ANSWER] = ok({ ...claim, version: 6 })
-  await visit('/wagers/RAIN#answer')
+  await visit('/wagers/RAIN?view=answer')
   await click('Baani: does not take part')
   await click('Nora: takes part')
   await click('Save')

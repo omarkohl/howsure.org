@@ -343,7 +343,7 @@ describe('the short form above the predictions', () => {
     expect(first.key).not.toBe(second.key)
     expect(screen.getByRole('link', { name: 'bet on it' })).toHaveAttribute(
       'href',
-      '/wagers/Tom-runs#bet'
+      '/wagers/Tom-runs?view=bet'
     )
   })
 

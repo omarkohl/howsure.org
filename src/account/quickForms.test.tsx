@@ -111,7 +111,7 @@ describe('the short form above the table', () => {
     expect(claimField()).toHaveFocus()
     expect(screen.getByRole('link', { name: 'bet on it' })).toHaveAttribute(
       'href',
-      '/wagers/RAIN#bet'
+      '/wagers/RAIN?view=bet'
     )
     await waitFor(() => expect(sent(PREDICTIONS)).toHaveLength(2))
   })

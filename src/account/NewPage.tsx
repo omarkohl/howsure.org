@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { listOf, t } from '../i18n'
+import { queryOfView } from '../pageView'
 import Trans from '../i18n/Trans'
 import Link from '../Link'
 import { redirect } from '../navigation'
@@ -7,7 +8,7 @@ import { pathFor } from '../routes'
 import { decodeWagerFromHash } from '../storage/urlHash'
 import { getOwner } from './account'
 import {
-  againInHash,
+  againIn,
   claimPath,
   draftInHash,
   draftOfAgain,
@@ -75,7 +76,7 @@ function peopleFromTable(name: string, owner: string): NewBet | null {
  */
 export default function NewPage() {
   const [hash] = useState(window.location.hash)
-  const before = againInHash(hash)
+  const [before] = useState(() => againIn(window.location.search || hash))
   const [result] = useState(() => (before ? null : decodeWagerFromHash(hash)))
   const { isForeign, key } = usePrivateAddress(result && 'result')
   // A form each: a result does not replace what the user is writing without one
@@ -84,7 +85,9 @@ export default function NewPage() {
     const keyIn = (name: string) => readDraft<NewDraft>(name, owner, null)?.key
     const asked = draftInHash(hash)
     const name =
-      asked && asked === keyIn(QUICK) ? QUICK : `new${result || asked || before ? hash : ''}`
+      asked && asked === keyIn(QUICK)
+        ? QUICK
+        : `new${before ? `#again=${before}` : result || asked ? hash : ''}`
     // It can have been changed elsewhere since this tab had it
     const kept = asked ?? keyIn(name)
     if (kept) openKept(kept, name, owner)
@@ -160,7 +163,7 @@ function leave({ id, notStarted, told }: Done): void {
   if (id === undefined) {
     redirect(pathFor('landing', import.meta.env.BASE_URL)) // it is in the list there
   } else if (notStarted) {
-    redirect(`${claimPath(id)}#bet`, { notStarted } satisfies NotStarted)
+    redirect(claimPath(id) + queryOfView('bet'), { notStarted } satisfies NotStarted)
   } else redirect(claimPath(id), told)
 }
 

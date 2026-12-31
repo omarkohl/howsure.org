@@ -3,7 +3,7 @@ import { pathFor } from '../routes'
 import { encodeWagerToHash } from '../storage/urlHash'
 import { getOwner } from './account'
 import { encodeWagerToSave } from './calculator'
-import { againInHash, draftInHash, newKey } from './claims'
+import { againIn, draftInHash, newKey } from './claims'
 
 /** Kept in the history entry of the login page: where the user goes on after the login. */
 export interface Return {
@@ -73,7 +73,7 @@ export function contentOf(address: string): 'wager' | 'result' | 'prediction' | 
   const [path, hash] = address.split('#')
   if (hash === undefined) return null
   if (path === savePath()) return 'wager'
-  if (path !== newPath() || againInHash(`#${hash}`)) return null
+  if (path !== newPath() || againIn(`#${hash}`)) return null
   return draftInHash(`#${hash}`) ? 'prediction' : 'result'
 }
 

@@ -185,7 +185,7 @@ describe('a wager with people who are here', () => {
 
   it('takes other own numbers, and shows what the server says', async () => {
     server[ROUNDS] = refused(400, 'invalid_input', 'Each guest needs a name.')
-    await visit('/wagers/RAIN#bet')
+    await visit('/wagers/RAIN?view=bet')
     await userEvent.click(await screen.findByText('Change my number, or say why'))
     await enter(number('Your'), '80')
     await userEvent.type(screen.getByRole('textbox', { name: /^Why do you think so/ }), 'Dark')
@@ -201,7 +201,7 @@ describe('a wager with people who are here', () => {
 
   it('remembers the unit, also from the calculator', async () => {
     localStorage.setItem('howsure.stakes', 'cookies')
-    await visit('/wagers/RAIN#bet')
+    await visit('/wagers/RAIN?view=bet')
     await heading('What do the others think?')
     await addGuest('Baani')
     const unit = await screen.findByRole('button', { name: /^Stakes/ })
@@ -214,7 +214,7 @@ describe('a wager with people who are here', () => {
   })
 
   it('is still there after a reload, also with newer own numbers', async () => {
-    const { unmount } = await visit('/wagers/RAIN#bet')
+    const { unmount } = await visit('/wagers/RAIN?view=bet')
     await heading('What do the others think?')
     await addGuest('Baani')
     await enter(amount(), '10')
@@ -224,7 +224,7 @@ describe('a wager with people who are here', () => {
       ...PREDICTION,
       entries: [...PREDICTION.entries, newer],
     })
-    await visit('/wagers/RAIN#bet')
+    await visit('/wagers/RAIN?view=bet')
     expect(await screen.findByText(/^You say/)).toHaveTextContent('Yes 90%')
     expect(button('Baani guest')).toHaveAttribute('aria-pressed', 'true')
     expect(amount()).toHaveValue(10)
@@ -237,7 +237,7 @@ describe('a wager with people who are here', () => {
       outcomes: ['Sun', 'Rain', 'Snow'].map((label, i) => ({ id: i + 1, label })),
       entries: [{ ...PREDICTION.entries[0], probabilities: [5000, 3000, 2000] }],
     })
-    await visit('/wagers/RAIN#bet')
+    await visit('/wagers/RAIN?view=bet')
     expect(await screen.findByText(/^You say/)).toHaveTextContent('Sun 50% · Rain 30% · Snow 20%')
     await addGuest('Baani')
     await userEvent.click(button('Next'))
@@ -255,10 +255,10 @@ describe('a wager with people who are here', () => {
 
   it('is not offered for an address that is out of date', async () => {
     server['GET /api/claims/RAIN'] = ok(WAGER)
-    await visit('/wagers/RAIN#bet')
+    await visit('/wagers/RAIN?view=bet')
     expect(await heading('It rains')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Make it a wager' })).toBeNull()
-    expect(window.location.hash).toBe('')
+    expect(window.location.search + window.location.hash).toBe('')
   })
 
   it('says how much rounding can add, by the number of people and the unit', () => {
@@ -273,7 +273,7 @@ describe('a wager with people who are here', () => {
   })
 
   it('leaves the own numbers open while the user changes them', async () => {
-    await visit('/wagers/RAIN#bet')
+    await visit('/wagers/RAIN?view=bet')
     const section = (await screen.findByText('Change my number, or say why')).closest('details')!
     expect(section).not.toHaveAttribute('open')
     await userEvent.click(screen.getByText('Change my number, or say why'))
@@ -400,7 +400,7 @@ describe('the page of a wager', () => {
     server['GET /api/claims/RAIN'] = ok(WAGER)
     server['DELETE /api/claims/RAIN'] = { status: 204 }
     server['GET /api/claims?kind=wagers'] = ok({ claims: [] })
-    await visit('/wagers/RAIN#edit')
+    await visit('/wagers/RAIN?view=edit')
     await userEvent.click(await screen.findByText('Other outcomes, details'))
     expect(screen.getByText(/People have bet on them/)).toBeVisible()
     await userEvent.click(button('Cancel'))

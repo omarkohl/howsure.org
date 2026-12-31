@@ -6,7 +6,7 @@ import { Button } from '../ui'
 import BlockButton from './BlockButton'
 import ClaimRows, { ClaimRow } from './ClaimRows'
 import { formatTime, fullName, type ClaimSummary } from './claims'
-import { invitationHash } from './invitationLink'
+import { queryOfInvitation } from './invitationLink'
 import Notices from './Notices'
 import { SharedRow } from './SharedClaims'
 import {
@@ -149,7 +149,7 @@ function Invitations({
                 <div className="flex flex-wrap items-center gap-x-6">
                   <Link
                     to={isToGroup ? 'groupJoin' : 'join'}
-                    suffix={`#${invitationHash(id)}`}
+                    suffix={queryOfInvitation(id)}
                     className="flex min-h-11 items-center text-sm font-medium text-blue-700 underline"
                   >
                     {t('Look at the invitation')}{' '}

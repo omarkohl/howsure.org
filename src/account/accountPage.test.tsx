@@ -228,7 +228,7 @@ describe('the account page', () => {
       await userEvent.keyboard('123456{Enter}')
       expect(await screen.findByRole('alert')).toHaveTextContent('Message of wrong_code')
       cleanup() // the phone drops the app
-      await visit('/account#email')
+      await visit('/account?view=email')
       expect(await screen.findByText(/^First the code from your present address/)).toBeVisible()
       server['POST /api/me/email/new'] = ok({ confirmation: 'ID2' })
       await userEvent.type(await field('Code'), '123456{Enter}')
@@ -258,7 +258,7 @@ describe('the account page', () => {
       expect(await heading('Account')).toHaveFocus()
       expect(screen.getByText(NEW, { selector: 'dd *, dd' })).toBeVisible()
       expect(sent('POST /api/me/email/confirm')).toEqual([CODE, CODE])
-      expect(window.location.hash).toBe('')
+      expect(window.location.search + window.location.hash).toBe('')
       expect(stored()).not.toContain('howsure.code')
     })
 
@@ -279,7 +279,7 @@ describe('the account page', () => {
     it('still waits for the code after a restart, but not for another user nor for too long', async () => {
       await visit('/account')
       await askForNewCode()
-      const reopen = async (url = '/account#email') => {
+      const reopen = async (url = '/account?view=email') => {
         cleanup()
         sessionStorage.clear()
         await visit(url)
@@ -317,7 +317,7 @@ describe('the account page', () => {
     it('does not wait for the code of another account', async () => {
       const pending = { ...CODE, purpose: 'email', email: NEW, sentAt: Date.now() }
       localStorage.setItem('howsure.code', JSON.stringify({ ...pending, owner: BAANI.key }))
-      await visit('/account#email')
+      await visit('/account?view=email')
       expect(await field('New email address')).toHaveValue('')
     })
 
@@ -393,7 +393,7 @@ describe('the account page', () => {
       expect(sent('POST /api/me/deletion/confirm')).toEqual([CODE, CODE])
       expect(stored()).toEqual(['other.app'])
       expect(await caches.keys()).toEqual([])
-      expect(window.location.pathname + window.location.hash).toBe('/')
+      expect(window.location.pathname + window.location.search + window.location.hash).toBe('/')
       await userEvent.click(button('OK'))
       expect(screen.queryByRole('alert')).toBeNull()
     })
@@ -404,19 +404,19 @@ describe('the account page', () => {
       cleanup()
       const { answer, arrive } = delayed(OMAR)
       server['GET /api/me'] = answer
-      await visit('/account#delete')
+      await visit('/account?view=delete')
       await heading('Delete account')
       expect(screen.queryByRole('textbox')).toBeNull()
       await arrive()
       expect(await field('Code')).toBeVisible()
-      expect(window.location.hash).toBe('#delete')
+      expect(window.location.search).toBe('?view=delete')
     })
 
     it('does not open while the server cannot be reached', async () => {
       server['GET /api/me'] = 'offline'
-      await visit('/account#delete')
+      await visit('/account?view=delete')
       await heading('Account')
-      expect(window.location.hash).toBe('')
+      expect(window.location.search + window.location.hash).toBe('')
     })
 
     it('has worked if only the answer was lost', async () => {

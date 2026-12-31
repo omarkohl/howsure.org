@@ -103,7 +103,7 @@ beforeEach(() => {
 describe('making a copy', () => {
   it('says what it means, and opens it', async () => {
     server[COPY] = ok({ id: 'MINE' })
-    await visit('/wagers/RAIN#details')
+    await visit('/wagers/RAIN?view=details')
     await choose('Make my own copy')
     expect(await dialog()).toHaveTextContent('Your numbers and notes go along')
     expect(await dialog()).toHaveTextContent('The wager stays here')
@@ -118,7 +118,7 @@ describe('making a copy', () => {
 
   it('makes only one if the answer is lost', async () => {
     server[COPY] = refused(500, 'internal', 'Something went wrong on the server.')
-    await visit('/wagers/RAIN#details')
+    await visit('/wagers/RAIN?view=details')
     await choose('Make my own copy')
     await confirm('Make a copy')
     expect(await screen.findByText(/Something went wrong/)).toBeVisible()
@@ -133,7 +133,7 @@ describe('making a copy', () => {
 
   it('shows the copy of another device', async () => {
     server[COPY] = refused(409, 'log_moved', 'You have made a copy of this.')
-    await visit('/wagers/RAIN#details')
+    await visit('/wagers/RAIN?view=details')
     await choose('Make my own copy')
     server[CLAIM] = ok(COPIED)
     await confirm('Make a copy')
@@ -151,7 +151,7 @@ describe('making a copy', () => {
       change: { kind: 'numbers', claim: WAGER, body: { probabilities: [6000, 4000], note: '' } },
       problem: { code: 'conflict', message: 'Changed' },
     })
-    await visit('/wagers/RAIN#details')
+    await visit('/wagers/RAIN?view=details')
     await openMore()
     await screen.findByRole('button', { name: 'Propose a change' })
     expect(screen.queryByRole('button', { name: 'Make my own copy' })).toBeNull()
@@ -185,7 +185,7 @@ describe('after that', () => {
   const BACK = /What you did not enter here goes back to the wager/
   const messageOnDelete = async (claim: Claim, kind: string) => {
     server['GET /api/claims/MINE'] = ok(claim)
-    await visit('/wagers/MINE#details')
+    await visit('/wagers/MINE?view=details')
     await choose(`Delete ${kind}`)
     return dialog()
   }

@@ -2,6 +2,7 @@ import type Decimal from 'decimal.js'
 import DayField from './DayField'
 import { useState } from 'react'
 import { t } from '../i18n'
+import { queryOfView } from '../pageView'
 import Link from '../Link'
 import { redirect } from '../navigation'
 import { getOwner } from './account'
@@ -94,7 +95,7 @@ function QuickForm({
     start: () => ({ ...newDraft(), bet: newBet() }),
     onDone: ({ id, notStarted, key, text }) => {
       if (id && notStarted) {
-        redirect(`${claimPath(id)}#bet`, { notStarted } satisfies NotStarted)
+        redirect(claimPath(id) + queryOfView('bet'), { notStarted } satisfies NotStarted)
       } else onSaved({ key, text, id, isWager: people.length > 0 })
     },
   })

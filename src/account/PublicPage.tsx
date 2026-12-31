@@ -7,7 +7,7 @@ import { ApiError, call } from './api'
 import ClaimFacts from './ClaimFacts'
 import ClaimLog from './ClaimLog'
 import ClaimNow from './ClaimNow'
-import type { Part } from './claimViews'
+import { PARTS } from './claimViews'
 import { formatDay, isWager, kindInWords, resultInWords } from './claims'
 import { focusOnMount } from './focusOnMount'
 import Folds from './Folds'
@@ -16,6 +16,7 @@ import LoadFailed from './LoadFailed'
 import { toClaim, type PublicClaim } from './publicClaim'
 import { useArrival } from './useArrival'
 import { useLookup } from './useLookup'
+import { useView } from './useView'
 import { usePageTitle } from './usePageTitle'
 import { useWhenVisible } from './useWhenVisible'
 import WagerTable from './WagerTable'
@@ -58,8 +59,7 @@ export default function PublicPage({ onLoaded }: { onLoaded: () => void }) {
 const isPublicLinkOver = ({ code }: ApiError) => code === 'public_link_over'
 
 function Seen({ claim: seen }: { claim: PublicClaim }) {
-  // Not in the hash, which holds the token
-  const [view, setView] = useState<Part>('now')
+  const { view, show } = useView(PARTS)
   const claim = toClaim(seen)
   return (
     <Split table={<WagerTable claim={claim} />}>
@@ -85,7 +85,7 @@ function Seen({ claim: seen }: { claim: PublicClaim }) {
       </p>
       <Folds
         view={view}
-        onShow={setView}
+        onShow={show}
         content={{
           now: (
             <ClaimNow claim={claim}>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import type { Outcome, Prediction } from '../domain/wager'
 import { t } from '../i18n'
+import { queryOfView } from '../pageView'
 import Help from './help/Help'
 import Why from '../learn/Why'
 import Link from '../Link'
@@ -23,7 +24,7 @@ import { inMembers } from './groups'
 import GuestPage from './GuestPage'
 import GuestWagers from './GuestWagers'
 import { invalid } from './invalid'
-import { draftOf, needsLogin, whichOf } from './invitationLink'
+import { linkInAddress, draftOf, needsLogin, whichOf } from './invitationLink'
 import { keepForAnswer } from './keepForAnswer'
 import LoadFailed from './LoadFailed'
 import { BY_EMAIL } from './byEmail'
@@ -70,7 +71,7 @@ interface Draft {
  * page leads here too, without the token: see `needsLogin`.
  */
 export default function JoinPage({ onLoaded }: { onLoaded: () => void }) {
-  const [link] = useState(() => window.location.hash.slice(1))
+  const [link] = useState(linkInAddress)
   const account = useAccount()
   // After a logout, the page still belongs to whoever has left it open
   if (hasAccount(account) || ownerOfAddress() !== null || needsLogin(link)) {
@@ -437,7 +438,7 @@ function JoinForm({
           keepForAnswer(joined, { own: numbers, note: draft.note, maxBet: draft.maxBet })
         clear()
         if (!isOpen()) return
-        redirect(claimPath(joined.id) + (isSaved ? '' : '#answer'), {
+        redirect(claimPath(joined.id) + (isSaved ? '' : queryOfView('answer')), {
           joined: isSaved ? 'now' : 'earlier',
         } satisfies Joined)
       } catch (error) {

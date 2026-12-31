@@ -16,7 +16,7 @@ import { asUser, refreshAccount } from './session'
 import { Button, ErrorText, Page } from '../ui'
 import Unsaved from './Unsaved'
 import { Section } from './Section'
-import { useHashView } from './useHashView'
+import { useView } from './useView'
 import { useRequest } from './useRequest'
 import Waiting from './Waiting'
 
@@ -28,7 +28,7 @@ export default function AccountPage() {
   const email = account.kind === 'out' ? undefined : account.email
   /** The server has said whose account it is, or cannot be reached */
   const [isChecked, setIsChecked] = useState(false)
-  const { view, open, close } = useHashView(
+  const { view, open, close } = useView(
     VIEWS,
     asked =>
       ((asked !== 'delete' && asked !== 'email') || !!email || !isChecked) &&

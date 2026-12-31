@@ -118,7 +118,7 @@ it('makes a member an admin of a group, from the address of its page', async () 
   const group = part('The admins of a group do not answer')
   await userEvent.type(
     group.getByRole('textbox', { name: 'Address of the group' }),
-    'https://howsure.example/groups/KZ3X/#members'
+    'https://howsure.example/groups/KZ3X/?view=members'
   )
   await userEvent.type(group.getByRole('textbox', { name: 'Username of the member' }), 'baani')
   await click('Make admin')

@@ -9,7 +9,7 @@ import { ApiError, call, type ResultOf } from './api'
 import { fullName } from './claims'
 import { focusOnMount } from './focusOnMount'
 import { groupPath, whatFor, type Arrival } from './groups'
-import { needsLogin, whichOf } from './invitationLink'
+import { linkInAddress, needsLogin, whichOf } from './invitationLink'
 import LoadFailed from './LoadFailed'
 import LogInFirst from './LogInFirst'
 import { CARD } from './looks'
@@ -34,7 +34,7 @@ const lookUp = (link: string) => call('post', '/groups/lookup', { body: whichOf(
  * see `needsLogin`.
  */
 export default function GroupJoinPage({ onLoaded }: { onLoaded: () => void }) {
-  const [link] = useState(() => window.location.hash.slice(1))
+  const [link] = useState(linkInAddress)
   const account = useAccount()
   // After a logout, the page still belongs to whoever has left it open
   if (hasAccount(account) || ownerOfAddress() !== null || needsLogin(link)) {

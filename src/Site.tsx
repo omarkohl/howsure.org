@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import App from './App'
 import Link from './Link'
 import { t, useLanguage } from './i18n'
+import { queryWithoutView } from './pageView'
 import SiteMenu, { type MenuPage } from './SiteMenu'
 import TopBar, { type Parent } from './TopBar'
 import { TopBarSlot } from './topBarSlot'
@@ -75,9 +76,9 @@ function currentAddress(): string {
       'results',
     ].includes(route)
   )
-    return window.location.hash
+    return queryWithoutView() + window.location.hash
   return ['claim', 'claims', 'group'].includes(route)
-    ? window.location.pathname + window.location.search
+    ? window.location.pathname + queryWithoutView()
     : ''
 }
 

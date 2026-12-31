@@ -1,7 +1,8 @@
 import { t } from '../i18n'
+import { queryOfView } from '../pageView'
 import { navigate } from '../navigation'
 import { pathFor } from '../routes'
-import { claimPath, hashOfAgain, hasOthers, isWager, type Claim } from './claims'
+import { claimPath, hasOthers, isWager, queryOfAgain, type Claim } from './claims'
 import { proposalOf, proposeName, whatIsAsked } from './proposals'
 import { canShare, updateName } from './sharing'
 
@@ -41,13 +42,13 @@ const isForm = (step: Step): step is Form => (FORMS as readonly Step[]).includes
 const isQuestion = (step: Step): step is Question => (QUESTIONS as readonly Step[]).includes(step)
 
 export const openAgain = (claim: Claim) =>
-  navigate(pathFor('new', import.meta.env.BASE_URL) + hashOfAgain(claim))
+  navigate(pathFor('new', import.meta.env.BASE_URL) + queryOfAgain(claim))
 
 /** From a list: the page of the claim opens and goes on there. */
 export function goToStep(claim: Claim, step: Step): void {
   if (step === 'again') return openAgain(claim)
   navigate(
-    claimPath(claim.id) + (isForm(step) ? `#${step}` : ''),
+    claimPath(claim.id) + (isForm(step) ? queryOfView(step) : ''),
     isQuestion(step) ? ({ asks: step } satisfies Asking) : undefined
   )
 }

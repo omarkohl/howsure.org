@@ -264,7 +264,7 @@ func TestMailAboutAnInvitationToAGroup(t *testing.T) {
 	}
 	off = strings.TrimSpace(off)
 	want := "The user omar invites you to a group on HowSure.\n\n" +
-		"See which one, and join or decline:\n" + s.url + "/groups/join#invitation=1\n\n" +
+		"See which one, and join or decline:\n" + s.url + "/groups/join?invitation=1\n\n" +
 		"This invitation works until 22 January 2027, 08:00 UTC.\n\n" +
 		"If you do not know omar, ignore this mail. You can block people in your account.\n" +
 		mail.Footer("en", s.url, "you have an account there",

@@ -244,7 +244,7 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   // It is there without a connection too
   await other.evaluate(() => navigator.serviceWorker.ready.then(() => null))
   await setOffline(other.context(), true)
-  await other.goto(claimUrl.replace(/#.*/, ''))
+  await other.goto(claimUrl.replace(/[?#].*/, ''))
   await expect(other.getByText(/This is from .* can be out of date/)).toBeVisible()
   await expect(main(other)).toContainText('55% Yes')
   await setOffline(other.context(), false)
@@ -277,7 +277,7 @@ test('a prediction that a group sees, until it is withdrawn', async ({
   await expect(main(other)).not.toContainText(CLAIM)
   await check(other)
   await setOffline(other.context(), true)
-  await other.goto(claimUrl.replace(/#.*/, ''))
+  await other.goto(claimUrl.replace(/[?#].*/, ''))
   await expect(title(other)).toHaveText('This page could not be loaded')
   await setOffline(other.context(), false)
 })

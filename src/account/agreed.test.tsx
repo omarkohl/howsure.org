@@ -187,7 +187,7 @@ describe('proposing', () => {
 
   it('leaves the choice about a wager that started after the result was known', async () => {
     server[PROPOSE] = ok(proposed([[true], [null]], { by: 5 }))
-    await visit('/wagers/RAIN#propose')
+    await visit('/wagers/RAIN?view=propose')
     await click('Yes')
     await click('Another day')
     const day = screen.getByLabelText('Known since')
@@ -208,14 +208,14 @@ describe('proposing', () => {
   })
 
   it('keeps the choice without a connection, after a reload too, and sends nothing later', async () => {
-    const { unmount } = await visit('/wagers/RAIN#propose')
+    const { unmount } = await visit('/wagers/RAIN?view=propose')
     await click('Yes')
     server[PROPOSE] = 'offline'
     await click('Propose')
     expect(await screen.findByRole('alert')).toHaveTextContent('cannot be reached')
     expect(Object.keys(localStorage).sort()).toEqual(['howsure.account', 'howsure.language'])
     unmount()
-    await visit('/wagers/RAIN#propose')
+    await visit('/wagers/RAIN?view=propose')
     expect(await screen.findByRole('button', { name: 'Yes' })).toHaveAttribute(
       'aria-pressed',
       'true'
@@ -224,7 +224,7 @@ describe('proposing', () => {
 
   it('takes the same key again, and another one for something else', async () => {
     server[PROPOSE] = refused(500, 'internal')
-    await visit('/wagers/RAIN#propose')
+    await visit('/wagers/RAIN?view=propose')
     await click('Yes')
     await click('Propose')
     await screen.findByRole('alert')
@@ -239,7 +239,7 @@ describe('proposing', () => {
   })
 
   it('gives way to somebody who was faster, and says that nothing was sent', async () => {
-    await visit('/wagers/RAIN#propose')
+    await visit('/wagers/RAIN?view=propose')
     await click('Yes')
     server[PROPOSE] = refused(409, 'result_proposed')
     server[CLAIM] = ok(proposed([[null, LATER], [true]], { rest: { outcome: 2 } }))

@@ -69,7 +69,7 @@ describe('the rankings of a group', () => {
     await visit('/groups/CHOIR')
     expect(sent(ADDRESS)).toEqual([])
     await userEvent.click(await screen.findByRole('tab', { name: 'Rankings' }))
-    expect(window.location.hash).toBe('#rankings')
+    expect(window.location.search).toBe('?view=rankings')
     expect(await rows('Wagers')).toEqual([
       '1|Baani K. (baani)|+0.24|6',
       '2|omar You|−0.10|5',
@@ -109,7 +109,7 @@ describe('the rankings of a group', () => {
   })
 
   it('are for this year or for all time', async () => {
-    await visit('/groups/CHOIR#rankings')
+    await visit('/groups/CHOIR?view=rankings')
     const pill = (name: string) => screen.getByRole('button', { name })
     await rows('Wagers')
     expect(pill('This year (2026)')).toHaveAttribute('aria-pressed', 'true')
@@ -124,11 +124,11 @@ describe('the rankings of a group', () => {
   })
 
   it('stay on no device', async () => {
-    const { unmount } = await visit('/groups/CHOIR#rankings')
+    const { unmount } = await visit('/groups/CHOIR?view=rankings')
     await rows('Wagers')
     unmount()
     connect(false)
-    await visit('/groups/CHOIR#rankings')
+    await visit('/groups/CHOIR?view=rankings')
     expect(await screen.findByText('The rankings need a connection.')).toBeVisible()
     expect(screen.queryByRole('table')).toBeNull()
     await userEvent.click(screen.getByRole('tab', { name: 'Shared' }))
@@ -138,7 +138,7 @@ describe('the rankings of a group', () => {
 
   it('can be asked for again after an error', async () => {
     server[ADDRESS] = refused(500, 'internal')
-    await visit('/groups/CHOIR#rankings')
+    await visit('/groups/CHOIR?view=rankings')
     expect(await screen.findByRole('alert')).toHaveTextContent('Message of internal')
     server[ADDRESS] = ok(RANKINGS)
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))

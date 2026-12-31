@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
+import { queryOfView } from '../pageView'
 import Trans from '../i18n/Trans'
 import Link from '../Link'
 import { Button, ErrorText } from '../ui'
@@ -84,7 +85,7 @@ function OneNotice({ notice, onClosed }: { notice: Notice; onClosed: () => void 
         {claim && (
           <Link
             to="claims"
-            suffix={`/${claim.id}${claim.isWager ? '' : '#bet'}`}
+            suffix={`/${claim.id}${claim.isWager ? '' : queryOfView('bet')}`}
             state={() => {
               if (!claim.isWager) inviteAgain(claim.id, [personOf(notice)])
             }}
