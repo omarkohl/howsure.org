@@ -138,7 +138,8 @@ function Found({
     top.current = null
   }, [isBeside])
   return (
-    <div ref={ref} className="mt-4">
+    // As high as the window, however little is found: a page that gets shorter scrolls up under the filters
+    <div ref={ref} className={`mt-4 ${rows.length > 0 ? 'min-h-screen' : ''}`}>
       {opened && (
         <ClaimDrawer row={opened} width={drawer} onWidth={setWidth} onClose={() => change(null)} />
       )}

@@ -280,6 +280,21 @@ test('one table has everything, can be searched, and remembers it', async ({ pag
   await expect(claims(page)).toHaveText([/^The café opens/])
 })
 
+test('the filters stay where they are, whatever they find', async ({ page, address }) => {
+  await signUp(page, address)
+  for (let n = 1; n <= 12; n++) await save(page, { text: `It snows ${n} times` })
+  await page.goto('/wagers')
+  await expect(claims(page)).toHaveCount(12)
+  const search = page.getByRole('searchbox', { name: 'Search' })
+  // Near the top of the window, with the table below
+  await search.evaluate(field => window.scrollBy(0, field.getBoundingClientRect().top - 100))
+  const place = async () => (await search.boundingBox())!
+  const before = await place()
+  await search.fill('nothing like this')
+  await expect(page.getByText('Nothing matches this search.')).toBeVisible()
+  expect(await place()).toEqual(before)
+})
+
 test.describe('Accessibility', () => {
   // axe adds styles of its own, which the policy blocks
   test.use({ bypassCSP: true })

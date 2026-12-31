@@ -34,19 +34,8 @@ export default function MultiSelect({
   return (
     <Field>
       <Label className={labelClass}>{label}</Label>
-      <div className="mt-1 flex max-w-md flex-wrap items-center gap-2">
-        {chosen.map(name => (
-          <button
-            key={name}
-            type="button"
-            aria-label={t('Remove {name}', { name })}
-            onClick={() => onChange(chosen.filter(c => c !== name))}
-            className="flex min-h-11 max-w-full items-center gap-2 rounded-full bg-gray-100 px-3 text-sm font-medium text-gray-900 hover:bg-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-          >
-            <span className="min-w-0 wrap-anywhere">{name}</span>
-            <XMarkIcon aria-hidden="true" className="size-4 shrink-0" />
-          </button>
-        ))}
+      {/* As wide as it is, whatever is chosen: a field that moves is hard to hit */}
+      <div className="mt-1 w-64 max-w-full">
         <Combobox
           multiple
           immediate
@@ -57,20 +46,33 @@ export default function MultiSelect({
           }}
           onClose={() => setSearch('')}
         >
-          <div className="relative min-w-44 flex-1">
+          <div className="relative">
             <ComboboxInput
               autoComplete="off"
               value={search}
-              placeholder={chosen.length === 0 ? placeholder : ''}
+              placeholder={chosen.join(', ') || placeholder}
+              title={chosen.join(', ') || undefined}
               onChange={event => setSearch(event.target.value)}
-              className={`${PLAIN_FIELD} w-full pr-9 font-normal text-gray-900 placeholder:text-gray-900`}
+              className={`${PLAIN_FIELD} w-full truncate font-normal text-gray-900 placeholder:text-gray-900 ${chosen.length ? 'pr-16' : 'pr-9'}`}
             />
-            <ComboboxButton
-              aria-label={label}
-              className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-gray-600"
-            >
-              <ChevronUpDownIcon aria-hidden="true" className="size-4" />
-            </ComboboxButton>
+            <div className="absolute inset-y-0 right-0 flex">
+              {chosen.length > 0 && (
+                <button
+                  type="button"
+                  aria-label={t('Remove {name}', { name: chosen.join(', ') })}
+                  onClick={() => onChange([])}
+                  className="flex w-9 items-center justify-center rounded-md text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <XMarkIcon aria-hidden="true" className="size-4" />
+                </button>
+              )}
+              <ComboboxButton
+                aria-label={label}
+                className="flex w-9 items-center justify-center text-gray-600"
+              >
+                <ChevronUpDownIcon aria-hidden="true" className="size-4" />
+              </ComboboxButton>
+            </div>
           </div>
           <ComboboxOptions
             anchor="bottom start"

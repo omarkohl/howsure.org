@@ -167,8 +167,12 @@ describe('the table with everything', () => {
     await userEvent.click(await screen.findByRole('option', { name: 'Bob' }))
     await userEvent.keyboard('{Escape}')
     expect(search()).toHaveValue('with:Tom with:Bob ')
-    await userEvent.click(button('Remove Tom'))
+    // In the list one takes one away, beside the field all at once
+    await pick(button('With'), 'Tom') // the field has the focus still: the arrow opens the list
+    await userEvent.keyboard('{Escape}')
     expect(search()).toHaveValue('with:Bob ')
+    await userEvent.click(button('Remove Bob'))
+    expect(search()).toHaveValue('')
   })
 
   it('puts friends beside the user, with what each one said and won', async () => {
