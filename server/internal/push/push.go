@@ -209,7 +209,7 @@ func (s *Service) take(tx *store.Tx, waiting []store.PendingPush) (messages []me
 			if err != nil {
 				return nil, err
 			}
-			i := slices.IndexFunc(open, func(n store.Notification) bool { return n.ID == p.ID && n.IsNew })
+			i := slices.IndexFunc(open, func(n store.Notification) bool { return n.ID == p.ID })
 			if i >= 0 && sent < perUser {
 				found = &open[i]
 			}

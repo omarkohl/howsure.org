@@ -1358,15 +1358,20 @@ CREATE TABLE notifications (
   created_at INTEGER NOT NULL,
   mail_done_at INTEGER,                              -- sent, or not wanted; null: the mail waits
   mail_tries INTEGER NOT NULL DEFAULT 0,
-  read_at INTEGER                                    -- seen in the app; null: new
+  read_at INTEGER                                    -- opened or marked in the app; null: unread
 ) STRICT;
 ```
 
-**In the app:** `GET /api/notifications` gives the latest 50 that still ask for something. What is answered or over is
-left out, as is a first proposal notification once its reminder is there, and an invitation from somebody who is blocked.
-Proposals of a blocked person stay: silence can count as a yes to them.
-`/notifications` lists them and marks them as read (`POST /api/notifications/read`). The menu button has a dot as long as
-there is a new one; an open page asks each minute. They cannot be turned off.
+**In the app:** `GET /api/notifications` gives the latest 50 unread ones that still ask for something. What is answered or
+over is left out, as is a first proposal notification once its reminder is there, and an invitation from somebody who is
+blocked. Proposals of a blocked person stay: silence can count as a yes to them. A notification stays unread until the
+user opens it on `/notifications` or marks it there (`POST /api/notifications/read` with the ids). The menu button has a
+dot as long as there is an unread one; an open page asks each minute. They cannot be turned off.
+
+**Read ones:** marking copies the notification to `read_notifications`, as the original goes with what it is about. The
+page lists them on request (`GET /api/notifications/read`, at most 100), without those of claims in which the user no
+longer takes part and invitations from a blocked person. An hourly job deletes them 30 days after they were read. A
+deleted claim takes them with it.
 
 **On devices (Web Push):** `server/internal/push`, without a library (RFC 8030, 8291, 8292). One switch on the Account
 page for each device; the subscription goes with the session (`push_subscriptions`). The key of the server is made at

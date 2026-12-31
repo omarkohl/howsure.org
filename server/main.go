@@ -142,6 +142,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []runner, *aut
 		{"old mails between users", withTwoReadings(time.Now, invitations.CleanUp)},
 		{"old sessions and confirmations", withTwoReadings(time.Now, logins.CleanUp)},
 		{"rounds without an answer", withTwoReadings(time.Now, wagers.ConcludeRounds)},
+		{"read notifications", withTwoReadings(time.Now, wagers.ForgetReadNotifications)},
 		{"database log", data.EmptyLog},
 	}
 	mux := http.NewServeMux()

@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"time"
 )
@@ -68,7 +69,6 @@ type Notification struct {
 	ID         int64
 	Kind       string
 	IsReminder bool
-	IsNew      bool
 	CreatedAt  time.Time
 	Sender     string // the username; empty: nobody, or the account is gone
 	ClaimID    string // empty with an invitation: its claim is not to be read yet
@@ -81,7 +81,7 @@ type Notification struct {
 // shownNotifications is how many the app gets.
 const shownNotifications = 50
 
-// NotificationsOf returns the latest first. It leaves out what is answered or over by now, invitations from somebody whom
+// NotificationsOf returns the unread ones, the latest first. It leaves out what is answered or over by now, invitations from somebody whom
 // the user has blocked, and of a proposal all but the latest.
 //
 // Proposals of a blocked person are there on purpose: a block stops only what is new. The wager goes on, and silence can
@@ -91,7 +91,7 @@ func (t *Tx) NotificationsOf(user int64, now time.Time) ([]Notification, error) 
 			CASE WHEN n.invitation_id IS NOT NULL THEN 'invitation'
 				WHEN n.group_invitation_id IS NOT NULL THEN 'group_invitation'
 				WHEN n.claim_id IS NOT NULL THEN 'due' ELSE p.kind END,
-			n.is_reminder, n.read_at IS NULL, n.created_at, ifnull(sender.username, ''), ifnull(c.id, ''), ifnull(c.text, ''),
+			n.is_reminder, n.created_at, ifnull(sender.username, ''), ifnull(c.id, ''), ifnull(c.text, ''),
 			EXISTS (SELECT 1 FROM rounds WHERE rounds.claim_id = c.id), ifnull(groups.name, ''),
 			coalesce(n.invitation_id, n.group_invitation_id, 0)
 		FROM notifications AS n
@@ -103,7 +103,7 @@ func (t *Tx) NotificationsOf(user int64, now time.Time) ([]Notification, error) 
 		LEFT JOIN groups ON groups.id = g.group_id
 		LEFT JOIN users AS sender ON sender.id = coalesce(proposer.user_id, i.inviter_id, g.inviter_id)
 		LEFT JOIN claims AS c ON c.id = coalesce(p.claim_id, n.claim_id)
-		WHERE n.user_id = ?1
+		WHERE n.user_id = ?1 AND n.read_at IS NULL
 			AND (n.proposal_id IS NOT NULL
 				OR NOT EXISTS (SELECT 1 FROM blocks WHERE blocks.user_id = ?1 AND blocked_id = sender.id))
 			AND CASE
@@ -123,17 +123,67 @@ func (t *Tx) NotificationsOf(user int64, now time.Time) ([]Notification, error) 
 					AND NOT EXISTS (SELECT 1 FROM proposals WHERE claim_id = c.id AND kind = 'result')
 			END
 		ORDER BY n.id DESC LIMIT ?3`, []any{user, now.Unix(), shownNotifications},
-		func(rows *sql.Rows) (n Notification, err error) {
-			var created int64
-			err = rows.Scan(&n.ID, &n.Kind, &n.IsReminder, &n.IsNew, &created, &n.Sender, &n.ClaimID, &n.Text,
-				&n.IsWager, &n.Group, &n.Invitation)
-			n.CreatedAt = time.Unix(created, 0)
-			return n, err
-		})
+		scanNotification)
 }
 
-// ReadNotifications marks those of the user up to an id as seen.
-func (t *Tx) ReadNotifications(user, upTo int64, now time.Time) error {
-	return t.exec(`UPDATE notifications SET read_at = ? WHERE user_id = ? AND id <= ? AND read_at IS NULL`,
-		now.Unix(), user, upTo)
+func scanNotification(rows *sql.Rows) (n Notification, err error) {
+	var created int64
+	err = rows.Scan(&n.ID, &n.Kind, &n.IsReminder, &created, &n.Sender, &n.ClaimID, &n.Text, &n.IsWager, &n.Group,
+		&n.Invitation)
+	n.CreatedAt = time.Unix(created, 0)
+	return n, err
+}
+
+// KeptRead is how long a notification is listed after the user has read it.
+const KeptRead = 30 * 24 * time.Hour
+
+// ReadNotifications marks those of the given ids as read that are the user's. It copies what they say, as a row of
+// notifications goes with what it is about.
+func (t *Tx) ReadNotifications(user int64, ids []int64, now time.Time) error {
+	list, err := json.Marshal(append([]int64{}, ids...)) // not null
+	if err != nil {
+		return err
+	}
+	const theirs = ` user_id = ?1 AND read_at IS NULL AND id IN (SELECT value FROM json_each(?2))`
+	return errors.Join(
+		t.exec(`INSERT INTO read_notifications (id, user_id, kind, is_reminder, sender_id, claim_id, group_name,
+				invitation_id, group_invitation_id, created_at, read_at)
+			SELECT n.id, n.user_id,
+				CASE WHEN n.invitation_id IS NOT NULL THEN 'invitation'
+					WHEN n.group_invitation_id IS NOT NULL THEN 'group_invitation'
+					WHEN n.claim_id IS NOT NULL THEN 'due' ELSE p.kind END,
+				n.is_reminder, coalesce(proposer.user_id, i.inviter_id, g.inviter_id), coalesce(p.claim_id, n.claim_id),
+				groups.name, n.invitation_id, n.group_invitation_id, n.created_at, ?3
+			FROM (SELECT * FROM notifications WHERE`+theirs+`) AS n
+			LEFT JOIN proposals AS p ON p.id = n.proposal_id
+			LEFT JOIN participants AS proposer ON proposer.id = p.proposer_id
+			LEFT JOIN invitations AS i ON i.id = n.invitation_id
+			LEFT JOIN group_invitations AS g ON g.id = n.group_invitation_id
+			LEFT JOIN groups ON groups.id = g.group_id`, user, string(list), now.Unix()),
+		t.exec(`UPDATE notifications SET read_at = ?3 WHERE`+theirs, user, string(list), now.Unix()))
+}
+
+// ReadNotificationsOf returns those read not longer ago than KeptRead, the last read first. It leaves out claims in
+// which the user no longer takes part, and invitations from somebody whom the user has blocked.
+func (t *Tx) ReadNotificationsOf(user int64, now time.Time) ([]Notification, error) {
+	return many(t, `SELECT r.id, r.kind, r.is_reminder, r.created_at, ifnull(sender.username, ''), ifnull(c.id, ''),
+			ifnull(c.text, ''), EXISTS (SELECT 1 FROM rounds WHERE rounds.claim_id = c.id), ifnull(r.group_name, ''),
+			coalesce(i.id, g.id, 0)
+		FROM read_notifications AS r
+		LEFT JOIN users AS sender ON sender.id = r.sender_id
+		LEFT JOIN claims AS c ON c.id = r.claim_id
+		LEFT JOIN invitations AS i ON i.id = r.invitation_id AND i.user_id = r.user_id
+		LEFT JOIN group_invitations AS g ON g.id = r.group_invitation_id AND g.user_id = r.user_id
+		WHERE r.user_id = ?1 AND r.read_at > ?2
+			AND CASE
+				WHEN r.claim_id IS NULL THEN
+					NOT EXISTS (SELECT 1 FROM blocks WHERE blocks.user_id = ?1 AND blocked_id = sender.id)
+				ELSE EXISTS (SELECT 1 FROM participants WHERE claim_id = r.claim_id AND user_id = ?1 AND left_at IS NULL)
+			END
+		ORDER BY r.read_at DESC, r.id DESC LIMIT 100`, []any{user, now.Add(-KeptRead).Unix()}, scanNotification)
+}
+
+// ForgetReadNotifications deletes those read before the given time.
+func (t *Tx) ForgetReadNotifications(before time.Time) error {
+	return t.exec(`DELETE FROM read_notifications WHERE read_at <= ?`, before.Unix())
 }

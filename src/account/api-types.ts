@@ -1046,7 +1046,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** What the user is told about and can still do something about, the latest first */
+    /** The unread notifications about which the user can still do something, the latest first */
     get: {
       parameters: {
         query?: never
@@ -1091,9 +1091,35 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    get?: never
+    /** The notifications read in the last 30 days, the last read first */
+    get: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description At most 100 */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              notifications: components['schemas']['Notification'][]
+            }
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
     put?: never
-    /** The user has seen the notifications up to an id */
+    /** Marks notifications of the user as read */
     post: {
       parameters: {
         query?: never
@@ -1107,7 +1133,7 @@ export interface paths {
       requestBody: {
         content: {
           'application/json': {
-            upTo: number
+            ids: number[]
           }
         }
       }
@@ -4806,8 +4832,6 @@ export interface components {
         | 'link'
       /** @description The first one about the proposal was not answered */
       isReminder: boolean
-      /** @description Not seen yet */
-      isNew: boolean
       /** @description Of whom it comes, null if nobody or the account is gone */
       name: string | null
       /** @description Null with an invitation */

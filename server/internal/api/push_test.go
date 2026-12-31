@@ -79,9 +79,9 @@ func TestNothingIsPushedThatIsAnsweredOrOld(t *testing.T) {
 		t.Errorf("sent what was there before: %s", got)
 	}
 	omar.inviteTo(omar.newGroup("Seen"), "devi")
-	devi.send("POST", "/api/notifications/read", `{"upTo":1000}`).want(t, 204, "")
+	devi.markRead(devi)
 	if got := s.pushes(); got != "" {
-		t.Errorf("sent what was seen: %s", got)
+		t.Errorf("sent what was read: %s", got)
 	}
 	omar.inviteTo(omar.newGroup("Late"), "devi")
 	s.wait(25 * time.Hour)

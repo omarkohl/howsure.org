@@ -2,6 +2,7 @@ package claims
 
 import (
 	"context"
+	"time"
 
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
@@ -11,7 +12,6 @@ type Notification struct {
 	ID         int64  `json:"id"`
 	Kind       string `json:"kind"`
 	IsReminder bool   `json:"isReminder"`
-	IsNew      bool   `json:"isNew"`
 	// Name is of whom it comes from, as the user sees that person. Null: nobody, or the account is gone.
 	Name  *string      `json:"name"`
 	Claim *NoticeClaim `json:"claim"` // null with an invitation
@@ -22,16 +22,26 @@ type Notification struct {
 	CreatedAt int64 `json:"createdAt"`
 }
 
-// Notifications returns the latest first.
-func (c *Claims) Notifications(ctx context.Context, user int64) (list []Notification, err error) {
+// Notifications returns the unread ones, the latest first.
+func (c *Claims) Notifications(ctx context.Context, user int64) ([]Notification, error) {
+	return c.notifications(ctx, user, (*store.Tx).NotificationsOf)
+}
+
+// ReadOnes returns the notifications that the user has read, the last read first.
+func (c *Claims) ReadOnes(ctx context.Context, user int64) ([]Notification, error) {
+	return c.notifications(ctx, user, (*store.Tx).ReadNotificationsOf)
+}
+
+func (c *Claims) notifications(ctx context.Context, user int64,
+	find func(*store.Tx, int64, time.Time) ([]store.Notification, error)) (list []Notification, err error) {
 	err = c.store.Read(ctx, func(tx *store.Tx) error {
-		found, err := tx.NotificationsOf(user, c.now())
+		found, err := find(tx, user, c.now())
 		if err != nil {
 			return err
 		}
 		list = []Notification{}
 		for _, n := range found {
-			shown := Notification{ID: n.ID, Kind: n.Kind, IsReminder: n.IsReminder, IsNew: n.IsNew,
+			shown := Notification{ID: n.ID, Kind: n.Kind, IsReminder: n.IsReminder,
 				CreatedAt: n.CreatedAt.Unix()}
 			if n.Invitation != 0 {
 				shown.Invitation = &n.Invitation
@@ -56,7 +66,14 @@ func (c *Claims) Notifications(ctx context.Context, user int64) (list []Notifica
 	return list, err
 }
 
-// ReadNotifications is for when the user has seen them.
-func (c *Claims) ReadNotifications(ctx context.Context, user, upTo int64) error {
-	return c.store.Write(ctx, func(tx *store.Tx) error { return tx.ReadNotifications(user, upTo, c.now()) })
+// ReadNotifications marks those of the user with these ids as read.
+func (c *Claims) ReadNotifications(ctx context.Context, user int64, ids []int64) error {
+	return c.store.Write(ctx, func(tx *store.Tx) error { return tx.ReadNotifications(user, ids, c.now()) })
+}
+
+// ForgetReadNotifications is the hourly clean-up of what was read long ago.
+func (c *Claims) ForgetReadNotifications(ctx context.Context, earlier, _ time.Time) error {
+	return c.store.Write(ctx, func(tx *store.Tx) error {
+		return tx.ForgetReadNotifications(earlier.Add(-store.KeptRead))
+	})
 }

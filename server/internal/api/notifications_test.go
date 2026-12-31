@@ -12,7 +12,6 @@ type notification struct {
 	ID         int64
 	Kind, Name string
 	IsReminder bool
-	IsNew      bool
 	Claim      *struct{ Text string }
 	Group      *string
 }
@@ -27,7 +26,30 @@ func (b *browser) notifications() []notification {
 	return got.Notifications
 }
 
-// wantNotified compares lines such as "new result omar", the latest first.
+func (b *browser) readOnes() (kinds string) {
+	b.t.Helper()
+	var got struct{ Notifications []notification }
+	res := b.send("GET", "/api/notifications/read", "")
+	if err := json.Unmarshal([]byte(res.body), &got); err != nil || res.status != 200 {
+		b.t.Fatalf("%d %s", res.status, res.body)
+	}
+	for _, n := range got.Notifications {
+		kinds += n.Kind + " "
+	}
+	return strings.TrimSpace(kinds)
+}
+
+// markRead marks all that are listed, as the given user.
+func (b *browser) markRead(of *browser) {
+	b.t.Helper()
+	var ids []string
+	for _, n := range of.notifications() {
+		ids = append(ids, fmt.Sprint(n.ID))
+	}
+	b.send("POST", "/api/notifications/read", `{"ids":[`+strings.Join(ids, ",")+`]}`).want(b.t, 204, "")
+}
+
+// wantNotified compares lines such as "result omar", the latest first.
 func (b *browser) wantNotified(want ...string) {
 	b.t.Helper()
 	var got []string
@@ -35,9 +57,6 @@ func (b *browser) wantNotified(want ...string) {
 		line := n.Kind + " " + n.Name
 		if n.IsReminder {
 			line = "reminder of " + line
-		}
-		if n.IsNew {
-			line = "new " + line
 		}
 		got = append(got, line)
 	}
@@ -51,13 +70,10 @@ func TestAnInvitationIsNotifiedUntilItIsAnswered(t *testing.T) {
 	omar, devi := s.user("omar"), s.user("devi")
 	omar.offer(omar.create(rain), roundWith("", byName("devi")))
 	omar.wantNotified()
-	devi.wantNotified("new invitation omar")
+	devi.wantNotified("invitation omar")
 
-	read := fmt.Sprintf(`{"upTo":%d}`, devi.notifications()[0].ID)
 	// Only one's own
-	omar.send("POST", "/api/notifications/read", read).want(t, 204, "")
-	devi.wantNotified("new invitation omar")
-	devi.send("POST", "/api/notifications/read", read).want(t, 204, "")
+	omar.markRead(devi)
 	devi.wantNotified("invitation omar")
 
 	invitation := fmt.Sprintf(`{"invitation":%d}`, devi.tasks().Invitations[0].ID)
@@ -72,9 +88,9 @@ func TestABlockHidesInvitationsButNotProposals(t *testing.T) {
 	c := s.wagerOf(omar, devi)
 	omar.propose(c, s.happened(c, 0)).claim(t)
 	omar.inviteTo(omar.newGroup("Climbers"), "devi")
-	devi.wantNotified("new group_invitation omar", "new result omar")
+	devi.wantNotified("group_invitation omar", "result omar")
 	devi.send("PUT", "/api/blocks/omar", "")
-	devi.wantNotified("new result omar")
+	devi.wantNotified("result omar")
 }
 
 func TestAnExpiredInvitationIsNotNotified(t *testing.T) {
@@ -90,17 +106,42 @@ func TestAProposalIsNotifiedOnceAndThenAsAReminder(t *testing.T) {
 	omar, devi := s.user("omar"), s.user("devi")
 	c := s.wagerOf(omar, devi)
 	s.hourly()
-	devi.send("POST", "/api/notifications/read", `{"upTo":1000}`).want(t, 204, "")
 	c = omar.propose(c, s.happened(c, 0)).claim(t)
 	omar.wantNotified()
-	devi.wantNotified("new result omar")
+	devi.wantNotified("result omar")
 	s.pass(5*day + time.Hour)
-	devi.wantNotified("new reminder of result omar")
+	devi.wantNotified("reminder of result omar")
 	if claim := devi.notifications()[0].Claim; claim == nil || claim.Text != c.Text {
 		t.Errorf("claim %+v", claim)
 	}
 	devi.vote(c, c.Proposals[0].ID, false).claim(t)
 	devi.wantNotified()
+}
+
+// What is read stays for 30 days, also when there is nothing left to do about it.
+func TestAReadNotificationIsKeptFor30Days(t *testing.T) {
+	s := newSite(t)
+	omar, devi := s.user("omar"), s.user("devi")
+	c := s.wagerOf(omar, devi)
+	omar.send("POST", "/api/notifications/read", `{"ids":[]}`).want(t, 204, "")
+	devi.markRead(devi)
+	before := devi.readOnes()
+	c = omar.propose(c, s.happened(c, 0)).claim(t)
+	devi.markRead(devi)
+	devi.wantNotified()
+	devi.vote(c, c.Proposals[0].ID, false).claim(t)
+	want := strings.TrimSpace("result " + before)
+	if got := devi.readOnes(); got != want {
+		t.Errorf("read %q, want %q", got, want)
+	}
+	if got := omar.readOnes(); got != "" {
+		t.Errorf("read by another %q", got)
+	}
+	s.wait(30 * day)
+	devi.logIn("devi@example.org")
+	if got := devi.readOnes(); got != "" {
+		t.Errorf("read after 30 days %q", got)
+	}
 }
 
 // Mails can be turned off, notifications in the app cannot.
@@ -119,7 +160,7 @@ func TestAnExpectedResultIsNotifiedWithoutMails(t *testing.T) {
 	if len(s.mails) != 0 {
 		t.Errorf("mails %v", s.mails)
 	}
-	omar.wantNotified("new due ")
+	omar.wantNotified("due ")
 }
 
 func TestAnInvitationToAGroupIsNotified(t *testing.T) {
@@ -127,7 +168,7 @@ func TestAnInvitationToAGroupIsNotified(t *testing.T) {
 	omar, devi := s.user("omar"), s.user("devi")
 	g := omar.newGroup("Climbers")
 	omar.inviteTo(g, "devi")
-	devi.wantNotified("new group_invitation omar")
+	devi.wantNotified("group_invitation omar")
 	if name := devi.notifications()[0].Group; name == nil || *name != "Climbers" {
 		t.Errorf("group %v", name)
 	}

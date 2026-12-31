@@ -96,6 +96,16 @@ const de = {
   'Until {time}': 'Bis {time}',
   'Look at the invitation': 'Einladung ansehen',
   'of {name}': 'von {name}',
+  'Select all': 'Alle auswählen',
+  'Mark as read': 'Als gelesen markieren',
+  'Select: {title}': 'Auswählen: {title}',
+  'No unread notifications.': 'Keine ungelesenen Benachrichtigungen.',
+  'Show read notifications': 'Gelesene Benachrichtigungen anzeigen',
+  'Hide read notifications': 'Gelesene Benachrichtigungen ausblenden',
+  'Read notifications': 'Gelesene Benachrichtigungen',
+  'No read notifications.': 'Keine gelesenen Benachrichtigungen.',
+  'They are deleted 30 days after you have read them.':
+    'Sie werden 30 Tage nach dem Lesen gelöscht.',
   'Nothing waits for you now.': 'Gerade wartet nichts auf dich.',
   'You expected to know it by now. Say what happened, or choose a later day.':
     'Inzwischen wolltest du es wissen. Sag, was passiert ist, oder wähle einen späteren Tag.',

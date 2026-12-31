@@ -95,6 +95,16 @@ const fr: Dictionary = {
   'Until {time}': 'Jusqu’au {time}',
   'Look at the invitation': 'Voir l’invitation',
   'of {name}': 'de {name}',
+  'Select all': 'Tout sélectionner',
+  'Mark as read': 'Marquer comme lu',
+  'Select: {title}': 'Sélectionner : {title}',
+  'No unread notifications.': 'Aucune notification non lue.',
+  'Show read notifications': 'Afficher les notifications lues',
+  'Hide read notifications': 'Masquer les notifications lues',
+  'Read notifications': 'Notifications lues',
+  'No read notifications.': 'Aucune notification lue.',
+  'They are deleted 30 days after you have read them.':
+    'Elles sont supprimées 30 jours après leur lecture.',
   'Nothing waits for you now.': 'Rien ne t’attend pour l’instant.',
   'You expected to know it by now. Say what happened, or choose a later day.':
     'Tu pensais le savoir maintenant. Dis ce qui s’est passé, ou choisis un jour plus tard.',

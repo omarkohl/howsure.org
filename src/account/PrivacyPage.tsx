@@ -216,7 +216,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             {t(
-              'What the app has told you about, and whether you have seen it, as long as what it is about is there.'
+              'What the app has told you about, as long as what it is about is there. What you have marked as read, for 30 days.'
             )}
           </li>
           <li>
