@@ -540,8 +540,13 @@ const account = {
   'This wager cannot be saved yet:': 'Ce pari ne peut pas encore être enregistré :',
   'Change it in the calculator': 'Le changer dans le calculateur',
   'Which one are you?': 'Qui es-tu ?',
-  'The others become guests: they need no account, and you say what happened. You can only save a wager in which you take part.':
-    'Les autres participent sans compte : inutile d’en avoir un, et c’est toi qui dis ce qui s’est passé. Tu ne peux enregistrer qu’un pari auquel tu participes.',
+  'The others become guests: they need no account, and you say what happened.':
+    'Les autres participent sans compte : inutile d’en avoir un, et c’est toi qui dis ce qui s’est passé.',
+  'None of them': 'Aucune de ces personnes',
+  'I only write down a wager of others. It does not count in my statistics.':
+    'Je note seulement un pari d’autres personnes. Il ne compte pas dans mes statistiques.',
+  'The guests': 'Les invités',
+  'The result {name} is saved too.': 'Le résultat {name} est enregistré aussi.',
   'The others': 'Les autres',
   'Who is {name}?': 'Qui est {name} ?',
   'A new guest': 'Une nouvelle personne',

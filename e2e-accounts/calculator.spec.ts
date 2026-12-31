@@ -117,6 +117,20 @@ test.describe('Calculator and account', () => {
     )
   })
 
+  test('a wager of others is saved with guests only', async ({ page, address }) => {
+    await signUp(page, address)
+    await page.goto(SHARED)
+    await link(page, 'Save to my account').click()
+    await person(page, 'None of them').click()
+    await button(page, 'Save').click()
+    await expect(title(page)).toHaveText('Who wins?')
+    for (const name of ['Artem', 'Baani', 'Chau'])
+      await expect(page.getByRole('main')).toContainText(name)
+    await button(page, 'Resolve').click()
+    await button(page, 'Bo').click()
+    await expect(page.getByText('Finished wager: Bo')).toBeVisible()
+  })
+
   test('somebody in the wager can be a guest from before, or a new one with the same name', async ({
     page,
     address,
@@ -205,7 +219,7 @@ test.describe('Calculator and account', () => {
     await page.getByRole('textbox', { name: 'Username' }).fill(`u${Date.now() % 1e9}`)
     await button(page, 'Save').click()
     await expect(title(page)).toHaveText('Save to my account')
-    await page.getByRole('radio').last().click()
+    await page.getByRole('radio').nth(1).click()
     await button(page, 'Save').click()
     await expect(title(page)).toHaveText('It will rain')
     await expect(page.getByText('You risk at most 10.00')).toBeVisible()
@@ -245,8 +259,8 @@ test.describe('Calculator and account', () => {
     // The first tab was asked by the same person. Whoever saves in both has it only once.
     for (const tab of [second, page]) {
       await expect(title(tab)).toHaveText('Save to my account')
-      await expect(tab.getByRole('radio').last()).toHaveAccessibleName(/up to 99/)
-      await tab.getByRole('radio').last().click()
+      await expect(tab.getByRole('radio').nth(1)).toHaveAccessibleName(/up to 99/)
+      await tab.getByRole('radio').nth(1).click()
       await button(tab, 'Save').click()
       await expect(title(tab)).toHaveText('It will rain')
     }

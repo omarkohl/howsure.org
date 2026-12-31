@@ -112,13 +112,19 @@ function saveWagers() {
       details: wager.details!,
       stakes: wager.stakes,
       outcomes: wager.outcomes.map((label, i) => ({ id: i + 1, label })),
-      participants: participants.map((p, i) => ({
-        id: i + 5,
-        kind: p.name === null ? 'you' : 'guest',
-        name: p.name ?? 'omar',
-        username: p.name === null ? 'omar' : null,
-        leftAt: null,
-      })),
+      participants: [
+        // Whoever only writes it down is in it too, without a bet
+        ...(participants.every(p => p.name !== null)
+          ? [{ id: 4, kind: 'you' as const, name: 'omar', username: 'omar', leftAt: null }]
+          : []),
+        ...participants.map((p, i) => ({
+          id: i + 5,
+          kind: p.name === null ? ('you' as const) : ('guest' as const),
+          name: p.name ?? 'omar',
+          username: p.name === null ? 'omar' : null,
+          leftAt: null,
+        })),
+      ],
       entries: participants.map((p, i) => ({
         ...SAVED.entries[0],
         id: i + 5,
@@ -191,11 +197,12 @@ describe('the calculator with an account', () => {
     await userEvent.click(save())
     expect(await heading('Save to my account')).toHaveFocus()
     const people = screen.getAllByRole('radio')
-    expect(people.map(p => (p as HTMLInputElement).checked)).toEqual([false, false, false])
+    expect(people.map(p => (p as HTMLInputElement).checked)).toEqual([false, false, false, false])
     expect(people.map(p => p.closest('label')!.textContent)).toEqual([
       'ArtemSun 33.34% · Rain 33.33% · Snow 33.33% · up to 10.00 €',
       'BaaniSun 50% · Rain 25% · Snow 25% · up to 7.50 €',
       'ChauSun 20% · Rain 30% · Snow 50% · up to 3.00 €',
+      'None of themI only write down a wager of others. It does not count in my statistics.',
     ])
     expect(screen.getByRole('region', { name: 'Rounding' })).toHaveTextContent(
       'Your account keeps two decimals. This is rounded for Artem, as you see above. It changes no payout.'
@@ -212,6 +219,22 @@ describe('the calculator with an account', () => {
     expect(window.location.pathname + window.location.hash).toBe('/wagers/RAIN')
     expect(sent('POST /api/wagers')).toMatchObject([
       { participants: [{ name: 'Artem' }, { name: null, maxBet: 750 }, { name: 'Chau' }] },
+    ])
+  })
+
+  it('does not speak of a score for a wager of others', async () => {
+    await visit(`/save${hashOf({ pn: 'Artem,Baani', r: '1' })}`)
+    await userEvent.click(person(/^None of them/))
+    expect(screen.getByRole('region', { name: 'Result' })).not.toHaveTextContent(/score/)
+  })
+
+  it('saves a wager of others with guests only', async () => {
+    await visit(`/save${hashOf()}`)
+    await userEvent.click(person(/^None of them/))
+    await userEvent.click(button('Save'))
+    expect(await heading('It rains')).toBeVisible()
+    expect(sent('POST /api/wagers')).toMatchObject([
+      { participants: [{ name: 'Artem' }, { name: 'Baani' }] },
     ])
   })
 

@@ -536,8 +536,13 @@ const account = {
   'This wager cannot be saved yet:': 'Diese Wette lässt sich noch nicht speichern:',
   'Change it in the calculator': 'Im Rechner ändern',
   'Which one are you?': 'Wer davon bist du?',
-  'The others become guests: they need no account, and you say what happened. You can only save a wager in which you take part.':
-    'Die anderen werden Gäste: Sie brauchen kein Konto, und du sagst, was passiert ist. Du kannst nur eine Wette speichern, an der du beteiligt bist.',
+  'The others become guests: they need no account, and you say what happened.':
+    'Die anderen werden Gäste: Sie brauchen kein Konto, und du sagst, was passiert ist.',
+  'None of them': 'Niemand davon',
+  'I only write down a wager of others. It does not count in my statistics.':
+    'Ich schreibe nur eine Wette von anderen auf. Sie zählt nicht in meiner Statistik.',
+  'The guests': 'Die Gäste',
+  'The result {name} is saved too.': 'Das Ergebnis {name} wird auch gespeichert.',
   'The others': 'Die anderen',
   'Who is {name}?': 'Wer ist {name}?',
   'A new guest': 'Ein neuer Gast',

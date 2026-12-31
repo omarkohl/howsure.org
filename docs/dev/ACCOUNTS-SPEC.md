@@ -520,7 +520,7 @@ account, take them as a guest and give them the link of the guest. In `POST /wag
 - `/wager` without a hash leads to `/new` if the browser remembers an account; "Calculator without
   an account" has a hash with a blank wager for that reason. Links with a hash open for everybody.
 - `/save#<wager>` has the format of the links, plus `cleared`: the names that the user has emptied, for
-  which a link has the default. The user picks which participant they are; nothing is chosen beforehand.
+  which a link has the default. The user picks which participant they are, or "None of them" for a wager of others; nothing is chosen beforehand.
   The others become guests, in the same order, as it can decide who gets a rest. For the same reason the
   claim keeps spaces around it.
 - For each of the others, the user picks which guest that is (`guestChoice.ts`). The guest with the same name is proposed, with

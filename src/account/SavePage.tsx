@@ -44,6 +44,8 @@ import { useIsOpen } from './useIsOpen'
 import { useLoad } from './useLoad'
 import { useRequest } from './useRequest'
 
+/** In the place of a person: the user takes no part and saves a wager of others */
+const NOBODY = -1
 const TITLE = 'Save to my account'
 const WAGERS = { query: { kind: 'wagers' } } as const
 
@@ -137,11 +139,12 @@ function SaveForm({
   const known = guestsIn(wagers.data?.claims ?? [])
   const choices = wager.participants.map((p, i) => choiceFor(p.name, draft.guests?.[i], known))
   const named = draft.you === null ? wager : withGuests(wager, choices, draft.you)
-  const you = draft.you === null ? undefined : named.participants[draft.you]
+  // Undefined: not chosen yet
+  const you = draft.you === null ? undefined : (named.participants[draft.you] ?? null)
   const account = useAccount()
   const username = hasAccount(account) ? account.username : ''
   const problems =
-    you && wagers.data
+    you !== undefined && wagers.data
       ? [
           ...problemsOfGuests(named, you, username),
           ...problemsOfNewGuests(choices, draft.you!, known),
@@ -153,7 +156,7 @@ function SaveForm({
   const save = (event: FormEvent) => {
     event.preventDefault()
     setAsked(true)
-    if (!you || !wagers.data || problems.length > 0 || problemOfDays(draft)) return
+    if (you === undefined || !wagers.data || problems.length > 0 || problemOfDays(draft)) return
     void run(async () => {
       setEarlier(null)
       const body = { key: draft.key, ...toNewWager(named, you, draft) }
@@ -175,31 +178,28 @@ function SaveForm({
       <fieldset aria-describedby={`${questionId}-hint`}>
         <legend className="text-sm font-medium text-gray-900">{t('Which one are you?')}</legend>
         <p id={`${questionId}-hint`} className="text-sm text-gray-600">
-          {t(
-            'The others become guests: they need no account, and you say what happened. You can only save a wager in which you take part.'
-          )}
+          {t('The others become guests: they need no account, and you say what happened.')}
         </p>
         <div className="mt-2 space-y-2">
           {wager.participants.map((person, i) => (
-            <label
+            <Choice
               key={person.id}
-              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 has-checked:border-blue-600"
+              group={questionId}
+              isChosen={draft.you === i}
+              onChoose={() => change({ you: i })}
+              label={person.name.trim() || t('Person {value}', { value: i + 1 })}
             >
-              <input
-                type="radio"
-                name={questionId}
-                checked={draft.you === i}
-                onChange={() => change({ you: i })}
-                className="mt-1 h-4 w-4 shrink-0"
-              />
-              <span className="min-w-0 wrap-anywhere">
-                <span className="text-gray-900">
-                  {person.name.trim() || t('Person {value}', { value: i + 1 })}
-                </span>
-                <span className="block text-sm text-gray-700">{betInWords(wager, person)}</span>
-              </span>
-            </label>
+              {betInWords(wager, person)}
+            </Choice>
           ))}
+          <Choice
+            group={questionId}
+            isChosen={draft.you === NOBODY}
+            onChoose={() => change({ you: NOBODY })}
+            label={t('None of them')}
+          >
+            {t('I only write down a wager of others. It does not count in my statistics.')}
+          </Choice>
         </div>
       </fieldset>
       {wagers.error && (
@@ -208,8 +208,8 @@ function SaveForm({
           <Button onClick={wagers.retry}>{t('Try again')}</Button>
         </div>
       )}
-      {you && known.length > 0 && (
-        <section aria-label={t('The others')} className="space-y-4">
+      {you !== undefined && known.length > 0 && (
+        <section aria-label={you ? t('The others') : t('The guests')} className="space-y-4">
           {wager.participants.map(
             (person, i) =>
               i !== draft.you && (
@@ -245,9 +245,11 @@ function SaveForm({
           <p className="text-sm wrap-anywhere text-gray-700">
             <Trans
               text={
-                isKnownBefore(draft)
-                  ? 'The result {name} is saved too. It counts for the wager, but not for your own score, as it was known before your numbers.'
-                  : 'The result {name} is saved too. It counts for the wager and for your own score.'
+                you === null
+                  ? 'The result {name} is saved too.'
+                  : isKnownBefore(draft)
+                    ? 'The result {name} is saved too. It counts for the wager, but not for your own score, as it was known before your numbers.'
+                    : 'The result {name} is saved too. It counts for the wager and for your own score.'
               }
               name={<strong>{happened.label}</strong>}
             />
@@ -261,7 +263,7 @@ function SaveForm({
         </section>
       )}
       {asked && problemOfDays(draft) && <ErrorText>{problemOfDays(draft)}</ErrorText>}
-      {asked && !you && <ErrorText>{t('Choose which one you are.')}</ErrorText>}
+      {asked && you === undefined && <ErrorText>{t('Choose which one you are.')}</ErrorText>}
       {problems.length > 0 && <Problems problems={problems} hash={hash} />}
       {error && <ErrorText>{error}</ErrorText>}
       {earlier && (
@@ -278,6 +280,36 @@ function SaveForm({
         </Link>
       </div>
     </form>
+  )
+}
+
+function Choice({
+  group,
+  isChosen,
+  onChoose,
+  label,
+  children,
+}: {
+  group: string
+  isChosen: boolean
+  onChoose: () => void
+  label: string
+  children: string
+}) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 has-checked:border-blue-600">
+      <input
+        type="radio"
+        name={group}
+        checked={isChosen}
+        onChange={onChoose}
+        className="mt-1 h-4 w-4 shrink-0"
+      />
+      <span className="min-w-0 wrap-anywhere">
+        <span className="text-gray-900">{label}</span>
+        <span className="block text-sm text-gray-700">{children}</span>
+      </span>
+    </label>
   )
 }
 

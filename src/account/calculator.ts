@@ -167,8 +167,12 @@ export function problemsOf(wager: Wager): string[] {
 /** Upper and lower case or more spaces do not tell people apart. */
 export const asKnown = (name: string) => cleanName(name).replace(/\s+/g, ' ').toLowerCase()
 
-/** The same for the names of the guests, which depend on who the user is. */
-export function problemsOfGuests(wager: Wager, you: Participant, username: string): string[] {
+/** The same for the names of the guests, which depend on who the user is: null for nobody. */
+export function problemsOfGuests(
+  wager: Wager,
+  you: Participant | null,
+  username: string
+): string[] {
   const guests = wager.participants.filter(p => p !== you)
   const problems: string[] = []
   for (const guest of guests) {
@@ -207,8 +211,8 @@ export interface Days {
 export const isKnownBefore = ({ madeOn = today(), knownOn = today() }: Days) =>
   madeOn > knownOn || (madeOn === today() && knownOn === today())
 
-/** What the server gets. The claim keeps spaces around it, as it decides who gets a rest. */
-export function toNewWager(wager: Wager, you: Participant, days: Days = {}): NewWager {
+/** What the server gets. Without `you`, the user only writes it down for others. The claim keeps spaces around it, as it decides who gets a rest. */
+export function toNewWager(wager: Wager, you: Participant | null, days: Days = {}): NewWager {
   const happened = wager.outcomes.findIndex(o => o.id === wager.resolvedOutcomeId)
   return {
     text: wager.claim,
@@ -243,11 +247,15 @@ export function isWagerSavedAs(claim: Claim, wager: NewWager): boolean {
     details: claim.details,
     outcomes: claim.outcomes.map(o => o.label),
     stakes: claim.stakes!,
-    participants: claim.participants.map((p, i) => ({
-      name: p.kind === 'you' ? null : p.name,
-      probabilities: entryIn(claim, round, p.id).probabilities,
-      maxBet: round.participants[i].maxBet,
-    })),
+    // Not those of the claim: whoever only writes it down is in it without a bet
+    participants: round.participants.map(({ participant, maxBet }) => {
+      const { kind, name } = claim.participants.find(p => p.id === participant)!
+      return {
+        name: kind === 'you' ? null : name,
+        probabilities: entryIn(claim, round, participant).probabilities,
+        maxBet,
+      }
+    }),
   }
   const outcome = claim.result
     ? claim.outcomes.findIndex(o => o.id === claim.result!.outcome)

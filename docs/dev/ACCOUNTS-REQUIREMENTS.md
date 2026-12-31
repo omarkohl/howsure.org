@@ -53,7 +53,7 @@ default.
   the actions stay at the bottom.
 - **`/wager` when logged in**: without a hash it redirects to "New". With a hash (a shared
   link) it opens the calculator, as the link is all there is, with "Save to my account": the
-  user picks which participant they are, the others become guests.
+  user picks which participant they are, or none of them, and the others become guests.
 - **A status line in words** on both: "Not saved, only in this link" and "Saved in your
   account".
 - **Addresses**: saved claims live at `/claims/<id>`, which stays the same when a prediction
