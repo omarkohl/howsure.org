@@ -867,9 +867,6 @@ CREATE TABLE notices (
 
 ALTER TABLE users ADD COLUMN mail_invitation INTEGER NOT NULL DEFAULT 1;
 
--- 1 until the server has decided whether a mail goes out, also for a link or an unknown address
-ALTER TABLE invitations ADD COLUMN mail_waits INTEGER NOT NULL DEFAULT 0;
-
 -- Invitations and renewals of the last day, for the limit. Deleting a claim gives none back, nor does deleting
 -- the account: the next one with the same address has the same hash.
 CREATE TABLE given_invitations (
@@ -923,16 +920,7 @@ CREATE TABLE votes (
   PRIMARY KEY (proposal_id, participant_id)
 ) STRICT, WITHOUT ROWID;
 
--- Whom the server tells about a proposal, once at first and once as a reminder
-CREATE TABLE proposal_mails (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  proposal_id INTEGER NOT NULL REFERENCES proposals ON DELETE CASCADE,
-  participant_id INTEGER NOT NULL REFERENCES participants ON DELETE CASCADE,
-  is_reminder INTEGER NOT NULL,
-  done_at INTEGER,                              -- sent, or not wanted by the person; null: the mail waits
-  tries INTEGER NOT NULL DEFAULT 0,             -- after which nobody knows whether a reminder has arrived
-  UNIQUE (proposal_id, participant_id, is_reminder)
-) STRICT;
+-- Whom the server tells about a proposal: see "Notifications"
 
 -- 1: has voted no on a result of this claim once. Their silence about any later one is no consent.
 ALTER TABLE participants ADD COLUMN has_disputed INTEGER NOT NULL DEFAULT 0;
@@ -1337,6 +1325,38 @@ Whoever has the link of a claim reads it without an account, for example Paul, a
   they are from.
   Their links still work, without a name, and the new owner can renew them: then they come from the new owner.
 
+### Notifications
+
+Code that causes something that a user has to hear of calls `Tx.Notify` (or `Tx.NotifyDue` for the expected days) in the
+transaction of that change. It says what has happened and to whom, not how the person hears of it. This writes one row in
+`notifications`, so the change and the notification are saved together or not at all. The request waits for no mail.
+
+The goroutines of `reminders` take the rows that wait and decide then, from the settings of the person, the limits and how
+things are by then, whether a mail goes out. A row goes with what it is about: the proposal, the invitation or the claim.
+
+Mails that do not go this way are sent while the person waits, who has to see an error: codes, notices about the security
+of an account, and invitations to an email address, which the server does not store.
+
+```sql
+CREATE TABLE notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  -- one of these four
+  proposal_id INTEGER REFERENCES proposals ON DELETE CASCADE,
+  invitation_id INTEGER REFERENCES invitations ON DELETE CASCADE,
+  group_invitation_id INTEGER REFERENCES group_invitations ON DELETE CASCADE,
+  claim_id TEXT REFERENCES claims ON DELETE CASCADE, -- the expected day of a result has come
+  participant_id INTEGER REFERENCES participants ON DELETE CASCADE,
+  expected_on TEXT,
+  is_reminder INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  mail_done_at INTEGER,                              -- sent, or not wanted; null: the mail waits
+  mail_tries INTEGER NOT NULL DEFAULT 0
+) STRICT;
+```
+
+Whether the mail of an expected day has gone out is in `reminders`, which also has the link that turns such mails off.
+
 ### Mails and limits
 
 - Invitation to a wager; result proposed, and its reminder; expected date. Each of the
@@ -1581,7 +1601,6 @@ CREATE TABLE group_invitations (                -- on the start page of one acco
   created_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL,
   declined_at INTEGER,
-  mail_waits INTEGER NOT NULL DEFAULT 1,
   UNIQUE (group_id, user_id)
 ) STRICT;
 CREATE INDEX group_invitations_user ON group_invitations (user_id);

@@ -51,7 +51,7 @@ func (q *Queue) takeResult(ctx context.Context, without []int64) (next outgoing,
 				without = append(without, m.ID)
 				continue
 			}
-			if err := tx.SetProposalMailDone(m.ID, now); err != nil {
+			if err := tx.SetMailDone(m.ID, now); err != nil {
 				return err
 			}
 			if !m.Wanted || full {
@@ -59,7 +59,7 @@ func (q *Queue) takeResult(ctx context.Context, without []int64) (next outgoing,
 			}
 			found = true
 			next = outgoing{q.resultMessage(m, token), m.ID, func(tx *store.Tx) error {
-				return errors.Join(tx.DeleteSentMail(hash(token)), tx.SetProposalMailDone(m.ID, time.Time{}),
+				return errors.Join(tx.DeleteSentMail(hash(token)), tx.SetMailDone(m.ID, time.Time{}),
 					tx.SetResultMailAt(m.ParticipantID, time.Time{}))
 			}, nil}
 			if m.IsReminder { // rather twice than not at all: afterwards silence is a yes

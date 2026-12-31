@@ -75,7 +75,11 @@ func (g *Groups) invite(tx *store.Tx, found group, i store.GroupInvitation, name
 		return err
 	}
 	i.GroupID, i.CreatedAt, i.ExpiresAt = found.ID, now, now.Add(linkLife)
-	return tx.AddGroupInvitation(i)
+	added, err := tx.AddGroupInvitation(i)
+	if err != nil {
+		return err
+	}
+	return tx.Notify(store.Event{GroupInvitation: added, At: now})
 }
 
 // Withdraw is no error if the invitation is gone already.

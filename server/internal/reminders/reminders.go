@@ -23,15 +23,32 @@ func New(s *store.Store, sender mail.Sender, baseURL string, now func() time.Tim
 	return &Reminders{mailer{s, sender, baseURL, now}}
 }
 
-// SendDue sends all mails that are due. It can run at any time, also twice at the same time.
+// SendDue notifies of the claims that are due, and sends their mails. It can run at any time, also twice at the same
+// time.
 func (r *Reminders) SendDue(ctx context.Context) error {
+	if err := r.store.Write(ctx, func(tx *store.Tx) error { return tx.NotifyDue(r.rules()) }); err != nil {
+		return err
+	}
 	return r.sendAll(ctx, "reminders", r.take)
 }
 
-func (r *Reminders) take(ctx context.Context, without []int64) (next outgoing, err error) {
+// rules say which claims are due now.
+func (r *Reminders) rules() store.ReminderRules {
 	now := r.now()
-	yesterday := now.Add(-24 * time.Hour)
 	last := now.Add(-store.DayBegun).UTC()
+	return store.ReminderRules{
+		First:   last.AddDate(0, 0, 1-days).Format(time.DateOnly),
+		Last:    last.Format(time.DateOnly),
+		PerUser: perUser,
+		After:   now.Add(-24 * time.Hour),
+		Until:   now,
+	}
+}
+
+func (r *Reminders) take(ctx context.Context, without []int64) (next outgoing, err error) {
+	rules := r.rules()
+	rules.Without = without
+	now := rules.Until
 	token := rand.Text()
 	var due store.Reminder
 	err = r.store.Write(ctx, func(tx *store.Tx) error {
@@ -42,14 +59,7 @@ func (r *Reminders) take(ctx context.Context, without []int64) (next outgoing, e
 		if !hasRoom {
 			return store.ErrNotFound
 		}
-		due, err = tx.NextReminder(store.ReminderRules{
-			First:   last.AddDate(0, 0, 1-days).Format(time.DateOnly),
-			Last:    last.Format(time.DateOnly),
-			PerUser: perUser,
-			After:   yesterday,
-			Until:   now,
-			Without: without,
-		})
+		due, err = tx.NextReminder(rules)
 		if err != nil {
 			return err
 		}

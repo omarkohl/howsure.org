@@ -37,16 +37,10 @@ func (t *Tx) NextReminder(r ReminderRules) (due Reminder, err error) {
 	err = t.one(`SELECT users.id, users.email, ifnull(users.language, ''), claims.id, claims.expected_on,
 			EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id),
 			EXISTS (SELECT 1 FROM participants AS others WHERE claim_id = claims.id AND others.user_id <> users.id)
-		FROM claims
-		JOIN participants ON participants.claim_id = claims.id
-		JOIN users ON users.id = participants.user_id
-		WHERE result IS NULL AND left_at IS NULL
-			AND NOT EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id AND revealed_at IS NULL)
-			AND NOT EXISTS (SELECT 1 FROM proposals WHERE claim_id = claims.id AND kind = 'result')
-			AND remind_result AND claims.expected_on BETWEEN ? AND ?
-			AND claims.created_at < unixepoch(claims.expected_on) + ?
-			AND NOT EXISTS (SELECT 1 FROM reminders WHERE claim_id = claims.id AND user_id = users.id
-				AND reminders.expected_on = claims.expected_on)
+		`+dueClaims+`
+			AND remind_result
+			AND EXISTS (SELECT 1 FROM notifications AS n WHERE n.claim_id = claims.id AND n.user_id = users.id
+				AND n.expected_on = claims.expected_on)
 			AND (SELECT count(*) FROM reminders WHERE user_id = users.id AND sent_at > ? AND sent_at <= ?) < ?
 			AND users.id NOT IN (SELECT value FROM json_each(?))
 		ORDER BY random() LIMIT 1`,
@@ -54,6 +48,19 @@ func (t *Tx) NextReminder(r ReminderRules) (due Reminder, err error) {
 		&due.UserID, &due.Email, &due.Language, &due.ClaimID, &due.ExpectedOn, &due.IsWager, &due.IsShared)
 	return due, err
 }
+
+// dueClaims are the claims and users for whom the day has come on which they expect a result, and nobody has been told
+// by mail. Its values are the first and the last day, and DayBegun in seconds.
+const dueClaims = `FROM claims
+		JOIN participants ON participants.claim_id = claims.id
+		JOIN users ON users.id = participants.user_id
+		WHERE result IS NULL AND left_at IS NULL
+			AND NOT EXISTS (SELECT 1 FROM rounds WHERE claim_id = claims.id AND revealed_at IS NULL)
+			AND NOT EXISTS (SELECT 1 FROM proposals WHERE claim_id = claims.id AND kind = 'result')
+			AND claims.expected_on BETWEEN ? AND ?
+			AND claims.created_at < unixepoch(claims.expected_on) + ?
+			AND NOT EXISTS (SELECT 1 FROM reminders WHERE claim_id = claims.id AND user_id = users.id
+				AND reminders.expected_on = claims.expected_on)`
 
 func (t *Tx) AddReminder(r Reminder, tokenHash []byte, now time.Time) error {
 	return t.exec(`INSERT INTO reminders (user_id, claim_id, expected_on, token_hash, sent_at)

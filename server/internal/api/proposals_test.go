@@ -604,7 +604,7 @@ func TestAReminderThatMayNotHaveArrived(t *testing.T) {
 				s.wait(day)
 			}
 			s.wait(20 * day)
-			if s.query(`SELECT count(*) FROM proposal_mails WHERE is_reminder AND done_at IS NULL`)[0] != "1" {
+			if s.query(`SELECT count(*) FROM notifications WHERE is_reminder AND mail_done_at IS NULL`)[0] != "1" {
 				t.Error("the reminder does not wait")
 			}
 			s.wantOpen(t, omar.get(c))

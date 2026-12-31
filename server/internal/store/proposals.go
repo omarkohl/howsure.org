@@ -75,7 +75,7 @@ func (t *Tx) answersTo(p *Proposal) error {
 			p.Votes[id] = agree
 			return id, err
 		})
-	_, reminders := many(t, `SELECT participant_id, done_at FROM proposal_mails WHERE proposal_id = ? AND is_reminder`,
+	_, reminders := many(t, `SELECT participant_id, mail_done_at FROM notifications WHERE proposal_id = ? AND is_reminder`,
 		[]any{p.ID}, func(rows *sql.Rows) (id int64, err error) {
 			var done sql.NullInt64
 			err = rows.Scan(&id, &done)
@@ -96,14 +96,14 @@ func (t *Tx) SetVote(proposal, participant int64, agree bool) error {
 
 // ForgetReminders is for a proposal that is disputed: when that has ended, everybody is reminded again.
 func (t *Tx) ForgetReminders(proposal int64) error {
-	return t.exec(`DELETE FROM proposal_mails WHERE proposal_id = ? AND is_reminder`, proposal)
+	return t.exec(`DELETE FROM notifications WHERE proposal_id = ? AND is_reminder`, proposal)
 }
 
 // ForgetUserIn makes a deleted user of a participant, without a vote.
 func (t *Tx) ForgetUserIn(participant int64) error {
 	return errors.Join(
 		t.exec(`DELETE FROM votes WHERE participant_id = ?`, participant),
-		t.exec(`DELETE FROM proposal_mails WHERE participant_id = ?`, participant),
+		t.exec(`DELETE FROM notifications WHERE participant_id = ?`, participant),
 		t.exec(`UPDATE proposals SET proposer_id = NULL WHERE proposer_id = ?`, participant),
 		t.exec(`UPDATE participants SET user_id = NULL, log_moved_to = NULL, left_at = NULL, has_disputed = 0,
 			result_mail_at = NULL WHERE id = ?`, participant))
@@ -113,15 +113,6 @@ func (t *Tx) ForgetUserIn(participant int64) error {
 func (t *Tx) ClaimsWithProposals() ([]string, error) {
 	return many(t, `SELECT DISTINCT claim_id FROM proposals`, nil,
 		func(rows *sql.Rows) (id string, err error) { return id, rows.Scan(&id) })
-}
-
-// AddProposalMail notes that a participant has to get a mail. A reminder makes a first one useless that still waits.
-func (t *Tx) AddProposalMail(proposal, participant int64, isReminder bool) error {
-	return errors.Join(
-		t.exec(`DELETE FROM proposal_mails WHERE proposal_id = ? AND participant_id = ? AND done_at IS NULL`,
-			proposal, participant),
-		t.exec(`INSERT INTO proposal_mails (proposal_id, participant_id, is_reminder) VALUES (?, ?, ?)`,
-			proposal, participant, isReminder))
 }
 
 // ProposalMail is a mail about a proposal that waits.
@@ -153,19 +144,19 @@ func (t *Tx) NextProposalMail(without []int64) (m ProposalMail, err error) {
 		return m, err
 	}
 	var last sql.NullInt64
-	err = t.one(`SELECT proposal_mails.id, proposals.kind, proposals.claim_id, ifnull(sender.id, 0), ifnull(sender.username, ''), users.id, users.email, ifnull(users.language, ''),
-			is_reminder, NOT explicit AND NOT (participants.has_disputed AND proposals.kind = 'result'),
+	err = t.one(`SELECT n.id, proposals.kind, proposals.claim_id, ifnull(sender.id, 0), ifnull(sender.username, ''), users.id, users.email, ifnull(users.language, ''),
+			n.is_reminder, NOT explicit AND NOT (participants.has_disputed AND proposals.kind = 'result'),
 			users.mail_result
 				AND NOT EXISTS (SELECT 1 FROM votes WHERE proposal_id = proposals.id AND votes.participant_id = participants.id)
 				AND NOT EXISTS (SELECT 1 FROM blocks WHERE user_id = users.id AND blocked_id = sender.id),
 			participants.result_mail_at, participants.id
-		FROM proposal_mails
-		JOIN proposals ON proposals.id = proposal_id
-		JOIN participants ON participants.id = participant_id
+		FROM notifications AS n
+		JOIN proposals ON proposals.id = n.proposal_id
+		JOIN participants ON participants.id = n.participant_id
 		JOIN users ON users.id = participants.user_id
 		LEFT JOIN participants AS proposer ON proposer.id = proposer_id
 		LEFT JOIN users AS sender ON sender.id = proposer.user_id
-		WHERE done_at IS NULL AND proposal_mails.id NOT IN (SELECT value FROM json_each(?))
+		WHERE n.mail_done_at IS NULL AND n.id NOT IN (SELECT value FROM json_each(?))
 		ORDER BY random() LIMIT 1`, []any{string(not)},
 		&m.ID, &m.Kind, &m.ClaimID, &m.SenderID, &m.Sender, &m.UserID, &m.Email, &m.Language, &m.IsReminder, &m.SilenceCounts, &m.Wanted,
 		&last, &m.ParticipantID)
@@ -178,13 +169,8 @@ func (t *Tx) SetResultMailAt(participant int64, at time.Time) error {
 	return t.exec(`UPDATE participants SET result_mail_at = ? WHERE id = ?`, orNull(at), participant)
 }
 
-// SetProposalMailDone takes the time from which on the person knows of the proposal, or zero if the mail still waits.
-func (t *Tx) SetProposalMailDone(id int64, at time.Time) error {
-	return t.exec(`UPDATE proposal_mails SET done_at = ? WHERE id = ?`, orNull(at), id)
-}
-
 // TryProposalMailAgain lets a mail wait again of which nobody knows whether it has arrived, but only so many times.
 func (t *Tx) TryProposalMailAgain(id int64, most int) error {
-	return t.exec(`UPDATE proposal_mails SET tries = tries + 1, done_at = iif(tries + 1 < ?, NULL, done_at) WHERE id = ?`,
-		most, id)
+	return t.exec(`UPDATE notifications SET mail_tries = mail_tries + 1,
+		mail_done_at = iif(mail_tries + 1 < ?, NULL, mail_done_at) WHERE id = ?`, most, id)
 }

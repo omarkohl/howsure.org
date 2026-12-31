@@ -276,15 +276,15 @@ func (c *Claims) Propose(ctx context.Context, viewer int64, id string, n NewProp
 		if err != nil {
 			return err
 		}
-		return errors.Join(tellAbout(tx, proposal, voters, proposer), tx.SetVote(proposal, proposer, true))
+		return errors.Join(tellAbout(tx, proposal, voters, proposer, now), tx.SetVote(proposal, proposer, true))
 	})
 }
 
-// tellAbout lets a mail go out to all but the proposer.
-func tellAbout(tx *store.Tx, proposal int64, voters []store.Participant, proposer int64) (err error) {
+// tellAbout notifies all but the proposer.
+func tellAbout(tx *store.Tx, proposal int64, voters []store.Participant, proposer int64, at time.Time) (err error) {
 	for _, v := range voters {
 		if v.ID != proposer {
-			err = errors.Join(err, tx.AddProposalMail(proposal, v.ID, false))
+			err = errors.Join(err, tx.Notify(store.Event{Proposal: proposal, Participant: v.ID, At: at}))
 		}
 	}
 	return err
@@ -451,7 +451,7 @@ func (c *Claims) CheckProposals(ctx context.Context, earlier, _ time.Time) error
 	return err
 }
 
-// remind lets a mail go out to each person who has not voted, once. Not during a dispute: until it ends, the others
+// remind notifies each person who has not voted, once. Not during a dispute: until it ends, the others
 // cannot change anything.
 func remind(tx *store.Tx, id string, at time.Time) error {
 	found, err := read(tx, id)
@@ -467,7 +467,7 @@ func remind(tx *store.Tx, id string, at time.Time) error {
 			if _, reminded := p.Reminded[v.ID]; voted || reminded {
 				continue
 			}
-			if err := tx.AddProposalMail(p.ID, v.ID, true); err != nil {
+			if err := tx.Notify(store.Event{Proposal: p.ID, Participant: v.ID, IsReminder: true, At: at}); err != nil {
 				return err
 			}
 		}

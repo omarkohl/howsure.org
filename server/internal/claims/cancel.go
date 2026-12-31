@@ -86,7 +86,7 @@ func (c *Claims) ask(tx *store.Tx, viewer int64, found claim, n NewProposal, con
 		return err
 	}
 	if !explicit {
-		if err := tellAbout(tx, proposal, found.accounts(), proposer); err != nil {
+		if err := tellAbout(tx, proposal, found.accounts(), proposer, now); err != nil {
 			return err
 		}
 	}

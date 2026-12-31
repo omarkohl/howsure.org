@@ -11,6 +11,7 @@ import (
 // InvitationMail is an invitation for which the server has not decided yet whether a mail goes out.
 type InvitationMail struct {
 	InvitationID int64
+	Notification int64
 	Token        string // of the invitation
 	SenderID     int64
 	Sender       string // the username
@@ -30,28 +31,23 @@ func (t *Tx) NextInvitationMail(without []int64, now time.Time) (m InvitationMai
 		return m, err
 	}
 	var expires int64
-	err = t.one(`SELECT invitations.id, token, ifnull(sender.id, 0), ifnull(sender.username, ''), expires_at,
+	err = t.one(`SELECT n.id, invitations.id, token, ifnull(sender.id, 0), ifnull(sender.username, ''), expires_at,
 			ifnull(users.id, 0), ifnull(users.email, ''), ifnull(users.language, ''),
-			ifnull(sender.id AND users.mail_invitation AND declined_at IS NULL AND participant_id IS NULL AND expires_at > ?
+			ifnull(sender.id AND users.mail_invitation AND declined_at IS NULL AND invitations.participant_id IS NULL AND expires_at > ?
 				AND revealed_at IS NULL
 				AND NOT EXISTS (SELECT 1 FROM participants WHERE claim_id = claims.id AND user_id = users.id)
 				AND NOT EXISTS (SELECT 1 FROM blocks WHERE user_id = users.id AND blocked_id = sender.id), 0)
-		FROM invitations
+		FROM notifications AS n
+		JOIN invitations ON invitations.id = n.invitation_id
 		JOIN rounds ON rounds.id = round_id
 		JOIN claims ON claims.id = rounds.claim_id
 		LEFT JOIN users AS sender ON sender.id = inviter_id
 		LEFT JOIN users ON users.id = invitations.user_id
-		WHERE mail_waits AND invitations.id NOT IN (SELECT value FROM json_each(?))
+		WHERE n.mail_done_at IS NULL AND invitations.id NOT IN (SELECT value FROM json_each(?))
 		ORDER BY random() LIMIT 1`, []any{now.Unix(), string(not)},
-		&m.InvitationID, &m.Token, &m.SenderID, &m.Sender, &expires, &m.UserID, &m.Email, &m.Language, &m.Wanted)
+		&m.Notification, &m.InvitationID, &m.Token, &m.SenderID, &m.Sender, &expires, &m.UserID, &m.Email, &m.Language, &m.Wanted)
 	m.ExpiresAt = time.Unix(expires, 0)
 	return m, err
-}
-
-// SetMailWaits says whether the server still has to decide about a mail for an invitation. It does nothing if the
-// invitation has another token by now: the new one has a mail of its own.
-func (t *Tx) SetMailWaits(m InvitationMail, waits bool) error {
-	return t.exec(`UPDATE invitations SET mail_waits = ? WHERE id = ? AND token = ?`, waits, m.InvitationID, m.Token)
 }
 
 // addressHash stands for the address of a user where the account can be gone before what is written down.

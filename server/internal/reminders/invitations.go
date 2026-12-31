@@ -27,11 +27,11 @@ func NewGroupInvitations(s *store.Store, sender mail.Sender, baseURL string, now
 }
 
 func (q *Queue) takeInvitation(ctx context.Context, without []int64) (outgoing, error) {
-	return q.takeNext(ctx, without, (*store.Tx).NextInvitationMail, (*store.Tx).SetMailWaits, q.invitationMessage)
+	return q.takeNext(ctx, without, (*store.Tx).NextInvitationMail, q.invitationMessage)
 }
 
 func (q *Queue) takeGroupInvitation(ctx context.Context, without []int64) (outgoing, error) {
-	return q.takeNext(ctx, without, (*store.Tx).NextGroupInvitationMail, (*store.Tx).SetGroupMailWaits, q.groupInvitationMessage)
+	return q.takeNext(ctx, without, (*store.Tx).NextGroupInvitationMail, q.groupInvitationMessage)
 }
 
 // takeNext decides about the next invitations until there is one for which a mail goes out.
@@ -39,7 +39,6 @@ func (q *Queue) takeNext(
 	ctx context.Context,
 	without []int64,
 	nextMail func(*store.Tx, []int64, time.Time) (store.InvitationMail, error),
-	setWaits func(*store.Tx, store.InvitationMail, bool) error,
 	message func(m store.InvitationMail, token string) mail.Message,
 ) (next outgoing, err error) {
 	now := q.now()
@@ -53,7 +52,7 @@ func (q *Queue) takeNext(
 			} else if err != nil {
 				return err
 			}
-			if err := setWaits(tx, m, false); err != nil {
+			if err := tx.SetMailDone(m.Notification, now); err != nil {
 				return err
 			}
 			if !m.Wanted {
@@ -66,7 +65,7 @@ func (q *Queue) takeNext(
 			}
 			found = true
 			next = outgoing{message(m, token), m.InvitationID, func(tx *store.Tx) error {
-				return errors.Join(tx.DeleteSentMail(hash(token)), setWaits(tx, m, true))
+				return errors.Join(tx.DeleteSentMail(hash(token)), tx.SetMailDone(m.Notification, time.Time{}))
 			}, nil}
 			return tx.AddSentMail(q.kind, m.SenderID, m.UserID, hash(token), now)
 		}

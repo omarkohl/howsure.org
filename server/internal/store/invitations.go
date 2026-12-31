@@ -37,11 +37,13 @@ func readInvitation(scan func(...any) error) (i Invitation, err error) {
 	return i, err
 }
 
-func (t *Tx) AddInvitation(i Invitation) error {
-	return t.exec(`INSERT INTO invitations
-		(round_id, label, token, inviter_id, user_id, created_at, expires_at, by_username, mail_waits)
-		VALUES (?, ?, ?, ?, nullif(?, 0), ?, ?, ?, 1)`,
-		i.RoundID, i.Label, i.Token, i.InviterID, i.UserID, i.CreatedAt.Unix(), i.ExpiresAt.Unix(), i.ByUsername)
+// AddInvitation returns the id.
+func (t *Tx) AddInvitation(i Invitation) (id int64, err error) {
+	err = t.one(`INSERT INTO invitations
+		(round_id, label, token, inviter_id, user_id, created_at, expires_at, by_username)
+		VALUES (?, ?, ?, ?, nullif(?, 0), ?, ?, ?) RETURNING id`,
+		[]any{i.RoundID, i.Label, i.Token, i.InviterID, i.UserID, i.CreatedAt.Unix(), i.ExpiresAt.Unix(), i.ByUsername}, &id)
+	return id, err
 }
 
 // Invitations returns all of a claim, in the order in which they were made.
@@ -94,9 +96,9 @@ func (t *Tx) ForgetInvitation(participant int64) error {
 	return t.exec(`DELETE FROM invitations WHERE participant_id = ?`, participant)
 }
 
-// RenewInvitation ends the old link, and there can be another mail.
+// RenewInvitation ends the old link.
 func (t *Tx) RenewInvitation(id, inviter int64, token string, expires time.Time) error {
-	return t.exec(`UPDATE invitations SET inviter_id = ?, token = ?, expires_at = ?, declined_at = NULL, mail_waits = 1, is_told = 0
+	return t.exec(`UPDATE invitations SET inviter_id = ?, token = ?, expires_at = ?, declined_at = NULL, is_told = 0
 		WHERE id = ?`, inviter, token, expires.Unix(), id)
 }
 

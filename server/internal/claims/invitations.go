@@ -114,10 +114,14 @@ func (c *Claims) invite(tx *store.Tx, viewer int64, id string, list []NewInvitat
 		if err := c.CountInvitation(tx, viewer); err != nil {
 			return err
 		}
-		if err := tx.AddInvitation(store.Invitation{
+		added, err := tx.AddInvitation(store.Invitation{
 			RoundID: found.waiting().ID, Label: label, Token: rand.Text(), InviterID: viewer,
 			ByUsername: n.Kind == "username", UserID: user, CreatedAt: now, ExpiresAt: now.Add(invitationLife),
-		}); err != nil {
+		})
+		if err != nil {
+			return err
+		}
+		if err := tx.Notify(store.Event{Invitation: added, At: now}); err != nil {
 			return err
 		}
 		if err := tx.DeleteNoticesAbout(id, label); err != nil {
@@ -234,7 +238,8 @@ func (c *Claims) Renew(ctx context.Context, viewer int64, id string, invitation 
 			return err
 		}
 		return errors.Join(tx.DeleteNoticesAbout(id, i.Label),
-			tx.RenewInvitation(i.ID, viewer, rand.Text(), now.Add(invitationLife)))
+			tx.RenewInvitation(i.ID, viewer, rand.Text(), now.Add(invitationLife)),
+			tx.Notify(store.Event{Invitation: i.ID, At: now}))
 	})
 }
 

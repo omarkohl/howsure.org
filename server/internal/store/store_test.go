@@ -351,14 +351,14 @@ func TestDeletingAClaimDeletesEverythingInIt(t *testing.T) {
 		INSERT INTO settlements (claim_id, from_participant_id, to_participant_id, amount) VALUES ('c', 2, 1, 100);
 		INSERT INTO proposals (id, claim_id, kind, proposer_id, payload, explicit, created_at) VALUES (1, 'c', 'result', 1, '{}', 0, 0);
 		INSERT INTO votes VALUES (1, 1, 1);
-		INSERT INTO proposal_mails (proposal_id, participant_id, is_reminder) VALUES (1, 2, 0);
+		INSERT INTO notifications (user_id, proposal_id, participant_id, created_at) VALUES (1, 1, 2, 0);
 		UPDATE claims SET result = 'outcome', result_outcome_id = 1, known_on = '2026-12-23', known_at = 1, resolved_at = 1;
 		DELETE FROM claims`); err != nil {
 		t.Fatal(err)
 	}
 	for _, table := range []string{
 		"outcomes", "participants", "rounds", "round_participants", "entries", "entry_values", "settlements",
-		"proposals", "votes", "proposal_mails",
+		"proposals", "votes", "notifications",
 	} {
 		if got := queryString(t, s.db, `SELECT count(*) FROM `+table); got != "0" {
 			t.Errorf("%s: %s rows left", table, got)
@@ -479,6 +479,45 @@ func TestTheIdsOfProposalsStayUsed(t *testing.T) {
 	}
 	if got := queryString(t, db, `SELECT count(*) FROM votes JOIN proposals ON proposals.id = proposal_id`); got != "1" {
 		t.Errorf("%s votes left, want 1", got)
+	}
+}
+
+// Mails that waited for the upgrade go out after it, and no others.
+func TestMailsThatWaitSurviveTheChangeToNotifications(t *testing.T) {
+	path, db := newDB(t)
+	files := fstest.MapFS{}
+	for _, name := range must(fs.Glob(migrations(), "*.sql")) {
+		if name < "0029" {
+			files[name] = sqlFile(string(must(fs.ReadFile(migrations(), name))))
+		}
+	}
+	if err := migrate(t.Context(), path, files); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`
+		INSERT INTO users (id, email, key, created_at) VALUES (1, 'a@example.org', 'k', 0), (2, 'b@example.org', 'l', 0);
+		INSERT INTO claims (id, owner_id, text, details, created_at) VALUES ('c', 1, 't', '', 0);
+		INSERT INTO participants (id, claim_id, user_id, guest_name) VALUES (1, 'c', 1, NULL), (2, 'c', 2, NULL), (3, 'c', NULL, 'Bo');
+		INSERT INTO rounds (id, claim_id, number, created_at) VALUES (1, 'c', 1, 0);
+		INSERT INTO invitations (id, round_id, label, token, user_id, created_at, expires_at, mail_waits)
+			VALUES (1, 1, 'b', 'T1', 2, 0, 9, 1), (2, 1, 'c', 'T2', NULL, 0, 9, 1);
+		INSERT INTO groups (id, name, created_at) VALUES ('g', 'G', 0);
+		INSERT INTO group_invitations (id, group_id, user_id, inviter_id, created_at, expires_at, mail_waits)
+			VALUES (5, 'g', 2, 1, 0, 9, 0);
+		INSERT INTO proposals (id, claim_id, kind, payload, explicit, created_at) VALUES (1, 'c', 'result', '{}', 0, 3);
+		INSERT INTO proposal_mails (id, proposal_id, participant_id, is_reminder, done_at, tries)
+			VALUES (7, 1, 2, 0, 4, 0), (8, 1, 2, 1, NULL, 2), (9, 1, 3, 0, NULL, 0)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrate(t.Context(), path, migrations()); err != nil {
+		t.Fatal(err)
+	}
+	got := queryString(t, db, `SELECT group_concat(line, ' ') FROM (SELECT concat_ws(',', user_id, ifnull(proposal_id, '-'),
+		ifnull(invitation_id, '-'), ifnull(group_invitation_id, '-'), is_reminder, ifnull(mail_done_at, 'waits'), mail_tries) AS line
+		FROM notifications ORDER BY proposal_id IS NULL, is_reminder, invitation_id IS NULL)`)
+	want := "2,1,-,-,0,4,0 2,1,-,-,1,waits,2 2,-,1,-,0,waits,0 2,-,-,5,0,0,0"
+	if got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
 	}
 }
 

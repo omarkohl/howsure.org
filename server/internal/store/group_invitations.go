@@ -28,15 +28,16 @@ func (i GroupInvitation) IsOpen(at time.Time) bool {
 	return i.DeclinedAt.IsZero() && at.Before(i.ExpiresAt)
 }
 
-// AddGroupInvitation takes the place of an earlier one of the same person.
-func (t *Tx) AddGroupInvitation(i GroupInvitation) error {
+// AddGroupInvitation takes the place of an earlier one of the same person. It returns the id.
+func (t *Tx) AddGroupInvitation(i GroupInvitation) (id int64, err error) {
 	if err := errors.Join(t.ForgetGroupInvitation(i.GroupID, i.UserID), t.exec(
 		`DELETE FROM group_invitations WHERE group_id = ? AND user_id IS NULL AND name = ?`, i.GroupID, i.Name)); err != nil {
-		return err
+		return 0, err
 	}
-	return t.exec(`INSERT INTO group_invitations (group_id, user_id, name, token, inviter_id, created_at, expires_at)
-		VALUES (?, nullif(?, 0), nullif(?, ''), nullif(?, ''), ?, ?, ?)`,
-		i.GroupID, i.UserID, i.Name, i.Token, i.InviterID, i.CreatedAt.Unix(), i.ExpiresAt.Unix())
+	err = t.one(`INSERT INTO group_invitations (group_id, user_id, name, token, inviter_id, created_at, expires_at)
+		VALUES (?, nullif(?, 0), nullif(?, ''), nullif(?, ''), ?, ?, ?) RETURNING id`,
+		[]any{i.GroupID, i.UserID, i.Name, i.Token, i.InviterID, i.CreatedAt.Unix(), i.ExpiresAt.Unix()}, &id)
+	return id, err
 }
 
 const notInGroup = `NOT EXISTS (SELECT 1 FROM group_members AS m WHERE m.group_id = i.group_id AND m.user_id = i.user_id)`
@@ -119,18 +120,14 @@ func (t *Tx) NextGroupInvitationMail(without []int64, now time.Time) (m Invitati
 		return m, err
 	}
 	var expires int64
-	err = t.one(`SELECT i.id, inviter_id, ifnull(sender.username, ''), expires_at, users.id, users.email, ifnull(users.language, ''),
+	err = t.one(`SELECT n.id, i.id, inviter_id, ifnull(sender.username, ''), expires_at, users.id, users.email, ifnull(users.language, ''),
 			users.mail_invitation AND declined_at IS NULL AND expires_at > ? AND `+notInGroup+`
 				AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocks.user_id = users.id AND blocked_id = inviter_id)
-		FROM group_invitations AS i JOIN users ON users.id = i.user_id JOIN users AS sender ON sender.id = inviter_id
-		WHERE mail_waits AND i.id NOT IN (SELECT value FROM json_each(?))
+		FROM notifications AS n JOIN group_invitations AS i ON i.id = n.group_invitation_id
+		JOIN users ON users.id = i.user_id JOIN users AS sender ON sender.id = inviter_id
+		WHERE n.mail_done_at IS NULL AND i.id NOT IN (SELECT value FROM json_each(?))
 		ORDER BY random() LIMIT 1`, []any{now.Unix(), string(not)},
-		&m.InvitationID, &m.SenderID, &m.Sender, &expires, &m.UserID, &m.Email, &m.Language, &m.Wanted)
+		&m.Notification, &m.InvitationID, &m.SenderID, &m.Sender, &expires, &m.UserID, &m.Email, &m.Language, &m.Wanted)
 	m.ExpiresAt = time.Unix(expires, 0)
 	return m, err
-}
-
-// SetGroupMailWaits is like SetMailWaits. A new invitation has another id.
-func (t *Tx) SetGroupMailWaits(m InvitationMail, waits bool) error {
-	return t.exec(`UPDATE group_invitations SET mail_waits = ? WHERE id = ?`, waits, m.InvitationID)
 }
