@@ -8,6 +8,7 @@ const PARTS: [string, Text][] = [
   ['is:open  is:due  is:finished  is:left', 'The state'],
   ['is:wager  is:prediction', 'The kind'],
   ['is:mine  is:others', 'With you, or only between others'],
+  ['is:public  is:in-group', 'With a public link, or seen by a group'],
   ['with:bob  with:"Bob Ross"', 'Who takes part. Several are possible.'],
   ['of:bob', 'Wagers with a number of somebody. The statistics are about them then.'],
   ['group:"Quiz night"', 'A group that can see it'],

@@ -3,7 +3,7 @@ import { useDayInput } from './useDayInput'
 import { useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { t } from '../i18n'
 import Columns from './Columns'
-import type { Kind, Query, RowState, Sort, Whose } from './claimQuery'
+import type { Kind, Query, Readers, RowState, Sort, Whose } from './claimQuery'
 import { monthsAgo } from './days'
 import type { FullRow } from './rows'
 import SearchHelp from './SearchHelp'
@@ -72,12 +72,21 @@ export default function Filters({
   const isRare = (q: Query) =>
     !!(q.whose ?? q.before ?? (isFinished ? null : q.after)) ||
     q.state === 'left' ||
-    (!fitsTable && (q.people.length > 0 || q.group !== null))
+    q.group !== null ||
+    q.readers.length > 0 ||
+    (!fitsTable && q.people.length > 0)
   const [showsMore, setShowsMore] = useState(() => isRare(query))
   const names = [
     ...new Set(rows.flatMap(row => row.people.flatMap(p => (p.name ?? p.username) || []))),
   ].sort((a, b) => a.localeCompare(b))
   const person = query.people.join(' + ')
+  // One choice for both: a kind of readers, or one group
+  const seenBy = query.readers.length
+    ? `is:${query.readers[0]}`
+    : query.group
+      ? `group:${query.group}`
+      : ''
+  const hasReaders = groups.length > 0 || seenBy !== '' || rows.some(row => row.seenBy)
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
     event.preventDefault()
@@ -100,23 +109,6 @@ export default function Filters({
           </option>
         ))}
       </Choice>
-      {groups.length > 0 && (
-        <Choice
-          label={t('Seen by')}
-          value={query.group ?? ''}
-          onChange={group => onChange({ group: group || null })}
-        >
-          <option value="">{t('any group or none')}</option>
-          {query.group && !groups.includes(query.group) && (
-            <option value={query.group}>{query.group}</option>
-          )}
-          {groups.map(name => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </Choice>
-      )}
     </>
   )
   return (
@@ -197,6 +189,31 @@ export default function Filters({
       {showsMore && (
         <div className="flex flex-wrap items-end gap-3">
           {!fitsTable && who}
+          {hasReaders && (
+            <Choice
+              label={t('Seen by')}
+              value={seenBy}
+              onChange={value => {
+                const [kind, ...name] = value.split(':')
+                onChange({
+                  readers: kind === 'is' ? [name.join(':') as Readers] : [],
+                  group: kind === 'group' ? name.join(':') : null,
+                })
+              }}
+            >
+              <option value="">{t('no matter who')}</option>
+              <option value="is:public">{t('the public link')}</option>
+              <option value="is:in-group">{t('any group')}</option>
+              {query.group && !groups.includes(query.group) && (
+                <option value={`group:${query.group}`}>{query.group}</option>
+              )}
+              {groups.map(name => (
+                <option key={name} value={`group:${name}`}>
+                  {name}
+                </option>
+              ))}
+            </Choice>
+          )}
           {!isFinished && (
             <Choice
               label={t('Whose')}

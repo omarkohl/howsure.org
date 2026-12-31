@@ -119,6 +119,22 @@ describe('a search', () => {
     expect(found('before:2026-01-01')).toEqual([])
   })
 
+  it('narrows by who else can read it', () => {
+    const rows = [
+      row('Public', { seenBy: 'public' }),
+      row('Own', { seenBy: 'groups' }),
+      row('Public and in a group', { seenBy: 'public', groups: [{ id: 'G', name: 'Choir' }] }),
+      row('Theirs', { isMine: false, groups: [{ id: 'G', name: 'Choir' }] }),
+      row('Private'),
+    ]
+    const texts = (text: string) =>
+      rows.filter(r => matchesQuery(r, parseQuery(text))).map(r => r.text)
+    expect(texts('is:public')).toEqual(['Public', 'Public and in a group'])
+    expect(texts('is:in-group')).toEqual(['Own', 'Public and in a group', 'Theirs'])
+    expect(texts('is:public is:in-group')).toEqual(['Public and in a group'])
+    expect(formatQuery(parseQuery('is:public is:in-group'))).toBe('is:public is:in-group')
+  })
+
   it('takes what it does not know as words', () => {
     expect(parseQuery('is:strange foo:bar with:').words).toEqual(['is:strange', 'foo:bar', 'with:'])
   })

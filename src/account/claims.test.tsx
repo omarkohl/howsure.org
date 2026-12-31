@@ -1133,6 +1133,18 @@ describe('the statistics', () => {
       expect(await heading('My statistics')).toBeVisible()
     })
 
+    it('can ask who else reads them', async () => {
+      await visit('/wagers#all')
+      await userEvent.click(await screen.findByRole('button', { name: 'More filters' }))
+      const seenBy = await screen.findByRole('combobox', { name: 'Seen by' })
+      await userEvent.selectOptions(seenBy, 'any group')
+      expect(window.location.hash).toBe('#is:in-group')
+      await userEvent.selectOptions(seenBy, 'the public link')
+      expect(window.location.hash).toBe('#is:public')
+      await userEvent.selectOptions(seenBy, 'Choir')
+      expect(window.location.hash).toBe('#group:Choir')
+    })
+
     it('are offered where the user has no results', async () => {
       await visit('/stats#group:Choir')
       expect(await screen.findByText(/^You have no results here/)).toBeVisible()

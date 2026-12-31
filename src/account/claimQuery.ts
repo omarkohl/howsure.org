@@ -58,6 +58,9 @@ export const KINDS = ['prediction', 'wager'] as const
 export type Kind = (typeof KINDS)[number]
 export const WHOSE = ['mine', 'others'] as const
 export type Whose = (typeof WHOSE)[number]
+/** Others than those who take part: whoever has the public link, or a group */
+export const READERS = ['public', 'in-group'] as const
+export type Readers = (typeof READERS)[number]
 export const SORTS = ['claim', 'with', 'numbers', 'day', 'result', 'score', 'payout'] as const
 export type Sort = (typeof SORTS)[number]
 
@@ -68,6 +71,8 @@ export interface Query {
   /** All of them take part */
   people: string[]
   group: string | null
+  /** Both, if both are asked for */
+  readers: Readers[]
   /** Only wagers in which this person has said a number, by username or, for a guest, by name */
   about: string | null
   /** Days, or only the beginning of one, such as 2026-09 */
@@ -86,7 +91,8 @@ export interface Query {
 }
 
 export const EVERYTHING: Query = {
-  ...{ state: null, kind: null, whose: null, people: [], group: null, about: null },
+  ...{ state: null, kind: null, whose: null, people: [], group: null, readers: [] },
+  about: null,
   ...{ after: null, before: null, sort: null, down: false, words: [] },
   ...{ of: null, show: [], columns: null },
 }
@@ -104,6 +110,8 @@ function meaning(key: string, value: string, query: Query): Partial<Query> | nul
     const state = oneOf(STATES, low)
     const kind = oneOf(KINDS, low)
     const whose = oneOf(WHOSE, low)
+    const readers = oneOf(READERS, low)
+    if (readers) return { readers: [...new Set([...query.readers, readers])] }
     return state ? { state } : kind ? { kind } : whose ? { whose } : null
   }
   if (key === 'with' && value) return { people: [...query.people, value] }
@@ -144,6 +152,7 @@ const quoted = (text: string) => (/\s/.test(text) ? `"${text}"` : text)
 export const formatQuery = (query: Query): string =>
   [
     ...[query.state, query.kind, query.whose].flatMap(v => (v ? [`is:${v}`] : [])),
+    ...query.readers.map(v => `is:${v}`),
     ...query.people.map(name => `with:${quoted(name)}`),
     ...(query.group ? [`group:${quoted(query.group)}`] : []),
     ...(query.about ? [`of:${quoted(query.about)}`] : []),
@@ -173,8 +182,14 @@ const isIn: Record<RowState, (row: Row) => boolean> = {
 const isNamed = (search: string, name: string | null) =>
   name !== null && ` ${plain(name)}`.includes(` ${plain(search)}`)
 
+const isReadBy: Record<Readers, (row: Row) => boolean> = {
+  public: row => row.seenBy === 'public',
+  // `seenBy` names only the widest circle
+  'in-group': row => row.seenBy === 'groups' || row.groups.length > 0,
+}
+
 export function matchesQuery(row: Row, query: Query): boolean {
-  const { state, kind, whose, people, group, about, after, before, words } = query
+  const { state, kind, whose, people, group, readers, about, after, before, words } = query
   const day = dayOfRow(row)
   const content = plain(
     [row.text, ...row.outcomes.map(o => o.label), ...row.people.map(p => p.name ?? '')].join('\n')
@@ -187,6 +202,7 @@ export function matchesQuery(row: Row, query: Query): boolean {
     (whose === null || row.isMine === (whose === 'mine')) &&
     people.every(n => row.people.some(p => isNamed(n, p.name) || isNamed(n, p.username))) &&
     (group === null || row.groups.some(g => plain(g.name) === plain(group))) &&
+    readers.every(r => isReadBy[r](row)) &&
     (about === null || betOf(row, about) !== null) &&
     (after === null || (day !== null && day >= after)) &&
     (before === null || (day !== null && day < before)) &&
