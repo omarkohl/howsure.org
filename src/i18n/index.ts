@@ -13,6 +13,7 @@ export const LANGUAGES = {
   de: { name: 'Deutsch', locale: 'de-DE' },
   es: { name: 'Español', locale: 'es-ES' },
   fr: { name: 'Français', locale: 'fr-FR' },
+  pt: { name: 'Português', locale: 'pt-PT' },
 } as const
 export type Language = keyof typeof LANGUAGES
 
@@ -21,6 +22,7 @@ const LOADERS: Record<Exclude<Language, 'en'>, () => Promise<Dictionary>> = {
   de: () => import('./de').then(module => module.default),
   es: () => import('./es').then(module => module.default),
   fr: () => import('./fr').then(module => module.default),
+  pt: () => import('./pt').then(module => module.default),
 }
 
 export type Text = keyof Dictionary

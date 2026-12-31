@@ -38,6 +38,12 @@ func TestMailsAreInTheLanguageOfWhoGetsThem(t *testing.T) {
 			"Connais-tu le résultat de ta prédiction ?", "une prédiction dont tu attendais le résultat le 1er décembre 2027"},
 		"French invitation": {q.invitationMessage(store.InvitationMail{Sender: "bob", Token: "TOKEN", ExpiresAt: expires, Language: "fr"}, "OFF"),
 			"bob t'invite à un pari", "jusqu'au 4 mars 2027, 09:05 UTC"},
+		"Portuguese": {q.resultMessage(store.ProposalMail{Kind: "result", Sender: "bob", Language: "pt", IsReminder: true, SilenceCounts: true}, "OFF"),
+			"Lembrete: Concordas com o resultado da tua aposta?", "Se não responderes no prazo de 2 dias"},
+		"Portuguese day": {r.message(store.Reminder{ExpectedOn: "2027-12-01", Language: "pt"}, "OFF"),
+			"Sabes o resultado da tua previsão?", "uma previsão cujo resultado esperavas em 1 de dezembro de 2027"},
+		"Portuguese invitation": {q.invitationMessage(store.InvitationMail{Sender: "bob", Token: "TOKEN", ExpiresAt: expires, Language: "pt"}, "OFF"),
+			"bob convida-te para uma aposta", "até 4 de março de 2027, 09:05 UTC"},
 		"English": {q.resultMessage(store.ProposalMail{Kind: "result", Sender: "bob", IsReminder: true}, "OFF"),
 			"Reminder: do you agree with the result of your wager?", "The user bob has said"},
 	} {

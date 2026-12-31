@@ -31,6 +31,7 @@ async function expectToFit(page: Page, path: string) {
 for (const [language, name, start] of [
   ['es', 'Español', 'Hola'],
   ['fr', 'Français', 'Bonjour'],
+  ['pt', 'Português', 'Olá'],
 ]) {
   test(`the pages fit on a phone in ${name}`, async ({ page, address, openDevice }) => {
     test.slow() // it opens many pages, one after the other

@@ -144,29 +144,35 @@ func (a *Auth) RefuseLinks(ctx context.Context, token string) error {
 func linkMail(address, sender, baseURL, token string, l Link, language mail.Language) mail.Message {
 	until := l.ExpiresAt.UTC()
 	subject := sender + language.Of(" invites you to a wager", " lädt dich zu einer Wette ein",
-		" te invita a una apuesta", " t'invite à un pari")
+		" te invita a una apuesta", " t'invite à un pari",
+		" convida-te para uma aposta")
 	what := language.Of(
 		"The user %s invites you to a wager on HowSure, a site for friendly wagers.\n\nSee what it is about, and join or decline:",
 		"%s lädt dich auf HowSure zu einer Wette ein. Das ist eine Seite für freundschaftliche Wetten.\n\nSieh nach, worum es geht, und mach mit oder lehne ab:",
 		"%s te invita a una apuesta en HowSure, un sitio para apuestas entre amistades.\n\nMira de qué trata, y participa o recházala:",
-		"%s t'invite à un pari sur HowSure, un site de paris entre amis.\n\nVois de quoi il s'agit, et participe ou refuse :")
+		"%s t'invite à un pari sur HowSure, un site de paris entre amis.\n\nVois de quoi il s'agit, et participe ou refuse :",
+		"%s convida-te para uma aposta no HowSure, um site de apostas entre amigos.\n\nVê do que se trata, e participa ou recusa:")
 	if l.IsGuest {
 		subject = sender + language.Of(" has a wager with you", " hat eine Wette mit dir",
-			" tiene una apuesta contigo", " a un pari avec toi")
+			" tiene una apuesta contigo", " a un pari avec toi",
+			" tem uma aposta contigo")
 		what = language.Of(
 			"The user %s has written down a wager with you on HowSure, a site for friendly wagers.\n\nWith an account you see it, and how good your numbers were:",
 			"%s hat auf HowSure eine Wette mit dir aufgeschrieben. Das ist eine Seite für freundschaftliche Wetten.\n\nMit einem Konto siehst du sie, und wie gut deine Zahlen waren:",
 			"%s ha anotado una apuesta contigo en HowSure, un sitio para apuestas entre amistades.\n\nCon una cuenta la ves, y también lo buenos que fueron tus números:",
-			"%s a noté un pari avec toi sur HowSure, un site de paris entre amis.\n\nAvec un compte, tu le vois, et tu vois ce que valaient tes nombres :")
+			"%s a noté un pari avec toi sur HowSure, un site de paris entre amis.\n\nAvec un compte, tu le vois, et tu vois ce que valaient tes nombres :",
+			"%s anotou uma aposta contigo no HowSure, um site de apostas entre amigos.\n\nCom uma conta vês a aposta, e quão bons foram os teus números:")
 	}
 	if l.IsToGroup {
 		subject = sender + language.Of(" invites you to a group", " lädt dich in eine Gruppe ein",
-			" te invita a un grupo", " t'invite dans un groupe")
+			" te invita a un grupo", " t'invite dans un groupe",
+			" convida-te para um grupo")
 		what = language.Of(
 			"The user %s invites you to a group on HowSure, a site for friendly wagers.\n\nSee which one, and join or decline:",
 			"%s lädt dich auf HowSure in eine Gruppe ein. Das ist eine Seite für freundschaftliche Wetten.\n\nSieh nach, in welche, und tritt bei oder lehne ab:",
 			"%s te invita a un grupo en HowSure, un sitio para apuestas entre amistades.\n\nMira cuál es, y únete o recházala:",
-			"%s t'invite dans un groupe sur HowSure, un site de paris entre amis.\n\nVois lequel, et rejoins-le ou refuse :")
+			"%s t'invite dans un groupe sur HowSure, un site de paris entre amis.\n\nVois lequel, et rejoins-le ou refuse :",
+			"%s convida-te para um grupo no HowSure, um site de apostas entre amigos.\n\nVê qual é, e entra ou recusa:")
 	}
 	return mail.Message{
 		To:      address,
@@ -179,12 +185,16 @@ func linkMail(address, sender, baseURL, token string, l Link, language mail.Lang
 			"Este enlace es solo para ti. Funciona hasta el %s UTC.\n\n"+
 				"Si no conoces a %s, ignora este correo.\n",
 			"Ce lien n'est que pour toi. Il fonctionne jusqu'au %s UTC.\n\n"+
-				"Si tu ne connais pas %s, ignore cet e-mail.\n"),
+				"Si tu ne connais pas %s, ignore cet e-mail.\n",
+			"Esta ligação é só para ti. Funciona até %s UTC.\n\n"+
+				"Se não conheces %s, ignora este email.\n"),
 			language.Day(until)+until.Format(", 15:04"), sender) + mail.Footer(language, baseURL,
 			language.Of("a user has typed your address", "jemand dort deine Adresse eingetippt hat",
-				"alguien ha escrito allí tu dirección", "quelqu'un y a saisi ton adresse"),
+				"alguien ha escrito allí tu dirección", "quelqu'un y a saisi ton adresse",
+				"um utilizador escreveu lá o teu endereço"),
 			language.Of("To get no more invitations from anybody, open this link:\n", "Um von niemandem mehr Einladungen zu bekommen, öffne diesen Link:\n",
-				"Para no recibir más invitaciones de nadie, abre este enlace:\n", "Pour ne plus recevoir d'invitations de personne, ouvre ce lien :\n")+
+				"Para no recibir más invitaciones de nadie, abre este enlace:\n", "Pour ne plus recevoir d'invitations de personne, ouvre ce lien :\n",
+				"Para não receberes mais convites de ninguém, abre esta ligação:\n")+
 				baseURL+"/invitations#"+token),
 		Unsubscribe: baseURL + "/api/unsubscribe/invitations/" + token, // see reminders.UnsubscribeURL
 	}

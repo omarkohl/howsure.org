@@ -5,6 +5,7 @@ import Trans from './Trans'
 import de from './de'
 import es from './es'
 import fr from './fr'
+import pt from './pt'
 
 afterEach(async () => {
   localStorage.clear()
@@ -20,6 +21,8 @@ describe('the language', () => {
     expect(preferredLanguage()).toBe('de')
     speaks('fr-CA', 'en')
     expect(preferredLanguage()).toBe('fr')
+    speaks('pt-BR')
+    expect(preferredLanguage()).toBe('pt')
     speaks('it')
     expect(preferredLanguage()).toBe('en')
   })
@@ -40,7 +43,7 @@ describe('what the server says', () => {
     expect(translated('Something new.')).toBe('Something new.')
   })
 
-  it.each(['de', 'es', 'fr'] as const)('is all translated: %s', async language => {
+  it.each(['de', 'es', 'fr', 'pt'] as const)('is all translated: %s', async language => {
     await setLanguage(language)
     const files = import.meta.glob<string>(
       [
@@ -75,7 +78,7 @@ describe('the texts', () => {
     expect([people(1), people(2)]).toEqual(['1 Mitglied', '2 Mitglieder'])
   })
 
-  it.each(Object.entries({ es, fr }))('are the same ones in every language: %s', (_, texts) => {
+  it.each(Object.entries({ es, fr, pt }))('are the same ones in every language: %s', (_, texts) => {
     expect(Object.keys(texts).sort()).toEqual(Object.keys(de).sort())
   })
 
@@ -89,7 +92,7 @@ describe('the texts', () => {
     expect(listOf(['Bob', 'Lea', 'Tom'])).toBe('Bob, Lea und Tom')
   })
 
-  it.each(Object.entries({ de, es, fr }))(
+  it.each(Object.entries({ de, es, fr, pt }))(
     'keep all values in every translation: %s',
     (_, texts) => {
       const valuesIn = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(String).sort()

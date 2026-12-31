@@ -85,7 +85,8 @@ func (q *Queue) invitationMessage(m store.InvitationMail, token string) mail.Mes
 	return mail.Message{
 		To: m.Email,
 		Subject: m.Sender + language.Of(" invites you to a wager", " lädt dich zu einer Wette ein",
-			" te invita a una apuesta", " t'invite à un pari"),
+			" te invita a una apuesta", " t'invite à un pari",
+			" convida-te para uma aposta"),
 		Body: fmt.Sprintf(language.Of(
 			"The user %s invites you to a wager on HowSure.\n\n"+
 				"See what it is about, and join or decline:\n%s/join#%s\n\n"+
@@ -102,7 +103,11 @@ func (q *Queue) invitationMessage(m store.InvitationMail, token string) mail.Mes
 			"%s t'invite à un pari sur HowSure.\n\n"+
 				"Vois de quoi il s'agit, et participe ou refuse :\n%s/join#%s\n\n"+
 				"Ce lien fonctionne jusqu'au %s UTC.\n\n"+
-				"Si tu ne connais pas %[1]s, ignore cet e-mail. Tu peux bloquer des personnes dans ton compte.\n"),
+				"Si tu ne connais pas %[1]s, ignore cet e-mail. Tu peux bloquer des personnes dans ton compte.\n",
+			"%s convida-te para uma aposta no HowSure.\n\n"+
+				"Vê do que se trata, e participa ou recusa:\n%s/join#%s\n\n"+
+				"Esta ligação funciona até %s UTC.\n\n"+
+				"Se não conheces %[1]s, ignora este email. Na tua conta podes bloquear pessoas.\n"),
 			m.Sender, q.baseURL, m.Token, language.Day(until)+until.Format(", 15:04")) + q.invitationFooter(language, token),
 		Unsubscribe: UnsubscribeURL(q.baseURL, "invitations", token),
 	}
@@ -115,7 +120,8 @@ func (q *Queue) groupInvitationMessage(m store.InvitationMail, token string) mai
 	return mail.Message{
 		To: m.Email,
 		Subject: m.Sender + language.Of(" invites you to a group", " lädt dich in eine Gruppe ein",
-			" te invita a un grupo", " t'invite dans un groupe"),
+			" te invita a un grupo", " t'invite dans un groupe",
+			" convida-te para um grupo"),
 		Body: fmt.Sprintf(language.Of(
 			"The user %s invites you to a group on HowSure.\n\n"+
 				"See which one, and join or decline:\n%s/groups/join?invitation=%d\n\n"+
@@ -132,7 +138,11 @@ func (q *Queue) groupInvitationMessage(m store.InvitationMail, token string) mai
 			"%s t'invite dans un groupe sur HowSure.\n\n"+
 				"Vois lequel, et rejoins-le ou refuse :\n%s/groups/join?invitation=%d\n\n"+
 				"Cette invitation fonctionne jusqu'au %s UTC.\n\n"+
-				"Si tu ne connais pas %[1]s, ignore cet e-mail. Tu peux bloquer des personnes dans ton compte.\n"),
+				"Si tu ne connais pas %[1]s, ignore cet e-mail. Tu peux bloquer des personnes dans ton compte.\n",
+			"%s convida-te para um grupo no HowSure.\n\n"+
+				"Vê qual é, e entra ou recusa:\n%s/groups/join?invitation=%d\n\n"+
+				"Este convite funciona até %s UTC.\n\n"+
+				"Se não conheces %[1]s, ignora este email. Na tua conta podes bloquear pessoas.\n"),
 			m.Sender, q.baseURL, m.InvitationID, language.Day(until)+until.Format(", 15:04")) + q.invitationFooter(language, token),
 		Unsubscribe: UnsubscribeURL(q.baseURL, "invitations", token),
 	}
@@ -141,7 +151,8 @@ func (q *Queue) groupInvitationMessage(m store.InvitationMail, token string) mai
 func (q *Queue) invitationFooter(language mail.Language, token string) string {
 	return mail.Footer(language, q.baseURL, mail.HasAccount(language),
 		mail.TurnedOffWith(language, language.Of("mails about invitations", "Mails über Einladungen",
-			"correos sobre invitaciones", "d'e-mails sur les invitations"), q.baseURL+"/invitations#"+token))
+			"correos sobre invitaciones", "d'e-mails sur les invitations",
+			"emails sobre convites"), q.baseURL+"/invitations#"+token))
 }
 
 // keepGroupInvitations is how long the admins see that somebody has not joined.

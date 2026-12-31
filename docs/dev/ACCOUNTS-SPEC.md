@@ -763,7 +763,7 @@ groups.
 **Why all this?** (`/learn`): short lessons on belief, wagers and mistakes, and two for the curious (epistemology, epistemic hygiene). Small questions beside the fields open the one
 that fits. The start page offers one after the other, until the user has read or passed over all.
 
-**Languages**: English, German, Spanish and French. The English text is the key, so the type checker finds a missing translation
+**Languages**: English, German, Spanish, French and Portuguese (of Portugal, also for `pt-BR` browsers). The English text is the key, so the type checker finds a missing translation
 (`src/i18n/`). The user chooses in the menu, visitors below the page. Until then it is the first language of the browser that
 the site has, and the currency is that of the country (`domain/localCurrency.ts`). The last choice of language and stakes is in the
 profile and counts on all devices (`account/preferences.ts`): a choice that the server has not got yet is newer than the profile.

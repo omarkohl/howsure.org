@@ -72,7 +72,8 @@ func presentAddressMail(address, code, baseURL string, language mail.Language) m
 		Subject: code + language.Of(" is your code to change the address of your HowSure account",
 			" ist dein Code, um die Adresse deines Kontos bei HowSure zu ändern",
 			" es tu código para cambiar la dirección de tu cuenta de HowSure",
-			" est ton code pour changer l'adresse de ton compte HowSure"),
+			" est ton code pour changer l'adresse de ton compte HowSure",
+			" é o teu código para mudar o endereço da tua conta HowSure"),
 		Body: language.Of(
 			"Your code to change the address of your HowSure account: "+code+"\n\n"+
 				"Enter it where you asked for it, within 15 minutes. Then the new address gets a code too.\n\n"+
@@ -91,6 +92,10 @@ func presentAddressMail(address, code, baseURL string, language mail.Language) m
 				"Saisis-le là où tu l'as demandé, dans les 15 minutes. Ensuite, la nouvelle adresse reçoit aussi un code.\n\n"+
 				"Si tu n'as pas demandé cet e-mail, ne donne le code à personne : quelqu'un utilise un appareil où ton "+
 				"compte est connecté. "+"Déconnecte-toi sur tous les appareils :\n"+baseURL+"/account\n",
+			"O teu código para mudar o endereço da tua conta HowSure: "+code+"\n\n"+
+				"Escreve-o onde o pediste, no prazo de 15 minutos. Depois o novo endereço também recebe um código.\n\n"+
+				"Se não pediste este email, não dês o código a ninguém: alguém está a usar um dispositivo em que "+
+				"tens a sessão iniciada. Termina a sessão em todos os dispositivos:\n"+baseURL+"/account\n",
 		) + mail.Footer(language, baseURL, mail.HasAccount(language), mail.AboutSecurity(language)),
 	}
 }
@@ -112,6 +117,9 @@ func newAddressMail(address, code, baseURL string, language mail.Language) mail.
 			"Ton code pour utiliser cette adresse avec ton compte HowSure : "+code+"\n\n"+
 				"Saisis-le là où tu l'as demandé, dans les 15 minutes. Il fonctionne une fois.\n\n"+
 				"Si tu n'as pas demandé cet e-mail, ignore-le. Sans le code, rien ne change.\n",
+			"O teu código para usar este endereço na tua conta HowSure: "+code+"\n\n"+
+				"Escreve-o onde o pediste, no prazo de 15 minutos. Funciona uma vez.\n\n"+
+				"Se não pediste este email, ignora-o. Nada muda sem o código.\n",
 		) + mail.Footer(language, baseURL, typedThere(language), mail.SafeToIgnore(language)),
 	}
 }
@@ -120,7 +128,8 @@ func takenMail(address, baseURL string, language mail.Language) mail.Message {
 	return mail.Message{
 		To: address,
 		Subject: language.Of("This address has a HowSure account already", "Diese Adresse hat schon ein Konto bei HowSure",
-			"Esta dirección ya tiene una cuenta de HowSure", "Cette adresse a déjà un compte HowSure"),
+			"Esta dirección ya tiene una cuenta de HowSure", "Cette adresse a déjà un compte HowSure",
+			"Este endereço já tem uma conta HowSure"),
 		Body: language.Of(
 			"Somebody, probably you, wants to use this address for another HowSure account. That is not "+
 				"possible, as it has an account already.\n\n"+
@@ -142,6 +151,11 @@ func takenMail(address, baseURL string, language mail.Language) mail.Message {
 				"Pour utiliser l'adresse là-bas, connecte-toi d'abord ici avec elle, et supprime ce compte ou "+
 				"donne-lui une autre adresse :\n"+baseURL+"/account\n\n"+
 				"Si ce n'était pas toi, ignore cet e-mail. Rien n'a changé.\n",
+			"Alguém, provavelmente tu, quer usar este endereço noutra conta HowSure. Não é "+
+				"possível, pois ele já tem uma conta.\n\n"+
+				"Para usares o endereço lá, inicia primeiro sessão aqui com ele, e elimina esta conta ou dá-lhe outro "+
+				"endereço:\n"+baseURL+"/account\n\n"+
+				"Se não foste tu, ignora este email. Nada mudou.\n",
 		) + mail.Footer(language, baseURL, mail.HasAccount(language), mail.AboutSecurity(language)),
 	}
 }
@@ -301,6 +315,10 @@ func adminMail(address, code, username, baseURL string, language mail.Language) 
 				"Saisis-le là où tu l'as demandé, dans les 15 minutes. La personne qui a la nouvelle adresse reçoit tout le compte.\n\n"+
 				"Si tu n'as pas demandé cet e-mail, quelqu'un utilise un appareil où ton compte est connecté. "+
 				"Déconnecte-toi sur tous les appareils :\n"+baseURL+"/account\n",
+			"O teu código para mudar o endereço de email da conta "+username+", como admin do HowSure: "+code+"\n\n"+
+				"Escreve-o onde o pediste, no prazo de 15 minutos. Quem tiver o novo endereço fica com a conta toda.\n\n"+
+				"Se não pediste este email, alguém está a usar um dispositivo em que tens a sessão iniciada. Termina "+
+				"a sessão em todos os dispositivos:\n"+baseURL+"/account\n",
 		) + mail.Footer(language, baseURL, mail.HasAccount(language), mail.AboutSecurity(language)),
 	}
 }
@@ -322,13 +340,17 @@ func operatorMail(address, baseURL string, language mail.Language) mail.Message 
 			"La personne qui gère "+baseURL+" y a changé l'adresse e-mail de ton compte, car quelqu'un l'a demandé. "+
 				"Cette adresse ne permet plus de s'y connecter, et tous les appareils sont déconnectés.\n\n"+
 				"Si ce n'était pas toi, dis-le tout de suite :\n"+baseURL+"/contact\n",
+			"Quem gere "+baseURL+" mudou o endereço de email da tua conta lá, porque alguém o pediu. "+
+				"Este endereço já não serve para iniciar sessão nela, e a sessão terminou em todos os dispositivos.\n\n"+
+				"Se não foste tu, diz já:\n"+baseURL+"/contact\n",
 		) + mail.Footer(language, baseURL, mail.HasAccount(language), mail.AboutSecurity(language)),
 	}
 }
 
 func changedSubject(language mail.Language) string {
 	return language.Of("The address of your HowSure account was changed", "Die Adresse deines Kontos bei HowSure wurde geändert",
-		"Se ha cambiado la dirección de tu cuenta de HowSure", "L'adresse de ton compte HowSure a été changée")
+		"Se ha cambiado la dirección de tu cuenta de HowSure", "L'adresse de ton compte HowSure a été changée",
+		"O endereço da tua conta HowSure foi mudado")
 }
 
 // changedMail does not name the new address: somebody else may read the old mailbox by now.
@@ -357,6 +379,11 @@ func changedMail(address, baseURL string, language mail.Language) mail.Message {
 				"Si ce n'était pas toi, quelqu'un a utilisé un appareil où ton compte est connecté, et un code de "+
 				"cette boîte mail. Change le mot de passe de la boîte mail, et demande de l'aide à la personne qui "+
 				"gère le site :\n"+baseURL+"/contact\n",
+			"O endereço de email da tua conta em "+baseURL+" foi mudado. Este endereço já não serve para "+
+				"iniciar sessão nela.\n\n"+
+				"Se não foste tu a fazê-lo, alguém usou um dispositivo em que tens a sessão iniciada, e um código "+
+				"desta caixa de correio. Muda a palavra-passe da caixa de correio e pede ajuda a quem gere o site:\n"+
+				baseURL+"/contact\n",
 		) + mail.Footer(language, baseURL, mail.HasAccount(language), mail.AboutSecurity(language)),
 	}
 }
@@ -373,7 +400,8 @@ func deletionMail(address, code, baseURL string, language mail.Language) mail.Me
 	return mail.Message{
 		To: address,
 		Subject: code + language.Of(" is your code to delete your HowSure account", " ist dein Code, um dein Konto bei HowSure zu löschen",
-			" es tu código para borrar tu cuenta de HowSure", " est ton code pour supprimer ton compte HowSure"),
+			" es tu código para borrar tu cuenta de HowSure", " est ton code pour supprimer ton compte HowSure",
+			" é o teu código para eliminar a tua conta HowSure"),
 		Body: language.Of(
 			"Your code to delete your HowSure account: "+code+"\n\n"+
 				"Enter it where you asked for it, within 15 minutes. Everything in the account is deleted at "+
@@ -395,6 +423,11 @@ func deletionMail(address, code, baseURL string, language mail.Language) mail.Me
 				"de suite, et personne ne peut le récupérer.\n\n"+
 				"Si tu n'as pas demandé cet e-mail, quelqu'un utilise un appareil où ton compte est connecté. "+
 				"Déconnecte-toi sur tous les appareils :\n"+baseURL+"/account\n",
+			"O teu código para eliminar a tua conta HowSure: "+code+"\n\n"+
+				"Escreve-o onde o pediste, no prazo de 15 minutos. Tudo o que está na conta é apagado de imediato, "+
+				"e ninguém o pode recuperar.\n\n"+
+				"Se não pediste este email, alguém está a usar um dispositivo em que tens a sessão iniciada. Termina "+
+				"a sessão em todos os dispositivos:\n"+baseURL+"/account\n",
 		) + mail.Footer(language, baseURL, mail.HasAccount(language), mail.AboutSecurity(language)),
 	}
 }
