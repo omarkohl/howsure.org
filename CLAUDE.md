@@ -24,6 +24,12 @@ Brier scoring calculator for friendly wagers. PWA with React + TypeScript + Tail
 - [Self-hosting](docs/SELF-HOSTING.md) - Guide for whoever runs the server: start, proxy, mail, backup, update
 - [Historical calculations](docs/dev/historical-calculations/) - How the expected outputs were derived (not used by any test)
 
+## Glossary
+
+Short names that the user and Claude use with each other. The app itself does not use them.
+
+- **CWAA**: calculator without an account, the wager calculator at `/wager` that keeps everything in the link
+
 ## Architecture
 
 - `src/domain/` - Pure wager logic, no DOM: types (`wager.ts`), Brier scoring and settlements (`brier.ts`), payouts of every outcome and expected values (`expectation.ts`), step-by-step trace of a resolution (`explanation.ts`), prediction rules (`predictions.ts`), stakes catalog and formatting (`stakes.ts`), the seeded PRNG (`prng.ts`), defaults
