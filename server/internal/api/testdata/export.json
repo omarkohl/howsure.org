@@ -90,7 +90,8 @@
       "hasDisputed": false,
       "groups": [],
       "logGroups": [],
-      "deletedEntries": []
+      "deletedEntries": [],
+      "publicSince": null
     },
     {
       "id": "ID",
@@ -198,7 +199,8 @@
       "hasDisputed": false,
       "groups": [],
       "logGroups": [],
-      "deletedEntries": []
+      "deletedEntries": [],
+      "publicSince": null
     }
   ],
   "invitations": [],

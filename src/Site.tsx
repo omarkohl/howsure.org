@@ -15,6 +15,7 @@ import ClaimPage from './account/ClaimPage'
 import ClaimsPage from './account/ClaimsPage'
 import GroupJoinPage from './account/GroupJoinPage'
 import GuestPage from './account/GuestPage'
+import PublicPage from './account/PublicPage'
 import GroupPage from './account/GroupPage'
 import GroupsPage from './account/GroupsPage'
 import { watchOutbox } from './account/delivery'
@@ -62,9 +63,17 @@ function currentRoute(): RouteId {
 function currentAddress(): string {
   const route = currentRoute()
   if (
-    ['save', 'new', 'reminders', 'join', 'groupJoin', 'guest', 'invitations', 'results'].includes(
-      route
-    )
+    [
+      'save',
+      'new',
+      'reminders',
+      'join',
+      'groupJoin',
+      'guest',
+      'public',
+      'invitations',
+      'results',
+    ].includes(route)
   )
     return window.location.hash
   return ['claim', 'claims', 'group'].includes(route)
@@ -173,6 +182,7 @@ function titleFor(route: RouteId): string {
   if (__ACCOUNTS__ && route === 'results') return `${t('Results')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'join') return `${t('Invitation')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'guest') return `${t('Invitation')} – ${SITE_NAME}`
+  if (__ACCOUNTS__ && route === 'public') return `${t('Public link')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'groupJoin') return `${t('Invitation')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'groups') return `${t('My groups')} – ${SITE_NAME}`
   if (__ACCOUNTS__ && route === 'privacy') return `${t('Accounts and privacy')} – ${SITE_NAME}`
@@ -308,6 +318,9 @@ function Site() {
       break
     case 'guest':
       page = __ACCOUNTS__ && <GuestPage key={address} onLoaded={announceLate} />
+      break
+    case 'public':
+      page = __ACCOUNTS__ && <PublicPage key={address} onLoaded={announceLate} />
       break
     case 'groupJoin':
       page = __ACCOUNTS__ && <GroupJoinPage key={address} onLoaded={announceLate} />

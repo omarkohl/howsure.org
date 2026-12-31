@@ -413,6 +413,19 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', inGroup, undefined, others)
   await send('GET', '/me/export')
 
+  // Anybody with the link can read a claim
+  const open = `/claims/${(await (await send('POST', '/claims', draft)).json()).id}`
+  const inPublic = await send('POST', `${open}/proposals`, { kind: 'link', link: { notes: true } })
+  await send('POST', '/links/lookup', { token: (await inPublic.json()).link.token }, others)
+  await send('GET', open)
+  await send('POST', `${open}/link`)
+  await send('DELETE', `${open}/link`)
+  await send('POST', `${open}/link`)
+  await send('DELETE', '/claims/unknown/link')
+  await send('POST', '/links/lookup', { token: 'UNKNOWN' }, others)
+  await send('POST', `${third}/proposals`, { kind: 'link', link: { notes: false } })
+  await send('GET', '/me/export')
+
   await send('DELETE', await member(), undefined, others)
 
   const calculated = {

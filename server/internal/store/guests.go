@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"time"
 )
 
@@ -64,6 +65,9 @@ func (t *Tx) GuestPlaces(owner int64) ([]GuestPlace, error) {
 
 // GiveGuestPlace makes a guest the user, with everything that they have in the claim.
 func (t *Tx) GiveGuestPlace(participant, user, version int64) error {
-	return t.exec(`UPDATE participants SET user_id = ?, guest_name = NULL, version = ? WHERE id = ? AND guest_name IS NOT NULL`,
-		user, version, participant)
+	return errors.Join(
+		t.exec(`UPDATE participants SET user_id = ?, guest_name = NULL, version = ? WHERE id = ? AND guest_name IS NOT NULL`,
+			user, version, participant),
+		// They have not agreed to it
+		t.exec(`DELETE FROM public_links WHERE claim_id = (SELECT claim_id FROM participants WHERE id = ?)`, participant))
 }

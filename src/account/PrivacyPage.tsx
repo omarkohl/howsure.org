@@ -86,7 +86,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             {t(
-              'If somebody proposes a result, to cancel the wager, to change the text of a wager, or which groups see it, all who take part see who does it, what they propose, and who agrees, does not agree or has not answered. Whoever does not answer for 7 days agrees, except to cancel the wager.'
+              'If somebody proposes a result, to cancel the wager, to change the text of a wager, or who sees it, all who take part see who does it, what they propose, and who agrees, does not agree or has not answered. Whoever does not answer for 7 days agrees, except to cancel the wager or to a public link.'
             )}
           </li>
           <li>
@@ -97,6 +97,11 @@ export default function PrivacyPage() {
           <li>
             {t(
               'Nobody sees the numbers and notes that you saved for yourself, before or after it, unless you share them with a group. If you make your own copy of a wager, the others in it do not see that, or what is in it. Only the groups with which you share your numbers do, also what you add there. If you leave a wager, the others in it see that you have left.'
+            )}
+          </li>
+          <li>
+            {t(
+              'Whoever has the public link of a prediction or wager can read it without an account: the text, the numbers with their times, the amounts, the result and who has paid, with your display name, but never your username or picture. In a wager, all with an account have to agree before there is one, and each of them can end it at any time.'
             )}
           </li>
           <li>{t('Nobody sees your email address.')}</li>

@@ -440,6 +440,7 @@ describe('the page of a wager', () => {
       },
       may: {
         ...{
+          proposeLink: false,
           addEntry: true,
           copy: false,
           leave: false,

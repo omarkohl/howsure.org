@@ -8,7 +8,10 @@ interface Found<T> {
 }
 
 /** Asks the server what a link to join leads to, and again on `look`. */
-export function useLookup<T>(request: () => Promise<T>) {
+export function useLookup<T>(
+  request: () => Promise<T>,
+  isLast: (error: ApiError) => boolean = isOver
+) {
   const [found, setFound] = useState<Found<T>>({ offer: null, failure: null })
   const isOpen = useIsOpen()
   const ask = () =>
@@ -29,7 +32,7 @@ export function useLookup<T>(request: () => Promise<T>) {
   const look = async () => {
     const next = await ask()
     // What was typed must not disappear with the offer, only because the connection has
-    if (next.offer || isOver(next.failure!) || !found.offer) show(next)
+    if (next.offer || isLast(next.failure!) || !found.offer) show(next)
     return next.failure
   }
   return { ...found, look, end: (failure: ApiError) => show({ offer: null, failure }) }

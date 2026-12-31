@@ -42,7 +42,7 @@ func TestResult(t *testing.T) {
 	}
 	wantScore(t, c.Score, 0.18/2)
 	if c.May != (claims.Rights{AddGuests: true, Edit: true, ChangeText: true, SetResult: true, Delete: true,
-		ShareLog: true, ShareLogAnywhere: true}) {
+		ShareLog: true, ShareLogAnywhere: true, ProposeLink: true}) {
 		t.Errorf("rights %+v", c.May)
 	}
 	b.send("POST", path+"/entries", `{"probabilities":[5000,5000]}`).wantError(t, 409, "has_result")

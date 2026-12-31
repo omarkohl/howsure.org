@@ -28,6 +28,7 @@ const OUT_OF_DATE: (ErrorCode | 'offline')[] = [
   'log_moved',
   'payment_over',
   'proposal_over',
+  'public_link_over',
   'result_proposed',
   'round_over',
   'round_waits',

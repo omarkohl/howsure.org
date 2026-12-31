@@ -87,6 +87,9 @@ func newFile(name string, content []byte) file {
 	return f
 }
 
+// publicName is the page of the public links. Search engines must not list it.
+const publicName = "public"
+
 func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
@@ -112,6 +115,9 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Security-Policy", a.policy)
 	h.Set("Cache-Control", f.cacheControl)
 	h.Set("ETag", f.etag)
+	if name == publicName {
+		h.Set("X-Robots-Tag", "noindex")
+	}
 	if f.contentType != "" {
 		h.Set("Content-Type", f.contentType)
 	}

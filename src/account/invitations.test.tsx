@@ -91,6 +91,7 @@ const WAITING: Claim = {
   },
   may: {
     ...{
+      proposeLink: false,
       addEntry: true,
       copy: false,
       leave: false,

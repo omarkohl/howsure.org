@@ -119,7 +119,7 @@ describe('leaving a wager', () => {
     const VOTE = 'PUT /api/claims/RAIN/proposals/1/vote'
     const proposal: Claim['proposals'][number] = {
       ...{ id: 1, kind: 'result', proposer: 7, createdAt: STARTED, madeAt: null },
-      ...{ round: null, change: null, share: null, endsAt: null },
+      ...{ round: null, change: null, share: null, link: null, endsAt: null },
       voters: [
         { participant: 5, agrees: null, silentUntil: null },
         { participant: 7, agrees: true, silentUntil: null },

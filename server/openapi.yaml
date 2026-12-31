@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HowSure
-  version: '13'
+  version: '14'
   description: |
     The API of the server with accounts. All bodies are JSON. The length of a text is its number of
     Unicode code points: `[...text].length` in TypeScript, `utf8.RuneCountInString` in Go.
@@ -666,6 +666,25 @@ paths:
         '200': { $ref: '#/components/responses/Claim' }
         default: { $ref: '#/components/responses/Error' }
 
+  /claims/{id}/link:
+    parameters:
+      - { $ref: '#/components/parameters/ClaimId' }
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: Replace the public link by another one
+      description: |
+        For each who takes part. The old one ends at once. Without a link, or if somebody has ended it, the answer is
+        `public_link_over`. For the first one, all have to agree: see `POST /claims/{id}/proposals`.
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: End the public link
+      description: For each who takes part. For another one, all have to agree again. No error if there is none.
+      responses:
+        '200': { $ref: '#/components/responses/Claim' }
+        default: { $ref: '#/components/responses/Error' }
+
   /claims/{id}/leave:
     parameters:
       - { $ref: '#/components/parameters/ClaimId' }
@@ -1060,6 +1079,31 @@ paths:
                 properties:
                   token: { type: string }
                   expiresAt: { $ref: '#/components/schemas/Time' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /links/lookup:
+    post:
+      summary: What a public link leads to
+      description: |
+        Needs no login, and is the same for everybody. A link that is unknown or has ended gets `public_link_over`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              additionalProperties: false
+              properties:
+                token:
+                  type: string
+                  description: From `/public#<token>`. It never belongs into an address or a log.
+      responses:
+        '200':
+          description: The present state
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicClaim' }
         default: { $ref: '#/components/responses/Error' }
 
   /links/mail:
@@ -1635,8 +1679,9 @@ paths:
         round waits (`round_waits`).
 
         To cancel a round, all with an account in it have to say yes within 7 days. To change the text, or who sees the
-        wager, all with an account are asked, and silence for 7 days is a yes. Only one of them at a time (`cancel_proposed`,
-        `change_proposed`, `share_proposed`), and not while a result is proposed (`result_proposed`). Whoever can change the text alone does it with
+        wager, all with an account are asked, and silence for 7 days is a yes. For a public link, all with an account have to
+        say yes within 7 days, as for cancelling. A prediction can have one too, without asking anybody. Only one of them at a time (`cancel_proposed`,
+        `change_proposed`, `share_proposed`, also for a public link), and not while a result is proposed (`result_proposed`). Whoever can change the text alone does it with
         `PATCH /claims/{id}`.
       requestBody:
         required: true
@@ -1666,6 +1711,16 @@ paths:
                   properties:
                     group: { type: string }
                     withdraw: { type: boolean }
+                link:
+                  description: |
+                    For that kind: a public link. If nobody else with an account takes part and there is one already, it only
+                    changes whether the notes can be read.
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    notes:
+                      type: boolean
+                      description: The notes can be read too. Not if others with an account take part
                 result:
                   description: As in `PUT /claims/{id}/result`, for that kind
                   type: object
@@ -2265,6 +2320,7 @@ components:
         - groups
         - logGroups
         - deletedEntries
+        - publicSince
       additionalProperties: false
       properties:
         id: { type: string }
@@ -2476,6 +2532,9 @@ components:
               participant: { type: [string, 'null'] }
               createdAt: { $ref: '#/components/schemas/Moment' }
               madeAt: { $ref: '#/components/schemas/MomentOrNull' }
+        publicSince:
+          description: Since when there is a public link. The link itself is not in the file, as whoever has the file could read the claim with it
+          $ref: '#/components/schemas/MomentOrNull'
         versions:
           description: The earlier texts, the oldest first
           type: array
@@ -2998,6 +3057,7 @@ components:
         - logGroups
         - logs
         - deletedEntries
+        - link
       additionalProperties: false
       properties:
         id: { type: string }
@@ -3124,6 +3184,133 @@ components:
               participant: { type: integer, description: The id of the participant }
               createdAt: { $ref: '#/components/schemas/Time' }
               madeAt: { $ref: '#/components/schemas/MadeAt' }
+        link:
+          description: The public link, `/public#<token>`. Null if there is none, and for whoever takes no part
+          oneOf:
+            - type: object
+              required: [token, notes, createdAt]
+              additionalProperties: false
+              properties:
+                token: { type: string }
+                notes: { type: boolean, description: The notes can be read too }
+                createdAt: { $ref: '#/components/schemas/Time' }
+            - { type: 'null' }
+
+    PublicClaim:
+      description: |
+        What anybody with the public link sees. People, outcomes and entries are numbered from 1. In a wager, only its numbers:
+        what somebody has written down beside it is only for them.
+      type: object
+      required:
+        - text
+        - details
+        - expectedOn
+        - editedAt
+        - editedMadeAt
+        - stakes
+        - outcomes
+        - people
+        - entries
+        - rounds
+        - waiting
+        - result
+        - proposed
+        - settlements
+        - versions
+      additionalProperties: false
+      properties:
+        text: { $ref: '#/components/schemas/ClaimText' }
+        details: { $ref: '#/components/schemas/Details' }
+        expectedOn: { $ref: '#/components/schemas/ExpectedOn' }
+        editedAt:
+          oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
+        editedMadeAt: { $ref: '#/components/schemas/MadeAt' }
+        stakes:
+          description: Null for a prediction
+          oneOf: [{ $ref: '#/components/schemas/Stakes' }, { type: 'null' }]
+        outcomes:
+          type: array
+          items: { $ref: '#/components/schemas/Outcome' }
+        people:
+          type: array
+          items:
+            type: object
+            required: [id, name, score]
+            additionalProperties: false
+            properties:
+              id: { type: integer }
+              name:
+                description: |
+                  The display name, or what a guest is called. Null for somebody who has only a username, which would tell
+                  who it is, and for a deleted account.
+                type: [string, 'null']
+              score:
+                description: Of a prediction with a result
+                oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
+        entries:
+          type: array
+          items:
+            type: object
+            required: [id, person, round, createdAt, madeAt, probabilities, note]
+            additionalProperties: false
+            properties:
+              id: { type: integer }
+              person: { type: integer }
+              round: { type: [integer, 'null'] }
+              createdAt: { $ref: '#/components/schemas/Time' }
+              madeAt: { $ref: '#/components/schemas/MadeAt' }
+              probabilities: { $ref: '#/components/schemas/Probabilities' }
+              note: { type: string, description: Empty if the notes are not public }
+        rounds:
+          description: At most one; none for a prediction, or while it waits
+          type: array
+          items:
+            type: object
+            required: [number, createdAt, revealedAt, counts, cancelledAt, bets]
+            additionalProperties: false
+            properties:
+              number: { type: integer }
+              createdAt: { $ref: '#/components/schemas/Time' }
+              revealedAt: { $ref: '#/components/schemas/Time' }
+              counts: { type: boolean }
+              cancelledAt:
+                oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
+              bets:
+                type: array
+                items:
+                  type: object
+                  required: [person, maxBet, brier, payout]
+                  additionalProperties: false
+                  properties:
+                    person: { type: integer }
+                    maxBet: { type: integer }
+                    brier:
+                      oneOf: [{ $ref: '#/components/schemas/Score' }, { type: 'null' }]
+                    payout: { type: [integer, 'null'] }
+        waiting:
+          description: It is to become a wager, and not everybody has answered. Then there are no people and no numbers.
+          type: boolean
+        result:
+          oneOf: [{ $ref: '#/components/schemas/Result' }, { type: 'null' }]
+        proposed:
+          description: Somebody has said what happened, and not all have agreed
+          type: boolean
+        settlements:
+          type: array
+          items:
+            type: object
+            required: [from, to, amount, receivedAt]
+            additionalProperties: false
+            properties:
+              from: { type: integer }
+              to: { type: integer }
+              amount: { type: integer }
+              receivedAt:
+                oneOf: [{ $ref: '#/components/schemas/Time' }, { type: 'null' }]
+        versions:
+          description: The texts that were replaced since there is a link
+          type: array
+          items: { $ref: '#/components/schemas/OldText' }
 
     SharedGroup:
       type: object
@@ -3138,7 +3325,7 @@ components:
 
     ProposalKind:
       type: string
-      enum: [result, cancel, change, share]
+      enum: [result, cancel, change, share, link]
 
     NewText:
       type: object
@@ -3176,7 +3363,7 @@ components:
         Whoever joins with the round that waits does not see that a round is to be cancelled.
       type: object
       required:
-        [id, kind, proposer, createdAt, madeAt, voters, result, round, change, share, endsAt]
+        [id, kind, proposer, createdAt, madeAt, voters, result, round, change, share, link, endsAt]
       additionalProperties: false
       properties:
         id: { type: integer }
@@ -3225,6 +3412,15 @@ components:
                 members: { type: integer, description: How many there are }
                 member: { type: boolean, description: Whether the user is one }
                 withdraw: { type: boolean, description: The group will not see the wager any more }
+            - { type: 'null' }
+        link:
+          description: A public link. Null for another kind
+          oneOf:
+            - type: object
+              required: [notes]
+              additionalProperties: false
+              properties:
+                notes: { type: boolean, description: The notes can be read too }
             - { type: 'null' }
         endsAt:
           description: All have to say yes until then. Null if silence is a yes, and for a result.
@@ -3803,6 +3999,7 @@ components:
         - shareLog
         - shareLogAnywhere
         - proposeShare
+        - proposeLink
       additionalProperties: false
       properties:
         addEntry: { type: boolean }
@@ -3845,6 +4042,11 @@ components:
           description: |
             Propose that a group sees the wager, or not any more. If nobody else with an account takes part, that is
             done at once.
+        proposeLink:
+          type: boolean
+          description: |
+            Propose a public link. If nobody else with an account takes part, there is one at once, and with one, this is
+            about its notes.
 
     Error:
       type: object
@@ -3891,6 +4093,7 @@ components:
         - outdated_page
         - payment_over
         - proposal_over
+        - public_link_over
         - result_proposed
         - round_entry
         - log_moved

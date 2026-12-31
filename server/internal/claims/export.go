@@ -36,6 +36,8 @@ type Exported struct {
 	Groups         []ExportedShare        `json:"groups"`
 	LogGroups      []ExportedShare        `json:"logGroups"`
 	DeletedEntries []ExportedDeletedEntry `json:"deletedEntries"`
+	// PublicSince: from then on, anybody with the public link can read it
+	PublicSince *time.Time `json:"publicSince"`
 }
 
 type ExportedShare struct {
@@ -228,6 +230,9 @@ func exportOf(v View) Exported {
 		Proposals: []ExportedProposal{}, Versions: []ExportedText{}, Outcomes: labelsOf(v.Outcomes),
 		LogMovedTo: v.LogMovedTo, CopyOf: v.CopyOf,
 		Groups: exportOfGroups(v.Groups), LogGroups: exportOfGroups(v.LogGroups), DeletedEntries: []ExportedDeletedEntry{},
+	}
+	if v.Link != nil {
+		e.PublicSince = momentOrNull(&v.Link.CreatedAt)
 	}
 	for _, old := range v.Versions {
 		e.Versions = append(e.Versions, ExportedText{ProposedText{old.Text, old.Details, old.Labels}, moment(old.ReplacedAt)})

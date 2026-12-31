@@ -72,7 +72,7 @@ const WITH_GUEST: Claim = {
 
 const PROPOSAL: Proposal = {
   ...{ id: 7, kind: 'share', proposer: 8, createdAt: STARTED + 9 * HOUR, madeAt: null },
-  ...{ round: null, change: null, result: null, endsAt: null },
+  ...{ round: null, change: null, result: null, link: null, endsAt: null },
   share: { id: 'QUIZ', name: 'Quiz', members: 2, member: false, withdraw: false },
   voters: [
     { participant: 5, agrees: null, silentUntil: STARTED + 177 * HOUR },
@@ -363,8 +363,8 @@ describe('the question who sees a wager', () => {
     expect(card).toHaveTextContent('If you do not answer, that counts as a yes')
     expect(page()).toHaveTextContent('Your answer is missing')
     await click('button', 'Details')
-    expect(page()).toHaveTextContent(/First all have to decide who sees the wager.*change the text/)
-    expect(page()).toHaveTextContent(/who sees the wager.*you can propose another group/)
+    expect(screen.getAllByText(/First all have to decide who sees the wager/)).toHaveLength(1)
+    expect(page()).toHaveTextContent(/who sees the wager.*you can propose another text, a group/)
     await click('button', 'Answer the question')
     await screen.findByRole('button', { name: 'Agree' })
     expect(page()).toHaveTextContent(/amounts of everybody.*counts at once/)
@@ -465,7 +465,7 @@ describe('a wager for a member of the group who takes no part', () => {
       proposals: [
         {
           ...PROPOSAL,
-          ...{ kind: 'result', share: null, endsAt: null },
+          ...{ kind: 'result', share: null, link: null, endsAt: null },
           result: { outcome: 2, knownOn: '2026-10-12', knownAt: STARTED, allRounds: false },
           voters: [
             { participant: 5, agrees: false, silentUntil: null },

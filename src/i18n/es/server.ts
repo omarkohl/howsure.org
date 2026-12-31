@@ -164,8 +164,10 @@ const server = {
     'Se propone cancelar una apuesta. Primero hay que decidir eso.',
   'It is proposed to change the text. First that has to be decided.':
     'Se propone cambiar el texto. Primero hay que decidir eso.',
-  'It is proposed which groups see the wager. First that has to be decided.':
-    'Se propone qué grupos ven la apuesta. Primero hay que decidir eso.',
+  'There is a public link already.': 'Ya hay un enlace público.',
+  'The notes of others cannot be public.': 'Las notas de otras personas no pueden ser públicas.',
+  'It is proposed who sees the wager. First that has to be decided.':
+    'Se propone quién ve la apuesta. Primero hay que decidir eso.',
   'This was decided, withdrawn or replaced in the meantime. Nothing was changed.':
     'Esto se decidió, se retiró o se reemplazó mientras tanto. No se ha cambiado nada.',
 

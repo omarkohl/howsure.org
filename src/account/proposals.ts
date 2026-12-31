@@ -16,7 +16,7 @@ import {
 } from './claims'
 
 /**
- * What needs the consent of others: the result of a wager, to cancel the bet, to change its text, or who sees it.
+ * What needs the consent of others: the result of a wager, to cancel the bet, to change its text, or who sees it: a group, or anybody with a link.
  */
 export type Proposal = Claim['proposals'][number]
 export type ProposalOfResult = Proposal & { result: NonNullable<Proposal['result']> }
@@ -25,6 +25,7 @@ export type ProposalToCancel = Proposal & { round: number; endsAt: number }
 export type Text = NonNullable<Proposal['change']>
 export type ProposalToChange = Proposal & { change: Text }
 export type ProposalToShare = Proposal & { share: NonNullable<Proposal['share']> }
+export type ProposalOfLink = Proposal & { link: NonNullable<Proposal['link']> }
 export type Round = Claim['rounds'][number]
 export type Voter = Proposal['voters'][number]
 /** What decides about the payouts. A result that is known since now has no time yet. */
@@ -45,12 +46,15 @@ export const changeOf = ({ proposals }: Claim) =>
 export const shareOf = ({ proposals }: Claim) =>
   proposals.find((p): p is ProposalToShare => p.kind === 'share' && p.share !== null)
 
+export const linkOf = ({ proposals }: Claim) =>
+  proposals.find((p): p is ProposalOfLink => p.kind === 'link' && p.link !== null)
+
 /** What all have to decide before there can be another question, or null */
 export function whatIsAsked(claim: Claim): string | null {
   const toCancel = cancelOf(claim)
   if (toCancel) return t('whether to cancel the wager')
   if (changeOf(claim)) return t('whether to change the text')
-  return shareOf(claim) ? t('who sees the wager') : null
+  return shareOf(claim) || linkOf(claim) ? t('who sees the wager') : null
 }
 
 export const isInRound = (claim: Claim, round: Round) =>
@@ -141,7 +145,7 @@ function proposerOf(claim: Claim, { proposer, kind }: Proposal): string | null {
   const person = nameOf(claim, proposer)
   if (person) return person.isYou ? null : person.name
   // Only these kinds are also for those who can leave: they are in no round that has started
-  return kind === 'change' || kind === 'share'
+  return kind === 'change' || kind === 'share' || kind === 'link'
     ? t('Somebody who has left')
     : t('Somebody with a deleted account')
 }
@@ -160,7 +164,8 @@ export const newsOf = (before: Claim, now: Claim): string | null =>
   newsOfResult(before, now) ??
   newsOfCancelling(before, now) ??
   newsOfChange(before, now) ??
-  newsOfSharing(before, now)
+  newsOfSharing(before, now) ??
+  newsOfLink(before, now)
 
 function newsOfCancelling(before: Claim, now: Claim): string | null {
   const isNew = ({ number, cancelledAt }: Round) =>
@@ -204,6 +209,28 @@ function newsOfSharing(before: Claim, now: Claim): string | null {
   return old ? t('Nothing changes about who sees the wager: the proposal is over.') : null
 }
 
+function newsOfLink(before: Claim, now: Claim): string | null {
+  const token = now.link?.token
+  if (token !== before.link?.token) {
+    if (!token) return t('The public link does not work any more.')
+    return before.link
+      ? t('The public link is a new one now. The old one does not work any more.')
+      : t('There is a public link now, under “Details”.')
+  }
+  if (now.link && now.link.notes !== before.link?.notes) {
+    return now.link.notes
+      ? t('The public link shows the notes now.')
+      : t('The public link does not show the notes any more.')
+  }
+  const old = linkOf(before)
+  const open = linkOf(now)
+  if (open && open.id !== old?.id) {
+    return newQuestion(now, open, t('There is a link when all have agreed.'))
+  }
+  if (open) return newVotes(now, old!, open)
+  return old ? t('There is no public link: the proposal is over.') : null
+}
+
 /** What the user is asked, in one line, such as "Bob proposes to change the text" */
 export function questionOf(claim: Claim, proposal: Proposal): string {
   const name = proposerOf(claim, proposal)
@@ -223,6 +250,10 @@ export function questionOf(claim: Claim, proposal: Proposal): string {
     return name === null
       ? t('You propose to change the text')
       : t('{name} proposes to change the text', { name })
+  if (kind === 'link')
+    return name === null
+      ? t('You propose a public link to this wager')
+      : t('{name} proposes a public link to this wager', { name })
   const group = share!.name
   if (share!.withdraw)
     return name === null
@@ -302,6 +333,15 @@ export const proposeToShare = (
     call('post', '/claims/{id}/proposals', {
       path: { id },
       body: { key, version, kind: 'share', share },
+    })
+  )
+
+/** `claim` is what the user has seen. If nobody else has an account, it counts at once. */
+export const proposeLink = ({ id, version }: Claim, link: { notes: boolean }, key: string) =>
+  asUser(
+    call('post', '/claims/{id}/proposals', {
+      path: { id },
+      body: { key, version, kind: 'link', link },
     })
   )
 
@@ -385,6 +425,8 @@ export type ProposalState =
   | 'waitsToChange'
   | 'askedToShare'
   | 'waitsToShare'
+  | 'askedForLink'
+  | 'waitsForLink'
 
 /** Of these, the start page shows which ones need an answer. */
 export const ASKED: (ProposalState | null)[] = [
@@ -392,6 +434,7 @@ export const ASKED: (ProposalState | null)[] = [
   'askedToCancel',
   'askedToChange',
   'askedToShare',
+  'askedForLink',
 ]
 
 /** The same for a claim in a list. Null if nothing is proposed */
@@ -400,6 +443,7 @@ export function stateInList({ proposals: [open] }: ClaimSummary): ProposalState 
   if (open.kind === 'cancel') return open.voted ? 'waitsToCancel' : 'askedToCancel'
   if (open.kind === 'change') return open.voted ? 'waitsToChange' : 'askedToChange'
   if (open.kind === 'share') return open.voted ? 'waitsToShare' : 'askedToShare'
+  if (open.kind === 'link') return open.voted ? 'waitsForLink' : 'askedForLink'
   if (open.disputed) return 'disputed'
   return open.voted ? 'waits' : 'asked'
 }
@@ -409,6 +453,7 @@ export function stateOf(claim: Claim, proposal: Proposal): ProposalState {
   if (proposal.kind === 'cancel') return isAsked ? 'askedToCancel' : 'waitsToCancel'
   if (proposal.kind === 'change') return isAsked ? 'askedToChange' : 'waitsToChange'
   if (proposal.kind === 'share') return isAsked ? 'askedToShare' : 'waitsToShare'
+  if (proposal.kind === 'link') return isAsked ? 'askedForLink' : 'waitsForLink'
   if (isDisputed(proposal)) return 'disputed'
   return isAsked ? 'asked' : 'waits'
 }

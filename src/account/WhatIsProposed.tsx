@@ -7,10 +7,11 @@ import WhatChanges from './WhatChanges'
 import WhatFollows from './WhatFollows'
 import WhatIsCancelled from './WhatIsCancelled'
 import WhatTheGroupSees from './WhatTheGroupSees'
+import WhatThePublicSees from './WhatThePublicSees'
 
 /** What a yes of all means, for each kind of question: before the answer, and on the page of the wager */
 export default function WhatIsProposed({ claim, proposal }: { claim: Claim; proposal: Proposal }) {
-  const { kind, result, change, share } = proposal
+  const { kind, result, change, share, link } = proposal
   const round = claim.rounds.find(r => r.number === proposal.round)
   return (
     <>
@@ -25,6 +26,15 @@ export default function WhatIsProposed({ claim, proposal }: { claim: Claim; prop
       )}
       {change && <WhatChanges claim={claim} change={change} />}
       {share && <WhatIsShared share={share} />}
+      {link && (
+        <div className="space-y-2">
+          <p className="text-base text-gray-900">
+            {t('Anybody with the link can then read this wager without an account:')}
+          </p>
+          <WhatThePublicSees isWager notes={link.notes} />
+          <p>{t('Each of you can end the link at any time.')}</p>
+        </div>
+      )}
       {kind === 'cancel' && round && <WhatIsCancelled claim={claim} round={round} />}
     </>
   )

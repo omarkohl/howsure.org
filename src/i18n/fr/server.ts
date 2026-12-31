@@ -166,8 +166,10 @@ const server = {
     'Il est proposé d’annuler un pari. Il faut d’abord décider cela.',
   'It is proposed to change the text. First that has to be decided.':
     'Il est proposé de changer le texte. Il faut d’abord décider cela.',
-  'It is proposed which groups see the wager. First that has to be decided.':
-    'Il est proposé quels groupes voient le pari. Il faut d’abord décider cela.',
+  'There is a public link already.': 'Il y a déjà un lien public.',
+  'The notes of others cannot be public.': 'Les notes des autres ne peuvent pas être publiques.',
+  'It is proposed who sees the wager. First that has to be decided.':
+    'Il est proposé qui voit le pari. Il faut d’abord décider cela.',
   'This was decided, withdrawn or replaced in the meantime. Nothing was changed.':
     'Ceci a été décidé, retiré ou remplacé entre-temps. Rien n’a été changé.',
 

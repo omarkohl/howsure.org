@@ -99,6 +99,8 @@ type View struct {
 	Logs []SharedLog `json:"logs"`
 	// DeletedEntries are of logs that a group sees, also of the viewer's own.
 	DeletedEntries []DeletedEntry `json:"deletedEntries"`
+	// Link is the public one, only for those who take part.
+	Link *PublicLink `json:"link"`
 }
 
 type Participant struct {
@@ -149,6 +151,7 @@ type Rights struct {
 	ShareLog         bool `json:"shareLog"`
 	ShareLogAnywhere bool `json:"shareLogAnywhere"`
 	ProposeShare     bool `json:"proposeShare"` // the wager with a group, or not any more
+	ProposeLink      bool `json:"proposeLink"`  // a public one, or whether it shows the notes
 }
 
 // claim is everything about a claim, not only what one person may see.
@@ -163,6 +166,7 @@ type claim struct {
 	proposals    []store.Proposal
 	versions     []store.Version
 	shares       []store.Share
+	link         *store.PublicLink // nil: there is none
 	// For the user who has loaded it
 	copyOf         string
 	askAgain       []int64
@@ -193,6 +197,7 @@ func rightsOf(viewer int64, c claim, now time.Time) (may Rights, visible bool) {
 		StartRound:    manages && len(waiting.Bets) >= minPeople,
 		ShareLog:      c.participantOf(viewer).LogMovedTo == "",
 		ProposeShare:  c.whyNoShare(viewer) == nil,
+		ProposeLink:   c.whyNoLink() == nil && (c.link == nil || len(c.accounts()) == 1),
 	}
 	may.ShareLogAnywhere = may.ShareLog && !c.hasOthers()
 	if viewer != c.OwnerID {
@@ -316,7 +321,10 @@ func read(tx *store.Tx, id string) (c claim, err error) {
 	if c.versions, err = tx.Versions(id); err != nil {
 		return c, err
 	}
-	c.shares, err = tx.Shares(id)
+	if c.shares, err = tx.Shares(id); err != nil {
+		return c, err
+	}
+	c.link, err = tx.PublicLink(id)
 	return c, err
 }
 
@@ -389,6 +397,7 @@ func (c claim) view(viewer int64, may Rights, now time.Time) View {
 	}
 	if v.TakesPart {
 		v.CreatedAt = secondsOf(c.CreatedAt)
+		v.Link = viewOfLink(c.link)
 	}
 	numbers := map[int64]*int64{} // of the rounds by id
 	if c.seesWager(viewer) {

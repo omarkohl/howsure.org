@@ -344,12 +344,6 @@ const wager = {
   'Make it a wager': 'En faire un pari',
   'Start without {names}': 'Commencer sans {names}',
   'Start without them': 'Commencer sans les absents',
-  'It is proposed to change the text: see above.':
-    'Il est proposé de changer le texte : voir ci-dessus.',
-  'First all have to decide {asked}. After that, you can propose to change the text.':
-    'D’abord, tout le monde doit décider {asked}. Ensuite, tu pourras proposer de changer le texte.',
-  'While a result is proposed, nobody can change the text. If you want that, do not agree, or withdraw the proposal.':
-    'Tant qu’un résultat est proposé, personne ne peut changer le texte. Si tu le veux, réponds que tu n’es pas d’accord, ou retire la proposition.',
   'At the moment, nobody can propose a change. Try again later.':
     'Pour l’instant, personne ne peut proposer de changement. Réessaie plus tard.',
   'Saved in your account': 'Enregistré dans ton compte',
@@ -560,10 +554,6 @@ const wager = {
     'Si tu supprimes un nombre plus tard, ils voient qu’il y en avait un, et quand. Si tu arrêtes de partager, ils voient que tu as retiré une prédiction, mais pas laquelle. Ce que quelqu’un a ouvert peut rester sur son appareil jusqu’à ce que l’application y soit de nouveau utilisée avec une connexion.',
   'What somebody has opened can stay on their device until they use this app there again with a connection.':
     'Ce que quelqu’un a ouvert peut rester sur son appareil jusqu’à ce que l’application y soit de nouveau utilisée avec une connexion.',
-  'First all have to decide {asked}: see above. After that, you can propose another group.':
-    'D’abord, tout le monde doit décider {asked} : voir ci-dessus. Ensuite, tu pourras proposer un autre groupe.',
-  'While a result is proposed, nobody can change who sees the wager.':
-    'Tant qu’un résultat est proposé, personne ne peut changer qui voit le pari.',
   'Groups that see this wager': 'Groupes qui voient ce pari',
   'None. Only those who take part see it.':
     'Aucun. Seules les personnes qui participent le voient.',
@@ -688,6 +678,90 @@ const wager = {
   '{group} then does not see this wager any more.': '{group} ne voit alors plus ce pari.',
   'It also stops seeing the numbers that people in this wager share with it themselves, and sees that each of them has withdrawn a prediction.':
     'Il ne voit plus non plus les nombres que les personnes de ce pari partagent elles-mêmes avec lui, et voit que chacune a retiré une prédiction.',
+  'Public link': 'Lien public',
+  'Public link proposed': 'Lien public proposé',
+  'Anybody with the public link sees your numbers and your note too.':
+    'Quiconque a le lien public voit aussi tes nombres et ta note.',
+  'Anybody with the public link sees your numbers too, but not your note.':
+    'Quiconque a le lien public voit aussi tes nombres, mais pas ta note.',
+  'Since {time}, anybody with this link can read it, with the notes.':
+    'Depuis {time}, quiconque a ce lien peut le lire, avec les notes.',
+  'Since {time}, anybody with this link can read it, without the notes.':
+    'Depuis {time}, quiconque a ce lien peut le lire, sans les notes.',
+  'It ends if somebody else with an account comes to take part.':
+    'Il prend fin si une autre personne avec un compte vient participer.',
+  everybody: 'tout le monde',
+  'End the link': 'Mettre fin au lien',
+  'Hide the notes': 'Masquer les notes',
+  'Show the notes': 'Montrer les notes',
+  'None. With one, people without an account can read this.':
+    'Aucun. Avec un lien, des personnes sans compte peuvent lire ceci.',
+  'Make a public link': 'Créer un lien public',
+  'Change the public link': 'Modifier le lien public',
+  'Make the link': 'Créer le lien',
+  'There can be one once the wager has started.':
+    'Il peut y en avoir un dès que le pari a commencé.',
+  'End the link?': 'Mettre fin au lien ?',
+  'The old link stops working for everybody who has it. You get a new one to send.':
+    'L’ancien lien cesse de fonctionner pour tous ceux qui l’ont. Tu en reçois un nouveau à envoyer.',
+  'The link stops working for everybody who has it.':
+    'Le lien cesse de fonctionner pour tous ceux qui l’ont.',
+  'For a new one, all have to agree again.':
+    'Pour un nouveau, il faut de nouveau l’accord de tout le monde.',
+  'End it': 'Y mettre fin',
+  'You can only make a link with one.': 'Tu ne peux créer un lien qu’avec une connexion.',
+  'Whoever has the link can read this without an account. It is in no list, and nobody can guess it.':
+    'Quiconque a le lien peut lire ceci sans compte. Il n’est dans aucune liste, et personne ne peut le deviner.',
+  '{names} have to say yes within 7 days. Silence is no yes. After that, each of you can end the link at any time.':
+    'Il faut un oui de {names} dans les 7 jours. Le silence n’est pas un oui. Ensuite, chacun de vous peut mettre fin au lien à tout moment.',
+  'Guests cannot agree here: ask them whether they mind.':
+    'Les invités ne peuvent pas donner leur accord ici : demande-leur si cela les dérange.',
+  'What can be read': 'Ce qu’on peut lire',
+  'Show the notes too': 'Montrer aussi les notes',
+  'Somebody who takes part has replaced or ended it, or somebody new takes part. Ask whoever sent it to you for a new one.':
+    'Une personne qui participe l’a remplacé ou y a mis fin, ou quelqu’un de nouveau participe. Demandes-en un nouveau à qui te l’a envoyé.',
+  'Anybody with the link sees it': 'Quiconque a le lien le voit',
+  'You can only read this. The page always shows the present state.':
+    'Tu peux seulement lire ceci. La page montre toujours l’état actuel.',
+  'What is HowSure?': 'Qu’est-ce que HowSure ?',
+  'Another result is proposed. It counts when all have agreed.':
+    'Un autre résultat est proposé. Il comptera quand tout le monde sera d’accord.',
+  'A result is proposed. It counts when all have agreed.':
+    'Un résultat est proposé. Il comptera quand tout le monde sera d’accord.',
+  'Anybody with the link can then read this wager without an account:':
+    'Quiconque a le lien peut alors lire ce pari sans compte :',
+  'Each of you can end the link at any time.':
+    'Chacun de vous peut mettre fin au lien à tout moment.',
+  'The text and the details, the numbers and amounts of everybody in the wager, the result, and who has paid. Always the present state.':
+    'Le texte et les détails, les nombres et montants de tout le monde dans le pari, le résultat, et qui a payé. Toujours l’état actuel.',
+  'The text and the details, all your numbers with their times, also those that you add later, the result and your score. Always the present state.':
+    'Le texte et les détails, tous tes nombres avec leurs dates et heures, aussi ceux que tu ajoutes plus tard, le résultat et ton score. Toujours l’état actuel.',
+  'The display names, and the names of guests. Whoever has no display name is only “Person 1”. No usernames, pictures or groups.':
+    'Les noms affichés et les noms des invités. Sans nom affiché, on est seulement « Personne 1 ». Pas de noms d’utilisateur, d’images ni de groupes.',
+  'Not the numbers that people have written down outside of the wager.':
+    'Pas les nombres notés en dehors du pari.',
+  'Not the notes.': 'Pas les notes.',
+  'The notes too.': 'Les notes aussi.',
+  'Whoever has the link can pass it on, and can keep what they have read.':
+    'Quiconque a le lien peut le transmettre, et garder ce qu’il a lu.',
+  'The public link does not work any more.': 'Le lien public ne fonctionne plus.',
+  'The public link is a new one now. The old one does not work any more.':
+    'Il y a maintenant un nouveau lien public. L’ancien ne fonctionne plus.',
+  'There is a public link now, under “Details”.':
+    'Il y a maintenant un lien public, sous « Détails ».',
+  'The public link shows the notes now.': 'Le lien public montre maintenant les notes.',
+  'The public link does not show the notes any more.': 'Le lien public ne montre plus les notes.',
+  'There is a link when all have agreed.': 'Il y aura un lien quand tout le monde sera d’accord.',
+  'There is no public link: the proposal is over.':
+    'Il n’y a pas de lien public : la proposition est terminée.',
+  'You propose a public link to this wager': 'Tu proposes un lien public vers ce pari',
+  '{name} proposes a public link to this wager': '{name} propose un lien public vers ce pari',
+  'It waits for answers. The people and their numbers are here once it has started.':
+    'Des réponses manquent encore. Les personnes et leurs nombres seront ici dès que cela aura commencé.',
+  'First all have to decide {asked}: see above. After that, you can propose another text, a group or a public link.':
+    'D’abord, tout le monde doit décider {asked} : voir ci-dessus. Ensuite, tu pourras proposer un autre texte, un groupe ou un lien public.',
+  'While a result is proposed, nobody can change the text or who sees the wager. If you want that, do not agree, or withdraw the proposal.':
+    'Tant qu’un résultat est proposé, personne ne peut changer le texte ni qui voit le pari. Si tu le veux, réponds que tu n’es pas d’accord, ou retire la proposition.',
 } as const
 
 export default wager

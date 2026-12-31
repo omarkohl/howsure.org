@@ -66,7 +66,7 @@ const toCancel = (agrees: boolean | null, proposer = 7): Claim => ({
         { participant: 5, agrees, silentUntil: null },
         { participant: 7, agrees: proposer === 7 ? true : null, silentUntil: null },
       ],
-      ...{ result: null, round: 1, change: null, share: null, endsAt: LATER },
+      ...{ result: null, round: 1, change: null, share: null, link: null, endsAt: LATER },
     },
   ],
 })

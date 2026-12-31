@@ -31,7 +31,10 @@ export const onlyYouSeeIt = (claim: Claim) =>
     : t('Only you see it')
 
 /** Who sees the claim, for its page */
-export function whoSeesClaim(claim: Claim, hasOthers: boolean): string {
+export const whoSeesClaim = (claim: Claim, hasOthers: boolean): string =>
+  claim.link ? t('Anybody with the link sees it') : whoElseSees(claim, hasOthers)
+
+function whoElseSees(claim: Claim, hasOthers: boolean): string {
   if (!isWager(claim)) return onlyYouSeeIt(claim)
   const { groups } = claim
   const who = [hasOthers ? t('Participants') : t('You'), ...groups.map(g => g.name)]
@@ -76,6 +79,14 @@ export const logsSeen = (claim: Claim) =>
     score,
     groups,
   }))
+
+/** Those who have to agree, without the user */
+export const namesOfOthers = (claim: Claim) =>
+  listOf(
+    peopleOf(claim)
+      .filter(({ id }) => claim.participants.some(p => p.id === id && p.kind === 'account'))
+      .map(p => p.name)
+  )
 
 /** Before the user asks the others who sees the wager */
 export function whoHasToAgree(claim: Claim): string {

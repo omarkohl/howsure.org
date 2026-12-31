@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - “Another day” for a number that is older, for example from a piece of paper: in a new prediction or wager with guests, in “Update”, and when you save a wager of the calculator. There, you also say since when the result is known, so an old wager can count for your own score. Whoever sees such a number also sees when it was entered
 - When you save a wager of the calculator, you choose for each of the others which of your guests that is, or make a new guest. Before, whoever had the name of a guest became that guest
+- A public link to a prediction or wager, under “Details”: with it, people without an account can read the present state, for example a guest or your family. It is in no list and shows only display names. In a wager, all with an account have to agree first, and each of them can end or replace the link at any time
 - API: `madeAt` in each change of a claim says when it was made. It replaces `waited`
 
 ### Changed

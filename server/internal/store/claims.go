@@ -271,7 +271,7 @@ func (t *Tx) Outcomes(claim string) ([]Outcome, error) {
 func (t *Tx) AddParticipant(claim string, user, version int64) (id int64, err error) {
 	err = t.one(`INSERT INTO participants (claim_id, user_id, version) VALUES (?, ?, ?) RETURNING id`,
 		[]any{claim, user, version}, &id)
-	return id, err
+	return id, errors.Join(err, t.DeletePublicLink(claim)) // they have not agreed to it
 }
 
 // DeleteParticipant deletes everything of them in the claim too.

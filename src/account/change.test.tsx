@@ -88,7 +88,7 @@ const toChange = (agrees: boolean | null, proposer: number | null = 7): Claim =>
         { participant: 5, agrees, silentUntil: agrees === null ? LATER : null },
         { participant: 7, agrees: proposer === 7 ? true : null, silentUntil: null },
       ],
-      ...{ result: null, round: null, change: NEW, share: null, endsAt: null },
+      ...{ result: null, round: null, change: NEW, share: null, link: null, endsAt: null },
     },
   ],
 })
@@ -151,7 +151,9 @@ describe('proposing another text', () => {
     expect(await screen.findByText(/^You propose to change the text\./)).toBeVisible()
     expect(sent(PROPOSE)).toMatchObject([{ kind: 'change', version: 3, change: NEW }])
     // The details are still open, as before the form
-    expect(await screen.findByText(/It is proposed to change the text: see/)).toBeVisible()
+    expect(
+      await screen.findByText(/whether to change the text: see above\. After that/)
+    ).toBeVisible()
     await openTab('Log')
     expect(
       (await screen.findAllByText(/First all have to decide whether to change the text/))[0]

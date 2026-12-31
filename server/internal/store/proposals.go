@@ -16,6 +16,8 @@ const (
 	ChangeProposal = "change"
 	// ShareProposal is about a group that sees the wager or not, whose id is in the payload as "group".
 	ShareProposal = "share"
+	// LinkProposal is about a public link to the wager.
+	LinkProposal = "link"
 )
 
 // Proposal is something that waits for the consent of the others.

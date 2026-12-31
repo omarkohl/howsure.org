@@ -133,6 +133,12 @@ func (c *Claims) decideQuestion(tx *store.Tx, found claim, p store.Proposal, at 
 			return err
 		}
 		return c.setShare(tx, found, share)
+	case store.LinkProposal:
+		link, err := linkOf(p)
+		if err != nil {
+			return err
+		}
+		return c.setLink(tx, found, link)
 	}
 	return c.changeText(tx, found, p)
 }

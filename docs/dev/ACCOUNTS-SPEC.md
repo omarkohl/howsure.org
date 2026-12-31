@@ -900,7 +900,7 @@ CREATE INDEX blocks_blocked ON blocks (blocked_id);
 CREATE TABLE proposals (
   id INTEGER PRIMARY KEY AUTOINCREMENT,         -- never used again: a late vote must not count for another one
   claim_id TEXT NOT NULL REFERENCES claims ON DELETE CASCADE,
-  kind TEXT NOT NULL CHECK (kind IN ('result', 'cancel', 'change', 'share')),
+  kind TEXT NOT NULL CHECK (kind IN ('result', 'cancel', 'change', 'share', 'link')),
   proposer_id INTEGER REFERENCES participants ON DELETE SET NULL,
   payload TEXT NOT NULL,                        -- JSON, depends on the kind
   explicit INTEGER NOT NULL,                    -- 1: silence is no consent
@@ -908,6 +908,13 @@ CREATE TABLE proposals (
   made_at INTEGER
 ) STRICT;
 CREATE UNIQUE INDEX proposals_claim ON proposals (claim_id, kind); -- one of each kind at a time
+
+CREATE TABLE public_links (                      -- see "Public link"
+  claim_id TEXT PRIMARY KEY REFERENCES claims ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,                   -- not a hash: all who take part see the link again
+  notes INTEGER NOT NULL,                       -- 1: the notes can be read too
+  created_at INTEGER NOT NULL
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE votes (
   proposal_id INTEGER NOT NULL REFERENCES proposals ON DELETE CASCADE,
@@ -1154,7 +1161,7 @@ would be a way to bother strangers, and the mail server would soon count as a so
 One mechanism for everything that needs the others. All who have an account and a wager vote; while the round
 waits, those who have answered, about a change of the text and about `share`. The proposer's vote is a yes. One no closes the proposal, except for a result. The
 proposer can withdraw it. If nobody else has a vote, it is accepted at once, and `PUT /claims/{id}/result` does the same.
-The kind `share` is described in [Sharing](#sharing).
+The kind `share` is described in [Sharing](#sharing), `link` in [Public link](#public-link).
 
 A proposal does not change. A vote names its id, so a late yes never confirms another one: that is an error (410), as
 after a decision. What was decided, withdrawn or replaced is deleted.
@@ -1251,6 +1258,27 @@ no part of the wager: the owner can always change it.
 - `GET /payments` has in a list of its own (`forOthers`) the open payments between others that only the owner can mark: to
   a guest, or to a deleted account if whoever pays has no account either. `GET /tasks` counts them apart from what the
   owner owes and gets.
+
+### Public link
+
+Whoever has the link of a claim reads it without an account, for example Paul, a guest in it. One link for each claim.
+
+- **Consent**: a proposal of the kind `link`. All with an account have to say yes within 7 days; silence does not count, and
+  there is no mail. If nobody else has an account, the link is there at once. Guests cannot agree, so the form says to
+  ask them. Like `share`, it is not possible beside another open question about the claim, or while a round waits.
+- **End and replace**: each participant with an account, alone and at any time (`DELETE`, `POST /claims/{id}/link`). A new link after
+  the end needs the consent of all again. The random part is new each time, and the old one never works again.
+- **It ends by itself** when somebody else with an account joins or takes over a guest, as they have not agreed.
+- **What it shows** (`PublicView`) is a type of its own and not a claim with things left out, so that nothing new gets public
+  unseen. It has the present state: text, details, earlier texts since there is a link, outcomes, result, payments, whether a
+  result is proposed, and the numbers with their times: the log of a prediction, only the round of a wager. The people have the
+  display name or the name of the guest. Whoever has only a username is "Person 2", and so is a deleted account. Ids start from 1.
+  No usernames, pictures, groups, votes, or who is a guest.
+- **Notes** are only in it if the user wants that, and only while nobody else with an account takes part.
+- **While a round waits** (the link was there before), only the text is in it.
+- **The page** is `/public#<token>`. The token is after the `#`, so it is in no log, and goes to `POST /links/lookup` in the
+  body. The server sends `X-Robots-Tag: noindex` for it. It is the same with and without a login, asks again
+  each minute while somebody sees it, and keeps no copy on the device.
 
 ### Copy, leave, delete
 
@@ -1362,9 +1390,11 @@ no part of the wager: the owner can always change it.
 | `POST /invitations/lookup`                            | Token: who invites; logged in: also the claim      |
 | `POST /invitations/join`                              | Token or id, with `terms` and numbers              |
 | `POST /invitations/decline`                           | Token, or id with a login                          |
-| `POST /claims/{id}/proposals`                         | A result, to cancel, a text or a group             |
+| `POST /claims/{id}/proposals`                         | A result, to cancel, a text, a group or a link     |
 | `PUT /claims/{id}/proposals/{p}/vote`                 | Agree or not                                       |
 | `DELETE /claims/{id}/proposals/{p}`                   | Withdraw                                           |
+| `POST`, `DELETE /claims/{id}/link`                    | Replace the public link; end it                    |
+| `POST /links/lookup`                                  | Token: a claim for the public; needs no login      |
 | `PUT`, `DELETE /claims/{id}/settlements/{s}/received` | Mark a payment; undo                               |
 | `POST /claims/{id}/copy`                              | Returns the new id; `key` as for a new claim       |
 | `POST`, `DELETE /claims/{id}/leave`                   | Leave, with `version`; come back                   |

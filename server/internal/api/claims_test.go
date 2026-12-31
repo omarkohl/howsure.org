@@ -146,7 +146,7 @@ func TestCreateAndReadAClaim(t *testing.T) {
 		`"entries":[{"id":%d,"participant":%d,"round":null,"createdAt":1800000000,"madeAt":null,"probabilities":[3334,3333,3333],`+
 		`"note":"Clouds","mayDelete":false}],"rounds":[],"waiting":null,"result":null,"score":null,"settlements":[],"atRisk":0,"proposals":[],"versions":[],"logMovedTo":null,"copyOf":null,"askAgain":null,`+
 		`"may":{"addEntry":true,"copy":false,"addRound":true,"addGuests":true,"edit":true,"changeText":true,"proposeChange":false,"changeOutcomes":true,"setResult":true,"proposeResult":false,"delete":true,`+
-		`"answer":false,"leaveRound":false,"leave":false,"manageRound":false,"startRound":false,"shareLog":true,"shareLogAnywhere":true,"proposeShare":false},"takesPart":true,"groups":[],"logGroups":[],"logs":[],"deletedEntries":[]}`,
+		`"answer":false,"leaveRound":false,"leave":false,"manageRound":false,"startRound":false,"shareLog":true,"shareLogAnywhere":true,"proposeShare":false,"proposeLink":true},"takesPart":true,"groups":[],"logGroups":[],"logs":[],"deletedEntries":[],"link":null}`,
 		c.ID, outcomes, person, entry, person)
 	created.want(t, 200, want)
 	b.send("GET", "/api/claims/"+c.ID, "").want(t, 200, want)

@@ -172,6 +172,19 @@ func TestAPageOfItsOwn(t *testing.T) {
 	}
 }
 
+// The links that anybody can open are in no list.
+func TestSearchEnginesSkipThePublicLinks(t *testing.T) {
+	app, err := Load(fstest.MapFS{"index.html": {Data: []byte("site")}}, origin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for target, want := range map[string]string{"/public": "noindex", "/public/": "noindex", "/": "", "/wager": ""} {
+		if got := request(app, http.MethodGet, target).Header.Get("X-Robots-Tag"); got != want {
+			t.Errorf("%s: got %q, want %q", target, got, want)
+		}
+	}
+}
+
 func TestLoadNeedsAPage(t *testing.T) {
 	_, err := Load(fstest.MapFS{"favicon.ico": {}}, origin)
 	if !errors.Is(err, fs.ErrNotExist) {

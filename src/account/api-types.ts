@@ -1,5 +1,5 @@
 /** From server/openapi.yaml, written by `make api-types`. Do not edit. */
-export const API_VERSION = '13'
+export const API_VERSION = '14'
 export interface paths {
   '/health': {
     parameters: {
@@ -1354,6 +1354,70 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/claims/{id}/link': {
+    parameters: {
+      query?: never
+      header?: {
+        /** @description The key of the account that the page shows */
+        'X-Account'?: components['parameters']['Account']
+      }
+      path: {
+        id: components['parameters']['ClaimId']
+      }
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Replace the public link by another one
+     * @description For each who takes part. The old one ends at once. Without a link, or if somebody has ended it, the answer is
+     *     `public_link_over`. For the first one, all have to agree: see `POST /claims/{id}/proposals`.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    /**
+     * End the public link
+     * @description For each who takes part. For another one, all have to agree again. No error if there is none.
+     */
+    delete: {
+      parameters: {
+        query?: never
+        header?: {
+          /** @description The key of the account that the page shows */
+          'X-Account'?: components['parameters']['Account']
+        }
+        path: {
+          id: components['parameters']['ClaimId']
+        }
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        200: components['responses']['Claim']
+        default: components['responses']['Error']
+      }
+    }
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/claims/{id}/leave': {
     parameters: {
       query?: never
@@ -2192,6 +2256,53 @@ export interface paths {
               token: string
               expiresAt: components['schemas']['Time']
             }
+          }
+        }
+        default: components['responses']['Error']
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/links/lookup': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * What a public link leads to
+     * @description Needs no login, and is the same for everybody. A link that is unknown or has ended gets `public_link_over`.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @description From `/public#<token>`. It never belongs into an address or a log. */
+            token: string
+          }
+        }
+      }
+      responses: {
+        /** @description The present state */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['PublicClaim']
           }
         }
         default: components['responses']['Error']
@@ -3504,8 +3615,9 @@ export interface paths {
      *     round waits (`round_waits`).
      *
      *     To cancel a round, all with an account in it have to say yes within 7 days. To change the text, or who sees the
-     *     wager, all with an account are asked, and silence for 7 days is a yes. Only one of them at a time (`cancel_proposed`,
-     *     `change_proposed`, `share_proposed`), and not while a result is proposed (`result_proposed`). Whoever can change the text alone does it with
+     *     wager, all with an account are asked, and silence for 7 days is a yes. For a public link, all with an account have to
+     *     say yes within 7 days, as for cancelling. A prediction can have one too, without asking anybody. Only one of them at a time (`cancel_proposed`,
+     *     `change_proposed`, `share_proposed`, also for a public link), and not while a result is proposed (`result_proposed`). Whoever can change the text alone does it with
      *     `PATCH /claims/{id}`.
      */
     post: {
@@ -3538,6 +3650,14 @@ export interface paths {
             share?: {
               group: string
               withdraw?: boolean
+            }
+            /**
+             * @description For that kind: a public link. If nobody else with an account takes part and there is one already, it only
+             *     changes whether the notes can be read.
+             */
+            link?: {
+              /** @description The notes can be read too. Not if others with an account take part */
+              notes?: boolean
             }
             /** @description As in `PUT /claims/{id}/result`, for that kind */
             result?: {
@@ -4193,6 +4313,8 @@ export interface components {
         createdAt: components['schemas']['Moment']
         madeAt: components['schemas']['MomentOrNull']
       }[]
+      /** @description Since when there is a public link. The link itself is not in the file, as whoever has the file could read the claim with it */
+      publicSince: components['schemas']['MomentOrNull']
       /** @description The earlier texts, the oldest first */
       versions: {
         text: string
@@ -4570,6 +4692,74 @@ export interface components {
         createdAt: components['schemas']['Time']
         madeAt: components['schemas']['MadeAt']
       }[]
+      /** @description The public link, `/public#<token>`. Null if there is none, and for whoever takes no part */
+      link: {
+        token: string
+        /** @description The notes can be read too */
+        notes: boolean
+        createdAt: components['schemas']['Time']
+      } | null
+    }
+    /**
+     * @description What anybody with the public link sees. People, outcomes and entries are numbered from 1. In a wager, only its numbers:
+     *     what somebody has written down beside it is only for them.
+     */
+    PublicClaim: {
+      text: components['schemas']['ClaimText']
+      details: components['schemas']['Details']
+      expectedOn: components['schemas']['ExpectedOn']
+      editedAt: components['schemas']['Time'] | null
+      editedMadeAt: components['schemas']['MadeAt']
+      /** @description Null for a prediction */
+      stakes: components['schemas']['Stakes'] | null
+      outcomes: components['schemas']['Outcome'][]
+      people: {
+        id: number
+        /**
+         * @description The display name, or what a guest is called. Null for somebody who has only a username, which would tell
+         *     who it is, and for a deleted account.
+         */
+        name: string | null
+        /** @description Of a prediction with a result */
+        score: components['schemas']['Score'] | null
+      }[]
+      entries: {
+        id: number
+        person: number
+        round: number | null
+        createdAt: components['schemas']['Time']
+        madeAt: components['schemas']['MadeAt']
+        probabilities: components['schemas']['Probabilities']
+        /** @description Empty if the notes are not public */
+        note: string
+      }[]
+      /** @description At most one; none for a prediction, or while it waits */
+      rounds: {
+        number: number
+        createdAt: components['schemas']['Time']
+        revealedAt: components['schemas']['Time']
+        counts: boolean
+        cancelledAt: components['schemas']['Time'] | null
+        bets: {
+          person: number
+          maxBet: number
+          brier: components['schemas']['Score'] | null
+          payout: number | null
+        }[]
+      }[]
+      /** @description It is to become a wager, and not everybody has answered. Then there are no people and no numbers. */
+      waiting: boolean
+      result: components['schemas']['Result'] | null
+      /** @description Somebody has said what happened, and not all have agreed */
+      proposed: boolean
+      settlements: {
+        from: number
+        to: number
+        amount: number
+        receivedAt: components['schemas']['Time'] | null
+      }[]
+      /** @description The texts that were replaced since there is a link */
+      versions: components['schemas']['OldText'][]
     }
     SharedGroup: {
       id: string
@@ -4581,7 +4771,7 @@ export interface components {
       sharedAt: components['schemas']['Time']
     }
     /** @enum {string} */
-    ProposalKind: 'result' | 'cancel' | 'change' | 'share'
+    ProposalKind: 'result' | 'cancel' | 'change' | 'share' | 'link'
     NewText: {
       text: components['schemas']['ClaimText']
       details: components['schemas']['Details']
@@ -4643,6 +4833,11 @@ export interface components {
         member: boolean
         /** @description The group will not see the wager any more */
         withdraw: boolean
+      } | null
+      /** @description A public link. Null for another kind */
+      link: {
+        /** @description The notes can be read too */
+        notes: boolean
       } | null
       /** @description All have to say yes until then. Null if silence is a yes, and for a result. */
       endsAt: components['schemas']['Time'] | null
@@ -5045,6 +5240,11 @@ export interface components {
        *     done at once.
        */
       proposeShare: boolean
+      /**
+       * @description Propose a public link. If nobody else with an account takes part, there is one at once, and with one, this is
+       *     about its notes.
+       */
+      proposeLink: boolean
     }
     Error: {
       error: {
@@ -5082,6 +5282,7 @@ export interface components {
       | 'outdated_page'
       | 'payment_over'
       | 'proposal_over'
+      | 'public_link_over'
       | 'result_proposed'
       | 'round_entry'
       | 'log_moved'

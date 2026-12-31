@@ -449,3 +449,42 @@ func TestEmptyLogForgetsWhatWasDeleted(t *testing.T) {
 		t.Errorf("the connection waits %s ms after that", wait)
 	}
 }
+
+// A late vote must not count for another proposal, also after the table was replaced.
+func TestTheIdsOfProposalsStayUsed(t *testing.T) {
+	path, db := newDB(t)
+	files := fstest.MapFS{}
+	for _, name := range must(fs.Glob(migrations(), "*.sql")) {
+		if name < "0028" {
+			files[name] = sqlFile(string(must(fs.ReadFile(migrations(), name))))
+		}
+	}
+	if err := migrate(t.Context(), path, files); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`
+		INSERT INTO users (id, email, key, created_at) VALUES (1, 'a@example.org', 'k', 0);
+		INSERT INTO claims (id, owner_id, text, details, created_at) VALUES ('c', 1, 't', '', 0);
+		INSERT INTO participants (id, claim_id, user_id) VALUES (1, 'c', 1);
+		INSERT INTO proposals (id, claim_id, kind, payload, explicit, created_at) VALUES (4, 'c', 'cancel', '{}', 1, 0), (7, 'c', 'share', '{}', 0, 0);
+		INSERT INTO votes VALUES (4, 1, 1);
+		DELETE FROM proposals WHERE id = 7`); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrate(t.Context(), path, migrations()); err != nil {
+		t.Fatal(err)
+	}
+	if got := queryString(t, db, `INSERT INTO proposals (claim_id, kind, payload, explicit, created_at) VALUES ('c', 'link', '{}', 1, 0) RETURNING id`); got != "8" {
+		t.Errorf("id %s, want 8", got)
+	}
+	if got := queryString(t, db, `SELECT count(*) FROM votes JOIN proposals ON proposals.id = proposal_id`); got != "1" {
+		t.Errorf("%s votes left, want 1", got)
+	}
+}
+
+func must[T any](value T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return value
+}

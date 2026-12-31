@@ -131,6 +131,7 @@ export const withoutServer = (claim: Claim): Claim => ({
     proposeResult: false,
     proposeChange: false,
     proposeShare: false,
+    proposeLink: false,
   },
 })
 

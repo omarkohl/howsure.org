@@ -22,6 +22,8 @@ export const ACCOUNT_SEGMENTS = {
   groupJoin: 'groups/join',
   /** The link for a guest who gets an account, with a token in the hash */
   guest: 'guest',
+  /** A claim that anybody with the link can read, with a token in the hash */
+  public: 'public',
   stats: 'stats',
   payments: 'payments',
   /** A wager of the calculator, which is in the hash */

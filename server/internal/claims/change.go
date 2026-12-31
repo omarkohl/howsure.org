@@ -63,7 +63,7 @@ func (c claim) whyNoQuestion() error {
 		return ErrCancelProposed
 	case c.proposal(store.ChangeProposal) != nil:
 		return ErrChangeProposed
-	case c.proposal(store.ShareProposal) != nil:
+	case c.proposal(store.ShareProposal) != nil, c.proposal(store.LinkProposal) != nil:
 		return ErrShareProposed
 	}
 	return nil

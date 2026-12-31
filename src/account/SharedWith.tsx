@@ -3,7 +3,6 @@ import { useId, useState, type ReactNode } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Link from '../Link'
 import { formatTime, hasOthers, isWager, type Claim } from './claims'
-import { proposalOf, whatIsAsked } from './proposals'
 import type { Part } from './ShareForm'
 import { canShare, whoHasToAgree } from './sharing'
 import { Button } from '../ui'
@@ -37,14 +36,6 @@ export default function SharedWith(props: Props) {
 function OfWager({ claim, isCopy, onShare, onStop }: Props) {
   const { groups, may } = claim
   const asks = hasOthers(claim)
-  const asked = whatIsAsked(claim)
-  const why = asked
-    ? t('First all have to decide {asked}: see above. After that, you can propose another group.', {
-        asked,
-      })
-    : proposalOf(claim)
-      ? t('While a result is proposed, nobody can change who sees the wager.')
-      : ''
   return (
     <Groups
       title={t('Groups that see this wager')}
@@ -70,10 +61,8 @@ function OfWager({ claim, isCopy, onShare, onStop }: Props) {
       })}
       onStop={group => onStop('wager', group)}
     >
-      {may.proposeShare ? (
+      {may.proposeShare && (
         <Button onClick={() => onShare('wager')}>{t('Show the wager to a group')}</Button>
-      ) : (
-        asks && !isCopy && why && <p className="text-gray-700">{why}</p>
       )}
     </Groups>
   )

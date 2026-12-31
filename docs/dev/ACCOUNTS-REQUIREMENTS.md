@@ -140,6 +140,9 @@ default.
 - Joining: a link from a group admin, valid 7 days. The creator is the first admin and can
   appoint others.
 - Groups are the only way to share inside the app; for one person, make a group of two.
+- **Public link** (2026-12-31): for people without an account, one link for each claim, read-only and in no list. All with
+  an account must agree, and silence is no consent, as anybody can get the link. Each of them can end or replace it alone.
+  It shows display names only.
 - Members see everything in a shared item: predictions, notes, amounts, result.
 - All participants must agree to a wager's groups: they are shown before accepting, and
   adding one later needs everyone's consent.
@@ -239,7 +242,7 @@ same items.
 ## Explicit non-goals
 
 - Passwords
-- Public wagers, profiles or groups
+- Public wagers in a list, public profiles or groups. A public link to one claim is possible
 - A friends list (groups replace it)
 - Several people predicting on one claim without a bet
 - Moving money, payment reminders, offsetting wagers against each other

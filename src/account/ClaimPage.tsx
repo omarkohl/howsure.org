@@ -51,7 +51,6 @@ import ProposalBadge from './ProposalBadge'
 import ProposalCard from './ProposalCard'
 import ProposeForm from './ProposeForm'
 import {
-  changeOf,
   hasOtherVote,
   newsOf,
   ownVote,
@@ -80,6 +79,8 @@ import {
   type RoundAction,
 } from './roundActions'
 import GroupClaim from './GroupClaim'
+import PublicLink, { type LinkChange } from './PublicLink'
+import PublicLinkForm from './PublicLinkForm'
 import ShareForm, { type Part } from './ShareForm'
 import SharedWith, { type SharedGroup } from './SharedWith'
 import {
@@ -152,6 +153,7 @@ const FORMS = [
   'change',
   'share',
   'show',
+  'publish',
 ] as const
 const VIEWS = [...PARTS, ...FORMS] as const
 type View = (typeof VIEWS)[number]
@@ -171,6 +173,7 @@ function possible(view: View, claim: Claim): boolean {
   if (view === 'change') return may.proposeChange
   if (view === 'share') return canShare(claim)
   if (view === 'show') return may.proposeShare
+  if (view === 'publish') return may.proposeLink
   return true
 }
 
@@ -405,6 +408,16 @@ function ClaimView({
       setMessage(t('{name} does not see this any more.', { name }))
       headingRef.current?.focus() // the button is gone
     })
+  const changeLink = (change: LinkChange) =>
+    void run(async () => {
+      setMessage('')
+      const path = { id: claim.id }
+      const sent = asUser(
+        call(change === 'renew' ? 'post' : 'delete', '/claims/{id}/link', { path })
+      )
+      onChange(await orPresentState(claim, sent, onChange)) // the page says what has become of it
+      headingRef.current?.focus() // the button is gone
+    })
   const setLeft = (leaves: boolean) =>
     void run(async () => {
       setMessage('')
@@ -563,6 +576,8 @@ function ClaimView({
         onLeave={() => setLeft(true)}
         onShare={part => openForm(part === 'wager' ? 'show' : 'share')}
         onStopSharing={stopSharing}
+        onPublish={() => openForm('publish')}
+        onChangeLink={changeLink}
       />
     ),
   }
@@ -619,6 +634,21 @@ function ClaimView({
             onReload={now => {
               onChange(now)
               if (!possible(view, now)) setRefusal(t('It is not shared.'))
+            }}
+            onCancel={close}
+          />
+        ) : view === 'publish' ? (
+          <PublicLinkForm
+            claim={claim}
+            onDone={(changed, formIsOpen) => {
+              onChange(changed) // the page says what is new
+              void preload()
+              if (formIsOpen) close()
+            }}
+            onReload={now => {
+              onChange(now)
+              if (!now.may.proposeLink)
+                setRefusal(t('What you have chosen in the form is not sent.'))
             }}
             onCancel={close}
           />
@@ -870,17 +900,17 @@ function Actions({
   )
 }
 
-/** For somebody who could propose a change at another time */
+/** For somebody who could propose something at another time: one reason for all that is missing in "Details" */
 function whyNoChange(claim: Claim): string {
-  if (changeOf(claim)) return t('It is proposed to change the text: see above.')
   const asked = whatIsAsked(claim)
   if (asked)
-    return t('First all have to decide {asked}. After that, you can propose to change the text.', {
-      asked,
-    })
+    return t(
+      'First all have to decide {asked}: see above. After that, you can propose another text, a group or a public link.',
+      { asked }
+    )
   return proposalOf(claim)
     ? t(
-        'While a result is proposed, nobody can change the text. If you want that, do not agree, or withdraw the proposal.'
+        'While a result is proposed, nobody can change the text or who sees the wager. If you want that, do not agree, or withdraw the proposal.'
       )
     : t('At the moment, nobody can propose a change. Try again later.')
 }
@@ -894,6 +924,8 @@ function Details({
   onLeave,
   onShare,
   onStopSharing,
+  onPublish,
+  onChangeLink,
 }: {
   claim: Claim
   isCopy: boolean
@@ -905,6 +937,8 @@ function Details({
   onLeave: () => void
   onShare: (part: Part) => void
   onStopSharing: (part: Part, group: SharedGroup) => void
+  onPublish: () => void
+  onChangeLink: (change: LinkChange) => void
 }) {
   const [asked, setAsked] = useState(false)
 
@@ -929,6 +963,7 @@ function Details({
       <p className="text-sm text-gray-700">{t('Saved in your account')}</p>
       <ClaimFacts claim={claim} />
       <SharedWith claim={claim} isCopy={isCopy} onShare={onShare} onStop={onStopSharing} />
+      <PublicLink claim={claim} isCopy={isCopy} onMake={onPublish} onChange={onChangeLink} />
       {why && <p className="text-sm text-gray-700">{why}</p>}
       {error && <ErrorText>{error}</ErrorText>}
       <div className="flex flex-wrap gap-3">

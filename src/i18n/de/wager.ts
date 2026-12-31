@@ -342,12 +342,6 @@ const wager = {
   'Make it a wager': 'Eine Wette daraus machen',
   'Start without {names}': 'Ohne {names} beginnen',
   'Start without them': 'Ohne sie beginnen',
-  'It is proposed to change the text: see above.':
-    'Es ist vorgeschlagen, den Text zu ändern: siehe oben.',
-  'First all have to decide {asked}. After that, you can propose to change the text.':
-    'Erst müssen alle entscheiden, {asked}. Danach kannst du vorschlagen, den Text zu ändern.',
-  'While a result is proposed, nobody can change the text. If you want that, do not agree, or withdraw the proposal.':
-    'Solange ein Ergebnis vorgeschlagen ist, kann niemand den Text ändern. Wenn du das willst, stimme nicht zu oder zieh den Vorschlag zurück.',
   'At the moment, nobody can propose a change. Try again later.':
     'Im Moment kann niemand eine Änderung vorschlagen. Versuch es später noch einmal.',
   'Saved in your account': 'In deinem Konto gespeichert',
@@ -554,10 +548,6 @@ const wager = {
     'Wenn du später eine Zahl löschst, sehen sie, dass es eine gab und wann. Wenn du nicht mehr teilst, sehen sie, dass du eine Vorhersage zurückgezogen hast, aber nicht welche. Was jemand geöffnet hat, kann auf dem Gerät bleiben, bis die App dort wieder mit Verbindung benutzt wird.',
   'What somebody has opened can stay on their device until they use this app there again with a connection.':
     'Was jemand geöffnet hat, kann auf dem Gerät bleiben, bis die App dort wieder mit Verbindung benutzt wird.',
-  'First all have to decide {asked}: see above. After that, you can propose another group.':
-    'Erst müssen alle entscheiden, {asked}: siehe oben. Danach kannst du eine andere Gruppe vorschlagen.',
-  'While a result is proposed, nobody can change who sees the wager.':
-    'Solange ein Ergebnis vorgeschlagen ist, kann niemand ändern, wer die Wette sieht.',
   'Groups that see this wager': 'Gruppen, die diese Wette sehen',
   'None. Only those who take part see it.': 'Keine. Nur die Beteiligten sehen sie.',
   'Do not show it any more': 'Nicht mehr zeigen',
@@ -680,6 +670,91 @@ const wager = {
   '{group} then does not see this wager any more.': '{group} sieht diese Wette dann nicht mehr.',
   'It also stops seeing the numbers that people in this wager share with it themselves, and sees that each of them has withdrawn a prediction.':
     'Sie sieht dann auch die Zahlen nicht mehr, die Beteiligte selbst mit ihr teilen, und sieht, dass sie alle eine Vorhersage zurückgezogen haben.',
+  'Public link': 'Öffentlicher Link',
+  'Public link proposed': 'Öffentlicher Link vorgeschlagen',
+  'Anybody with the public link sees your numbers and your note too.':
+    'Wer den öffentlichen Link hat, sieht auch deine Zahlen und deine Notiz.',
+  'Anybody with the public link sees your numbers too, but not your note.':
+    'Wer den öffentlichen Link hat, sieht auch deine Zahlen, aber nicht deine Notiz.',
+  'Since {time}, anybody with this link can read it, with the notes.':
+    'Seit {time} können alle mit diesem Link es lesen, auch die Notizen.',
+  'Since {time}, anybody with this link can read it, without the notes.':
+    'Seit {time} können alle mit diesem Link es lesen, ohne die Notizen.',
+  'It ends if somebody else with an account comes to take part.':
+    'Er endet, wenn noch jemand mit Konto dazukommt.',
+  everybody: 'alle',
+  'End the link': 'Link beenden',
+  'Hide the notes': 'Notizen nicht zeigen',
+  'Show the notes': 'Notizen zeigen',
+  'None. With one, people without an account can read this.':
+    'Keiner. Mit einem können Leute ohne Konto das hier lesen.',
+  'Make a public link': 'Öffentlichen Link erstellen',
+  'Change the public link': 'Öffentlichen Link ändern',
+  'Make the link': 'Link erstellen',
+  'There can be one once the wager has started.':
+    'Es kann einen geben, sobald die Wette begonnen hat.',
+  'End the link?': 'Link beenden?',
+  'The old link stops working for everybody who has it. You get a new one to send.':
+    'Der alte Link gilt für niemanden mehr, der ihn hat. Du bekommst einen neuen zum Verschicken.',
+  'The link stops working for everybody who has it.':
+    'Der Link gilt für niemanden mehr, der ihn hat.',
+  'For a new one, all have to agree again.': 'Für einen neuen müssen wieder alle zustimmen.',
+  'End it': 'Beenden',
+  'You can only make a link with one.': 'Nur mit Verbindung kannst du einen Link erstellen.',
+  'Whoever has the link can read this without an account. It is in no list, and nobody can guess it.':
+    'Wer den Link hat, kann das hier ohne Konto lesen. Er steht in keiner Liste, und niemand kann ihn erraten.',
+  '{names} have to say yes within 7 days. Silence is no yes. After that, each of you can end the link at any time.':
+    'Innerhalb von 7 Tagen braucht es ein Ja von {names}. Schweigen ist kein Ja. Danach könnt ihr alle den Link jederzeit beenden.',
+  'Guests cannot agree here: ask them whether they mind.':
+    'Gäste können hier nicht zustimmen: Frag sie, ob es für sie in Ordnung ist.',
+  'What can be read': 'Was man lesen kann',
+  'Show the notes too': 'Auch die Notizen zeigen',
+  'Somebody who takes part has replaced or ended it, or somebody new takes part. Ask whoever sent it to you for a new one.':
+    'Jemand von den Beteiligten hat ihn ersetzt oder beendet, oder es ist jemand dazugekommen. Frag die Person, von der du ihn hast, nach einem neuen.',
+  'Anybody with the link sees it': 'Alle mit dem Link sehen es',
+  'You can only read this. The page always shows the present state.':
+    'Du kannst das hier nur lesen. Die Seite zeigt immer den aktuellen Stand.',
+  'What is HowSure?': 'Was ist HowSure?',
+  'Another result is proposed. It counts when all have agreed.':
+    'Ein anderes Ergebnis ist vorgeschlagen. Es gilt, wenn alle zugestimmt haben.',
+  'A result is proposed. It counts when all have agreed.':
+    'Ein Ergebnis ist vorgeschlagen. Es gilt, wenn alle zugestimmt haben.',
+  'Anybody with the link can then read this wager without an account:':
+    'Alle mit dem Link können diese Wette dann ohne Konto lesen:',
+  'Each of you can end the link at any time.': 'Ihr könnt den Link alle jederzeit beenden.',
+  'The text and the details, the numbers and amounts of everybody in the wager, the result, and who has paid. Always the present state.':
+    'Der Text und die Details, die Zahlen und Beträge von allen in der Wette, das Ergebnis und wer bezahlt hat. Immer der aktuelle Stand.',
+  'The text and the details, all your numbers with their times, also those that you add later, the result and your score. Always the present state.':
+    'Der Text und die Details, alle deine Zahlen mit ihren Zeiten, auch die, die du später hinzufügst, das Ergebnis und deine Punkte. Immer der aktuelle Stand.',
+  'The display names, and the names of guests. Whoever has no display name is only “Person 1”. No usernames, pictures or groups.':
+    'Die Anzeigenamen und die Namen von Gästen. Wer keinen Anzeigenamen hat, ist nur „Person 1“. Keine Benutzernamen, Bilder oder Gruppen.',
+  'Not the numbers that people have written down outside of the wager.':
+    'Nicht die Zahlen, die jemand außerhalb der Wette aufgeschrieben hat.',
+  'Not the notes.': 'Nicht die Notizen.',
+  'The notes too.': 'Auch die Notizen.',
+  'Whoever has the link can pass it on, and can keep what they have read.':
+    'Wer den Link hat, kann ihn weitergeben und behalten, was darin stand.',
+  'The public link does not work any more.': 'Der öffentliche Link gilt nicht mehr.',
+  'The public link is a new one now. The old one does not work any more.':
+    'Es gibt jetzt einen neuen öffentlichen Link. Der alte gilt nicht mehr.',
+  'There is a public link now, under “Details”.':
+    'Es gibt jetzt einen öffentlichen Link, unter „Details“.',
+  'The public link shows the notes now.': 'Der öffentliche Link zeigt jetzt die Notizen.',
+  'The public link does not show the notes any more.':
+    'Der öffentliche Link zeigt die Notizen nicht mehr.',
+  'There is a link when all have agreed.': 'Es gibt einen Link, wenn alle zugestimmt haben.',
+  'There is no public link: the proposal is over.':
+    'Es gibt keinen öffentlichen Link: Der Vorschlag ist erledigt.',
+  'You propose a public link to this wager':
+    'Du schlägst einen öffentlichen Link zu dieser Wette vor',
+  '{name} proposes a public link to this wager':
+    '{name} schlägt einen öffentlichen Link zu dieser Wette vor',
+  'It waits for answers. The people and their numbers are here once it has started.':
+    'Es fehlen noch Antworten. Die Beteiligten und ihre Zahlen sind hier, sobald es begonnen hat.',
+  'First all have to decide {asked}: see above. After that, you can propose another text, a group or a public link.':
+    'Erst müssen alle entscheiden, {asked}: siehe oben. Danach kannst du einen anderen Text, eine Gruppe oder einen öffentlichen Link vorschlagen.',
+  'While a result is proposed, nobody can change the text or who sees the wager. If you want that, do not agree, or withdraw the proposal.':
+    'Solange ein Ergebnis vorgeschlagen ist, kann niemand den Text ändern oder wer die Wette sieht. Wenn du das willst, stimme nicht zu oder zieh den Vorschlag zurück.',
 } as const
 
 export default wager

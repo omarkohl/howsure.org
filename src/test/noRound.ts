@@ -13,6 +13,7 @@ export const NO_ROUND_WAITS = {
   shareLog: true,
   shareLogAnywhere: true,
   proposeShare: false,
+  proposeLink: false,
 }
 
 /** For a payment that nobody has marked as received */
@@ -25,6 +26,7 @@ export const NOT_SHARED = {
   logGroups: [],
   logs: [],
   deletedEntries: [],
+  link: null,
 }
 
 /** For somebody who only sees a claim in a group */

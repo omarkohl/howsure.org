@@ -17,7 +17,7 @@ import (
 )
 
 // Version is that of the requests and answers in openapi.yaml, which says when to raise it.
-const Version = "13"
+const Version = "14"
 
 type Config struct {
 	Store     *store.Store
@@ -118,6 +118,9 @@ func (a *API) routes() map[string]http.HandlerFunc {
 		"POST /api/invitations/decline":                             a.memberOrNobody(a.decline),
 		"POST /api/invitations/off":                                 a.turnInvitationMailsOff,
 		"POST /api/guests/link":                                     a.member(a.newGuestLink),
+		"POST /api/claims/{id}/link":                                a.member(a.renewLink),
+		"DELETE /api/claims/{id}/link":                              a.member(a.endLink),
+		"POST /api/links/lookup":                                    a.lookUpLink,
 		"POST /api/links/mail":                                      a.member(a.mailLink),
 		"POST /api/guests/lookup":                                   a.memberOrNobody(a.lookUpGuest),
 		"POST /api/guests/decline":                                  a.member(a.declineGuest),
