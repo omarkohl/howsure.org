@@ -76,6 +76,10 @@
   flex-direction: column;
   background: none;
 }
+/* The sheet is white too: the footer would look like a part of it */
+.site:has(.split) + footer {
+  background: none;
+}
 /* Details beside the table cover nothing of the page */
 .site main {
   padding-right: var(--drawer, 0px);
@@ -89,9 +93,9 @@ html:has(.split-content :focus) {
 @media (width >= 64rem) {
   html {
     --bar: 4.5rem;
+    --sheet: clamp(30rem, 42vw, 38rem);
   }
   .site:has(.split) {
-    --sheet: clamp(30rem, 42vw, 38rem);
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--sheet);
     grid-template-rows: var(--bar) 1fr;
@@ -115,5 +119,30 @@ html:has(.split-content :focus) {
   .split-sheet {
     grid-area: 2 / 2;
     min-height: calc(100dvh - var(--bar));
+  }
+  /* The round corner stays while the sheet moves, with a little shadow of the bar */
+  .split-sheet::before {
+    content: '';
+    position: sticky;
+    top: var(--bar);
+    z-index: 11;
+    height: 1.75rem;
+    margin-bottom: -1.75rem;
+    flex-shrink: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 100% 100%, transparent 1.75rem, var(--color-sun) 1.78rem) left top /
+        1.75rem 1.75rem no-repeat,
+      linear-gradient(#2b1d1226, transparent) left top / 100% 0.5rem no-repeat;
+  }
+  /* Below the table, so that the sheet goes on to the end */
+  .site:has(.split) + footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: calc(100% - var(--sheet));
+  }
+  .site:has(.split):has(+ footer) .split-table {
+    bottom: 4.5rem;
   }
 }
