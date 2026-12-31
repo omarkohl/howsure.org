@@ -117,10 +117,12 @@ function Edge({ width, onChange }: { width: number; onChange: (width: number) =>
         event.currentTarget.setPointerCapture(event.pointerId)
       }}
       onPointerMove={event => {
-        if (event.currentTarget.hasPointerCapture(event.pointerId))
-          onChange(fitted(screen - event.clientX, screen))
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+        const next = fitted(screen - event.clientX, screen)
+        onChange(next)
+        // Not at the end: the last move may not be rendered then, and `width` is still the one before
+        keepDrawerWidth(next)
       }}
-      onLostPointerCapture={() => keepDrawerWidth(width)}
       className="group absolute inset-y-0 -left-2 z-10 flex w-4 cursor-col-resize touch-none items-center justify-center focus:outline-none"
     >
       <span className="h-12 w-1.5 rounded-full bg-gray-400 group-hover:bg-blue-600 group-focus-visible:h-full group-focus-visible:bg-blue-600" />
