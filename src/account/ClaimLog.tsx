@@ -127,13 +127,16 @@ function EntryCard({
           {isUnsent(entry) && ` · ${t('waiting to be sent')}`}
         </p>
         {entry.mayDelete && (
-          <Button
-            look="quiet"
-            name={t('Delete the entry of {time}', { time: timeOf(entry) })}
-            onClick={onDelete}
-          >
-            {t('Delete')}
-          </Button>
+          // The text beside it takes the whole row, and the word must not break
+          <div className="shrink-0">
+            <Button
+              look="quiet"
+              name={t('Delete the entry of {time}', { time: timeOf(entry) })}
+              onClick={onDelete}
+            >
+              {t('Delete')}
+            </Button>
+          </div>
         )}
       </div>
       <p className="text-sm font-semibold wrap-anywhere text-gray-900">
