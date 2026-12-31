@@ -38,6 +38,7 @@ hws new --again rain 60 --by "in a week"
 | `--guest <name>=<number>` | A guest and what they say. Repeatable                                                          |
 | `--max <amount>`          | "You bet at most", also for the guests: `10eur`, `3cookies`. Without a unit, the last one used |
 | `--group <name>`          | A group that sees the wager, or the log of a prediction. Repeatable                            |
+| `--made <day>`            | "Another day": the numbers are from that day. Not with `--with` and `--link`                   |
 | `--again <claim>`         | "Predict again", "Wager again", "Copy as a new wager"                                          |
 | `--alone`                 | With `--again`: without the people of the old wager                                            |
 
@@ -58,7 +59,7 @@ hws new --again rain 60 --by "in a week"
 ### Days, numbers and amounts
 
 - A day is `2027-01-31`, `today`, `tomorrow`, `yesterday`, `"in 3 days"`, `"in a week"` or a weekday. No other date
-  format: `1/2` is not the same day for everybody. For `--by`, a weekday is the next one after today. For `--known`, it is
+  format: `1/2` is not the same day for everybody. For `--by`, a weekday is the next one after today. For `--known` and `--made`, it is
   the last one before today. The output always has the full date.
 - Numbers have up to 2 decimal places, with a point, with or without `%`. A comma is an error, as it separates outcomes.
 - The units are the ids of `stakes.ts`, and their singular and plural. Without a unit, it is that of the account
@@ -70,7 +71,7 @@ hws new --again rain 60 --by "in a week"
 
 | Command                                          | Button                                                                                                   |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `hws update <claim> <numbers> [--why]`           | "Update my numbers", "Add a private entry"; while a wager waits, "Change my numbers" (then also `--max`) |
+| `hws update <claim> <numbers> [--why] [--made]`  | "Update my numbers", "Add a private entry"; while a wager waits, "Change my numbers" (then also `--max`) |
 | `hws resolve <claim> <outcome> [--known <day>]`  | "Resolve". `--invalid` in place of the outcome is "No valid result"                                      |
 | `hws convert <claim> [numbers] --with … --max …` | "Make it a wager"                                                                                        |
 | `hws start <claim>`                              | "Start without them"                                                                                     |
@@ -86,7 +87,10 @@ hws new --again rain 60 --by "in a week"
   which: `Saved.` or `Proposed. Anna has to agree; silence for 7 days is a yes.`
   It also says who pays whom, and if the wager does not count because it started after the result was known. To count it
   all the same (`allRounds`) is only possible on the website, as is a correction.
-- `--known` is today without it. For an earlier day, `knownAt` is its end in the local time zone.
+- `--made` is for a prediction that is older, for example from a piece of paper. The CLI sends noon in UTC of that day as `madeAt`,
+  as the app does, and nothing for today. The output has both days, as others see them too: `Saved. From 2026-07-01, entered
+2026-12-31.` A day in the future is an error. While a wager waits, `update` does not take it.
+- `--known` is today without it. For an earlier day, `knownAt` is its end in the local time zone, but after noon in UTC, as in the app (`whenKnown`).
 - `convert` takes the people, amount and group options of `new`. It keeps the claim and its id. Without
   a number it uses the last one, and shows it. The help says "Make it a wager". If the claim is a wager
   already, the error suggests `hws new --again`.
@@ -365,4 +369,4 @@ Each step is useful on its own:
 4. First release, with steps 1-3
 5. `stats`, package managers
 
-Later, if there is a need: saving without a connection (the API has `waited` for it), the keychain, other languages.
+Later, if there is a need: saving without a connection (the API has `madeAt` for it), the keychain, other languages.
