@@ -26,6 +26,7 @@ import {
   type Entry,
   type Person,
 } from './claims'
+import { dayOf } from './days'
 import Face from '../ui/Face'
 import { CARD } from './looks'
 import { isInRound } from './proposals'
@@ -213,11 +214,21 @@ function ResultCard({
                 : t('There is no score: the result was known before your first number.')}
         </p>
       )}
-      <p className="pt-1 text-xs text-gray-600">
-        {t('Known since {day}', { day: formatDay(result.knownOn) })}
-      </p>
+      <p className="pt-1 text-xs text-gray-600">{knownInWords(result)}</p>
     </section>
   )
+}
+
+/**
+ * Somebody can enter a result later and say since when it was known. That decides which numbers count, also in the
+ * rankings of a group, so everybody sees both days.
+ */
+function knownInWords({ knownOn, knownAt, setAt, madeAt }: NonNullable<Claim['result']>): string {
+  const day = formatDay(knownOn)
+  // With `madeAt`, both times are there already
+  return madeAt === null && setAt - knownAt >= 60
+    ? t('Known since {day}, entered {day2}', { day, day2: formatDay(dayOf(setAt)) })
+    : t('Known since {day}', { day })
 }
 
 /** For the others in a bet: they may doubt when it was made, and what they can do then. */

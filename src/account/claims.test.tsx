@@ -814,6 +814,17 @@ describe('the page of a claim', () => {
       expect(screen.queryByRole('button', { name: 'Update my numbers' })).toBeNull()
     })
 
+    it.each([
+      ['on a later day', 30 * 86_400, null, 'Known since 15 Nov 2026, entered 15 Dec 2026'],
+      ['at once', 2, null, 'Known since 15 Nov 2026'],
+      ['late, and says so elsewhere', 30 * 86_400, YES.knownAt, 'Known since 15 Nov 2026'],
+    ])('says when it was entered: %s', async (_, wait, madeAt, text) => {
+      const result = { ...YES, setAt: YES.knownAt + wait, madeAt }
+      server['GET /api/claims/RAIN'] = ok({ ...FINISHED, result })
+      await visit('/wagers/RAIN')
+      expect(await screen.findByText(/^Known since/)).toHaveTextContent(new RegExp(`^${text}$`))
+    })
+
     it('can be from an earlier day, and invalid', async () => {
       server['GET /api/claims/RAIN'] = ok(RAIN)
       server['PUT /api/claims/RAIN/result'] = refused(400, 'invalid_input', 'Not this day.')

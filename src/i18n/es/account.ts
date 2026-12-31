@@ -540,6 +540,7 @@ const account = {
   'Name of the new guest': 'Nombre de la persona nueva',
   'You have a guest called {name} already. Choose them in the list, or type another name.':
     'Ya tienes a alguien sin cuenta que se llama {name}. Elige a esa persona en la lista o escribe otro nombre.',
+  'Known since {day}, entered {day2}': 'Conocido desde el {day}, registrado el {day2}',
   Rounding: 'Redondeo',
   'Your account keeps two decimals. This is rounded for {names}, as you see above.':
     'Tu cuenta conserva dos decimales. Se redondea para {names}, como ves arriba.',

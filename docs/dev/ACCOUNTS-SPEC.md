@@ -402,6 +402,8 @@ the user's time zone. So a prediction made and resolved on the same day still co
 sends the day (`known_on`) and, for a past day, its end as `known_at`; the server accepts a
 `known_at` that is not in the future and at most 14 hours away from the end of that day in UTC.
 Dates are shown, and years counted, by `known_on`, so everybody sees the same day.
+If the server got the result a minute or more after `known_at`, the page also says on which day it was entered (`setAt`).
+An earlier day leaves out numbers from after it, and wagers that a group saw only later do not count in its rankings.
 
 ### Personal Brier score
 

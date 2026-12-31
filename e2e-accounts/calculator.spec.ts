@@ -111,6 +111,7 @@ test.describe('Calculator and account', () => {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await button(page, 'Save').click()
     await expect(page.getByText('Finished wager: Cy')).toBeVisible()
+    await expect(page.getByText(/^Known since .*, entered /)).toBeVisible()
     await expect(page.getByRole('region', { name: 'Made earlier' })).toContainText(
       'Nobody can check it.'
     )

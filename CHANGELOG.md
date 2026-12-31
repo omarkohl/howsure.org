@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Beside a table, the links for visitors and the language are below the table, and the white sheet keeps its round corner
 - The list of currencies is wider and longer. On a phone, the keyboard comes only if you tap the search
 - “Made …, received …” is shown for everything that the server got at least a minute later. If it was on another day, only the days are shown
+- A result says on which day it was entered, if that was after the day since when it is known
 
 ### Fixed
 

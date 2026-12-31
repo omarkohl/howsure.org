@@ -546,6 +546,7 @@ const account = {
   'Name of the new guest': 'Name des neuen Gasts',
   'You have a guest called {name} already. Choose them in the list, or type another name.':
     'Du hast schon einen Gast namens {name}. Wähle ihn in der Liste oder gib einen anderen Namen ein.',
+  'Known since {day}, entered {day2}': 'Bekannt seit {day}, eingetragen am {day2}',
   Rounding: 'Rundung',
   'Your account keeps two decimals. This is rounded for {names}, as you see above.':
     'Dein Konto speichert zwei Nachkommastellen. Das ist für {names} gerundet, wie du oben siehst.',
