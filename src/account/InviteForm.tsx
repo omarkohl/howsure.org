@@ -1,3 +1,4 @@
+import FieldError from '../ui/FieldError'
 import { useState } from 'react'
 import { t } from '../i18n'
 import { ErrorText } from '../ui'
@@ -53,7 +54,7 @@ export default function InviteForm({
   }))
   const { person } = draft
   const [isPassing, setIsPassing] = useState(false)
-  const { busy, error, run } = useRequest()
+  const { busy, problem, error, run } = useRequest()
   const isOpen = useIsOpen()
   const withKey = useTryKey()
   const hasUnsent = useWaiting(claim.id).some(w => isAnswerTo(w, claim))
@@ -74,7 +75,7 @@ export default function InviteForm({
   }
   const submit = () => {
     void run(async () => {
-      if (!person) throw invalid(t('Say whom you invite.'))
+      if (!person) throw invalid(t('Say whom you invite.'), 'person')
       if (!isGuest(person)) await finish(person, invite(claim, person, withKey))
       else if (!hasUnsent) setIsPassing(true)
     })
@@ -144,6 +145,7 @@ export default function InviteForm({
       startsInField={hasKeyboard()}
       withoutConnection={t('You can only invite somebody with one.')}
       busy={busy}
+      problem={problem}
       error={error}
       onSubmit={submit}
       onCancel={() => {
@@ -164,6 +166,7 @@ export default function InviteForm({
         mayAddGuests={mayAddGuests}
         onChange={people => change({ person: people[0] ?? null })}
       />
+      <FieldError at="person" />
       {person && <p className="text-sm wrap-anywhere text-gray-700">{whatFollows(person)}</p>}
       {person && isGuest(person) && hasUnsent && (
         <ErrorText>
@@ -202,7 +205,7 @@ type WithKey = ReturnType<typeof useTryKey>
 async function invite(claim: Claim, person: Friend, withKey: WithKey): Promise<Claim> {
   const body = invitationOf(person)
   const problem = problemOfInvitation(body)
-  if (problem) throw invalid(problem)
+  if (problem) throw invalid(problem.message, problem.field)
   const { id, version } = claim
   return withKey(body, key =>
     asUser(
@@ -223,7 +226,7 @@ async function addGuest(
   const newGuests = [{ ...newGuest(1), name, numbers, maxBet }]
   const answer = toAnswer(claim, { ...answerOf(claim), newGuests })
   const problem = problemOf({ kind: 'answer', claim, body: answer })
-  if (problem) throw invalid(problem)
+  if (problem) throw invalid(problem.message, problem.field)
   const guests = answer.guests.map(({ name, ...bet }) =>
     name === undefined ? bet : invitation ? { ...bet, invitation } : { ...bet, name }
   )

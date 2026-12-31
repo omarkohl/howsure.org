@@ -166,6 +166,7 @@ describe('proposing', () => {
     await heading('Resolve')
     await click('Propose')
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose what happened.')
+    expect(screen.getAllByText('Choose what happened.')).toHaveLength(2) // at the field too
     await click('Yes')
     expect(await follows()).toHaveTextContent('Chau pays you 4.50 €')
     await click('No')

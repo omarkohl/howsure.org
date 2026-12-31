@@ -10,6 +10,7 @@ import DayField from './DayField'
 import Help from './help/Help'
 import { TextArea } from '../ui'
 import Pills from '../ui/Pills'
+import FieldError from '../ui/FieldError'
 import { t } from '../i18n'
 import { daysFromNow } from './days'
 
@@ -44,18 +45,24 @@ export const NumbersField = ({
   outcomes,
   numbers,
   onChange,
+  at = 'numbers',
 }: {
   whose?: string
   outcomes: Outcome[]
   numbers: Prediction[]
   onChange: (numbers: Prediction[]) => void
+  /** The name under which the form has a problem with them */
+  at?: string
 }) => (
-  <NumbersOf
-    participantId={ME}
-    {...{ whose, outcomes }}
-    predictions={numbers}
-    onChange={next => onChange(roundToHundredths(next, ME))}
-  />
+  <>
+    <NumbersOf
+      participantId={ME}
+      {...{ whose, outcomes }}
+      predictions={numbers}
+      onChange={next => onChange(roundToHundredths(next, ME))}
+    />
+    <FieldError at={at} />
+  </>
 )
 
 /** The fields of a claim that most predictions do not need. */
@@ -81,9 +88,11 @@ export function MoreFields({
           defaultLabels={[]}
           fixed={outcomesFixedBy !== undefined}
         />
+        <FieldError at="outcomes" />
         {outcomesFixedBy && <p className="mt-2 text-sm text-gray-600">{outcomesFixedBy}</p>}
       </fieldset>
       <TextArea
+        at="details"
         label={t('Details')}
         optional
         value={draft.details}

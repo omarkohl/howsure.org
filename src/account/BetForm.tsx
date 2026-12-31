@@ -1,3 +1,4 @@
+import type { Problem } from '../ui/problem'
 import { useRef, useState } from 'react'
 import { listOf, t } from '../i18n'
 import Trans from '../i18n/Trans'
@@ -43,7 +44,12 @@ export function BetForm({
   const { people, guests, stakes, groups, known, fitting, seenBy, decided, retryGroups } =
     useBet(bet)
   const sentBet = useRef<Pick<NewBet, 'people' | 'guestBets'>>({ people: [], guestBets: {} })
-  const { busy, error, send } = useSaving({
+  const {
+    busy,
+    problem: refused,
+    error,
+    send,
+  } = useSaving({
     ...props,
     clear,
     onSaved: (saved, isOpen) => {
@@ -60,7 +66,7 @@ export function BetForm({
   // Only at first: from then on, the user opens and closes it
   const [startsOpen] = useState(draft.own !== null || draft.note !== '')
   const [isPassing, setIsPassing] = useState(false)
-  const [problem, setProblem] = useState('')
+  const [problem, setProblem] = useState<Problem | null>(null)
 
   const start = (said: Record<string, GuestBet> = {}, byLink: Record<string, string> = {}) => {
     const people = withLinks(decided.people, byLink)
@@ -79,8 +85,10 @@ export function BetForm({
   }
   const submit = () => {
     if (people.length === 0) return
-    if (bet.maxBet.lessThan('0.01')) return setProblem(t('Say how much is at stake.'))
-    setProblem('')
+    if (bet.maxBet.lessThan('0.01')) {
+      return setProblem({ field: 'amount', message: t('Say how much is at stake.') })
+    }
+    setProblem(null)
     if (guests.length > 0) setIsPassing(true)
     else start()
   }
@@ -115,7 +123,8 @@ export function BetForm({
         'Save it anyway: it waits on this device and is sent when there is a connection.'
       )}
       busy={busy}
-      error={problem || error}
+      problem={problem ?? refused}
+      error={problem?.message ?? error}
       onSubmit={submit}
       onCancel={() => {
         clear()
@@ -143,6 +152,7 @@ export function BetForm({
             />
             <Certainty numbers={own.map(n => n.probability.toNumber())} />
             <TextArea
+              at="note"
               label={t('Why do you think so?')}
               optional
               value={draft.note}

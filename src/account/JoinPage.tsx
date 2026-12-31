@@ -1,3 +1,4 @@
+import { FormProblem } from '../ui/problem'
 import Trans from '../i18n/Trans'
 import Decimal from 'decimal.js'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -409,7 +410,7 @@ function JoinForm({
     () => null
   )
   const numbers = numbersFor(outcomes, draft.numbers)
-  const { busy, error, run } = useRequest()
+  const { busy, problem, error, run } = useRequest()
   const isOpen = useIsOpen()
   const hasChanged = draft.terms !== claim.terms
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -418,7 +419,7 @@ function JoinForm({
     run(async () => {
       const own = { ...toEntry({ numbers, note: draft.note }), maxBet: toAmount(draft.maxBet) }
       const problem = problemOfOwn(own)
-      if (problem) throw invalid(problem)
+      if (problem) throw invalid(problem.message, problem.field)
       const { terms } = claim // which the user sees now
       change({ terms, about: { outcomes: claim.outcomes, stakes: claim.stakes } })
       try {
@@ -511,84 +512,89 @@ function JoinForm({
       <OfflineNote>
         {t('You can only take part with one. What you type stays here until you close this tab.')}
       </OfflineNote>
-      <div className="mt-6 space-y-7">
-        <div>
-          <h3 className={HEADING}>{t('How likely is it?')}</h3>
-          <NumbersField
-            whose={t('Your')}
-            outcomes={outcomes}
-            numbers={numbers}
-            onChange={numbers => change({ numbers })}
-          />
-          <Certainty numbers={numbers.map(n => n.probability.toNumber())} />
-          <Why lesson="find" text="How do I find my number?" />
-        </div>
-        <TextArea
-          label={t('Why do you think so?')}
-          optional
-          value={draft.note}
-          onChange={note => change({ note })}
-        />
-        <section aria-label={t('What is at stake?')} className="space-y-3">
-          <div className="flex items-baseline justify-between gap-4">
-            <div>
-              <h3 className={`${HEADING} inline`}>{t('What is at stake?')}</h3>
-              <Help topic="stake" />
-            </div>
-            <Why lesson="why" text="Why a stake?" />
-          </div>
-          <AmountPicker
-            maxBet={draft.maxBet}
-            stakes={claim.stakes}
-            isUnitFixed
-            onChange={({ maxBet }) => maxBet && change({ maxBet })}
-          />
-          <p className="text-sm text-gray-600">
-            {t('Whoever is further off pays the others, up to this amount.')}{' '}
-            {t('The others choose their own amounts. The lowest one counts for everybody.')}
-          </p>
-        </section>
-        {offer.guest && <TakenOver inviter={offer.inviter} guest={offer.guest} />}
-        {claim.groups.length > 0 && <SeenBy groups={claim.groups} />}
-        <div className="text-sm text-gray-700">
-          <p>
-            {t(
-              'Nobody sees your numbers, amount and note before the wager starts. Until then you can change them or leave.'
-            )}
-          </p>
-          <details>
-            <summary className="min-h-11 py-2 font-medium text-blue-700">
-              {t('When does it start?')}
-            </summary>
-            <p>
-              {whenItStarts()}{' '}
-              {claim.groups.length > 0
-                ? t('After that, all who take part and the groups see them, and the wager counts.')
-                : t('After that, all who take part see them, and the wager counts.')}
-            </p>
-          </details>
-          {hasAccount(account) && (
-            <p className="wrap-anywhere">
-              {t('You take part as {name}.', {
-                name:
-                  nameOf(account) === account.username
-                    ? account.username
-                    : `${nameOf(account)} (${account.username})`,
-              })}
-            </p>
-          )}
-          {username && (
-            <BlockButton
-              person={{ ...offer.inviter, username }}
-              onBlocked={() => {
-                clear()
-                onBlocked(username)
-              }}
+      <FormProblem value={problem}>
+        <div className="mt-6 space-y-7">
+          <div>
+            <h3 className={HEADING}>{t('How likely is it?')}</h3>
+            <NumbersField
+              whose={t('Your')}
+              outcomes={outcomes}
+              numbers={numbers}
+              onChange={numbers => change({ numbers })}
             />
-          )}
+            <Certainty numbers={numbers.map(n => n.probability.toNumber())} />
+            <Why lesson="find" text="How do I find my number?" />
+          </div>
+          <TextArea
+            at="note"
+            label={t('Why do you think so?')}
+            optional
+            value={draft.note}
+            onChange={note => change({ note })}
+          />
+          <section aria-label={t('What is at stake?')} className="space-y-3">
+            <div className="flex items-baseline justify-between gap-4">
+              <div>
+                <h3 className={`${HEADING} inline`}>{t('What is at stake?')}</h3>
+                <Help topic="stake" />
+              </div>
+              <Why lesson="why" text="Why a stake?" />
+            </div>
+            <AmountPicker
+              maxBet={draft.maxBet}
+              stakes={claim.stakes}
+              isUnitFixed
+              onChange={({ maxBet }) => maxBet && change({ maxBet })}
+            />
+            <p className="text-sm text-gray-600">
+              {t('Whoever is further off pays the others, up to this amount.')}{' '}
+              {t('The others choose their own amounts. The lowest one counts for everybody.')}
+            </p>
+          </section>
+          {offer.guest && <TakenOver inviter={offer.inviter} guest={offer.guest} />}
+          {claim.groups.length > 0 && <SeenBy groups={claim.groups} />}
+          <div className="text-sm text-gray-700">
+            <p>
+              {t(
+                'Nobody sees your numbers, amount and note before the wager starts. Until then you can change them or leave.'
+              )}
+            </p>
+            <details>
+              <summary className="min-h-11 py-2 font-medium text-blue-700">
+                {t('When does it start?')}
+              </summary>
+              <p>
+                {whenItStarts()}{' '}
+                {claim.groups.length > 0
+                  ? t(
+                      'After that, all who take part and the groups see them, and the wager counts.'
+                    )
+                  : t('After that, all who take part see them, and the wager counts.')}
+              </p>
+            </details>
+            {hasAccount(account) && (
+              <p className="wrap-anywhere">
+                {t('You take part as {name}.', {
+                  name:
+                    nameOf(account) === account.username
+                      ? account.username
+                      : `${nameOf(account)} (${account.username})`,
+                })}
+              </p>
+            )}
+            {username && (
+              <BlockButton
+                person={{ ...offer.inviter, username }}
+                onBlocked={() => {
+                  clear()
+                  onBlocked(username)
+                }}
+              />
+            )}
+          </div>
+          {error && <ErrorText>{error}</ErrorText>}
         </div>
-        {error && <ErrorText>{error}</ErrorText>}
-      </div>
+      </FormProblem>
     </Split>
   )
 }

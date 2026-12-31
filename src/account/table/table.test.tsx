@@ -312,6 +312,7 @@ describe('a new wager', () => {
     expect(amount()).toHaveValue(0)
     await click('Save wager')
     expect(screen.getByRole('alert')).toHaveTextContent('Say how much is at stake.')
+    expect(screen.getAllByText('Say how much is at stake.')).toHaveLength(2) // at the field too
     expect(sent(CREATE)).toEqual([])
     await click('2')
     expect(amount()).toHaveValue(2)

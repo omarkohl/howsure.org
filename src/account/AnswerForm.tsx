@@ -72,7 +72,13 @@ export default function AnswerForm({
         })}
       </p>
       <NumbersField outcomes={outcomes} numbers={draft.own} onChange={own => change({ own })} />
-      <TextArea label={t('Why?')} optional value={draft.note} onChange={note => change({ note })} />
+      <TextArea
+        at="note"
+        label={t('Why?')}
+        optional
+        value={draft.note}
+        onChange={note => change({ note })}
+      />
       <GroupsSeeIt claim={claim} inRound />
       {claim.may.addGuests && (
         <>

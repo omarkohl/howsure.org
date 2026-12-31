@@ -223,8 +223,8 @@ export async function save(
   onConflict?: (key: string) => Promise<void>
 ): Promise<Saved> {
   const change = isNew(made) ? made : { ...made, claim: withoutLinks(made.claim) }
-  const message = problemOf(change)
-  if (message) throw new ApiError('invalid_input', message)
+  const problem = problemOf(change)
+  if (problem) throw new ApiError('invalid_input', problem.message, problem.field)
   const key =
     change.kind === 'new' ? change.draft.key : change.kind === 'wager' ? change.body.key : newKey()
   const waiting: Waiting = { key, owner: getOwner()!, madeAt: Date.now(), change }

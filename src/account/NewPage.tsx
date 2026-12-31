@@ -1,3 +1,4 @@
+import { FormProblem, type Problem } from '../ui/problem'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { listOf, t } from '../i18n'
 import { queryOfView } from '../pageView'
@@ -196,6 +197,7 @@ function NewForm({
     fitting,
     seenBy,
     busy,
+    problem: refused,
     error,
     earlier,
     send,
@@ -207,15 +209,17 @@ function NewForm({
   const isBet = plan === 'bet'
   const isBetween = plan === 'between'
   const [isPassing, setIsPassing] = useState(false)
-  const [problem, setProblem] = useState('')
+  const [problem, setProblem] = useState<Problem | null>(null)
   const [isClearing, setIsClearing] = useState(false)
 
   const submit = () => {
-    setProblem('')
+    setProblem(null)
     if (!canSend) return
-    if (isBetween && !draft.text.trim()) return setProblem(t('Say what the wager is about.'))
+    if (isBetween && !draft.text.trim()) {
+      return setProblem({ field: 'text', message: t('Say what the wager is about.') })
+    }
     if (isBet && bet.maxBet.lessThan('0.01')) {
-      return setProblem(t('Say how much is at stake.'))
+      return setProblem({ field: 'amount', message: t('Say how much is at stake.') })
     }
     if (guests.length > 0 && draft.text.trim()) return setIsPassing(true)
     send()
@@ -338,96 +342,99 @@ function NewForm({
       <Unsaved except={draft.key}>
         {t('These are only on this device. Open them to save them.')}
       </Unsaved>
-      <div className="mt-1 space-y-7">
-        <div>
-          <ClaimInput
-            autoFocus={hasKeyboard()}
-            value={draft.text}
-            onChange={text => change({ text })}
-          />
-          <Why lesson="question" text="What is a good question?" />
-          <FoldedFields draft={draft} onChange={change} />
-        </div>
-        {!bet.isOfOthers && (
+      <FormProblem value={problem ?? refused}>
+        <div className="mt-1 space-y-7">
           <div>
-            <h2 className={HEADING}>{t('How likely is it?')}</h2>
-            <NumbersField
-              whose={t('Your')}
-              outcomes={draft.outcomes}
-              numbers={draft.numbers}
-              onChange={numbers => change({ numbers })}
+            <ClaimInput
+              autoFocus={hasKeyboard()}
+              value={draft.text}
+              onChange={text => change({ text })}
             />
-            <Certainty numbers={draft.numbers.map(n => n.probability.toNumber())} />
-            <div className="flex flex-wrap gap-x-6">
-              <Why lesson="find" text="How do I find my number?" />
-              {isBet && <Why lesson="honest" text="Can I win more with another number?" />}
-            </div>
+            <Why lesson="question" text="What is a good question?" />
+            <FoldedFields draft={draft} onChange={change} />
           </div>
-        )}
-        {withoutMouse && (
-          <PeopleField
-            label={t('Who bets with you? (optional)')}
-            known={known}
-            chosen={people}
-            isFull={people.length >= MAX_OTHERS}
-            onChange={people => changeBet({ people })}
+          {!bet.isOfOthers && (
+            <div>
+              <h2 className={HEADING}>{t('How likely is it?')}</h2>
+              <NumbersField
+                whose={t('Your')}
+                outcomes={draft.outcomes}
+                numbers={draft.numbers}
+                onChange={numbers => change({ numbers })}
+              />
+              <Certainty numbers={draft.numbers.map(n => n.probability.toNumber())} />
+              <div className="flex flex-wrap gap-x-6">
+                <Why lesson="find" text="How do I find my number?" />
+                {isBet && <Why lesson="honest" text="Can I win more with another number?" />}
+              </div>
+            </div>
+          )}
+          {withoutMouse && (
+            <PeopleField
+              label={t('Who bets with you? (optional)')}
+              known={known}
+              chosen={people}
+              isFull={people.length >= MAX_OTHERS}
+              onChange={people => changeBet({ people })}
+            />
+          )}
+          {!bet.isOfOthers && (
+            <TextArea
+              at="note"
+              label={t('Why do you think so?')}
+              optional
+              value={draft.note}
+              onChange={note => change({ note })}
+            />
+          )}
+          {(isBet || isBetween) && <StakeFields bet={bet} stakes={stakes} onChange={changeBet} />}
+          <ExpectedField draft={draft} onChange={change} />
+          <MadeField
+            isOfAll={(isBet || isBetween) && guests.length === people.length}
+            value={draft.madeOn}
+            onChange={madeOn => change({ madeOn })}
           />
-        )}
-        {!bet.isOfOthers && (
-          <TextArea
-            label={t('Why do you think so?')}
-            optional
-            value={draft.note}
-            onChange={note => change({ note })}
-          />
-        )}
-        {(isBet || isBetween) && <StakeFields bet={bet} stakes={stakes} onChange={changeBet} />}
-        <ExpectedField draft={draft} onChange={change} />
-        <MadeField
-          isOfAll={(isBet || isBetween) && guests.length === people.length}
-          value={draft.madeOn}
-          onChange={madeOn => change({ madeOn })}
-        />
-        {draft.madeOn !== undefined && isBet && guests.length < people.length && (
+          {draft.madeOn !== undefined && isBet && guests.length < people.length && (
+            <p className="text-sm wrap-anywhere text-gray-700">
+              {t(
+                'Only your number is from that day. The wager starts when {names} have answered. Was it made on that day too? Then add them as guests by name: with a link, they can take it over later.',
+                { names: listOf(people.filter(p => !guests.includes(p)).map(p => p.name)) }
+              )}
+            </p>
+          )}
+          {isBet && (
+            <GroupsOfBet
+              bet={bet}
+              {...{ groups, fitting, seenBy }}
+              onChange={groups => changeBet({ groups })}
+            />
+          )}
+          {(problem || error) && <ErrorText>{problem?.message ?? error}</ErrorText>}
+          {earlier && (
+            <SavedBefore id={earlier}>
+              {t('Your first try was saved, without your last changes.')}
+            </SavedBefore>
+          )}
           <p className="text-sm wrap-anywhere text-gray-700">
-            {t(
-              'Only your number is from that day. The wager starts when {names} have answered. Was it made on that day too? Then add them as guests by name: with a link, they can take it over later.',
-              { names: listOf(people.filter(p => !guests.includes(p)).map(p => p.name)) }
-            )}
+            {plan === 'prediction'
+              ? t(
+                  'Nobody is chosen, so this is a prediction just for you. You can still bet on it later.'
+                )
+              : isBetween
+                ? t('Next, you enter what {names} say, one after the other.', {
+                    names: listOf(people.map(p => p.name)),
+                  })
+                : !isBet
+                  ? ''
+                  : guests.length > 0
+                    ? t(
+                        'Next, you enter what {names} say. Until then, your number and your amount stay hidden.',
+                        { names: listOf(guests.map(p => p.name)) }
+                      )
+                    : t('Nobody sees your number before the others have said theirs.')}
           </p>
-        )}
-        {isBet && (
-          <GroupsOfBet
-            bet={bet}
-            {...{ groups, fitting, seenBy }}
-            onChange={groups => changeBet({ groups })}
-          />
-        )}
-        {(problem || error) && <ErrorText>{problem || error}</ErrorText>}
-        {earlier && (
-          <SavedBefore id={earlier}>
-            {t('Your first try was saved, without your last changes.')}
-          </SavedBefore>
-        )}
-        <p className="text-sm wrap-anywhere text-gray-700">
-          {plan === 'prediction'
-            ? t(
-                'Nobody is chosen, so this is a prediction just for you. You can still bet on it later.'
-              )
-            : isBetween
-              ? t('Next, you enter what {names} say, one after the other.', {
-                  names: listOf(people.map(p => p.name)),
-                })
-              : !isBet
-                ? ''
-                : guests.length > 0
-                  ? t(
-                      'Next, you enter what {names} say. Until then, your number and your amount stay hidden.',
-                      { names: listOf(guests.map(p => p.name)) }
-                    )
-                  : t('Nobody sees your number before the others have said theirs.')}
-        </p>
-      </div>
+        </div>
+      </FormProblem>
     </Split>
   )
 }

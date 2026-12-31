@@ -49,7 +49,7 @@ export function useNewPrediction({
     isForDevice.current ||= waiting !== null || offline || isTooLong || isOnDevice(draft.key)
     if (isForDevice.current) keep(owner, draft)
   }, [offline, isChanged, owner, name, draft])
-  const { busy, error, run } = useRequest()
+  const { busy, problem, error, run } = useRequest()
   const isOpen = useIsOpen()
   /** The claim of an earlier try, whose answer was lost */
   const [earlier, setEarlier] = useState<string | null>(null)
@@ -95,5 +95,5 @@ export function useNewPrediction({
       }
       onSaved(saved)
     })
-  return { draft, change, busy, error, earlier, save }
+  return { draft, change, busy, problem, error, earlier, save }
 }

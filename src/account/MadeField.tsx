@@ -34,6 +34,7 @@ export default function MadeField({
   }
   return (
     <DayField
+      at="day"
       label={isOfAll ? t('Day of the wager') : t('Day of your number')}
       hint={t(
         'It counts from this day on. Whoever sees it also sees when you have entered it, as nobody can check the day.'

@@ -29,7 +29,7 @@ export function useSaving({
   /** For a list that is out of date. The form shows the error itself. */
   onRefused?: (error: ApiError) => void
 }) {
-  const { busy, error, run } = useRequest()
+  const { busy, problem, error, run } = useRequest()
   const isOpen = useIsOpen()
   const send = (change: ClaimChange) =>
     void run(async () => {
@@ -43,5 +43,5 @@ export function useSaving({
       if (result.kind === 'saved') onSaved(result.claim, isOpen())
       else onNotSaved(result.kind, isOpen())
     })
-  return { busy, error, send }
+  return { busy, problem, error, send }
 }

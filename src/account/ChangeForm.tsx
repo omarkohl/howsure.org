@@ -67,14 +67,16 @@ export default function ChangeForm({
   onReload: (claim: Claim) => void
 }) {
   const { draft, change, clear, goOnWith } = useDraft(`change.${claim.id}`, () => draftOf(claim))
-  const { busy, error, run } = useRequest()
+  const { busy, problem, error, run } = useRequest()
   const isOpen = useIsOpen()
   const withKey = useTryKey()
   const proposed = textOf(claim, draft)
   const isDifferent = differencesOf(claim, proposed).length > 0
   const send = async () => {
-    if (!proposed.text) throw invalid(t('Write down the claim.'))
-    if (proposed.outcomes.some(o => !o.label)) throw invalid(t('Each outcome needs a name.'))
+    if (!proposed.text) throw invalid(t('Write down the claim.'), 'text')
+    if (proposed.outcomes.some(o => !o.label)) {
+      throw invalid(t('Each outcome needs a name.'), 'outcomes')
+    }
     if (!isDifferent) throw invalid(t('Nothing is different yet.'))
     const saved = await orPresentState(
       claim,
@@ -95,6 +97,7 @@ export default function ChangeForm({
       claim={claim}
       withoutConnection={t('You can only propose something with one.')}
       busy={busy}
+      problem={problem}
       error={error}
       onSubmit={() => void run(send)}
       onCancel={() => {

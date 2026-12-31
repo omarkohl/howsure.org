@@ -1,3 +1,4 @@
+import { FormProblem, type Problem } from '../../ui/problem'
 import Decimal from 'decimal.js'
 import { useState, type ReactNode } from 'react'
 import { t } from '../../i18n'
@@ -56,7 +57,7 @@ export default function PassDevice({
   const [said, setSaid] = useState<Record<string, GuestBet>>({})
   /** Who answers themselves */
   const [apart, setApart] = useState<string[]>([])
-  const [problem, setProblem] = useState('')
+  const [problem, setProblem] = useState<Problem | null>(null)
   const [index, setIndex] = useState(0)
   const guest = guests[index]
   const isLast = index === guests.length - 1
@@ -69,13 +70,15 @@ export default function PassDevice({
   const isApart = apart.includes(guest.key)
   const change = (what: Partial<GuestBet>) => setSaid({ ...said, [guest.key]: { ...bet, ...what } })
   const next = () => {
-    if (!isApart && bet.maxBet.lessThan('0.01')) return setProblem(t('Say how much is at stake.'))
+    if (!isApart && bet.maxBet.lessThan('0.01')) {
+      return setProblem({ field: 'amount', message: t('Say how much is at stake.') })
+    }
     const email = bet.email?.trim()
     const wrong = email
       ? problemOfInvitation({ kind: 'email', text: email, name: guest.name })
       : null
-    if (wrong) return setProblem(wrong)
-    setProblem('')
+    if (wrong) return setProblem({ ...wrong, field: 'email' })
+    setProblem(null)
     const all = { ...said, [guest.key]: bet }
     setSaid(all)
     if (isLast) {
@@ -154,7 +157,7 @@ export default function PassDevice({
             ]}
             value={isApart ? 'guest' : 'user'}
             onChange={who => {
-              setProblem('')
+              setProblem(null)
               setApart([
                 ...apart.filter(key => key !== guest.key),
                 ...(who === 'guest' ? [guest.key] : []),
@@ -185,54 +188,57 @@ export default function PassDevice({
         </p>
       )}
       {children}
-      <div className="mt-6 space-y-7">
-        {!isApart && (
-          <>
-            <div>
-              <h2 className="font-semibold text-gray-900">{t('How likely is it?')}</h2>
-              <NumbersField
-                whose={t('{name}’s', { name: guest.name })}
-                outcomes={outcomes}
-                numbers={bet.numbers}
-                onChange={numbers => change({ numbers })}
-              />
-            </div>
-            <section aria-label={t('What is at stake?')} className="space-y-3">
-              <h2 className="font-semibold text-gray-900">{t('What is at stake?')}</h2>
-              <AmountPicker
-                maxBet={bet.maxBet}
-                stakes={stakes}
-                isUnitFixed
-                onChange={({ maxBet }) => maxBet && change({ maxBet })}
-              />
-              <p className="text-sm text-gray-600">
-                {t('Everyone chooses an amount. The lowest one counts for everybody.')}
-              </p>
-            </section>
-          </>
-        )}
-        {!isInvited && (
-          <TextField
-            label={t('Email address of {name}', { name: guest.name })}
-            optional
-            hint={
-              isApart
-                ? t('We send the link there. You can also send it yourself.')
-                : t(
-                    'We send a link with which {name} can join later. You can also send it yourself, or leave it.',
-                    { name: guest.name }
-                  )
-            }
-            type="email"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={bet.email ?? ''}
-            onChange={email => change({ email })}
-          />
-        )}
-        {(problem || error) && <ErrorText>{problem || error}</ErrorText>}
-      </div>
+      <FormProblem value={problem}>
+        <div className="mt-6 space-y-7">
+          {!isApart && (
+            <>
+              <div>
+                <h2 className="font-semibold text-gray-900">{t('How likely is it?')}</h2>
+                <NumbersField
+                  whose={t('{name}’s', { name: guest.name })}
+                  outcomes={outcomes}
+                  numbers={bet.numbers}
+                  onChange={numbers => change({ numbers })}
+                />
+              </div>
+              <section aria-label={t('What is at stake?')} className="space-y-3">
+                <h2 className="font-semibold text-gray-900">{t('What is at stake?')}</h2>
+                <AmountPicker
+                  maxBet={bet.maxBet}
+                  stakes={stakes}
+                  isUnitFixed
+                  onChange={({ maxBet }) => maxBet && change({ maxBet })}
+                />
+                <p className="text-sm text-gray-600">
+                  {t('Everyone chooses an amount. The lowest one counts for everybody.')}
+                </p>
+              </section>
+            </>
+          )}
+          {!isInvited && (
+            <TextField
+              at="email"
+              label={t('Email address of {name}', { name: guest.name })}
+              optional
+              hint={
+                isApart
+                  ? t('We send the link there. You can also send it yourself.')
+                  : t(
+                      'We send a link with which {name} can join later. You can also send it yourself, or leave it.',
+                      { name: guest.name }
+                    )
+              }
+              type="email"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={bet.email ?? ''}
+              onChange={email => change({ email })}
+            />
+          )}
+          {(problem || error) && <ErrorText>{problem?.message ?? error}</ErrorText>}
+        </div>
+      </FormProblem>
     </Split>
   )
 }

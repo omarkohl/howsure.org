@@ -1,3 +1,4 @@
+import { FormProblem, type Problem } from '../ui/problem'
 import type Decimal from 'decimal.js'
 import DayField from './DayField'
 import { useState } from 'react'
@@ -86,6 +87,7 @@ function QuickForm({
     fitting,
     seenBy,
     busy,
+    problem: refused,
     error,
     earlier,
     send,
@@ -103,17 +105,21 @@ function QuickForm({
   const fitsColumns = useFitsColumns()
   // On a phone, one field leaves room for the list below
   const [wasUsed, setWasUsed] = useState(!isEmpty(draft))
-  const [problem, setProblem] = useState('')
+  const [problem, setProblem] = useState<Problem | null>(null)
   const isOpen = fitsColumns || wasUsed
   const isBet = people.length > 0
   const numbersOf = (key: string) => numbersFor(draft.outcomes, bet.guestBets[key]?.numbers ?? [])
   const setNumber = (value: Decimal) => change({ numbers: setFirstOfTwo(draft.numbers, value) })
 
   const submit = () => {
-    setProblem('')
+    setProblem(null)
     if (!isBet) return send()
-    if (!draft.text.trim()) return setProblem(t('Say what the wager is about.'))
-    if (bet.maxBet.lessThan('0.01')) return setProblem(t('Say how much is at stake.'))
+    if (!draft.text.trim()) {
+      return setProblem({ field: 'text', message: t('Say what the wager is about.') })
+    }
+    if (bet.maxBet.lessThan('0.01')) {
+      return setProblem({ field: 'amount', message: t('Say how much is at stake.') })
+    }
     // Here everybody sees what is typed, so one amount for all is enough
     const guestBets: Record<string, GuestBet> = Object.fromEntries(
       guests.map(({ key }) => [key, { numbers: numbersOf(key), maxBet: bet.maxBet }])
@@ -135,109 +141,112 @@ function QuickForm({
           }}
           className="space-y-4"
         >
-          <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
-            <TextField
-              label={t('What do you think will happen?')}
-              placeholder={t('It will snow on New Year’s Eve')}
-              autoFocus={isNext}
-              autoComplete="off"
-              enterKeyHint="next"
-              wide
-              value={draft.text}
-              onChange={text => change({ text })}
-            />
-            {isOpen && (
-              <QuickPercent
-                label={t('How likely is it?')}
-                name={t('How likely is it, in percent?')}
-                value={draft.numbers[0].probability}
-                onChange={setNumber}
+          <FormProblem value={problem ?? refused}>
+            <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
+              <TextField
+                at="text"
+                label={t('What do you think will happen?')}
+                placeholder={t('It will snow on New Year’s Eve')}
+                autoFocus={isNext}
+                autoComplete="off"
+                enterKeyHint="next"
+                wide
+                value={draft.text}
+                onChange={text => change({ text })}
               />
-            )}
-          </div>
-          {isOpen && (
-            <>
-              <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
-                <PeopleField
-                  label={t('Who bets with you? (optional)')}
-                  known={known}
-                  chosen={people}
-                  isFull={people.length >= MAX_OTHERS}
-                  onChange={people => changeBet({ people, groups: null })}
+              {isOpen && (
+                <QuickPercent
+                  label={t('How likely is it?')}
+                  name={t('How likely is it, in percent?')}
+                  value={draft.numbers[0].probability}
+                  onChange={setNumber}
                 />
-                <DayField
-                  label={t('Result expected')}
-                  optional
-                  wide
-                  withSteps={false}
-                  value={draft.expectedOn}
-                  onChange={expectedOn => change({ expectedOn })}
-                />
-              </div>
-              {isBet && (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {guests.map(({ key, name }) => (
-                    <QuickPercent
-                      key={key}
-                      label={t('What does {name} say?', { name })}
-                      name={t('How likely is it for {name}, in percent?', { name })}
-                      value={numbersOf(key)[0].probability}
-                      onChange={value =>
-                        changeBet({
-                          guestBets: {
-                            ...bet.guestBets,
-                            [key]: {
-                              numbers: setFirstOfTwo(numbersOf(key), value),
-                              maxBet: bet.maxBet,
-                            },
-                          },
-                        })
-                      }
-                    />
-                  ))}
-                  <div className="col-span-full">
-                    <AmountField
-                      label={
-                        guests.length === people.length
-                          ? t('Everyone bets at most')
-                          : t('You bet at most')
-                      }
-                      maxBet={bet.maxBet}
-                      stakes={stakes}
-                      onChange={changeBet}
-                    />
-                  </div>
+              )}
+            </div>
+            {isOpen && (
+              <>
+                <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
+                  <PeopleField
+                    label={t('Who bets with you? (optional)')}
+                    known={known}
+                    chosen={people}
+                    isFull={people.length >= MAX_OTHERS}
+                    onChange={people => changeBet({ people, groups: null })}
+                  />
+                  <DayField
+                    label={t('Result expected')}
+                    optional
+                    wide
+                    withSteps={false}
+                    value={draft.expectedOn}
+                    onChange={expectedOn => change({ expectedOn })}
+                  />
                 </div>
-              )}
-              {isBet && (
-                <GroupsOfBet
-                  bet={bet}
-                  {...{ groups, fitting, seenBy }}
-                  onChange={groups => changeBet({ groups })}
-                />
-              )}
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-700">
-                <Button submit look="primary">
-                  {busy ? t('Saving…') : !isBet ? t('Save prediction') : t('Create wager')}
-                </Button>
-                <Link to="new" suffix={isEmpty(draft) ? '' : hashOfDraft(draft.key)}>
-                  {t('More fields')}
-                </Link>
-                {!isBet && <Link to="elicit">{t('Not sure how likely? Find out')}</Link>}
-              </div>
-            </>
-          )}
-          {(problem || error) && <ErrorText>{problem || error}</ErrorText>}
-          {earlier && (
-            <SavedBefore id={earlier}>
-              {t('Your first try was saved, without your last changes.')}
-            </SavedBefore>
-          )}
-          {isOpen && offline && (
-            <p className="text-sm text-gray-700">
-              {t('No connection: save it anyway. It is sent when the connection is back.')}
-            </p>
-          )}
+                {isBet && (
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {guests.map(({ key, name }) => (
+                      <QuickPercent
+                        key={key}
+                        label={t('What does {name} say?', { name })}
+                        name={t('How likely is it for {name}, in percent?', { name })}
+                        value={numbersOf(key)[0].probability}
+                        onChange={value =>
+                          changeBet({
+                            guestBets: {
+                              ...bet.guestBets,
+                              [key]: {
+                                numbers: setFirstOfTwo(numbersOf(key), value),
+                                maxBet: bet.maxBet,
+                              },
+                            },
+                          })
+                        }
+                      />
+                    ))}
+                    <div className="col-span-full">
+                      <AmountField
+                        label={
+                          guests.length === people.length
+                            ? t('Everyone bets at most')
+                            : t('You bet at most')
+                        }
+                        maxBet={bet.maxBet}
+                        stakes={stakes}
+                        onChange={changeBet}
+                      />
+                    </div>
+                  </div>
+                )}
+                {isBet && (
+                  <GroupsOfBet
+                    bet={bet}
+                    {...{ groups, fitting, seenBy }}
+                    onChange={groups => changeBet({ groups })}
+                  />
+                )}
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-700">
+                  <Button submit look="primary">
+                    {busy ? t('Saving…') : !isBet ? t('Save prediction') : t('Create wager')}
+                  </Button>
+                  <Link to="new" suffix={isEmpty(draft) ? '' : hashOfDraft(draft.key)}>
+                    {t('More fields')}
+                  </Link>
+                  {!isBet && <Link to="elicit">{t('Not sure how likely? Find out')}</Link>}
+                </div>
+              </>
+            )}
+            {(problem || error) && <ErrorText>{problem?.message ?? error}</ErrorText>}
+            {earlier && (
+              <SavedBefore id={earlier}>
+                {t('Your first try was saved, without your last changes.')}
+              </SavedBefore>
+            )}
+            {isOpen && offline && (
+              <p className="text-sm text-gray-700">
+                {t('No connection: save it anyway. It is sent when the connection is back.')}
+              </p>
+            )}
+          </FormProblem>
         </form>
       </FormCard>
       <SavedHere saved={saved} />

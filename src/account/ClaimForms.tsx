@@ -1,3 +1,4 @@
+import { FormProblem, type Problem } from '../ui/problem'
 import { useContext, useId, type KeyboardEvent, type ReactNode } from 'react'
 import { t } from '../i18n'
 import Split from '../ui/Split'
@@ -137,6 +138,7 @@ export function EditForm(props: FormProps) {
             onChange={numbers => change({ numbers })}
           />
           <TextArea
+            at="note"
             label={t('Why?')}
             optional
             value={draft.note}
@@ -182,7 +184,7 @@ export function ClaimForm({
     /** Can keep the form open: then it throws what the user has to read */
     onConflict?: (key: string) => Promise<void>
   }) {
-  const { busy, error, send } = useSaving({ clear, onSaved, onNotSaved, onConflict })
+  const { busy, problem, error, send } = useSaving({ clear, onSaved, onNotSaved, onConflict })
   return (
     <FormPage
       {...page}
@@ -190,6 +192,7 @@ export function ClaimForm({
         'Save it anyway: it waits on this device and is sent when there is a connection.'
       )}
       busy={busy}
+      problem={problem}
       error={error}
       onSubmit={() => send(change)}
       onCancel={() => {
@@ -213,6 +216,7 @@ export function FormPage({
   withoutConnection,
   busy,
   error,
+  problem = null,
   onSubmit,
   onCancel,
   children,
@@ -224,6 +228,8 @@ export function FormPage({
   withoutConnection: string
   busy: boolean
   error: string | null
+  /** To show the error also at its field */
+  problem?: Problem | null
   onSubmit: () => void
   onCancel: () => void
 }) {
@@ -269,11 +275,13 @@ export function FormPage({
       >
         {title}
       </h1>
-      <div className="mt-3 space-y-6">
-        <OfflineNote checksFirst>{withoutConnection}</OfflineNote>
-        {children}
-        {error && <ErrorText>{error}</ErrorText>}
-      </div>
+      <FormProblem value={problem}>
+        <div className="mt-3 space-y-6">
+          <OfflineNote checksFirst>{withoutConnection}</OfflineNote>
+          {children}
+          {error && <ErrorText>{error}</ErrorText>}
+        </div>
+      </FormProblem>
     </Split>
   )
 }

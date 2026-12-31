@@ -1,3 +1,4 @@
+import { FormProblem } from '../ui/problem'
 import Trans from '../i18n/Trans'
 import { t, listOf } from '../i18n'
 import { useId, useState, type FormEvent } from 'react'
@@ -153,6 +154,8 @@ function SaveForm({
   const changes = changesBy(before, wager)
   const happened = wager.outcomes.find(o => o.id === wager.resolvedOutcomeId)
 
+  const dayProblem = asked ? problemOfDays(draft) : null
+
   const save = (event: FormEvent) => {
     event.preventDefault()
     setAsked(true)
@@ -202,6 +205,7 @@ function SaveForm({
           </Choice>
         </div>
       </fieldset>
+      {asked && you === undefined && <p className={AT_FIELD}>{t('Choose which one you are.')}</p>}
       {wagers.error && (
         <div className="space-y-3">
           <ErrorText>{wagers.error}</ErrorText>
@@ -239,30 +243,33 @@ function SaveForm({
           </p>
         </section>
       )}
-      <MadeField isOfAll value={draft.madeOn} onChange={madeOn => change({ madeOn })} />
-      {happened && (
-        <section aria-label={t('Result')} className="space-y-2">
-          <p className="text-sm wrap-anywhere text-gray-700">
-            <Trans
-              text={
-                you === null
-                  ? 'The result {name} is saved too.'
-                  : isKnownBefore(draft)
-                    ? 'The result {name} is saved too. It counts for the wager, but not for your own score, as it was known before your numbers.'
-                    : 'The result {name} is saved too. It counts for the wager and for your own score.'
-              }
-              name={<strong>{happened.label}</strong>}
+      <FormProblem value={dayProblem}>
+        <MadeField isOfAll value={draft.madeOn} onChange={madeOn => change({ madeOn })} />
+        {happened && (
+          <section aria-label={t('Result')} className="space-y-2">
+            <p className="text-sm wrap-anywhere text-gray-700">
+              <Trans
+                text={
+                  you === null
+                    ? 'The result {name} is saved too.'
+                    : isKnownBefore(draft)
+                      ? 'The result {name} is saved too. It counts for the wager, but not for your own score, as it was known before your numbers.'
+                      : 'The result {name} is saved too. It counts for the wager and for your own score.'
+                }
+                name={<strong>{happened.label}</strong>}
+              />
+            </p>
+            <DayField
+              at="knownOn"
+              label={t('Known since')}
+              max={today()}
+              value={draft.knownOn ?? today()}
+              onChange={knownOn => change({ knownOn })}
             />
-          </p>
-          <DayField
-            label={t('Known since')}
-            max={today()}
-            value={draft.knownOn ?? today()}
-            onChange={knownOn => change({ knownOn })}
-          />
-        </section>
-      )}
-      {asked && problemOfDays(draft) && <ErrorText>{problemOfDays(draft)}</ErrorText>}
+          </section>
+        )}
+      </FormProblem>
+      {dayProblem && <ErrorText>{dayProblem.message}</ErrorText>}
       {asked && you === undefined && <ErrorText>{t('Choose which one you are.')}</ErrorText>}
       {problems.length > 0 && <Problems problems={problems} hash={hash} />}
       {error && <ErrorText>{error}</ErrorText>}
@@ -282,6 +289,8 @@ function SaveForm({
     </form>
   )
 }
+
+const AT_FIELD = 'text-sm text-red-700'
 
 function Choice({
   group,

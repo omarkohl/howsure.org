@@ -28,7 +28,7 @@ export function useNewClaim({
   onDone,
   ...form
 }: Parameters<typeof useNewPrediction>[0] & { onDone: (done: Done) => void }) {
-  const { draft, change, busy, error, earlier, save } = useNewPrediction(form)
+  const { draft, change, busy, problem, error, earlier, save } = useNewPrediction(form)
   const { bet = newBet() } = draft
   const choices = useBet(bet)
   const { people, guests, known, stakes, decided } = choices
@@ -98,6 +98,7 @@ export function useNewClaim({
     ...{ ...choices, draft, change, bet },
     changeBet: (what: Partial<NewBet>) => change({ bet: { ...bet, ...what } }),
     ...{ busy: busy || starting.busy, error: error || starting.error, earlier },
+    problem: problem ?? starting.problem,
     ...{ send, sendAtOnce },
   }
 }

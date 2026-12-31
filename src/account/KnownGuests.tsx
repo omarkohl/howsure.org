@@ -50,6 +50,7 @@ export default function KnownGuests({
         </div>
         {guest && (
           <NumbersField
+            at={`numbers:${id}`}
             whose={t('{name}’s', { name: name ?? '' })}
             outcomes={outcomes}
             numbers={guest.numbers}
@@ -58,6 +59,7 @@ export default function KnownGuests({
         )}
         {guest?.maxBet && (
           <AmountField
+            at={`amount:${id}`}
             label={t('{name} bets at most', { name: name ?? '' })}
             maxBet={guest.maxBet}
             stakes={claim.stakes!}

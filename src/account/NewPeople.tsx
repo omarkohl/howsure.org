@@ -1,7 +1,7 @@
 import { t } from '../i18n'
 import { useRef } from 'react'
 import type { Outcome } from '../domain/wager'
-import { newGuest, type GuestDraft } from './bets'
+import { cleanName, newGuest, type GuestDraft } from './bets'
 import { NumbersField } from './fields'
 import { numbersFor } from './ownNumbers'
 import { Button, TextField } from '../ui'
@@ -48,6 +48,7 @@ export default function NewPeople({
               <div className="flex items-end gap-4">
                 <div className="min-w-0 flex-1">
                   <TextField
+                    at={`name:${cleanName(guest.name)}`}
                     label={t('Name of the new person')}
                     autoFocus={!guest.name}
                     autoComplete="off"
@@ -68,6 +69,7 @@ export default function NewPeople({
                 {guest.name.trim() ? t('How sure is {name}?', { name }) : t('How sure are they?')}
               </p>
               <NumbersField
+                at={`numbers:${cleanName(guest.name)}`}
                 whose={t('{name}’s', { name })}
                 outcomes={outcomes}
                 numbers={numbersFor(outcomes, guest.numbers)}

@@ -25,5 +25,12 @@ export function useRequest() {
   const forgetSilence = () => {
     if (failure?.code === 'offline') setFailure(null)
   }
-  return { busy, error: failure?.message ?? null, code: failure?.code ?? null, run, forgetSilence }
+  return {
+    busy,
+    problem: failure,
+    error: failure?.message ?? null,
+    code: failure?.code ?? null,
+    run,
+    forgetSilence,
+  }
 }

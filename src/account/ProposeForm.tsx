@@ -1,3 +1,4 @@
+import FieldError from '../ui/FieldError'
 import Trans from '../i18n/Trans'
 import { t } from '../i18n'
 import { call } from './api'
@@ -66,7 +67,7 @@ export default function ProposeForm({
     () => ({ outcome: '', day: null, allRounds: false, about: aboutOf(claim) }),
     ({ about }) => about
   )
-  const { busy, error, run } = useRequest()
+  const { busy, problem, error, run } = useRequest()
   const isOpen = useIsOpen()
   const withKey = useTryKey()
 
@@ -78,8 +79,10 @@ export default function ProposeForm({
     allRounds: isLate && draft.outcome !== INVALID && draft.allRounds,
   }
   const send = async () => {
-    if (!draft.outcome) throw invalid(t('Choose what happened.'))
-    if (known.knownOn > today()) throw invalid(t('The day must not be in the future.'))
+    if (!draft.outcome) throw invalid(t('Choose what happened.'), 'outcome')
+    if (known.knownOn > today()) {
+      throw invalid(t('The day must not be in the future.'), 'day')
+    }
     const { id, version } = claim
     const body = { version, kind: 'result' as const, result }
     const saved = await orPresentState(
@@ -104,6 +107,7 @@ export default function ProposeForm({
       claim={claim}
       withoutConnection={t('You can only propose something with one.')}
       busy={busy}
+      problem={problem}
       error={error}
       onSubmit={() => void run(send)}
       onCancel={() => {
@@ -154,6 +158,7 @@ export default function ProposeForm({
           value={draft.outcome}
           onChange={outcome => change({ outcome })}
         />
+        <FieldError at="outcome" />
       </div>
       {draft.day === null ? (
         <p className="text-sm text-gray-700">
@@ -168,6 +173,7 @@ export default function ProposeForm({
         </p>
       ) : (
         <DayField
+          at="day"
           label={t('Known since')}
           hint={t(
             'For the own scores, the numbers count until the end of this day. A wager that started later does not count, unless all agree to it.'

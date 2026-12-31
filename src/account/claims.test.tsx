@@ -274,6 +274,7 @@ describe('a new prediction', () => {
 
     await userEvent.click(button('Save'))
     expect(await screen.findByRole('alert')).toHaveTextContent('The numbers must add up to 100%.')
+    expect(screen.getAllByText('The numbers must add up to 100%.')).toHaveLength(2) // at the field too
     expect(field('Claim')).toHaveValue('Weather')
     await userEvent.click(button('Normalize'))
     expect(number('Yes')).toHaveValue(41.67)

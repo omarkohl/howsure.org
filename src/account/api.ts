@@ -10,9 +10,13 @@ export type ErrorCode = components['schemas']['ErrorCode']
 export class ApiError extends Error {
   readonly code: ErrorCode | 'offline'
 
-  constructor(code: ErrorCode | 'offline', message: string) {
+  /** Of what the browser says itself: the field at which one can change it */
+  readonly field?: string
+
+  constructor(code: ErrorCode | 'offline', message: string, field?: string) {
     super(message)
     this.code = code
+    this.field = field
   }
 }
 

@@ -3,6 +3,7 @@ import { getStakeName, isDiscreteStake } from '../domain/stakes'
 import { t, type Text } from '../i18n'
 import { saveStakes } from '../storage/stakesPreference'
 import Pills from '../ui/Pills'
+import FieldError from '../ui/FieldError'
 import StepButton from '../ui/StepButton'
 import NumberInput from './NumberInput'
 import StakesSelector from './StakesSelector'
@@ -29,6 +30,7 @@ export function AmountField({
   stakes,
   isUnitFixed = false,
   withSteps = false,
+  at = 'amount',
   onChange,
 }: {
   label?: string
@@ -39,6 +41,8 @@ export function AmountField({
   isUnitFixed?: boolean
   /** Buttons that make it a bit more or less */
   withSteps?: boolean
+  /** The name under which the form has a problem with it */
+  at?: string
   onChange: (change: { maxBet?: Decimal; stakes?: string }) => void
 }) {
   const steps = AMOUNT_STEPS.map(({ step, text, name, isExtra }) => (
@@ -71,6 +75,7 @@ export function AmountField({
       ) : (
         <UnitField stakes={stakes} isNarrow={withSteps} onChange={stakes => onChange({ stakes })} />
       )}
+      <FieldError at={at} />
     </div>
   )
 }

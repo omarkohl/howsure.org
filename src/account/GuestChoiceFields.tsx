@@ -1,7 +1,13 @@
 import { t } from '../i18n'
 import { TextField } from '../ui'
 import Select from '../ui/Select'
-import { findGuest, freeName, type GuestChoice, type KnownGuest } from './guestChoice'
+import {
+  findGuest,
+  freeName,
+  problemsOfNewGuests,
+  type GuestChoice,
+  type KnownGuest,
+} from './guestChoice'
 
 /** Which guest somebody in a wager of the calculator is: the user can know several people with the same name. */
 export default function GuestChoiceFields({
@@ -20,6 +26,8 @@ export default function GuestChoiceFields({
   onChange: (choice: GuestChoice) => void
 }) {
   const guest = choice.isNew ? undefined : findGuest(known, choice.name)
+  // The form lists it at its end too. Nobody here is the user, so no place is skipped
+  const [problem] = problemsOfNewGuests([choice], -1, known)
   return (
     <div role="group" aria-label={name} className="space-y-2">
       <div>
@@ -51,6 +59,7 @@ export default function GuestChoiceFields({
           onChange={name => onChange({ isNew: true, name })}
         />
       )}
+      {problem && <p className="text-sm text-red-700">{problem}</p>}
     </div>
   )
 }

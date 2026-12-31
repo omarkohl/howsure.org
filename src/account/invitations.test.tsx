@@ -1057,6 +1057,13 @@ describe('the link of an invitation', () => {
 
     await click('Take part')
     expect(await screen.findByRole('alert')).toHaveTextContent('The amount must be between')
+    // At the field too, as the button is far below it
+    const [atField, atButton] = screen.getAllByText(/^The amount must be between/)
+    expect(atButton).toHaveAttribute('role', 'alert')
+    const amount = number('You bet at most')
+    expect(amount.compareDocumentPosition(atField)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    const note = field('Why do you think so? (optional)')
+    expect(atField.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_PRECEDING)
     await enter(number('Your probability for Yes'), '25')
     await enter(number('You bet at most'), '7.50')
     await userEvent.type(field('Why do you think so? (optional)'), 'Sunny')

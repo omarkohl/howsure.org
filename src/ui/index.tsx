@@ -7,6 +7,7 @@ import {
   type Ref,
 } from 'react'
 import { FIELD, PAGE_WIDTH } from './looks'
+import FieldError from './FieldError'
 import { t } from '../i18n'
 
 export function Page({
@@ -153,6 +154,8 @@ type TextFieldProps = {
   help?: ReactNode
   /** Buttons in the same line, for the same value */
   after?: ReactNode
+  /** The name under which the form has a problem with it */
+  at?: string
   ref?: Ref<HTMLInputElement>
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'id' | 'className'>
 
@@ -165,6 +168,7 @@ export function TextField({
   wide,
   help,
   after,
+  at,
   ...input
 }: TextFieldProps) {
   const id = useId()
@@ -192,6 +196,7 @@ export function TextField({
         />
         {after}
       </div>
+      {at !== undefined && <FieldError at={at} />}
     </div>
   )
 }
@@ -201,11 +206,14 @@ export function TextArea({
   optional = false,
   value,
   onChange,
+  at,
 }: {
   label: string
   optional?: boolean
   value: string
   onChange: (value: string) => void
+  /** The name under which the form has a problem with it */
+  at?: string
 }) {
   const id = useId()
   return (
@@ -220,6 +228,7 @@ export function TextArea({
         onChange={event => onChange(event.target.value)}
         className={`${fieldLook(optional && !value)} mt-1 block field-sizing-content py-2`}
       />
+      {at !== undefined && <FieldError at={at} />}
     </div>
   )
 }
