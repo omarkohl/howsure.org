@@ -20,6 +20,7 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/mail"
+	"github.com/omarkohl/howsure.org/server/internal/push"
 	"github.com/omarkohl/howsure.org/server/internal/reminders"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 	"github.com/omarkohl/howsure.org/server/internal/web"
@@ -114,9 +115,12 @@ func run(ctx context.Context, cfg config, listener net.Listener) error {
 	return errors.Join(err, data.Close())
 }
 
+// runner sends beside the requests until the context ends.
+type runner interface{ Run(context.Context) }
+
 // connect puts the parts together: what answers requests, what is done every hour, and what sends mails
 // at once.
-func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Queue, *auth.Auth, error) {
+func connect(cfg config, data *store.Store) (http.Handler, []job, []runner, *auth.Auth, error) {
 	sender, err := newMailSender(cfg)
 	if err != nil {
 		return nil, nil, nil, nil, err
@@ -127,6 +131,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 	groupInvitations := reminders.NewGroupInvitations(data, sender, cfg.baseURL, time.Now)
 	results := reminders.NewResults(data, sender, cfg.baseURL, time.Now)
 	wagers := claims.New(data, time.Now)
+	pushes := push.New(data, cfg.baseURL, time.Now, nil)
 	jobs := []job{
 		{"reminders", mails.SendDue},
 		{"invitations", invitations.SendDue}, // what is left from a stop or a failure
@@ -149,6 +154,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 		InvitationMails:      invitations,
 		GroupInvitationMails: groupInvitations,
 		ResultMails:          results,
+		Push:                 pushes,
 		BaseURL:              cfg.baseURL,
 		ProxyHeader:          cfg.proxyHeader,
 		Contact:              cfg.contact,
@@ -166,7 +172,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []*reminders.Q
 	default:
 		return nil, nil, nil, nil, fmt.Errorf("built app: %w", err)
 	}
-	return withSecurityHeaders(mux), jobs, []*reminders.Queue{invitations, groupInvitations, results}, logins, nil
+	return withSecurityHeaders(mux), jobs, []runner{invitations, groupInvitations, results, pushes}, logins, nil
 }
 
 // previewOf never fails: the page itself says what is wrong.

@@ -656,6 +656,16 @@ const account = {
   'new notifications': 'notificaciones nuevas',
   'Reminder: your answer is missing': 'Recordatorio: falta tu respuesta',
   '{name} proposes to change who sees the wager': '{name} propone cambiar quién ve la apuesta',
+  'This device gets no notifications any more.': 'Este dispositivo ya no recibe notificaciones.',
+  'This device gets notifications now.': 'Este dispositivo recibe notificaciones ahora.',
+  'Notifications on this device, also while the site is closed':
+    'Notificaciones en este dispositivo, también con el sitio cerrado',
+  'They say who it is from and what waits for you, not the claim. Logging out ends them on this device.':
+    'Dicen de quién viene y qué te espera, no la afirmación. Al cerrar sesión terminan en este dispositivo.',
+  'Your browser blocks notifications from this site. You can change that in its settings.':
+    'Tu navegador bloquea las notificaciones de este sitio. Puedes cambiarlo en sus ajustes.',
+  'This browser cannot get notifications from here. On an iPhone or iPad, first add the site to the home screen.':
+    'Este navegador no puede recibir notificaciones desde aquí. En un iPhone o iPad, añade primero el sitio a la pantalla de inicio.',
 } as const
 
 export default account

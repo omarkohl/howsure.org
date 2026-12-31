@@ -130,6 +130,10 @@ const privacy = {
   'What is on your other devices, as after “Log out on all devices”. To delete it there too, log out on each of them.':
     'O que está nos teus outros dispositivos, como depois de «Terminar sessão em todos os dispositivos». Para o apagar lá também, termina a sessão em cada um.',
   'Who else hears of my visit?': 'Quem mais sabe da minha visita?',
+  'What the app has told you about, and whether you have seen it, as long as what it is about is there.':
+    'O que a aplicação te comunicou e se o viste, enquanto existir aquilo de que se trata.',
+  'If you turn on notifications on a device: the address and the keys with which the service of its browser takes messages for it, until you turn them off or are logged out there. That service, for example of Google, Mozilla or Apple, learns that the site sends you something and when, but cannot read it.':
+    'Se ativares as notificações num dispositivo: o endereço e as chaves com que o serviço do navegador dele aceita mensagens para ele, até as desativares ou a sessão terminar lá. Esse serviço, por exemplo da Google, Mozilla ou Apple, fica a saber que o site te envia algo e quando, mas não o consegue ler.',
   'This site counts its visits with {counter}. It learns which kind of page you open, but never which prediction. It also learns which site you come from, how wide your screen is, your browser and your country.':
     'Este site conta as visitas com {counter}. Fica a saber que tipo de página abres, mas nunca que previsão. Também fica a saber de que site vens, a largura do teu ecrã, o teu navegador e o teu país.',
   'This site does not count its visits.': 'Este site não conta as visitas.',

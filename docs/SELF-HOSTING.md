@@ -202,6 +202,12 @@ container too, put both into one network and use the name of its service instead
 **With `none`, whoever can listen between the two can read the mails, and log in with the codes in them.** So use it only
 on one machine or in a network that is yours alone, and let the relay encrypt what it sends on.
 
+## Notifications on devices
+
+Users can turn on notifications of their browser. There is nothing to set up. The server makes its own key and keeps it
+in the database, so a backup has it too. It needs outgoing HTTPS to the push services of the browsers (Google, Mozilla,
+Apple, Microsoft), and it does not go through a proxy for that. Without it, the list in the app and the mails still work.
+
 ## Backup
 
 Stop the server, copy the folder, start it again. That takes a few seconds; pages that are open say that there

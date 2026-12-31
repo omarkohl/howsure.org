@@ -97,7 +97,10 @@ export default defineConfig({
       workbox: {
         // Deep links such as /wager open the SPA offline too.
         navigateFallback: `${basePath}index.html`,
-        ...(accounts && { navigateFallbackDenylist: [/^\/api\//] }),
+        ...(accounts && {
+          navigateFallbackDenylist: [/^\/api\//],
+          importScripts: ['push-sw.js'], // shows what the server pushes
+        }),
         globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
         globIgnores: ['count.js', 'og-wager.png', 'og-public.png'], // the analytics and previews, of no use offline
       },

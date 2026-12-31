@@ -198,6 +198,8 @@ const server = {
     'Diese Adresse hat für heute genug Mails bekommen. Schick den Link selbst, zum Beispiel in einem Chat.',
   'This person wants no mails from here. Send them the link yourself.':
     'Diese Person möchte keine Mails von hier. Schick ihr den Link selbst.',
+  'This browser cannot get notifications from here.':
+    'Dieser Browser kann von hier keine Benachrichtigungen bekommen.',
 } as const
 
 export default server

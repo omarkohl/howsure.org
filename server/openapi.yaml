@@ -538,6 +538,73 @@ paths:
         '204': { description: Done }
         default: { $ref: '#/components/responses/Error' }
 
+  /push/state:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    post:
+      summary: What a browser subscribes to, and whether this session gets messages there
+      description: A POST, as the endpoint is a secret of the browser, which must not be in an address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint]
+              additionalProperties: false
+              properties:
+                endpoint:
+                  { type: [string, 'null'], description: That of the browser, null if it has none }
+      responses:
+        '200':
+          description: The public key of the server, in base64url, and whether it is on
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [publicKey, isOn]
+                additionalProperties: false
+                properties:
+                  publicKey: { type: string }
+                  isOn: { type: boolean }
+        default: { $ref: '#/components/responses/Error' }
+
+  /push/subscription:
+    parameters:
+      - { $ref: '#/components/parameters/Account' }
+    put:
+      summary: Send notifications to this browser, as long as the session lasts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint, p256dh, auth]
+              additionalProperties: false
+              properties:
+                endpoint: { type: string, description: 'https, at most 1000 characters' }
+                p256dh: { type: string, description: 'The public key of the browser, in base64url' }
+                auth: { type: string, description: 'Its secret, in base64url' }
+      responses:
+        '204': { description: On }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Do not send to this browser any more
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint]
+              additionalProperties: false
+              properties:
+                endpoint: { type: string }
+      responses:
+        '204': { description: Off }
+        default: { $ref: '#/components/responses/Error' }
+
   /claims:
     parameters:
       - { $ref: '#/components/parameters/Account' }

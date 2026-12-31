@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"crypto/ecdh"
 	"encoding/json"
 	"errors"
 	"io"
@@ -21,6 +22,7 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/groups"
 	"github.com/omarkohl/howsure.org/server/internal/mail"
+	"github.com/omarkohl/howsure.org/server/internal/push"
 	"github.com/omarkohl/howsure.org/server/internal/reminders"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 	"github.com/omarkohl/howsure.org/server/internal/store/storetest"
@@ -28,11 +30,15 @@ import (
 
 // site is a running server with a clock and a mailbox that the test controls.
 type site struct {
-	t     *testing.T
-	url   string
-	db    string
-	store *store.Store
-	auth  *auth.Auth
+	push *push.Service
+	// pushed are the messages to browsers, as "endpoint: body"
+	pushed    []string
+	pushError error
+	t         *testing.T
+	url       string
+	db        string
+	store     *store.Store
+	auth      *auth.Auth
 	// These send only when a test says so
 	invitationMails, groupInvitationMails, resultMails *reminders.Queue
 
@@ -69,6 +75,8 @@ func newSite(t *testing.T, change ...func(*Config)) *site {
 	cfg.GroupInvitationMails = s.groupInvitationMails
 	s.resultMails = reminders.NewResults(s.store, s, cfg.BaseURL, s.time)
 	cfg.ResultMails = s.resultMails
+	s.push = push.New(s.store, cfg.BaseURL, s.time, s.deliver)
+	cfg.Push = s.push
 	server.Config.Handler = New(cfg)
 	server.Start()
 	t.Cleanup(server.Close)
@@ -86,6 +94,14 @@ func (s *site) wait(d time.Duration) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.now = s.now.Add(d)
+}
+
+// deliver takes the place of the push services.
+func (s *site) deliver(_ context.Context, to push.Subscription, message []byte, _ *ecdh.PrivateKey, _ string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.pushed = append(s.pushed, to.Endpoint+": "+string(message))
+	return s.pushError
 }
 
 // Send makes the site a mail.Sender.

@@ -209,6 +209,16 @@ export default function PrivacyPage() {
           <li>
             {t('If you ask for a mail but never log in, your address is deleted after a day.')}
           </li>
+          <li>
+            {t(
+              'What the app has told you about, and whether you have seen it, as long as what it is about is there.'
+            )}
+          </li>
+          <li>
+            {t(
+              'If you turn on notifications on a device: the address and the keys with which the service of its browser takes messages for it, until you turn them off or are logged out there. That service, for example of Google, Mozilla or Apple, learns that the site sends you something and when, but cannot read it.'
+            )}
+          </li>
         </ul>
         <p>
           {t(

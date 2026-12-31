@@ -8,6 +8,13 @@ import { expect, test } from './helpers/test'
 const ORANGE =
   '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABQb/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCuAkTb/9k='
 
+/** What a browser gives out for push messages, with the keys of the example of RFC 8291. Nothing is sent there. */
+const DEVICE = {
+  endpoint: 'https://push.example/contract',
+  p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
+  auth: 'BTBZMqHH6r4Tts7J_aSIgg',
+}
+
 test('the server answers every request as in openapi.yaml', async ({
   playwright,
   baseURL,
@@ -52,6 +59,9 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', '/unsubscribe/others/unknown')
   await send('GET', '/notifications')
   await send('POST', '/notifications/read', { upTo: 1 })
+  await send('POST', '/push/state', { endpoint: null })
+  await send('PUT', '/push/subscription', DEVICE)
+  await send('DELETE', '/push/subscription', { endpoint: DEVICE.endpoint })
   await send('GET', '/payments')
   await send('GET', '/people')
   await send('GET', '/blocks')
@@ -450,6 +460,9 @@ test('the server answers every request as in openapi.yaml', async ({
   await send('GET', '/me/offline')
   await send('GET', '/notifications')
   await send('POST', '/notifications/read', { upTo: 1 })
+  await send('POST', '/push/state', { endpoint: null })
+  await send('PUT', '/push/subscription', DEVICE)
+  await send('DELETE', '/push/subscription', { endpoint: DEVICE.endpoint })
   for (const method of ['PUT', 'DELETE']) {
     for (const browser of [request, others]) await send(method, received, undefined, browser)
   }

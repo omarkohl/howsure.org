@@ -10,6 +10,7 @@ import UsageSection from './UsageSection'
 import DeleteAccount from './DeleteAccount'
 import ExportButton from './ExportButton'
 import OwnPicture from './OwnPicture'
+import PushSetting from './PushSetting'
 import LogOut from './LogOut'
 import { OfflineNote } from './notes'
 import { asUser, refreshAccount } from './session'
@@ -191,6 +192,7 @@ export default function AccountPage() {
           <MailSetting kind="mailResult" isOn={account.mailResult!} onMessage={setMessage} />
         </Section>
       )}
+      {account.kind === 'in' && <PushSetting onMessage={setMessage} />}
       <UsageSection />
       {account.kind === 'in' && <BlockedPeople />}
       <Section title={t('Log out')}>

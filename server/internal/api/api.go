@@ -12,6 +12,7 @@ import (
 	"github.com/omarkohl/howsure.org/server/internal/auth"
 	"github.com/omarkohl/howsure.org/server/internal/claims"
 	"github.com/omarkohl/howsure.org/server/internal/groups"
+	"github.com/omarkohl/howsure.org/server/internal/push"
 	"github.com/omarkohl/howsure.org/server/internal/reminders"
 	"github.com/omarkohl/howsure.org/server/internal/store"
 )
@@ -27,6 +28,8 @@ type Config struct {
 	Reminders *reminders.Reminders
 	// These have to run, or nothing is sent.
 	InvitationMails, GroupInvitationMails, ResultMails *reminders.Queue
+	// Push has to run too.
+	Push *push.Service
 	// BaseURL is the public origin.
 	BaseURL string
 	// ProxyHeader is the header with the client address that the reverse proxy sets; empty without one.
@@ -93,6 +96,9 @@ func (a *API) routes() map[string]http.HandlerFunc {
 
 		"GET /api/notifications":                                    a.member(a.listNotifications),
 		"POST /api/notifications/read":                              a.member(a.readNotifications),
+		"POST /api/push/state":                                      a.member(a.pushState),
+		"PUT /api/push/subscription":                                a.member(a.subscribePush),
+		"DELETE /api/push/subscription":                             a.member(a.unsubscribePush),
 		"GET /api/tasks":                                            a.member(a.getTasks),
 		"DELETE /api/notices/{id}":                                  a.member(a.closeNotice),
 		"GET /api/claims":                                           a.member(a.listClaims),

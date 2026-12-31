@@ -1362,6 +1362,14 @@ Proposals of a blocked person stay: silence can count as a yes to them.
 `/notifications` lists them and marks them as read (`POST /api/notifications/read`). The menu button has a dot as long as
 there is a new one; an open page asks each minute. They cannot be turned off.
 
+**On devices (Web Push):** `server/internal/push`, without a library (RFC 8030, 8291, 8292). One switch on the Account
+page for each device; the subscription goes with the session (`push_subscriptions`). The key of the server is made at
+first use and kept in `push_key`. Every 10 seconds the server takes what waits (`notifications.push_done_at` null) and
+sends what the list in the app shows as new: once, without retries, not after a day, at most 30 a day for each user. The
+message says who and what kind, never the claim. The server sends only to public IP addresses and follows no redirect,
+since users say where it sends to. `public/push-sw.js` is the part of the service worker that shows it.
+API: `POST /api/push/state`, `PUT` and `DELETE /api/push/subscription`.
+
 Whether the mail of an expected day has gone out is in `reminders`, which also has the link that turns such mails off.
 
 ### Mails and limits

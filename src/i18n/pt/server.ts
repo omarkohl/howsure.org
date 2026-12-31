@@ -194,6 +194,8 @@ const server = {
     'Este endereço já recebeu emails suficientes por hoje. Envia tu a ligação, por exemplo numa conversa.',
   'This person wants no mails from here. Send them the link yourself.':
     'Esta pessoa não quer emails daqui. Envia-lhe tu a ligação.',
+  'This browser cannot get notifications from here.':
+    'Este navegador não pode receber notificações daqui.',
 } as const
 
 export default server
