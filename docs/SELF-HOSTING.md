@@ -305,7 +305,8 @@ has changed.
 ## Site admins
 
 Whoever logs in with an address in `HOWSURE_ADMINS` has the page "Site admin" in the menu. It shows how many accounts,
-wagers and predictions there are (only totals), and helps users who cannot help themselves, as below.
+wagers and predictions there are, how many invitations were accepted and how many accounts are in two or more wagers
+(only totals), and helps users who cannot help themselves, as below.
 
 **Trust an admin as much as yourself.** They can give any account another address, and so log in to it and read all of
 it. The old address gets a notice, but it can be lost, or nobody reads that mailbox any more. For each change, the admin

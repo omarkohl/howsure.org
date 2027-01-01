@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- “Site admin” also shows how many invitations to wagers were accepted, and how many accounts are in two or more wagers
 - New wagers and predictions start with cookies as stakes, not with the currency of the country. A choice that you have
   made stays
 

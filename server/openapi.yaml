@@ -282,7 +282,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [active, total, months]
+                required: [active, total, accepted, returning, months]
                 additionalProperties: false
                 properties:
                   active:
@@ -296,6 +296,12 @@ paths:
                       accounts: { type: integer }
                       wagers: { type: integer }
                       predictions: { type: integer }
+                  accepted:
+                    type: integer
+                    description: Invitations to a wager by which somebody has joined
+                  returning:
+                    type: integer
+                    description: Accounts that take part in two wagers or more
                   months:
                     type: array
                     description: The present one first. They begin and end in UTC.

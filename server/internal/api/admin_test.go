@@ -62,6 +62,10 @@ func TestStatisticsOfTheSite(t *testing.T) {
 	if want := (counts{3, 1, 1}); got.Total != want {
 		t.Errorf("total %+v, want %+v", got.Total, want)
 	}
+	// The one wager has an owner, and one who has accepted the invitation
+	if got.Accepted != 1 || got.Returning != 0 {
+		t.Errorf("accepted %d, returning %d", got.Accepted, got.Returning)
+	}
 	if got.Active != 3 { // omar has come back, and ada is here now
 		t.Errorf("%d active", got.Active)
 	}
@@ -77,6 +81,22 @@ func TestStatisticsOfTheSite(t *testing.T) {
 	s.wait(31 * 24 * time.Hour)
 	if res := ada.send("GET", "/api/admin/statistics", ""); !strings.Contains(res.body, `"active":1,`) {
 		t.Errorf("who was not here for long: %s", res.body)
+	}
+}
+
+func TestStatisticsCountWhoCameBackForAnotherWager(t *testing.T) {
+	s, ada := siteWithAdmin(t)
+	omar, devi, chau := s.user("omar"), s.user("devi"), s.user("chau")
+	s.wagerOf(omar, devi)
+	s.wagerOf(omar, chau)
+
+	res := ada.send("GET", "/api/admin/statistics", "")
+	var got siteStatistics
+	if err := json.Unmarshal([]byte(res.body), &got); err != nil || res.status != 200 {
+		t.Fatalf("%d %s", res.status, res.body)
+	}
+	if got.Accepted != 2 || got.Returning != 1 { // only omar is in both
+		t.Errorf("accepted %d, returning %d", got.Accepted, got.Returning)
 	}
 }
 

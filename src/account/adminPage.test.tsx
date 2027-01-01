@@ -25,6 +25,8 @@ const logInAsAdmin = () => {
   server['GET /api/admin/statistics'] = ok({
     active: 4,
     total: { accounts: 7, wagers: 12, predictions: 30 },
+    accepted: 9,
+    returning: 3,
     months: [
       { month: '2026-12', accounts: 2, wagers: 5, predictions: 9 },
       { month: '2026-11', accounts: 0, wagers: 1, predictions: 3 },
@@ -56,6 +58,8 @@ it('shows only totals', async () => {
   await goByMenu('Site admin')
   await heading('Site admin')
   expect(await screen.findByText(/^4 of 7 accounts were here/)).toBeVisible()
+  expect(screen.getByText('Accepted invitations to wagers: 9')).toBeVisible()
+  expect(screen.getByText('Accounts in two or more wagers: 3')).toBeVisible()
   const rows = screen.getAllByRole('row').map(row => row.textContent)
   expect(rows).toEqual([
     'MonthNew accountsWagersPredictions',

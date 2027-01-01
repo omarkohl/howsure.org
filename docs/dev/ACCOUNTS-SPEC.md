@@ -300,6 +300,7 @@ CREATE INDEX settlements_to ON settlements (to_participant_id);
 - Whoever logs in with an address in `HOWSURE_ADMINS` is one. That is checked with each request, so there is nothing
   about it in the database, and `GET /me` tells the app (`admin`).
 - `/admin` shows totals only: accounts, how many of them were here within 30 days on a device that is still logged in,
+  the accepted invitations to wagers, the accounts that take part in two wagers or more,
   and the accounts, wagers and predictions made in each of the last 12 months (UTC). A claim with a round is a wager. What
   was deleted is not counted; there are no daily totals.
 - A site admin gives an account another address: by its username, as there is no list of users, and with a code that

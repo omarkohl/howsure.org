@@ -10,6 +10,8 @@ const account = {
   'How much the site is used': 'Quanto se usa o site',
   '{active} of {accounts} accounts were here in the last 30 days and are still logged in.':
     '{active} de {accounts} contas estiveram aqui nos últimos 30 dias e ainda têm a sessão iniciada.',
+  'Accepted invitations to wagers: {count}': 'Convites para apostas aceites: {count}',
+  'Accounts in two or more wagers: {count}': 'Contas em duas ou mais apostas: {count}',
   'What was made in each month': 'O que foi criado em cada mês',
   Month: 'Mês',
   'What was deleted does not count any more, also not in earlier months.':

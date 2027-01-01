@@ -49,7 +49,13 @@ const COLUMNS = [
   ['predictions', 'Predictions'],
 ] as const satisfies [string, Text][]
 
-function Statistics({ active, total, months }: ResultOf<'/admin/statistics', 'get'>) {
+function Statistics({
+  active,
+  total,
+  accepted,
+  returning,
+  months,
+}: ResultOf<'/admin/statistics', 'get'>) {
   const month = new Intl.DateTimeFormat(locale(), {
     month: 'long',
     year: 'numeric',
@@ -70,6 +76,10 @@ function Statistics({ active, total, months }: ResultOf<'/admin/statistics', 'ge
           }
         )}
       </p>
+      <ul className="text-gray-700">
+        <li>{t('Accepted invitations to wagers: {count}', { count: accepted })}</li>
+        <li>{t('Accounts in two or more wagers: {count}', { count: returning })}</li>
+      </ul>
       <table className="w-full max-w-lg text-sm text-gray-900">
         <caption className="sr-only">{t('What was made in each month')}</caption>
         <thead>

@@ -46,7 +46,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             {t(
-              'They can choose admins of the site. The app shows these only how many accounts, wagers and predictions there are, not what is in them or whose they are.'
+              'They can choose admins of the site. The app shows these only totals, such as how many accounts, wagers and predictions there are, not what is in them or whose they are.'
             )}
           </li>
           <li>

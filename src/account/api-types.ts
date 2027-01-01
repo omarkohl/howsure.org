@@ -552,6 +552,10 @@ export interface paths {
                 wagers: number
                 predictions: number
               }
+              /** @description Invitations to a wager by which somebody has joined */
+              accepted: number
+              /** @description Accounts that take part in two wagers or more */
+              returning: number
               /** @description The present one first. They begin and end in UTC. */
               months: {
                 month: string

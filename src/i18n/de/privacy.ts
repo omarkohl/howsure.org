@@ -16,8 +16,8 @@ const privacy = {
     'Alles lesen, was der Server speichert, mit den Werkzeugen des Servers oder indem das Programm geändert wird. Dazu gehören private Vorhersagen und E-Mail-Adressen. Schreib also nichts auf, was dort niemand wissen darf.',
   'They can see the mails that the site sends, also the codes to log in, and so log in as you.':
     'Die Mails sehen, die die Website verschickt, auch die Codes zum Anmelden, und sich so als du anmelden.',
-  'They can choose admins of the site. The app shows these only how many accounts, wagers and predictions there are, not what is in them or whose they are.':
-    'Admins der Website bestimmen. Ihnen zeigt die App nur, wie viele Konten, Wetten und Vorhersagen es gibt, nicht was darin steht oder wem sie gehören.',
+  'They can choose admins of the site. The app shows these only totals, such as how many accounts, wagers and predictions there are, not what is in them or whose they are.':
+    'Admins der Website bestimmen. Ihnen zeigt die App nur Gesamtzahlen, zum Beispiel wie viele Konten, Wetten und Vorhersagen es gibt, nicht was darin steht oder wem sie gehören.',
   'An admin can give your account another email address, for example if you have lost your mailbox. Whoever has that address can log in as you and read everything. You are logged out on all devices, and your old address gets a notice. But a mail can get lost. If you are suddenly logged out and cannot log in any more, ask what has happened.':
     'Admins können deinem Konto eine andere E-Mail-Adresse geben, zum Beispiel wenn du dein Postfach verloren hast. Wer diese Adresse hat, kann sich als du anmelden und alles lesen. Du wirst auf allen Geräten abgemeldet, und deine alte Adresse bekommt eine Nachricht. Aber eine Mail kann verloren gehen. Wenn du plötzlich abgemeldet bist und dich nicht mehr anmelden kannst, frag nach, was passiert ist.',
   'An admin can make a member of a group its admin. That does not show the group to them.':

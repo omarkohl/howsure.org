@@ -49,6 +49,9 @@ type monthCounts struct {
 type siteStatistics struct {
 	Active int    `json:"active"`
 	Total  counts `json:"total"`
+	// Accepted invitations to a wager, and accounts in two wagers or more.
+	Accepted  int `json:"accepted"`
+	Returning int `json:"returning"`
 	// Months are the last ones, the present one first.
 	Months []monthCounts `json:"months"`
 }
@@ -59,6 +62,12 @@ func (a *API) getSiteStatistics(w http.ResponseWriter, r *http.Request, _ store.
 	var byMonth map[string]store.Counts
 	if err := a.Store.Read(r.Context(), func(tx *store.Tx) (err error) {
 		if s.Active, err = tx.Active(now.AddDate(0, 0, -activeDays)); err != nil {
+			return err
+		}
+		if s.Accepted, err = tx.Accepted(); err != nil {
+			return err
+		}
+		if s.Returning, err = tx.Returning(); err != nil {
 			return err
 		}
 		byMonth, err = tx.CountsByMonth()
