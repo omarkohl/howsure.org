@@ -7,7 +7,7 @@ truth for intent; this document says how the code behaves. Tool 3 is not built.
 ## The site
 
 One single-page app with path routes (History API); the names live in `src/routeTable.ts` and are
-placeholders. `/` is a small landing page linking the tools, `/wager` is the wager calculator and
+placeholders. `/` is a landing page with the tools, a finished example and predictions to start with (`src/startExamples.ts`), `/wager` is the wager calculator and
 `/elicit` is tool 2. A wager hash (`#v=`, legacy v1, `#faq=`) opened at `/` goes to `/wager` with
 the hash kept. The base path comes from the build variable `BASE_PATH` (default `/`); GitHub
 Pages deep links work because `404.html` is a copy of `index.html`.

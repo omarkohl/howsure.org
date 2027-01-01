@@ -256,6 +256,49 @@ const es: Dictionary = {
   'Put a number on how likely you think something is, by comparing it with a spinner or a draw of balls.':
     'Ponle un número a lo probable que te parece algo, comparándolo con una ruleta o un sorteo de bolas.',
   'Wager Calculator': 'Calculadora de apuestas',
+  'With a free account, everybody enters a hidden number, and you keep your wagers, rankings and statistics.':
+    'Con una cuenta gratuita, cada persona introduce su número en secreto, y conserváis vuestras apuestas, clasificaciones y estadísticas.',
+  'Start with friends': 'Empezar con amigos',
+  'See a finished example': 'Ver un ejemplo terminado',
+  'Try it without an account': 'Probar sin cuenta',
+  'Predictions for 2027': 'Predicciones para 2027',
+  'Pick one, and write down what each of you thinks. Keep the link, and open it again when you know the result.':
+    'Elegid una y anotad lo que piensa cada persona. Guardad el enlace y volved a abrirlo cuando sepáis el resultado.',
+  'It rains on Saturday': 'El sábado llueve',
+  'One of us moves house in 2027': 'Alguien de nosotros se muda en 2027',
+  'One of the people in this wager has a new main address before 1 January 2028.':
+    'Una persona de esta apuesta tiene un nuevo domicilio principal antes del 1 de enero de 2028.',
+  'One of us starts a new job in 2027': 'Alguien de nosotros empieza un trabajo nuevo en 2027',
+  'A new employer, or working for oneself for the first time.':
+    'Una empresa nueva, o trabajar por cuenta propia por primera vez.',
+  'All of us meet at least once in 2027': 'Nos reunimos todos al menos una vez en 2027',
+  'Everyone in this wager is in the same room at the same time.':
+    'Todas las personas de esta apuesta están en la misma sala a la vez.',
+  'One of us visits a new country in 2027': 'Alguien de nosotros visita un país nuevo en 2027',
+  'A country where this person has never been. Changing planes does not count.':
+    'Un país en el que esa persona no ha estado nunca. Hacer escala no cuenta.',
+  'One of us keeps a New Year’s resolution all year':
+    'Alguien de nosotros cumple un propósito de Año Nuevo todo el año',
+  'The resolution is named now, and kept until 31 December 2027.':
+    'El propósito se dice ahora y se cumple hasta el 31 de diciembre de 2027.',
+  'It snows where we live on 24 December 2027': 'Nieva donde vivimos el 24 de diciembre de 2027',
+  'One of us sees snow fall at home, at any time of that day.':
+    'Alguien de nosotros ve nevar en casa a cualquier hora de ese día.',
+  '2027 will be the warmest year on record': '2027 será el año más cálido registrado',
+  'As in the annual report of the Copernicus Climate Change Service, early in 2028.':
+    'Según el informe anual del Servicio de Cambio Climático de Copernicus, a principios de 2028.',
+  'A European team wins the 2027 Women’s World Cup':
+    'Una selección europea gana el Mundial femenino de 2027',
+  'The winner of the final of the FIFA tournament in Brazil.':
+    'La ganadora de la final del torneo de la FIFA en Brasil.',
+  'NASA launches the Artemis III crew in 2027':
+    'La NASA lanza la tripulación de Artemis III en 2027',
+  'The rocket lifts off with astronauts before 1 January 2028.':
+    'El cohete despega con astronautas antes del 1 de enero de 2028.',
+  'One euro is worth more than 1.20 US dollars at the end of 2027':
+    'Un euro vale más de 1,20 dólares estadounidenses al final de 2027',
+  'The reference rate of the European Central Bank on its last working day of 2027.':
+    'El tipo de referencia del Banco Central Europeo en su último día hábil de 2027.',
   'Betting is a tax on bullshit': 'Apostar es un impuesto a las tonterías',
   'Page not found': 'Página no encontrada',
   'There is nothing at this address.': 'No hay nada en esta dirección.',

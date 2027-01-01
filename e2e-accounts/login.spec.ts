@@ -29,6 +29,12 @@ test.describe('Login', () => {
     await expect(page.getByText(address)).toBeVisible()
   })
 
+  test('the start page leads a visitor to the login', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Start with friends' }).click()
+    await expect(page.getByRole('textbox', { name: /mail/i })).toBeVisible()
+  })
+
   test('one can read about accounts and privacy before the login', async ({ page, address }) => {
     await page.setViewportSize({ width: 390, height: 800 })
     await page.goto('/')

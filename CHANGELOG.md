@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The start page for visitors offers to start with friends, shows a finished example, and has ten predictions for 2027
+  that open in the calculator, with cookies as stakes
+
 ## [1.3.0] - 2026-12-31
 
 ### Added

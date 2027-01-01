@@ -41,12 +41,10 @@ import {
 } from './account/shell'
 import StartPage from './account/StartPage'
 import Footer from './components/Footer'
+import Landing from './Landing'
 import ElicitPage from './components/elicit/ElicitPage'
 import { ROUTE_CHANGE_EVENT } from './routeTable'
-import LearnCard from './learn/LearnCard'
 import { Page } from './ui'
-import Face from './ui/Face'
-import Wood from './ui/Wood'
 import {
   claimIdFromPath,
   groupIdFromPath,
@@ -90,71 +88,6 @@ function onRouteChange(sync: () => void): () => void {
     window.removeEventListener('popstate', sync)
     window.removeEventListener(ROUTE_CHANGE_EVENT, sync)
   }
-}
-
-const TOOL =
-  'relative space-y-1 rounded-3xl border border-gray-200 bg-white p-5 focus-within:ring-2 focus-within:ring-blue-500 hover:border-gray-400'
-
-/** The whole card can be clicked, but only the name is the link. */
-const TOOL_LINK =
-  'text-lg font-semibold text-blue-700 underline after:absolute after:inset-0 focus:outline-none'
-
-/** Two friends who see it differently */
-const PAIR = ['Bob', 'Nora'].map(name => ({ key: name, name }))
-
-function Landing() {
-  return (
-    <Page title={t('Betting is a tax on bullshit')} wide>
-      <div className="mt-4 grid items-center gap-x-16 gap-y-8 lg:grid-cols-2">
-        <div
-          aria-hidden="true"
-          className="relative mx-auto aspect-square w-full max-w-72 lg:max-w-md"
-        >
-          <Wood />
-          <Face
-            person={PAIR[0]}
-            className="absolute top-1/2 left-0 size-16 -translate-y-1/2 text-xl"
-          />
-          <Face
-            person={PAIR[1]}
-            className="absolute top-1/2 right-0 size-16 -translate-y-1/2 text-xl"
-          />
-          <p className="absolute inset-0 flex items-center justify-center gap-8 text-xl font-semibold text-gray-900 lg:gap-10 lg:text-3xl">
-            <span>80%</span>
-            <span>45%</span>
-          </p>
-        </div>
-        <div className="space-y-4">
-          <p className="text-lg text-gray-900">
-            {t(
-              'Say how sure you are, bet a little with friends, and find out who sees it more clearly.'
-            )}
-          </p>
-          <ul className="space-y-4">
-            <li className={TOOL}>
-              <Link to="wager" className={TOOL_LINK}>
-                {t('Wager Calculator')}
-              </Link>
-              <p className="text-gray-700">
-                {t('Settle a friendly wager fairly, whatever each side believes.')}
-              </p>
-            </li>
-            <li className={TOOL}>
-              <Link to="elicit" className={TOOL_LINK}>
-                {t('How sure are you?')}
-              </Link>
-              <p className="text-gray-700">
-                {t(
-                  'Put a number on how likely you think something is, by comparing it with a spinner or a draw of balls.'
-                )}
-              </p>
-            </li>
-          </ul>
-          <LearnCard />
-        </div>
-      </div>
-    </Page>
-  )
 }
 
 function NotFound() {
