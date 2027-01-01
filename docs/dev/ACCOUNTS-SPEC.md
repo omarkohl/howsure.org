@@ -765,7 +765,8 @@ that fits. The start page offers one after the other, until the user has read or
 
 **Languages**: English, German, Spanish, French and Portuguese (of Portugal, also for `pt-BR` browsers). The English text is the key, so the type checker finds a missing translation
 (`src/i18n/`). The user chooses in the menu, visitors below the page. Until then it is the first language of the browser that
-the site has, and the currency is that of the country (`domain/localCurrency.ts`). The last choice of language and stakes is in the
+the site has. The stakes are cookies; the question about stakes of "How sure are you?" takes the currency of the country
+(`domain/localCurrency.ts`). The last choice of language and stakes is in the
 profile and counts on all devices (`account/preferences.ts`): a choice that the server has not got yet is newer than the profile.
 The server speaks English; the browser translates its refusals (`server.ts` of each language). Mails are in the language of whoever gets them,
 those with a code in the language of the page (`Accept-Language`).

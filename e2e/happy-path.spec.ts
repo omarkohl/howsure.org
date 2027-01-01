@@ -68,7 +68,7 @@ test.describe('Complete Happy Path', () => {
     await expect(page.getByText(/payout/i).first()).toBeVisible()
 
     // The table shows who wins what
-    await expect(page.getByRole('list', { name: 'Who takes part' })).toContainText('$')
+    await expect(page.getByRole('list', { name: 'Who takes part' })).toContainText('cookies')
 
     // Share the wager
     await page.getByRole('button', { name: /share/i }).first().click()

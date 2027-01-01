@@ -15,6 +15,8 @@ test.describe('Transparency: preview, expected value and calculation details', (
   test('a user can preview every outcome, test honesty and read the calculation', async ({
     page,
   }) => {
+    // The numbers below are money
+    await page.addInitScript(() => localStorage.setItem('howsure.stakes', 'usd'))
     await page.goto('/wager')
 
     const preview = page.getByRole('button', { name: /preview payouts for each outcome/i })

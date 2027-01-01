@@ -305,6 +305,7 @@ describe('a change of a claim without a connection', () => {
   })
 
   it('can make a wager of it', async () => {
+    window.localStorage.setItem('howsure.stakes', 'usd') // to have an amount of 10 to tap
     keepClaim()
     await openOffline()
     await userEvent.click(button('Make it a wager'))

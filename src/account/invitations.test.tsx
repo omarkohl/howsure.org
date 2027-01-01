@@ -232,7 +232,7 @@ describe('inviting', () => {
       {
         key: expect.any(String),
         version: 1,
-        stakes: 'usd',
+        stakes: 'cookies',
         own: { probabilities: [7000, 3000], note: '', maxBet: 1000 },
         guests: [],
         invitations: [
@@ -247,6 +247,7 @@ describe('inviting', () => {
 
   // The page can get this at the same time as the news that the wager waits
   it('says that the link is on its way by mail', async () => {
+    window.localStorage.setItem('howsure.stakes', 'usd') // to have an amount of 10 to tap
     const invited = structuredClone(WAITING)
     invited.waiting!.invitations = [
       {

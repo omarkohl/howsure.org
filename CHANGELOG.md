@@ -11,6 +11,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The start page for visitors offers to start with friends, shows a finished example, and has ten predictions for 2027
   that open in the calculator, with cookies as stakes
 
+### Changed
+
+- New wagers and predictions start with cookies as stakes, not with the currency of the country. A choice that you have
+  made stays
+
 ## [1.3.0] - 2026-12-31
 
 ### Added

@@ -176,7 +176,7 @@ describe('a wager with people who are here', () => {
       {
         key: expect.any(String),
         version: 1,
-        stakes: 'usd',
+        stakes: 'cookies',
         own: { probabilities: [7000, 3000], note: '', maxBet: 1050 },
         guests: [{ name: 'Baani', probabilities: [4000, 6000], maxBet: 500 }],
       },

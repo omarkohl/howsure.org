@@ -98,6 +98,11 @@ async function watch(
     await route.fulfill({ status: 204 })
   })
 
+  // Most tests are about money, which is not what a new user starts with
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('howsure.stakes')) localStorage.setItem('howsure.stakes', 'usd')
+  })
+
   await context.exposeFunction('reportViolation', (violation: string) => {
     cspViolations.push(violation)
   })

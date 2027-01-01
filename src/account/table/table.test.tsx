@@ -288,6 +288,7 @@ describe('a new wager', () => {
   })
 
   it('sends the number of a guest too, whom one gives the device', async () => {
+    window.localStorage.setItem('howsure.stakes', 'usd') // to have an amount of 10 to tap
     const round = 'POST /api/claims/NEW/rounds'
     server[CREATE] = ok({
       ...{ id: 'NEW', text: 'It snows', outcomes: wager('', []).outcomes },

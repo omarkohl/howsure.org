@@ -145,7 +145,7 @@ describe('App - Stakes LocalStorage', () => {
 
     // Open stakes selector (find the button by aria-label)
     const stakesButton = screen.getByRole('button', { name: /^Stakes:/ })
-    expect(stakesButton).toHaveTextContent('USD ($)')
+    expect(stakesButton).toHaveTextContent('Cookies')
     await user.click(stakesButton)
 
     // Select a different currency (Euro) - use findByText pattern that works with HeadlessUI
