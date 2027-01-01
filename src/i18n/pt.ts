@@ -171,6 +171,8 @@ const pt: Dictionary = {
   'Other outcomes': 'Outras respostas',
   'Add your name and your number, then share the link with the others.':
     'Junta o teu nome e o teu número e depois partilha a ligação com os outros.',
+  'After the login, you are back at your invitation.':
+    'Depois de iniciares sessão, voltas ao teu convite.',
   'Other outcomes, details': 'Outras respostas, detalhes',
   'Your first try was saved, without your last changes.':
     'A tua primeira tentativa foi guardada, sem as últimas alterações.',

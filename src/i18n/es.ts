@@ -181,6 +181,8 @@ const es: Dictionary = {
   'Other outcomes': 'Otras opciones',
   'Add your name and your number, then share the link with the others.':
     'Añade tu nombre y tu número y comparte el enlace con los demás.',
+  'After the login, you are back at your invitation.':
+    'Después de iniciar sesión, volverás a tu invitación.',
   'Other outcomes, details': 'Otras opciones, detalles',
   'Your first try was saved, without your last changes.':
     'Tu primer intento se guardó, sin tus últimos cambios.',

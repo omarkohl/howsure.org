@@ -184,6 +184,8 @@ const fr: Dictionary = {
   'Other outcomes': 'Autres options',
   'Add your name and your number, then share the link with the others.':
     'Ajoute ton nom et ton chiffre, puis partage le lien avec les autres.',
+  'After the login, you are back at your invitation.':
+    'Après la connexion, tu reviens à ton invitation.',
   'Other outcomes, details': 'Autres options, détails',
   'Your first try was saved, without your last changes.':
     'Ton premier essai a été enregistré, sans tes derniers changements.',

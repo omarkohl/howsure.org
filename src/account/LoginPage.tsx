@@ -3,7 +3,7 @@ import { t, type Text } from '../i18n'
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import Link from '../Link'
 import { redirect } from '../navigation'
-import { pathFor } from '../routes'
+import { pathFor, routeFromPath } from '../routes'
 import { getAccount, setMe, useAccount } from './account'
 import { ApiError, call } from './api'
 import CodeField from './CodeField'
@@ -183,6 +183,15 @@ export default function LoginPage() {
   )
 }
 
+/** Whether the login is on the way to an invitation, which would else be out of sight */
+function isForInvitation(): boolean {
+  const next = plannedReturn()
+  if (!next) return false
+  const { pathname } = new URL(next.returnTo, window.location.origin)
+  const route = routeFromPath(pathname, import.meta.env.BASE_URL)
+  return route === 'join' || route === 'groupJoin' || route === 'guest'
+}
+
 function Step({
   title,
   onSubmit,
@@ -223,6 +232,11 @@ function AddressStep({
   const problem = error ?? failure
   return (
     <Step title={t('Log in')} onSubmit={send}>
+      {isForInvitation() && (
+        <p className="font-medium text-gray-900">
+          {t('After the login, you are back at your invitation.')}
+        </p>
+      )}
       <p className="text-gray-700">
         <Trans
           text="We send you a mail with a code. You need no password. If you have no account yet, this creates one: see what it stores and {link}."

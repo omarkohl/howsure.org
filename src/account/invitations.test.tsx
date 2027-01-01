@@ -1018,6 +1018,7 @@ describe('the link of an invitation', () => {
     await visit(`/join#${TOKEN}`)
     await userEvent.click(await screen.findByRole('link', { name: 'Log in or create an account' }))
     expect(await heading('Log in')).toBeVisible()
+    expect(screen.getByText('After the login, you are back at your invitation.')).toBeVisible()
     expect(history.state).toMatchObject({ returnTo: `/join#${TOKEN}` })
   })
 

@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - A link to the wager calculator shows its details at once, and asks for your number while somebody has none
+- The login page says that you come back to your invitation
 - **For whoever runs a server:** visits are counted if `HOWSURE_GOATCOUNTER_SITE` is set, also with the published image.
   The build argument `VITE_GOATCOUNTER_SITE` of the image is gone: set the variable instead
 - “Site admin” also shows how many invitations to wagers were accepted, and how many accounts are in two or more wagers
