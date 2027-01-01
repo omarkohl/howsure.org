@@ -178,6 +178,9 @@ const de = {
     'An diesem Tag wirst du daran erinnert, zu sagen, was passiert ist.',
   'Who bets with you?': 'Wer wettet mit dir?',
   'Tap whoever sees it differently': 'Tippe an, wer es anders sieht',
+  'Other outcomes': 'Andere Antworten',
+  'Add your name and your number, then share the link with the others.':
+    'Trag deinen Namen und deine Zahl ein und teile dann den Link mit den anderen.',
   'Other outcomes, details': 'Andere Antworten, Einzelheiten',
   'Your first try was saved, without your last changes.':
     'Dein erster Versuch wurde gespeichert, ohne deine letzten Änderungen.',

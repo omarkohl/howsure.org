@@ -301,6 +301,53 @@ describe('App - Stakes LocalStorage', () => {
     })
   })
 
+  describe('a link from somebody else', () => {
+    const HINT = 'Add your name and your number, then share the link with the others.'
+
+    it('shows its details at once, with the other outcomes still closed', () => {
+      window.history.replaceState(null, '', '#v=2&c=Rain&d=At+noon')
+      render(<App />)
+      expect(screen.getByRole('textbox', { name: /^Details/ })).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Add Outcome', hidden: true })).not.toBeVisible()
+    })
+
+    it('asks for a number while somebody has none', () => {
+      window.history.replaceState(null, '', '#v=2&c=Rain&pn=Bo,&ol=,&pp=80,,,')
+      render(<App />)
+      expect(screen.getByText(HINT)).toBeVisible()
+    })
+
+    it('does not ask once all have one', () => {
+      window.history.replaceState(null, '', '#v=2&c=Rain&pn=Bo,Al&ol=,&pp=80,,40,')
+      render(<App />)
+      expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    })
+
+    it('goes on asking while somebody types, so that the field does not move', async () => {
+      window.history.replaceState(null, '', '#v=2&c=Rain&pn=Bo,Al&ol=,&pp=80,,,')
+      render(<App />)
+      const field = screen.getByRole('spinbutton', { name: 'Al probability for Yes' })
+      await userEvent.type(field, '4')
+      expect(screen.getByText(HINT)).toBeVisible()
+    })
+
+    it('does not ask whoever brings a number from "How sure are you?"', () => {
+      const state = { provenance: '75–85% from elicitation' }
+      window.history.replaceState(state, '', '#v=2&c=Rain&pn=,&ol=,&pp=80,20,,')
+      render(<App />)
+      expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    })
+
+    it.each(['', '#v=2&s=cookies&pn=,&pb=,&ol=,'])(
+      'does not ask whoever starts with an empty calculator (%s)',
+      hash => {
+        window.history.replaceState(null, '', window.location.pathname + hash)
+        render(<App />)
+        expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+      }
+    )
+  })
+
   describe('share', () => {
     const originalShare = navigator.share
     const originalClipboard = navigator.clipboard

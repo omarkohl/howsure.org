@@ -48,6 +48,9 @@ function loadInitialProvenance(wager: Wager): { text: string; numbers: string } 
   return { text: state.provenance, numbers: firstParticipantNumbers(wager) }
 }
 
+const lacksNumbers = ({ participants, predictions }: Wager) =>
+  participants.some(p => !predictions.some(n => n.participantId === p.id && n.touched))
+
 function firstParticipantNumbers(wager: Wager): string {
   const first = wager.participants[0]
   return wager.predictions
@@ -67,8 +70,17 @@ function App() {
   const shouldAutoFocusClaim = !initial.isFromURL
 
   const [wager, setWager] = useState<Wager>(initial.wager)
+  // Details of a link say how to tell who was right, so they show at once. Decided once: a field must not
+  // move while somebody types in it
+  const [hadDetails] = useState(() => initial.wager.details !== '')
   const [provenance] = useState(() => loadInitialProvenance(initial.wager))
   const [provenanceGone, setProvenanceGone] = useState(false)
+  // Somebody has no number in the link. Decided once too. Not for a wager that is still empty, as from the menu of an
+  // account, and not for whoever brings their own number from "How sure are you?"
+  const [isAskedForNumber, setIsAskedForNumber] = useState(
+    () =>
+      initial.isFromURL && initial.wager.claim !== '' && !provenance && lacksNumbers(initial.wager)
+  )
   // It describes those numbers as handed over: the first edit retires it for good, even if
   // they are later typed back to the same values
   if (provenance && !provenanceGone && provenance.numbers !== firstParticipantNumbers(wager)) {
@@ -133,6 +145,7 @@ function App() {
 
   const confirmReset = () => {
     setWager(freshWager())
+    setIsAskedForNumber(false)
     window.location.hash = ''
   }
 
@@ -167,6 +180,15 @@ function App() {
       setToastMessage(t('Could not copy automatically. Copy the URL from the address bar.'))
     }
   }
+
+  const detailsField = (
+    <TextArea
+      label={t('Details')}
+      optional
+      value={details}
+      onChange={details => updateWager({ details })}
+    />
+  )
 
   return (
     <>
@@ -207,9 +229,14 @@ function App() {
               onChange={claim => updateWager({ claim })}
             />
             <Why lesson="question" text="What is a good question?" />
+            {hadDetails && <div className="mt-4">{detailsField}</div>}
             <Fold
-              summary={t('Other outcomes, details')}
-              isNeeded={details !== '' || outcomes.length > 2 || outcomes.some(o => o.touched)}
+              summary={hadDetails ? t('Other outcomes') : t('Other outcomes, details')}
+              isNeeded={
+                (!hadDetails && details !== '') ||
+                outcomes.length > 2 ||
+                outcomes.some(o => o.touched)
+              }
             >
               <fieldset>
                 <legend className="mb-1 text-sm font-medium text-gray-900">{t('Outcomes')}</legend>
@@ -220,12 +247,7 @@ function App() {
                   onPredictionsChange={predictions => updateWager({ predictions })}
                 />
               </fieldset>
-              <TextArea
-                label={t('Details')}
-                optional
-                value={details}
-                onChange={details => updateWager({ details })}
-              />
+              {!hadDetails && detailsField}
             </Fold>
           </section>
 
@@ -242,6 +264,11 @@ function App() {
               <h2 className={HEADING}>{t('Who takes part')}</h2>
               <Why lesson="honest" text="Can I win more with another number?" />
             </div>
+            {isAskedForNumber && resolvedOutcomeId === null && (
+              <p className="mb-2 rounded-2xl bg-blue-50 px-4 py-3 text-gray-900">
+                {t('Add your name and your number, then share the link with the others.')}
+              </p>
+            )}
             <ParticipantsList
               participants={participants}
               predictions={predictions}

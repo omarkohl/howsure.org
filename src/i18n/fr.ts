@@ -181,6 +181,9 @@ const fr: Dictionary = {
     'Ce jour-là, un rappel te demande de dire ce qui s’est passé.',
   'Who bets with you?': 'Qui parie avec toi ?',
   'Tap whoever sees it differently': 'Touche qui n’est pas d’accord',
+  'Other outcomes': 'Autres options',
+  'Add your name and your number, then share the link with the others.':
+    'Ajoute ton nom et ton chiffre, puis partage le lien avec les autres.',
   'Other outcomes, details': 'Autres options, détails',
   'Your first try was saved, without your last changes.':
     'Ton premier essai a été enregistré, sans tes derniers changements.',

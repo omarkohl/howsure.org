@@ -168,6 +168,9 @@ const pt: Dictionary = {
     'Neste dia, recebes um lembrete para dizeres o que aconteceu.',
   'Who bets with you?': 'Quem aposta contigo?',
   'Tap whoever sees it differently': 'Toca em quem vê isto de outra maneira',
+  'Other outcomes': 'Outras respostas',
+  'Add your name and your number, then share the link with the others.':
+    'Junta o teu nome e o teu número e depois partilha a ligação com os outros.',
   'Other outcomes, details': 'Outras respostas, detalhes',
   'Your first try was saved, without your last changes.':
     'A tua primeira tentativa foi guardada, sem as últimas alterações.',

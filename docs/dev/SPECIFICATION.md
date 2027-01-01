@@ -17,7 +17,8 @@ Bets can have up to 8 outcomes with the default being 2, Yes and No.
 #### Input Section
 
 - **Claim**: Text field for the main claim/question
-- **Details** (Optional): Multi-line text field for resolution criteria and additional context. Folded away with the outcomes ("Other outcomes, details") until one of them has something
+- **Details** (Optional): Multi-line text field for resolution criteria and additional context. Folded away with the outcomes ("Other outcomes, details") until one of them has something. Details that come with a link show at once, above the other outcomes
+- **Link without all numbers**: a note above the participants asks for a name and a number, and to share the link again
 - **Layout**: as the form of an account: the table on the left (not on a phone), one card for each participant with name, numbers and maximum bet, "Share" always in reach. What needs an account is missing: days, invitations, notes
 - **Participants**:
   - Default: 2 participants with placeholder names ("Artem" and "Baani") that are cleared on first input

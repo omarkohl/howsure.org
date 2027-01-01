@@ -178,6 +178,9 @@ const es: Dictionary = {
     'Ese día te recordamos que digas qué pasó.',
   'Who bets with you?': '¿Quién apuesta contigo?',
   'Tap whoever sees it differently': 'Toca a quien lo vea de otra manera',
+  'Other outcomes': 'Otras opciones',
+  'Add your name and your number, then share the link with the others.':
+    'Añade tu nombre y tu número y comparte el enlace con los demás.',
   'Other outcomes, details': 'Otras opciones, detalles',
   'Your first try was saved, without your last changes.':
     'Tu primer intento se guardó, sin tus últimos cambios.',
