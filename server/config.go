@@ -25,6 +25,7 @@ type config struct {
 	contact     *mail.Address // nil if not set
 	admins      []string      // normalized
 	proxyHeader string
+	goatcounter string // the name of the site at GoatCounter, if visits are counted
 }
 
 // readConfig reports all problems at once. Its errors do not repeat values: one is a password.
@@ -35,6 +36,7 @@ func readConfig(getenv func(string) string) (config, error) {
 		db:          databasePath(getenv),
 		mailDir:     getenv("HOWSURE_MAIL_DIR"),
 		proxyHeader: getenv("HOWSURE_PROXY_HEADER"),
+		goatcounter: getenv("HOWSURE_GOATCOUNTER_SITE"),
 	}
 	var problems []error
 	refuse := func(problem string) { problems = append(problems, errors.New(problem)) }
@@ -78,6 +80,9 @@ func readConfig(getenv func(string) string) (config, error) {
 	if !headerName.MatchString(cfg.proxyHeader) {
 		refuse("HOWSURE_PROXY_HEADER must be the name of a header, like X-Forwarded-For")
 	}
+	if !counterName.MatchString(cfg.goatcounter) {
+		refuse("HOWSURE_GOATCOUNTER_SITE must be the part before .goatcounter.com, like yoursite")
+	}
 	return cfg, errors.Join(problems...)
 }
 
@@ -110,6 +115,9 @@ func listenAddress(getenv func(string) string) string {
 func databasePath(getenv func(string) string) string {
 	return cmp.Or(getenv("HOWSURE_DB"), "/data/db")
 }
+
+// It becomes part of an address, in the page and in its policy
+var counterName = regexp.MustCompile(`^[A-Za-z0-9-]*$`)
 
 var headerName = regexp.MustCompile(`^[A-Za-z0-9-]*$`)
 

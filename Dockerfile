@@ -11,8 +11,6 @@ RUN bun install --frozen-lockfile
 COPY . .
 # They show in the app, with links if the repository is known
 ARG VERSION=dev COMMIT COMMIT_DATE VITE_GITHUB_REPO_URL
-# Counts the visits of everybody who runs the image, so the published one has none
-ARG VITE_GOATCOUNTER_SITE
 RUN bun run build:accounts
 
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS server

@@ -345,7 +345,8 @@ export default function PrivacyPage() {
         </ul>
       </Question>
       <Question title={t('Who else hears of my visit?')}>
-        {import.meta.env.VITE_GOATCOUNTER_SITE ? (
+        {/* The server or the build has put it into the page */}
+        {document.querySelector('script[data-goatcounter]') ? (
           <p>
             <Trans
               text="This site counts its visits with {counter}. It learns which kind of page you open, but never which prediction. It also learns which site you come from, how wide your screen is, your browser and your country."

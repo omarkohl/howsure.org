@@ -10,12 +10,12 @@ import (
 var (
 	scriptElement = regexp.MustCompile(`(?is)<script([^>]*)>(.*?)</script>`)
 	srcAttribute  = regexp.MustCompile(`(?i)\ssrc\s*=`)
-	// Set by scripts/inject-meta.js if the build has analytics
+	// From scripts/tracking.ts, if the server counts visits
 	goatcounter = regexp.MustCompile(`\sdata-goatcounter="(https://[^/"]+)`)
 )
 
 // contentSecurityPolicy allows what the page itself contains: inline scripts by their hash, and the
-// analytics only if the build has them.
+// analytics only if the page has them.
 func contentSecurityPolicy(index string) string {
 	script := []string{"'self'"}
 	for _, element := range scriptElement.FindAllStringSubmatch(index, -1) {

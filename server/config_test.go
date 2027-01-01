@@ -50,6 +50,8 @@ func TestConfigAcceptsAllVariables(t *testing.T) {
 		"HOWSURE_MAIL_DIR":     "tmp/mails",
 		"HOWSURE_MAIL_FROM":    "hello@howsure.example",
 		"HOWSURE_PROXY_HEADER": "X-Forwarded-For",
+
+		"HOWSURE_GOATCOUNTER_SITE": "friends",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -57,7 +59,8 @@ func TestConfigAcceptsAllVariables(t *testing.T) {
 	want := config{
 		addr: "127.0.0.1:9000", appDir: "dist", baseURL: "http://localhost:5173", db: "tmp/db",
 		mailDir: "tmp/mails", mailFrom: cfg.mailFrom, contact: cfg.contact, proxyHeader: "X-Forwarded-For",
-		admins: []string{"ada@howsure.example", "bob@howsure.example"},
+		admins:      []string{"ada@howsure.example", "bob@howsure.example"},
+		goatcounter: "friends",
 	}
 	if cfg.contact == nil || cfg.contact.Name != "Ada Lovelace" || cfg.contact.Address != "ada@howsure.example" {
 		t.Errorf("contact: %v", cfg.contact)
@@ -124,6 +127,7 @@ func TestConfigRefuses(t *testing.T) {
 		{"sender that is no address", map[string]string{"HOWSURE_MAIL_FROM": "HowSure"}, "HOWSURE_MAIL_FROM"},
 		{"contact without a name", map[string]string{"HOWSURE_CONTACT": "ada@howsure.example"}, "HOWSURE_CONTACT"},
 		{"contact without an address", map[string]string{"HOWSURE_CONTACT": "Ada"}, "HOWSURE_CONTACT"},
+		{"address instead of a counter", map[string]string{"HOWSURE_GOATCOUNTER_SITE": "friends.goatcounter.com"}, "HOWSURE_GOATCOUNTER_SITE"},
 		{"proxy header that is no header", map[string]string{"HOWSURE_PROXY_HEADER": "X-Real-IP: 1"}, "HOWSURE_PROXY_HEADER"},
 	}
 	for _, tt := range tests {

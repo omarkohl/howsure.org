@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, onTestFinished } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { heading, logIn, startFakeServer, visit, goByMenu } from '../test/fakeServer'
@@ -9,7 +9,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   stop()
-  vi.unstubAllEnvs()
 })
 
 const TITLE = 'Accounts and privacy'
@@ -109,14 +108,18 @@ it('names all places that hold something after a deletion or a logout elsewhere'
   expect(about('Which mails do I get?')).toMatch(/somebody else types your address/)
 })
 
-it('names the analytics only if the build has them', async () => {
+it('names the analytics only if the page has them', async () => {
   const { unmount } = await visit('/privacy')
   await heading(TITLE)
   expect(screen.getByText(/does not count its visits/)).toBeInTheDocument()
   expect(screen.queryByText(/GoatCounter/)).not.toBeInTheDocument()
   unmount()
 
-  vi.stubEnv('VITE_GOATCOUNTER_SITE', 'howsure')
+  // As the server or the build puts it into the page
+  const script = document.createElement('script')
+  script.dataset.goatcounter = 'https://howsure.goatcounter.com/count'
+  document.head.append(script)
+  onTestFinished(() => script.remove())
   await visit('/privacy')
   await heading(TITLE)
   expect(screen.getByRole('link', { name: /GoatCounter/ })).toBeInTheDocument()

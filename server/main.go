@@ -162,7 +162,7 @@ func connect(cfg config, data *store.Store) (http.Handler, []job, []runner, *aut
 		Admins:               cfg.admins,
 		Now:                  time.Now,
 	}))
-	app, err := web.Load(os.DirFS(cfg.appDir), cfg.baseURL)
+	app, err := web.Load(os.DirFS(cfg.appDir), cfg.baseURL, cfg.goatcounter)
 	switch {
 	case err == nil:
 		app.Preview = previewOf(wagers)

@@ -45,3 +45,15 @@ export function trackingScript(basePath: string, accounts: boolean): string {
       window.addEventListener('load', trackPage)
     `
 }
+
+/** In the build with accounts, whose pages are the same for all servers. The server puts the name of its counter there. */
+export const COUNTER_PLACE = '{{GOATCOUNTER_SITE}}'
+
+/**
+ * What goes into the pages to count visits. The first script stays inline: if it were a file and did not load, for example
+ * because of an ad blocker, `count.js` would count by itself, with the whole path and the title.
+ */
+export function trackingTags(basePath: string, accounts: boolean, site: string): string {
+  return `<script>${trackingScript(basePath, accounts)}</script>
+    <script data-goatcounter="https://${site}.goatcounter.com/count" async src="${basePath}count.js"></script>`
+}

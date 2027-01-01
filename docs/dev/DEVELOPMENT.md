@@ -194,7 +194,8 @@ VITE_GITHUB_REPO_URL=https://github.com/yourusername/howsure.org bun run build
 
 #### `VITE_GOATCOUNTER_SITE` (Optional)
 
-GoatCounter site name for analytics tracking. If set, tracking code will be injected during build.
+GoatCounter site name for analytics tracking in the build without accounts. With accounts, the server decides:
+`HOWSURE_GOATCOUNTER_SITE`, see [SELF-HOSTING.md](../SELF-HOSTING.md#count-visits). If set, tracking code will be injected during build.
 The script is `public/count.js`, an unchanged copy of `https://gc.zgo.at/count.js`: a script from another server could
 change at any time and read everything on the page. Before you update it, read what it sends.
 

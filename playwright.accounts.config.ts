@@ -24,7 +24,7 @@ const serverFor = (browser: Browser, command: string) => ({
   timeout: 180_000,
   env: {
     // With analytics, so that the tests see what it sends. They never reach the real address.
-    VITE_GOATCOUNTER_SITE: 'e2e',
+    HOWSURE_GOATCOUNTER_SITE: 'e2e',
     HOWSURE_ADDR: `127.0.0.1:${PORTS[browser]}`,
     HOWSURE_APP_DIR: '../dist-accounts',
     HOWSURE_BASE_URL: urlFor(browser),

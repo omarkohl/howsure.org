@@ -31,7 +31,7 @@ func load(t *testing.T, index string) *App {
 		"assets/index-3c4d.css":  {Data: []byte("style")},
 		"workbox-835c8c05.js":    {Data: []byte("workbox")},
 		"deeper/folder/file.txt": {Data: []byte("text")},
-	}, origin)
+	}, origin, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func TestAPageOfItsOwn(t *testing.T) {
 	app, err := Load(fstest.MapFS{
 		"index.html": {Data: []byte("site")},
 		"wager.html": {Data: []byte("calculator at {{SITE_URL}}/wager")},
-	}, origin)
+	}, origin, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestAPublicLinkSaysWhatIsBehindIt(t *testing.T) {
 	app, err := Load(fstest.MapFS{
 		"index.html":  {Data: []byte("site")},
 		"public.html": {Data: []byte(`{{SITE_URL}}/public{{TOKEN}}|{{TITLE}}|{{TEXT}}|{{TITLE}}`)},
-	}, origin)
+	}, origin, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ func TestAPublicLinkSaysWhatIsBehindIt(t *testing.T) {
 func TestSearchEnginesSkipThePublicLinks(t *testing.T) {
 	app, err := Load(fstest.MapFS{
 		"index.html": {Data: []byte("site")}, "public.html": {Data: []byte("shared")},
-	}, origin)
+	}, origin, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +234,7 @@ func TestSearchEnginesSkipThePublicLinks(t *testing.T) {
 }
 
 func TestLoadNeedsAPage(t *testing.T) {
-	_, err := Load(fstest.MapFS{"favicon.ico": {}}, origin)
+	_, err := Load(fstest.MapFS{"favicon.ico": {}}, origin, "")
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("got %v, want fs.ErrNotExist", err)
 	}
@@ -283,5 +283,45 @@ func TestPolicyAllowsTheAnalyticsOfTheBuild(t *testing.T) {
 		if got := directive(t, app, name); !slices.Contains(got, "https://example.goatcounter.com") {
 			t.Errorf("%s %q lacks the analytics", name, got)
 		}
+	}
+}
+
+func TestCountsVisitsOnlyIfTheServerSaysSo(t *testing.T) {
+	const marked = `<!doctype html><head><!-- TRACKING_CODE --></head>`
+	const inline = `window.goatcounter = {no_onload: true}`
+	sum := sha256.Sum256([]byte(inline))
+	hash := "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+	files := fstest.MapFS{
+		"index.html": {Data: []byte(marked)},
+		"wager.html": {Data: []byte(marked)},
+		"tracking.html": {Data: []byte(`<script>` + inline + `</script>` +
+			`<script data-goatcounter="https://{{GOATCOUNTER_SITE}}.goatcounter.com/count" async src="/count.js"></script>`)},
+	}
+	for _, site := range []string{"", "friends"} {
+		app, err := Load(files, origin, site)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range []string{"/", "/wager"} {
+			res := request(app, http.MethodGet, path)
+			page, policy := body(t, res), res.Header.Get("Content-Security-Policy")
+			counts := strings.Contains(page, `data-goatcounter="https://friends.goatcounter.com/count"`)
+			allowed := strings.Contains(policy, "connect-src 'self' https://friends.goatcounter.com") &&
+				strings.Contains(policy, hash)
+			if counts != (site != "") || allowed != (site != "") || strings.Contains(page, "TRACKING_CODE") {
+				t.Errorf("site %q, %s: %s\n%s", site, path, page, policy)
+			}
+		}
+		// A template of the server, not a page
+		if got := body(t, request(app, http.MethodGet, "/tracking.html")); strings.Contains(got, "GOATCOUNTER_SITE") {
+			t.Errorf("the template is served: %s", got)
+		}
+	}
+}
+
+func TestRefusesToCountWithAnAppThatCannot(t *testing.T) {
+	_, err := Load(fstest.MapFS{"index.html": {Data: []byte(page)}}, origin, "friends")
+	if err == nil {
+		t.Fatal("no error")
 	}
 }

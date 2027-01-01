@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROUTE_CHANGE_EVENT } from '../src/routeTable'
-import { trackingScript } from './tracking'
+import { COUNTER_PLACE, trackingScript, trackingTags } from './tracking'
 
 const TOKEN = 'QXWERTZTOKEN'
 const CLAIM_ID = 'k3jxsecretid'
@@ -133,4 +133,12 @@ describe('trackingScript', () => {
       ]).toContain(data.path)
     }
   })
+})
+
+// Without the settings of the first script, count.js counts by itself, with the whole path
+it('has its script in the page, so that count.js never runs without it', () => {
+  const tags = trackingTags('/', true, COUNTER_PLACE)
+  expect(tags).toContain(`<script>${trackingScript('/', true)}</script>`)
+  expect(tags).toContain('data-goatcounter="https://{{GOATCOUNTER_SITE}}.goatcounter.com/count"')
+  expect(tags.match(/ src="[^"]*"/g)).toEqual([' src="/count.js"'])
 })

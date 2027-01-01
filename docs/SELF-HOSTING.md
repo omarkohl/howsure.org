@@ -68,22 +68,23 @@ Run only one container with the same data, and keep the data on a local disk, no
 
 ## Configuration
 
-| Variable                | Meaning                                                                                                         |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `HOWSURE_BASE_URL`      | Required. The address that people open, with `https://` and without a path                                      |
-| `HOWSURE_MAIL_FROM`     | Required. The sender of the mails, with or without a name                                                       |
-| `HOWSURE_SMTP_HOST`     | Required. The mail server, only its name or IP address, see [Mail](#mail)                                       |
-| `HOWSURE_SMTP_PORT`     | Its port. Default 587, 465 or 25, for `starttls`, `tls` or `none`                                               |
-| `HOWSURE_SMTP_SECURITY` | The encryption: `starttls` (default), `tls` or `none`                                                           |
-| `HOWSURE_SMTP_USER`     | The login name, if the mail server wants one. Not possible with `none`                                          |
-| `HOWSURE_SMTP_PASSWORD` | Required if there is a user                                                                                     |
-| `HOWSURE_CONTACT`       | Your name and email address, for the page "Contact". Everybody can read them                                    |
-| `HOWSURE_ADMINS`        | The email addresses of the [site admins](#site-admins), with commas between them                                |
-| `HOWSURE_PROXY_HEADER`  | The header with the address of the visitor, see [below](#limit-for-each-visitor)                                |
-| `HOWSURE_ADDR`          | Where the server listens in the container. Default `:8080`                                                      |
-| `HOWSURE_DB`            | The database file in the container. Default `/data/db`                                                          |
-| `HOWSURE_APP_DIR`       | The folder of the app in the container. Default `/app`                                                          |
-| `HOWSURE_MAIL_DIR`      | Writes mails into this folder instead of sending them, to try things out. Not together with `HOWSURE_SMTP_HOST` |
+| Variable                   | Meaning                                                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `HOWSURE_BASE_URL`         | Required. The address that people open, with `https://` and without a path                                      |
+| `HOWSURE_MAIL_FROM`        | Required. The sender of the mails, with or without a name                                                       |
+| `HOWSURE_SMTP_HOST`        | Required. The mail server, only its name or IP address, see [Mail](#mail)                                       |
+| `HOWSURE_SMTP_PORT`        | Its port. Default 587, 465 or 25, for `starttls`, `tls` or `none`                                               |
+| `HOWSURE_SMTP_SECURITY`    | The encryption: `starttls` (default), `tls` or `none`                                                           |
+| `HOWSURE_SMTP_USER`        | The login name, if the mail server wants one. Not possible with `none`                                          |
+| `HOWSURE_SMTP_PASSWORD`    | Required if there is a user                                                                                     |
+| `HOWSURE_CONTACT`          | Your name and email address, for the page "Contact". Everybody can read them                                    |
+| `HOWSURE_ADMINS`           | The email addresses of the [site admins](#site-admins), with commas between them                                |
+| `HOWSURE_PROXY_HEADER`     | The header with the address of the visitor, see [below](#limit-for-each-visitor)                                |
+| `HOWSURE_GOATCOUNTER_SITE` | Count visits with [GoatCounter](https://www.goatcounter.com/), see [below](#count-visits)                       |
+| `HOWSURE_ADDR`             | Where the server listens in the container. Default `:8080`                                                      |
+| `HOWSURE_DB`               | The database file in the container. Default `/data/db`                                                          |
+| `HOWSURE_APP_DIR`          | The folder of the app in the container. Default `/app`                                                          |
+| `HOWSURE_MAIL_DIR`         | Writes mails into this folder instead of sending them, to try things out. Not together with `HOWSURE_SMTP_HOST` |
 
 After a change, run `docker compose up --detach --wait` again.
 
@@ -125,6 +126,13 @@ location / {
 If the proxy runs in a container too, it cannot reach `127.0.0.1` of the machine. Put it into the same
 `compose.yaml`, or into a network of its own with this service, let it use `howsure:8080`, and remove `ports`.
 Never open port 8080 to other machines.
+
+### Count visits
+
+The server counts no visits. To count them with [GoatCounter](https://www.goatcounter.com/), set
+`HOWSURE_GOATCOUNTER_SITE` to the part of your address there before `.goatcounter.com`. It learns which kind of page is
+opened, never which prediction. The page "Accounts and privacy" then names it. An installed app keeps its copy of the
+page, so it follows a change of this setting only with the next version.
 
 ### Limit for each visitor
 
@@ -370,8 +378,3 @@ time, HTTPS can take a while to work again.
 ## Your own image
 
 `make image` in a copy of the repository builds the image as `howsure:dev`, and `make test-image` tries it out.
-The published image counts no visits. To count those of your site with [GoatCounter](https://www.goatcounter.com/):
-
-```bash
-make image IMAGE_FLAGS='--load --tag howsure:dev --build-arg VITE_GOATCOUNTER_SITE=yoursite'
-```

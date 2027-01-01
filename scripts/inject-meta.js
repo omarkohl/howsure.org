@@ -10,7 +10,7 @@ import { copyFileSync, readFileSync, writeFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 import { normalizeBasePath } from './basePath.ts'
-import { trackingScript } from './tracking.ts'
+import { COUNTER_PLACE, trackingTags } from './tracking.ts'
 import { previewPage } from './previewPages.ts'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -23,13 +23,14 @@ const accounts = process.env.VITE_ACCOUNTS === 'true'
 const siteUrl = process.env.VITE_SITE_URL
   ? process.env.VITE_SITE_URL.replace(/\/+$/, '') + basePath.replace(/\/$/, '')
   : ''
-const goatcounterSite = process.env.VITE_GOATCOUNTER_SITE || ''
+// With accounts, the server decides, and fills the place that stays in the pages
+const goatcounterSite = accounts ? '' : process.env.VITE_GOATCOUNTER_SITE || ''
 
 if (!siteUrl && !accounts) {
   console.warn('Warning: VITE_SITE_URL not set. Meta tags will have empty URLs.')
 }
 
-if (!goatcounterSite) {
+if (!goatcounterSite && !accounts) {
   console.log('VITE_GOATCOUNTER_SITE not set. Skipping analytics injection.')
 }
 
@@ -41,14 +42,15 @@ try {
 
   // Inject GoatCounter tracking code if configured. Its script is a copy in public/: one from another server could
   // change at any time, and read everything on the page
-  let trackingCode = ''
-  if (goatcounterSite) {
-    const goatcounterUrl = `https://${goatcounterSite}.goatcounter.com/count`
-    trackingCode = `
-    <script>${trackingScript(basePath, accounts)}</script>
-    <script data-goatcounter="${goatcounterUrl}" async src="${basePath}count.js"></script>`
+  if (accounts) {
+    const template = trackingTags(basePath, accounts, COUNTER_PLACE)
+    writeFileSync(join(dirname(indexPath), 'tracking.html'), template, 'utf8')
+  } else {
+    const trackingCode = goatcounterSite
+      ? `\n    ${trackingTags(basePath, accounts, goatcounterSite)}`
+      : ''
+    html = html.replace(/\s*<!-- TRACKING_CODE -->/g, trackingCode)
   }
-  html = html.replace(/\s*<!-- TRACKING_CODE -->/g, trackingCode)
 
   writeFileSync(indexPath, html, 'utf8')
   copyFileSync(indexPath, join(dirname(indexPath), '404.html'))

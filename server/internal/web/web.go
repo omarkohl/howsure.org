@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
+	"fmt"
 	"html"
 	"io/fs"
 	"net/http"
@@ -34,16 +35,33 @@ type file struct {
 // siteURL is for the public address of the site in the page. One build is for all sites.
 const siteURL = "{{SITE_URL}}"
 
+// Analytics are a choice of the server. The build leaves a place in each page, and a file with what goes there,
+// see scripts/tracking.ts.
+const (
+	trackingName  = "tracking.html"
+	trackingPlace = "<!-- TRACKING_CODE -->"
+	counterSite   = "{{GOATCOUNTER_SITE}}"
+)
+
 // Load reads the built app. Without an index.html the error is fs.ErrNotExist.
-func Load(dir fs.FS, origin string) (*App, error) {
+func Load(dir fs.FS, origin, goatcounterSite string) (*App, error) {
 	// First, so that a wrong folder is not read as a whole
 	index, err := fs.ReadFile(dir, indexName)
 	if err != nil {
 		return nil, err
 	}
-	app := &App{files: map[string]file{}, policy: contentSecurityPolicy(string(index))}
+	tracking := ""
+	if goatcounterSite != "" {
+		template, err := fs.ReadFile(dir, trackingName)
+		if err != nil {
+			return nil, fmt.Errorf("this build of the app cannot count visits: %v", err) // not %w: no index.html is another matter
+		}
+		tracking = strings.ReplaceAll(string(template), counterSite, goatcounterSite)
+	}
+	fill := func(page []byte) []byte { return bytes.ReplaceAll(page, []byte(trackingPlace), []byte(tracking)) }
+	app := &App{files: map[string]file{}, policy: contentSecurityPolicy(string(fill(index)))}
 	err = fs.WalkDir(dir, ".", func(name string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() {
+		if err != nil || entry.IsDir() || name == trackingName {
 			return err
 		}
 		content, err := fs.ReadFile(dir, name)
@@ -51,7 +69,7 @@ func Load(dir fs.FS, origin string) (*App, error) {
 			return err
 		}
 		if path.Ext(name) == ".html" {
-			content = bytes.ReplaceAll(content, []byte(siteURL), []byte(origin))
+			content = fill(bytes.ReplaceAll(content, []byte(siteURL), []byte(origin)))
 		}
 		app.files[name] = newFile(name, content)
 		return nil

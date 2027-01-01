@@ -30,20 +30,21 @@ from the standard library.
 
 ### Configuration
 
-| Variable                | Meaning                                            | Default      |
-| ----------------------- | -------------------------------------------------- | ------------ |
-| `HOWSURE_ADDR`          | Listen address                                     | `:8080`      |
-| `HOWSURE_APP_DIR`       | Folder of the built app; without one, only `/api/` | `/app`       |
-| `HOWSURE_BASE_URL`      | Public origin, used in mails and in the app's page | required     |
-| `HOWSURE_DB`            | Database file                                      | `/data/db`   |
-| `HOWSURE_SMTP_HOST`     | Mail server                                        | -            |
-| `HOWSURE_SMTP_PORT`     | Its port                                           | 587, 465, 25 |
-| `HOWSURE_SMTP_SECURITY` | `starttls`, `tls` or `none`                        | `starttls`   |
-| `HOWSURE_SMTP_USER`     | Login name, not with `none`                        | none         |
-| `HOWSURE_SMTP_PASSWORD` | Required with a user                               | none         |
-| `HOWSURE_MAIL_DIR`      | Writes mails to files instead; to try things out   | -            |
-| `HOWSURE_MAIL_FROM`     | Sender                                             | required     |
-| `HOWSURE_PROXY_HEADER`  | Header with the client address, set by the proxy   | none: ignore |
+| Variable                   | Meaning                                            | Default      |
+| -------------------------- | -------------------------------------------------- | ------------ |
+| `HOWSURE_ADDR`             | Listen address                                     | `:8080`      |
+| `HOWSURE_APP_DIR`          | Folder of the built app; without one, only `/api/` | `/app`       |
+| `HOWSURE_BASE_URL`         | Public origin, used in mails and in the app's page | required     |
+| `HOWSURE_DB`               | Database file                                      | `/data/db`   |
+| `HOWSURE_SMTP_HOST`        | Mail server                                        | -            |
+| `HOWSURE_SMTP_PORT`        | Its port                                           | 587, 465, 25 |
+| `HOWSURE_SMTP_SECURITY`    | `starttls`, `tls` or `none`                        | `starttls`   |
+| `HOWSURE_SMTP_USER`        | Login name, not with `none`                        | none         |
+| `HOWSURE_SMTP_PASSWORD`    | Required with a user                               | none         |
+| `HOWSURE_MAIL_DIR`         | Writes mails to files instead; to try things out   | -            |
+| `HOWSURE_MAIL_FROM`        | Sender                                             | required     |
+| `HOWSURE_PROXY_HEADER`     | Header with the client address, set by the proxy   | none: ignore |
+| `HOWSURE_GOATCOUNTER_SITE` | Name of the site at GoatCounter, to count visits   | none         |
 
 The log warns if the server has a public address without HTTPS or without `HOWSURE_PROXY_HEADER`.
 
@@ -58,8 +59,8 @@ allows no login, which others could read. The port depends on the security: 587,
 - Addresses without a file extension get `index.html`, as deep links need it (`/wager` gets `wager.html` and `/public` gets `public.html`, the same app with another preview for links); missing files get 404.
 - `index.html`, the manifest and the service worker are sent with `no-cache`, the hashed assets as
   immutable. If not, installed apps would miss updates.
-- A Content-Security-Policy allows the app itself, Google Fonts and, if the build has it, the
-  analytics: the server finds the inline script in `index.html` at the start and allows its hash.
+- A Content-Security-Policy allows the app itself, Google Fonts and, if the server counts visits, the
+  analytics: the server finds their address in `index.html` at the start, and allows the hash of each inline script.
 - The build does not know the domain. The server writes it into the meta tags of `index.html` at the start.
 - `Referrer-Policy: no-referrer`, as the analytics report the referrer, and an address can hold the
   id of a claim.
@@ -600,7 +601,7 @@ account, take them as a guest and give them the link of the guest. In `POST /wag
   page explains itself. It has to change with the code. Why one should bet at all is in the lessons (`src/learn/`).
 - "Accounts and privacy" (`/privacy`) says for users what an account is for, who can read what, and what is
   stored, mailed and deleted. It is in the menu, below each page for visitors, and on the login page, and has to change with the code. If the
-  build has analytics, it says so. The FAQ of the calculator links to it.
+  server counts visits, it says so. The FAQ of the calculator links to it.
 - Pages that need an account say so when nobody is logged in; after the login the user comes back to
   them, but nobody else does.
 - What the user has typed into a form is kept in `sessionStorage` until it is saved or cancelled, as
@@ -799,7 +800,9 @@ those with a code in the language of the page (`Accept-Language`).
   `amd64` and `arm64`, and pushes `ghcr.io/omarkohl/howsure.org`. Release `v1.2.3` gets the tag `1.2.3`,
   `1.2` if no release of 1.2 has a higher number, and `latest` if none at all has (`scripts/imageTags.ts`). A
   prerelease gets only its own.
-- The published image has no analytics. An own build can have them.
+- The image counts no visits unless `HOWSURE_GOATCOUNTER_SITE` is set. The build puts the scripts for it
+  into `tracking.html`, and the server puts them into its pages. The settings of `count.js` are inline: without them, it
+  would count by itself and send the id of a claim.
 
 ## Setup guide
 

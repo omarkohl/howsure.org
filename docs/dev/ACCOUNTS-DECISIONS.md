@@ -160,7 +160,7 @@ may well see differently.
 
 - **(!) The published image counts no visits.** It would count those of everybody who runs a server in your
   GoatCounter. If howsure.org moves to the server and you want to go on counting, build your own image; the
-  guide has the command.
+  guide has the command. (Since then, `HOWSURE_GOATCOUNTER_SITE` turns it on for the published image.)
 - **Tags**: `1.2` follows the fixes of 1.2, `latest` is the highest version, and a prerelease only gets its full
   number. What you mark as "latest" on GitHub does not count: the numbers decide. The guide uses `1.0`, as a new version can change the database, and the
   way back needs a backup.
