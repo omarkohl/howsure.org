@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - New wagers and predictions start with cookies as stakes, not with the currency of the country. A choice that you have
   made stays
 
+### Fixed
+
+- In Portuguese, “Open payments” said to open them. It is now “Pagamentos em aberto”
+
 ## [1.3.0] - 2026-12-31
 
 ### Added

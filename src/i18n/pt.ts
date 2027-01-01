@@ -107,7 +107,7 @@ const pt: Dictionary = {
   'Do you agree?': 'Concordas?',
   'Somebody says what happened, or wants to change something. Open it to see what follows.':
     'Alguém diz o que aconteceu, ou quer mudar algo. Abre para ver o que se segue.',
-  'Open payments': 'Abrir pagamentos',
+  'Open payments': 'Pagamentos em aberto',
   'You owe {n} payments.': { one: 'Deves {n} pagamento.', other: 'Deves {n} pagamentos.' },
   'You get {n} payments.': {
     one: 'Vais receber {n} pagamento.',
