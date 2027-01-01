@@ -1,6 +1,6 @@
 {
   "name": "howsure-tools",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Calculate fair betting odds for friendly wagers using Brier scoring.",
   "type": "module",
   "scripts": {
